@@ -15,12 +15,12 @@
   },
   "dependencies": {
     "@pcobooster/contracts": "workspace:*",
-    "@tanstack/query-core": "5.104.3",
-    "effect": "4.0.5"
+    "@tanstack/query-core": "5.108.4",
+    "effect": "4.1.7"
   },
   "devDependencies": {
     "@pcobooster/config": "workspace:*",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
