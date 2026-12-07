@@ -106,7 +106,7 @@ export const ChordChartLayoutPopover = ({
       <ResponsivePopoverTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={disabled}
             aria-label="Chart formatting"

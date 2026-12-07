@@ -12,8 +12,6 @@ const panelVariants = cva(
       variant: {
         /** Dense working panels, such as the lineup's teams. */
         default: "bg-background shadow-xs",
-        /** Reading pages, such as a song's: no shadow, an untinted header, fainter rules. */
-        quiet: "bg-card/30",
         /** Picked up and following the pointer, such as a team being dragged. */
         lifted: "bg-muted/80 shadow-2xl",
       },
@@ -23,7 +21,7 @@ const panelVariants = cva(
 );
 
 /**
- * A titled block of rows on a page: a lineup team, a song's files, its schedule. The panel
+ * A titled block of rows on a page, such as a lineup team. The panel
  * clips its own corners, so headers and rows inside never round themselves; rows sit inset
  * (`PanelRows`), so their hover and selection keep their own rounded corners.
  */
@@ -45,12 +43,12 @@ const Panel = ({
     state: { slot: "panel", variant },
   });
 
-/** The panel's top row (tinted unless quiet): a title, or a trigger row that holds one. */
+/** The panel's tinted top row: a title, or a trigger row that holds one. */
 const PanelHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
     data-slot="panel-header"
     className={cn(
-      "bg-muted/40 flex min-h-12 items-center gap-0.5 px-1.5 py-1.5 group-data-[variant=quiet]/panel:min-h-10 group-data-[variant=quiet]/panel:bg-transparent group-data-[variant=quiet]/panel:py-1",
+      "bg-muted/40 flex min-h-12 items-center gap-0.5 px-1.5 py-1.5",
       className
     )}
     {...props}
@@ -65,7 +63,7 @@ const PanelTitle = ({
   <h3
     data-slot="panel-title"
     className={cn(
-      "min-w-0 flex-1 truncate px-1.5 text-sm font-semibold tracking-tight group-data-[variant=quiet]/panel:font-medium",
+      "min-w-0 flex-1 truncate px-1.5 text-sm font-semibold tracking-tight",
       className
     )}
     {...props}
@@ -97,7 +95,7 @@ const PanelBody = ({
     props: mergeProps<"div">(
       {
         className: cn(
-          "border-border/60 divide-border/60 group-data-[variant=quiet]/panel:border-border/40 group-data-[variant=quiet]/panel:divide-border/40 flex flex-col divide-y border-t",
+          "border-border/60 divide-border/60 flex flex-col divide-y border-t",
           className
         ),
       },
@@ -128,21 +126,4 @@ const PanelRows = ({
     state: { slot: "panel-rows" },
   });
 
-/** One quiet line for a panel with nothing to list. */
-const PanelEmpty = ({ className, ...props }: React.ComponentProps<"p">) => (
-  <p
-    data-slot="panel-empty"
-    className={cn("text-muted-foreground px-3 py-3 text-sm", className)}
-    {...props}
-  />
-);
-
-export {
-  Panel,
-  PanelBody,
-  PanelEmpty,
-  PanelHeader,
-  PanelMeta,
-  PanelRows,
-  PanelTitle,
-};
+export { Panel, PanelBody, PanelHeader, PanelMeta, PanelRows, PanelTitle };

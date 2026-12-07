@@ -27,7 +27,8 @@ const TRAILING_LINE_FILLER = "\u200B";
 
 /**
  * A plain-text editor with syntax coloring: a transparent textarea over a highlighted
- * copy of its text. The textarea keeps native editing, undo, and selection.
+ * copy of its text. The textarea keeps native editing, undo, and selection. It draws no
+ * surface of its own: the pane it sits in does, and the caret marks focus.
  */
 const HighlightedTextarea = ({
   className,
@@ -51,10 +52,7 @@ const HighlightedTextarea = ({
   return (
     <div
       data-slot="highlighted-textarea"
-      className={cn(
-        "bg-input/30 focus-within:border-ring focus-within:ring-ring/30 relative min-h-0 overflow-hidden rounded-2xl border border-transparent focus-within:ring-3",
-        className
-      )}
+      className={cn("relative min-h-0 overflow-hidden", className)}
     >
       <div
         ref={highlightRef}
