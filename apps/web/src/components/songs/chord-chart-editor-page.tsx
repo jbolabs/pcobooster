@@ -119,7 +119,7 @@ import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
-import { padToPoint } from "@/lib/pad-to-point";
+import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
 const SAVE_HOTKEY = "Mod+S";
@@ -217,15 +217,11 @@ const measureInFont = (style: FontStyle, text: string) => {
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   context.fontKerning = "none";
   const space = context.measureText(" ").width;
-  const tabStop = space * Number(style.tabSize);
-  const width = text
-    .split("\t")
-    .reduce(
-      (end, segment, index) =>
-        (index > 0 ? (Math.floor(end / tabStop) + 1) * tabStop : end) +
-        context.measureText(segment).width,
-      0
-    );
+  const width = tabbedLineWidth(
+    text.split("\t").map((segment) => context.measureText(segment).width),
+    space,
+    Number(style.tabSize)
+  );
   return { space, text: width };
 };
 

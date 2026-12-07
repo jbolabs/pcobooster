@@ -32,3 +32,23 @@ export const padToPoint = (
     .reduce((end, text, index) => end + text.length + (index > 0 ? 1 : 0), 0);
   return { at: lineEnd, insert: " ".repeat(padding) };
 };
+
+/**
+ * Width of a line from the widths of its tab-separated segments. Each tab advances to the
+ * next stop, skipping one closer than half a space as browsers do (CSS Text 3 `tab-size`).
+ */
+export const tabbedLineWidth = (
+  segmentWidths: readonly number[],
+  spaceWidth: number,
+  tabSize: number
+): number => {
+  const tabStop = spaceWidth * tabSize;
+  const [first = 0, ...rest] = segmentWidths;
+  let end = first;
+  for (const width of rest) {
+    const nextStop = (Math.floor(end / tabStop) + 1) * tabStop;
+    end =
+      (nextStop - end < spaceWidth / 2 ? nextStop + tabStop : nextStop) + width;
+  }
+  return end;
+};
