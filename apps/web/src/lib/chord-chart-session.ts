@@ -25,12 +25,22 @@ export interface ChordChartVersion {
   readonly updatedAt: string | null;
 }
 
+/**
+ * A new arrangement has no written key, and Services refuses to save a chart without one, so
+ * the editor starts it in the first of the arrangement's keys that names a key.
+ */
+const writtenKey = (arrangement: ChordChartArrangement): string | null =>
+  arrangement.chordChartKey ??
+  arrangement.keys.find((option) => parseKey(option.startingKey) !== null)
+    ?.startingKey ??
+  null;
+
 export const versionOf = (
   arrangement: ChordChartArrangement
 ): ChordChartVersion => ({
   draft: {
     chart: arrangement.chordChart,
-    key: arrangement.chordChartKey,
+    key: writtenKey(arrangement),
     layout: arrangement.layout,
   },
   updatedAt: arrangement.updatedAt,
