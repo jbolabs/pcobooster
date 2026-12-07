@@ -31,7 +31,8 @@ export type ChartLine =
   | { readonly kind: "break" };
 
 const INLINE_CHORD = /\[(?<chord>[^\]]*)\]/gu;
-const PLAIN_TEXT_TAG = /<\/?t>/giu;
+/** Services' markup the text chart doesn't draw: plain text (`<t>`), bold, italic, underline. */
+const MARKUP_TAG = /<\/?[tbiu]>/giu;
 const DIRECTIVE =
   /^\{\s*(?:c|comment|ci|comment_italic)\s*:\s*(?<text>.*)\}$/iu;
 const OTHER_DIRECTIVE = /^\{[^}]*\}$/u;
@@ -62,7 +63,7 @@ export const parseChartLines = (text: string): ChartLine[] =>
     .replaceAll("\r\n", "\n")
     .split("\n")
     .map((raw): ChartLine => {
-      const line = raw.replaceAll(PLAIN_TEXT_TAG, "").trimEnd();
+      const line = raw.replaceAll(MARKUP_TAG, "").trimEnd();
       const trimmed = line.trim();
       if (trimmed === "") {
         return { kind: "blank" };

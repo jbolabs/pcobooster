@@ -37,6 +37,17 @@ describe(parseChartLines, () => {
     ]);
   });
 
+  it("drops Services' bold, italic, and underline tags, whatever their case", () => {
+    expect(
+      parseChartLines("<b>Holy</b> is the <I>Lord</i> <u>God</U>")
+    ).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [{ chord: null, text: "Holy is the Lord God" }],
+      },
+    ]);
+  });
+
   it("keeps text before the first chord and a chord with no lyric after it", () => {
     expect(parseChartLines("Oh [Em]come [D]")).toStrictEqual([
       {
