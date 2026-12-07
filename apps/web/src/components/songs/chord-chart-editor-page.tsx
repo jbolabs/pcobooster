@@ -39,7 +39,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactElement, ReactNode, RefObject } from "react";
+import type { MouseEvent, ReactElement, ReactNode, RefObject } from "react";
 import { toast } from "sonner";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
@@ -119,6 +119,7 @@ import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
+import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
 const SAVE_HOTKEY = "Mod+S";
@@ -193,6 +194,71 @@ const insertAtCaret = (
     selectionEnd,
     "end"
   );
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+type FontStyle = Pick<
+  CSSStyleDeclaration,
+  "fontStyle" | "fontWeight" | "fontSize" | "fontFamily" | "tabSize"
+>;
+
+/** A computed CSS length, such as "24px", in pixels. */
+const pixels = (length: string): number => Number(length.replace("px", ""));
+
+let measureContext: CanvasRenderingContext2D | null = null;
+
+/** Widths in the textarea's font: of a space, and of `text` with tabs at CSS tab stops. */
+const measureInFont = (style: FontStyle, text: string) => {
+  measureContext ??= document.createElement("canvas").getContext("2d");
+  if (measureContext === null) {
+    return { space: 0, text: 0 };
+  }
+  const context = measureContext;
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.fontKerning = "none";
+  const space = context.measureText(" ").width;
+  const width = tabbedLineWidth(
+    text.split("\t").map((segment) => context.measureText(segment).width),
+    space,
+    Number(style.tabSize)
+  );
+  return { space, text: width };
+};
+
+/**
+ * A double-click in the empty space past a line's end (or below the chart) pads it with
+ * spaces and newlines so the caret lands where the click did, for placing chords freely.
+ */
+const padToDoubleClick = (event: MouseEvent<HTMLTextAreaElement>) => {
+  const textarea = event.currentTarget;
+  if (textarea.readOnly) {
+    return;
+  }
+  const style = getComputedStyle(textarea);
+  const rect = textarea.getBoundingClientRect();
+  const x =
+    event.clientX -
+    rect.left -
+    textarea.clientLeft -
+    pixels(style.paddingLeft) +
+    textarea.scrollLeft;
+  const y =
+    event.clientY -
+    rect.top -
+    textarea.clientTop -
+    pixels(style.paddingTop) +
+    textarea.scrollTop;
+  const line = Math.max(0, Math.floor(y / pixels(style.lineHeight)));
+  const lineText = textarea.value.split("\n")[line] ?? "";
+  const width = measureInFont(style, lineText);
+  if (width.space === 0) {
+    return;
+  }
+  const edit = padToPoint(textarea.value, line, (x - width.text) / width.space);
+  if (edit === null) {
+    return;
+  }
+  textarea.setRangeText(edit.insert, edit.at, edit.at, "end");
   textarea.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
@@ -930,6 +996,7 @@ const EditorPane = ({
         readOnly={!workspace.ready || workspace.committing}
         value={draft.chart}
         highlight={highlighted}
+        onDoubleClick={padToDoubleClick}
         onChange={(event) => {
           workspace.handleChartChange(event.target.value);
         }}
