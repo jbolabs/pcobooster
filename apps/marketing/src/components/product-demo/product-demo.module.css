@@ -2431,7 +2431,7 @@
 .practice-sheet {
   display: flex;
   flex: 1 0 auto;
-  gap: 24px;
+  gap: 12px;
 }
 .practice-setlist {
   display: flex;
@@ -2465,21 +2465,41 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
+.practice-key:not(:empty) {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--foreground);
+}
 .practice-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.practice-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.practice-head > div {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.practice-pane {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-}
-.practice-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.practice-head > div {
-  flex: 1;
-  min-width: 0;
+  padding: 8px 12px 12px;
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--muted);
 }
 .practice-head h3 {
   font-size: 18px;
@@ -2497,6 +2517,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin: 0 -4px;
 }
 .practice-heading {
   font-size: 11px;
@@ -2540,6 +2561,7 @@
   background: var(--primary);
 }
 .practice-empty {
+  margin: auto;
   padding: 24px 0;
   font-size: 14px;
   color: var(--muted-foreground);

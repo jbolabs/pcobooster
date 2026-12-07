@@ -1,7 +1,6 @@
 import { Activity } from "lucide-react";
 
 import { CoverageNote } from "@/components/people/dashboard-progress";
-import { Meter, Metric } from "@/components/people/shared-components";
 import {
   Card,
   CardContent,
@@ -9,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Meter, Metric } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PeopleDashboardCoverage } from "@/lib/people-dashboard";
 import type { TeamHealth, TeamHealthStatus } from "@/lib/team-health";

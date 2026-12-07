@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { PersonLineSkeletonList } from "@/components/people/people-skeletons";
 import { PersonSignalIcon } from "@/components/people/person-signal";
 import {
-  Meter,
   PersonAvatar,
   PersonRowButton,
 } from "@/components/people/shared-components";
@@ -20,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Meter } from "@/components/ui/metric";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { ReplayMask } from "@/lib/replay-mask";
 import {

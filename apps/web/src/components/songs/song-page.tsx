@@ -4,14 +4,12 @@ import type {
 } from "@pcobooster/contracts/http/chord-charts";
 import type { SongHistoryEntry } from "@pcobooster/contracts/http/songs";
 import {
-  arrangementDisplayName,
   chartActionLabel,
   formatLength,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
-  keyEndingLabel,
-  keyLabel,
+  keyContextLabel,
   planningCenterArrangementUrl,
   planningCenterSongUrl,
   serviceTypeLabel,
@@ -24,18 +22,24 @@ import {
 import type {
   SongNote,
   SongPageSearch,
+  SongPageSelection,
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
 import {
   AudioLines,
+  CalendarDays,
   Clapperboard,
+  Clock3,
   ExternalLink,
   File,
   FileMusic,
   FileText,
   Image,
   Link2,
+  ListMusic,
+  NotebookText,
+  Paperclip,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -44,7 +48,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PageShell } from "@/components/page-shell";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import {
-  ArrangementNav,
+  ArrangementPicker,
   KeyTabs,
   useSongSelection,
 } from "@/components/songs/song-arrangement-controls";
@@ -57,16 +61,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemMedia } from "@/components/ui/item";
-import {
-  Panel,
-  PanelBody,
-  PanelEmpty,
-  PanelHeader,
-  PanelMeta,
-  PanelRows,
-  PanelTitle,
-} from "@/components/ui/panel";
+import { Metric } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useChordChartSong } from "@/hooks/use-chord-chart-song";
@@ -84,6 +81,10 @@ import { rememberRecentSong } from "@/lib/recent-songs";
 const UPCOMING_PREVIEW_ROWS = 3;
 /** Past plans shown before "Show all". */
 const PAST_PREVIEW_ROWS = 5;
+/** Files shown before "Show all", so a key's stems don't push the schedule off the screen. */
+const FILE_PREVIEW_ROWS = 6;
+/** What a number shows when Planning Center doesn't set it, as on a person's page. */
+const UNSET = "-";
 
 /** One line saying a section didn't load, with a way to try again. */
 const SectionRetry = ({
@@ -97,13 +98,7 @@ const SectionRetry = ({
 }) => (
   <div className="text-muted-foreground flex items-center gap-3 text-sm">
     <span>{message}</span>
-    <Button
-      variant="outline"
-      size="sm"
-
-      disabled={busy}
-      onClick={onRetry}
-    >
+    <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
       Retry
     </Button>
   </div>
@@ -114,71 +109,58 @@ const ChartLink = ({
   songId,
   arrangementId,
   chartKey,
+  size,
   className,
 }: {
   songId: string;
   arrangementId: string;
   chartKey: KeyOption | null;
+  size: "sm" | "default";
   className: string;
 }) => (
   <Link
     to="/songs/$songId/chart"
     params={{ songId }}
     search={{ arrangement: arrangementId, key: chartKey?.id }}
-    className={buttonVariants({ size: "sm", className })}
+    className={buttonVariants({ size, className })}
   >
     <FileMusic aria-hidden />
     {chartActionLabel(chartKey)}
   </Link>
 );
 
-/** A titled part of the page (Files, Schedule, Notes) over its panels. */
-const PageSection = ({
+/** One of the page's cards (Files, Schedule, Rotation, a note), titled as a person's are. */
+const SectionCard = ({
   label,
-  action,
+  icon: Icon,
   children,
 }: {
   label: string;
-  action?: ReactNode;
+  icon: LucideIcon;
   children: ReactNode;
 }) => (
-  <section aria-label={label} className="flex min-w-0 flex-col gap-2">
-    <div className="flex min-h-8 items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold">{label}</h2>
-      {action}
-    </div>
-    {children}
+  <section aria-label={label} className="flex min-w-0 flex-col">
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Icon className="text-muted-foreground size-4" aria-hidden />
+            {label}
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   </section>
 );
 
-/** One of the arrangement's numbers; one Planning Center doesn't set says so, quietly. */
-const StatTile = ({
-  label,
-  value,
-  caption = null,
-}: {
-  label: string;
-  value: string | null;
-  caption?: string | null;
-}) => (
-  <div className="border-border/40 bg-card/30 flex min-w-0 flex-col rounded-xl border px-3 py-2">
-    <dt className="text-muted-foreground text-xs">{label}</dt>
-    <dd className="min-w-0">
-      {value === null ? (
-        <span className="text-muted-foreground block py-0.5 text-sm">
-          Not set
-        </span>
-      ) : (
-        <span className="block truncate text-lg font-semibold tracking-tight tabular-nums">
-          {value}
-        </span>
-      )}
-      {caption === null ? null : (
-        <span className="text-muted-foreground block truncate text-xs">
-          {caption}
-        </span>
-      )}
-    </dd>
+const ROW_SKELETONS = ["first", "second", "third"];
+
+const RowsSkeleton = ({ label }: { label: string }) => (
+  <div className="flex flex-col gap-3 py-1.5" aria-busy aria-label={label}>
+    {ROW_SKELETONS.map((row) => (
+      <Skeleton key={row} variant="text" className="h-3.5 w-48 max-w-full" />
+    ))}
   </div>
 );
 
@@ -191,85 +173,43 @@ const ArrangementStats = ({
   chartKey: KeyOption | null;
 }) => {
   const meter = arrangement.meter?.trim() ?? "";
+  const length =
+    arrangement.length === null ? null : formatLength(arrangement.length);
   return (
-    <dl className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
-      <StatTile
+    <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
+      <Metric
         label="Key"
-        value={chartKey === null ? null : keyLabel(chartKey)}
-        caption={chartKey === null ? null : keyEndingLabel(chartKey)}
+        value={chartKey === null ? UNSET : keyContextLabel(chartKey)}
       />
-      <StatTile
+      <Metric
         label="Tempo"
         value={
           arrangement.bpm === null || arrangement.bpm <= 0
-            ? null
+            ? UNSET
             : `${arrangement.bpm} bpm`
         }
       />
-      <StatTile label="Meter" value={meter === "" ? null : meter} />
-      <StatTile
-        label="Length"
-        value={
-          arrangement.length === null ? null : formatLength(arrangement.length)
-        }
-      />
-    </dl>
+      <Metric label="Meter" value={meter === "" ? UNSET : meter} />
+      <Metric label="Length" value={length ?? UNSET} />
+    </div>
   );
 };
 
-/** The arrangement's name, its chart, its numbers, and its sequence. */
-const ArrangementSummary = ({
-  songId,
-  arrangement,
-  chartKey,
-}: {
-  songId: string;
-  arrangement: ChordChartArrangement;
-  chartKey: KeyOption | null;
-}) => (
-  <section aria-label="Arrangement" className="flex min-w-0 flex-col gap-3">
-    <div className="flex min-w-0 items-center justify-between gap-3">
-      <h2 className="min-w-0 text-lg font-semibold tracking-tight wrap-break-word">
-        {arrangementDisplayName(arrangement.name)}
-        {arrangement.archived ? (
-          <span className="text-muted-foreground text-sm font-normal">
-            {" "}
-            · Archived
-          </span>
-        ) : null}
-      </h2>
-      <ChartLink
-        songId={songId}
-        arrangementId={arrangement.id}
-        chartKey={chartKey}
-        className="shrink-0 max-md:hidden"
-      />
-    </div>
-    <ArrangementStats arrangement={arrangement} chartKey={chartKey} />
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-      <span className="text-muted-foreground text-xs">Sequence</span>
-      {arrangement.sequence.length === 0 ? (
-        <span className="text-muted-foreground text-sm">None yet</span>
-      ) : (
-        <ol aria-label="Sequence" className="flex flex-wrap gap-1">
-          {arrangement.sequence.map((section, index) => (
-            // Sections repeat ("C" three times), so the position names each.
-            // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- the sequence is fixed and positional
-            <li key={`${index}-${section}`}>
-              <Badge variant="secondary">{section}</Badge>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-    <ChartLink
-      songId={songId}
-      arrangementId={arrangement.id}
-      chartKey={chartKey}
-      className="h-11 w-full md:hidden"
-    />
-  </section>
-);
+/** The arrangement's sections in order; one without a sequence takes no room. */
+const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
+  sections.length === 0 ? null : (
+    <SectionCard label="Sequence" icon={ListMusic}>
+      <ol className="flex flex-wrap gap-1">
+        {sections.map((section, index) => (
+          // Sections repeat ("C" three times), so the position names each.
+          // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- the sequence is fixed and positional
+          <li key={`${index}-${section}`}>
+            <Badge variant="secondary">{section}</Badge>
+          </li>
+        ))}
+      </ol>
+    </SectionCard>
+  );
 
 const attachmentIcon: Record<SongAttachment["kind"], LucideIcon> = {
   pdf: FileText,
@@ -417,39 +357,55 @@ const AttachmentRow = ({
   );
 };
 
-/** Files shown before "Show all", so notes and the schedule stay near. */
-const FILE_PREVIEW_ROWS = 8;
-
-const FileList = ({
-  files,
-  renderFile,
+/**
+ * Rows under a quiet label, capped with an inline "Show all N". The rows reach past the card's
+ * padding, so their text lines up with the card's title and a hovered row keeps its corners.
+ */
+const RowGroup = <Row,>({
+  label,
+  accessibleLabel,
+  rows,
+  previewRows,
+  rowKey,
+  renderRow,
 }: {
-  files: readonly SongAttachment[];
-  renderFile: (attachment: SongAttachment) => ReactNode;
+  label: string;
+  accessibleLabel: string;
+  rows: readonly Row[];
+  previewRows: number;
+  rowKey: (row: Row) => string;
+  renderRow: (row: Row) => ReactNode;
 }) => {
   const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? files : files.slice(0, FILE_PREVIEW_ROWS);
+  // "Show all" takes a row itself, so it only appears when it hides two or more.
+  const capped = rows.length > previewRows + 1;
+  const shown = capped && !showAll ? rows.slice(0, previewRows) : rows;
   return (
-    <div className="flex min-w-0 flex-col items-start">
-      <ul className="flex w-full min-w-0 flex-col">
-        {shown.map((attachment) => (
-          <li key={attachment.id}>{renderFile(attachment)}</li>
-        ))}
-      </ul>
-      {files.length > FILE_PREVIEW_ROWS ? (
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-
-          onClick={() => {
-            setShowAll((current) => !current);
-          }}
-        >
-          {showAll ? "Show less" : `Show all ${files.length}`}
-        </Button>
-      ) : null}
-    </div>
+    <section
+      aria-label={accessibleLabel}
+      className="flex min-w-0 flex-col gap-1"
+    >
+      <h3 className="text-muted-foreground text-xs tabular-nums">{label}</h3>
+      <div className="-mx-1.5 flex min-w-0 flex-col items-start">
+        <ul className="flex w-full min-w-0 flex-col">
+          {shown.map((row) => (
+            <li key={rowKey(row)}>{renderRow(row)}</li>
+          ))}
+        </ul>
+        {capped ? (
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            onClick={() => {
+              setShowAll((current) => !current);
+            }}
+          >
+            {showAll ? "Show less" : `Show all ${rows.length}`}
+          </Button>
+        ) : null}
+      </div>
+    </section>
   );
 };
 
@@ -471,62 +427,34 @@ const PlanningCenterLink = ({
   </a>
 );
 
-/** A panel's quiet one line, for a section with nothing to list. */
-const PanelMessage = ({ children }: { children: ReactNode }) => (
-  <Panel variant="quiet" render={<div />}>
-    <PanelEmpty>{children}</PanelEmpty>
-  </Panel>
-);
-
-const FilesSkeleton = () => (
-  <Panel variant="quiet" render={<div aria-busy aria-label="Loading files" />}>
-    <PanelHeader>
-      <Skeleton variant="text" className="mx-1.5 h-3.5 w-24" />
-    </PanelHeader>
-    <PanelBody>
-      <PanelRows>
-        <Skeleton variant="text" className="m-1.5 h-3.5 w-40" />
-        <Skeleton variant="text" className="m-1.5 h-3.5 w-28" />
-      </PanelRows>
-    </PanelBody>
-  </Panel>
-);
-
 /**
- * Files people uploaded to the arrangement and its keys, side by side as Planning Center lays
- * them out: the arrangement's own (every key), then the chosen key's. With two or more keys,
- * the key tabs pick whose files show. Planning Center's own chord chart and lyrics renders are
- * listed too, as Planning Center lists them.
+ * Files people uploaded to the arrangement and its keys, grouped as Planning Center groups
+ * them: the arrangement's own (every key), then the chosen key's. Planning Center's own chord
+ * chart and lyrics renders are listed too, as Planning Center lists them.
  */
-const FilesSection = ({
+const FilesCard = ({
   songId,
   arrangement,
   chartKey,
-  onShow,
 }: {
   songId: string;
   arrangement: ChordChartArrangement;
   chartKey: KeyOption | null;
-  onShow: (search: SongPageSearch) => void;
 }) => {
   const files = useSongAttachments(songId, arrangement.id);
   const openAttachment = useOpenSongAttachment(songId, arrangement.id);
   const [viewing, setViewing] = useState<SongAttachment | null>(null);
-  let body: ReactNode = <FilesSkeleton />;
+  let body: ReactNode = <RowsSkeleton label="Loading files" />;
   if (files.data === undefined) {
     if (files.isError) {
       body = (
-        <Panel variant="quiet" render={<div />}>
-          <PanelRows>
-            <SectionRetry
-              message="Files didn’t load."
-              busy={files.isFetching}
-              onRetry={() => {
-                void files.refetch();
-              }}
-            />
-          </PanelRows>
-        </Panel>
+        <SectionRetry
+          message="Files didn’t load."
+          busy={files.isFetching}
+          onRetry={() => {
+            void files.refetch();
+          }}
+        />
       );
     }
   } else {
@@ -537,48 +465,41 @@ const FilesSection = ({
     );
     body =
       groups.length === 0 && !files.data.truncated ? (
-        <PanelMessage>
-          No files on this arrangement ·{" "}
+        <p className="text-muted-foreground text-sm">
+          No files ·{" "}
           <PlanningCenterLink
             href={planningCenterArrangementUrl(songId, arrangement.id)}
           >
             Add in Planning Center
           </PlanningCenterLink>
-        </PanelMessage>
+        </p>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2">
+          <div
+            className={
+              groups.length > 1
+                ? "grid grid-cols-1 items-start gap-x-6 gap-y-3 @3xl:grid-cols-2"
+                : "grid grid-cols-1"
+            }
+          >
             {groups.map((group) => (
-              <Panel
-                variant="quiet"
+              <RowGroup
                 key={group.id}
-                aria-label={`${group.label} files`}
-              >
-                <PanelHeader>
-                  <PanelTitle>{group.label}</PanelTitle>
-                  <PanelMeta>
-                    {group.id === "arrangement"
-                      ? "Every key"
-                      : `${group.files.length}`}
-                  </PanelMeta>
-                </PanelHeader>
-                <PanelBody>
-                  <PanelRows>
-                    <FileList
-                      files={group.files}
-                      renderFile={(attachment) => (
-                        <AttachmentRow
-                          songId={songId}
-                          arrangementId={arrangement.id}
-                          attachment={attachment}
-                          onOpen={openAttachment}
-                          onView={setViewing}
-                        />
-                      )}
-                    />
-                  </PanelRows>
-                </PanelBody>
-              </Panel>
+                label={group.id === "arrangement" ? "Every key" : group.label}
+                accessibleLabel={`${group.label} files`}
+                rows={group.files}
+                previewRows={FILE_PREVIEW_ROWS}
+                rowKey={(attachment) => attachment.id}
+                renderRow={(attachment) => (
+                  <AttachmentRow
+                    songId={songId}
+                    arrangementId={arrangement.id}
+                    attachment={attachment}
+                    onOpen={openAttachment}
+                    onView={setViewing}
+                  />
+                )}
+              />
             ))}
           </div>
           {files.data.truncated ? (
@@ -595,16 +516,7 @@ const FilesSection = ({
       );
   }
   return (
-    <PageSection
-      label="Files"
-      action={
-        <KeyTabs
-          arrangement={arrangement}
-          keyId={chartKey?.id ?? null}
-          onShow={onShow}
-        />
-      }
-    >
+    <SectionCard label="Files" icon={Paperclip}>
       {body}
       <SongFileViewer
         songId={songId}
@@ -618,7 +530,7 @@ const FilesSection = ({
           setViewing(null);
         }}
       />
-    </PageSection>
+    </SectionCard>
   );
 };
 
@@ -664,7 +576,6 @@ const NoteText = ({ note }: { note: SongNote }) => {
         <Button
           variant="link"
           size="xs"
-
           className="-ml-2.5"
           aria-expanded={expanded}
           onClick={() => {
@@ -678,45 +589,24 @@ const NoteText = ({ note }: { note: SongNote }) => {
   );
 };
 
-/** The arrangement's notes (band directions), then the song's. */
-const NotesSection = ({
+/** The arrangement's notes (band directions), then the song's; none takes no room. */
+const NoteCards = ({
   arrangement,
   song,
 }: {
   arrangement: ChordChartArrangement;
   song: ChordChartSong;
-}) => {
-  const notes = songNotes(arrangement, song);
-  return (
-    <PageSection label="Notes">
-      {notes.length === 0 ? (
-        <PanelMessage>No notes</PanelMessage>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {notes.map((note) => (
-            // Keyed by the text too, so new text is measured afresh.
-            <Panel
-              variant="quiet"
-              key={`${note.source}-${note.text}`}
-              aria-label={`${note.source} notes`}
-            >
-              <PanelHeader>
-                <PanelTitle>{note.source}</PanelTitle>
-              </PanelHeader>
-              <PanelBody>
-                <PanelRows>
-                  <div className="px-1.5 py-1">
-                    <NoteText note={note} />
-                  </div>
-                </PanelRows>
-              </PanelBody>
-            </Panel>
-          ))}
-        </div>
-      )}
-    </PageSection>
-  );
-};
+}) =>
+  songNotes(arrangement, song).map((note) => (
+    // Keyed by the text too, so new text is measured afresh.
+    <SectionCard
+      key={`${note.source}-${note.text}`}
+      label={`${note.source} notes`}
+      icon={NotebookText}
+    >
+      <NoteText note={note} />
+    </SectionCard>
+  ));
 
 /** A song without arrangements: one line, and a way to add one here or in Planning Center. */
 const NoArrangements = ({
@@ -739,24 +629,6 @@ const NoArrangements = ({
         Create arrangement
       </Button>
     )}
-  </div>
-);
-
-const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
-
-const MainColumnSkeleton = () => (
-  <div
-    className="flex flex-col gap-3"
-    aria-busy
-    aria-label="Loading arrangement"
-  >
-    <Skeleton variant="text" className="h-5 w-48" />
-    <div className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
-      {STAT_SKELETONS.map((stat) => (
-        <Skeleton key={stat} variant="block" className="h-15" />
-      ))}
-    </div>
-    <Skeleton variant="text" className="h-3.5 w-56" />
   </div>
 );
 
@@ -817,88 +689,11 @@ const ScheduleRow = ({
 const scheduleRowKey = (entry: SongHistoryEntry) =>
   `${entry.planId ?? entry.serviceTypeName}-${entry.sortDate.toISOString()}`;
 
-/** A capped list of plans with an inline "Show all N"; an empty one takes no room. */
-const ScheduleList = ({
-  label,
-  entries,
-  previewRows,
-  namesArrangement,
-  now,
-  timeZone,
-}: {
-  label: string;
-  entries: readonly SongHistoryEntry[];
-  previewRows: number;
-  namesArrangement: boolean;
-  now: Date;
-  timeZone: string;
-}) => {
-  const [showAll, setShowAll] = useState(false);
-  if (entries.length === 0) {
-    return null;
-  }
-  const shown = showAll ? entries : entries.slice(0, previewRows);
-  return (
-    <Panel variant="quiet" aria-label={label}>
-      <PanelHeader>
-        <PanelTitle>{label}</PanelTitle>
-        <PanelMeta>{entries.length}</PanelMeta>
-      </PanelHeader>
-      <PanelBody>
-        <PanelRows className="items-start">
-          <ul className="flex w-full flex-col">
-            {shown.map((entry) => (
-              <li key={scheduleRowKey(entry)}>
-                <ScheduleRow
-                  entry={entry}
-                  detail={historyRowDetail(entry, namesArrangement)}
-                  now={now}
-                  timeZone={timeZone}
-                />
-              </li>
-            ))}
-          </ul>
-          {entries.length > previewRows ? (
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-
-              onClick={() => {
-                setShowAll((current) => !current);
-              }}
-            >
-              {showAll ? "Show less" : `Show all ${entries.length}`}
-            </Button>
-          ) : null}
-        </PanelRows>
-      </PanelBody>
-    </Panel>
-  );
-};
-
-const SCHEDULE_SKELETONS = ["last", "next", "year"];
-
-const ScheduleSkeleton = () => (
-  <div className="flex flex-col gap-3" aria-busy aria-label="Loading history">
-    <div className="grid grid-cols-3 gap-2">
-      {SCHEDULE_SKELETONS.map((stat) => (
-        <Skeleton key={stat} variant="block" className="h-15" />
-      ))}
-    </div>
-    <Skeleton variant="text" className="h-3.5 w-40" />
-    <Skeleton variant="text" className="h-3.5 w-32" />
-  </div>
-);
-
-/**
- * When the song was last and next sung and how often in the past year, then the plans
- * themselves. One history read feeds it all, so one Retry covers it.
- */
-const ScheduleSection = ({ songId, now }: { songId: string; now: Date }) => {
+/** The plans the song is on: those ahead, then the past year's. */
+const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
   const history = useSongHistory(songId);
   const timeZone = useOrganizationTimeZone();
-  let body: ReactNode = <ScheduleSkeleton />;
+  let body: ReactNode = <RowsSkeleton label="Loading schedule" />;
   if (history.data === undefined) {
     if (history.isError) {
       body = (
@@ -912,25 +707,77 @@ const ScheduleSection = ({ songId, now }: { songId: string; now: Date }) => {
       );
     }
   } else {
-    const { entries, truncated } = history.data;
+    const { entries } = history.data;
     const { upcoming, past } = splitSongHistory(entries, now);
     const namesArrangement = historyNamesArrangements(entries);
-    body = (
-      <div className="flex flex-col gap-3">
-        <dl className="grid grid-cols-3 gap-2">
-          {songFacts(entries, now, timeZone, truncated).map((fact) => (
+    const lists = [
+      { label: "Upcoming", rows: upcoming, previewRows: UPCOMING_PREVIEW_ROWS },
+      { label: "Past year", rows: past, previewRows: PAST_PREVIEW_ROWS },
+    ].filter((list) => list.rows.length > 0);
+    body =
+      lists.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Not on a plan in the past year.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {lists.map((list) => (
+            <RowGroup
+              key={list.label}
+              label={`${list.label} · ${list.rows.length}`}
+              accessibleLabel={list.label}
+              rows={list.rows}
+              previewRows={list.previewRows}
+              rowKey={scheduleRowKey}
+              renderRow={(entry) => (
+                <ScheduleRow
+                  entry={entry}
+                  detail={historyRowDetail(entry, namesArrangement)}
+                  now={now}
+                  timeZone={timeZone}
+                />
+              )}
+            />
+          ))}
+        </div>
+      );
+  }
+  return (
+    <SectionCard label="Schedule" icon={CalendarDays}>
+      {body}
+    </SectionCard>
+  );
+};
+
+/**
+ * When the song was last and next sung and how often in the past year, laid out as a person's
+ * Rotation is. It shares the Schedule's history read, whose card carries the Retry.
+ */
+const RotationCard = ({ songId, now }: { songId: string; now: Date }) => {
+  const history = useSongHistory(songId);
+  const timeZone = useOrganizationTimeZone();
+  if (history.data === undefined && history.isError) {
+    return null;
+  }
+  return (
+    <SectionCard label="Rotation" icon={Clock3}>
+      {history.data === undefined ? (
+        <RowsSkeleton label="Loading rotation" />
+      ) : (
+        <dl className="flex flex-col">
+          {songFacts(
+            history.data.entries,
+            now,
+            timeZone,
+            history.data.truncated
+          ).map((fact) => (
             <div
               key={fact.label}
-              className="border-border/40 bg-card/30 flex min-w-0 flex-col rounded-xl border px-3 py-2"
+              className="flex min-h-8 items-baseline justify-between gap-3"
             >
-              <dt className="text-muted-foreground text-xs">{fact.label}</dt>
-              <dd className="min-w-0">
-                <span
-                  className="block truncate text-sm font-semibold tabular-nums"
-                  aria-hidden
-                >
-                  {fact.value}
-                </span>
+              <dt className="text-muted-foreground text-sm">{fact.label}</dt>
+              <dd className="min-w-0 text-right text-sm tabular-nums">
+                <span aria-hidden>{fact.value}</span>
                 <span className="sr-only">{fact.accessibilityValue}</span>
                 {fact.caption === null ? null : (
                   <span className="text-muted-foreground block truncate text-xs">
@@ -941,75 +788,135 @@ const ScheduleSection = ({ songId, now }: { songId: string; now: Date }) => {
             </div>
           ))}
         </dl>
-        <ScheduleList
-          label="Upcoming"
-          entries={upcoming}
-          previewRows={UPCOMING_PREVIEW_ROWS}
-          namesArrangement={namesArrangement}
-          now={now}
-          timeZone={timeZone}
-        />
-        <ScheduleList
-          label="Past year"
-          entries={past}
-          previewRows={PAST_PREVIEW_ROWS}
-          namesArrangement={namesArrangement}
-          now={now}
-          timeZone={timeZone}
-        />
-      </div>
-    );
-  }
-  return <PageSection label="Schedule">{body}</PageSection>;
+      )}
+    </SectionCard>
+  );
 };
 
-/**
- * Planning Center's layout: arrangements in a column beside the page (a sideways row on phones),
- * then the arrangement, its files, and the schedule and notes side by side.
- */
+/** A person's page layout: the working column, then a rail of facts beside it. */
 const SongPageLayout = ({
-  nav,
   main,
-  schedule,
-  notes,
+  rail,
 }: {
-  nav: ReactNode;
   main: ReactNode;
-  schedule: ReactNode;
-  notes: ReactNode;
+  rail: ReactNode;
 }) => (
-  <div className="grid grid-cols-1 items-start gap-x-8 gap-y-5 @4xl:grid-cols-[13rem_minmax(0,1fr)]">
-    <div className="min-w-0 @4xl:sticky @4xl:top-0">{nav}</div>
-    <div className="flex min-w-0 flex-col gap-8">
-      {main}
-      <div className="grid grid-cols-1 items-start gap-8 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {schedule}
-        {notes}
+  <div className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <section className="flex min-w-0 flex-col gap-3">{main}</section>
+    <aside className="flex min-w-0 flex-col gap-3">{rail}</aside>
+  </div>
+);
+
+const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
+
+const MainColumnSkeleton = () => (
+  <div
+    className="grid grid-cols-2 gap-2 @3xl:grid-cols-4"
+    aria-busy
+    aria-label="Loading arrangement"
+  >
+    {STAT_SKELETONS.map((stat) => (
+      <div key={stat} className="border-border/40 rounded-lg border px-3 py-2">
+        <Skeleton variant="text" className="h-3 w-12" />
+        <Skeleton variant="text" className="mt-2 h-4 w-16" />
       </div>
-    </div>
+    ))}
   </div>
 );
 
 export const SongPageSkeleton = () => (
   <PageShell label="Loading song" busy>
-    <SongPageHeaderSkeleton />
-    <SongPageLayout
-      nav={null}
-      main={<MainColumnSkeleton />}
-      schedule={
-        <PageSection label="Schedule">
-          <ScheduleSkeleton />
-        </PageSection>
-      }
-      notes={null}
-    />
+    <header className="flex shrink-0">
+      <SongPageHeaderSkeleton />
+    </header>
+    <SongPageLayout main={<MainColumnSkeleton />} rail={null} />
   </PageShell>
 );
 
 /**
- * A song as Planning Center has it: its arrangements, then the chosen one's numbers, chart,
- * files, and notes, and when it was sung and where. Facts only; nothing here ranks or suggests
- * a song.
+ * Everything under the title. The arrangement and key picked first scope what follows them
+ * (the chart, the numbers, the files, the notes); when the song was sung and where sits beside.
+ */
+const SongBody = ({
+  song,
+  selection,
+  show,
+  onCreate,
+  now,
+}: {
+  song: ChordChartSong;
+  selection: SongPageSelection<ChordChartArrangement>;
+  show: (search: SongPageSearch) => void;
+  /** Starts a new arrangement; absent for people who can't create one. */
+  onCreate: (() => void) | undefined;
+  now: Date;
+}) => {
+  const { arrangement, key: chartKey } = selection;
+  const schedule = <ScheduleCard songId={song.id} now={now} />;
+  const rotation = <RotationCard songId={song.id} now={now} />;
+  if (arrangement === null) {
+    return (
+      <SongPageLayout
+        main={
+          <>
+            <NoArrangements songId={song.id} onCreate={onCreate} />
+            {schedule}
+          </>
+        }
+        rail={rotation}
+      />
+    );
+  }
+  return (
+    <>
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
+        <ArrangementPicker
+          arrangements={selection.arrangements}
+          arrangement={arrangement}
+          onShow={show}
+          onCreate={onCreate}
+        />
+        <KeyTabs
+          arrangement={arrangement}
+          keyId={chartKey?.id ?? null}
+          onShow={show}
+        />
+      </div>
+      <ChartLink
+        songId={song.id}
+        arrangementId={arrangement.id}
+        chartKey={chartKey}
+        size="default"
+        className="w-full shrink-0 md:hidden"
+      />
+      <SongPageLayout
+        main={
+          <>
+            <ArrangementStats arrangement={arrangement} chartKey={chartKey} />
+            <FilesCard
+              key={arrangement.id}
+              songId={song.id}
+              arrangement={arrangement}
+              chartKey={chartKey}
+            />
+            {schedule}
+          </>
+        }
+        rail={
+          <>
+            {rotation}
+            <SequenceCard sections={arrangement.sequence} />
+            <NoteCards arrangement={arrangement} song={song} />
+          </>
+        }
+      />
+    </>
+  );
+};
+
+/**
+ * A song as Planning Center has it, laid out as a person's page is. Facts only; nothing here
+ * ranks or suggests a song.
  */
 export const SongPage = ({
   songId,
@@ -1019,6 +926,8 @@ export const SongPage = ({
   search: SongPageSearch;
 }) => {
   const chart = useChordChartSong(songId);
+  // Schedule and Rotation read this once the song shows; starting it here loads both at once.
+  useSongHistory(songId);
   const { selection, show } = useSongSelection(
     songId,
     "/songs/$songId",
@@ -1054,54 +963,35 @@ export const SongPage = ({
 
   const song = chart.data?.song ?? null;
   const arrangement = selection?.arrangement ?? null;
-  let nav: ReactNode = null;
-  let main: ReactNode = <MainColumnSkeleton />;
-  let notes: ReactNode = null;
-  if (song !== null && selection !== null) {
-    if (arrangement === null) {
-      main = <NoArrangements songId={songId} onCreate={startCreate} />;
-    } else {
-      nav = (
-        <ArrangementNav
-          arrangements={selection.arrangements}
-          arrangement={arrangement}
-          onShow={show}
-          onCreate={startCreate}
-        />
-      );
-      main = (
-        <>
-          <ArrangementSummary
-            songId={songId}
-            arrangement={arrangement}
-            chartKey={selection.key}
-          />
-          <FilesSection
-            key={arrangement.id}
-            songId={songId}
-            arrangement={arrangement}
-            chartKey={selection.key}
-            onShow={show}
-          />
-        </>
-      );
-      notes = <NotesSection arrangement={arrangement} song={song} />;
-    }
-  }
-
   return (
     <PageShell>
       <SongPageHeader
         songId={songId}
         title={song?.title ?? null}
         credits={song === null ? [] : songCreditParts(song)}
+        action={
+          arrangement === null ? null : (
+            <ChartLink
+              songId={songId}
+              arrangementId={arrangement.id}
+              chartKey={selection?.key ?? null}
+              size="sm"
+              className="max-md:hidden"
+            />
+          )
+        }
       />
-      <SongPageLayout
-        nav={nav}
-        main={main}
-        schedule={<ScheduleSection songId={songId} now={now} />}
-        notes={notes}
-      />
+      {song === null || selection === null ? (
+        <SongPageLayout main={<MainColumnSkeleton />} rail={null} />
+      ) : (
+        <SongBody
+          song={song}
+          selection={selection}
+          show={show}
+          onCreate={startCreate}
+          now={now}
+        />
+      )}
       {canCreate ? (
         <ChordChartCreateDialog
           open={createOpen}

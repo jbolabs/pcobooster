@@ -44,6 +44,7 @@ import { toast } from "sonner";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
+import { ChartPane } from "@/components/songs/chart-pane";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import { highlightChordChart } from "@/components/songs/chord-chart-highlight";
 import { ChordChartImportDialog } from "@/components/songs/chord-chart-import-dialog";
@@ -156,13 +157,17 @@ const CODE_SNIPPETS = [
 
 type SaveStatusLabel = "checking" | ChordChartWorkspace["status"];
 
-/** Each status in words; phones show its icon and keep the words in the label. */
-const STATUS_LABELS: Record<SaveStatusLabel, { full: string }> = {
-  checking: { full: "Checking Planning Center…" },
-  saving: { full: "Saving…" },
-  unsaved: { full: "Unsaved changes" },
-  saved: { full: "Saved to Planning Center" },
-};
+/**
+ * Each status as one word beside its icon, and in full on hover and for screen readers; phones
+ * show the icon alone.
+ */
+const STATUS_LABELS: Record<SaveStatusLabel, { short: string; full: string }> =
+  {
+    checking: { short: "Checking…", full: "Checking Planning Center…" },
+    saving: { short: "Saving…", full: "Saving…" },
+    unsaved: { short: "Unsaved", full: "Unsaved changes" },
+    saved: { short: "Saved", full: "Saved to Planning Center" },
+  };
 
 /** The chart's twelve keys in its own mode, for previewing and transposing. */
 const keysInMode = (writtenKey: string | null): string[] => {
@@ -470,8 +475,6 @@ const WrittenKeySelect = ({
   <NativeSelect
     aria-label="Key the chords are written in"
     size="sm"
-    // Phones share the row with the arrangement, so the select stays narrow there.
-    className="max-md:w-32"
     value={value ?? ""}
     disabled={disabled}
     onChange={(event) => {
@@ -546,8 +549,8 @@ const SaveStatusMenu = ({ workspace }: { workspace: ChordChartWorkspace }) => {
         }
       >
         {statusIcon(status)}
-        <span className="text-muted-foreground text-xs max-md:hidden">
-          {label.full}
+        <span className="text-muted-foreground max-md:hidden">
+          {label.short}
         </span>
         <ChevronDown
           className="text-muted-foreground max-md:hidden"
@@ -736,10 +739,22 @@ const ChartMoreMenu = ({
   </DropdownMenu>
 );
 
-/** One row of controls above the chart. */
-const ChartToolbar = ({ children }: { children: ReactNode }) => (
-  <div className="flex min-w-0 shrink-0 items-center gap-x-2 gap-y-1 md:flex-wrap">
-    {children}
+/**
+ * The row above the chart, the same reading and editing: which chart shows on the left, what
+ * to do with it on the right.
+ */
+const ChartToolbar = ({
+  children,
+  actions,
+}: {
+  children: ReactNode;
+  actions: ReactNode;
+}) => (
+  <div className="flex min-w-0 shrink-0 items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+      {children}
+    </div>
+    <div className="flex shrink-0 items-center gap-1">{actions}</div>
   </div>
 );
 
@@ -859,7 +874,30 @@ const ChartReader = ({
   return (
     <PageShell layout="fill">
       <h1 className="sr-only">{`${song.title}, ${chartActionLabel(chartKey).toLowerCase()}`}</h1>
-      <ChartToolbar>
+      <ChartToolbar
+        actions={
+          <>
+            {onEdit === null ? null : (
+              <Button
+                ref={editRef}
+                variant="outline"
+                size="sm"
+                className="max-md:hidden"
+                onClick={onEdit}
+              >
+                <Pencil aria-hidden />
+                Edit
+                <HotkeyChord id="edit-chord-chart" binding={EDIT_HOTKEY} />
+              </Button>
+            )}
+            <ChartMoreMenu
+              song={song}
+              arrangement={arrangement}
+              chart={arrangement.chordChart}
+            />
+          </>
+        }
+      >
         <ArrangementPicker
           arrangements={arrangements}
           arrangement={arrangement}
@@ -871,29 +909,9 @@ const ChartReader = ({
           onShow={onShow}
         />
         <KeyContext arrangement={arrangement} chartKey={chartKey} />
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {pdf.rendering ? (
-            <Spinner aria-label="Rendering in Planning Center" />
-          ) : null}
-          {onEdit === null ? null : (
-            <Button
-              ref={editRef}
-              variant="outline"
-              size="sm"
-              className="max-md:hidden"
-              onClick={onEdit}
-            >
-              <Pencil aria-hidden />
-              Edit
-              <HotkeyChord id="edit-chord-chart" binding={EDIT_HOTKEY} />
-            </Button>
-          )}
-          <ChartMoreMenu
-            song={song}
-            arrangement={arrangement}
-            chart={arrangement.chordChart}
-          />
-        </div>
+        {pdf.rendering ? (
+          <Spinner aria-label="Rendering in Planning Center" />
+        ) : null}
       </ChartToolbar>
       {accessUnavailable ? <AccessUnavailable /> : null}
       <ChartRecordings
@@ -963,14 +981,17 @@ const ChartReader = ({
   );
 };
 
+/** The chart's text under the tools that write it: its key, Transpose, Insert, and Import. */
 const EditorPane = ({
   workspace,
   arrangement,
   textareaRef,
+  onImport,
 }: {
   workspace: ChordChartWorkspace;
   arrangement: ChordChartArrangement;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  onImport: () => void;
 }) => {
   const { draft } = workspace;
   const { fontClassName, chordClassName } = chordChartPrintStyle(
@@ -981,27 +1002,58 @@ const EditorPane = ({
     () => highlightChordChart(draft.chart, chordClassName),
     [draft.chart, chordClassName]
   );
+  const editable = workspace.ready && !workspace.committing;
+  const empty = draft.chart.trim() === "";
   return (
-    <section
-      aria-label="Chart text"
-      className={`flex min-h-0 flex-1 flex-col ${fontClassName}`}
+    <ChartPane
+      label="Chart text"
+      tools={
+        <>
+          <WrittenKeySelect
+            value={draft.key}
+            disabled={!editable}
+            onChange={workspace.handleKeyChange}
+          />
+          {/* Phones keep these in the ⋯ menu; wider panes wrap them one by one. */}
+          <div className="contents max-md:hidden">
+            <TransposeMenu
+              writtenKey={draft.key}
+              disabled={!editable}
+              onTranspose={workspace.handleTranspose}
+            />
+            <InsertMenu textareaRef={textareaRef} disabled={!editable} />
+            <Button
+              variant={empty ? "secondary" : "ghost"}
+              size="sm"
+              disabled={!editable}
+              aria-label={empty ? "Find lyrics" : "Import lyrics or chords"}
+              onClick={onImport}
+            >
+              {empty ? <Search aria-hidden /> : <FileInput aria-hidden />}
+              {empty ? "Find lyrics" : "Import"}
+            </Button>
+          </div>
+        </>
+      }
     >
-      <HighlightedTextarea
-        ref={textareaRef}
-        aria-label="Lyrics and chords"
-        className="min-h-80 flex-1"
-        placeholder={
-          "VERSE 1\n[G]Type lyrics with [C]chords in brackets\n\nCHORUS\n..."
-        }
-        readOnly={!workspace.ready || workspace.committing}
-        value={draft.chart}
-        highlight={highlighted}
-        onDoubleClick={padToDoubleClick}
-        onChange={(event) => {
-          workspace.handleChartChange(event.target.value);
-        }}
-      />
-    </section>
+      <div className={`flex min-h-0 flex-1 flex-col ${fontClassName}`}>
+        <HighlightedTextarea
+          ref={textareaRef}
+          aria-label="Lyrics and chords"
+          className="min-h-80 flex-1"
+          placeholder={
+            "VERSE 1\n[G]Type lyrics with [C]chords in brackets\n\nCHORUS\n..."
+          }
+          readOnly={!editable}
+          value={draft.chart}
+          highlight={highlighted}
+          onDoubleClick={padToDoubleClick}
+          onChange={(event) => {
+            workspace.handleChartChange(event.target.value);
+          }}
+        />
+      </div>
+    </ChartPane>
   );
 };
 
@@ -1009,8 +1061,8 @@ const EditorPane = ({
 const PreviewStatus = ({ workspace }: { workspace: ChordChartWorkspace }) => {
   if (workspace.conflict !== null) {
     return (
-      <p className="text-muted-foreground px-3 pb-2 text-xs">
-        The preview shows the version saved in Planning Center.
+      <p className="text-muted-foreground min-w-0 truncate text-xs">
+        Planning Center’s version
       </p>
     );
   }
@@ -1018,16 +1070,16 @@ const PreviewStatus = ({ workspace }: { workspace: ChordChartWorkspace }) => {
     return null;
   }
   return (
-    <p className="text-muted-foreground flex items-center gap-2 px-3 pb-2 text-xs">
-      The preview shows the last saved chart.
-      <Button size="xs" onClick={workspace.handleSave}>
-        Save to update
-      </Button>
-    </p>
+    <Button variant="outline" size="xs" onClick={workspace.handleSave}>
+      Save to update
+    </Button>
   );
 };
 
-/** Planning Center's PDF of the last save, in the URL's key, beside the editor. */
+/**
+ * Planning Center's PDF of the last save beside the editor, under the tools that change how
+ * it prints: the key it shows and its formatting.
+ */
 const PreviewPane = ({
   song,
   arrangement,
@@ -1043,35 +1095,36 @@ const PreviewPane = ({
     keyId: chartKey?.id ?? null,
   });
   return (
-    <section
-      aria-label="Preview"
-      className="flex min-h-0 flex-1 flex-col md:border-l md:pl-3"
+    <ChartPane
+      label="Preview"
+      tools={
+        <>
+          {arrangement.keys.length > 1 ? (
+            <KeyTabs
+              arrangement={arrangement}
+              keyId={chartKey?.id ?? null}
+              onShow={onShow}
+            />
+          ) : (
+            <p className="text-muted-foreground min-w-0 truncate px-1.5 text-sm">
+              {chartKey === null ? "Lyrics sheet" : chartActionLabel(chartKey)}
+            </p>
+          )}
+          {pdf.rendering ? (
+            <Spinner aria-label="Rendering in Planning Center" />
+          ) : null}
+          <PreviewStatus workspace={workspace} />
+          <div className="ml-auto flex shrink-0 items-center">
+            <ChordChartLayoutPopover
+              layout={workspace.draft.layout}
+              disabled={!workspace.ready || workspace.committing}
+              onChange={workspace.handleLayoutChange}
+            />
+          </div>
+        </>
+      }
     >
-      <div className="flex flex-wrap items-center gap-1.5 pb-2">
-        {arrangement.keys.length > 1 ? (
-          <KeyTabs
-            arrangement={arrangement}
-            keyId={chartKey?.id ?? null}
-            onShow={onShow}
-          />
-        ) : (
-          <p className="text-muted-foreground px-1.5 text-sm">
-            {chartKey === null ? "Lyrics sheet" : chartActionLabel(chartKey)}
-          </p>
-        )}
-        {pdf.rendering ? (
-          <Spinner aria-label="Rendering in Planning Center" />
-        ) : null}
-        <div className="ml-auto flex items-center gap-1.5">
-          <ChordChartLayoutPopover
-            layout={workspace.draft.layout}
-            disabled={!workspace.ready || workspace.committing}
-            onChange={workspace.handleLayoutChange}
-          />
-        </div>
-      </div>
-      <PreviewStatus workspace={workspace} />
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
         <PlanningCenterPdfPages
           pdf={pdf}
           pagesRef={pagesRef}
@@ -1079,7 +1132,7 @@ const PreviewPane = ({
           fallbackHref={planningCenterArrangementUrl(song.id, arrangement.id)}
         />
       </div>
-    </section>
+    </ChartPane>
   );
 };
 
@@ -1423,89 +1476,65 @@ const ChartEditor = ({
   return (
     <PageShell layout="fill">
       <h1 className="sr-only">{`Editing ${song.title}`}</h1>
-      <ChartToolbar>
-        <div className="flex min-w-20 max-md:flex-1">
-          <ArrangementPicker
-            arrangements={arrangements}
-            arrangement={arrangement}
-            onShow={onShow}
-          />
-        </div>
-        <WrittenKeySelect
-          value={workspace.draft.key}
-          disabled={!editable}
-          onChange={workspace.handleKeyChange}
-        />
-        {isMobile ? null : (
+      <ChartToolbar
+        actions={
           <>
-            <TransposeMenu
-              writtenKey={workspace.draft.key}
-              disabled={!editable}
-              onTranspose={workspace.handleTranspose}
-            />
-            <InsertMenu textareaRef={textareaRef} disabled={!editable} />
-            <Button
-              variant={empty ? "secondary" : "ghost"}
-              size="sm"
-              disabled={!editable}
-              aria-label={empty ? "Find lyrics" : "Import lyrics or chords"}
-              onClick={openImport}
+            <SaveControls workspace={workspace} />
+            <ChartMoreMenu
+              song={song}
+              arrangement={arrangement}
+              chart={workspace.draft.chart}
             >
-              {empty ? <Search aria-hidden /> : <FileInput aria-hidden />}
-              {empty ? "Find lyrics" : "Import"}
+              {isMobile ? (
+                <>
+                  <PhoneEditorTools
+                    workspace={workspace}
+                    textareaRef={textareaRef}
+                    empty={empty}
+                    onImport={openImport}
+                    onPreview={() => {
+                      setPreviewOpen(true);
+                    }}
+                  />
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
+              <DropdownMenuItem
+                disabled={!editable}
+                onClick={() => {
+                  setDialog("copy");
+                }}
+              >
+                <Plus aria-hidden />
+                Copy to new arrangement…
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!editable || !workspace.revertable}
+                onClick={() => {
+                  setDialog("revert");
+                }}
+              >
+                <Undo2 aria-hidden />
+                Revert all changes…
+              </DropdownMenuItem>
+            </ChartMoreMenu>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:hidden"
+              disabled={workspace.committing && !stalled}
+              onClick={handleDoneTap}
+            >
+              {doneLabel}
             </Button>
           </>
-        )}
-        <div className="flex shrink-0 items-center gap-1 md:ml-auto">
-          <SaveControls workspace={workspace} />
-          <ChartMoreMenu
-            song={song}
-            arrangement={arrangement}
-            chart={workspace.draft.chart}
-          >
-            {isMobile ? (
-              <>
-                <PhoneEditorTools
-                  workspace={workspace}
-                  textareaRef={textareaRef}
-                  empty={empty}
-                  onImport={openImport}
-                  onPreview={() => {
-                    setPreviewOpen(true);
-                  }}
-                />
-                <DropdownMenuSeparator />
-              </>
-            ) : null}
-            <DropdownMenuItem
-              disabled={!editable}
-              onClick={() => {
-                setDialog("copy");
-              }}
-            >
-              <Plus aria-hidden />
-              Copy to new arrangement…
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!editable || !workspace.revertable}
-              onClick={() => {
-                setDialog("revert");
-              }}
-            >
-              <Undo2 aria-hidden />
-              Revert all changes…
-            </DropdownMenuItem>
-          </ChartMoreMenu>
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-md:hidden"
-            disabled={workspace.committing && !stalled}
-            onClick={handleDoneTap}
-          >
-            {doneLabel}
-          </Button>
-        </div>
+        }
+      >
+        <ArrangementPicker
+          arrangements={arrangements}
+          arrangement={arrangement}
+          onShow={onShow}
+        />
       </ChartToolbar>
       {blocked === null ? null : (
         <output className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
@@ -1541,6 +1570,7 @@ const ChartEditor = ({
                 workspace={workspace}
                 arrangement={arrangement}
                 textareaRef={textareaRef}
+                onImport={openImport}
               />
               {isMobile ? (
                 video
@@ -1587,7 +1617,9 @@ const ChartEditor = ({
               The chord chart as Planning Center renders it.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-2">{preview}</div>
+          <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+            {preview}
+          </div>
         </DrawerContent>
       </Drawer>
       <ChordChartImportDialog

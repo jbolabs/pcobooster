@@ -16,12 +16,12 @@ import {
   PersonSignalIcon,
 } from "@/components/people/person-signal";
 import {
-  Meter,
   PersonAvatar,
   PersonRowButton,
 } from "@/components/people/shared-components";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Meter } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,

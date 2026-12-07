@@ -26,7 +26,6 @@ import { PersonSignalList } from "@/components/people/person-signal";
 import {
   CommitmentEntryText,
   CommitmentLegend,
-  Metric,
 } from "@/components/people/shared-components";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +36,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Metric } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   describeCadence,
