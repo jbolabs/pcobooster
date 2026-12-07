@@ -28,6 +28,13 @@ export interface ChordChartCreateContent {
   readonly layout: Partial<ChordChartLayout>;
 }
 
+/** A new arrangement starts empty and inherits every print setting. */
+const EMPTY_ARRANGEMENT: ChordChartCreateContent = {
+  chart: "",
+  key: null,
+  layout: {},
+};
+
 /** The arrangement being copied, and what this visit did to it. */
 export interface ChordChartCopySource {
   readonly name: string;
@@ -58,7 +65,8 @@ export interface ChordChartCreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   songId: string;
-  content: ChordChartCreateContent;
+  /** What it starts with; empty by default. */
+  content?: ChordChartCreateContent | null;
   /** The arrangement this copies, or null for a new, empty one. */
   copyOf: ChordChartCopySource | null;
   onCreated: (arrangement: ChordChartArrangement) => void;
@@ -69,10 +77,11 @@ export const ChordChartCreateDialog = ({
   open,
   onOpenChange,
   songId,
-  content,
+  content: requested,
   copyOf,
   onCreated,
 }: ChordChartCreateDialogProps) => {
+  const content = requested ?? EMPTY_ARRANGEMENT;
   const nameId = useId();
   const [name, setName] = useState("");
   const createChart = useCreateChordChart(songId);

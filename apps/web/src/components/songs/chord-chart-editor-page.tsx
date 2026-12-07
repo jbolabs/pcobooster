@@ -45,7 +45,6 @@ import { toast } from "sonner";
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
-import type { ChordChartCreateContent } from "@/components/songs/chord-chart-create-dialog";
 import { highlightChordChart } from "@/components/songs/chord-chart-highlight";
 import { ChordChartImportDialog } from "@/components/songs/chord-chart-import-dialog";
 import { ChordChartLayoutPopover } from "@/components/songs/chord-chart-layout-popover";
@@ -153,13 +152,6 @@ const CODE_SNIPPETS = [
   { label: "Note (charts only)", text: "{{ Note }}" },
   { label: "Key change up a step", text: "TRANSPOSE KEY +2" },
 ] as const;
-
-/** A new arrangement starts empty and inherits every print setting. */
-const EMPTY_ARRANGEMENT: ChordChartCreateContent = {
-  chart: "",
-  key: null,
-  layout: {},
-};
 
 type SaveStatusLabel = "checking" | ChordChartWorkspace["status"];
 
@@ -1542,7 +1534,7 @@ const ChartEditor = ({
         open={dialog === "copy"}
         onOpenChange={dialogOpenChange("copy")}
         songId={song.id}
-        content={workspace.copy ?? EMPTY_ARRANGEMENT}
+        content={workspace.copy}
         copyOf={{
           name: arrangement.name,
           savedChanges: workspace.savedChanges,
@@ -1648,7 +1640,6 @@ const NoArrangements = ({
         open={createOpen}
         onOpenChange={setCreateOpen}
         songId={song.id}
-        content={EMPTY_ARRANGEMENT}
         copyOf={null}
         onCreated={(created) => {
           void navigate({

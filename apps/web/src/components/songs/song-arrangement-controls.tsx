@@ -11,7 +11,7 @@ import type {
   SongPageSelection,
 } from "@pcobooster/planning-center-models/song-detail";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -263,27 +263,50 @@ const ArrangementNavItem = ({
 
 /**
  * Every arrangement in a panel beside the page, the shown one marked. On phones a song with one
- * arrangement skips it, since there's nothing to choose. Active first, archived last; choosing
- * one shows its first key.
+ * arrangement skips it, since there's nothing to choose, unless the person can add another.
+ * Active first, archived last; choosing one shows its first key.
  */
 export const ArrangementNav = ({
   arrangements,
   arrangement,
   onShow,
+  onCreate,
 }: {
   /** Active first, then archived. */
   arrangements: readonly ChordChartArrangement[];
   arrangement: ChordChartArrangement;
   onShow: (search: SongPageSearch) => void;
+  /** Starts a new arrangement; absent for people who can't create one. */
+  onCreate?: () => void;
 }) => (
   <Panel
     variant="quiet"
     render={<nav aria-label="Arrangements" />}
-    className={arrangements.length < 2 ? "max-md:hidden" : undefined}
+    className={
+      arrangements.length < 2 && onCreate === undefined
+        ? "max-md:hidden"
+        : undefined
+    }
   >
     <PanelHeader>
       <PanelTitle>Arrangements</PanelTitle>
       <PanelMeta>{arrangements.length}</PanelMeta>
+      {onCreate === undefined ? null : (
+        <HoverLabel
+          label="New arrangement"
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="New arrangement"
+              onClick={onCreate}
+            />
+          }
+        >
+          <Plus aria-hidden />
+        </HoverLabel>
+      )}
     </PanelHeader>
     <PanelBody>
       <PanelRows render={<ul />}>
