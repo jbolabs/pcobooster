@@ -37,7 +37,7 @@ export const SongPageHeader = ({
           {title}
         </h1>
         {credits.length === 0 ? null : (
-          <p className="text-muted-foreground line-clamp-2 text-sm wrap-break-word">
+          <p className="text-muted-foreground text-sm wrap-break-word">
             {credits.map((part, index) => (
               // `songCreditParts` drops repeats, so each part's text is its key.
               <span key={part}>

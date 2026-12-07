@@ -435,7 +435,7 @@ const useStageSource = (
 /** The item's notes from the plan, over the chart they are about. */
 const ItemNotes = ({ notes }: { notes: string }) =>
   notes.trim() === "" ? null : (
-    <div className="flex shrink-0 gap-2 px-3 py-2 text-sm">
+    <div className="flex max-h-24 shrink-0 gap-2 overflow-y-auto overscroll-contain px-3 py-2 text-sm">
       <span className="flex h-lh shrink-0 items-center">
         <NotebookText
           aria-label="Notes"

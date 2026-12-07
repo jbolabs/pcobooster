@@ -72,6 +72,10 @@ const panelScrollers = new Map([
     "Practice's setlist column",
   ],
   [
+    "apps/web/src/components/practice/practice-stage.tsx",
+    "an item's notes above its chart, capped so the chart keeps its room",
+  ],
+  [
     "apps/web/src/components/songs/chord-chart-import-dialog.tsx",
     "a dialog's preformatted preview",
   ],

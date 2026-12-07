@@ -750,9 +750,11 @@ const ChartToolbar = ({
   children: ReactNode;
   actions: ReactNode;
 }) => (
-  <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
-    {children}
-    <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>
+  <div className="flex min-w-0 shrink-0 items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+      {children}
+    </div>
+    <div className="flex shrink-0 items-center gap-1">{actions}</div>
   </div>
 );
 
@@ -1012,8 +1014,8 @@ const EditorPane = ({
             disabled={!editable}
             onChange={workspace.handleKeyChange}
           />
-          {/* Phones keep these in the ⋯ menu, so the row stays one line. */}
-          <div className="flex items-center gap-1 max-md:hidden">
+          {/* Phones keep these in the ⋯ menu; wider panes wrap them one by one. */}
+          <div className="contents max-md:hidden">
             <TransposeMenu
               writtenKey={draft.key}
               disabled={!editable}

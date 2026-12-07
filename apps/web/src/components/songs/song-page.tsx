@@ -926,6 +926,8 @@ export const SongPage = ({
   search: SongPageSearch;
 }) => {
   const chart = useChordChartSong(songId);
+  // Schedule and Rotation read this once the song shows; starting it here loads both at once.
+  useSongHistory(songId);
   const { selection, show } = useSongSelection(
     songId,
     "/songs/$songId",

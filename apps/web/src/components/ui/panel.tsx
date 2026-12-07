@@ -72,18 +72,6 @@ const PanelTitle = ({
   </h3>
 );
 
-/** A quiet count or note beside the title. */
-const PanelMeta = ({ className, ...props }: React.ComponentProps<"span">) => (
-  <span
-    data-slot="panel-meta"
-    className={cn(
-      "text-muted-foreground shrink-0 px-1.5 text-xs tabular-nums",
-      className
-    )}
-    {...props}
-  />
-);
-
 /** The panel's body under a hairline; each direct child is a group of rows, divided. */
 const PanelBody = ({
   className,
@@ -126,4 +114,4 @@ const PanelRows = ({
     state: { slot: "panel-rows" },
   });
 
-export { Panel, PanelBody, PanelHeader, PanelMeta, PanelRows, PanelTitle };
+export { Panel, PanelBody, PanelHeader, PanelRows, PanelTitle };
