@@ -42,6 +42,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { PageShell } from "@/components/page-shell";
+import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import {
   ArrangementNav,
   KeyTabs,
@@ -67,6 +68,7 @@ import {
   PanelTitle,
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useChordChartSong } from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
@@ -716,14 +718,28 @@ const NotesSection = ({
   );
 };
 
-/** A song without arrangements: one line, and Planning Center to add one. */
-const NoArrangements = ({ songId }: { songId: string }) => (
-  <p className="text-muted-foreground text-sm">
-    No arrangements yet ·{" "}
-    <PlanningCenterLink href={planningCenterSongUrl(songId)}>
-      Open in Planning Center
-    </PlanningCenterLink>
-  </p>
+/** A song without arrangements: one line, and a way to add one here or in Planning Center. */
+const NoArrangements = ({
+  songId,
+  onCreate,
+}: {
+  songId: string;
+  /** Absent for people who can't create one. */
+  onCreate: (() => void) | undefined;
+}) => (
+  <div className="flex flex-col items-start gap-3">
+    <p className="text-muted-foreground text-sm">
+      No arrangements yet ·{" "}
+      <PlanningCenterLink href={planningCenterSongUrl(songId)}>
+        Open in Planning Center
+      </PlanningCenterLink>
+    </p>
+    {onCreate === undefined ? null : (
+      <Button size="sm" onClick={onCreate}>
+        Create arrangement
+      </Button>
+    )}
+  </div>
 );
 
 const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
@@ -1011,6 +1027,13 @@ export const SongPage = ({
   );
   // One "now" per visit, so "last" and "next" don't move under the reader.
   const now = useMemo(() => currentDate(), []);
+  const canCreate = useChordChartEditAccess() === "editor";
+  const [createOpen, setCreateOpen] = useState(false);
+  const startCreate = canCreate
+    ? () => {
+        setCreateOpen(true);
+      }
+    : undefined;
 
   useEffect(() => {
     if (chart.data !== undefined) {
@@ -1036,13 +1059,14 @@ export const SongPage = ({
   let notes: ReactNode = null;
   if (song !== null && selection !== null) {
     if (arrangement === null) {
-      main = <NoArrangements songId={songId} />;
+      main = <NoArrangements songId={songId} onCreate={startCreate} />;
     } else {
       nav = (
         <ArrangementNav
           arrangements={selection.arrangements}
           arrangement={arrangement}
           onShow={show}
+          onCreate={startCreate}
         />
       );
       main = (
@@ -1078,6 +1102,17 @@ export const SongPage = ({
         schedule={<ScheduleSection songId={songId} now={now} />}
         notes={notes}
       />
+      {canCreate ? (
+        <ChordChartCreateDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          songId={songId}
+          copyOf={null}
+          onCreated={(created) => {
+            show({ arrangement: created.id, key: created.keys[0]?.id });
+          }}
+        />
+      ) : null}
     </PageShell>
   );
 };
