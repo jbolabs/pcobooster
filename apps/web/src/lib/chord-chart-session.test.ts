@@ -24,6 +24,7 @@ import {
   startChordChartSession,
   storedChordChartSession,
   transposeChordChartDraft,
+  versionOf,
 } from "@/lib/chord-chart-session";
 import type {
   ChordChartSession,
@@ -63,6 +64,35 @@ const typeChart = (session: ChordChartSession, chart: string) =>
   editChordChartDraft(session, (current) => ({ ...current, chart }));
 
 const typing = { enabled: true, held: false } as const;
+
+const keyOption = (id: string, startingKey: string | null) => ({
+  id,
+  name: "Jake",
+  startingKey,
+  endingKey: null,
+});
+
+describe(versionOf, () => {
+  it("writes a chart with no key in the arrangement's first key", () => {
+    const read = versionOf({
+      id: "arr-1",
+      name: "Jake Rewrite",
+      archived: false,
+      chordChart: "",
+      chordChartKey: null,
+      lyrics: "",
+      keys: [keyOption("key-1", null), keyOption("key-2", "Bb")],
+      layout,
+      updatedAt: V1,
+      length: null,
+      bpm: null,
+      meter: null,
+      sequence: [],
+      notes: null,
+    });
+    expect(read.draft.key).toBe("Bb");
+  });
+});
 
 describe(startChordChartSession, () => {
   it("starts from Planning Center and saves nothing before the first edit", () => {
