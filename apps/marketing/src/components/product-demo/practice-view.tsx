@@ -121,11 +121,9 @@ const Stage = ({ item }: { item: DemoPlanItem }) => {
   const [capo, setCapo] = useState(0);
   if (song === undefined || chart === undefined || chart.chart === "") {
     return (
-      <p className={styles["practice-empty"]}>
-        {item.kind === "song"
-          ? "This song has no chord chart yet."
-          : "Nothing to practice for this item."}
-      </p>
+      <div className={styles["practice-pane"]}>
+        <p className={styles["practice-empty"]}>No chart</p>
+      </div>
     );
   }
   const reading = readChart({
@@ -141,57 +139,59 @@ const Stage = ({ item }: { item: DemoPlanItem }) => {
   const frets = Array.from({ length: MAX_CAPO + 1 }, (_, fret) => fret);
   return (
     <>
-      <div className={styles["practice-toolbar"]}>
-        <DemoSegments
-          name={`practice-mode-${item.id}`}
-          options={MODES}
-          value={mode}
-          onValueChange={setMode}
-        />
-        {mode === "chords" ? (
-          <>
-            <DemoPillSelect
-              label="Key"
-              value={key}
-              options={keysInMode(chart.key).map((option) => ({
-                value: option,
-                label: `Key ${option}`,
-              }))}
-              onChange={(event) => {
-                setKey(event.target.value);
-              }}
-            />
-            <DemoPillSelect
-              label="Capo"
-              value={String(capo)}
-              options={frets.map((fret) => ({
-                value: String(fret),
-                label:
-                  fret === 0
-                    ? "No capo"
-                    : `Capo ${String(fret)} · ${capoKeys(sounding, fret).fingered?.name ?? ""} shapes`,
-              }))}
-              onChange={(event) => {
-                setCapo(Number(event.target.value));
-              }}
-            />
-          </>
-        ) : null}
-      </div>
-      <div className={styles["chart-columns"]}>
-        {keyedSections(sections).map(({ section, key: sectionKey }) => (
-          <div key={sectionKey} className={styles["chart-section"]}>
-            {section.heading === null ? null : (
-              <strong className={styles["practice-heading"]}>
-                {section.heading}
-              </strong>
-            )}
-            {section.lines.map((line, place) => (
-              // Lines have no identity but their place in the section.
-              <Line key={`line-${String(place)}`} line={line} />
-            ))}
-          </div>
-        ))}
+      <div className={styles["practice-pane"]}>
+        <div className={styles["practice-toolbar"]}>
+          <DemoSegments
+            name={`practice-mode-${item.id}`}
+            options={MODES}
+            value={mode}
+            onValueChange={setMode}
+          />
+          {mode === "chords" ? (
+            <>
+              <DemoPillSelect
+                label="Key"
+                value={key}
+                options={keysInMode(chart.key).map((option) => ({
+                  value: option,
+                  label: `Key ${option}`,
+                }))}
+                onChange={(event) => {
+                  setKey(event.target.value);
+                }}
+              />
+              <DemoPillSelect
+                label="Capo"
+                value={String(capo)}
+                options={frets.map((fret) => ({
+                  value: String(fret),
+                  label:
+                    fret === 0
+                      ? "No capo"
+                      : `Capo ${String(fret)} · ${capoKeys(sounding, fret).fingered?.name ?? ""} shapes`,
+                }))}
+                onChange={(event) => {
+                  setCapo(Number(event.target.value));
+                }}
+              />
+            </>
+          ) : null}
+        </div>
+        <div className={styles["chart-columns"]}>
+          {keyedSections(sections).map(({ section, key: sectionKey }) => (
+            <div key={sectionKey} className={styles["chart-section"]}>
+              {section.heading === null ? null : (
+                <strong className={styles["practice-heading"]}>
+                  {section.heading}
+                </strong>
+              )}
+              {section.lines.map((line, place) => (
+                // Lines have no identity but their place in the section.
+                <Line key={`line-${String(place)}`} line={line} />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       <Player title={song.title} />
     </>
@@ -208,9 +208,7 @@ export const PracticeView = () => {
   const [currentId, setCurrentId] = useState(steps[0]?.id ?? null);
   const current = steps.find((item) => item.id === currentId) ?? steps[0];
   if (current === undefined) {
-    return (
-      <p className={styles["practice-empty"]}>No songs in this plan yet.</p>
-    );
+    return <p className={styles["practice-empty"]}>No songs yet</p>;
   }
   const position = steps.indexOf(current);
   const song = findSong(current.songId);
@@ -251,7 +249,7 @@ export const PracticeView = () => {
           <div>
             <h3>{current.title}</h3>
             <p>
-              {[song?.writers, song?.arrangement, formatLength(current.seconds)]
+              {[song?.arrangement, formatLength(current.seconds)]
                 .filter((part) => part !== undefined && part !== "")
                 .join(" · ")}
             </p>

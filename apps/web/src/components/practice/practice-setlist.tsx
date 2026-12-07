@@ -1,5 +1,6 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
+import { Badge } from "@/components/ui/badge";
 import { Item } from "@/components/ui/item";
 import { isPracticeStep, practiceSetlist } from "@/lib/practice";
 import { cn } from "@/lib/utils";
@@ -28,14 +29,14 @@ export const PracticeSetlist = ({
     }
   }
   return (
-    <nav aria-label="Setlist" className="flex flex-col gap-4">
+    <nav aria-label="Setlist" className="flex flex-col gap-3">
       {groups.map((group) => (
         <section
           key={group.header?.id ?? "before-first-header"}
           className="flex flex-col gap-0.5"
         >
           {group.header === null ? null : (
-            <h3 className="text-muted-foreground px-2 pb-1 text-xs font-semibold tracking-wide uppercase">
+            <h3 className="text-muted-foreground flex min-h-8 items-center truncate px-1.5 text-xs font-semibold tracking-wide uppercase">
               {group.header.title}
             </h3>
           )}
@@ -49,7 +50,6 @@ export const PracticeSetlist = ({
                 size="row"
                 variant={current ? "selected" : "default"}
                 aria-current={current ? "true" : undefined}
-                className="min-h-9"
                 render={
                   <button
                     type="button"
@@ -75,11 +75,7 @@ export const PracticeSetlist = ({
                 >
                   {item.title}
                 </span>
-                {key === null ? null : (
-                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {key}
-                  </span>
-                )}
+                {key === null ? null : <Badge variant="outline">{key}</Badge>}
               </Item>
             );
           })}

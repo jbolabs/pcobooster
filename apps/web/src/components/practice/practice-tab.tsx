@@ -10,6 +10,7 @@ import { HotkeyChord } from "@/components/hotkey-chord";
 import { PracticeSetlist } from "@/components/practice/practice-setlist";
 import { PracticeStage } from "@/components/practice/practice-stage";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -20,7 +21,6 @@ import {
 } from "@/components/ui/drawer";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -86,7 +86,7 @@ const StepButton = ({
       side="bottom"
       trigger={
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
           aria-label={target === null ? label : `${label}: ${target.title}`}
           disabled={target === null}
@@ -105,19 +105,23 @@ const StepButton = ({
 };
 
 const PracticeSkeleton = () => (
-  <div className="flex min-h-0 flex-1 gap-8" aria-hidden>
-    <div className="flex w-56 shrink-0 flex-col gap-2 max-lg:hidden">
+  <div className="flex min-h-0 flex-1 gap-3" aria-hidden>
+    <div className="flex w-60 shrink-0 flex-col gap-4 px-1.5 pt-2.5 max-lg:hidden">
       {["a", "b", "c", "d", "e", "f"].map((row) => (
         <Skeleton key={row} variant="text" className="h-4 w-full" />
       ))}
     </div>
-    <div className="flex flex-1 flex-col gap-3">
-      <Skeleton variant="text" className="h-6 w-56" />
-      <Skeleton variant="text" className="h-4 w-40" />
-      <Skeleton variant="control" className="h-8 w-72" />
-      <Skeleton variant="text" className="mt-4 h-4 w-64" />
-      <Skeleton variant="text" className="h-4 w-60" />
-      <Skeleton variant="text" className="h-4 w-52" />
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex min-h-8 items-center">
+        <Skeleton variant="text" className="h-5 w-56" />
+      </div>
+      <ChartPane>
+        <div className="flex flex-col gap-3 p-4">
+          <Skeleton variant="text" className="h-4 w-64" />
+          <Skeleton variant="text" className="h-4 w-60" />
+          <Skeleton variant="text" className="h-4 w-52" />
+        </div>
+      </ChartPane>
     </div>
   </div>
 );
@@ -130,10 +134,7 @@ const EmptyPlan = () => (
       <EmptyMedia variant="icon">
         <ListMusic />
       </EmptyMedia>
-      <EmptyTitle>Nothing to practice yet</EmptyTitle>
-      <EmptyDescription>
-        Songs added to this plan show up here with their charts and recordings.
-      </EmptyDescription>
+      <EmptyTitle>No songs yet</EmptyTitle>
     </EmptyHeader>
   </Empty>
 );
@@ -214,8 +215,8 @@ export const PracticeTab = ({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 gap-8">
-      <aside className="flex w-56 shrink-0 flex-col overflow-y-auto overscroll-contain pb-4 max-lg:hidden">
+    <div className="flex min-h-0 flex-1 gap-3">
+      <aside className="flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain max-lg:hidden">
         {setlist}
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

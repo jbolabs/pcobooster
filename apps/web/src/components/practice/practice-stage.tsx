@@ -12,7 +12,7 @@ import {
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
-import { FileMusic } from "lucide-react";
+import { FileMusic, NotebookText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -27,10 +27,10 @@ import {
 import { PracticePlayer } from "@/components/practice/practice-player";
 import { FilePdfReader } from "@/components/schedule/file-pdf-reader";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
+import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -178,7 +178,7 @@ const SequenceStrip = ({
               </span>
             ) : (
               <Button
-                variant="secondary"
+                variant="outline"
                 size="xs"
                 className="min-w-7"
                 aria-label={`Jump to ${label}`}
@@ -217,39 +217,23 @@ const NothingToShow = ({ filesLoading }: { filesLoading: boolean }) =>
         <EmptyMedia variant="icon">
           <FileMusic />
         </EmptyMedia>
-        <EmptyTitle>No chart for this one</EmptyTitle>
-        <EmptyDescription>
-          Planning Center has no chord chart or chart file for it.
-        </EmptyDescription>
+        <EmptyTitle>No chart</EmptyTitle>
       </EmptyHeader>
     </Empty>
   );
 
 const songMeta = (item: PlanItem): string =>
   [
-    item.song?.author,
     item.arrangement?.name,
     item.length === null ? null : formatDuration(item.length),
   ]
     .filter((part) => part !== undefined && part !== null && part !== "")
     .join(" · ");
 
-/** The text chart in the key and capo set for this song, as chords or lyrics. */
 /** Why the chart is drawn as text instead of Planning Center's PDF. */
 type TextReason = "capo" | "key" | "no-lyric-sheet" | "failed";
 
-const textChartNote = (reason: TextReason, key: string | null): string => {
-  if (reason === "capo") {
-    return "Planning Center has no capo chart for this song, so it shows as text.";
-  }
-  if (reason === "key") {
-    return `Planning Center has no chart in ${key ?? "this key"}, so it shows as text.`;
-  }
-  if (reason === "no-lyric-sheet") {
-    return "Planning Center has no lyric sheet for this song, so it shows as text.";
-  }
-  return "Planning Center couldn't render this chart, so it shows as text.";
-};
+const RENDER_FAILED_NOTE = "Planning Center couldn’t render this chart.";
 
 /** The chart drawn from its Lyrics & Chords text, in any key and fingered for a capo. */
 const TextChart = ({
@@ -279,6 +263,8 @@ const TextChart = ({
     mode === "lyrics" ? lyricsOnly(reading.lines) : reading.lines
   );
   const sequence = playedSequence(item);
+  const note =
+    reading.note ?? (reason === "failed" ? RENDER_FAILED_NOTE : null);
   return (
     <div className="flex flex-col gap-4">
       <SequenceStrip
@@ -288,10 +274,9 @@ const TextChart = ({
           jump.jump(index);
         }}
       />
-      <p className="text-muted-foreground text-xs">
-        {reading.note ??
-          textChartNote(reason, reading.keys.sounding?.name ?? null)}
-      </p>
+      {note === null ? null : (
+        <p className="text-muted-foreground text-xs">{note}</p>
+      )}
       <PracticeChart
         sections={sections}
         textSize={textSize}
@@ -345,9 +330,9 @@ const useResolvedChart = (
   return { kind: "pdf", data: pdf.data?.data ?? null, keyId };
 };
 
-/** A boxed panel for a PDF or file: it scrolls and zooms inside itself, not with the page. */
+/** A PDF or file fills the pane and scrolls and zooms inside itself, not with the page. */
 const StagePanel = ({ children }: { children: ReactNode }) => (
-  <div className="bg-muted/40 flex min-h-[70dvh] flex-col rounded-xl md:min-h-0 md:flex-1">
+  <div className="flex min-h-[70dvh] flex-1 flex-col md:min-h-0">
     {children}
   </div>
 );
@@ -447,14 +432,18 @@ const useStageSource = (
   return { source, chosen, setChosen, shownFile, textMode };
 };
 
+/** The item's notes from the plan, over the chart they are about. */
 const ItemNotes = ({ notes }: { notes: string }) =>
   notes.trim() === "" ? null : (
-    <section className="flex flex-col gap-1 pb-4">
-      <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-        Notes
-      </h3>
-      <p className="text-sm whitespace-pre-line">{notes}</p>
-    </section>
+    <div className="flex shrink-0 gap-2 px-3 py-2 text-sm">
+      <span className="flex h-lh shrink-0 items-center">
+        <NotebookText
+          aria-label="Notes"
+          className="text-muted-foreground size-4"
+        />
+      </span>
+      <p className="min-w-0 whitespace-pre-line">{notes}</p>
+    </div>
   );
 
 const StageTitle = ({
@@ -466,23 +455,25 @@ const StageTitle = ({
 }) => {
   const meta = songMeta(item);
   return (
-    <div className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate text-xl font-semibold tracking-tight">
+    <header className="flex min-h-8 shrink-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <h2 className="truncate text-lg font-semibold tracking-tight">
           {item.title}
         </h2>
         {meta === "" ? null : (
-          <p className="text-muted-foreground truncate text-sm">{meta}</p>
+          <p className="text-muted-foreground shrink-0 truncate text-sm max-md:hidden">
+            {meta}
+          </p>
         )}
       </div>
       {navigation}
-    </div>
+    </header>
   );
 };
 
 /**
- * The stage below its toolbar: text scrolls with the page, while a PDF or file is a panel that
- * scrolls and zooms inside itself. The item's notes follow either.
+ * The stage under its tools: text scrolls inside the pane (with the window on phones), while a
+ * PDF or file fills the pane and scrolls and zooms inside itself.
  */
 const StageBody = ({
   serviceTypeId,
@@ -507,31 +498,39 @@ const StageBody = ({
   jump: ReturnType<typeof useSectionJump>;
   filesLoading: boolean;
 }) => {
-  // Text scrolls with the page; a PDF or file is a panel that scrolls inside itself.
-  let page: ReactNode = <NothingToShow filesLoading={filesLoading} />;
-  let panel: ReactNode = null;
+  if (resolved?.kind === "pdf") {
+    return <ChartPdf data={resolved.data} keyId={resolved.keyId} />;
+  }
   if (chart.loading && stage.chosen === null) {
-    page = <ChartSkeleton />;
-  } else if (
+    return (
+      <div className="p-4">
+        <ChartSkeleton />
+      </div>
+    );
+  }
+  if (
     resolved?.kind === "text" &&
     stage.textMode !== null &&
     chart.arrangement !== null
   ) {
-    page = (
-      <TextChart
-        arrangement={chart.arrangement}
-        item={item}
-        song={song}
-        mode={stage.textMode}
-        textSize={textSize}
-        jump={jump}
-        reason={resolved.reason}
-      />
+    return (
+      <PageScrollArea contained>
+        <div className="p-4">
+          <TextChart
+            arrangement={chart.arrangement}
+            item={item}
+            song={song}
+            mode={stage.textMode}
+            textSize={textSize}
+            jump={jump}
+            reason={resolved.reason}
+          />
+        </div>
+      </PageScrollArea>
     );
-  } else if (resolved?.kind === "pdf") {
-    panel = <ChartPdf data={resolved.data} keyId={resolved.keyId} />;
-  } else if (stage.shownFile !== null) {
-    panel = (
+  }
+  if (stage.shownFile !== null) {
+    return (
       <StagePanel>
         <PlanFileViewer
           key={stage.shownFile.id}
@@ -542,22 +541,10 @@ const StageBody = ({
       </StagePanel>
     );
   }
-
-  if (panel !== null) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {panel}
-        <ItemNotes notes={item.description} />
-      </div>
-    );
-  }
   return (
-    <PageScrollArea besidePane>
-      <div className="flex flex-col gap-6 pb-4">
-        {page}
-        <ItemNotes notes={item.description} />
-      </div>
-    </PageScrollArea>
+    <div className="flex flex-1 flex-col p-4">
+      <NothingToShow filesLoading={filesLoading} />
+    </div>
   );
 };
 
@@ -613,6 +600,7 @@ export const PracticeStage = ({
         };
 
   const resolved = useResolvedChart(view, chart.arrangement, item);
+  const hasFiles = allFiles(menuFiles).length > 0;
 
   return (
     <Tabs
@@ -623,63 +611,71 @@ export const PracticeStage = ({
           updatePrefs((current) => ({ ...current, mode: value }));
         }
       }}
-      className="flex min-h-0 flex-1 flex-col"
+      className="min-h-0 flex-1"
     >
-      <header className="flex flex-col gap-3 pb-1">
-        <StageTitle item={item} navigation={navigation} />
-        <div className="-mx-2 flex flex-wrap items-center gap-1">
-          {chart.arrangement === null ? null : (
-            <TabsList className="mx-1">
-              <TabsTrigger value="chords">Chords</TabsTrigger>
-              <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
-            </TabsList>
-          )}
-          {stage.textMode === "chords" && chart.arrangement !== null ? (
-            <ChordControls
-              item={item}
-              arrangement={chart.arrangement}
-              song={song}
-              onSong={setSong}
-            />
-          ) : null}
-          {resolved?.kind === "text" ? (
-            <TextSizeControl
-              size={prefs.textSize}
-              onStep={(step) => {
-                updatePrefs((current) => ({
-                  ...current,
-                  textSize: stepTextSize(current.textSize, step),
-                }));
-              }}
-            />
-          ) : null}
-          <span className="flex-1" />
-          <FilesMenu
-            files={menuFiles}
-            selected={stage.shownFile}
-            onChoose={(file) => {
-              stage.setChosen(fileSource(file));
-            }}
-          />
-        </div>
-      </header>
-      <TabsContent
-        value={stage.source ?? "none"}
-        className="flex min-h-0 flex-1 flex-col"
+      <StageTitle item={item} navigation={navigation} />
+      <ChartPane
+        label="Chart"
+        tools={
+          chart.arrangement === null && !hasFiles ? undefined : (
+            <>
+              {chart.arrangement === null ? null : (
+                <TabsList>
+                  <TabsTrigger value="chords">Chords</TabsTrigger>
+                  <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
+                </TabsList>
+              )}
+              {stage.textMode === "chords" && chart.arrangement !== null ? (
+                <ChordControls
+                  item={item}
+                  arrangement={chart.arrangement}
+                  song={song}
+                  onSong={setSong}
+                />
+              ) : null}
+              <div className="ml-auto flex min-w-0 items-center gap-1">
+                {resolved?.kind === "text" ? (
+                  <TextSizeControl
+                    size={prefs.textSize}
+                    onStep={(step) => {
+                      updatePrefs((current) => ({
+                        ...current,
+                        textSize: stepTextSize(current.textSize, step),
+                      }));
+                    }}
+                  />
+                ) : null}
+                <FilesMenu
+                  files={menuFiles}
+                  selected={stage.shownFile}
+                  onChoose={(file) => {
+                    stage.setChosen(fileSource(file));
+                  }}
+                />
+              </div>
+            </>
+          )
+        }
       >
-        <StageBody
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          item={item}
-          song={song}
-          chart={chart}
-          stage={stage}
-          resolved={resolved}
-          textSize={prefs.textSize}
-          jump={jump}
-          filesLoading={filesLoading}
-        />
-      </TabsContent>
+        <ItemNotes notes={item.description} />
+        <TabsContent
+          value={stage.source ?? "none"}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <StageBody
+            serviceTypeId={serviceTypeId}
+            planId={planId}
+            item={item}
+            song={song}
+            chart={chart}
+            stage={stage}
+            resolved={resolved}
+            textSize={prefs.textSize}
+            jump={jump}
+            filesLoading={filesLoading}
+          />
+        </TabsContent>
+      </ChartPane>
       {itemFiles.tracks.length > 0 ? (
         <PracticePlayer
           serviceTypeId={serviceTypeId}
