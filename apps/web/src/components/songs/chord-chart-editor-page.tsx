@@ -199,7 +199,7 @@ const insertAtCaret = (
 
 type FontStyle = Pick<
   CSSStyleDeclaration,
-  "fontStyle" | "fontWeight" | "fontSize" | "fontFamily"
+  "fontStyle" | "fontWeight" | "fontSize" | "fontFamily" | "tabSize"
 >;
 
 /** A computed CSS length, such as "24px", in pixels. */
@@ -207,15 +207,26 @@ const pixels = (length: string): number => Number(length.replace("px", ""));
 
 let measureContext: CanvasRenderingContext2D | null = null;
 
-/** Width of `text` in the textarea's font, tabs at the textarea's tab size. */
-const measureInFont = (style: FontStyle, text: string): number => {
+/** Widths in the textarea's font: of a space, and of `text` with tabs at CSS tab stops. */
+const measureInFont = (style: FontStyle, text: string) => {
   measureContext ??= document.createElement("canvas").getContext("2d");
   if (measureContext === null) {
-    return 0;
+    return { space: 0, text: 0 };
   }
-  measureContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  measureContext.fontKerning = "none";
-  return measureContext.measureText(text.replaceAll("\t", "    ")).width;
+  const context = measureContext;
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.fontKerning = "none";
+  const space = context.measureText(" ").width;
+  const tabStop = space * Number(style.tabSize);
+  const width = text
+    .split("\t")
+    .reduce(
+      (end, segment, index) =>
+        (index > 0 ? (Math.floor(end / tabStop) + 1) * tabStop : end) +
+        context.measureText(segment).width,
+      0
+    );
+  return { space, text: width };
 };
 
 /**
@@ -243,9 +254,11 @@ const padToDoubleClick = (event: MouseEvent<HTMLTextAreaElement>) => {
     textarea.scrollTop;
   const line = Math.max(0, Math.floor(y / pixels(style.lineHeight)));
   const lineText = textarea.value.split("\n")[line] ?? "";
-  const spaces =
-    (x - measureInFont(style, lineText)) / measureInFont(style, " ");
-  const edit = padToPoint(textarea.value, line, spaces);
+  const width = measureInFont(style, lineText);
+  if (width.space === 0) {
+    return;
+  }
+  const edit = padToPoint(textarea.value, line, (x - width.text) / width.space);
   if (edit === null) {
     return;
   }
