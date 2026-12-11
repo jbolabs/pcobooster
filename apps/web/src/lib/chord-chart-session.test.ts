@@ -250,6 +250,35 @@ describe("saving", () => {
     expect(failed.conflict).toBeNull();
   });
 
+  it("waits for a key before saving a chart that has none, since Planning Center refuses it", () => {
+    const keyless = startChordChartSession(
+      { draft: draft("", null), updatedAt: V1 },
+      null
+    );
+    const typed = typeChart(keyless, "VERSE\n[G]Amazing");
+    expect([
+      canSaveChordChart(typed),
+      savesAsYouType(typed, typing),
+      chordChartSaveStatus(typed),
+      chordChartExit(typed, { saveAsYouType: true, attemptLeft: true }),
+    ]).toStrictEqual([
+      false,
+      false,
+      "keyless",
+      { kind: "blocked", reason: "key" },
+    ]);
+
+    const picked = editChordChartDraft(typed, (current) => ({
+      ...current,
+      key: "G",
+    }));
+    expect([
+      canSaveChordChart(picked),
+      chordChartSaveStatus(picked),
+      chordChartSaveRequest(picked).chordChartKey,
+    ]).toStrictEqual([true, "unsaved", "G"]);
+  });
+
   it("waits for edits, the setting, permission, and no held dialog", () => {
     const edited = typeChart(
       startChordChartSession(version("VERSE", V1), null),
