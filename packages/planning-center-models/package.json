@@ -48,11 +48,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "effect": "4.1.7"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@pcobooster/config": "workspace:*",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
