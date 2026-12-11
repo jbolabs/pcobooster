@@ -14,13 +14,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "effect": "4.1.7",
-    "posthog-js": "^1.438.12"
+    "effect": "4.2.1",
+    "posthog-js": "^1.457.14"
   },
   "devDependencies": {
     "@pcobooster/config": "workspace:*",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
