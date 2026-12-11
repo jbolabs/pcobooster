@@ -220,7 +220,8 @@ export const buildPlanningCenterUrl = (
   return url.toString();
 };
 
-const isReadMethod = (method: HttpMethod): boolean =>
+// Effect types a sent request's method as a string.
+const isReadMethod = (method: string): boolean =>
   method === "GET" || method === "HEAD";
 
 /**
@@ -308,7 +309,7 @@ const isRateLimited = (error: AttemptError): boolean =>
  */
 const transientReadRetries = (
   endpoint: PlanningCenterEndpoint,
-  method: HttpMethod,
+  method: string,
   priority: RequestPriority
 ) =>
   Schedule.recurs(MAX_RETRIES).pipe(
@@ -355,7 +356,7 @@ const rateLimitedWriteRetry = Schedule.recurs(
 );
 
 const willRetryRateLimit = (
-  method: HttpMethod,
+  method: string,
   attempt: number,
   error: AttemptError,
   priority: RequestPriority
@@ -644,7 +645,7 @@ const readJsonBody =
 /** Fails before sending when this invocation may not make another request. */
 const ensureSubrequestAvailable = (
   { accounting, endpoint }: AttemptContext,
-  method: HttpMethod,
+  method: string,
   reserve = false
 ): Effect.Effect<void, PlanningCenterSubrequestLimitError> =>
   Effect.suspend(() => {
@@ -704,7 +705,7 @@ const transportFailure = (
 const logWorkerSubrequestLimit = (
   failure: PlanningCenterNetworkError | PlanningCenterSubrequestLimitError,
   { endpoint }: AttemptContext,
-  method: HttpMethod
+  method: string
 ): Effect.Effect<void> =>
   failure instanceof PlanningCenterSubrequestLimitError
     ? log.warn(
@@ -721,7 +722,7 @@ const reserveSlot = (
   pacer: PlanningCenterRatePacer,
   scope: string,
   { accounting, endpoint, attempt }: AttemptContext,
-  method: HttpMethod
+  method: string
 ): Effect.Effect<number, PlanningCenterRateLimitError> =>
   Clock.currentTimeMillis.pipe(
     Effect.flatMap((now) => {

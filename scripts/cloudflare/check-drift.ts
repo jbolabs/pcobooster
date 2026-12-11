@@ -23,7 +23,8 @@ if (stage === undefined) {
 }
 
 const snapshot = await Effect.runPromise(
-  Alchemist.Drift.inspect({ entrypoint, stage }).pipe(
+  Alchemist.importStack(entrypoint).pipe(
+    Effect.flatMap((stack) => Alchemist.Drift.scan({ stack, stage })),
     Effect.provide(Alchemist.layer()),
     Effect.scoped
   )
@@ -51,9 +52,7 @@ const typesByResource = new Map(
 );
 
 const fieldsByResource = new Map<string, readonly string[]>();
-for (const [fqn, node] of Object.entries(
-  snapshot.repairPlan.native.resources
-)) {
+for (const [fqn, node] of Object.entries(snapshot.native.resources)) {
   if (node.drift !== undefined) {
     fieldsByResource.set(
       fqn,
