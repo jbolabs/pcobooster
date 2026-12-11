@@ -17,6 +17,8 @@ const recordSchema = Schema.Struct({
 export type PcRecord = typeof recordSchema.Type;
 export type Attributes = Readonly<Record<string, Schema.Json>>;
 export class SandboxError extends Error {
+  // Alchemy providers fail with tagged errors.
+  readonly _tag = "SandboxError";
   override name = "SandboxError";
 }
 const singleSchema = Schema.Struct({ data: recordSchema });
