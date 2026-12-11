@@ -355,9 +355,23 @@ export const chordChartCopy = (session: ChordChartSession) => ({
   layout: changedLayout(session.draft.layout, session.opening.layout),
 });
 
-/** A save can go out now: there is something to save and no conflict waits on the person. */
+/**
+ * Planning Center refuses to save a chart without the key its chords are written in
+ * (`422 chord_chart_key can't be blank`), so a chart with no key waits for the person to pick
+ * one instead of sending a save that can only fail.
+ */
+const needsWrittenKey = (session: ChordChartSession): boolean =>
+  session.draft.key === null;
+
+/**
+ * A save can go out now: there is something to save, its key is known, and no conflict waits
+ * on the person.
+ */
 export const canSaveChordChart = (session: ChordChartSession): boolean =>
-  session.saving === null && session.conflict === null && isDirty(session);
+  session.saving === null &&
+  session.conflict === null &&
+  !needsWrittenKey(session) &&
+  isDirty(session);
 
 export interface SaveAsYouTypeOptions {
   /** The person's Save as you type setting. */
@@ -381,7 +395,7 @@ export const savesAsYouType = (
   canSaveChordChart(session);
 
 /** Why the editor can't be left with every edit saved. */
-export type ChordChartExitBlock = "conflict" | "failed" | "manual";
+export type ChordChartExitBlock = "conflict" | "failed" | "key" | "manual";
 
 /**
  * What leaving the editor needs right now. `leave` only once the draft on screen is the one
@@ -416,6 +430,9 @@ export const chordChartExit = (
   if (!isDirty(session)) {
     return { kind: "leave" };
   }
+  if (needsWrittenKey(session)) {
+    return { kind: "blocked", reason: "key" };
+  }
   if (options.attemptLeft) {
     return { kind: "save" };
   }
@@ -427,7 +444,7 @@ export const chordChartExit = (
     : { kind: "blocked", reason: "manual" };
 };
 
-export type ChordChartSaveStatus = "saved" | "saving" | "unsaved";
+export type ChordChartSaveStatus = "saved" | "saving" | "unsaved" | "keyless";
 
 export const chordChartSaveStatus = (
   session: ChordChartSession
@@ -435,7 +452,10 @@ export const chordChartSaveStatus = (
   if (session.saving !== null) {
     return "saving";
   }
-  return isDirty(session) ? "unsaved" : "saved";
+  if (!isDirty(session)) {
+    return "saved";
+  }
+  return needsWrittenKey(session) ? "keyless" : "unsaved";
 };
 
 /**

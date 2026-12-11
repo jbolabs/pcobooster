@@ -166,6 +166,7 @@ const STATUS_LABELS: Record<SaveStatusLabel, { short: string; full: string }> =
     checking: { short: "Checking…", full: "Checking Planning Center…" },
     saving: { short: "Saving…", full: "Saving…" },
     unsaved: { short: "Unsaved", full: "Unsaved changes" },
+    keyless: { short: "Pick a key", full: "Pick the key to save" },
     saved: { short: "Saved", full: "Saved to Planning Center" },
   };
 
@@ -462,7 +463,11 @@ const TransposeMenu = ({
   </DropdownMenu>
 );
 
-/** A key Planning Center holds that the list lacks (such as Gb) stays shown as written. */
+/**
+ * A key Planning Center holds that the list lacks (such as Gb) stays shown as written. Planning
+ * Center saves no chart without a key, so a chart that has none asks for one and none can be
+ * chosen.
+ */
 const WrittenKeySelect = ({
   value,
   disabled,
@@ -470,7 +475,7 @@ const WrittenKeySelect = ({
 }: {
   value: string | null;
   disabled: boolean;
-  onChange: (key: string | null) => void;
+  onChange: (key: string) => void;
 }) => (
   <NativeSelect
     aria-label="Key the chords are written in"
@@ -478,11 +483,14 @@ const WrittenKeySelect = ({
     value={value ?? ""}
     disabled={disabled}
     onChange={(event) => {
-      const next = event.target.value;
-      onChange(next === "" ? null : next);
+      onChange(event.target.value);
     }}
   >
-    <NativeSelectOption value="">No key</NativeSelectOption>
+    {value === null ? (
+      <NativeSelectOption value="" disabled>
+        Pick a key
+      </NativeSelectOption>
+    ) : null}
     {value === null || CHORD_CHART_KEYS.includes(value) ? null : (
       <NativeSelectOption
         value={value}
@@ -1144,6 +1152,7 @@ const EXIT_BLOCK_REASONS: Record<ChordChartExitBlock, string> = {
     "Someone changed this chart in Planning Center. Keep one version before leaving.",
   failed:
     "The last save didn’t reach Planning Center. Save again, or revert your changes.",
+  key: "Pick the key the chords are written in so your changes can save.",
   manual: "Save your changes first, or turn on Save as you type.",
 };
 
