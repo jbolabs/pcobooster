@@ -214,4 +214,42 @@ describe("native plan preparation", () => {
     expect(atob(saved.get(answer.uri) ?? "").slice(0, 4)).toBe("%PDF");
     expect(answer.name).toBe("plan-guide.pdf");
   });
+
+  it("downloads a PDF the API answers with its link alone, as it does past its preview limit", async () => {
+    const downloads: string[] = [];
+    const files: PreviewFiles = {
+      exists: () => false,
+      begin: (scope) => ({
+        writeBase64: () => {
+          throw new Error("The API sent no bytes to write");
+        },
+        download: async (folder, name, url) => {
+          downloads.push(url.href);
+          return await Promise.resolve(`file:///${scope}/${folder}/${name}`);
+        },
+        playable: () => {
+          throw new Error("A PDF never streams");
+        },
+      }),
+    };
+    // The fixture server answers attachment 88001 with its link alone.
+    const answer = await new QueryClient().query(
+      planFileRead(
+        context(),
+        files,
+        ids,
+        file("88001", { name: "Orchestra score", filename: "score.pdf" })
+      )
+    );
+    expect({
+      answer: {
+        ...answer,
+        uri: /^file:\/\/\/account-a\/plan-.+\/score\.pdf$/u.test(answer.uri),
+      },
+      downloads,
+    }).toStrictEqual({
+      answer: { kind: "pdf", name: "score.pdf", uri: true },
+      downloads: ["https://fixtures.invalid/attachments/88001"],
+    });
+  });
 });

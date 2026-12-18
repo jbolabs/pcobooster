@@ -76,24 +76,31 @@ export const planFileRead = (
         result.data !== undefined && isPdfBase64(result.data)
           ? result.data
           : null;
+      const pdfName = name.endsWith(".pdf") ? name : `${name}.pdf`;
       // A file without a type is a PDF when its bytes are one; otherwise it opens as its link.
       if (kind === "pdf" || (kind === "unknown" && pdf !== null)) {
-        if (pdf === null) {
+        if (pdf !== null) {
+          return {
+            kind: "pdf" as const,
+            uri: writer.writeBase64(folder, pdfName, pdf),
+            name,
+          };
+        }
+        if (result.data !== undefined) {
           throw new PreviewError("undrawable");
         }
-        return {
-          kind: "pdf" as const,
-          uri: writer.writeBase64(
-            folder,
-            name.endsWith(".pdf") ? name : `${name}.pdf`,
-            pdf
-          ),
-          name,
-        };
       }
       const url = secureUrl(result.url);
       if (url === null) {
         throw new PreviewError("insecure-link");
+      }
+      // The API answers a PDF past its preview limit with the link alone; this device downloads it.
+      if (kind === "pdf") {
+        return {
+          kind,
+          uri: await writer.download(folder, pdfName, url),
+          name,
+        };
       }
       if (kind === "document") {
         return { kind, uri: await writer.download(folder, name, url), name };
