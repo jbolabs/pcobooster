@@ -244,6 +244,40 @@ describe(openPlanFile, () => {
     );
   });
 
+  it("opens a PDF too large to preview as its link, whether its size is declared or streamed", async () => {
+    const pdf = {
+      downloadable: true,
+      filename: "Orchestra score.pdf",
+      content_type: "application/pdf",
+      pco_type: "AttachmentS3",
+    };
+    const nineMegabytes = 9 * 1024 * 1024;
+    const open = async (response: Response) =>
+      await Effect.runPromise(
+        openPlanFile(
+          { ...input, as: "pdf" },
+          {
+            plans: planningCenter(pdf, { open: SIGNED }).plans,
+            fetch: respond([response]),
+          }
+        )
+      );
+    const declared = new Response(new ReadableStream<Uint8Array>(), {
+      headers: { "Content-Length": String(nineMegabytes) },
+    });
+    const streamed = new Response(
+      new ReadableStream<Uint8Array>({
+        pull: (controller) => {
+          controller.enqueue(new Uint8Array(1024 * 1024));
+        },
+      })
+    );
+    expect([await open(declared), await open(streamed)]).toStrictEqual([
+      { url: SIGNED, preview: false },
+      { url: SIGNED, preview: false },
+    ]);
+  });
+
   it("returns a file without a type as a PDF only when its bytes are one", async () => {
     const untyped = {
       downloadable: true,
