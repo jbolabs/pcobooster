@@ -1,5 +1,4 @@
 import {
-  CHORD_CHART_PDF_MAX_BYTES,
   bytesToBase64,
   readPdfBytes,
 } from "@pcobooster/api/modules/planning-center/chord-charts";
@@ -193,8 +192,8 @@ const downloadProviderFile = (
 const PDF_SIGNATURE = "%PDF-";
 
 /**
- * The file's PDF, base64 encoded. A file Planning Center calls a PDF must be one; any other
- * file is null when it is too large to be a chart or isn't a PDF, and opens as its link.
+ * The file's PDF, base64 encoded. Null when the file is too large to preview here, or isn't a
+ * PDF and Planning Center doesn't call it one; either opens as its link instead.
  */
 export const readProviderPdf = (
   url: string,
@@ -203,18 +202,10 @@ export const readProviderPdf = (
 ) =>
   Effect.gen(function* readPdf() {
     const response = yield* downloadProviderFile(url, fetch);
-    const declaredSize = Number(response.headers.get("Content-Length"));
-    if (!declaredPdf && declaredSize > CHORD_CHART_PDF_MAX_BYTES) {
-      yield* Effect.promise(async () => {
-        try {
-          await response.body?.cancel();
-        } catch {
-          // Stopping the download is best effort; the size already decides the answer.
-        }
-      });
+    const bytes = yield* readPdfBytes(response);
+    if (bytes === null) {
       return null;
     }
-    const bytes = yield* readPdfBytes(response);
     if (
       new TextDecoder().decode(bytes.subarray(0, PDF_SIGNATURE.length)) ===
       PDF_SIGNATURE

@@ -366,13 +366,13 @@ export interface ChordChartPdfDependencies {
 const pdfFailure = (message: string, cause?: unknown) =>
   new ExternalServiceFailure({ message, service: "planning-center", cause });
 
-const pdfTooLarge = () =>
-  pdfFailure("The chart's PDF is too large to preview.");
-
-/** Reads the body up to `CHORD_CHART_PDF_MAX_BYTES`, stopping the download past it. */
+/**
+ * Reads the body up to `CHORD_CHART_PDF_MAX_BYTES`, stopping the download past it. Null when
+ * the file is larger, so each caller decides whether that is a failure or a link to open.
+ */
 export const readPdfBytes = (
   response: Response
-): Effect.Effect<Uint8Array, ExternalServiceFailure> =>
+): Effect.Effect<Uint8Array | null, ExternalServiceFailure> =>
   Effect.gen(function* readLimited() {
     const declared = Number(response.headers.get("Content-Length"));
     if (declared > CHORD_CHART_PDF_MAX_BYTES) {
@@ -383,7 +383,7 @@ export const readPdfBytes = (
           // Stopping the download is best effort; the size already decides the answer.
         }
       });
-      return yield* pdfTooLarge();
+      return null;
     }
     const { body } = response;
     if (body === null) {
@@ -406,7 +406,7 @@ export const readPdfBytes = (
       catch: (cause) => pdfFailure("The chart's PDF could not be read.", cause),
     });
     if (chunks === null) {
-      return yield* pdfTooLarge();
+      return null;
     }
     const bytes = new Uint8Array(
       chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0)
@@ -482,5 +482,8 @@ export const getChordChartPdf = (
       );
     }
     const bytes = yield* readPdfBytes(response);
+    if (bytes === null) {
+      return yield* pdfFailure("The chart's PDF is too large to preview.");
+    }
     return { data: bytesToBase64(bytes) };
   });
