@@ -15,6 +15,7 @@ import type {
   KeyTransitionLevel,
 } from "@pcobooster/planning-center-models/key-transition-advice";
 import { keyOptionLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import { keyChangeNote } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import type {
   ArrangementOption,
@@ -97,6 +98,8 @@ interface KeyTransitionPopoverProps {
   onChangeKey: (arrangement: ArrangementOption, key: KeyOption) => void;
   /** Adds an idea to the song's notes, for the band. */
   onAddNote: (note: string) => void;
+  /** Says a hard change in words beside the icon; a smooth one has nothing to say. */
+  labeled?: boolean;
 }
 
 /**
@@ -110,9 +113,11 @@ export const KeyTransitionPopover = ({
   notes,
   onChangeKey,
   onAddNote,
+  labeled = false,
 }: KeyTransitionPopoverProps) => {
   const [open, setOpen] = useState(false);
   const tip = transition.level === "smooth";
+  const label = labeled ? keyChangeNote(transition) : null;
   const suggestions = transitionSuggestions(transition, transition.kind);
   const { data: options } = useSongOptions(
     open && !tip ? songId : null,
@@ -139,7 +144,7 @@ export const KeyTransitionPopover = ({
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size={label === null ? "icon-xs" : "xs"}
             aria-label={
               tip
                 ? `Key change from ${transition.from} to ${transition.to}: ${transition.description}. Show ideas to connect the songs.`
@@ -153,6 +158,9 @@ export const KeyTransitionPopover = ({
           strokeWidth={2}
           className={KEY_ICON_TONES[transition.level]}
         />
+        {label === null ? null : (
+          <span className="text-muted-foreground font-normal">{label}</span>
+        )}
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         align="end"

@@ -2,6 +2,7 @@ import {
   buildPlanInsights,
   daysSinceRecentPlay,
   formatPlayedAgo,
+  keyChangeNote,
   keyTransitions,
 } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
@@ -160,5 +161,17 @@ describe(buildPlanInsights, () => {
 
     expect([...insights.transitions.keys()]).toStrictEqual(["b", "c"]);
     expect([...insights.recentPlays]).toStrictEqual([["a", 7]]);
+  });
+});
+
+describe(keyChangeNote, () => {
+  it("says a hard change in plain words and leaves an easy one unsaid", () => {
+    expect(keyChangeNote({ from: "B", to: "Bb", level: "rough" })).toBe(
+      "B to Bb: a hard jump"
+    );
+    expect(keyChangeNote({ from: "D", to: "C", level: "worth-a-look" })).toBe(
+      "D to C: a big step"
+    );
+    expect(keyChangeNote({ from: "G", to: "D", level: "smooth" })).toBeNull();
   });
 });
