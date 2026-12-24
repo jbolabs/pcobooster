@@ -1,3 +1,5 @@
+import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
+import type { RequestContext } from "@pcobooster/api/application/context";
 import type { ApplicationFault } from "@pcobooster/api/application/errors";
 import type { PlanningCenterAccess } from "@pcobooster/api/application/planning-center-access";
 import { withPlanningCenterFaults } from "@pcobooster/api/application/planning-center-access";
@@ -15,8 +17,19 @@ import { getPlansForServiceType } from "@pcobooster/api/modules/planning-center/
 import { getServiceTypes } from "@pcobooster/api/modules/planning-center/get-service-types";
 import { getNeededTeamPositionsForPlan } from "@pcobooster/api/modules/planning-center/get-team-positions";
 import type { TeamPositionDependencies } from "@pcobooster/api/modules/planning-center/get-team-positions";
+import {
+  createPlan,
+  getPlanHistory,
+  getPlanTemplates,
+} from "@pcobooster/api/modules/planning-center/new-plan";
 import { presentTeamPositions } from "@pcobooster/api/modules/planning-center/presentation";
 import type { Server } from "@pcobooster/api/server";
+import type {
+  CreatedPlan,
+  CreatePlanInput,
+  PlanHistoryPage,
+  PlanTemplate,
+} from "@pcobooster/contracts/http/catalog";
 import type {
   Plan,
   ServiceType,
@@ -57,6 +70,40 @@ export const getCatalogPlans = (input: {
       )
     );
   });
+
+export const getCatalogPlanHistory = (input: {
+  readonly serviceTypeId: string;
+  readonly offset?: number;
+}): Effect.Effect<PlanHistoryPage, ApplicationFault, PlanningCenterPlans> =>
+  Effect.gen(function* listPlanHistory() {
+    const plansService = yield* PlanningCenterPlans;
+    return yield* getPlanHistory(
+      input.serviceTypeId,
+      input.offset ?? 0,
+      plansService
+    );
+  }).pipe(withPlanningCenterFaults);
+
+export const getCatalogPlanTemplates = (
+  serviceTypeId: string
+): Effect.Effect<PlanTemplate[], ApplicationFault, PlanningCenterPlans> =>
+  Effect.gen(function* listPlanTemplates() {
+    const plansService = yield* PlanningCenterPlans;
+    return yield* getPlanTemplates(serviceTypeId, plansService);
+  }).pipe(withPlanningCenterFaults);
+
+export const createCatalogPlan = (
+  input: CreatePlanInput
+): Effect.Effect<
+  CreatedPlan,
+  ApplicationFault,
+  PlanningCenterPlans | RequestContext
+> =>
+  Effect.gen(function* createNewPlan() {
+    const plansService = yield* PlanningCenterPlans;
+    yield* ensureRequestIsOpen;
+    return yield* createPlan(input, plansService);
+  }).pipe(withPlanningCenterFaults);
 
 export const getCatalogPlan = (input: {
   readonly serviceTypeId: string;

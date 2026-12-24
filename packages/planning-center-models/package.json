@@ -19,6 +19,7 @@
     "./chord-chart-lines": "./src/chord-chart-lines.ts",
     "./chord-chart-style": "./src/chord-chart-style.ts",
     "./json": "./src/json.ts",
+    "./new-plan": "./src/new-plan.ts",
     "./plan-window-history": "./src/plan-window-history.ts",
     "./position-candidates": "./src/position-candidates.ts",
     "./schedule-constants": "./src/schedule-constants.ts",

@@ -17,6 +17,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import { NewPlanButton } from "@/components/schedule/new-plan-button";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -538,9 +539,9 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_180px] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:flex-nowrap md:bg-transparent md:px-0 md:pt-0 md:pb-1"
         >
-          <InputGroup className="col-span-2 md:col-span-1">
+          <InputGroup className="w-full md:min-w-0 md:flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -559,13 +560,17 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-w-0 flex-1 md:w-45 md:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
               onChange={setSelectedServiceTypeIds}
             />
           </div>
+          <NewPlanButton
+            serviceTypes={serviceTypes ?? []}
+            shownServiceTypeIds={effectiveSelectedServiceTypeIds}
+          />
         </div>
 
         <LoadingBar

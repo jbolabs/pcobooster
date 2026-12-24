@@ -12,6 +12,10 @@ export const queryKeys = {
   plans: (serviceTypeId: string | null) => ["plans", serviceTypeId] as const,
   planWindow: (serviceTypeId: string, startDay: string, days: "14" | "30") =>
     ["plans", serviceTypeId, "window", startDay, days] as const,
+  planHistory: (serviceTypeId: string) =>
+    ["plans", serviceTypeId, "history"] as const,
+  planTemplates: (serviceTypeId: string) =>
+    ["plan-templates", serviceTypeId] as const,
   planDetails: (serviceTypeId: string, planId: string) =>
     ["plan-details", serviceTypeId, planId] as const,
   adjacentPlans: (
