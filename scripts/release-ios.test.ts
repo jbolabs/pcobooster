@@ -99,15 +99,10 @@ const workflow = readFileSync(
   path.join(import.meta.dirname, "../.github/workflows/ios-release.yml"),
   "utf-8"
 );
-const releaseJob = () => workflow.slice(workflow.indexOf("\n  release:\n"));
-/** The release job's steps, each starting with its name. */
-const releaseSteps = () => {
-  const job = releaseJob();
-  return job
-    .slice(job.indexOf("    steps:\n"))
-    .split(/^ {6}- name: /mu)
-    .slice(1);
-};
+const buildWorkflow = readFileSync(
+  path.join(import.meta.dirname, "../.github/workflows/ios-build.yml"),
+  "utf-8"
+);
 
 // Real CLI launches and throwaway checkouts need headroom on shared CI runners.
 describe("release-ios.sh before it builds", { timeout: 30_000 }, () => {
@@ -117,71 +112,31 @@ describe("release-ios.sh before it builds", { timeout: 30_000 }, () => {
       CI: "1",
       GITHUB_ACTIONS: "true",
       GITHUB_EVENT_NAME: "workflow_dispatch",
-      GITHUB_WORKFLOW: "iOS release preparation",
+      GITHUB_WORKFLOW: "iPhone build",
     },
   ])("cannot enable a local upload with environment markers (%j)", (env) => {
     const { release } = releaseCheckout();
     const result = release(env, ["--upload"]);
     expect(result.status).toBe(64);
-    expect(result.stderr).toContain("BLOCKED: uploads belong");
+    expect(result.stderr).toContain("This script never uploads");
   });
 
   // oxlint-disable-next-line test-quality/require-subject-call -- source guard on the workflow file text
-  it("the sole workflow is manually dispatched on main and serialized app-wide", () => {
-    for (const expected of [
-      "workflow_dispatch:",
-      "group: ios-release-com.pcobooster.ios",
-      "cancel-in-progress: false",
-      "environment: ios-release-upload",
-      "inputs.request_upload",
-      "github.ref == 'refs/heads/main'",
-    ]) {
-      expect(workflow).toContain(expected);
-    }
-    expect(workflow).not.toMatch(/^ {2}(?:push|pull_request|workflow_run):/mu);
-    expect(workflow).not.toContain("environment: testflight");
+  it("GitHub's build starts by hand on main and signs only behind the approval", () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n\n/mu);
+    expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
+    expect(workflow).toContain("cancel-in-progress: false");
+    const approval = workflow.indexOf("environment: ios-testers");
+    expect(approval).toBeGreaterThan(0);
+    expect(workflow.indexOf("secrets.")).toBeGreaterThan(approval);
   });
 
   // oxlint-disable-next-line test-quality/require-subject-call, test-quality/no-weak-only-assertions -- source guard on the workflow file text
-  it("grants no OIDC or write access until the reviewed enablement change", () => {
-    expect(workflow).not.toMatch(/^\s+(?:id-token|contents): write/mu);
+  it("keeps every credential out of the job that builds", () => {
+    expect(buildWorkflow).not.toMatch(/secrets\.|environment:|: write/u);
   });
 
-  it("blocks the release job unconditionally before its first real step", () => {
-    const [first = "", ...rest] = releaseSteps();
-    expect(first).toMatch(/^Enablement gate\n/u);
-    expect(first).toContain(
-      "BLOCKED: no uploader or signing credential retrieval is enabled."
-    );
-    expect(first.trimEnd()).toMatch(/exit 1$/u);
-    expect(first).not.toContain("if:");
-    expect(rest.length).toBeGreaterThan(0);
-  });
-
-  it("orders the blocked release steps: exact checkout, rerun refusal, gates, one release", () => {
-    const names = releaseSteps()
-      .slice(1)
-      .map((step) => step.split("\n")[0]);
-    expect(names).toStrictEqual([
-      "Checkout dispatched revision",
-      "Refuse reruns and other revisions",
-      "Select pinned Xcode and Java",
-      "Setup toolchain",
-      "CI gate",
-      "Install pinned release tools",
-      "Release simulator smoke at this revision",
-      "Release one build",
-      "Report App Store Connect processing",
-      "Retain release artifacts",
-    ]);
-    const release = releaseJob();
-    expect(release).toMatch(/ref: \$\{\{ github\.sha \}\}/u);
-    expect(release).toContain("ci-cli.ts release");
-    // Signing and upload happen only inside the executor, never as ad hoc workflow steps.
-    expect(release).not.toMatch(/xcodebuild|altool|ios:release\s/u);
-  });
-
-  it("keeps the local release script from ever choosing an upload destination", () => {
+  it("keeps the release script from ever choosing an upload destination", () => {
     const script = readFileSync(
       path.join(mobile, "scripts/release-ios.sh"),
       "utf-8"

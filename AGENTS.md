@@ -67,7 +67,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Never add prod values to `pcobooster-dev`, never give a PR job the `production` environment, and never read secrets via `process.env` in stacks (use `Config`).
 - pcobooster: only stage `local` (`alchemy.run.ts`) and `alchemy.secrets.ts` declare Infisical. The secrets stack's `preview` tier (and `staging`) map to `pcobooster-prod` env `preview`; the operator runs `secrets:plan:*`/`secrets:deploy:*`, which pass `--profile admin`.
 - `bun run secrets:dev <cmd>` serves non-Alchemy scripts (`pc:check-contracts`): it loads `pcobooster-dev` with the Infisical CLI and gives `<cmd>` only the `cloud` allowlist, never an `INFISICAL_*` variable. The dev PAT is a deliberate grant (the Agape church token, used by `dev:church`).
-- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
+- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `ios-signing`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
 
 ## Coding Style & Naming Conventions
 

@@ -29,7 +29,7 @@ export const NoServicesAccess = () => {
       <Empty>
         <EmptyHeader>
           <EmptyTitle>
-            Your account can’t open Planning Center Services
+            <h1>Your account can’t open Planning Center Services</h1>
           </EmptyTitle>
           <EmptyDescription>
             pcobooster.com works on top of Services, so there’s nothing to show

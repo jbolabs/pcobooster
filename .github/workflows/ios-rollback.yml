@@ -1,0 +1,43 @@
+name: iPhone rollback
+
+# Sends phones back to the JavaScript their build shipped with, after one approval from Jake. It
+# never waits for an update in progress: the update's next step then refuses, because testers no
+# longer have it. See docs/ci-cd.md#rolling-back.
+on:
+  workflow_dispatch:
+    inputs:
+      audience:
+        description: Whose phones to roll back
+        type: choice
+        options: [everyone, testers]
+        default: everyone
+      build:
+        description: Build number, or blank for the newest
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Roll back
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.audience == 'testers' && 'ios-testers' || 'ios-everyone' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup toolchain
+        uses: ./.github/actions/setup
+      - name: Roll back
+        env:
+          AUDIENCE: ${{ inputs.audience }}
+          BUILD: ${{ inputs.build }}
+          UPDATES_SIGNING_KEY_PEM_BASE64: ${{ secrets.UPDATES_SIGNING_KEY_PEM_BASE64 }}
+          UPDATES_BUCKET_ACCESS_KEY_ID: ${{ vars.UPDATES_BUCKET_ACCESS_KEY_ID }}
+          UPDATES_BUCKET_SECRET_ACCESS_KEY: ${{ secrets.UPDATES_BUCKET_SECRET_ACCESS_KEY }}
+        run: bun scripts/ios/update-release.ts rollback "$AUDIENCE" "$BUILD"

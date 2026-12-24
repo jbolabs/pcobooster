@@ -8,6 +8,7 @@ export const secretScopeSchema = Schema.Literals([
   "production",
   "apple",
   "mobile-updates",
+  "ios-signing",
   "posthog",
   "analytics-erasure",
   "recovery",
@@ -92,6 +93,13 @@ export const scopeKeys: Record<SecretScope, readonly string[]> = {
   ],
   // Only the update signing key: publishing reaches Cloudflare with the operator's Alchemy login.
   "mobile-updates": ["UPDATES_SIGNING_KEY_PEM_BASE64"],
+  // The distribution certificate and profile GitHub signs iPhone builds with. The Mac signs with the
+  // copies installed in its own Keychain and Xcode, so nothing but `ios:release-keys` reads these.
+  "ios-signing": [
+    "IOS_CERTIFICATE_P12_BASE64",
+    "IOS_CERTIFICATE_PASSWORD",
+    "IOS_PROFILE_BASE64",
+  ],
   posthog: ["POSTHOG_PERSONAL_API_KEY"],
   // Inspecting or hand-running the analytics erasure queue (`analytics:erase`) that the production
   // API Worker's cron runs: a PostHog key limited to `person:write` and a Cloudflare token limited
@@ -108,6 +116,11 @@ export const requiredScopeKeys: Record<SecretScope, readonly string[]> = {
   production: [],
   apple: ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8_BASE64"],
   "mobile-updates": ["UPDATES_SIGNING_KEY_PEM_BASE64"],
+  "ios-signing": [
+    "IOS_CERTIFICATE_P12_BASE64",
+    "IOS_CERTIFICATE_PASSWORD",
+    "IOS_PROFILE_BASE64",
+  ],
   posthog: ["POSTHOG_PERSONAL_API_KEY"],
   "analytics-erasure": ["CLOUDFLARE_D1_API_TOKEN"],
   recovery: ["DATABASE_URL"],

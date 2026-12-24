@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { AuthSignInCard } from "@/components/auth/auth-sign-in-card";
 import { describeSignInError, sanitizeReturnPath } from "@/lib/auth-redirect";
+import { pageTitle } from "@/lib/page-title";
 import { authSearchSchema } from "@/lib/route-search";
 import {
   getDeviceAccounts,
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in · PCOBooster" },
+      { title: pageTitle("Sign in") },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

@@ -3,65 +3,37 @@ import { cn } from "@/lib/utils";
 export const selectionPickerSectionTitleClass =
   "text-muted-foreground text-xs font-medium";
 
-export const selectionPickerShellClass =
-  "border-border bg-muted/40 rounded-2xl border p-1.5";
+/** `segment` is a track of choices, like tabs; `list` is plain rows whose text lines up with the form. */
+const shellLayoutClass = {
+  segment: "bg-muted flex rounded-full p-1",
+  list: "-mx-3 flex flex-col",
+} as const;
 
-export const selectionPickerOptionClass = "rounded-lg outline-none";
+const optionLayoutClass = {
+  segment:
+    "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2 py-1.5 text-sm font-medium pointer-coarse:min-h-10",
+  row: "hover:bg-muted active:bg-muted flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left pointer-coarse:min-h-11",
+} as const;
 
-export const selectionPickerOptionSelectedClass =
-  "bg-background text-foreground shadow-xs ring-foreground/10 ring-1";
-
-export const selectionPickerOptionIdleClass =
-  "text-muted-foreground hover:bg-muted/30 hover:text-foreground";
-
-export const selectionPickerShellListClass = "flex flex-col gap-1.5";
-
-export const selectionPickerShellSegmentClass = "flex";
-
-export const selectionPickerOptionSegmentClass =
-  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-medium sm:text-sm pointer-coarse:min-h-11 pointer-coarse:text-sm";
-
-export const selectionPickerOptionRowClass =
-  "flex w-full items-start gap-3 px-3 py-2.5 text-left pointer-coarse:min-h-11";
-
-export const selectionPickerOptionDisabledClass =
-  "cursor-not-allowed opacity-60";
-
-const getSelectionPickerLayoutClass = (layout: "segment" | "row"): string => {
-  if (layout === "segment") {
-    return selectionPickerOptionSegmentClass;
-  }
-  return selectionPickerOptionRowClass;
-};
-
-const getSelectionPickerStateClass = (selected: boolean): string => {
-  if (selected) {
-    return selectionPickerOptionSelectedClass;
-  }
-  return selectionPickerOptionIdleClass;
-};
-
-export const getSelectionPickerShellLayoutClass = (
-  layout: "list" | "segment"
-): string => {
-  if (layout === "segment") {
-    return selectionPickerShellSegmentClass;
-  }
-  return selectionPickerShellListClass;
-};
+export const getSelectionPickerShellClassName = (
+  layout: keyof typeof shellLayoutClass
+): string => shellLayoutClass[layout];
 
 export const getSelectionPickerOptionClassName = ({
   selected,
-  layout = "row",
-  disabled = false,
+  layout,
+  disabled,
 }: {
   selected: boolean;
-  layout?: "segment" | "row";
-  disabled?: boolean;
-}) =>
+  layout: keyof typeof optionLayoutClass;
+  disabled: boolean;
+}): string =>
   cn(
-    selectionPickerOptionClass,
-    getSelectionPickerLayoutClass(layout),
-    getSelectionPickerStateClass(selected),
-    disabled && selectionPickerOptionDisabledClass
+    "focus-visible:ring-ring/50 outline-none focus-visible:ring-2",
+    optionLayoutClass[layout],
+    selected
+      ? "text-foreground"
+      : "text-muted-foreground hover:text-foreground",
+    selected && layout === "segment" && "bg-background shadow-xs",
+    disabled && "cursor-not-allowed opacity-60"
   );

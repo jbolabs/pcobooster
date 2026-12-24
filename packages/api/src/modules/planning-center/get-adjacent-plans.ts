@@ -1,5 +1,6 @@
 import { toPlans } from "@pcobooster/api/modules/planning-center/get-plans";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
+import { recoverPlanningCenterFailure } from "@pcobooster/api/planning-center/recover-failure";
 import type { PlanningCenterPlansService } from "@pcobooster/api/planning-center/services/plans-service";
 import {
   addCalendarDaysToDayKey,
@@ -26,6 +27,7 @@ export interface AdjacentPlanDependencies {
 }
 
 /** One plan's header details (title, series, date), for plans outside the upcoming list. */
+/** One plan, or null when Planning Center has none at this address (deleted, or a wrong link). */
 export const getPlanDetails = (
   serviceTypeId: string,
   planId: string,
@@ -37,6 +39,13 @@ export const getPlanDetails = (
       planId
     ),
     ({ data }) => toPlans([data])[0] ?? null
+  ).pipe(
+    recoverPlanningCenterFailure({
+      kinds: ["not-found"],
+      reason: "Plan not found; it was deleted or the link is wrong",
+      details: { serviceTypeId, planId },
+      fallback: () => null,
+    })
   );
 
 /** Plans listed on each side of the open plan in the plan header's menu. */

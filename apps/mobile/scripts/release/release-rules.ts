@@ -32,6 +32,19 @@ export const automationMarker = (
     return value !== undefined && !FALSE_FORMS.has(value.trim().toLowerCase());
   }) ?? null;
 
+/**
+ * Refuses a Bun other than the one package.json pins. Bun's version changes the folders it
+ * installs into, which the update runtime version reads: with another Bun, an update is published
+ * for a runtime version no phone has, and a build is one no update reaches.
+ */
+export const assertPinnedBun = (running: string, pinned: string): void => {
+  if (`bun@${running}` !== pinned) {
+    throw new Error(
+      `This is bun@${running}, but package.json pins ${pinned}. Install the pinned version, run \`bun install\`, and start again.`
+    );
+  }
+};
+
 export type SigningMode = "api-key" | "xcode-account";
 
 export interface SigningInput {
@@ -40,7 +53,7 @@ export interface SigningInput {
   readonly hasKey: boolean;
 }
 
-interface LocalExportSigning {
+interface InstalledSigning {
   readonly certificateSha1: string;
   readonly profileUuid: string;
 }
@@ -49,19 +62,14 @@ const CERTIFICATE_SHA1 = /^[\da-f]{40}$/iu;
 const PROFILE_UUID =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
-/** Explicit local identities only; never select a certificate or profile by an ambiguous name. */
-const localExportSigning = (
+/** Explicit installed identities only; never select a certificate or profile by an ambiguous name. */
+const installedSigning = (
   env: SigningInput["env"]
-): LocalExportSigning | null => {
+): InstalledSigning | null => {
   const certificateSha1 = env.PCOB_RELEASE_CERTIFICATE_SHA1 ?? "";
   const profileUuid = env.PCOB_RELEASE_PROFILE_UUID ?? "";
   if (certificateSha1 === "" && profileUuid === "") {
     return null;
-  }
-  if (automationMarker(env) !== null) {
-    throw new Error(
-      "Explicit local distribution signing is unavailable in automation."
-    );
   }
   if (
     !CERTIFICATE_SHA1.test(certificateSha1) ||
@@ -102,9 +110,9 @@ export const signingMode = ({ env, hasKey }: SigningInput): SigningMode => {
       "PCOB_RELEASE_SIGNING=api-key needs ASC_KEY_ID, ASC_ISSUER_ID, and a private key."
     );
   }
-  if (localExportSigning(env) !== null && mode !== "api-key") {
+  if (installedSigning(env) !== null && mode !== "api-key") {
     throw new Error(
-      "Explicit local distribution signing requires PCOB_RELEASE_SIGNING=api-key and an App Store Connect API key."
+      "An installed certificate and profile require PCOB_RELEASE_SIGNING=api-key and an App Store Connect API key."
     );
   }
   return mode;
@@ -113,14 +121,14 @@ export const signingMode = ({ env, hasKey }: SigningInput): SigningMode => {
 /** Fixed app/team export settings; validated hex/UUID values cannot inject plist XML. */
 export const exportOptionsPlist = (input: SigningInput): string => {
   signingMode(input);
-  const local = localExportSigning(input.env);
+  const installed = installedSigning(input.env);
   const identity =
-    local === null
+    installed === null
       ? "  <key>signingStyle</key><string>automatic</string>"
       : `  <key>signingStyle</key><string>manual</string>
-  <key>signingCertificate</key><string>${local.certificateSha1}</string>
+  <key>signingCertificate</key><string>${installed.certificateSha1}</string>
   <key>provisioningProfiles</key><dict>
-    <key>com.pcobooster.ios</key><string>${local.profileUuid}</string>
+    <key>com.pcobooster.ios</key><string>${installed.profileUuid}</string>
   </dict>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
