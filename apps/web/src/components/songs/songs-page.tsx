@@ -422,7 +422,7 @@ export const SongsPage = ({
           Add song
         </Button>
       </SongsHeader>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
         <InputGroup>
           <InputGroupAddon>
             <Search />
@@ -442,7 +442,7 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
-        <div className="col-span-full grid grid-cols-2 gap-2 md:contents">
+        <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
           <NativeSelect
             className="w-full"
             aria-label="Which songs"
