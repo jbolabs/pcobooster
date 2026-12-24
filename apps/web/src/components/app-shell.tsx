@@ -273,6 +273,7 @@ const AppTopBar = () => {
                           to="/songs/$songId"
                           params={{ songId: detail.songSubpage.songId }}
                           search={(previous) => previous}
+                          activeOptions={{ exact: true }}
                         />
                       }
                     >
@@ -741,6 +742,7 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
         to="/songs/$songId"
         params={{ songId: detail.songSubpage.songId }}
         search={(previous) => previous}
+        activeOptions={{ exact: true }}
         className={mobileBackLinkClassName}
       >
         <ChevronLeft className="size-5" aria-hidden />

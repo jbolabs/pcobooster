@@ -4,6 +4,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import * as React from "react";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import {
   Dialog,
   DialogContent,
@@ -105,13 +106,17 @@ const CommandList = ({
 
 const CommandEmpty = ({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Empty>) => (
   <CommandPrimitive.Empty
     data-slot="command-empty"
     className={cn("py-6 text-center text-sm", className)}
     {...props}
-  />
+  >
+    {children}
+    <NoResultsNotice />
+  </CommandPrimitive.Empty>
 );
 
 const CommandGroup = ({
