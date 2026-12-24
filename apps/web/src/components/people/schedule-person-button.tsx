@@ -36,10 +36,13 @@ const SKELETON_ROWS = ["a", "b", "c", "d"];
 const OpeningRow = ({
   opening: { plan, position },
   scheduled,
+  isNewPress,
   onSchedule,
 }: {
   opening: PersonOpening;
   scheduled: boolean;
+  /** False for the second half of a double click, by when the row has become a link. */
+  isNewPress: () => boolean;
   onSchedule: () => void;
 }) => {
   const timeZone = useOrganizationTimeZone();
@@ -67,6 +70,11 @@ const OpeningRow = ({
             positionId: position.id,
           })}
           aria-label={`${label}, scheduled`}
+          onClick={(event) => {
+            if (!isNewPress()) {
+              event.preventDefault();
+            }
+          }}
         />
       }
     >
@@ -159,6 +167,7 @@ const Openings = ({
           key={opening.key}
           opening={opening}
           scheduled={scheduled.has(opening.key)}
+          isNewPress={isNewPress}
           onSchedule={() => {
             if (isNewPress()) {
               void schedule(opening);
