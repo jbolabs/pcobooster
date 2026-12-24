@@ -120,8 +120,8 @@ export const RunSheetSummary = ({
     return null;
   }
   return (
-    <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-8">
-      <p className="text-muted-foreground text-xs tabular-nums">
+    <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
+      <p className="text-muted-foreground text-sm tabular-nums">
         {planned === 0 ? null : (
           <PlannedLength
             planned={planned}

@@ -8,9 +8,9 @@ const STATUS_DOT_DURATION_MS = 2400;
 export type ScheduleStatusDotStatus = "confirmed" | "scheduled" | "declined";
 
 const statusColorClasses: Record<ScheduleStatusDotStatus, string> = {
-  confirmed: "bg-status-confirmed",
-  scheduled: "bg-status-scheduled",
-  declined: "bg-status-declined",
+  confirmed: "bg-status-confirmed-bright",
+  scheduled: "bg-status-scheduled-bright",
+  declined: "bg-status-declined-bright",
 };
 
 export interface ScheduleStatusDotProps {

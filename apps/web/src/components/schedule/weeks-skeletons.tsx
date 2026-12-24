@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/page-shell";
+import { Panel, PanelBody } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The grid's column widths, shared so the loading grid lines up with the loaded one. */
@@ -16,12 +17,8 @@ const skeletonWeeks = ["first", "second", "third"];
 const skeletonRows = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 export const WeeksGridSkeleton = () => (
-  <output
-    className="block overflow-hidden"
-    aria-busy
-    aria-label="Loading weeks"
-  >
-    <div className="flex pb-6">
+  <Panel aria-busy aria-label="Loading weeks">
+    <div className="flex py-2">
       <span className={positionColumnWidth} />
       {skeletonWeeks.map((week) => (
         <div
@@ -34,19 +31,21 @@ export const WeeksGridSkeleton = () => (
         </div>
       ))}
     </div>
-    {skeletonRows.map((row) => (
-      <div key={row} className="border-border/50 flex border-t py-1">
-        <div className={`${positionColumnWidth} pt-3`}>
-          <Skeleton variant="text" className="h-3.5 w-20" />
-        </div>
-        {skeletonWeeks.map((week) => (
-          <div key={week} className={`${weekColumnWidth} px-1`}>
-            <CellSkeleton />
+    <PanelBody>
+      {skeletonRows.map((row) => (
+        <div key={row} className="flex py-1">
+          <div className={`${positionColumnWidth} px-3.5 pt-3`}>
+            <Skeleton variant="text" className="h-3.5 w-20" />
           </div>
-        ))}
-      </div>
-    ))}
-  </output>
+          {skeletonWeeks.map((week) => (
+            <div key={week} className={`${weekColumnWidth} px-1`}>
+              <CellSkeleton />
+            </div>
+          ))}
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
 );
 
 export const WeeksPageSkeleton = () => (
