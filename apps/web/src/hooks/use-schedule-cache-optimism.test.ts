@@ -230,6 +230,38 @@ describe("schedule cache optimism", () => {
     ).toMatchObject({ planPersonId: "plan-person-1" });
   });
 
+  it("closes an open slot when someone is added and reopens it when that fails", () => {
+    const queryClient = createQueryClient();
+    const teamPositionsKey = queryKeys.teamPositions(
+      "service-type-1",
+      "plan-1",
+      "series-1"
+    );
+    queryClient.setQueryData<TeamPositionGroup[]>(
+      teamPositionsKey,
+      teamGroups()
+    );
+    const openSlots = () =>
+      queryClient.getQueryData<TeamPositionGroup[]>(teamPositionsKey)?.[0]
+        ?.positions[0]?.neededCount;
+
+    const snapshot = optimisticallySchedulePerson(
+      queryClient,
+      {
+        serviceTypeId: "service-type-1",
+        planId: "plan-1",
+        teamId: "team-1",
+        positionId: "position-1",
+      },
+      { id: "person-1", fullName: "Andrew Hinea", photoThumbnailUrl: null },
+      "optimistic-plan-person"
+    );
+    expect(openSlots()).toBe(0);
+
+    restoreScheduleCaches(queryClient, snapshot);
+    expect(openSlots()).toBe(1);
+  });
+
   it("inserts a one-off scheduled person into the selected people cache immediately", () => {
     const queryClient = createQueryClient();
     const teamPositionsKey = queryKeys.teamPositions(
