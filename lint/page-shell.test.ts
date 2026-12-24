@@ -59,6 +59,7 @@ const panelScrollers = new Map([
     "apps/web/src/components/schedule/plan-person-edit-dialog.tsx",
     "a dialog body",
   ],
+  ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
   [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",

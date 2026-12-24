@@ -39,6 +39,13 @@ export interface SchedulingPreferenceScore {
   reasoning: string[];
 }
 
+const UNAVAILABLE_PREFERENCE = "Unavailable";
+
+/** They asked not to be scheduled in this position. */
+export const isUnavailableForPosition = (
+  preferences: SchedulingPreferences | null | undefined
+): boolean => preferences?.schedulePreference === UNAVAILABLE_PREFERENCE;
+
 /** Planning Center's own "Unavailable" setting for a position (not in its API docs). */
 const UNAVAILABLE_PENALTY = 100;
 const PREFERENCE_CONFLICT_PENALTY = 25;
@@ -67,7 +74,7 @@ const parseSchedulePreference = (
   if (preference === null) {
     return null;
   }
-  if (preference === "Unavailable") {
+  if (preference === UNAVAILABLE_PREFERENCE) {
     return { kind: "unavailable" };
   }
   if (preference === "Choose Weeks") {

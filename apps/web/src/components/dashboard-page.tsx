@@ -15,6 +15,7 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import {
   MobilePlanBack,
@@ -43,6 +44,7 @@ import {
   ADJACENT_PLANS_LIMIT,
   createAdjacentPlansQueryOptions,
 } from "@/hooks/use-plans";
+import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardView } from "@/lib/schedule-navigation";
@@ -592,6 +594,16 @@ export const DashboardPage = ({
     return <WorkspaceUnavailable />;
   }
 
+  const fillLineup = (
+    <FillLineupButton
+      key={routePlanId}
+      groups={teamPositionGroups}
+      serviceTypeId={routeServiceTypeId}
+      planId={routePlanId}
+      dateKey={toPlanDateKey(planReferenceDate)}
+    />
+  );
+
   return (
     <PageShell layout="fill">
       <DashboardPlanHeaderSlot
@@ -645,6 +657,7 @@ export const DashboardPage = ({
               className="min-h-0 flex-1"
             >
               <ScheduleViewTab
+                rosterAction={fillLineup}
                 teamPositionsLoading={teamPositionsLoading}
                 teamPositionGroups={teamPositionGroups}
                 collapsedTeams={collapsedTeams}
@@ -676,6 +689,7 @@ export const DashboardPage = ({
               className="min-h-0 flex-1"
             >
               <LineupTab
+                action={fillLineup}
                 groups={teamPositionGroups ?? []}
                 isLoading={teamPositionsLoading}
                 serviceTypeId={routeServiceTypeId}
