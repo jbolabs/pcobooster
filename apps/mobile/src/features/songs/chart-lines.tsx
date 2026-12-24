@@ -7,9 +7,11 @@ import { Platform, StyleSheet, View } from "react-native";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { fontSize } from "../../design/typography";
 import { displayKey } from "../../lib/song-keys";
+import { chartWords, joinChordLines } from "./chart-layout";
 
-/** Chord lines keep their columns over the lyrics, so they need a fixed-width face. */
+/** A chord line with no lyric under it keeps its spacing in a fixed-width face. */
 const MONOSPACE = Platform.select({ ios: "Menlo", default: "monospace" });
 
 const styles = StyleSheet.create({
@@ -19,32 +21,58 @@ const styles = StyleSheet.create({
   heading: { paddingTop: Spacing.xs },
   lines: { gap: Spacing.xxs },
   lyric: { alignItems: "flex-end", flexDirection: "row", flexWrap: "wrap" },
-  segment: { flexShrink: 1 },
+  word: { alignItems: "flex-end", flexDirection: "row" },
 });
 
-/** One inline chord over the lyric that follows it. */
-const Segment = ({
-  segment,
-  hasChords,
+/** Chords read a step smaller than the words under them. */
+const CHORD_RATIO = 0.88;
+const LINE_RATIO = 1.3;
+/** Text layout drops a plain space at the end of a box, so words would touch. */
+const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
+const WORD_POINTS = fontSize("rowTitle");
+
+/** Text at the reader's chosen size; Dynamic Type still scales it from there. */
+const sized = (points: number) => ({
+  fontSize: points,
+  lineHeight: points * LINE_RATIO,
+  marginVertical: 0,
+});
+
+/** One piece of a word, under its chord. */
+const Piece = ({
+  piece,
+  scale,
+  spaced,
+  chordRow,
 }: {
-  segment: ChartSegment;
-  hasChords: boolean;
+  piece: ChartSegment;
+  scale: number;
+  /**
+   * Its word has a chord. Words without one leave the row out, so a wrapped line with no chords
+   * sits close under the line above; words still share a baseline.
+   */
+  chordRow: boolean;
+  /** A space follows, and scales with the word. */
+  spaced: boolean;
 }) => (
-  <View style={styles.segment}>
-    {hasChords ? (
+  <View>
+    {chordRow ? (
       <AppText
         color={colors.statusInfoText}
         font="rowDetail"
-        numberOfLines={1}
+        style={[
+          sized(WORD_POINTS * CHORD_RATIO * scale),
+          { paddingRight: piece.chord === null ? 0 : Spacing.xs },
+        ]}
         weight="semibold"
       >
-        {segment.chord === null || segment.chord === ""
+        {piece.chord === null || piece.chord === ""
           ? " "
-          : `${displayKey(segment.chord)} `}
+          : displayKey(piece.chord)}
       </AppText>
     ) : null}
-    <AppText font="rowTitle">
-      {segment.text === "" ? " " : segment.text}
+    <AppText font="rowTitle" style={sized(WORD_POINTS * scale)}>
+      {`${piece.text}${spaced || piece.text === "" ? NO_BREAK_SPACE : ""}`}
     </AppText>
   </View>
 );
@@ -63,29 +91,51 @@ const spokenLyric = (segments: readonly ChartSegment[]): string =>
 const positioned = <Item,>(items: readonly Item[]) =>
   items.map((item, position) => ({ item, key: `item-${position}` }));
 
-const LyricLine = ({ segments }: { segments: readonly ChartSegment[] }) => {
-  const hasChords = segments.some((segment) => segment.chord !== null);
+const LyricLine = ({
+  segments,
+  scale,
+}: {
+  segments: readonly ChartSegment[];
+  scale: number;
+}) => {
+  if (segments.every((segment) => segment.chord === null)) {
+    return (
+      <AppText font="rowTitle" style={sized(WORD_POINTS * scale)}>
+        {segments.map((segment) => segment.text).join("")}
+      </AppText>
+    );
+  }
   return (
     <View
       accessibilityLabel={spokenLyric(segments)}
       accessible
       style={styles.lyric}
     >
-      {positioned(segments).map(({ item, key }) => (
-        <Segment hasChords={hasChords} key={key} segment={item} />
+      {positioned(chartWords(segments)).map(({ item, key }) => (
+        <View key={key} style={styles.word}>
+          {positioned(item.pieces).map((piece, position) => (
+            <Piece
+              chordRow={item.pieces.some(({ chord }) => chord !== null)}
+              key={piece.key}
+              piece={piece.item}
+              scale={scale}
+              spaced={item.spaced && position === item.pieces.length - 1}
+            />
+          ))}
+        </View>
       ))}
     </View>
   );
 };
 
-const Line = ({ line }: { line: ChartLine }) => {
+const Line = ({ line, scale }: { line: ChartLine; scale: number }) => {
   if (line.kind === "heading") {
     return (
       <AppText
         accessibilityRole="header"
         color={colors.inkSecondary}
         font="sectionLabel"
-        style={styles.heading}
+        style={[sized(WORD_POINTS * CHORD_RATIO * scale), styles.heading]}
       >
         {line.text}
       </AppText>
@@ -96,7 +146,7 @@ const Line = ({ line }: { line: ChartLine }) => {
       <AppText
         color={colors.statusInfoText}
         font="rowDetail"
-        style={styles.chords}
+        style={[sized(WORD_POINTS * CHORD_RATIO * scale), styles.chords]}
         weight="semibold"
       >
         {line.text}
@@ -108,14 +158,14 @@ const Line = ({ line }: { line: ChartLine }) => {
       <AppText
         color={colors.inkSecondary}
         font="rowDetail"
-        style={styles.comment}
+        style={[sized(WORD_POINTS * CHORD_RATIO * scale), styles.comment]}
       >
         {line.text}
       </AppText>
     );
   }
   if (line.kind === "lyric") {
-    return <LyricLine segments={line.segments} />;
+    return <LyricLine scale={scale} segments={line.segments} />;
   }
   return <View style={styles.gap} />;
 };
@@ -123,14 +173,17 @@ const Line = ({ line }: { line: ChartLine }) => {
 /** A chart reading as text: headings, chords over lyrics, and gaps between sections. */
 export const ChartLines = ({
   lines,
+  scale = 1,
   testID,
 }: {
   lines: readonly ChartLine[];
+  /** A multiple of the system text size (`chart-text-size.ts`). */
+  scale?: number;
   testID?: string;
 }) => (
   <View style={styles.lines} testID={testID}>
-    {positioned(lines).map(({ item, key }) => (
-      <Line key={key} line={item} />
+    {positioned(joinChordLines(lines)).map(({ item, key }) => (
+      <Line key={key} line={item} scale={scale} />
     ))}
   </View>
 );

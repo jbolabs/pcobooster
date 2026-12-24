@@ -110,6 +110,8 @@ const ScheduleCandidateAction = ({
   planId,
   teamId,
   positionId,
+  isBlocked,
+  unavailableLabel,
   isScheduled,
   isConfirmed,
   isDeclined,
@@ -126,6 +128,9 @@ const ScheduleCandidateAction = ({
   planId?: string | null;
   teamId?: string | null;
   positionId?: string | null;
+  isBlocked: boolean;
+  /** Blocked or Declined, shown instead of Add. */
+  unavailableLabel: string | null;
   isScheduled: boolean;
   isConfirmed: boolean;
   isDeclined: boolean;
@@ -136,53 +141,69 @@ const ScheduleCandidateAction = ({
   onSchedule: () => void;
   onScheduleSuccess?: () => void;
   onScheduleError?: (message: string) => void;
-}) => (
-  <div
-    className={cn(
-      "flex shrink-0 items-center justify-end gap-2 @2xl/people:w-24"
-    )}
-  >
-    {isScheduled && notNotified ? <UnsentNotificationMark /> : null}
-    {isScheduled ? (
-      <PlanPersonStatusMenu
-        planPersonId={person.scheduledPlanPersonId}
-        serviceTypeId={serviceTypeId}
-        personId={person.id}
-        personName={person.fullName}
-        planId={planId}
-        teamId={teamId}
-        positionId={positionId}
-        currentStatus={getCurrentStatus(isConfirmed, isDeclined)}
-        onSuccess={onScheduleSuccess}
-        onError={onScheduleError}
-      />
-    ) : (
-      <Button
-        variant="secondary"
-        size="sm"
-        className="shrink-0 max-sm:h-10"
-        aria-label={
-          isScheduling ? "Adding person to position" : "Add person to position"
-        }
-        disabled={!canSchedule || isScheduling}
-        onClick={onSchedule}
-        title={disableReason}
-      >
-        {isScheduling ? (
-          <>
-            <Spinner className="size-3.5" />
-            Adding
-          </>
-        ) : (
-          <>
-            <Plus aria-hidden />
-            Add
-          </>
-        )}
-      </Button>
-    )}
-  </div>
-);
+}) => {
+  // Someone who declined while on the slot has "Declined" in their status menu.
+  const showsLabel = unavailableLabel !== null && (isBlocked || !isScheduled);
+  const label = showsLabel ? (
+    <span
+      className={cn(
+        "shrink-0 px-3 text-sm font-medium",
+        isBlocked ? "text-status-scheduled" : "text-status-declined"
+      )}
+    >
+      {unavailableLabel}
+    </span>
+  ) : null;
+  if (showsLabel && !isScheduled) {
+    return label;
+  }
+  return (
+    <div className="flex shrink-0 items-center justify-end gap-2 @2xl/people:w-31">
+      {label}
+      {isScheduled && notNotified ? <UnsentNotificationMark /> : null}
+      {isScheduled ? (
+        <PlanPersonStatusMenu
+          planPersonId={person.scheduledPlanPersonId}
+          serviceTypeId={serviceTypeId}
+          personId={person.id}
+          personName={person.fullName}
+          planId={planId}
+          teamId={teamId}
+          positionId={positionId}
+          currentStatus={getCurrentStatus(isConfirmed, isDeclined)}
+          onSuccess={onScheduleSuccess}
+          onError={onScheduleError}
+        />
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0 max-sm:h-10"
+          aria-label={
+            isScheduling
+              ? "Adding person to position"
+              : "Add person to position"
+          }
+          disabled={!canSchedule || isScheduling}
+          onClick={onSchedule}
+          title={disableReason}
+        >
+          {isScheduling ? (
+            <>
+              <Spinner className="size-3.5" />
+              Adding
+            </>
+          ) : (
+            <>
+              <Plus aria-hidden />
+              Add
+            </>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 export interface ScheduleCandidateTileProps {
   person: PersonWithAvailability;
@@ -496,7 +517,7 @@ export const ScheduleCandidateTile = ({
           }
         />
       </div>
-      <div className="flex shrink-0 items-center gap-1 pl-2 @2xl/people:order-3 @2xl/people:w-46 @2xl/people:justify-end @2xl/people:pl-0">
+      <div className="flex shrink-0 items-center gap-1 pl-2 @2xl/people:order-3 @2xl/people:w-54 @2xl/people:justify-end @2xl/people:pl-0">
         {isBlocked ? null : (
           <CandidateTiredness
             tiredness={person.tiredness}
@@ -506,36 +527,27 @@ export const ScheduleCandidateTile = ({
             className={isScheduled ? "max-sm:hidden" : undefined}
           />
         )}
-        {unavailableSlotLabel === null ? (
-          <ScheduleCandidateAction
-            person={person}
-            serviceTypeId={serviceTypeId}
-            planId={planId}
-            teamId={teamId}
-            positionId={positionId}
-            isScheduled={isScheduled}
-            isConfirmed={isConfirmed}
-            isDeclined={isDeclined}
-            isScheduling={isScheduling}
-            canSchedule={canSchedule}
-            disableReason={disableReason}
-            notNotified={notNotified}
-            onSchedule={() => {
-              handleSchedule(person);
-            }}
-            onScheduleSuccess={onScheduleSuccess}
-            onScheduleError={onScheduleError}
-          />
-        ) : (
-          <span
-            className={cn(
-              "shrink-0 px-3 text-sm font-medium",
-              isBlocked ? "text-status-scheduled" : "text-status-declined"
-            )}
-          >
-            {unavailableSlotLabel}
-          </span>
-        )}{" "}
+        <ScheduleCandidateAction
+          isBlocked={isBlocked}
+          unavailableLabel={unavailableSlotLabel}
+          person={person}
+          serviceTypeId={serviceTypeId}
+          planId={planId}
+          teamId={teamId}
+          positionId={positionId}
+          isScheduled={isScheduled}
+          isConfirmed={isConfirmed}
+          isDeclined={isDeclined}
+          isScheduling={isScheduling}
+          canSchedule={canSchedule}
+          disableReason={disableReason}
+          notNotified={notNotified}
+          onSchedule={() => {
+            handleSchedule(person);
+          }}
+          onScheduleSuccess={onScheduleSuccess}
+          onScheduleError={onScheduleError}
+        />
       </div>
 
       <CandidateHistory

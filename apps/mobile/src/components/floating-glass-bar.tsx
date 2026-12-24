@@ -39,6 +39,8 @@ export interface FloatingGlassAction {
   /** Stable and unique within the bar; it drives the glass morph. */
   readonly id: string;
   readonly title: string;
+  /** What VoiceOver says when the title alone doesn't name the action. */
+  readonly spokenTitle?: string;
   readonly systemImage: SFSymbol;
   /** Icon only; the title stays the VoiceOver label. */
   readonly showsTitle?: boolean;
@@ -151,7 +153,7 @@ export const FloatingGlassBar = ({
                               SwiftUIModifiers.shapes.capsule()
                             ),
                           ]),
-                      accessibilityLabel(action.title),
+                      accessibilityLabel(action.spokenTitle ?? action.title),
                       disabled(action.disabled === true),
                       opacity(action.disabled === true ? DISABLED_OPACITY : 1),
                       ...(action.testID === undefined

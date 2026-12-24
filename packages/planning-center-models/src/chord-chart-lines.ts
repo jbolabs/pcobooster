@@ -50,7 +50,8 @@ const lyricSegments = (line: string): ChartSegment[] => {
     if (chord !== null || text !== "") {
       segments.push({ chord, text });
     }
-    chord = match.groups?.chord ?? "";
+    // By position: Hermes, the iOS app's engine, leaves `groups` empty on `matchAll` results.
+    chord = match[1] ?? "";
     start = match.index + match[0].length;
   }
   const rest = line.slice(start);
@@ -99,6 +100,48 @@ export const parseChartLines = (text: string): ChartLine[] =>
             lines[index - 1]?.kind === "break")
         )
     );
+
+const CHORD_TOKEN = /\S+/gu;
+
+/** The words of a lyric line that carries no inline chords; null for any other line. */
+const plainWords = (line: ChartLine | undefined): string | null =>
+  line?.kind === "lyric" &&
+  line.segments.every((segment) => segment.chord === null)
+    ? line.segments.map((segment) => segment.text).join("")
+    : null;
+
+/** Each chord over the words that start in its column, up to the next chord. */
+const joinChordsToWords = (chords: string, words: string): ChartSegment[] => {
+  const starts = Array.from(chords.matchAll(CHORD_TOKEN), (match) => ({
+    chord: match[0],
+    column: match.index,
+  }));
+  const lead = words.slice(0, starts[0]?.column ?? words.length);
+  return [
+    ...(lead === "" ? [] : [{ chord: null, text: lead }]),
+    ...starts.map(({ chord, column }, index) => ({
+      chord,
+      text: words.slice(column, starts[index + 1]?.column),
+    })),
+  ];
+};
+
+/**
+ * Ties each chord line to the lyric line under it, so the pair wraps together on a narrow
+ * screen instead of depending on a fixed-width column.
+ */
+export const chordsOverWords = (lines: readonly ChartLine[]): ChartLine[] =>
+  lines.flatMap((line, index): ChartLine[] => {
+    if (line.kind === "chords") {
+      const words = plainWords(lines[index + 1]);
+      return words === null
+        ? [line]
+        : [{ kind: "lyric", segments: joinChordsToWords(line.text, words) }];
+    }
+    const isJoined =
+      lines[index - 1]?.kind === "chords" && plainWords(line) !== null;
+    return isJoined ? [] : [line];
+  });
 
 /** Lyrics only: the chart without its chord lines and inline chords. */
 export const lyricsOnly = (lines: readonly ChartLine[]): ChartLine[] =>

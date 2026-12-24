@@ -142,16 +142,20 @@ export const PracticeChart = ({
   textSize,
   highlighted,
   sectionRef,
+  paged = false,
 }: {
   sections: readonly ChartSection[];
   textSize: ChartTextSize;
   /** The section just jumped to, shown for a moment so the eye lands on it. */
   highlighted: number | null;
   sectionRef: (index: number) => Ref<HTMLElement>;
+  /** The parent lays out the columns and turns pages, so nothing here may scroll. */
+  paged?: boolean;
 }) => (
   <div
     className={cn(
-      "gap-12 leading-snug sm:columns-[18rem]",
+      "leading-snug",
+      !paged && "gap-12 sm:columns-[18rem]",
       chartScales[textSize].text
     )}
   >
@@ -160,7 +164,11 @@ export const PracticeChart = ({
         key={key}
         ref={sectionRef(position)}
         data-highlighted={highlighted === position}
-        className="data-[highlighted=true]:bg-muted -mx-2 mb-5 scroll-mt-4 break-inside-avoid overflow-x-auto overscroll-x-contain rounded-lg px-2 py-1"
+        className={cn(
+          "mb-5 break-inside-avoid",
+          !paged &&
+            "data-[highlighted=true]:bg-muted -mx-2 scroll-mt-4 overflow-x-auto overscroll-x-contain rounded-lg px-2 py-1"
+        )}
       >
         {section.heading === null ? null : (
           <h3

@@ -23,7 +23,7 @@ export const SectionLabel = ({
         <div className="basis-full @2xl/people:w-2/5 @2xl/people:shrink-0 @2xl/people:basis-auto">
           {dates}
         </div>
-        <span className="w-46 shrink-0 @max-2xl/people:hidden" />
+        <span className="w-54 shrink-0 @max-2xl/people:hidden" />
       </>
     )}
   </div>

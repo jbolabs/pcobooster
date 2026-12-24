@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { parsePlanRoute } from "@/lib/app-routes";
+import { listRowProps } from "@/lib/list-navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -149,7 +150,7 @@ export const PersonRowButton = ({
     variant={variant}
     size={size}
     className={className}
-    render={<button type="button" aria-label="Open person" />}
+    render={<button type="button" aria-label="Open person" {...listRowProps} />}
     {...getPersonIntentProps(person)}
     onClick={() => {
       onOpenPerson(person);

@@ -120,7 +120,7 @@ const usePaletteGroups = (query: string) => {
   const orgTimeZone = useOrganizationTimeZone();
   // One "now" per opening keeps the order still while someone types.
   const now = useMemo(() => currentDate(), []);
-  const views = usePlanViewActions();
+  const views = usePlanViewActions().filter(({ current }) => !current);
   const sections = useSectionActions();
   const settings = useSettingActions();
   const plans = usePlanResults(query, now);

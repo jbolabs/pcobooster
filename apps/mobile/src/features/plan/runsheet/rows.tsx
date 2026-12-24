@@ -57,6 +57,8 @@ export interface RowActions {
   length: (item: PlanItem, length: number | null) => void;
   key: (item: PlanItem, arrangement: ArrangementOption, key: KeyOption) => void;
   transition: (item: PlanItem, transition: KeyTransition) => void;
+  /** Opens a song's chord chart; null while charts are off. */
+  chart: ((item: PlanItem) => void) | null;
   /** Loads a song's arrangements on clear intent (its long-press preview). */
   prefetch: (item: PlanItem) => void;
 }
@@ -240,6 +242,15 @@ const RowMenu = ({
           actions.open(item);
         }}
       />
+      {item.song === null || actions.chart === null ? null : (
+        <Button
+          label="Chord Chart"
+          systemImage="music.note.list"
+          onPress={() => {
+            actions.chart?.(item);
+          }}
+        />
+      )}
       {transition === undefined ? null : (
         <Button
           label="Key transition"
