@@ -4,6 +4,7 @@ import {
   ranLabel,
   ranLength,
   serviceRanLength,
+  withNote,
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
@@ -70,5 +71,32 @@ describe("how long things ran", () => {
     expect(
       serviceRanLength([item({ liveLengths: [130] }), item({ length: 300 })])
     ).toBeNull();
+  });
+});
+
+describe("setting a team's note", () => {
+  it("adds a first note after the others", () => {
+    expect(withNote(item({ notes: [sound] }), lights).notes).toStrictEqual([
+      sound,
+      lights,
+    ]);
+    expect(withNote(item({}), lights).notes).toStrictEqual([lights]);
+  });
+
+  it("changes the team's note in place and keeps its id", () => {
+    const changed = { id: "new", category: "Sound", content: "Mics up" };
+    expect(
+      withNote(item({ notes: [sound, lights] }), changed).notes
+    ).toStrictEqual([
+      { id: "n1", category: "Sound", content: "Mics up" },
+      lights,
+    ]);
+  });
+
+  it("removes the note when its text is empty", () => {
+    expect(
+      withNote(item({ notes: [sound, lights] }), { ...sound, content: "" })
+        .notes
+    ).toStrictEqual([lights]);
   });
 });

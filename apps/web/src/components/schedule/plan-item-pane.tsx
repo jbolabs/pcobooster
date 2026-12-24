@@ -34,7 +34,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { SongHistory } from "@/components/schedule/song-history";
-import { TeamNotes } from "@/components/schedule/team-notes";
+import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -629,7 +629,13 @@ export const PlanItemPane = ({
               }}
             />
           </Field>
-          <TeamNotes notes={item.notes ?? []} />
+          {serviceTypeId === null || planId === null ? null : (
+            <TeamNoteFields
+              item={item}
+              serviceTypeId={serviceTypeId}
+              planId={planId}
+            />
+          )}
           {serviceTypeId === null ||
           planId === null ||
           item.itemType === "header" ? null : (

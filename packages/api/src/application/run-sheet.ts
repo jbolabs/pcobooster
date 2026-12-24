@@ -18,6 +18,10 @@ import type { PreparedCreatePlanItem } from "@pcobooster/api/modules/planning-ce
 import { deletePlanItem } from "@pcobooster/api/modules/planning-center/delete-plan-item";
 import { getPlanItems } from "@pcobooster/api/modules/planning-center/get-plan-items";
 import { getSongOptions } from "@pcobooster/api/modules/planning-center/get-song-options";
+import {
+  getNoteCategories,
+  setPlanItemNote,
+} from "@pcobooster/api/modules/planning-center/plan-item-notes";
 import type { LoadSongOptions } from "@pcobooster/api/modules/planning-center/plan-item-payload";
 import { updatePlanPersonTimes } from "@pcobooster/api/modules/planning-center/plan-person-times";
 import {
@@ -43,10 +47,12 @@ import {
 import type { PreparedUpdatePlanItem } from "@pcobooster/api/modules/planning-center/update-plan-item";
 import { Server } from "@pcobooster/api/server";
 import type {
+  NoteCategory,
   PlanItemsCreateInput,
   PlanItemsDeleteInput,
   PlanItemsListInput,
   PlanItemsReorderInput,
+  PlanItemsSetNoteInput,
   PlanItemsUpdateInput,
 } from "@pcobooster/contracts/http/plan-items";
 import type { PlanPeopleUpdateTimesInput } from "@pcobooster/contracts/http/plan-people";
@@ -63,6 +69,7 @@ import type {
 } from "@pcobooster/contracts/http/songs";
 import type {
   PlanItem,
+  PlanItemNote,
   PlanTime,
   SongCatalogEntry,
   SongOptionSet,
@@ -194,6 +201,27 @@ export const deleteRunSheetItem = (
       planItemsService,
     });
     return { success: true as const };
+  }).pipe(withPlanningCenterFaults);
+
+export const listNoteCategories = (input: {
+  readonly serviceTypeId: string;
+}): Effect.Effect<NoteCategory[], ApplicationFault, PlanningCenterPlanItems> =>
+  Effect.gen(function* listCategories() {
+    const planItemsService = yield* PlanningCenterPlanItems;
+    return yield* getNoteCategories(input.serviceTypeId, planItemsService);
+  }).pipe(withPlanningCenterFaults);
+
+export const setRunSheetItemNote = (
+  input: PlanItemsSetNoteInput
+): Effect.Effect<
+  PlanItemNote | null,
+  ApplicationFault,
+  PlanningCenterPlanItems | RequestContext
+> =>
+  Effect.gen(function* setItemNote() {
+    const planItemsService = yield* PlanningCenterPlanItems;
+    yield* ensureRequestIsOpen;
+    return yield* setPlanItemNote(input, planItemsService);
   }).pipe(withPlanningCenterFaults);
 
 export const reorderRunSheetItems = (

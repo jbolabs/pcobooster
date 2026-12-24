@@ -24,6 +24,24 @@ export const notesFor = (
     (note) => category === null || note.category === category
   );
 
+/** The item with one team's note set, or without it when the text is empty. */
+export const withNote = (
+  item: PlanItem,
+  { id, category, content }: PlanItemNote
+): PlanItem => {
+  const notes = item.notes ?? [];
+  const isTeams = (note: PlanItemNote) => note.category === category;
+  if (content === "") {
+    return { ...item, notes: notes.filter((note) => !isTeams(note)) };
+  }
+  return {
+    ...item,
+    notes: notes.some(isTeams)
+      ? notes.map((note) => (isTeams(note) ? { ...note, content } : note))
+      : [...notes, { id, category, content }],
+  };
+};
+
 /** How long the item ran, averaged over the plan's services; null when LIVE didn't record it. */
 export const ranLength = (item: PlanItem): number | null => {
   const lengths = item.liveLengths ?? [];
