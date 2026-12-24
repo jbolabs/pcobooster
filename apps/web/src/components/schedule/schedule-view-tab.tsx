@@ -1,4 +1,5 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -47,7 +48,6 @@ import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
-import { openSlotCount } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
 interface ScheduleViewTabProps {
