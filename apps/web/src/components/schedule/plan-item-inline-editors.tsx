@@ -75,7 +75,8 @@ export const SongKeyPicker = ({
 
   return (
     <span className="flex items-center gap-1">
-      {transition === null ? null : (
+      {/* A hard change is spelled out above the title instead. */}
+      {transition?.level === "smooth" ? (
         <KeyTransitionPopover
           transition={transition}
           serviceTypeId={serviceTypeId}
@@ -84,7 +85,7 @@ export const SongKeyPicker = ({
           onChangeKey={onChange}
           onAddNote={onAddNote}
         />
-      )}
+      ) : null}
       <ResponsivePopover open={open} onOpenChange={setOpen}>
         <ResponsivePopoverTrigger
           render={

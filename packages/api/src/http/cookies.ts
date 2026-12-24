@@ -1,6 +1,9 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 
-export const readCookie = (request: Request, name: string): string | null => {
+export const readCookie = (
+  request: Pick<Request, "headers">,
+  name: string
+): string | null => {
   const header = request.headers.get("cookie");
   if (!isNonEmptyString(header)) {
     return null;

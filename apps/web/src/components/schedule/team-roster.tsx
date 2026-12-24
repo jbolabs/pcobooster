@@ -46,7 +46,10 @@ import {
   PositionPickerIcon,
   TeamPickerIcon,
 } from "@/components/schedule/position-picker-icon";
+import { TeamRosterSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
+import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,7 +81,6 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -101,7 +103,6 @@ import { cn } from "@/lib/utils";
  * `row` lays teams side by side in one row that scrolls sideways (Lineup);
  * `stack` puts them in one column (Assign's position list, and phones).
  */
-export type TeamRosterLayout = "row" | "stack";
 
 type AddPosition = (
   team: { teamId: string; teamName: string },
@@ -131,11 +132,6 @@ interface RosterContext {
   onAddPosition?: AddPosition;
 }
 
-const layoutClassNames = {
-  /** A sideways row of tall columns is hard to use on a phone, so phones stack them. */
-  row: "flex flex-col gap-3 pt-1 md:flex-row md:items-start md:*:w-80 md:*:shrink-0",
-  stack: "flex flex-col gap-3",
-} satisfies Record<TeamRosterLayout, string>;
 /** Position on the left, its people beside it, so the names line up down the team. */
 const rosterRowsClassName =
   "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start";
@@ -702,62 +698,6 @@ const TeamPanelOverlay = ({ group }: { group: TeamPositionGroup }) => (
   </Panel>
 );
 
-const skeletonTeams = [
-  { key: "a", title: "7rem", positions: [2, 1, 1, 1] },
-  { key: "b", title: "5rem", positions: [1, 2, 1] },
-  { key: "c", title: "8rem", positions: [1, 1] },
-];
-const skeletonWidths = ["8rem", "6rem", "9rem", "7rem"];
-
-/** The team panels before anything loads. */
-export const TeamRosterSkeleton = ({
-  layout,
-}: {
-  layout: TeamRosterLayout;
-}) => (
-  <div className={layoutClassNames[layout]}>
-    {skeletonTeams.map((team) => (
-      <Panel key={team.key} render={<div />}>
-        <PanelHeader>
-          <Skeleton variant="text" className="mx-2 h-3.5" width={team.title} />
-        </PanelHeader>
-        <PanelBody>
-          {team.positions.map((people, positionIndex) => (
-            <PanelRows
-              key={`${team.key}-${positionIndex}`}
-              className={rosterRowsClassName}
-            >
-              <div className="flex h-10 items-center gap-2 px-1.5">
-                <Skeleton variant="text" className="size-4" />
-                <Skeleton variant="text" className="h-3 w-20" />
-              </div>
-              <div className={rosterPeopleClassName}>
-                {Array.from({ length: people }, (_, personIndex) => (
-                  <div
-                    key={personIndex}
-                    className="flex h-10 items-center gap-2 px-1.5"
-                  >
-                    <Skeleton variant="round" className="size-8" />
-                    <Skeleton
-                      variant="text"
-                      className="h-3"
-                      width={
-                        skeletonWidths[
-                          (positionIndex + personIndex) % skeletonWidths.length
-                        ]
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            </PanelRows>
-          ))}
-        </PanelBody>
-      </Panel>
-    ))}
-  </div>
-);
-
 interface TeamRosterProps {
   layout: TeamRosterLayout;
   groups: TeamPositionGroup[];
@@ -886,7 +826,7 @@ export const TeamRoster = ({
 
   if (isMobile || !reorderable) {
     return (
-      <div className={cn(layoutClassNames[layout], revealClassName)}>
+      <div className={cn(teamRosterLayoutClassNames[layout], revealClassName)}>
         {orderedGroups.map((group) => (
           <TeamPanel
             key={group.teamId}
@@ -921,7 +861,7 @@ export const TeamRoster = ({
               : verticalListSortingStrategy
           }
         >
-          <div className={layoutClassNames[layout]}>
+          <div className={teamRosterLayoutClassNames[layout]}>
             {orderedGroups.map((group) => (
               <SortableTeamPanel
                 key={group.teamId}

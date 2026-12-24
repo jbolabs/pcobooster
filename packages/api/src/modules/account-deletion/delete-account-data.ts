@@ -5,6 +5,7 @@
  * - `user`, and every `session` (web and native) and linked `account` with its OAuth tokens
  * - `planning_center_account_identities` for those accounts (name, email, organization)
  * - `feedback` they sent and `activity_events` they caused (by user or by linked account)
+ * - every AI assistant they connected (`oauthConsent`) with its tokens
  * - unredeemed native sign-in handoffs for them in `verification`
  *
  * The same batch records an `analytics_erasure_requests` row (only when the user existed), so the
@@ -20,6 +21,9 @@ import {
   activityEvents,
   analyticsErasureRequests,
   feedback,
+  oauthAccessToken,
+  oauthConsent,
+  oauthRefreshToken,
   planningCenterAccountIdentities,
   session,
   user,
@@ -84,6 +88,18 @@ export const deleteAccountData = async (
     .delete(planningCenterAccountIdentities)
     .where(inArray(planningCenterAccountIdentities.accountId, linkedAccountIds))
     .returning({ id: planningCenterAccountIdentities.accountId });
+  const deleteAssistantTokens = database
+    .delete(oauthAccessToken)
+    .where(eq(oauthAccessToken.userId, userId))
+    .returning({ id: oauthAccessToken.id });
+  const deleteAssistantRefreshTokens = database
+    .delete(oauthRefreshToken)
+    .where(eq(oauthRefreshToken.userId, userId))
+    .returning({ id: oauthRefreshToken.id });
+  const deleteAssistants = database
+    .delete(oauthConsent)
+    .where(eq(oauthConsent.userId, userId))
+    .returning({ id: oauthConsent.id });
   const deleteSessions = database
     .delete(session)
     .where(eq(session.userId, userId))
@@ -107,6 +123,9 @@ export const deleteAccountData = async (
       deleteSessions,
       deleteAccounts,
       deleteUser,
+      deleteAssistantTokens,
+      deleteAssistantRefreshTokens,
+      deleteAssistants,
     ]);
   return {
     userDeleted: users.length > 0,

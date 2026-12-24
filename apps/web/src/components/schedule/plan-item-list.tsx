@@ -28,6 +28,7 @@ import {
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
+import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import {
   ItemLengthEditor,
   SongKeyPicker,
@@ -45,44 +46,11 @@ import {
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item } from "@/components/ui/item";
 import { Panel, PanelBody } from "@/components/ui/panel";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { sortableMotion, sortableTransition } from "@/lib/sortable-motion";
 import { cn } from "@/lib/utils";
 
 export type PlanInsertKind = "song" | "header" | "item";
-
-const planItemSkeletonRows = [
-  { key: "a", header: true, title: "9rem" },
-  { key: "b", header: false, title: "11rem" },
-  { key: "c", header: false, title: "8rem" },
-  { key: "d", header: false, title: "10rem" },
-  { key: "e", header: true, title: "7rem" },
-  { key: "f", header: false, title: "9rem" },
-  { key: "g", header: false, title: "6rem" },
-];
-
-export const PlanItemListSkeleton = () => (
-  <Panel className="mb-4 contain-inline-size">
-    <PanelBody>
-      {planItemSkeletonRows.map((row) =>
-        row.header ? (
-          <div
-            key={row.key}
-            className="bg-muted/50 flex h-10 items-center pl-8"
-          >
-            <Skeleton variant="text" className="h-3" width={row.title} />
-          </div>
-        ) : (
-          <div key={row.key} className="flex min-h-12 items-center gap-3 pl-8">
-            <Skeleton variant="text" className="ml-2.5 h-3 w-8" />
-            <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
-          </div>
-        )
-      )}
-    </PanelBody>
-  </Panel>
-);
 
 /**
  * Row controls stay hidden until the row is hovered, focused, or selected, except on
@@ -160,6 +128,23 @@ const ItemRowContent = ({
   return (
     <span className="flex min-w-0 items-center gap-4">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {transition === null || transition.level === "smooth" ? null : (
+          <span className="pointer-events-auto -ml-2.5 self-start">
+            <KeyTransitionPopover
+              labeled
+              transition={transition}
+              serviceTypeId={serviceTypeId}
+              songId={item.song?.id ?? null}
+              notes={item.description}
+              onChangeKey={(chosenArrangement, key) => {
+                handlers.onChangeKey(item, chosenArrangement, key);
+              }}
+              onAddNote={(note) => {
+                handlers.onAddNote(item, note);
+              }}
+            />
+          </span>
+        )}
         <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
           {title}
         </span>

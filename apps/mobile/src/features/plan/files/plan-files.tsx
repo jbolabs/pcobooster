@@ -1,13 +1,9 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 
 import { useProductClient } from "../../../app-shell/queries";
-import {
-  useReadVisibility,
-  useVisibleQuery,
-} from "../../../app-shell/visible-queries";
+import { useVisibleQuery } from "../../../app-shell/visible-queries";
 import { EmptyState } from "../../../components/empty-state";
 import { Glyph } from "../../../components/glyph";
 import { PillButton } from "../../../components/pill-button";
@@ -18,24 +14,14 @@ import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { groupPlanFiles, planFileKind } from "./model";
 import { PlanFilePreview } from "./preview";
-import { planFilesRead } from "./reads";
+import { usePlanFiles } from "./use-plan-files";
 
 export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
   const context = useProductClient();
-  const visible = useReadVisibility();
-  const query = useInfiniteQuery({
-    ...planFilesRead(context, ids),
-    enabled: visible,
-    subscribed: visible,
-  });
+  const query = usePlanFiles(ids);
+  const { hasNextPage, isFetchingNextPage } = query;
   const items = useVisibleQuery(planReads.items(context, ids));
   const [selected, setSelected] = useState<PlanFile | null>(null);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = query;
-  useEffect(() => {
-    if (visible && hasNextPage && !isFetchingNextPage && !isError) {
-      void fetchNextPage();
-    }
-  }, [visible, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
   const files = query.data?.pages.flatMap((page) => page.files) ?? [];
   const groups = groupPlanFiles(files, items.data ?? []);
   return (

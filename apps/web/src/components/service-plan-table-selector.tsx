@@ -20,6 +20,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
 import { NewPlanButton } from "@/components/schedule/new-plan-button";
+import { PlanAgendaSkeleton } from "@/components/schedule/schedule-skeletons";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -191,36 +192,6 @@ const PlanAgendaDay = ({
       ))}
     </ul>
   </li>
-);
-
-const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
-
-export const PlanAgendaSkeleton = () => (
-  <div className="flex flex-col">
-    <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
-    <Panel>
-      <PanelBody>
-        {planAgendaSkeletonDays.map((rowCount, dayIndex) => (
-          <div key={dayIndex} className="flex">
-            <div className="flex w-17 shrink-0 items-center pl-3.5">
-              <Skeleton variant="text" className="h-3.5 w-11" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              {Array.from({ length: rowCount }, (_, rowIndex) => (
-                <div
-                  key={rowIndex}
-                  className="flex min-h-14 flex-col justify-center gap-2 px-3.5 md:min-h-11 md:flex-row md:items-center md:justify-start"
-                >
-                  <Skeleton variant="text" className="h-3.5 w-36" />
-                  <Skeleton variant="text" className="h-3.5 w-56 max-w-full" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </PanelBody>
-    </Panel>
-  </div>
 );
 
 const PlanListEmpty = ({

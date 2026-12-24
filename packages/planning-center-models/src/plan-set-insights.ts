@@ -78,6 +78,18 @@ export const keyTransitions = (items: readonly PlanItem[]): KeyTransition[] => {
   return transitions;
 };
 
+/** A hard key change in a few plain words, "B to Bb: a hard jump"; null when it goes easily. */
+export const keyChangeNote = ({
+  from,
+  to,
+  level,
+}: Pick<KeyTransition, "from" | "to" | "level">): string | null => {
+  if (level === "smooth") {
+    return null;
+  }
+  return `${from} to ${to}: ${level === "rough" ? "a hard jump" : "a big step"}`;
+};
+
 /**
  * Whole days between a song's last play and this plan, when that was recent enough to
  * feel like a repeat. Plays on or after the plan's date (this plan, or later ones) don't count.

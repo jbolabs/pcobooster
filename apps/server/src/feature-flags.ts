@@ -6,6 +6,21 @@ import type { FeatureFlagName } from "@pcobooster/contracts/features";
 import * as Alchemy from "alchemy";
 import { Effect } from "effect";
 
+/** Jake Bodea's production user, who tries features before everyone sees them. */
+const servedToJake: Cloudflare.Flagship.FlagRule[] = [
+  {
+    priority: 1,
+    serveVariation: "on",
+    conditions: [
+      {
+        attribute: "userId",
+        operator: "equals",
+        value: "fur6vu90eJOhtJqLzwsgvbCBGxOsZTcI",
+      },
+    ],
+  },
+];
+
 type DeployedTier = Exclude<DeploymentTier, "local">;
 
 /**
@@ -22,20 +37,8 @@ const targetingRules: Partial<
   >
 > = {
   production: {
-    // Jake Bodea's production user, to try Practice before everyone sees it.
-    practice: [
-      {
-        priority: 1,
-        serveVariation: "on",
-        conditions: [
-          {
-            attribute: "userId",
-            operator: "equals",
-            value: "fur6vu90eJOhtJqLzwsgvbCBGxOsZTcI",
-          },
-        ],
-      },
-    ],
+    practice: servedToJake,
+    assistant: servedToJake,
   },
 };
 

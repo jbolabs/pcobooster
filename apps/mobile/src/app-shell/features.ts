@@ -5,6 +5,7 @@ import { sharedReads, useProductClient } from "./queries";
 export interface AppFeatures {
   readonly people: boolean;
   readonly chordCharts: boolean;
+  readonly practice: boolean;
   /** Flags have not answered yet for this account. */
   readonly isPending: boolean;
 }
@@ -15,6 +16,7 @@ export const useFeatures = (): AppFeatures => {
   return {
     people: features.data?.people ?? false,
     chordCharts: features.data?.chordCharts ?? false,
+    practice: features.data?.practice ?? false,
     isPending: features.isPending,
   };
 };
