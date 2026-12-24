@@ -6,7 +6,7 @@ import { useState } from "react";
 
 interface UsePlanBuilderDragOptions {
   items: PlanItem[];
-  onReorder: (nextItems: PlanItem[]) => void;
+  onReorder: (nextItems: PlanItem[], movedItemId: string) => void;
 }
 
 /** Drag to reorder the run sheet's rows. */
@@ -34,7 +34,7 @@ export const usePlanBuilderDrag = ({
         ? items
         : reorderPlanItems(items, String(event.active.id), overId);
     if (nextItems !== items) {
-      onReorder(nextItems);
+      onReorder(nextItems, String(event.active.id));
     }
   };
 

@@ -453,9 +453,9 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   const drag = usePlanBuilderDrag({
     items,
-    onReorder: (nextItems) => {
+    onReorder: (nextItems, movedItemId) => {
       reorderNow(async () => {
-        await controller.reorderItems(nextItems);
+        await controller.reorderItems(nextItems, movedItemId);
       });
     },
   });
@@ -464,6 +464,17 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     reorderNow(async () => {
       await controller.moveItem(itemId, offset);
     });
+  };
+
+  /** Takes back the last change, or makes it again, and shows the row it was on. */
+  const stepHistory = (direction: "undo" | "redo") => {
+    const itemId = controller.stepHistory(direction);
+    if (itemId !== null) {
+      selectAndFocus(itemId);
+    }
+  };
+  const undo = () => {
+    stepHistory("undo");
   };
 
   usePlanBuilderHotkeys({
@@ -492,6 +503,10 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onAddSong: openSongPicker,
     onAddBasic: (kind) => {
       addBasicItem(kind);
+    },
+    onUndo: undo,
+    onRedo: () => {
+      stepHistory("redo");
     },
     onEscape: () => {
       if (detailsOpen) {
@@ -540,6 +555,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             await saveItem(input);
           });
         }}
+        onSetNote={controller.handleSetNote}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
@@ -631,6 +647,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
           <PlanTabToolbar
             isCreatingBasicItem={controller.isCreatingBasicItem}
             disabled={isLoading}
+            canUndo={controller.canUndo}
+            onUndo={undo}
             onAddSong={openSongPicker}
             onAddHeader={() => {
               addBasicItem("header");

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDraft } from "./plan-item-draft";
-import { planItemEditField, reapplyPlanItemEdit } from "./plan-item-edit";
+import {
+  invertPlanItemEdit,
+  planItemEditField,
+  reapplyPlanItemEdit,
+} from "./plan-item-edit";
 import type { PlanItemEdit } from "./plan-item-edit";
 import type { PlanItem } from "./types";
 
@@ -57,5 +61,24 @@ describe("reapplying an edit that failed to save", () => {
     expect(planItemEditField({ ...noteTyped, length: 90 })).toBe(
       "item-1:description:length"
     );
+  });
+});
+
+describe("taking an edit back", () => {
+  it("puts back the words that were there", () => {
+    const back = invertPlanItemEdit(noteTyped);
+
+    expect(back?.item.description).toBe("Greet newcomers");
+    expect(back?.draft.description).toBe("");
+  });
+
+  it("refuses to undo a first arrangement, which can't be taken off again", () => {
+    expect(
+      invertPlanItemEdit({
+        ...noteTyped,
+        draft: { ...buildDraft(welcome), arrangementId: "9" },
+      })
+    ).toBeNull();
+    expect(invertPlanItemEdit({ ...noteTyped, length: 90 })?.length).toBe(240);
   });
 });
