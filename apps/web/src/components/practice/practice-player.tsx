@@ -1,4 +1,12 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import {
+  PLAYBACK_RATES,
+  formatLoopTime,
+  formatPlaybackTime,
+  LOOP_STEP,
+  initialLoop,
+} from "@pcobooster/planning-center-models/practice";
+import type { LoopRegion } from "@pcobooster/planning-center-models/practice";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import {
   AudioLines,
@@ -34,15 +42,10 @@ import { useAudioLoop } from "@/hooks/use-audio-loop";
 import { usePlanFileLink } from "@/hooks/use-plan-files";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import {
-  PLAYBACK_RATES,
   RECORDING_FAILURE,
   STOPPED_RECORDING as STOPPED,
-  formatLoopTime,
-  formatPlaybackTime,
-  LOOP_STEP,
-  initialLoop,
 } from "@/lib/practice";
-import type { LoopRegion, PlaybackState } from "@/lib/practice";
+import type { PlaybackState } from "@/lib/practice";
 import { scrubLabel } from "@/lib/scrub";
 import type { ScrubPreview } from "@/lib/scrub";
 
