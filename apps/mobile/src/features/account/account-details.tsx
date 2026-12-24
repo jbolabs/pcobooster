@@ -165,8 +165,8 @@ export const AccountFeedback = () => {
           style={styles.editor}
         />
         <AppText font="meta" color={colors.inkSecondary}>
-          We&apos;ll see the screen you were on, not your data.{" "}
-          {draft.text.length}/{FEEDBACK_MESSAGE_MAX_LENGTH}
+          We post it publicly on GitHub, without your name. {draft.text.length}/
+          {FEEDBACK_MESSAGE_MAX_LENGTH}
         </AppText>
       </ScrollView>
       {editing ? (

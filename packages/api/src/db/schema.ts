@@ -169,6 +169,18 @@ export const feedback = sqliteTable(
   (table) => [index("feedback_created_at_idx").on(desc(table.createdAt))]
 );
 
+/**
+ * Feedback that has, or is getting, an issue on the public repository. The row is written before
+ * the issue is opened, so an interrupted run can never publish the same feedback twice.
+ */
+export const feedbackIssues = sqliteTable("feedback_issues", {
+  /** `app:<feedback id>`, `testflight-screenshot:<id>`, or `testflight-crash:<id>`. */
+  feedbackKey: text("feedback_key").primaryKey(),
+  /** Null while the issue is being opened, or if GitHub never confirmed it. */
+  issueUrl: text("issue_url"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const planningCenterAccountIdentities = sqliteTable(
   "planning_center_account_identities",
   {

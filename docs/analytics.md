@@ -77,11 +77,26 @@ The event includes the message exactly as the user wrote it. It is the only Post
 
 A PostHog destination posts each `feedback submitted` event to the `#pcobooster-alerts` Slack channel, with the message, path, the author's name, email, and church, and a replay link (`https://us.posthog.com/project/614621/replay/{event.properties.$session_id}`). Slack is connected in [Settings → Integrations](https://us.posthog.com/project/614621/settings/environment-integrations); the destination lives in [Data pipelines](https://us.posthog.com/project/614621/pipeline/destinations). Slack destinations are free on PostHog's free plan; email and generic webhooks are not.
 
-A second destination, **Sign-ins → #pcobooster-alerts**, posts each server `signed in` event (one per new Better Auth session, web or iPhone, production only) with the person's name, email, and church from the event's `$set`, and a link to their PostHog person. Pause it in Data pipelines once launch sign-ins get too frequent to read.
+**TestFlight feedback → #pcobooster-alerts** posts each `testflight feedback received` event (see [Public issues](#public-issues)) with the comment, device, build, and a link to its issue.
+
+Another destination, **Sign-ins → #pcobooster-alerts**, posts each server `signed in` event (one per new Better Auth session, web or iPhone, production only) with the person's name, email, and church from the event's `$set`, and a link to their PostHog person. Pause it in Data pipelines once launch sign-ins get too frequent to read.
 
 Feedback forwards to PostHog only from production, so feedback sent from staging, previews, or local stays in that stage's D1 `feedback` table and never alerts.
 
 If PostHog delivery fails, the API logs `Failed to forward feedback to PostHog` with the feedback ID. The database row remains the complete record.
+
+### Public issues
+
+Every 15 minutes the production API Worker (`apps/server/src/feedback-issues-schedule.ts`) opens an issue labelled `beta feedback` on the public [jbolabs/pcobooster](https://github.com/jbolabs/pcobooster/issues?q=label%3A%22beta+feedback%22) repository for each new piece of feedback:
+
+- **From the app:** new rows in the `feedback` table. The issue has the message, the page with its IDs removed, the user agent, and the feedback ID.
+- **From TestFlight:** new screenshot and crash reports, read from the App Store Connect API. The issue has the comment, build, device, and iOS version, and a link to App Store Connect. The Worker then captures `testflight feedback received`, which PostHog posts to Slack. It polls because Apple's webhook carries only an ID and [is reported](https://developer.apple.com/forums/thread/841567) not to fire for external testers.
+
+Issues are public, so they never carry the author's name, email address, or church, a screenshot, or a crash log. Email addresses and US-style phone numbers inside a message are replaced; a name someone types is not. The feedback form and the privacy policy say that feedback is posted publicly, and feedback sent before `PUBLISH_FROM` (`packages/api/src/modules/feedback/open-feedback-issues.ts`) is never posted. Deleting an account does not remove its issues.
+
+The `feedback_issues` table records each report before its issue is opened, so nothing is posted twice. If GitHub refuses (an expired token, for example), the report is retried for 14 days. If GitHub never answers, it is not retried: delete its `feedback_issues` row to post it again.
+
+Problems become `$exception` events with `path` `cron:feedback-issues`, which alert in Slack: `FEEDBACK_ISSUE_UNCONFIRMED` and `FEEDBACK_SLACK_FAILED` at once, and the ones that retry (`FEEDBACK_ISSUES_NOT_CONFIGURED`, `FEEDBACK_ISSUES_RUN_FAILED`, `FEEDBACK_ISSUE_REFUSED`, `FEEDBACK_TESTFLIGHT_UNREADABLE`) once a day, at 17:00 UTC. Setup is in [ci-cd.md](ci-cd.md#feedback-issues-cron).
 
 ## Error tracking
 

@@ -68,7 +68,8 @@ export const SidebarFeedback = () => {
             <div className="flex flex-col gap-1">
               <PopoverTitle>Send feedback</PopoverTitle>
               <PopoverDescription>
-                Found a bug or something confusing? Tell us what happened.
+                Tell us what happened. We post it publicly on GitHub, without
+                your name.
               </PopoverDescription>
             </div>
             <Textarea
