@@ -42,11 +42,11 @@ export const colorTokens = {
   statusPendingBright: { light: [233, 171, 43, 1], dark: [233, 171, 43, 1] },
   statusPendingText: { light: [151, 98, 0, 1], dark: [228, 182, 93, 1] },
   surfaceCanvas: { light: [238, 242, 238, 1], dark: [27, 30, 24, 1] },
-  surfaceCard: { light: [253, 254, 252, 1], dark: [37, 41, 34, 1] },
+  surfaceCard: { light: [244, 247, 243, 1], dark: [37, 41, 34, 1] },
   surfaceHighlight: { light: [219, 226, 219, 1], dark: [54, 61, 52, 1] },
   surfaceInput: { light: [198, 205, 197, 0.5], dark: [154, 161, 149, 0.15] },
   surfaceMuted: { light: [224, 230, 224, 1], dark: [49, 54, 46, 1] },
-  surfaceRaised: { light: [253, 254, 252, 1], dark: [43, 47, 40, 1] },
+  surfaceRaised: { light: [244, 247, 243, 1], dark: [43, 47, 40, 1] },
   surfaceSecondary: { light: [224, 230, 224, 1], dark: [52, 57, 48, 1] },
 } as const satisfies Record<string, ColorTokenValue>;
 

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Radius, Spacing } from "../../design/metrics";
+import { Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { neverScheduled } from "./library";
 import type { SongRowData } from "./library";
@@ -13,22 +13,10 @@ import type { SongRowData } from "./library";
 const ACCESSIBILITY_FONT_SCALE = 1.6;
 
 const styles = StyleSheet.create({
-  // Rows draw their section's card themselves, so the list can recycle them.
-  first: {
-    borderTopLeftRadius: Radius.card,
-    borderTopRightRadius: Radius.card,
-  },
-  last: {
-    borderBottomLeftRadius: Radius.card,
-    borderBottomRightRadius: Radius.card,
-  },
   row: {
     alignItems: "center",
-    backgroundColor: colors.surfaceCard,
-    borderCurve: "continuous",
     flexDirection: "row",
     gap: Spacing.md,
-    marginHorizontal: Spacing.lg,
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
@@ -94,16 +82,11 @@ const spokenRow = (row: SongRowData, timeZone: string): string => {
 export const SongRow = ({
   row,
   now,
-  isFirst,
-  isLast,
   onOpen,
   onActions,
 }: {
   row: SongRowData;
   now: Date;
-  /** The ends of a section round the card's corners. */
-  isFirst: boolean;
-  isLast: boolean;
   onOpen: () => void;
   onActions: () => void;
 }) => {
@@ -128,8 +111,6 @@ export const SongRow = ({
       onPress={onOpen}
       style={({ pressed }) => [
         styles.row,
-        isFirst ? styles.first : null,
-        isLast ? styles.last : null,
         pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
       testID={`song-row-${row.id}`}

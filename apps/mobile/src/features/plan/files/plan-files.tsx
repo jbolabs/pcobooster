@@ -1,20 +1,12 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { useState } from "react";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery } from "../../../app-shell/visible-queries";
-import { CardHeader } from "../../../components/card-header";
 import { EmptyState } from "../../../components/empty-state";
 import { Glyph } from "../../../components/glyph";
 import { PillButton } from "../../../components/pill-button";
-import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import { ReadStatus } from "../read-status";
@@ -64,12 +56,15 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
           />
         ) : null}
         {groups.map((group) => (
-          <SurfaceCard key={group.id} padding="none">
-            <CardHeader
-              summary={String(group.files.length)}
-              title={group.title}
-            />
-            {group.files.map((file, index) => (
+          <View key={group.id}>
+            <AppText
+              font="sectionLabel"
+              color={colors.inkSecondary}
+              style={{ marginBottom: 8 }}
+            >
+              {group.title}
+            </AppText>
+            {group.files.map((file) => (
               <Pressable
                 key={file.id}
                 accessibilityRole="button"
@@ -81,12 +76,12 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
                 style={({ pressed }) => ({
                   minHeight: 56,
                   paddingVertical: 12,
-                  paddingHorizontal: 16,
+                  paddingHorizontal: 4,
                   gap: 12,
                   flexDirection: "row",
                   alignItems: "center",
-                  borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                  borderTopColor: colors.hairlineSubtle,
+                  borderBottomWidth: 0.5,
+                  borderBottomColor: colors.hairline,
                   backgroundColor: pressed
                     ? colors.surfaceHighlight
                     : undefined,
@@ -112,7 +107,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
                 />
               </Pressable>
             ))}
-          </SurfaceCard>
+          </View>
         ))}
         {query.isSuccess && !hasNextPage && files.length === 0 ? (
           <EmptyState

@@ -14,15 +14,16 @@ import type {
 } from "./presentation";
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 16, paddingVertical: 14 },
+  row: { paddingHorizontal: 16, paddingVertical: 21 },
   main: { flexDirection: "row", alignItems: "center", gap: 12 },
   identity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   facts: { flex: 1, gap: 2 },
   button: {
-    height: 36,
     width: 36,
+    height: 36,
     borderRadius: 18,
-    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.hairline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -101,44 +102,14 @@ interface CandidateRowProps {
 const unavailableOf = (presentation: CandidatePresentation): boolean =>
   presentation.blocked || presentation.declined;
 
-/**
- * What to know before adding them (other positions on this plan, preferences it goes
- * against), then when they last and next serve.
- */
-const CandidateFacts = ({
-  presentation: { alsoOn, conflicts, served },
-}: Pick<CandidateRowProps, "presentation">) => {
-  const notes = [
-    ...alsoOn.map((text) => ({ text, color: colors.statusInfoText })),
-    ...conflicts.map((text) => ({ text, color: colors.statusPendingText })),
-  ];
-  return (
-    <>
-      {notes.length === 0 ? null : (
-        <AppText font="meta" numberOfLines={2}>
-          {notes.map(({ text, color }, index) => (
-            <AppText key={text} font="meta" color={color}>
-              {index === 0 ? text : ` · ${text}`}
-            </AppText>
-          ))}
-        </AppText>
-      )}
-      {served.length === 0 ? null : (
-        <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
-          {served.join(" · ")}
-        </AppText>
-      )}
-    </>
-  );
-};
-
-/** Avatar with their slot status, the name, and the facts under it. */
+/** Avatar with their slot status, the name with Blocked or Declined, and the facts line. */
 const CandidateIdentity = ({
   person,
   presentation,
   onDetails,
 }: Pick<CandidateRowProps, "person" | "presentation" | "onDetails">) => {
   const unavailable = unavailableOf(presentation);
+  const conflicts = new Set(presentation.conflicts);
   return (
     <Pressable
       accessibilityRole="button"
@@ -158,24 +129,52 @@ const CandidateIdentity = ({
         {presentation.blocked ? <View style={styles.blocked} /> : null}
       </View>
       <View style={styles.facts}>
-        <AppText
-          font="rowTitleEmphasized"
-          numberOfLines={1}
-          color={unavailable ? colors.inkSecondary : colors.ink}
-          style={unavailable ? { textDecorationLine: "line-through" } : null}
-        >
-          {person.fullName}
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          <AppText
+            font="rowTitleEmphasized"
+            numberOfLines={1}
+            color={unavailable ? colors.inkSecondary : colors.ink}
+            style={[
+              { flexShrink: 1 },
+              unavailable ? { textDecorationLine: "line-through" } : null,
+            ]}
+          >
+            {person.fullName}
+          </AppText>
+          {unavailable ? (
+            <AppText
+              font="capsLabel"
+              color={
+                presentation.blocked
+                  ? colors.statusPendingText
+                  : colors.statusDeclinedText
+              }
+            >
+              {presentation.blocked ? "BLOCKED" : "DECLINED"}
+            </AppText>
+          ) : null}
+        </View>
+        <AppText font="meta" color={colors.inkSecondary} numberOfLines={1}>
+          {presentation.facts.map((fact, index) => {
+            let color = colors.inkSecondary;
+            if (conflicts.has(fact)) {
+              color = colors.statusPendingText;
+            } else if (fact.startsWith("Also on ")) {
+              color = colors.statusInfoText;
+            }
+            return (
+              <AppText key={fact} font="meta" color={color}>
+                {index === 0 ? fact : ` · ${fact}`}
+              </AppText>
+            );
+          })}
         </AppText>
-        <CandidateFacts presentation={presentation} />
       </View>
     </Pressable>
   );
 };
 
-/**
- * Their status pill once they're on the slot (with the unsent envelope), Blocked or Declined
- * when they can't be added, otherwise Add.
- */
+/** Their status pill once they're on the slot (with the unsent envelope), otherwise Add. */
 const CandidateAction = ({
   person,
   presentation,
@@ -221,22 +220,6 @@ const CandidateAction = ({
       </>
     );
   }
-  if (unavailableOf(presentation)) {
-    return (
-      <AppText
-        font="subheadline"
-        weight="medium"
-        numberOfLines={1}
-        color={
-          presentation.blocked
-            ? colors.statusPendingText
-            : colors.statusDeclinedText
-        }
-      >
-        {presentation.blocked ? "Blocked" : "Declined"}
-      </AppText>
-    );
-  }
   return (
     <Pressable
       accessibilityRole="button"
@@ -245,7 +228,6 @@ const CandidateAction = ({
       }
       accessibilityHint={presentation.disabledReason}
       testID={`assign-add-${person.id}`}
-      hitSlop={6}
       onPress={onAdd}
       disabled={
         !canSchedule || presentation.disabledReason !== undefined || busy
@@ -263,7 +245,7 @@ const CandidateAction = ({
       {busy ? (
         <ActivityIndicator size="small" />
       ) : (
-        <Glyph symbol="add" size={15} color={colors.ink} />
+        <Glyph symbol="addToSchedule" size={18} color={colors.ink} />
       )}
     </Pressable>
   );
@@ -294,9 +276,8 @@ export const CandidateRow = (props: CandidateRowProps) => {
         <CandidateAction {...props} />
       </View>
       {history && person.serviceHistory !== undefined ? (
-        <View style={{ marginTop: 8 }}>
+        <View style={{ paddingLeft: 52, marginTop: 8 }}>
           <DayBars
-            showsDates={false}
             days={buildScheduleDays(person.serviceHistory, date, zone)}
           />
         </View>

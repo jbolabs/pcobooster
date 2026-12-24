@@ -12,6 +12,7 @@ import {
   assignFailureMessage,
   emptyCandidatesMessage,
   openLabel,
+  openSlotsLabel,
   someoneElseDisabledReason,
   candidatePresentation,
   dayEntries,
@@ -274,7 +275,7 @@ describe("Swift Assign presentation rules", () => {
     );
   });
 
-  it("labels positions in the title menu as Swift does", () => {
+  it("labels positions in the title menu and the open-slots row as Swift does", () => {
     const [position] = groups[0].positions;
     expect([
       openLabel({ ...position, neededCount: 0 }),
@@ -282,6 +283,11 @@ describe("Swift Assign presentation rules", () => {
       openLabel({ ...position, neededCount: 1, filledConfirmedCount: 1 }),
       openLabel({ ...position, neededCount: 3 }),
     ]).toStrictEqual(["No one yet", "Filled", "1 open", "3 open"]);
+    expect([0, 1, 2].map(openSlotsLabel)).toStrictEqual([
+      "No open slots",
+      "1 open slot",
+      "2 open slots",
+    ]);
   });
 
   it("explains why Someone else is off and what an empty roster means", () => {

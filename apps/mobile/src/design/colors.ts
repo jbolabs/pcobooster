@@ -71,29 +71,6 @@ export const resolvedTokenColor = (
   opacity = 1
 ): string => rgbaString(variantValue(colorTokens[name], variant), opacity);
 
-const OPAQUE = 1;
-
-/**
- * One token tinted over another, as an opaque color. For SwiftUI list rows, whose background
- * replaces the card behind them.
- */
-export const tintedTokenColor = (
-  tint: ColorTokenName,
-  base: ColorTokenName,
-  variant: ColorVariant,
-  opacity: number
-): string => {
-  const [red, green, blue, alpha] = variantValue(colorTokens[tint], variant);
-  const under = variantValue(colorTokens[base], variant);
-  const share = alpha * opacity;
-  const mix = (over: number, below: number): number =>
-    Math.round(over * share + below * (OPAQUE - share));
-  return rgbaString(
-    [mix(red, under[0]), mix(green, under[1]), mix(blue, under[2]), OPAQUE],
-    OPAQUE
-  );
-};
-
 /** Every token as a dynamic color: `colors.surfaceCanvas`, `colors.inkSecondary`. */
 export const colors: Record<ColorTokenName, ColorValue> = mapColorTokens(
   (name) => tokenColor(name)

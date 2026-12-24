@@ -1,13 +1,12 @@
 import { View } from "react-native";
 
-import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { Glyph } from "../../../components/glyph";
 import { PillButton } from "../../../components/pill-button";
 import { Skeleton } from "../../../components/skeleton";
 import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
-import { colors, tokenColor } from "../../../design/colors";
-import { Metrics, Radius, Spacing } from "../../../design/metrics";
+import { colors } from "../../../design/colors";
+import { Radius, Spacing } from "../../../design/metrics";
 
 const SKELETON_ROWS = [
   { id: 0, header: true, width: 110 },
@@ -27,42 +26,34 @@ export const RunSheetSkeleton = () => (
   <View
     accessible
     accessibilityLabel="Loading the run sheet"
-    style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.xxl }}
+    style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm }}
   >
-    <SurfaceCard padding="none">
-      {SKELETON_ROWS.map((row) =>
-        row.header ? (
-          <View
-            key={row.id}
-            style={{
-              backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
-              justifyContent: "center",
-              minHeight: Metrics.minimumTapTarget,
-              paddingHorizontal: Spacing.lg,
-            }}
-          >
-            <Skeleton width={row.width} height={12} />
+    {SKELETON_ROWS.map((row) =>
+      row.header ? (
+        <View
+          key={row.id}
+          style={{ paddingTop: Spacing.xxl, paddingBottom: Spacing.md }}
+        >
+          <Skeleton width={row.width} height={10} />
+        </View>
+      ) : (
+        <View
+          key={row.id}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: Spacing.md,
+            minHeight: 56,
+          }}
+        >
+          <Skeleton width={34} />
+          <View style={{ gap: Spacing.sm }}>
+            <Skeleton width={row.width} height={13} />
+            <Skeleton width={row.width * DETAIL_WIDTH} height={9} />
           </View>
-        ) : (
-          <View
-            key={row.id}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: Spacing.md,
-              minHeight: 56,
-              paddingHorizontal: Spacing.lg,
-            }}
-          >
-            <Skeleton width={34} />
-            <View style={{ gap: Spacing.sm }}>
-              <Skeleton width={row.width} height={13} />
-              <Skeleton width={row.width * DETAIL_WIDTH} height={9} />
-            </View>
-          </View>
-        )
-      )}
-    </SurfaceCard>
+        </View>
+      )
+    )}
   </View>
 );
 

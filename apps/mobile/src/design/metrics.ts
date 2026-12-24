@@ -24,7 +24,7 @@ export const Radius = {
   medium: 8,
   /** Controls and skeleton controls. */
   control: 10,
-  /** Artwork tiles, such as an empty state's icon. */
+  /** Plan date tile. */
   tile: 14,
   /** Panels nested inside cards; skeleton blocks. */
   inner: 18,
@@ -50,6 +50,6 @@ export const Metrics = {
   bottomActionHeight: 50,
   /** One device pixel. */
   hairline: StyleSheet.hairlineWidth,
-  /** The agenda's day column ("Thu 24") at the default text size. */
-  dayColumnWidth: 60,
+  /** The plan date tile's width at the default text size. */
+  dateTileWidth: 48,
 } as const;

@@ -3,50 +3,48 @@ import {
   formatPlanRelativeDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
-import { Fragment, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
-import { CardHeader } from "../../components/card-header";
-import { DayLabel } from "../../components/day-label";
-import { Hairline } from "../../components/hairline";
+import { DateTile } from "../../components/date-tile";
+import { PressScale } from "../../components/press-scale";
+import { SectionHeader } from "../../components/section-header";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Metrics, Spacing } from "../../design/metrics";
+import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 
-/** Services shown before "Show all", so the agenda stays near the top. */
-const PREVIEW_COUNT = 3;
-const SKELETON_ROWS = [0, 1] as const;
+/** Cards are 80% of the row, at most 300 pt (Swift `containerRelativeFrame`). */
+const CARD_FRACTION = 0.8;
+const CARD_MAX_WIDTH = 300;
+const SKELETON_CARD_HEIGHT = 84;
+const SKELETON_CARDS = [0, 1, 2] as const;
 
 const styles = StyleSheet.create({
-  card: { marginBottom: Spacing.md, marginHorizontal: Spacing.lg },
-  row: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    gap: Spacing.lg,
-    minHeight: Metrics.minimumTapTarget + Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm + 2,
-  },
-  skeletonRow: { alignItems: "center" },
-  text: { flex: 1, gap: Spacing.xxs },
-  toggle: {
+  card: {
     alignItems: "center",
-    justifyContent: "center",
-    minHeight: Metrics.minimumTapTarget,
+    flexDirection: "row",
+    gap: Spacing.md,
   },
+  header: { paddingHorizontal: Spacing.lg + Spacing.xs },
+  row: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
+  section: { gap: Spacing.sm + 2, paddingBottom: Spacing.lg },
+  text: { flex: 1, gap: Spacing.xxs },
 });
 
-const pressedFill = ({ pressed }: { pressed: boolean }) =>
-  pressed ? { backgroundColor: colors.surfaceHighlight } : null;
-
-const MyServiceRow = ({
+const MyServiceCard = ({
   row,
+  width,
   onOpen,
 }: {
   row: ServicePlanRow;
+  width: number;
   onOpen: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
@@ -64,35 +62,41 @@ const MyServiceRow = ({
     .filter((part) => part !== null && part !== "")
     .join(", ");
   return (
-    <Pressable
+    <PressScale
       accessibilityLabel={label}
-      accessibilityRole="button"
       onPress={onOpen}
-      style={(state) => [styles.row, pressedFill(state)]}
+      style={{ width }}
       testID={`my-service-${row.planId}`}
     >
-      <DayLabel date={row.sortDate} isToday={relativeDay === "Today"} />
-      <View style={styles.text}>
-        <AppText font="rowTitleEmphasized" numberOfLines={1}>
-          {row.serviceTypeName}
-        </AppText>
-        {row.planTitle === "" ? null : (
-          <AppText
-            color={colors.inkSecondary}
-            ellipsizeMode="middle"
-            font="rowDetail"
-            numberOfLines={1}
-          >
-            {row.planTitle}
+      <SurfaceCard contentStyle={styles.card} padding="compact">
+        <DateTile date={row.sortDate} />
+        <View style={styles.text}>
+          {relativeDay === null ? null : (
+            <AppText
+              color={colors.statusConfirmedText}
+              font="footnote"
+              numberOfLines={1}
+              weight="semibold"
+            >
+              {relativeDay}
+            </AppText>
+          )}
+          <AppText font="rowTitleEmphasized" numberOfLines={1}>
+            {row.serviceTypeName}
           </AppText>
-        )}
-      </View>
-      {relativeDay === null ? null : (
-        <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-          {relativeDay}
-        </AppText>
-      )}
-    </Pressable>
+          {row.planTitle === "" ? null : (
+            <AppText
+              color={colors.inkSecondary}
+              ellipsizeMode="middle"
+              font="rowDetail"
+              numberOfLines={1}
+            >
+              {row.planTitle}
+            </AppText>
+          )}
+        </View>
+      </SurfaceCard>
+    </PressScale>
   );
 };
 
@@ -103,64 +107,54 @@ interface MyServicesSectionProps {
 }
 
 /**
- * "Your services": the next plans the signed-in person is on, in one card with each day and how
- * far away it is. Hidden when there are none.
+ * "Your services": upcoming plans the signed-in person is on, as cards with the date tile and a
+ * relative day, in a row that snaps card by card. Hidden when there are none.
  */
 export const MyServicesSection = ({
   rows,
   isLoading,
   onOpen,
 }: MyServicesSectionProps) => {
-  const [showsAll, setShowsAll] = useState(false);
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.min(
+    CARD_MAX_WIDTH,
+    (width - Spacing.lg * 2) * CARD_FRACTION
+  );
   if (!isLoading && rows.length === 0) {
     return null;
   }
-  const shown = showsAll ? rows : rows.slice(0, PREVIEW_COUNT);
   return (
-    <SurfaceCard padding="none" style={styles.card}>
-      <CardHeader
-        summary={isLoading ? null : String(rows.length)}
-        title="Your services"
-      />
-      {isLoading
-        ? SKELETON_ROWS.map((index) => (
-            <View key={index} style={[styles.row, styles.skeletonRow]}>
-              <Skeleton
-                height={14}
-                variant="text"
-                width={Metrics.dayColumnWidth}
-              />
-              <Skeleton height={14} variant="text" width={150} />
-            </View>
-          ))
-        : shown.map((row, index) => (
-            <Fragment key={row.planId}>
-              {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
-              <MyServiceRow
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <SectionHeader
+          count={isLoading ? undefined : rows.length}
+          title="Your services"
+        />
+      </View>
+      <ScrollView
+        contentContainerStyle={styles.row}
+        decelerationRate="fast"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardWidth + Spacing.md}
+      >
+        {isLoading
+          ? SKELETON_CARDS.map((index) => (
+              <View key={index} style={{ width: cardWidth }}>
+                <Skeleton height={SKELETON_CARD_HEIGHT} variant="block" />
+              </View>
+            ))
+          : rows.map((row) => (
+              <MyServiceCard
+                key={row.planId}
                 onOpen={() => {
                   onOpen(row);
                 }}
                 row={row}
+                width={cardWidth}
               />
-            </Fragment>
-          ))}
-      {!isLoading && rows.length > PREVIEW_COUNT ? (
-        <>
-          <Hairline color={colors.hairlineSubtle} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setShowsAll(!showsAll);
-            }}
-            style={(state) => [styles.toggle, pressedFill(state)]}
-            testID="my-services-toggle"
-          >
-            <AppText font="rowDetail" weight="medium">
-              {showsAll ? "Show less" : `Show all ${rows.length}`}
-            </AppText>
-          </Pressable>
-        </>
-      ) : null}
-    </SurfaceCard>
+            ))}
+      </ScrollView>
+    </View>
   );
 };

@@ -19,7 +19,7 @@ appId: com.pcobooster.ios
       id: "assign-status-4100104-declined"
     direction: DOWN
     centerElement: true
-- assertVisible: "Declined"
+- assertVisible: "DECLINED"
 - tapOn: "Frankie Turner"
 - tapOn:
     id: "assign-detail-unschedule"

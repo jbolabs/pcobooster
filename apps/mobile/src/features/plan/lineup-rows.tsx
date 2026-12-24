@@ -7,7 +7,6 @@ import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { CARD_HEADER_TINT } from "../../components/card-header";
 import { DashedCircle } from "../../components/dashed-circle";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
@@ -299,15 +298,12 @@ const SlotCount = ({
 
 const RowPressable = ({
   children,
-  tinted = false,
   minHeight,
   onPress,
   accessibilityLabel,
 }: {
   children: ReactNode;
   minHeight: number;
-  /** The team's name row, tinted like every card header. */
-  tinted?: boolean;
   accessibilityLabel?: string;
   onPress?: () => void;
 }) => (
@@ -318,9 +314,6 @@ const RowPressable = ({
     style={({ pressed }) => [
       styles.rowPress,
       { minHeight },
-      tinted
-        ? { backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT) }
-        : null,
       pressed ? { backgroundColor: colors.surfaceHighlight } : null,
     ]}
   >
@@ -337,7 +330,7 @@ const TeamHeader = ({
   collapsed: boolean;
   onToggle: () => void;
 }) => (
-  <RowPressable onPress={onToggle} minHeight={Metrics.minimumTapTarget} tinted>
+  <RowPressable onPress={onToggle} minHeight={Metrics.minimumTapTarget}>
     <View style={styles.symbolColumn}>
       <Glyph
         symbol={positionSymbol(group.teamName, group.teamName)}

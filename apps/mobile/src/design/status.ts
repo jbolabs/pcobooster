@@ -44,19 +44,19 @@ interface ToneColors {
 
 export const toneColors: Record<StatusTone, ToneColors> = {
   confirmed: {
-    color: colors.statusConfirmedBright,
+    color: colors.statusConfirmed,
     text: colors.statusConfirmedText,
     meter: colors.statusConfirmedBright,
     fill: tokenColor("statusConfirmed", TONE_FILL_OPACITY),
   },
   pending: {
-    color: colors.statusPendingBright,
+    color: colors.statusPending,
     text: colors.statusPendingText,
     meter: colors.statusPendingBright,
     fill: tokenColor("statusPending", TONE_FILL_OPACITY),
   },
   declined: {
-    color: colors.statusDeclinedBright,
+    color: colors.statusDeclined,
     text: colors.statusDeclinedText,
     meter: colors.statusDeclinedBright,
     fill: tokenColor("statusDeclined", TONE_FILL_OPACITY),
