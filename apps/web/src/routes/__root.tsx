@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { AppCrash } from "@/components/page-crash";
 import { ProductNotFound } from "@/components/product-not-found";
 import { Providers } from "@/components/providers";
 import { productHeadMeta } from "@/lib/document-head";
@@ -98,5 +99,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     shellComponent: RootDocument,
     component: RootComponent,
     notFoundComponent: ProductNotFound,
+    errorComponent: AppCrash,
   }
 );
