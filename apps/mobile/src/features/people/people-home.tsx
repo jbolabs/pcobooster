@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
+import { listPaneStyle } from "../../app-shell/list-pane-style";
 import {
   NothingSelected,
   TwoPane,
@@ -63,7 +64,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   header: { paddingHorizontal: Spacing.lg },
-  scroll: { backgroundColor: colors.surfaceCanvas },
   section: { gap: Spacing.sm },
   summary: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
 });
@@ -401,6 +401,8 @@ export const PeopleHome = () => {
     <>
       <Stack.Screen
         options={{
+          // A title that collapsed with the list would move the detail beside it.
+          headerLargeTitleEnabled: !beside,
           headerSearchBarOptions: {
             placeholder: "Search people, teams, or roles",
             hideWhenScrolling: true,
@@ -432,7 +434,7 @@ export const PeopleHome = () => {
               contentInsetAdjustmentBehavior="automatic"
               keyboardDismissMode="on-drag"
               refreshControl={<RefreshControl {...pull} />}
-              style={styles.scroll}
+              style={listPaneStyle(beside)}
               testID={peopleTestIds.list}
             >
               {model.dashboard === undefined ? null : (

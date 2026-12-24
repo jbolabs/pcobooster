@@ -8,19 +8,17 @@ import type { AppSymbolName } from "../design/symbols";
 import { fitsTwoPanes, LIST_PANE_WIDTH } from "./two-pane-layout";
 
 const styles = StyleSheet.create({
-  detail: { flex: 1 },
-  empty: { flex: 1, justifyContent: "center" },
-  list: { flex: 1 },
-  listBeside: {
-    borderRightColor: colors.hairlineSubtle,
-    borderRightWidth: Metrics.hairline,
-    width: LIST_PANE_WIDTH,
-  },
-  panes: {
+  detail: {
     backgroundColor: colors.surfaceCanvas,
-    flex: 1,
-    flexDirection: "row",
+    borderLeftColor: colors.hairlineSubtle,
+    borderLeftWidth: Metrics.hairline,
+    bottom: 0,
+    left: LIST_PANE_WIDTH,
+    position: "absolute",
+    right: 0,
+    top: 0,
   },
+  empty: { flex: 1, justifyContent: "center" },
 });
 
 /** Whether this window shows a list and its detail side by side (iPad only). */
@@ -31,8 +29,9 @@ export const useTwoPanes = (): boolean => {
 
 /**
  * A list with its detail beside it when the window has room, and the list alone when it
- * doesn't. iPad keeps one tree at every size, so turning it or sharing the screen keeps the
- * list's place; iPhone draws the list bare, which its large title and tab bar scroll with.
+ * doesn't. The list (styled with `listPaneStyle`) has no view around it: iOS collapses a large
+ * title only with a scroll view it finds first in the screen. It is also the same element at
+ * every size, so turning the iPad or sharing the screen keeps the list's place.
  */
 export const TwoPane = ({
   list,
@@ -42,14 +41,11 @@ export const TwoPane = ({
   detail: ReactNode;
 }) => {
   const beside = useTwoPanes();
-  if (!(Platform.OS === "ios" && Platform.isPad)) {
-    return list;
-  }
   return (
-    <View style={styles.panes}>
-      <View style={beside ? styles.listBeside : styles.list}>{list}</View>
+    <>
+      {list}
       {beside ? <View style={styles.detail}>{detail}</View> : null}
-    </View>
+    </>
   );
 };
 

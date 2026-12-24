@@ -162,6 +162,8 @@ export const useSongLibrary = () => {
     sort,
     query,
     searchText,
+    /** Whether the song shows beside the list. */
+    beside,
     /** The song shown beside the list, or null when the window has no room for one. */
     selectedId: beside ? selectedId : null,
     setSearchText,

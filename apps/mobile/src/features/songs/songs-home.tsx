@@ -10,6 +10,7 @@ import {
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
+import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
@@ -45,7 +46,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
   },
-  scroll: { backgroundColor: colors.surfaceCanvas },
   summary: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,
@@ -383,7 +383,7 @@ export const SongsHome = () => {
         stickySectionHeadersEnabled={
           model.sort === "title" && !model.isSearching
         }
-        style={styles.scroll}
+        style={listPaneStyle(model.beside)}
         testID="songs-library"
       />
     ) : (
@@ -391,7 +391,7 @@ export const SongsHome = () => {
         contentContainerStyle={styles.empty}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={model.features.chordCharts ? refreshControl : undefined}
-        style={styles.scroll}
+        style={listPaneStyle(model.beside)}
         testID="songs-library-placeholder"
       >
         {placeholder}
@@ -401,6 +401,8 @@ export const SongsHome = () => {
     <>
       <Stack.Screen
         options={{
+          // A title that collapsed with the list would move the detail beside it.
+          headerLargeTitleEnabled: !model.beside,
           headerSearchBarOptions: showsControls
             ? {
                 placeholder: "Search songs, writers, or themes",
