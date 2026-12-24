@@ -40,57 +40,62 @@ export const PracticeSetlist = ({
       {groups.map((group) => (
         <section
           key={group.header?.id ?? "before-first-header"}
-          className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t"
+          className="not-first:border-border/60 flex flex-col not-first:border-t"
         >
           {group.header === null ? null : (
-            <h2 className="bg-muted/50 flex min-h-10 items-center truncate px-3.5 text-sm font-semibold">
+            <h2 className="bg-muted/40 flex min-h-10 items-center truncate px-3.5 text-sm font-semibold">
               {group.header.title}
             </h2>
           )}
-          {group.items.map((item) => {
-            const number = numbers.get(item.id);
-            const key = rowKey(item);
-            const current = item.id === currentId;
-            return (
-              <Item
-                key={item.id}
-                size="flush"
-                variant={current ? "selected" : "default"}
-                aria-current={current ? "true" : undefined}
-                render={
-                  <button
-                    type="button"
-                    aria-label={
-                      key === null ? item.title : `${item.title}, key ${key}`
+          <ul className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t">
+            {group.items.map((item) => {
+              const number = numbers.get(item.id);
+              const key = rowKey(item);
+              const current = item.id === currentId;
+              return (
+                <li key={item.id}>
+                  <Item
+                    size="flush"
+                    variant={current ? "selected" : "default"}
+                    aria-current={current ? "true" : undefined}
+                    render={
+                      <button
+                        type="button"
+                        aria-label={
+                          key === null
+                            ? item.title
+                            : `${item.title}, key ${key}`
+                        }
+                        onClick={() => {
+                          onSelect(item);
+                        }}
+                        {...intentFor(item)}
+                      />
                     }
-                    onClick={() => {
-                      onSelect(item);
-                    }}
-                    {...intentFor(item)}
-                  />
-                }
-              >
-                <span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
-                  {number ?? ""}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate",
-                    number === undefined
-                      ? "text-muted-foreground"
-                      : "font-medium"
-                  )}
-                >
-                  {item.title}
-                </span>
-                {key === null ? null : (
-                  <span className="text-sm font-medium tabular-nums">
-                    {key}
-                  </span>
-                )}
-              </Item>
-            );
-          })}
+                  >
+                    <span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
+                      {number ?? ""}
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        number === undefined
+                          ? "text-muted-foreground"
+                          : "font-medium"
+                      )}
+                    >
+                      {item.title}
+                    </span>
+                    {key === null ? null : (
+                      <span className="text-sm font-medium tabular-nums">
+                        {key}
+                      </span>
+                    )}
+                  </Item>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ))}
     </Panel>

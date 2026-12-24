@@ -339,7 +339,7 @@ export const PeoplePage = ({
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
         <PeopleTitle />
-        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_16rem_auto]">
+        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_16rem_auto]">
           <Tabs
             className="md:order-last"
             value={view}
@@ -353,7 +353,7 @@ export const PeoplePage = ({
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>
-          <InputGroup>
+          <InputGroup className="md:max-lg:col-span-2">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>

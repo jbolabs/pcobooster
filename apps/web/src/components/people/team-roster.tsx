@@ -120,7 +120,7 @@ const SortHeader = ({
       <Button
         variant="ghost"
         size="sm"
-        className="-ml-3"
+        className="-ml-3.25"
         onClick={() => {
           onSort(sort);
         }}
@@ -139,7 +139,7 @@ const SortHeader = ({
 
 const SignalBadges = ({ signals }: { signals: readonly PersonSignal[] }) => {
   if (signals.length === 0) {
-    return <span className="text-muted-foreground">-</span>;
+    return null;
   }
   return (
     <span className="flex flex-wrap gap-1">
@@ -161,7 +161,7 @@ const responsesLabel = ({ rhythm }: PeopleDashboardPerson) => {
   if (rhythm.pendingUpcoming > 0) {
     parts.push(`${rhythm.pendingUpcoming} pending`);
   }
-  return parts.length > 0 ? parts.join(" · ") : "-";
+  return parts.join(" · ");
 };
 
 /** What a cell shows before someone's activity arrives: a placeholder, or a dash if it won't. */
@@ -367,48 +367,51 @@ export const TeamRoster = ({
               const [firstSignal] =
                 member === null ? [] : rosterSignals(signalsById, person.id);
               return (
-                <PersonRowButton
-                  key={person.id}
-                  person={person}
-                  getPersonIntentProps={getPersonIntentProps}
-                  onOpenPerson={onOpenPerson}
-                  size="flush"
-                >
-                  <PersonAvatar person={person} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">
-                      <ReplayMask>{person.name}</ReplayMask>
+                <div key={person.id}>
+                  <PersonRowButton
+                    person={person}
+                    getPersonIntentProps={getPersonIntentProps}
+                    onOpenPerson={onOpenPerson}
+                    size="flush"
+                  >
+                    <PersonAvatar person={person} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        <ReplayMask>{person.name}</ReplayMask>
+                      </span>
+                      {member === null ? (
+                        // Teams come with the roster; dates follow once activity loads.
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {person.teams.join(", ")}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {isTired(member) ? (
+                            <>
+                              <span className="text-status-declined">
+                                Tired
+                              </span>
+                              {" · "}
+                            </>
+                          ) : null}
+                          {member.rhythm.lastServedOn === null
+                            ? "No serving in 6 months"
+                            : `Last ${formatDayKey(member.rhythm.lastServedOn)}`}
+                          {" · "}
+                          {member.rhythm.nextServingOn === null
+                            ? "Not scheduled"
+                            : `Next ${formatDayKey(member.rhythm.nextServingOn)}`}
+                        </span>
+                      )}
                     </span>
-                    {member === null ? (
-                      // Teams come with the roster; dates follow once activity loads.
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {person.teams.join(", ")}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {isTired(member) ? (
-                          <>
-                            <span className="text-status-declined">Tired</span>
-                            {" · "}
-                          </>
-                        ) : null}
-                        {member.rhythm.lastServedOn === null
-                          ? "No serving in 6 months"
-                          : `Last ${formatDayKey(member.rhythm.lastServedOn)}`}
-                        {" · "}
-                        {member.rhythm.nextServingOn === null
-                          ? "Not scheduled"
-                          : `Next ${formatDayKey(member.rhythm.nextServingOn)}`}
-                      </span>
+                    {firstSignal === undefined ? null : (
+                      <Badge variant="outline" className="shrink-0">
+                        <PersonSignalIcon signal={firstSignal} />
+                        {describePersonSignal(firstSignal).label}
+                      </Badge>
                     )}
-                  </span>
-                  {firstSignal === undefined ? null : (
-                    <Badge variant="outline" className="shrink-0">
-                      <PersonSignalIcon signal={firstSignal} />
-                      {describePersonSignal(firstSignal).label}
-                    </Badge>
-                  )}
-                </PersonRowButton>
+                  </PersonRowButton>
+                </div>
               );
             })}
       </div>

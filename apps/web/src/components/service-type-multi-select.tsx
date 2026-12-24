@@ -31,10 +31,10 @@ interface ServiceTypeMultiSelectProps {
 
 const buildLabel = (options: ServiceType[], selectedIds: string[]) => {
   if (options.length === 0) {
-    return "All";
+    return "All types";
   }
   if (selectedIds.length === options.length) {
-    return "All";
+    return "All types";
   }
   if (selectedIds.length === 0) {
     return "None";

@@ -227,7 +227,7 @@ const TimesTabContent = ({
   return (
     <>
       <PageScrollArea>
-        <div className={cn("px-px pt-1", revealClassName)}>
+        <div className={cn("pt-1", revealClassName)}>
           <QueryDataBoundary
             query={planTimesQuery}
             title="Couldn't refresh times"

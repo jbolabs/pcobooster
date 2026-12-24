@@ -334,7 +334,7 @@ const PositionRows = ({
         <PositionPickerIcon positionName={position.name} teamName={teamName} />
         <span
           className={cn(
-            "min-w-0 flex-1 truncate text-sm font-medium",
+            "line-clamp-2 min-w-0 flex-1 text-sm font-medium",
             isTemporaryPosition && "italic"
           )}
         >

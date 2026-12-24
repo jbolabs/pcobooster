@@ -38,7 +38,7 @@ const AssignSkeleton = () => (
       <TeamRosterSkeleton layout="stack" />
     </aside>
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 sm:gap-4">
-      <div className="flex flex-col gap-2 px-1 sm:gap-3 xl:flex-row xl:justify-between">
+      <div className="flex flex-col gap-2 sm:gap-3 xl:flex-row xl:justify-between">
         <Skeleton variant="control" className="h-6 w-40 sm:h-7" />
         <Skeleton
           variant="round"

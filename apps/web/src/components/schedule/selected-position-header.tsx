@@ -64,7 +64,7 @@ export const SelectedPositionHeader = ({
   const nameLoading = info === null && teamPositionsLoading;
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 px-1 sm:gap-3 xl:flex-row xl:items-center">
+    <div className="flex shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row xl:items-center">
       <div className="flex items-center gap-1 lg:hidden">
         <Button
           type="button"

@@ -104,12 +104,12 @@ const entryTone = (entry: DayEntry) => {
   }
   return entry.confirmed
     ? {
-        dot: "bg-status-confirmed",
+        dot: "bg-status-confirmed-bright",
         text: "text-status-confirmed",
         label: "Confirmed",
       }
     : {
-        dot: "bg-status-scheduled",
+        dot: "bg-status-scheduled-bright",
         text: "text-status-scheduled",
         label: "Pending",
       };
@@ -181,8 +181,8 @@ const DayPanel = ({ day }: { day: ScheduleDay }) => (
 const barClassName = (day: ScheduleDay): string => {
   if (day.kind === "service") {
     return day.status === "confirmed"
-      ? "bg-status-confirmed h-7 w-1.5"
-      : "bg-status-scheduled h-7 w-1.5";
+      ? "bg-status-confirmed-bright h-7 w-1.5"
+      : "bg-status-scheduled-bright h-7 w-1.5";
   }
   return day.kind === "rehearsal"
     ? "bg-muted-foreground/70 h-4 w-1.5"
@@ -250,7 +250,10 @@ const WeekDateLabel = ({
         index === 0 && "translate-x-0",
         index === count - 1 && "-translate-x-full",
         // There is only room for a date every other week.
-        day.offset % (DAYS_PER_WEEK * 2) !== 0 && "hidden"
+        day.offset % (DAYS_PER_WEEK * 2) !== 0 && "hidden",
+        // Narrow columns keep the plan's day and the two ends.
+        Math.abs(day.offset) === DAYS_PER_WEEK * 2 &&
+          "@2xl/people:@max-3xl/people:hidden"
       )}
       style={position}
     >

@@ -14,7 +14,7 @@ import {
 import { TimeAssignmentSelector } from "@/components/time-assignment-selector";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   ResponsivePopover,
@@ -25,7 +25,6 @@ import {
   SelectionPickerOption,
   SelectionPickerShell,
 } from "@/components/ui/selection-picker";
-import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 import { usePersistOnClosePopover } from "@/hooks/use-persist-on-close-popover";
 import { currentDate } from "@/lib/clock";
 import { cn } from "@/lib/utils";
@@ -151,60 +150,57 @@ const PlanTimeRangeInlineFields = ({
   const sameDay = !edit.endDate || edit.endDate === edit.startDate;
 
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className={selectionPickerSectionTitleClass}>When</h3>
-      <FieldGroup data-invalid={invalid || undefined}>
-        <DatePickerField
-          id={`${idPrefix}-date`}
-          label="Date"
-          value={edit.startDate}
+    <div className="flex flex-col gap-4" data-invalid={invalid || undefined}>
+      <DatePickerField
+        id={`${idPrefix}-date`}
+        label="Date"
+        value={edit.startDate}
+        invalid={invalid}
+        open={dateOpen}
+        onOpenChange={setDateOpen}
+        onChange={(dateKey) => {
+          onEditChange({
+            startDate: dateKey,
+            endDate: edit.endDate || dateKey,
+          });
+        }}
+      />
+
+      <div className="flex gap-3">
+        <TimePickerField
+          id={`${idPrefix}-start-time`}
+          label="Start"
+          value={edit.startTime}
           invalid={invalid}
-          open={dateOpen}
-          onOpenChange={setDateOpen}
-          onChange={(dateKey) => {
-            onEditChange({
-              startDate: dateKey,
-              endDate: edit.endDate || dateKey,
-            });
+          onChange={(nextStartTime) => {
+            onEditChange({ startTime: nextStartTime });
           }}
         />
+        <TimePickerField
+          id={`${idPrefix}-end-time`}
+          label="End"
+          value={edit.endTime}
+          invalid={invalid}
+          onChange={(nextEndTime) => {
+            onEditChange({ endTime: nextEndTime });
+          }}
+        />
+      </div>
 
-        <div className="flex gap-3">
-          <TimePickerField
-            id={`${idPrefix}-start-time`}
-            label="Start"
-            value={edit.startTime}
-            invalid={invalid}
-            onChange={(nextStartTime) => {
-              onEditChange({ startTime: nextStartTime });
-            }}
-          />
-          <TimePickerField
-            id={`${idPrefix}-end-time`}
-            label="End"
-            value={edit.endTime}
-            invalid={invalid}
-            onChange={(nextEndTime) => {
-              onEditChange({ endTime: nextEndTime });
-            }}
-          />
-        </div>
-
-        {sameDay ? null : (
-          <DatePickerField
-            id={`${idPrefix}-end-date`}
-            label="End date"
-            value={edit.endDate || edit.startDate}
-            invalid={invalid}
-            open={endDateOpen}
-            onOpenChange={setEndDateOpen}
-            onChange={(dateKey) => {
-              onEditChange({ endDate: dateKey });
-            }}
-          />
-        )}
-      </FieldGroup>
-    </section>
+      {sameDay ? null : (
+        <DatePickerField
+          id={`${idPrefix}-end-date`}
+          label="End date"
+          value={edit.endDate || edit.startDate}
+          invalid={invalid}
+          open={endDateOpen}
+          onOpenChange={setEndDateOpen}
+          onChange={(dateKey) => {
+            onEditChange({ endDate: dateKey });
+          }}
+        />
+      )}
+    </div>
   );
 };
 
@@ -357,7 +353,10 @@ export const PlanTimeRangePopoverEditor = ({
         className="w-80"
       >
         <div className="p-3">
-          <FieldGroup data-invalid={invalid || undefined}>
+          <div
+            className="flex flex-col gap-4"
+            data-invalid={invalid || undefined}
+          >
             <DatePickerField
               id={`${idPrefix}-date`}
               label="Date"
@@ -407,7 +406,7 @@ export const PlanTimeRangePopoverEditor = ({
                 }}
               />
             )}
-          </FieldGroup>
+          </div>
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
@@ -440,13 +439,8 @@ export const PlanTimeFormFields = ({
       onEditChange={onEditChange}
     />
 
-    <section className="flex flex-col gap-2">
-      <label
-        htmlFor={`${idPrefix}-name`}
-        className={selectionPickerSectionTitleClass}
-      >
-        Name
-      </label>
+    <Field>
+      <FieldLabel htmlFor={`${idPrefix}-name`}>Name</FieldLabel>
       <PlanTimeNameField
         id={`${idPrefix}-name`}
         edit={edit}
@@ -454,10 +448,10 @@ export const PlanTimeFormFields = ({
         onEditChange={onEditChange}
         onCommitEdit={onEditChange}
       />
-    </section>
+    </Field>
 
-    <section className="flex flex-col gap-2.5">
-      <h3 className={selectionPickerSectionTitleClass}>Type</h3>
+    <Field>
+      <FieldTitle>Type</FieldTitle>
       <SelectionPickerShell layout="segment">
         {timeTypeOptions.map((option) => (
           <SelectionPickerOption
@@ -472,16 +466,16 @@ export const PlanTimeFormFields = ({
           </SelectionPickerOption>
         ))}
       </SelectionPickerShell>
-    </section>
+    </Field>
 
-    <section className="flex flex-col gap-2">
-      <h3 className={selectionPickerSectionTitleClass}>Assignments</h3>
+    <Field>
+      <FieldTitle>Assignments</FieldTitle>
       <PlanTimeAssignmentField
         edit={edit}
         groups={assignmentGroups}
         loading={assignmentsLoading}
         onCommitEdit={onEditChange}
       />
-    </section>
+    </Field>
   </div>
 );

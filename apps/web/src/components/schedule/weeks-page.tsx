@@ -171,7 +171,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         />
       )}
       <PageScrollArea axis="both">
-        <div className="px-px pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
+        <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
             <p className="text-muted-foreground py-10 text-center text-sm">
@@ -211,7 +211,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                         <th
                           scope="rowgroup"
                           colSpan={weeks.length + 1}
-                          className="bg-background border-border/60 border-t py-2 text-left text-sm font-semibold"
+                          className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
                         >
                           <span className="sticky left-0 inline-block px-3.5">
                             {team.teamName}
