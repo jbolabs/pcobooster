@@ -40,13 +40,19 @@ export const SongsTitle = () => <h1 className="sr-only">Songs</h1>;
 export const SongsPageSkeleton = () => (
   <PageShell label="Loading songs" busy>
     <SongsTitle />
-    <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2 md:grid-cols-[minmax(0,1fr)_9rem_10rem_7rem]">
+    <div className="flex items-center justify-between gap-2">
+      <Skeleton
+        variant="round"
+        className="h-9 w-48 max-md:h-10 pointer-coarse:h-11"
+      />
+      <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
+    </div>
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_9rem_10rem]">
       <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
-      <div className="col-span-full grid grid-cols-2 gap-2 max-md:order-last md:contents">
+      <div className="grid grid-cols-2 gap-2 md:contents">
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
       </div>
-      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
     </div>
     <SongRowsSkeleton rows={10} />
   </PageShell>

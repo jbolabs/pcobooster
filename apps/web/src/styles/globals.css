@@ -1039,3 +1039,10 @@
     @apply font-sans;
   }
 }
+
+/* While something is laid out for paper (`data-print-only`), the app itself stays off it. */
+@media print {
+  body:has(> [data-print-only]) > :not([data-print-only]) {
+    display: none;
+  }
+}

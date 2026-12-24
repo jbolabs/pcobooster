@@ -8,10 +8,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
-import {
-  SongRowsSkeleton,
-  SongsTitle,
-} from "@/components/songs/songs-skeletons";
+import { SongsHeader } from "@/components/songs/songs-header";
+import { SongRowsSkeleton } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -399,8 +397,13 @@ export const SongsPage = ({
 
   return (
     <PageShell>
-      <SongsTitle />
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <SongsHeader view="library">
+        <Button onClick={openAdd}>
+          <Plus aria-hidden />
+          Add song
+        </Button>
+      </SongsHeader>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <InputGroup>
           <InputGroupAddon>
             <Search />
@@ -420,8 +423,9 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
-        <div className="col-span-full grid grid-cols-2 gap-2 max-md:order-last md:contents">
+        <div className="col-span-full grid grid-cols-2 gap-2 md:contents">
           <NativeSelect
+            className="w-full"
             aria-label="Which songs"
             value={show}
             onChange={(event) => {
@@ -438,6 +442,7 @@ export const SongsPage = ({
             ))}
           </NativeSelect>
           <NativeSelect
+            className="w-full"
             aria-label="Sort songs"
             value={sort}
             disabled={deferredQuery !== ""}
@@ -455,12 +460,6 @@ export const SongsPage = ({
             ))}
           </NativeSelect>
         </div>
-        <Button onClick={openAdd}>
-          <Plus aria-hidden />
-          <span>
-            Add<span className="max-md:sr-only"> song</span>
-          </span>
-        </Button>
       </div>
 
       <LoadingBar
