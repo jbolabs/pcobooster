@@ -3,7 +3,7 @@ import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
@@ -13,6 +13,20 @@ import {
 } from "@/lib/schedule-catalog-cache";
 import { productClient } from "@/product-client";
 
+/** One service type's upcoming plans, for reads that run several at once. */
+export const createPlansQueryOptions = (serviceTypeId: string) => ({
+  queryKey: queryKeys.plans(serviceTypeId),
+  queryFn: async (context: QueryFunctionContext): Promise<Plan[]> => {
+    const plans = await callForQuery(context, productClient, (api) =>
+      api.catalog.plans({ params: { serviceTypeId } })
+    );
+    writeCachedPlans(serviceTypeId, plans);
+    return plans;
+  },
+  // 5 minutes
+  staleTime: 5 * 60 * 1000,
+});
+
 export const usePlans = (serviceTypeId: string | null) => {
   const queryKey = queryKeys.plans(serviceTypeId);
   const readCachedPlans = useCallback(
@@ -21,29 +35,11 @@ export const usePlans = (serviceTypeId: string | null) => {
   );
   useHydrateQueryFromCache(queryKey, readCachedPlans);
 
-  const query = useQuery<Plan[]>({
+  return useQuery<Plan[]>({
+    ...createPlansQueryOptions(serviceTypeId ?? ""),
     queryKey,
-    queryFn: async (context) => {
-      if (!isNonEmptyString(serviceTypeId)) {
-        return [];
-      }
-      return await callForQuery(context, productClient, (api) =>
-        api.catalog.plans({ params: { serviceTypeId } })
-      );
-    },
     enabled: isNonEmptyString(serviceTypeId),
-    // 5 minutes
-    staleTime: 5 * 60 * 1000,
   });
-
-  useEffect(() => {
-    if (!query.data || !isNonEmptyString(serviceTypeId)) {
-      return;
-    }
-    writeCachedPlans(serviceTypeId, query.data);
-  }, [query.data, serviceTypeId]);
-
-  return query;
 };
 
 /** Plans listed on each side of the open plan in the plan header; matches the API's limit. */
