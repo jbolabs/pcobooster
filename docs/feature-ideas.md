@@ -96,8 +96,6 @@ Long-term goal: agents can do anything a scheduler can do in the app. Build the 
 
 From the same brainstorm; not evaluated yet. Items marked with a storage note conflict with the guiding principle as written.
 
-- Schedule a month at once in a plans × positions grid, balancing load across weeks.
-- Decline backfill: surface declines on upcoming plans with a one-click replacement.
 - Act on health signals: schedule someone "due for a slot" into the next plan they fit.
 - Coverage depth per position ("only one person can play bass") and what-if views.
 - New volunteer tracking over their first few serves.

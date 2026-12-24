@@ -10,9 +10,9 @@ const scheduleCalendarDayVariants = cva(
       tone: {
         open: "hover:bg-muted active:bg-muted text-foreground",
         confirmed:
-          "bg-status-confirmed/15 text-status-confirmed hover:bg-status-confirmed/25 active:bg-status-confirmed/25 font-semibold",
+          "bg-status-confirmed/15 text-foreground hover:bg-status-confirmed/25 active:bg-status-confirmed/25 font-semibold",
         pending:
-          "bg-status-scheduled/15 text-status-scheduled hover:bg-status-scheduled/25 active:bg-status-scheduled/25 font-semibold",
+          "bg-status-scheduled/15 text-foreground hover:bg-status-scheduled/25 active:bg-status-scheduled/25 font-semibold",
         selected: "bg-foreground text-background",
       },
       /** Diagonal stripes over the tone, as on a person's month. */

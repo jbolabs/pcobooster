@@ -13,6 +13,7 @@ import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { toneColors } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
+import { useStaffingNeed } from "./use-week-staffing";
 
 /** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
 const ACCESSIBILITY_FONT_SCALE = 1.6;
@@ -45,6 +46,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm + 2,
   },
   text: { flex: 1, gap: Spacing.xxs },
+  trailing: { alignItems: "flex-end", gap: Spacing.xs },
 });
 
 /** "You're on": a soft green capsule, or just the dot where room is short. */
@@ -70,6 +72,8 @@ interface AgendaPlanRowProps {
   readonly showsTile: boolean;
   readonly isToday: boolean;
   readonly isScheduled: boolean;
+  /** A plan this week, whose open spots and missing answers show once they are read. */
+  readonly showsNeed: boolean;
   readonly onOpen: () => void;
 }
 
@@ -82,9 +86,11 @@ export const AgendaPlanRow = ({
   showsTile,
   isToday,
   isScheduled,
+  showsNeed,
   onOpen,
 }: AgendaPlanRowProps) => {
   const timeZone = useOrgTimeZone();
+  const need = useStaffingNeed(row, showsNeed);
   const isAccessibilitySize =
     useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
   const lines = isAccessibilitySize ? 3 : 1;
@@ -93,6 +99,7 @@ export const AgendaPlanRow = ({
     row.serviceTypeName,
     formatPlanDate(row.sortDate, timeZone),
     detail,
+    need?.label ?? null,
     isScheduled ? "you're scheduled" : null,
   ]
     .filter((part) => part !== null)
@@ -124,7 +131,20 @@ export const AgendaPlanRow = ({
           </AppText>
         )}
       </View>
-      {isScheduled ? <ScheduledMark compact={isAccessibilitySize} /> : null}
+      <View style={styles.trailing}>
+        {need === null ? null : (
+          <AppText
+            color={toneColors[need.tone].text}
+            font="footnote"
+            numberOfLines={1}
+            tabular
+            weight="medium"
+          >
+            {need.label}
+          </AppText>
+        )}
+        {isScheduled ? <ScheduledMark compact={isAccessibilitySize} /> : null}
+      </View>
       <Glyph
         color={colors.inkTertiary}
         size={13}

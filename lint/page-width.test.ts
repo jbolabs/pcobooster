@@ -9,14 +9,6 @@ const productSource = "apps/web/src";
 /** The only module that sets the product page width (`PageShell`, `pageColumnClassName`). */
 const pageShellPath = "apps/web/src/components/page-shell.tsx";
 
-/** Centered columns narrower than the page on purpose, and why. */
-const columnExceptions = new Map([
-  [
-    "apps/web/src/components/schedule/times-tab.tsx",
-    "the plan's Times tab is a short form inside the plan workspace, not a page",
-  ],
-]);
-
 const classStringPattern = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/gu;
 const containerWidthPattern = /\bmax-w-(?:[2-7]xl|screen-\w+)\b/u;
 
@@ -61,7 +53,6 @@ describe("page width", () => {
 
   it("lays out every page in the shared page shell", () => {
     const violations: string[] = [];
-    const matchedExceptions = new Set<string>();
 
     for (const path of walkFiles(join(repositoryRoot, productSource))) {
       const relativePath = relative(repositoryRoot, path);
@@ -69,24 +60,9 @@ describe("page width", () => {
         continue;
       }
       const findings = centeredColumnWidths(readFileSync(path, "utf8"));
-      if (findings.length === 0) {
-        continue;
-      }
-      if (columnExceptions.has(relativePath)) {
-        matchedExceptions.add(relativePath);
-        continue;
-      }
       for (const finding of findings) {
         violations.push(
           `${relativePath} ${finding}; wrap the page in PageShell or use pageColumnClassName from ${pageShellPath}`
-        );
-      }
-    }
-
-    for (const exception of columnExceptions.keys()) {
-      if (!matchedExceptions.has(exception)) {
-        violations.push(
-          `${exception} no longer centers its own column; remove its exception`
         );
       }
     }

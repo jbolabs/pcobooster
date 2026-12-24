@@ -40,12 +40,12 @@ export const summarizeCandidateSchedule = (
     }
   } else {
     facts.push(
-      lastServed === null ? "No recent services" : `Last served ${lastServed}`
+      lastServed === null ? "No recent services" : `Last ${lastServed}`
     );
   }
   const next = dateLabel(frequency.nextUpcomingDate, orgTimeZone);
   if (next !== null) {
-    facts.push(`Next on ${next}`);
+    facts.push(`Next ${next}`);
   }
   return facts;
 };

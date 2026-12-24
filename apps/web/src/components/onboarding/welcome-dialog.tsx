@@ -192,9 +192,11 @@ const MockRow = ({
 );
 
 /** Fictional rows that sketch what each view shows, never real people or songs. */
-const planViewMocks: Record<
-  PlanView,
-  readonly { label: string; detail: string; accent?: boolean }[]
+const planViewMocks: Partial<
+  Record<
+    PlanView,
+    readonly { label: string; detail: string; accent?: boolean }[]
+  >
 > = {
   plan: [
     { label: "Morning Light", detail: "G · 5:00", accent: true },
@@ -301,7 +303,7 @@ const PlanViewShowcase = () => {
               aria-label={`Example ${getPlanViewLabel(entry.view)} view`}
               className="border-border/60 bg-card/60 rounded-2xl border px-4 py-2 text-sm"
             >
-              {planViewMocks[entry.view].map((row) => (
+              {planViewMocks[entry.view]?.map((row) => (
                 <MockRow
                   key={`${row.label}-${row.detail}`}
                   label={row.label}

@@ -10,59 +10,52 @@ import type {
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import {
+  PAGE_GRID,
+  ScheduleRowsSkeleton,
+} from "@/components/my-schedule/my-schedule-skeletons";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Panel,
+  PanelBody,
+  PanelHeading,
+  PanelSection,
+} from "@/components/ui/panel";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useRemoveBlockout } from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { currentDate } from "@/lib/clock";
 
-const PAGE_GRID =
-  "grid grid-cols-1 items-start gap-x-12 gap-y-8 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:grid-rows-[auto_minmax(0,1fr)]";
-
 const Section = ({
+  icon,
   title,
+  count,
   children,
 }: {
+  icon: ReactNode;
   title: string;
+  count?: number;
   children: ReactNode;
 }) => (
-  <section className="flex min-w-0 flex-col gap-1">
-    <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+  <Panel>
+    <PanelHeading
+      icon={icon}
+      title={title}
+      summary={count === undefined || count === 0 ? undefined : count}
+    />
     {children}
-  </section>
-);
-
-const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <div className="flex flex-col gap-6 py-3">
-    {Array.from({ length: rows }, (_, index) => (
-      <div key={index} className="flex items-center gap-4">
-        <Skeleton variant="text" className="h-9 w-14 shrink-0" />
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton variant="text" className="h-3.5 w-40 max-w-full" />
-          <Skeleton variant="text" className="h-3.5 w-64 max-w-full" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-export const MySchedulePageSkeleton = () => (
-  <PageShell label="Loading my schedule" busy>
-    <div className={PAGE_GRID}>
-      <RowsSkeleton rows={5} />
-      <Skeleton className="aspect-square w-full @4xl:row-span-2" />
-    </div>
-  </PageShell>
+  </Panel>
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
@@ -79,7 +72,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
     .filter((part) => part !== "")
     .join(" · ");
   return (
-    <li className="flex min-h-11 items-center gap-4 py-2 text-sm">
+    <li className="flex min-h-11 items-center gap-4 px-3.5 py-2 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{days}</span>
         {detail === "" ? null : (
@@ -156,8 +149,31 @@ export const MySchedulePage = () => {
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
 
+  // With neither list there is nothing to act on, so one message replaces the page.
+  const nothingLoaded =
+    scheduleQuery.data === undefined &&
+    scheduleQuery.error !== null &&
+    blockoutsQuery.data === undefined &&
+    blockoutsQuery.error !== null;
+  if (nothingLoaded) {
+    return (
+      <PageShell layout="center">
+        <h1 className="sr-only">My schedule</h1>
+        <LoadErrorPage
+          title="Couldn't load your schedule"
+          error={scheduleQuery.error}
+          retrying={scheduleQuery.isFetching || blockoutsQuery.isFetching}
+          onRetry={() => {
+            void scheduleQuery.refetch();
+            void blockoutsQuery.refetch();
+          }}
+        />
+      </PageShell>
+    );
+  }
+
   const rows = (listed: readonly MyScheduleEntry[]) => (
-    <ul className="flex flex-col">
+    <PanelBody render={<ul />}>
       {listed.map((entry) => (
         <ScheduleEntryRow
           key={entry.id}
@@ -173,7 +189,7 @@ export const MySchedulePage = () => {
           }}
         />
       ))}
-    </ul>
+    </PanelBody>
   );
 
   return (
@@ -181,10 +197,16 @@ export const MySchedulePage = () => {
       <h1 className="sr-only">My schedule</h1>
       <div className={PAGE_GRID}>
         {pending.length > 0 ? (
-          <Section title="Waiting for your answer">{rows(pending)}</Section>
+          <Section
+            icon={<MailQuestionMark />}
+            title="Waiting for your answer"
+            count={pending.length}
+          >
+            {rows(pending)}
+          </Section>
         ) : null}
 
-        <div className="flex flex-col gap-4 @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="w-full max-w-sm @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}
@@ -195,33 +217,33 @@ export const MySchedulePage = () => {
             picked={picked}
             disabled={!loaded}
             onPick={setPicked}
-          />
-          <Button
-            variant="secondary"
-            disabled={!loaded}
-            onClick={() => {
+            onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
-          >
-            Block days
-          </Button>
+          />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-3">
           <QueryDataBoundary
             title="Couldn't load your schedule"
             query={scheduleQuery}
           >
-            <Section title="Coming up">
+            <Section
+              icon={<CalendarCheck />}
+              title="Coming up"
+              count={confirmed.length}
+            >
               {scheduleQuery.data === undefined ? (
-                <RowsSkeleton rows={4} />
+                <ScheduleRowsSkeleton rows={4} />
               ) : (
                 rows(confirmed)
               )}
               {loaded && confirmed.length === 0 ? (
-                <p className="text-muted-foreground py-2 text-sm">
-                  Nothing scheduled.
-                </p>
+                <PanelSection>
+                  <span className="text-muted-foreground">
+                    Nothing scheduled.
+                  </span>
+                </PanelSection>
               ) : null}
             </Section>
           </QueryDataBoundary>
@@ -230,12 +252,16 @@ export const MySchedulePage = () => {
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (
-              <Section title="Blocked">
-                <ul className="flex flex-col">
+              <Section
+                icon={<CalendarOff />}
+                title="Blocked"
+                count={blockouts.length}
+              >
+                <PanelBody render={<ul />}>
                   {blockouts.map((blockout) => (
                     <BlockoutRow key={blockout.id} blockout={blockout} />
                   ))}
-                </ul>
+                </PanelBody>
               </Section>
             ) : null}
           </QueryDataBoundary>

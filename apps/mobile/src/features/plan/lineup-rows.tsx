@@ -15,8 +15,8 @@ import { StatusDot } from "../../components/status-dot";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
+import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
-import type { StatusTone } from "../../design/status";
 import { scheduleStatusLabel } from "../../design/status";
 import { positionSymbol } from "./position-symbol";
 import {
@@ -29,8 +29,9 @@ import {
   personStatus,
   staffing,
 } from "./roster";
+import type { LineupFocus } from "./roster";
 
-type Adjust = (position: TeamPosition, change: "add" | "remove") => void;
+type OpenSlotActions = (position: TeamPosition) => void;
 const SYMBOL_WIDTH = 22;
 const PERSON_INSET = SYMBOL_WIDTH + Spacing.md - 2;
 const LIST_MARGIN = 16;
@@ -93,106 +94,114 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   segmentBar: { paddingBottom: Spacing.sm, paddingHorizontal: Spacing.lg },
-  // A List row at least 36 pt tall (`defaultMinListRowHeight`), content centered.
-  staffing: {
-    alignContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.lg,
-    minHeight: 36,
-    paddingHorizontal: Spacing.xs,
+  slotCount: {
+    alignItems: "flex-end",
+    justifyContent: "center",
+    minHeight: Metrics.minimumTapTarget,
+    minWidth: Metrics.minimumTapTarget,
   },
+  staffing: { flexDirection: "row", flexWrap: "wrap" },
   staffingItem: {
     alignItems: "center",
+    borderRadius: 999,
     flexDirection: "row",
     gap: Spacing.xs + 2,
-  },
-  stepButton: {
-    alignItems: "center",
-    height: 28,
-    justifyContent: "center",
-    width: 30,
-  },
-  stepCount: { minWidth: 34, textAlign: "center" },
-  stepper: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceCard,
-    borderColor: colors.hairline,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    padding: 2,
+    minHeight: Metrics.minimumTapTarget,
+    paddingHorizontal: Spacing.md,
   },
   symbolColumn: { alignItems: "center", width: SYMBOL_WIDTH },
 });
 
 // MARK: Summary
 
-const StaffingItem = ({
-  count,
-  label,
-  tone,
-}: {
-  count: number;
-  label: string;
-  tone: StatusTone;
-}) => (
-  <View style={styles.staffingItem}>
-    <StatusDot tone={tone} size={8} />
-    <AppText font="footnote" weight="semibold" tabular numberOfLines={1}>
-      {count}
-    </AppText>
-    <AppText font="footnote" color={colors.inkSecondary} numberOfLines={1}>
-      {label}
-    </AppText>
-  </View>
-);
+const focusLabels: Record<LineupFocus, string> = {
+  open: "Open",
+  declined: "Declined",
+  pending: "Pending",
+  confirmed: "Confirmed",
+};
+/** What still needs someone comes first. */
+const focusOrder = [
+  "open",
+  "declined",
+  "pending",
+  "confirmed",
+] as const satisfies readonly LineupFocus[];
 
+const StaffingMark = ({
+  focus,
+  count,
+}: {
+  focus: LineupFocus;
+  count: number;
+}) =>
+  focus === "open" ? (
+    <DashedCircle
+      size={9}
+      lineWidth={1.2}
+      dash={2}
+      gap={1.5}
+      color={count > 0 ? colors.statusDeclined : colors.inkTertiary}
+    />
+  ) : (
+    <StatusDot tone={focus} size={8} />
+  );
+
+/** The plan's counts. Tapping one narrows the lineup to it; tapping it again shows everyone. */
 export const StaffingStrip = ({
   groups,
+  focus,
+  onFocus,
 }: {
   groups: readonly TeamPositionGroup[];
+  focus: LineupFocus | null;
+  onFocus: (focus: LineupFocus | null) => void;
 }) => {
   const counts = staffing(groups);
   return (
-    <View style={styles.staffing} accessible>
-      <StaffingItem
-        count={counts.confirmed}
-        label="Confirmed"
-        tone="confirmed"
-      />
-      <StaffingItem count={counts.pending} label="Pending" tone="pending" />
-      {counts.declined > 0 ? (
-        <StaffingItem
-          count={counts.declined}
-          label="Declined"
-          tone="declined"
-        />
-      ) : null}
-      <View style={styles.staffingItem}>
-        <DashedCircle
-          size={9}
-          lineWidth={1.2}
-          dash={2}
-          gap={1.5}
-          color={counts.open > 0 ? colors.statusDeclined : colors.inkTertiary}
-        />
-        <AppText
-          font="footnote"
-          weight="semibold"
-          tabular
-          color={
-            counts.open > 0 ? colors.statusDeclinedText : colors.inkSecondary
-          }
-          numberOfLines={1}
-        >
-          {counts.open}
-        </AppText>
-        <AppText font="footnote" color={colors.inkSecondary} numberOfLines={1}>
-          Open
-        </AppText>
-      </View>
+    <View style={styles.staffing}>
+      {focusOrder
+        .filter((name) => name !== "declined" || counts.declined > 0)
+        .map((name) => {
+          const selected = focus === name;
+          return (
+            <Pressable
+              key={name}
+              accessibilityLabel={`${counts[name]} ${focusLabels[name]}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected, disabled: counts[name] === 0 }}
+              disabled={counts[name] === 0}
+              onPress={() => {
+                playHaptic("selection");
+                onFocus(selected ? null : name);
+              }}
+              style={({ pressed }) => [
+                styles.staffingItem,
+                selected || pressed
+                  ? { backgroundColor: colors.surfaceHighlight }
+                  : null,
+              ]}
+              testID={`lineup-focus-${name}`}
+            >
+              <StaffingMark count={counts[name]} focus={name} />
+              <AppText
+                font="footnote"
+                weight="semibold"
+                tabular
+                numberOfLines={1}
+              >
+                {counts[name]}
+              </AppText>
+              <AppText
+                font="footnote"
+                color={selected ? colors.ink : colors.inkSecondary}
+                numberOfLines={1}
+              >
+                {focusLabels[name]}
+              </AppText>
+            </Pressable>
+          );
+        })}
     </View>
   );
 };
@@ -244,60 +253,46 @@ export const NotifyBanner = ({
 
 // MARK: Rows
 
-const Stepper = ({
+/** "1/2": filled of wanted. Tapping it adds or removes an open spot. */
+const SlotCount = ({
   position,
-  onAdjust,
+  onSlots,
   canSchedule,
 }: {
   position: TeamPosition;
-  onAdjust: Adjust;
+  onSlots: (position: TeamPosition) => void;
   canSchedule: boolean;
 }) => {
-  const add = canSchedule && canAddSlot(position);
-  const remove = canSchedule && canRemoveSlot(position);
+  const canChange =
+    canSchedule && (canAddSlot(position) || canRemoveSlot(position));
   const total = filled(position) + openSlots(position);
   return (
-    <View
-      style={styles.stepper}
-      accessibilityLabel={`Open slots for ${position.name}`}
+    <Pressable
+      accessibilityHint={canChange ? "Adds or removes an open spot" : undefined}
+      accessibilityLabel={`${position.name}, ${filled(position)} of ${total} filled`}
+      accessibilityRole={canChange ? "button" : "text"}
+      disabled={!canChange}
+      hitSlop={{ right: Spacing.lg }}
+      onPress={() => {
+        onSlots(position);
+      }}
+      style={({ pressed }) => [
+        styles.slotCount,
+        pressed ? { opacity: 0.5 } : null,
+      ]}
+      testID={`lineup-slots-${position.id}`}
     >
-      <Pressable
-        onPress={() => {
-          onAdjust(position, "remove");
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove open slot for ${position.name}`}
-        disabled={!remove}
-        style={[styles.stepButton, { opacity: remove ? 1 : 0.3 }]}
-      >
-        <Glyph
-          symbol="subtract"
-          size={13}
-          color={colors.ink}
-          weight="semibold"
-        />
-      </Pressable>
       <AppText
         font="footnote"
-        weight="semibold"
+        weight="medium"
         tabular
-        style={styles.stepCount}
+        // Ink marks a count that can be changed; a quiet one only reports.
+        color={canChange ? colors.ink : colors.inkSecondary}
         numberOfLines={1}
       >
         {`${filled(position)}/${total}`}
       </AppText>
-      <Pressable
-        onPress={() => {
-          onAdjust(position, "add");
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`Add open slot for ${position.name}`}
-        disabled={!add}
-        style={[styles.stepButton, { opacity: add ? 1 : 0.3 }]}
-      >
-        <Glyph symbol="add" size={13} color={colors.ink} weight="semibold" />
-      </Pressable>
-    </View>
+    </Pressable>
   );
 };
 
@@ -361,17 +356,17 @@ const TeamHeader = ({
 const PositionRow = ({
   group,
   position,
-  onAdjust,
+  onSlots,
   onOpen,
   canSchedule,
 }: {
   group: TeamPositionGroup;
   position: TeamPosition;
-  onAdjust: Adjust;
+  onSlots: OpenSlotActions;
   onOpen: () => void;
   canSchedule: boolean;
 }) => (
-  <RowPressable onPress={onOpen} minHeight={40}>
+  <RowPressable onPress={onOpen} minHeight={Metrics.minimumTapTarget}>
     <View style={styles.symbolColumn}>
       <Glyph
         symbol={positionSymbol(position.name, group.teamName)}
@@ -390,9 +385,9 @@ const PositionRow = ({
     >
       {position.name}
     </AppText>
-    <Stepper
+    <SlotCount
       position={position}
-      onAdjust={onAdjust}
+      onSlots={onSlots}
       canSchedule={canSchedule}
     />
   </RowPressable>
@@ -480,7 +475,7 @@ export const TeamSection = ({
   group,
   collapsed,
   onToggle,
-  onAdjust,
+  onSlots,
   onPerson,
   onOpen,
   canSchedule,
@@ -488,7 +483,7 @@ export const TeamSection = ({
   group: TeamPositionGroup;
   collapsed: boolean;
   onToggle: () => void;
-  onAdjust: Adjust;
+  onSlots: OpenSlotActions;
   onPerson: (person: FilledPositionPerson, position: TeamPosition) => void;
   onOpen: (position: TeamPosition) => void;
   canSchedule: boolean;
@@ -513,7 +508,7 @@ export const TeamSection = ({
                 <PositionRow
                   group={group}
                   position={position}
-                  onAdjust={onAdjust}
+                  onSlots={onSlots}
                   onOpen={() => {
                     onOpen(position);
                   }}

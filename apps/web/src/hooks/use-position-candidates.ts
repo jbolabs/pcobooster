@@ -265,13 +265,29 @@ export const isPositionCandidatesFresh = (
     CANDIDATE_LIST_STALE_TIME_MS
   );
 
+/** Windows around several dates as one; rosters that fall in two of them count once. */
+const readWindows = async (
+  queryClient: QueryClient,
+  dateKeys: readonly string[]
+): Promise<PlanWindowHistoryBatch[]> => {
+  const windows = await Promise.all(
+    dateKeys.map(
+      async (dateKey) =>
+        await queryClient.query(createPlanWindowHistoryQueryOptions(dateKey))
+    )
+  );
+  return windows.flat();
+};
+
 /**
  * Scored candidates for several slots on one plan, in the order given. People on more than one
  * roster are detailed once, so filling a whole plan costs little more than its rosters.
  */
 export const loadScoredCandidates = async (
   queryClient: QueryClient,
-  slots: readonly CandidateSlot[]
+  slots: readonly CandidateSlot[],
+  /** The plan dates whose surrounding four weeks supply the history; the slots' own by default. */
+  historyDateKeys?: readonly string[]
 ): Promise<PersonWithAvailability[][]> => {
   const [first] = slots;
   if (first === undefined) {
@@ -279,7 +295,7 @@ export const loadScoredCandidates = async (
   }
   const { planId, dateKey } = first;
   const [windowCalls, ...rosters] = await Promise.all([
-    queryClient.query(createPlanWindowHistoryQueryOptions(dateKey)),
+    readWindows(queryClient, historyDateKeys ?? [dateKey]),
     ...slots.map(
       async (slot) =>
         await queryClient.query(createPositionCandidatesQueryOptions(slot))

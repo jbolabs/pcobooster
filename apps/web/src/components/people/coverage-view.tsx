@@ -13,17 +13,14 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { CoverageNote } from "@/components/people/dashboard-progress";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  CoverageViewSkeleton,
+  PositionRowsSkeleton,
+} from "@/components/people/people-skeletons";
+import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item, ItemList } from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useTeamPositionPeople } from "@/hooks/use-team-position-people";
 import type {
@@ -47,7 +44,7 @@ const PositionRow = ({
   position: PositionCoverage<PeopleDashboardRosterPerson>;
   getPersonIntentProps: GetPersonIntentProps;
 }) => (
-  <li className="flex flex-col gap-x-6 gap-y-1 py-2.5 text-sm @2xl:flex-row">
+  <li className="flex flex-col gap-x-6 gap-y-1 px-3.5 py-2.5 text-sm @2xl:flex-row">
     <div className="flex shrink-0 items-baseline justify-between gap-3 @2xl:w-64">
       <span
         className={cn(
@@ -144,31 +141,21 @@ const TeamCoverage = ({
     return null;
   }
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>{teamName(team)}</CardTitle>
-        {settled ? (
-          <CardDescription>{describeTeamCoverage(coverage)}</CardDescription>
-        ) : null}
-      </CardHeader>
-      <CardContent>
-        {shown === undefined && !isError ? (
-          <div
-            className="flex flex-col gap-2"
-            aria-busy
-            aria-label="Loading positions"
-          >
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} variant="control" className="h-8" />
-            ))}
-          </div>
-        ) : null}
+    <Panel>
+      <PanelHeading
+        title={teamName(team)}
+        summary={settled ? describeTeamCoverage(coverage) : undefined}
+      />
+      <PanelBody>
+        {shown === undefined && !isError ? <PositionRowsSkeleton /> : null}
         {shown === undefined && isError ? (
           <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 text-sm"
             aria-live="polite"
           >
-            <span className="text-destructive">Positions failed to load.</span>
+            <span className="text-destructive">
+              Couldn&apos;t load positions.
+            </span>
             <Button
               variant="outline"
               size="xs"
@@ -177,16 +164,16 @@ const TeamCoverage = ({
                 void refetch();
               }}
             >
-              Retry
+              {isFetching ? "Trying again…" : "Try again"}
             </Button>
           </div>
         ) : null}
         {coverage?.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground px-3.5 py-3 text-sm">
             This team has no positions.
           </p>
         ) : null}
-        <ul className="divide-border/40 -my-2.5 divide-y empty:hidden">
+        <ul className="divide-border/60 divide-y empty:hidden">
           {shown?.map((position) => (
             <PositionRow
               key={position.id}
@@ -195,8 +182,8 @@ const TeamCoverage = ({
             />
           ))}
         </ul>
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   );
 };
 
@@ -224,7 +211,7 @@ export const PeopleCoverageView = ({
   getPersonIntentProps: GetPersonIntentProps;
 }) => {
   if (dashboard === undefined) {
-    return <Skeleton variant="control" className="h-64" />;
+    return <CoverageViewSkeleton />;
   }
   if (teamIds === null) {
     const normalizedQuery = query.trim().toLowerCase();
@@ -238,7 +225,7 @@ export const PeopleCoverageView = ({
           {matches.map((team) => (
             <Item
               key={team.id}
-              size="row"
+              size="flush"
               render={<button type="button" aria-label={teamName(team)} />}
               onClick={() => {
                 onChooseTeam(team.id);

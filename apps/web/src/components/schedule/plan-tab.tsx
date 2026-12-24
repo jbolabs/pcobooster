@@ -25,7 +25,6 @@ import { PlanFileDialog } from "@/components/schedule/plan-file-dialog";
 import {
   PlanItemList,
   PlanItemListEmpty,
-  PlanItemListSkeleton,
   PlanItemRow,
 } from "@/components/schedule/plan-item-list";
 import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
@@ -33,6 +32,7 @@ import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
+import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,
@@ -137,7 +137,7 @@ const PlanBuilderDragPreview = ({
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
-        <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
+        <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
           <PlanItemRow
             item={item}
             entry={entry}
@@ -235,37 +235,30 @@ const PlanRunSheet = ({
   isLoading,
   revealClassName,
   items,
-  onAddSong,
-  onAddBasic,
+  planId,
+  planDate,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
-  onAddSong: () => void;
-  onAddBasic: (kind: "header" | "item") => void;
+  planId: string | null;
+  planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
   if (items.length === 0) {
-    return (
-      <PlanItemListEmpty
-        onAddSong={onAddSong}
-        onAddHeader={() => {
-          onAddBasic("header");
-        }}
-        onAddItem={() => {
-          onAddBasic("item");
-        }}
-      />
-    );
+    return <PlanItemListEmpty />;
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
       <RunSheetSummary
         items={items}
+        serviceTypeId={listProps.serviceTypeId}
+        planId={planId}
+        planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
@@ -645,6 +638,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             >
               <PlanRunSheet
                 isLoading={isLoading}
+                planId={planId}
+                planDate={planDate}
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}
@@ -656,8 +651,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
                 serviceTypeId={serviceTypeId}
                 handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
-                onAddSong={openSongPicker}
-                onAddBasic={addBasicItem}
               />
             </QueryDataBoundary>
           </PageScrollArea>

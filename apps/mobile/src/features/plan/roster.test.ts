@@ -11,6 +11,7 @@ import {
   canRemoveSlot,
   editRosterPerson,
   filled,
+  focusLineup,
   isTemporary,
   listFormat,
   openSlots,
@@ -177,5 +178,67 @@ describe("lineup rules", () => {
     ]);
     expect(result.filledConfirmedCount).toBe(2);
     expect(result.filledPendingCount).toBe(1);
+  });
+});
+
+describe("focusing the lineup on one count", () => {
+  const confirmed: FilledPositionPerson = {
+    ...person,
+    id: "c",
+    personId: "c",
+    name: "Avery",
+    status: "confirmed",
+    rawStatus: "C",
+  };
+  const lineup: TeamPositionGroup[] = [
+    {
+      teamId: "band",
+      teamName: "Band",
+      positions: [
+        { ...position, filledPeople: [person, confirmed], neededCount: 0 },
+        { ...position, id: "bass", name: "Bass", filledPendingCount: 0 },
+      ],
+    },
+    {
+      teamId: "tech",
+      teamName: "Tech",
+      positions: [
+        {
+          ...position,
+          id: "sound",
+          teamId: "tech",
+          name: "Sound",
+          neededCount: 0,
+          filledPendingCount: 0,
+          filledConfirmedCount: 1,
+          filledPeople: [confirmed],
+        },
+      ],
+    },
+  ];
+  const shown = (focus: Parameters<typeof focusLineup>[1]) =>
+    focusLineup(lineup, focus).map((group) => [
+      group.teamName,
+      ...group.positions.map((entry) => entry.name),
+    ]);
+
+  it("shows only positions with open spots, and drops teams with none", () => {
+    expect(shown("open")).toStrictEqual([["Band", "Bass"]]);
+  });
+
+  it("shows only the people with a status", () => {
+    const [band] = focusLineup(lineup, "pending");
+    expect(
+      band?.positions[0]?.filledPeople?.map((entry) => entry.name)
+    ).toStrictEqual(["Jordan"]);
+  });
+
+  it("shows everyone without a focus, or once nothing matches it", () => {
+    const everyone = [
+      ["Band", "Keys", "Bass"],
+      ["Tech", "Sound"],
+    ];
+    expect(shown(null)).toStrictEqual(everyone);
+    expect(shown("declined")).toStrictEqual(everyone);
   });
 });

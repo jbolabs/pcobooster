@@ -77,6 +77,17 @@ const arrowUp = (event: KeyboardEvent) => {
   }
 };
 
+/** Leaves the search with its results still filtered, so the page's other keys work. */
+const leaveSearch = () => {
+  const { activeElement } = document;
+  if (
+    activeElement instanceof HTMLElement &&
+    activeElement.hasAttribute(PAGE_SEARCH_ATTRIBUTE)
+  ) {
+    activeElement.blur();
+  }
+};
+
 /** Keys for a page that is one searchable list; Enter opens the focused row. */
 export const useListHotkeys = () => {
   useHotkey(LIST_SHORTCUTS.next.binding, stepFromAnywhere(1));
@@ -89,6 +100,11 @@ export const useListHotkeys = () => {
   useHotkey("ArrowDown", arrowDown, {
     ignoreInputs: false,
     preventDefault: false,
+  });
+  useHotkey("Escape", leaveSearch, {
+    ignoreInputs: false,
+    preventDefault: false,
+    stopPropagation: false,
   });
   useHotkey("ArrowUp", arrowUp, { ignoreInputs: true, preventDefault: false });
 };

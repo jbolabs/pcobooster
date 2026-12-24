@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { writeBrowserStorage } from "@/lib/browser-storage";
 import {
   clearSavedAnswers,
   createSavedAnswerCache,
@@ -26,6 +27,7 @@ const installLocalStorage = (capacity = Number.POSITIVE_INFINITY) => {
         storage.set(key, value);
       },
     },
+    dispatchEvent: () => true,
   });
   return storage;
 };
@@ -64,6 +66,31 @@ describe(createSavedAnswerCache, () => {
       latest: "Cam",
       draft: "my draft",
     });
+  });
+
+  it("gives way to what the person writes when storage is full", () => {
+    const storage = installLocalStorage(2);
+    names.write("older", "Ann");
+    vi.setSystemTime(2000);
+    names.write("newer", "Ben");
+    writeBrowserStorage("pcobooster:chord-chart-draft:1", "my draft");
+    expect([
+      names.read("older")?.data,
+      names.read("newer")?.data,
+      storage.get("pcobooster:chord-chart-draft:1"),
+    ]).toStrictEqual([undefined, "Ben", "my draft"]);
+  });
+
+  it("reads an answer that no longer fits its schema as missing", () => {
+    const storage = installLocalStorage();
+    const lengths = createSavedAnswerCache("names-v1", Schema.Finite);
+    names.write("a", "Ann");
+    lengths.write("b", 3);
+    expect([
+      storage.size,
+      lengths.read("a")?.data,
+      lengths.read("b")?.data,
+    ]).toStrictEqual([2, undefined, 3]);
   });
 
   it("clears its own answers and leaves other caches", () => {

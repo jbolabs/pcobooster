@@ -14,7 +14,10 @@ export const useSongPractice = (item: PlanItem) => {
   const saved = arrangementId === null ? undefined : prefs.songs[arrangementId];
   const setSong = (next: SongPractice) => {
     if (arrangementId !== null) {
-      updatePrefs((current) => withSongPractice(current, arrangementId, next));
+      updatePrefs((current) => ({
+        ...current,
+        songs: withSongPractice(current.songs, arrangementId, next),
+      }));
     }
   };
   return { prefs, updatePrefs, song: saved ?? NO_SONG_PRACTICE, setSong };

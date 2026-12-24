@@ -2,7 +2,6 @@ import type { PeopleSearchResult } from "@pcobooster/contracts/http/people-schem
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  clearCachedPeopleSearch,
   normalizePeopleSearchQuery,
   readCachedPeopleSearch,
   writeCachedPeopleSearch,
@@ -82,33 +81,6 @@ describe("people search cache", () => {
     writeCachedPeopleSearch("an", people());
 
     expect(readCachedPeopleSearch("an")?.data).toStrictEqual(people());
-  });
-
-  it("ignores invalid cache payloads", () => {
-    window.localStorage.setItem(
-      "pcobooster:people-search:v1:andrew",
-      JSON.stringify({ savedAt: Date.now(), data: people() })
-    );
-    expect(readCachedPeopleSearch("andrew")?.data).toStrictEqual(people());
-    window.localStorage.setItem(
-      "pcobooster:people-search:v1:andrew",
-      JSON.stringify({ savedAt: Date.now(), data: [{ id: "person-1" }] })
-    );
-
-    expect(readCachedPeopleSearch("andrew")).toBeUndefined();
-  });
-
-  it("clears people search snapshots without touching unrelated storage", () => {
-    writeCachedPeopleSearch("andrew", people());
-    writeCachedPeopleSearch("mina", people());
-    window.localStorage.setItem("unrelated", "keep");
-    expect(readCachedPeopleSearch("andrew")?.data).toStrictEqual(people());
-
-    clearCachedPeopleSearch();
-
-    expect(readCachedPeopleSearch("andrew")).toBeUndefined();
-    expect(readCachedPeopleSearch("mina")).toBeUndefined();
-    expect(window.localStorage.getItem("unrelated")).toBe("keep");
   });
 
   it("isolates presentation storage from live data and other seeds (readCachedPeopleSearch)", () => {

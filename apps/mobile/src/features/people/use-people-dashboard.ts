@@ -394,6 +394,7 @@ export const usePeopleDashboard = () => {
     newVolunteers,
     todayKey,
     isRosterLoading: rosterQuery.isPending,
+    rosterSavedAt: rosterQuery.dataUpdatedAt,
     rosterErrorMessage:
       rosterQuery.error !== null && roster === undefined
         ? failureMessage(rosterQuery.error)

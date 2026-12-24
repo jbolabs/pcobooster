@@ -44,7 +44,6 @@ export const NewVolunteerList = ({
   <ListCard
     icon={<Sprout className="size-4" />}
     title="New to the team"
-    description="Joined in the last 90 days and served twice at most."
     count={entries.length}
   >
     <PersonList
@@ -62,7 +61,7 @@ export const NewVolunteerList = ({
         } = volunteer;
         if (nextServingOn !== null) {
           return (
-            <span className="text-muted-foreground pr-1.5 text-xs tabular-nums">
+            <span className="text-muted-foreground text-xs tabular-nums">
               {formatWeekdayDayKey(nextServingOn)}
             </span>
           );

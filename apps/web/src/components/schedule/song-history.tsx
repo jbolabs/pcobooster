@@ -60,7 +60,7 @@ const HistoryRowContent = ({
 );
 
 const historyRowClassName =
-  "grid h-7 grid-cols-[4.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-sm";
+  "grid h-7 grid-cols-[5.25rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-sm";
 
 /** A row opens its plan, except the plan being edited. */
 const HistoryRow = ({

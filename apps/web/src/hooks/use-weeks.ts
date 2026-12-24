@@ -1,0 +1,213 @@
+import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type {
+  Plan,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
+import {
+  suggestWeeks,
+  weeksChoices,
+} from "@pcobooster/planning-center-models/weeks-lineup";
+import type { PlanSeats } from "@pcobooster/planning-center-models/weeks-lineup";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+
+import type { LineupPick } from "@/hooks/use-fill-lineup";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlans } from "@/hooks/use-plans";
+import {
+  loadScoredCandidates,
+  toPlanDateKey,
+} from "@/hooks/use-position-candidates";
+import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import { currentDate } from "@/lib/clock";
+import { queryKeys } from "@/lib/query-keys";
+import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
+
+/** Enough to schedule a month ahead without reading more rosters than one screen shows. */
+const WEEKS_SHOWN = 6;
+
+export interface WeekPlan {
+  plan: Plan;
+  /** The plan's sort instant as an ISO string. */
+  dateKey: string;
+  /** Undefined until its positions load. */
+  groups: TeamPositionGroup[] | undefined;
+}
+
+/** A service type's next plans with a date, each with its positions as they load. */
+export const useWeeks = (serviceTypeId: string) => {
+  const plansQuery = usePlans(serviceTypeId);
+  // Fixed for the visit, so a plan starting now does not drop out from under a review.
+  const openedAt = useMemo(() => currentDate(), []);
+  const upcoming = useMemo(
+    () =>
+      (plansQuery.data ?? [])
+        .flatMap((plan) => {
+          const dateKey = toPlanDateKey(plan.sortDate ?? null);
+          return dateKey === null || new Date(dateKey) < openedAt
+            ? []
+            : [{ plan, dateKey }];
+        })
+        .toSorted((a, b) => a.dateKey.localeCompare(b.dateKey))
+        .slice(0, WEEKS_SHOWN),
+    [openedAt, plansQuery.data]
+  );
+  const positionQueries = useQueries({
+    queries: upcoming.map(({ plan }) =>
+      createTeamPositionsQueryOptions(
+        serviceTypeId,
+        plan.id,
+        plan.seriesId ?? null
+      )
+    ),
+  });
+  const weeks = upcoming.map((week, index): WeekPlan => ({
+    ...week,
+    groups: positionQueries[index]?.data,
+  }));
+  const failed = positionQueries.find(({ isError }) => isError);
+  return {
+    weeks,
+    plansQuery,
+    error: failed?.error ?? null,
+    isRetrying: positionQueries.some(
+      ({ isError, isFetching }) => isError && isFetching
+    ),
+    retryFailed: () => {
+      for (const query of positionQueries) {
+        if (query.isError) {
+          void query.refetch();
+        }
+      }
+    },
+  };
+};
+
+export interface ReviewWeek {
+  planId: string;
+  dateKey: string;
+  seats: readonly OpenRosterSeat[];
+}
+
+/**
+ * One plan after another, so the people already checked for one week come from the cache for
+ * the next. The first and last weeks' history covers every week between them.
+ */
+const loadWeeksSeats = async (
+  queryClient: QueryClient,
+  serviceTypeId: string,
+  weeks: readonly ReviewWeek[],
+  historyDateKeys: readonly string[]
+): Promise<PlanSeats[]> => {
+  const [week, ...later] = weeks;
+  if (week === undefined) {
+    return [];
+  }
+  const { planId, dateKey, seats } = week;
+  const people = await loadScoredCandidates(
+    queryClient,
+    seats.map(({ teamId, positionId, timePreferenceOptionId }) => ({
+      serviceTypeId,
+      teamId,
+      positionId,
+      planId,
+      dateKey,
+      timePreferenceOptionId,
+    })),
+    historyDateKeys
+  );
+  return [
+    {
+      planId,
+      date: new Date(dateKey),
+      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
+        key,
+        teamId,
+        people: people[index] ?? [],
+        slotTimePreferenceOptionId: timePreferenceOptionId,
+      })),
+    },
+    ...(await loadWeeksSeats(
+      queryClient,
+      serviceTypeId,
+      later,
+      historyDateKeys
+    )),
+  ];
+};
+
+const NO_LINEUP: SuggestedLineup = new Map();
+const NO_PLANS: PlanSeats[] = [];
+
+/** Suggests people for open seats across weeks, and keeps changes made to them. */
+export const useWeeksReview = (
+  serviceTypeId: string,
+  weeks: readonly ReviewWeek[]
+) => {
+  const queryClient = useQueryClient();
+  const orgTimeZone = useOrganizationTimeZone();
+  const query = useQuery({
+    queryKey: queryKeys.lineupCandidates(
+      weeks.flatMap(({ seats }) => seats.map(({ key }) => key))
+    ),
+    queryFn: async () => {
+      const dateKeys = weeks.map(({ dateKey }) => dateKey);
+      return await loadWeeksSeats(queryClient, serviceTypeId, weeks, [
+        ...new Set([dateKeys.at(0) ?? "", dateKeys.at(-1) ?? ""]),
+      ]);
+    },
+    enabled: weeks.length > 0,
+    // Its parts are cached and kept current by schedule writes; the combined list is not.
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const plans = query.data ?? NO_PLANS;
+  const suggested = useMemo(
+    () => suggestWeeks(plans, orgTimeZone),
+    [orgTimeZone, plans]
+  );
+  const [edited, setEdited] = useState<SuggestedLineup>(NO_LINEUP);
+  const lineup = edited.size === 0 ? suggested : edited;
+  const choices = useMemo(
+    () => weeksChoices(plans, lineup, orgTimeZone),
+    [lineup, orgTimeZone, plans]
+  );
+  const picks = new Map<string, LineupPick>();
+  for (const { seats } of weeks) {
+    for (const seat of seats) {
+      const personId = lineup.get(seat.key);
+      const person = choices.get(seat.key)?.find(({ id }) => id === personId);
+      if (person !== undefined) {
+        picks.set(seat.key, { seat, person });
+      }
+    }
+  }
+  return {
+    query,
+    choices,
+    picks,
+    /** Drops the changes, for starting another review. */
+    reset: () => {
+      setEdited(NO_LINEUP);
+    },
+    /** Changes one seat; only seats on the same plan can be affected. */
+    choose: (seat: OpenRosterSeat, personId: string | null) => {
+      const planKeys = new Set(
+        weeks
+          .find(({ planId }) => planId === seat.planId)
+          ?.seats.map(({ key }) => key)
+      );
+      const planLineup = new Map(
+        [...lineup].filter(([key]) => planKeys.has(key))
+      );
+      setEdited(
+        new Map([
+          ...lineup,
+          ...chooseForSeat(planLineup, choices, seat.key, personId),
+        ])
+      );
+    },
+  };
+};

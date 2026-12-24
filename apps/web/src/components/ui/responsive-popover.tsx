@@ -113,12 +113,10 @@ const ResponsivePopoverContent = ({
     return (
       <DrawerContent ref={ref}>
         {title === undefined ? null : (
-          <DrawerHeader className={cn("text-left", !showTitle && "sr-only")}>
-            <DrawerTitle className="text-left">{title}</DrawerTitle>
+          <DrawerHeader className={cn(!showTitle && "sr-only")}>
+            <DrawerTitle>{title}</DrawerTitle>
             {description === undefined ? null : (
-              <DrawerDescription className="text-left">
-                {description}
-              </DrawerDescription>
+              <DrawerDescription>{description}</DrawerDescription>
             )}
           </DrawerHeader>
         )}
@@ -131,6 +129,9 @@ const ResponsivePopoverContent = ({
 
   return (
     <PopoverContent ref={ref} className={className} {...popoverProps}>
+      {title === undefined ? null : (
+        <PopoverTitle className="sr-only">{title}</PopoverTitle>
+      )}
       {children}
     </PopoverContent>
   );
@@ -153,7 +154,7 @@ const ResponsivePopoverHeader = ({
 }: React.ComponentProps<"div">) => {
   const { isMobile } = useResponsivePopover();
   if (isMobile) {
-    return <DrawerHeader className={cn("text-left", className)} {...props} />;
+    return <DrawerHeader className={className} {...props} />;
   }
   return <PopoverHeader className={className} {...props} />;
 };
