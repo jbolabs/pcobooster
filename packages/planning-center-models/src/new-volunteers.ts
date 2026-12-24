@@ -106,15 +106,23 @@ export const computeNewVolunteers = <Member extends VolunteerMember>(
     );
 };
 
-/** The soonest plan ahead on a day none of their blockouts cover. */
+/** The soonest plan ahead on a day they are not away for and have not declined. */
 export const nextOpenPlan = <
   Plan extends { readonly sortDate?: Date | undefined },
 >(
   plans: readonly Plan[],
-  blockouts: readonly Blockout[],
+  {
+    blockouts,
+    declinedDays,
+  }: {
+    readonly blockouts: readonly Blockout[];
+    /** Org `YYYY-MM-DD` days they said no to. */
+    readonly declinedDays: readonly string[];
+  },
   now: Date,
   orgTimeZone: string
 ): (Plan & { sortDate: Date }) | null => {
+  const declined = new Set(declinedDays);
   const blockedRanges = blockouts.map((blockout) =>
     blockoutDayRange(blockout, orgTimeZone)
   );
@@ -125,7 +133,8 @@ export const nextOpenPlan = <
         return [];
       }
       const day = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
-      return blockedRanges.some(({ start, end }) => day >= start && day <= end)
+      return declined.has(day) ||
+        blockedRanges.some(({ start, end }) => day >= start && day <= end)
         ? []
         : [{ ...plan, sortDate }];
     })

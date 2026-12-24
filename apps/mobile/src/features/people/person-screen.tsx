@@ -202,7 +202,7 @@ const ServingNumbers = ({
   <Card title="Serving">
     <Fact
       detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
-      label="Tiredness"
+      label="Tiredness today"
       value={describePersonTiredness(tirednessDays)}
     />
     <Fact label="Served, last 30 days" value={String(rhythm.servedDays30)} />

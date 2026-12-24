@@ -591,6 +591,7 @@ describe(getPeopleDashboardActivity, () => {
       declined180: 1,
       pendingUpcoming: 1,
       nextPendingOn: "2026-06-07",
+      declinedAhead: [],
     });
     expect(batch.people[0]?.monthDays).toStrictEqual([]);
   });

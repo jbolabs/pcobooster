@@ -60,8 +60,14 @@ export const useNewVolunteers = ({
   }, [members, queries, scopeTeams, todayKey]);
 };
 
-/** The soonest plan of a service type in the next 30 days that someone isn't away for. */
-export const useNextOpenPlan = (personId: string, serviceTypeId: string) => {
+/**
+ * The soonest plan of a service type in the next 30 days that someone could still serve: null
+ * without one, undefined until it is known.
+ */
+export const useNextOpenPlan = (
+  { id: personId, rhythm }: DashboardPerson,
+  serviceTypeId: string
+) => {
   const context = useProductClient();
   const zone = useOrgTimeZone();
   const now = useClock().now();
@@ -76,6 +82,11 @@ export const useNextOpenPlan = (personId: string, serviceTypeId: string) => {
     )
   );
   return plans === undefined || blockouts === undefined
-    ? null
-    : nextOpenPlan(plans, blockouts, now, zone);
+    ? undefined
+    : nextOpenPlan(
+        plans,
+        { blockouts, declinedDays: rhythm.declinedAhead },
+        now,
+        zone
+      );
 };

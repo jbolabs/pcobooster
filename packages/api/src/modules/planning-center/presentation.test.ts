@@ -225,6 +225,7 @@ const dashboardPerson: PeopleDashboardPerson = {
     declined180: 0,
     pendingUpcoming: 0,
     nextPendingOn: null,
+    declinedAhead: [],
   },
   monthDays: [],
 };

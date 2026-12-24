@@ -137,6 +137,17 @@
             "name": "Strings",
             "filledByTags": true,
             "people": []
+          },
+          {
+            "id": "3316",
+            "name": "Percussion",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100109",
+                "assignedOn": "2025-02-02"
+              }
+            ]
           }
         ]
       }

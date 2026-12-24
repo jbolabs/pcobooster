@@ -1,7 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { ActionSheetIOS, Pressable, StyleSheet, View } from "react-native";
+import {
+  ActionSheetIOS,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleReadSignal } from "../../app-shell/visible-queries";
@@ -30,6 +36,8 @@ import { PersonTiredness } from "./tiredness";
 import type { RosterPerson } from "./types";
 
 /** Hairlines start under the name, past the avatar. */
+/** From here the text needs the whole width, so tiredness joins it as a line. */
+const ACCESSIBILITY_FONT_SCALE = 1.6;
 const AVATAR_INSET = Spacing.lg + 32 + Spacing.md;
 
 const styles = StyleSheet.create({
@@ -157,11 +165,13 @@ export const PersonListRow = ({
   detail?: string;
 }) => {
   const actions = usePersonActions();
+  const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
   const { person } = row;
   const roles = describeRoles(person, row.member);
   const schedule = detail ?? scheduleLine(row);
   const days = detail === undefined ? row.member?.tirednessDays : undefined;
-  const tiredness = days === undefined ? "" : describePersonTiredness(days);
+  const tiredness =
+    days === undefined ? "" : `Tiredness ${describePersonTiredness(days)}`;
   const listSignals = signals.filter(isListSignal);
   return (
     <View>
@@ -208,9 +218,14 @@ export const PersonListRow = ({
           >
             {schedule}
           </AppText>
+          {stacked && tiredness !== "" ? (
+            <AppText color={colors.inkSecondary} font="meta" tabular>
+              {tiredness}
+            </AppText>
+          ) : null}
           <SignalChips signals={listSignals} />
         </View>
-        {days === undefined ? null : <PersonTiredness days={days} />}
+        {days === undefined || stacked ? null : <PersonTiredness days={days} />}
       </Pressable>
     </View>
   );

@@ -15,6 +15,7 @@ import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { assignHref } from "../plan/reads";
+import { SEPARATOR } from "./dashboard";
 import { peopleDestinations, peopleTestIds } from "./routes";
 import { formatDayKey, formatWeekdayDayKey } from "./team-health";
 import { useNextOpenPlan } from "./use-new-volunteers";
@@ -25,29 +26,29 @@ const SHOWN_AT_FIRST = 3;
 const AVATAR_INSET = Spacing.lg + 32 + Spacing.md;
 
 const styles = StyleSheet.create({
+  /** Under the text, so a long name or a large text size never squeezes it. */
+  action: {
+    alignItems: "flex-start",
+    paddingBottom: Spacing.md,
+    paddingLeft: AVATAR_INSET,
+    paddingRight: Spacing.lg,
+  },
   card: { marginHorizontal: Spacing.lg },
   header: { paddingHorizontal: Spacing.lg },
   more: { alignItems: "flex-start", paddingHorizontal: Spacing.lg },
   person: {
     alignItems: "center",
-    flex: 1,
     flexDirection: "row",
     gap: Spacing.md,
     minHeight: Metrics.minimumTapTarget + Spacing.sm,
-    paddingLeft: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + 2,
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.md,
-    paddingRight: Spacing.lg,
   },
   section: { gap: Spacing.sm },
   text: { flex: 1, gap: Spacing.xxs },
 });
 
-/** Opens Assign at their position on the next date they can serve; nothing until one is known. */
+/** Opens Assign at their position on the next date they can serve, or says there is none. */
 const ScheduleButton = ({
   volunteer: { member, position },
   serviceTypeId,
@@ -58,8 +59,18 @@ const ScheduleButton = ({
   const router = useRouter();
   const navigationPath = useNavigationPath();
   const zone = useOrgTimeZone();
-  const plan = useNextOpenPlan(member.id, serviceTypeId);
-  return plan === null ? null : (
+  const plan = useNextOpenPlan(member, serviceTypeId);
+  if (plan === undefined) {
+    return null;
+  }
+  if (plan === null) {
+    return (
+      <AppText color={colors.inkSecondary} font="meta">
+        No open date in the next 30 days
+      </AppText>
+    );
+  }
+  return (
     <PillButton
       kind="outline"
       onPress={() => {
@@ -88,59 +99,56 @@ const VolunteerRow = ({
   separated: boolean;
 }) => {
   const router = useRouter();
-  const { member, joinedOn, nextServingOn, position } = volunteer;
+  const {
+    member,
+    joinedOn,
+    nextServingOn,
+    position: { serviceTypeId },
+  } = volunteer;
   const serving = describeNewVolunteer(volunteer);
-  const joined = `Joined ${formatDayKey(joinedOn)}`;
+  const dates = [
+    `Joined ${formatDayKey(joinedOn)}`,
+    nextServingOn === null
+      ? null
+      : `Next ${formatWeekdayDayKey(nextServingOn)}`,
+  ]
+    .filter((part) => part !== null)
+    .join(SEPARATOR);
   return (
     <View>
       {separated ? (
         <Hairline color={colors.hairlineSubtle} inset={AVATAR_INSET} />
       ) : null}
-      <View style={styles.row}>
-        <Pressable
-          accessibilityHint="Shows their serving, month, and blockouts"
-          accessibilityLabel={`${member.name}, ${serving}, ${joined}`}
-          accessibilityRole="button"
-          onPress={() => {
-            router.push(peopleDestinations.person(member.id));
-          }}
-          style={({ pressed }) => [
-            styles.person,
-            pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-          ]}
-        >
-          <PersonAvatar
-            name={member.name}
-            photoUrl={member.photoThumbnailUrl}
-          />
-          <View style={styles.text}>
-            <AppText
-              color={colors.ink}
-              font="rowTitleEmphasized"
-              numberOfLines={1}
-            >
-              {member.name}
-            </AppText>
-            <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
-              {serving}
-            </AppText>
-            <AppText color={colors.inkSecondary} font="meta" tabular>
-              {joined}
-            </AppText>
-          </View>
-        </Pressable>
-        {nextServingOn === null ? null : (
-          <AppText color={colors.inkSecondary} font="meta" tabular>
-            {`Next ${formatWeekdayDayKey(nextServingOn)}`}
+      <Pressable
+        accessibilityHint="Shows their serving, month, and blockouts"
+        accessibilityLabel={`${member.name}, ${serving}, ${dates}`}
+        accessibilityRole="button"
+        onPress={() => {
+          router.push(peopleDestinations.person(member.id));
+        }}
+        style={({ pressed }) => [
+          styles.person,
+          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        ]}
+      >
+        <PersonAvatar name={member.name} photoUrl={member.photoThumbnailUrl} />
+        <View style={styles.text}>
+          <AppText color={colors.ink} font="rowTitleEmphasized">
+            {member.name}
           </AppText>
-        )}
-        {nextServingOn === null && position.serviceTypeId !== null ? (
-          <ScheduleButton
-            serviceTypeId={position.serviceTypeId}
-            volunteer={volunteer}
-          />
-        ) : null}
-      </View>
+          <AppText color={colors.inkSecondary} font="meta">
+            {serving}
+          </AppText>
+          <AppText color={colors.inkSecondary} font="meta" tabular>
+            {dates}
+          </AppText>
+        </View>
+      </Pressable>
+      {nextServingOn === null && serviceTypeId !== null ? (
+        <View style={styles.action}>
+          <ScheduleButton serviceTypeId={serviceTypeId} volunteer={volunteer} />
+        </View>
+      ) : null}
     </View>
   );
 };

@@ -198,11 +198,14 @@ const matchesPosition = (position: PositionCoverage, query: string): boolean =>
 
 const TeamCoverage = ({
   team,
+  isOnly,
   rows,
   query,
   todayKey,
 }: {
   team: RosterTeam;
+  /** The summary above already names the only team. */
+  isOnly: boolean;
   /** The scope's rows; the team's own are picked out here. */
   rows: readonly PeopleRow[];
   query: string;
@@ -227,7 +230,14 @@ const TeamCoverage = ({
     matchesPosition(position, query)
   );
   if (query !== "" && shown?.length === 0) {
-    return null;
+    return (
+      <View style={styles.header}>
+        {isOnly ? null : <SectionHeader title={teamLabel(team)} />}
+        <AppText color={colors.inkSecondary} font="meta">
+          No position or person here matches this search.
+        </AppText>
+      </View>
+    );
   }
   const isSettled =
     coverage !== undefined &&
@@ -283,7 +293,7 @@ const TeamCoverage = ({
   return (
     <View style={styles.section}>
       <View style={styles.header}>
-        <SectionHeader title={teamLabel(team)} />
+        {isOnly ? null : <SectionHeader title={teamLabel(team)} />}
         {isSettled ? (
           <AppText color={colors.inkSecondary} font="meta">
             {describeTeamCoverage(coverage)}
@@ -341,9 +351,20 @@ const TeamChoice = ({
               ]}
               testID={peopleTestIds.coverageTeam(team.id)}
             >
-              <AppText color={colors.ink} font="rowTitleEmphasized">
-                {teamLabel(team)}
-              </AppText>
+              <View style={styles.title}>
+                <AppText
+                  color={colors.ink}
+                  font="rowTitleEmphasized"
+                  style={styles.titleText}
+                >
+                  {teamLabel(team)}
+                </AppText>
+                <Glyph
+                  color={colors.inkTertiary}
+                  size={12}
+                  symbol="chevronRight"
+                />
+              </View>
               <AppText color={colors.inkSecondary} font="meta" tabular>
                 {peopleCount(team.personIds.length)}
               </AppText>
@@ -378,8 +399,10 @@ export const CoverageView = ({
       />
     );
   }
-  return model.scopeTeams.map((team) => (
+  const { scopeTeams } = model;
+  return scopeTeams.map((team) => (
     <TeamCoverage
+      isOnly={scopeTeams.length === 1}
       key={team.id}
       query={query}
       rows={dashboard.scopeRows}

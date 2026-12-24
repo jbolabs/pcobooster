@@ -21,7 +21,7 @@ const ScheduleLink = ({
   serviceTypeId: string;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
-  const plan = useNextOpenPlan(member.id, serviceTypeId);
+  const plan = useNextOpenPlan(member, serviceTypeId);
   return plan === null ? null : (
     <Link
       to="/services/$serviceTypeId/plans/$planId/$view"

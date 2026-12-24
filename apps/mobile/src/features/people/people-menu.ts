@@ -19,6 +19,46 @@ const SORTS: readonly RosterSort[] = [
 
 const state = (isOn: boolean) => (isOn ? ("on" as const) : ("off" as const));
 
+/** Who the list and the month show, and in what order. Coverage shows positions instead. */
+const listOptions = (model: PeopleDashboardModel) => [
+  {
+    type: "submenu" as const,
+    label: "Show",
+    inline: true,
+    items: [
+      {
+        type: "action" as const,
+        label: "Everyone",
+        state: state(model.show === "everyone"),
+        onPress: () => {
+          model.setShow("everyone");
+        },
+      },
+      {
+        type: "action" as const,
+        label: "Needs attention",
+        state: state(model.show === "attention"),
+        onPress: () => {
+          model.setShow("attention");
+        },
+      },
+    ],
+  },
+  {
+    type: "submenu" as const,
+    label: "Sort by",
+    inline: true,
+    items: SORTS.map((sort) => ({
+      type: "action" as const,
+      label: rosterSortLabels[sort],
+      state: state(model.sort === sort),
+      onPress: () => {
+        model.setSort(sort);
+      },
+    })),
+  },
+];
+
 /**
  * The People list's options (Swift `PeopleScopeMenu` and the roster's sort): the view, who to
  * show, the order, and the teams in scope: Teams I lead (for leaders), All teams, then each
@@ -37,7 +77,9 @@ export const peopleMenuItem = (
       model.selectScope(scope);
     },
   });
-  const isFiltered = model.show !== "everyone" || model.sort !== "name";
+  const isFiltered =
+    model.view !== "coverage" &&
+    (model.show !== "everyone" || model.sort !== "name");
   return {
     type: "menu",
     label: "Choose teams",
@@ -50,6 +92,8 @@ export const peopleMenuItem = (
         : "line.3.horizontal.decrease",
     },
     menu: {
+      // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
+      multiselectable: true,
       items: [
         {
           type: "submenu",
@@ -85,42 +129,7 @@ export const peopleMenuItem = (
             },
           ],
         },
-        {
-          type: "submenu",
-          label: "Show",
-          inline: true,
-          items: [
-            {
-              type: "action",
-              label: "Everyone",
-              state: state(model.show === "everyone"),
-              onPress: () => {
-                model.setShow("everyone");
-              },
-            },
-            {
-              type: "action",
-              label: "Needs attention",
-              state: state(model.show === "attention"),
-              onPress: () => {
-                model.setShow("attention");
-              },
-            },
-          ],
-        },
-        {
-          type: "submenu",
-          label: "Sort by",
-          inline: true,
-          items: SORTS.map((sort) => ({
-            type: "action" as const,
-            label: rosterSortLabels[sort],
-            state: state(model.sort === sort),
-            onPress: () => {
-              model.setSort(sort);
-            },
-          })),
-        },
+        ...(model.view === "coverage" ? [] : listOptions(model)),
         {
           type: "submenu",
           label: "Teams",

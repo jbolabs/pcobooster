@@ -28,6 +28,7 @@ describe(buildServingRhythm, () => {
       declined180: 0,
       pendingUpcoming: 0,
       nextPendingOn: null,
+      declinedAhead: [],
     });
   });
 
@@ -49,6 +50,26 @@ describe(buildServingRhythm, () => {
       lastServedOn: "2026-09-20",
       servedDays30: 3,
       typicalGapDays: 7,
+    });
+  });
+
+  it("lists each day ahead they declined once, on the org calendar", () => {
+    const rhythm = buildServingRhythm(
+      [
+        served("2026-10-11T17:00:00.000Z", "D"),
+        // Sunday October 4, 7:00 PM Pacific; October 5 in UTC.
+        served("2026-10-05T02:00:00.000Z", "Declined"),
+        served("2026-10-04T17:00:00.000Z", "D"),
+        served("2026-09-20T17:00:00.000Z", "D"),
+        served("2026-10-18T17:00:00.000Z", "C"),
+      ],
+      new Date("2026-09-25T18:00:00.000Z"),
+      "America/Los_Angeles"
+    );
+
+    expect(rhythm).toMatchObject({
+      declinedAhead: ["2026-10-04", "2026-10-11"],
+      declined180: 1,
     });
   });
 
