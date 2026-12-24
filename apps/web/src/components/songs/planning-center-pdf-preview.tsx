@@ -214,7 +214,7 @@ export const PlanningCenterPdfPages = ({
 
             onClick={pdf.handleRetry}
           >
-            Retry
+            Try again
           </Button>
           <a
             href={fallbackHref}

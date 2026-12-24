@@ -46,11 +46,19 @@ export interface PeopleDashboardMonthDay {
   planUrl?: string;
 }
 
+/** A team position someone served in the last 180 days. */
+export interface ServedPosition {
+  teamId: string;
+  positionName: string;
+  lastServedOn: string;
+}
+
 export interface PeopleDashboardActivity {
   id: string;
   rhythm: ServingRhythm;
   /** Their most common positions, most common first; empty without schedules. */
   roles: string[];
+  servedPositions: ServedPosition[];
   monthDays: PeopleDashboardMonthDay[];
 }
 
