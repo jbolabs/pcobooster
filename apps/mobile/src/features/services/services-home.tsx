@@ -30,6 +30,10 @@ import type { ServicesAgenda } from "./use-services-agenda";
 import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
+  allPlans: {
+    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingVertical: Spacing.sm,
+  },
   banners: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -235,7 +239,7 @@ export const ServicesHome = () => {
   }
   if (placeholder === null) {
     children.push(
-      <View key="all-plans" style={styles.banners}>
+      <View key="all-plans" style={styles.allPlans}>
         <SectionHeader
           title={
             agenda.hasActiveFilters || agenda.searchText.trim() !== ""

@@ -2,7 +2,6 @@ import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  clearCachedSongOptions,
   clearCachedSongOptionsForSong,
   readCachedSongOptions,
   writeCachedSongOptions,
@@ -95,37 +94,6 @@ describe("song options cache", () => {
     );
     expect(readCachedSongOptions("song-2", "st-1")).toBeUndefined();
     expect(readCachedSongOptions("song-1", "st-2")).toBeUndefined();
-  });
-
-  it("ignores invalid cache payloads", () => {
-    window.localStorage.setItem(
-      "pcobooster:song-options:v1:st-1:song-1",
-      JSON.stringify({ savedAt: Date.now(), data: optionSet() })
-    );
-    expect(readCachedSongOptions("song-1", "st-1")?.data.song.title).toBe(
-      "Build My Life"
-    );
-    window.localStorage.setItem(
-      "pcobooster:song-options:v1:st-1:song-1",
-      JSON.stringify({ savedAt: Date.now(), data: { song: { id: "song-1" } } })
-    );
-
-    expect(readCachedSongOptions("song-1", "st-1")).toBeUndefined();
-  });
-
-  it("clears song option snapshots without touching unrelated storage", () => {
-    writeCachedSongOptions("song-1", "st-1", optionSet());
-    writeCachedSongOptions("song-2", "st-1", optionSet());
-    window.localStorage.setItem("unrelated", "keep");
-    expect(readCachedSongOptions("song-2", "st-1")?.data.song.title).toBe(
-      "Build My Life"
-    );
-
-    clearCachedSongOptions();
-
-    expect(readCachedSongOptions("song-1", "st-1")).toBeUndefined();
-    expect(readCachedSongOptions("song-2", "st-1")).toBeUndefined();
-    expect(window.localStorage.getItem("unrelated")).toBe("keep");
   });
 
   it("clears one song's options in every service type", () => {

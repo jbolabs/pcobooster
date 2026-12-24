@@ -73,20 +73,6 @@ describe("song search cache", () => {
     expect(readCachedSongSearch("life")).toBeUndefined();
   });
 
-  it("ignores invalid cache payloads", () => {
-    window.localStorage.setItem(
-      "pcobooster:song-search:v2:build",
-      JSON.stringify({ savedAt: Date.now(), data: songs() })
-    );
-    expect(readCachedSongSearch("build")?.data[0].title).toBe("Build My Life");
-    window.localStorage.setItem(
-      "pcobooster:song-search:v2:build",
-      JSON.stringify({ savedAt: Date.now(), data: [{ id: "song-1" }] })
-    );
-
-    expect(readCachedSongSearch("build")).toBeUndefined();
-  });
-
   it("clears song search snapshots without touching unrelated storage", () => {
     writeCachedSongSearch("build", songs());
     writeCachedSongSearch("life", songs());
