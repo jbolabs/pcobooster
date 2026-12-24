@@ -28,6 +28,7 @@ import {
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
+import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import {
   ItemLengthEditor,
   SongKeyPicker,
@@ -123,6 +124,23 @@ const ItemRowContent = ({
   handlers: PlanItemRowHandlers;
 }) => (
   <>
+    {transition === null || transition.level === "smooth" ? null : (
+      <span className="pointer-events-auto -ml-2.5 self-start">
+        <KeyTransitionPopover
+          labeled
+          transition={transition}
+          serviceTypeId={serviceTypeId}
+          songId={item.song?.id ?? null}
+          notes={item.description}
+          onChangeKey={(arrangement, key) => {
+            handlers.onChangeKey(item, arrangement, key);
+          }}
+          onAddNote={(note) => {
+            handlers.onAddNote(item, note);
+          }}
+        />
+      </span>
+    )}
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
         {title}
