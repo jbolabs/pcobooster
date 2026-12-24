@@ -1,15 +1,8 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import type { PlanTemplate } from "@pcobooster/contracts/http/catalog";
 import {
-  addCalendarDaysToDayKey,
-  formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
-import {
   churchOccasion,
-  datePlans,
   matchesPlanSearch,
-  nextPlanDay,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
@@ -17,7 +10,7 @@ import { formatPlanDetail } from "@pcobooster/planning-center-models/service-pla
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
-import { useDeferredValue, useEffect, useId, useState } from "react";
+import { useDeferredValue, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -47,13 +40,9 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreatePlan } from "@/hooks/use-create-plan";
-import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { usePlanHistory, usePlanTemplates } from "@/hooks/use-plan-sources";
-import { currentDate } from "@/lib/clock";
+import { useEarlierPlans, usePlanTemplates } from "@/hooks/use-plan-sources";
+import { planDayLabel } from "@/lib/plan-day-label";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
-
-/** Easter moves by up to five weeks, so last year's can be this many days back. */
-const OCCASION_REACH_DAYS = 400;
 
 type PlanSource =
   | { readonly kind: "plan" | "template"; readonly id: string }
@@ -65,10 +54,6 @@ const sameSource = (left: PlanSource, right: PlanSource): boolean =>
   left.kind === "blank" || right.kind === "blank"
     ? left.kind === right.kind
     : left.kind === right.kind && left.id === right.id;
-
-/** "Apr 5, 2026" for a calendar day. */
-const dayLabel = (day: string): string =>
-  formatCalendarDateLabel(new Date(`${day}T12:00:00Z`), "UTC", "monthDayYear");
 
 /** What the plan was called, or the occasion it fell on. */
 const planLabel = ({ plan, day }: DatedPlan): string | undefined =>
@@ -193,7 +178,7 @@ const SourceList = ({
               key={dated.plan.id}
               title={reason}
               subtitle={planLabel(dated)}
-              detail={dayLabel(dated.day)}
+              detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
           ))}
@@ -217,7 +202,7 @@ const SourceList = ({
             <SourceRow
               key={dated.plan.id}
               title={planLabel(dated) ?? "Untitled"}
-              detail={dayLabel(dated.day)}
+              detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
           ))}
@@ -264,47 +249,6 @@ const SourceSearch = ({
   </InputGroup>
 );
 
-/**
- * What a plan can start from, and the day it is for (the next open one until one is chosen).
- * Earlier plans keep loading until last year's service for that day would be among them.
- */
-const usePlanSources = (serviceTypeId: string, chosenDay?: string) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  const history = usePlanHistory(serviceTypeId);
-  const templates = usePlanTemplates(serviceTypeId);
-
-  const today = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
-  const plans = datePlans(
-    history.data?.pages.flatMap((page) => page.plans) ?? [],
-    orgTimeZone
-  );
-  const plannedDays = plans.map((dated) => dated.day);
-  const day = chosenDay ?? nextPlanDay(plannedDays, today);
-
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = history;
-  const oldestDay = plannedDays.at(-1);
-  const lastYearMissing =
-    hasNextPage &&
-    !isError &&
-    oldestDay !== undefined &&
-    oldestDay > addCalendarDaysToDayKey(day, -OCCASION_REACH_DAYS);
-  useEffect(() => {
-    if (lastYearMissing && !isFetchingNextPage) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, lastYearMissing]);
-
-  return {
-    history,
-    templates,
-    plans,
-    pastPlans: plans.filter((dated) => dated.day <= today),
-    day,
-    dayTaken: plannedDays.includes(day),
-    reachingBack: lastYearMissing,
-  };
-};
-
 /** What the person chose; what they leave alone follows the service type and date. */
 interface Choices {
   readonly day?: string;
@@ -327,8 +271,9 @@ const NewPlanForm = ({
   const [dateOpen, setDateOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const search = useDeferredValue(searchValue).trim();
-  const { history, templates, plans, pastPlans, day, reachingBack, dayTaken } =
-    usePlanSources(serviceTypeId, choices.day);
+  const { history, plans, pastPlans, day, reachingBack, dayTaken } =
+    useEarlierPlans(serviceTypeId, choices.day);
+  const templates = usePlanTemplates(serviceTypeId);
   const createPlan = useCreatePlan();
 
   const [suggested] = suggestPlanSources(pastPlans, day);
@@ -433,7 +378,7 @@ const NewPlanForm = ({
         </div>
         {dayTaken ? (
           <output className="text-muted-foreground -mt-2 text-sm">
-            There’s already a plan on {dayLabel(day)}.
+            There’s already a plan on {planDayLabel(day)}.
           </output>
         ) : null}
         <SourceSearch
