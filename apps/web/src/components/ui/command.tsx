@@ -42,10 +42,6 @@ const CommandDialog = ({
   children: React.ReactNode;
 }) => (
   <Dialog {...props}>
-    <DialogHeader className="sr-only">
-      <DialogTitle>{title}</DialogTitle>
-      <DialogDescription>{description}</DialogDescription>
-    </DialogHeader>
     {/* Phones pin the palette under the status bar, so the list stays above the keyboard. */}
     <DialogContent
       className={cn(
@@ -54,6 +50,10 @@ const CommandDialog = ({
       )}
       showCloseButton={showCloseButton}
     >
+      <DialogHeader className="sr-only">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
       {children}
     </DialogContent>
   </Dialog>
