@@ -30,8 +30,8 @@ const item = (fields: Partial<PlanItem>): PlanItem => ({
 const song = (id: string, title: string): PlanItem["song"] => ({
   id,
   title,
-  author: null,
-  themes: null,
+  author: "Ada Finch",
+  themes: "",
   lastScheduledAt: null,
 });
 
