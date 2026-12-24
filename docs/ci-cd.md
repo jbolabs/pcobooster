@@ -247,7 +247,7 @@ On a pull request that touches `apps/mobile`, `patches`, `package.json`, or `bun
 
 - One R2 bucket per stage (`apps/server/src/mobile-update-bucket.ts`), kept for production and staging. Assets are stored under their SHA-256 and never change; each runtime version has one stored answer, `ios/<runtime>/current.json` (`@pcobooster/contracts/mobile-updates`).
 - The API Worker reads the bucket through a read-only binding and serves `GET /api/updates/manifest` and `GET /api/updates/assets/:hash` (`packages/api/src/http/mobile-updates.ts`). It answers 204 when nothing is published for a runtime version, "no update available" to a phone already running the update, and the stored manifest or rollback otherwise. Every check logs `update check` with the runtime version, the phone's current update id, and the outcome, so Workers Logs show which builds check in and what they are told.
-- Everything a phone receives is signed on the operator's Mac before upload, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
+- Everything a phone receives is signed before upload, on the operator's Mac or in a GitHub job Jake approved, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
 - `expo-updates` falls back to the previous update by itself when a new one crashes before it finishes launching.
 
 ### Testers
@@ -261,7 +261,21 @@ bun run ios:update --promote <update-id> --runtime-version <fingerprint>
 
 `--testers` publishes, or with `--rollback` rolls back, for testers alone. `--promote` copies the testers' signed answer to everyone and refuses if testers have since been given another update, so everyone gets exactly what was tried. `ios:update:status --testers` shows what testers are told.
 
-### Publishing
+### Publishing from GitHub
+
+Run the **iPhone update** workflow (`.github/workflows/ios-update.yml`) on `main`. Each step runs `scripts/ios/update-release.ts`:
+
+1. **Prepare** has no credentials. It requires production to serve this commit, which means its checks passed, and refuses when no build in `apps/mobile/released-builds.json` has this commit's runtime version or when nothing changed in the app. It exports the JavaScript, runs the [release Hermes gate](#release-hermes-gate), and lists which builds the update reaches and what is new in the run's summary.
+2. **Testers** waits for Jake's approval (`ios-testers`), signs that export, gives it to TestFlight phones, and checks what they get.
+3. **Everyone** waits for a second approval (`ios-everyone`) and copies the testers' signed answer, so everyone gets exactly what was tried.
+
+Starting a newer update cancels one still waiting. This route skips the [release smoke check](#release-smoke-check) that the Mac route runs: trying the update on a TestFlight phone before approving **Everyone** takes its place.
+
+Add each build to `apps/mobile/released-builds.json` when it reaches TestFlight, with the runtime version its release printed. An update that fits no listed build is refused, because it would reach no phone.
+
+The jobs work once `infra:deploy` has created both environments and `bun run ios:release-keys` has stored their keys ([token scope](#deployment-credentials-and-token-scope)).
+
+### Publishing from a Mac
 
 ```bash
 bun run ios:update
@@ -279,6 +293,8 @@ From a clean checkout at `origin/main`, after main's deploy finished, with the K
 Source maps from the export stay in `apps/mobile/build/updates/<revision>/export`; they are not uploaded.
 
 ### Rolling back
+
+From GitHub, run the **iPhone rollback** workflow (`.github/workflows/ios-rollback.yml`) on `main` and approve it once. Choose everyone or testers, and a build number unless it is the newest. It never waits behind an update: an update still waiting for its **Everyone** approval then refuses, because testers no longer have it. From a Mac:
 
 ```bash
 bun run ios:update --rollback [--runtime-version <fingerprint>]
@@ -308,11 +324,7 @@ bun run ios:update --stage local --yes
 
 ### Signing key
 
-The key was generated with `npx expo-updates codesigning:generate` (RSA 2048, certificate valid to 2036-10-09) and lives only in the operator's Keychain; keep a backup (for example in a password manager). Losing it does not break installed builds, but no update can reach them until a TestFlight build ships a new certificate. To rotate: generate a new pair, commit the new certificate, save the key with `bun run secrets:set mobile-updates UPDATES_SIGNING_KEY_PEM_BASE64 --stdin`, and ship a TestFlight build. The certificate is part of the fingerprint, so the new build has a new runtime version and old builds keep the last update signed with the old key.
-
-### Not yet automated
-
-Publishing runs from a person's Mac, like TestFlight uploads. A CI executor would need the signing key in a protected GitHub environment with a required reviewer, and its own approval.
+The key was generated with `npx expo-updates codesigning:generate` (RSA 2048, certificate valid to 2036-10-09) and lives in the operator's Keychain and, for the GitHub workflows, in the `ios-testers` and `ios-everyone` environments; keep a backup (for example in a password manager). Losing it does not break installed builds, but no update can reach them until a TestFlight build ships a new certificate. To rotate: generate a new pair, commit the new certificate, save the key with `bun run secrets:set mobile-updates UPDATES_SIGNING_KEY_PEM_BASE64 --stdin`, run `bun run ios:release-keys`, and ship a TestFlight build. The certificate is part of the fingerprint, so the new build has a new runtime version and old builds keep the last update signed with the old key.
 
 ## Deployment credentials and token scope
 
@@ -325,7 +337,7 @@ Publishing runs from a person's Mac, like TestFlight uploads. A CI executor woul
 - Optional PostHog annotation key: only production.
 - iOS release environments: `ios-testers` and `ios-everyone`, `main` only. Every job in them waits until Jake approves it on GitHub. Alchemy gives each a token that can only read and write production's update bucket, as S3 credentials (`UPDATES_BUCKET_ACCESS_KEY_ID`, `UPDATES_BUCKET_SECRET_ACCESS_KEY`), because R2 accepts bucket-scoped tokens only through its S3 API.
 
-The signing and Apple keys for those environments never pass through Alchemy, which would keep a readable copy in the shared state store that preview deploys can reach. `bun run ios:release-keys` copies them from the operator's Keychain straight to GitHub, and refuses unless GitHub already holds both environments for an approval: the update signing key (`mobile-updates`) to both, and the App Store Connect key (`apple`) and distribution certificate and profile (`ios-signing`) to `ios-testers` only. No workflow uses them yet.
+The signing and Apple keys for those environments never pass through Alchemy, which would keep a readable copy in the shared state store that preview deploys can reach. `bun run ios:release-keys` copies them from the operator's Keychain straight to GitHub, and refuses unless GitHub already holds both environments for an approval: the update signing key (`mobile-updates`) to both, and the App Store Connect key (`apple`) and distribution certificate and profile (`ios-signing`) to `ios-testers` only.
 
 The preview token permits account-level Workers Scripts, KV, D1, R2, Secrets Store, Flagship, and Access writes. Production adds the existing zone-specific DNS, redirects, WAF, and bot permissions; neither can administer tokens. These grants can affect other resources in the same account. Namespaces and GitHub environments do not enforce per-secret Cloudflare isolation: a preview deployer with Workers and Secrets Store Edit can bind another account secret to code it controls. Keep preview approval strict. Separate Cloudflare accounts are required if previews must be unable to consume production secrets under the current account-level permission model.
 
