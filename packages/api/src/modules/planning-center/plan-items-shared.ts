@@ -24,7 +24,7 @@ import type {
   SongCatalogEntry,
 } from "@pcobooster/planning-center-models/types";
 
-const toDate = (value: JsonValue | undefined): Date | null => {
+export const toDate = (value: JsonValue | undefined): Date | null => {
   if (!isString(value) || !value) {
     return null;
   }

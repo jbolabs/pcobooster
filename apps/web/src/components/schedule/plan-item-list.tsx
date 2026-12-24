@@ -352,7 +352,7 @@ export const PlanItemRow = ({
       >
         <Button
           type="button"
-          variant="ghost-destructive"
+          variant="ghost"
           size="icon-sm"
           onClick={() => {
             handlers.onRemove(item.id);

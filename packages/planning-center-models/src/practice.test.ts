@@ -76,6 +76,19 @@ describe(resolvePracticeItem, () => {
     expect(resolvePracticeItem(plan)?.id).toBe("4");
   });
 
+  it("opens the first song, not the countdown before it", () => {
+    expect(
+      resolvePracticeItem([
+        item("1", "media"),
+        item("2", "item"),
+        item("3", "song"),
+      ])?.id
+    ).toBe("3");
+    expect(
+      resolvePracticeItem([item("1", "item"), item("2", "media")])?.id
+    ).toBe("2");
+  });
+
   it("falls back to any item, and to nothing for an empty plan", () => {
     expect(
       resolvePracticeItem([item("1", "header"), item("2", "item")])?.id

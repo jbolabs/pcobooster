@@ -34,12 +34,13 @@ export const practiceSetlist = (items: readonly PlanItem[]): SetlistGroup[] => {
   return groups.filter((group) => group.items.length > 0);
 };
 
-/** The item to show: the one asked for when the plan has it, else the first song. */
+/** The item to show: the one asked for when the plan has it, else the first song, ahead of an opening countdown. */
 export const resolvePracticeItem = (
   items: readonly PlanItem[],
   itemId?: string
 ): PlanItem | null =>
   items.find((item) => item.id === itemId && item.itemType !== "header") ??
+  items.find((item) => item.itemType === "song") ??
   items.find(isPracticeStep) ??
   items.find((item) => item.itemType !== "header") ??
   null;

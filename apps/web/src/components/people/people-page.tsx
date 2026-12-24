@@ -392,7 +392,10 @@ export const PeoplePage = ({
         onRetry={retryFailed}
       />
 
-      <div className="shrink-0" aria-busy={isRosterLoading}>
+      <div
+        className={isRosterError ? "flex flex-1 flex-col" : "shrink-0"}
+        aria-busy={isRosterLoading}
+      >
         {renderContent()}
       </div>
     </PageShell>

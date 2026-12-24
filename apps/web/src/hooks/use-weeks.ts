@@ -1,5 +1,6 @@
 import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   Plan,
   TeamPositionGroup,
@@ -23,7 +24,6 @@ import {
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { currentDate } from "@/lib/clock";
 import { queryKeys } from "@/lib/query-keys";
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 
 /** Enough to schedule a month ahead without reading more rosters than one screen shows. */
 const WEEKS_SHOWN = 6;
