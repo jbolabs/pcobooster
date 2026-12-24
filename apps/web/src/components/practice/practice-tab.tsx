@@ -8,12 +8,13 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, ListMusic } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListMusic, Maximize } from "lucide-react";
 import { useState } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { PracticeSetlist } from "@/components/practice/practice-setlist";
 import { PracticeStage } from "@/components/practice/practice-stage";
+import { StageView } from "@/components/practice/stage-view";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
@@ -160,6 +161,7 @@ export const PracticeTab = ({
   const { item: itemId } = useSearch({ from: PLAN_VIEW_ROUTE });
   const navigate = useNavigate();
   const [setlistOpen, setSetlistOpen] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
   const { getIntentProps } = useStepPrefetch();
 
   const items = itemsQuery.data ?? [];
@@ -262,10 +264,37 @@ export const PracticeTab = ({
                 onSelect={select}
                 intentProps={intentFor(next)}
               />
+              <HoverLabel
+                label="Stage view"
+                side="bottom"
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Stage view"
+                    onClick={() => {
+                      setStageOpen(true);
+                    }}
+                  />
+                }
+              >
+                <Maximize />
+              </HoverLabel>
             </div>
           }
         />
       </div>
+      <StageView
+        open={stageOpen}
+        onOpenChange={setStageOpen}
+        serviceTypeId={serviceTypeId}
+        planId={planId}
+        items={items}
+        item={current}
+        files={files}
+        filesLoading={filesLoading}
+        onSelect={select}
+      />
       <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
           <DrawerHeader className="text-left">

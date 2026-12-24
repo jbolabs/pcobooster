@@ -81,6 +81,7 @@ describe(callForQuery, () => {
       | "planWindowHistory"
       | "candidateDetails"
       | "search"
+      | "teamPositions"
       | "blockouts"
       | "dashboardRoster"
       | "dashboardActivity"

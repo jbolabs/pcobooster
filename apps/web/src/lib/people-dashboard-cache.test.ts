@@ -50,6 +50,7 @@ const dashboardPerson: PeopleDashboardPerson = {
   photoThumbnailUrl: null,
   teams: ["Band"],
   roles: ["Acoustic Guitar"],
+  servedPositions: [],
   rhythm: {
     lastServedOn: "2026-05-17",
     nextServingOn: "2026-05-31",

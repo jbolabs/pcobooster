@@ -99,7 +99,7 @@ const SectionRetry = ({
   <div className="text-muted-foreground flex items-center gap-3 text-sm">
     <span>{message}</span>
     <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
-      Retry
+      Try again
     </Button>
   </div>
 );
@@ -449,7 +449,7 @@ const FilesCard = ({
     if (files.isError) {
       body = (
         <SectionRetry
-          message="Files didn’t load."
+          message="Couldn’t load files."
           busy={files.isFetching}
           onRetry={() => {
             void files.refetch();
@@ -698,7 +698,7 @@ const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
     if (history.isError) {
       body = (
         <SectionRetry
-          message="History didn’t load."
+          message="Couldn’t load history."
           busy={history.isFetching}
           onRetry={() => {
             void history.refetch();
@@ -987,6 +987,7 @@ export const SongPage = ({
     return (
       <SongLoadError
         error={chart.error}
+        retrying={chart.isFetching}
         onRetry={() => {
           void chart.refetch();
         }}

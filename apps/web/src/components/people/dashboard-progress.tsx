@@ -65,10 +65,10 @@ export const PeopleDashboardProgress = ({
       {failedBatchCount > 0 ? (
         <>
           <span className="text-destructive">
-            Some schedules failed to load.
+            Couldn’t load some schedules.
           </span>
           <Button variant="outline" size="xs" onClick={onRetry}>
-            Retry
+            Try again
           </Button>
         </>
       ) : (

@@ -987,8 +987,85 @@ describe("upcoming personal services", () => {
         order: "starts_at",
         offset: "100",
         perPage: "100",
-        include: null,
+        include: "plan_times",
       },
+    ]);
+  });
+});
+
+const upcoming = async (service: PlanningCenterPeopleService) =>
+  await Effect.runPromise(
+    service.getPersonUpcomingSchedulesPage("person-7", "2026-10-30", 0)
+  );
+
+describe("the person's own answers and blockouts", () => {
+  it("answers through the person's schedule and rereads it afterwards", async () => {
+    const { service, sent, routes } = serviceOver(() => ({ data: [] }));
+    const location = {
+      personId: "person-7",
+      serviceTypeId: "type-2",
+      planId: "plan-9",
+    };
+    await upcoming(service);
+    await Effect.runPromise(
+      service.answerSchedule("42", "decline", "Out of town", location)
+    );
+    await upcoming(service);
+    await Effect.runPromise(
+      service.answerSchedule("43", "accept", undefined, location)
+    );
+
+    expect(routes()).toStrictEqual([
+      "GET /services/v2/people/person-7/schedules",
+      "POST /services/v2/people/person-7/schedules/42/decline",
+      "GET /services/v2/people/person-7/schedules",
+      "POST /services/v2/people/person-7/schedules/43/accept",
+    ]);
+    expect(
+      sent.flatMap(({ method, body }) => (method === "POST" ? [body] : []))
+    ).toStrictEqual([
+      { data: { type: "Schedule", attributes: { reason: "Out of town" } } },
+      { data: { type: "Schedule", attributes: {} } },
+    ]);
+  });
+
+  it("rereads blockouts and the schedule after a blockout is added or removed", async () => {
+    const { service, routes } = serviceOver(({ method }) => {
+      if (method === "DELETE") {
+        return null;
+      }
+      return method === "POST"
+        ? { data: resource("blockout-1", "Blockout") }
+        : { data: [] };
+    });
+    const readBoth = async () => {
+      await upcoming(service);
+      await Effect.runPromise(service.getPersonBlockoutsPage("person-7", 0));
+    };
+    await readBoth();
+    await readBoth();
+    await Effect.runPromise(
+      service.createPersonBlockout("person-7", {
+        startsAt: "2026-11-02T08:00:00.000Z",
+        endsAt: "2026-11-04T07:59:59.000Z",
+        reason: "",
+      })
+    );
+    await readBoth();
+    await Effect.runPromise(
+      service.deletePersonBlockout("person-7", "blockout-1")
+    );
+    await readBoth();
+
+    expect(routes()).toStrictEqual([
+      "GET /services/v2/people/person-7/schedules",
+      "GET /services/v2/people/person-7/blockouts",
+      "POST /services/v2/people/person-7/blockouts",
+      "GET /services/v2/people/person-7/schedules",
+      "GET /services/v2/people/person-7/blockouts",
+      "DELETE /services/v2/people/person-7/blockouts/blockout-1",
+      "GET /services/v2/people/person-7/schedules",
+      "GET /services/v2/people/person-7/blockouts",
     ]);
   });
 });

@@ -49,8 +49,15 @@ export const queryKeys = {
     ["people-dashboard-activity", ...personIds] as const,
   peopleDashboardPerson: (personId: string, month: string | null) =>
     ["people-dashboard-person", personId, month] as const,
+  teamPositionPeople: (teamId: string) =>
+    ["team-position-people", teamId] as const,
+  /** Every person's blockouts, for a write that does not know whose it changed. */
+  allBlockouts: () => ["blockouts"] as const,
   blockouts: (personId: string | null) => ["blockouts", personId] as const,
   myScheduledPlans: () => ["my-scheduled-plans"] as const,
+  myBlockouts: () => ["my-blockouts"] as const,
+  myBlockoutDates: (blockoutId: string) =>
+    ["my-blockout-dates", blockoutId] as const,
   planItems: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-items", serviceTypeId, planId] as const,
   planFiles: (serviceTypeId: string, planId: string) =>

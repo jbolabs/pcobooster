@@ -37,6 +37,8 @@ import type {
 } from "@pcobooster/api/modules/planning-center/get-plan-window-history";
 import { getPositionCandidates } from "@pcobooster/api/modules/planning-center/get-position-candidates";
 import type { PositionCandidatesResult } from "@pcobooster/api/modules/planning-center/get-position-candidates";
+import { getTeamPositionPeople } from "@pcobooster/api/modules/planning-center/get-team-position-people";
+import type { TeamPositions } from "@pcobooster/api/modules/planning-center/get-team-position-people";
 import type {
   PeopleDashboardActivityBatch,
   PeopleDashboardPersonDetail,
@@ -62,20 +64,25 @@ import { Effect } from "effect";
 
 const currentUserIdentityDependencies = Effect.gen(
   function* readCurrentUserIdentityDependencies() {
-    const { auth, config } = yield* Server;
+    const server = yield* Server;
+    const { config } = server;
     const dependencies: CurrentUserIdentityDependencies = {
       isDevAuthBypassEnabled: () => config.devAuthBypass,
       loadDevBypassIdentity: async () =>
         await loadDevBypassIdentity(config.localPlanningCenterToken),
       getPlanningCenterIdentityForAccount: async (request, account) =>
-        await getPlanningCenterIdentityForAccount(auth, request, account),
+        await getPlanningCenterIdentityForAccount(
+          server.auth,
+          request,
+          account
+        ),
     };
     return dependencies;
   }
 );
 
 /** The signed-in person's Planning Center id; null for demo visitors or when unreadable. */
-const currentUserPersonId = (access: PlanningCenterRequestAccess) =>
+export const currentUserPersonId = (access: PlanningCenterRequestAccess) =>
   Effect.gen(function* readCurrentUserPersonId() {
     // A demo visitor is not a person in the demo organization.
     if (access.authentication.kind === "demo") {
@@ -236,6 +243,20 @@ export const getPeopleDashboardActivity = (input: {
         plansService,
         resolveTimeZone: organizationTimeZone,
       },
+    });
+  }).pipe(withPlanningCenterFaults);
+
+export const getPeopleTeamPositions = (input: {
+  readonly teamId: string;
+}): Effect.Effect<
+  TeamPositions,
+  ApplicationFault,
+  OrganizationTimeZone | PlanningCenterPeople
+> =>
+  Effect.gen(function* readPeopleTeamPositions() {
+    return yield* getTeamPositionPeople(input.teamId, {
+      peopleService: yield* PlanningCenterPeople,
+      resolveTimeZone: yield* OrganizationTimeZone,
     });
   }).pipe(withPlanningCenterFaults);
 

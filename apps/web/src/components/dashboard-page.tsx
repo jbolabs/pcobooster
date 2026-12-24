@@ -6,9 +6,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PlanAccessNotice } from "@/components/access/access-notices";
+import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { PageShell } from "@/components/page-shell";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
@@ -121,8 +123,21 @@ const handleScheduleError = (message: string) => {
   toast.error(message);
 };
 
+/** A plan that can't be shown. Phones keep Back, the menu, and the views to leave by. */
+const PlanMessage = ({ children }: { children: ReactNode }) => (
+  <PageShell layout="fill">
+    <MobileHeader className="-mx-4" subbar={<MobilePlanViewTabs />}>
+      <MobilePlanBack onBack={null} />
+      <span className="text-lg font-semibold tracking-tight">Plan</span>
+    </MobileHeader>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      {children}
+    </div>
+  </PageShell>
+);
+
 const WorkspaceUnavailable = () => (
-  <PageShell layout="center">
+  <PlanMessage>
     <h1 className="text-xl font-semibold">Plan unavailable</h1>
     <p className="text-muted-foreground text-sm">
       This plan could not be loaded. Choose a plan from Services.
@@ -130,7 +145,7 @@ const WorkspaceUnavailable = () => (
     <Link to="/services" className={buttonVariants()}>
       Go to Services
     </Link>
-  </PageShell>
+  </PlanMessage>
 );
 
 const PlanningCenterLink = ({ href }: { href: string }) => (
@@ -551,7 +566,7 @@ export const DashboardPage = ({
 }) => {
   const {
     workspaceUnavailable,
-    workspaceFailedQuery,
+    workspaceFailure,
     hasPlanUrlSelection,
     hasSelectedPlanMetadata,
     selectedServiceType,
@@ -578,16 +593,16 @@ export const DashboardPage = ({
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const planReferenceDate = selectedPlan?.sortDate ?? null;
-  if (workspaceFailedQuery !== undefined) {
+  if (workspaceFailure !== null) {
     return (
-      <PageShell layout="center">
-        <QueryDataBoundary
-          query={workspaceFailedQuery}
+      <PlanMessage>
+        <LoadErrorPage
           title="Couldn't load this plan"
-        >
-          {null}
-        </QueryDataBoundary>
-      </PageShell>
+          error={workspaceFailure.error}
+          retrying={workspaceFailure.isRetrying}
+          onRetry={workspaceFailure.handleRetry}
+        />
+      </PlanMessage>
     );
   }
   if (workspaceUnavailable) {
