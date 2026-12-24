@@ -7,15 +7,19 @@ import type {
   PlanItem,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 
+import { useFeatures } from "../../../app-shell/features";
 import { useProductClient } from "../../../app-shell/queries";
 import {
   useVisibleQuery as useQuery,
   useVisibleReadSignal,
 } from "../../../app-shell/visible-queries";
 import { playHaptic } from "../../../design/haptics";
+import { songChartHref } from "../../songs/reads";
+import { useSongPath } from "../../songs/use-song-path";
 import { useContentAccess } from "../content-access";
 import { isPlaceholderId } from "../placeholder-ids";
 import { planReads } from "../reads";
@@ -44,6 +48,9 @@ export const useRunSheet = (ids: PlanIds) => {
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
+  const features = useFeatures();
+  const router = useRouter();
+  const songPath = useSongPath();
 
   const query = useQuery(planReads.items(context, ids));
   const plan = useQuery(planReads.plan(context, ids));
@@ -137,6 +144,14 @@ export const useRunSheet = (ids: PlanIds) => {
       updated
     );
   };
+  const openChart = ({ id, song, arrangement, key }: PlanItem) => {
+    if (song !== null) {
+      const target = key === null ? null : `key-${key.id}`;
+      router.push(
+        songPath(songChartHref(song.id, arrangement?.id, target, id))
+      );
+    }
+  };
   const actions: RowActions = {
     open: (item) => {
       if (!reordering) {
@@ -180,6 +195,7 @@ export const useRunSheet = (ids: PlanIds) => {
     transition: (item, value) => {
       setTransition({ item, value });
     },
+    chart: features.chordCharts ? openChart : null,
   };
   // A row Planning Center hasn't created yet takes no actions (its writes would name a placeholder).
   const rowActions: RowActions = {

@@ -50,7 +50,8 @@ const lyricSegments = (line: string): ChartSegment[] => {
     if (chord !== null || text !== "") {
       segments.push({ chord, text });
     }
-    chord = match.groups?.chord ?? "";
+    // By position: Hermes, the iOS app's engine, leaves `groups` empty on `matchAll` results.
+    chord = match[1] ?? "";
     start = match.index + match[0].length;
   }
   const rest = line.slice(start);
