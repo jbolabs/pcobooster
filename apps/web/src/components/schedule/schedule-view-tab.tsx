@@ -16,6 +16,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -40,7 +41,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { ItemList } from "@/components/ui/item";
+import { Item, ItemList } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -49,6 +50,7 @@ import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
+import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
 interface ScheduleViewTabProps {
@@ -160,7 +162,53 @@ const TemporaryFilledPersonRow = ({
   );
 };
 
+/** Where to go once this position is full. */
+const NextOpenRow = ({
+  groups,
+  teamId,
+  positionId,
+  onSelectSlot,
+  getSlotIntentProps,
+}: {
+  groups: readonly TeamPositionGroup[] | undefined;
+  teamId: string | null;
+  positionId: string | null;
+  onSelectSlot: (slot: SlotRef) => void;
+  getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
+}) => {
+  const slot =
+    teamId === null || positionId === null
+      ? null
+      : findNextOpenPosition(groups ?? [], { teamId, positionId });
+  if (slot === null) {
+    return null;
+  }
+  return (
+    <Item
+      size="sm"
+      render={
+        <button type="button" aria-label={`Next open: ${slot.positionName}`} />
+      }
+      {...getSlotIntentProps?.(slot)}
+      onClick={() => {
+        onSelectSlot(slot);
+      }}
+    >
+      <span className="text-muted-foreground flex size-8 shrink-0 items-center justify-center">
+        <ArrowRight className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 truncate text-sm">
+        <span className="text-muted-foreground">Next open:</span>{" "}
+        <span className="font-medium">{slot.positionName}</span>
+      </span>
+    </Item>
+  );
+};
+
 interface SchedulePeopleListProps {
+  groups: readonly TeamPositionGroup[] | undefined;
+  onSelectSlot: (slot: SlotRef) => void;
+  getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   showHistory: boolean;
   candidateList: PositionCandidateList | null;
   selectedSlotUsesCustomPosition: boolean;
@@ -181,6 +229,9 @@ interface SchedulePeopleListProps {
 }
 
 const SchedulePeopleList = ({
+  groups,
+  onSelectSlot,
+  getSlotIntentProps,
   candidateList,
   selectedSlotUsesCustomPosition,
   position,
@@ -290,6 +341,15 @@ const SchedulePeopleList = ({
                 onError={onScheduleError}
               />
             ))}
+            {open === 0 ? (
+              <NextOpenRow
+                groups={groups}
+                teamId={selectedTeam}
+                positionId={selectedPosition}
+                onSelectSlot={onSelectSlot}
+                getSlotIntentProps={getSlotIntentProps}
+              />
+            ) : null}
           </ItemList>
         </section>
       )}
@@ -490,6 +550,9 @@ const ScheduleViewContent = ({
 
             <PageScrollArea besidePane>
               <SchedulePeopleList
+                groups={teamPositionGroups}
+                onSelectSlot={handleSelectSlot}
+                getSlotIntentProps={getSlotIntentProps}
                 showHistory={showHistory}
                 candidateList={candidateList}
                 selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
