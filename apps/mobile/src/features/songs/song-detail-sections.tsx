@@ -242,6 +242,7 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
             label={fact.label}
             spokenValue={fact.accessibilityValue}
             value={fact.value}
+            width="compact"
           />
         ))}
       </CardCells>
@@ -598,7 +599,9 @@ const HistoryRow = ({
         )}
       </View>
       {entry.startingKey === null || entry.startingKey === "" ? null : (
-        <KeyBadge songKey={entry.startingKey} />
+        <View>
+          <KeyBadge songKey={entry.startingKey} />
+        </View>
       )}
       {opens ? <Chevron /> : null}
     </Pressable>

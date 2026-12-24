@@ -3,9 +3,9 @@ import {
   formatPlanDetail,
 } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { DayLabel } from "../../components/day-label";
+import { DayLabel, useStacksDay } from "../../components/day-label";
 import { StatusDot } from "../../components/status-dot";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -14,8 +14,6 @@ import { toneColors } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
 import { useStaffingNeed } from "./use-week-staffing";
 
-/** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
-const ACCESSIBILITY_FONT_SCALE = 1.6;
 const styles = StyleSheet.create({
   row: {
     alignItems: "baseline",
@@ -26,6 +24,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm + 2,
   },
   mark: { alignSelf: "center" },
+  stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
+  stackedMark: { alignSelf: "flex-start" },
+  stackedText: { flex: 0 },
   text: { flex: 1, gap: Spacing.xxs },
 });
 
@@ -54,9 +55,8 @@ export const AgendaPlanRow = ({
 }: AgendaPlanRowProps) => {
   const timeZone = useOrgTimeZone();
   const need = useStaffingNeed(row, showsNeed);
-  const isAccessibilitySize =
-    useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
-  const lines = isAccessibilitySize ? 3 : 1;
+  const stacked = useStacksDay();
+  const lines = stacked ? 3 : 1;
   const detail = formatPlanDetail(row);
   const label = [
     row.serviceTypeName,
@@ -74,12 +74,13 @@ export const AgendaPlanRow = ({
       onPress={onOpen}
       style={({ pressed }) => [
         styles.row,
+        stacked ? styles.stacked : null,
         pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
       testID={`agenda-row-${row.planId}`}
     >
       <DayLabel date={row.sortDate} hidden={!showsDay} isToday={isToday} />
-      <View style={styles.text}>
+      <View style={[styles.text, stacked ? styles.stackedText : null]}>
         <AppText font="rowTitleEmphasized" numberOfLines={lines}>
           {row.serviceTypeName}
         </AppText>
@@ -106,7 +107,7 @@ export const AgendaPlanRow = ({
         </AppText>
       )}
       {isScheduled ? (
-        <View style={styles.mark}>
+        <View style={stacked ? styles.stackedMark : styles.mark}>
           <StatusDot size={8} tone="confirmed" />
         </View>
       ) : null}

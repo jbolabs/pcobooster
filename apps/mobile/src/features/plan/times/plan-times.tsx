@@ -11,8 +11,12 @@ import {
   accessibilityAddTraits,
   accessibilityElement,
   background,
-  listStyle,
+  frame,
   listRowBackground,
+  listRowSeparator,
+  listSectionMargins,
+  listSectionSpacing,
+  listStyle,
   refreshable,
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
@@ -44,6 +48,10 @@ import { timeDays } from "./logic";
 import { TimeEditor } from "./time-editor";
 import { TimeRow } from "./time-row";
 import { TimelineTrack } from "./timeline-track";
+
+/** The space between day cards, as between cards on the other tabs. */
+const SECTION_GAP = 20;
+const ADD_BUTTON_CLEARANCE = 44;
 
 type EditorRequest =
   | { kind: "edit"; time: PlanTime }
@@ -88,6 +96,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
         <List
           modifiers={[
             listStyle("insetGrouped"),
+            listSectionSpacing(SECTION_GAP),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             refreshable(async () => {
@@ -101,8 +110,15 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
           {access.notice === null ? null : (
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
-          {days.map((day) => (
-            <Section key={day.key}>
+          {days.map((day, index) => (
+            <Section
+              key={day.key}
+              modifiers={
+                index === 0
+                  ? [listSectionMargins({ edges: "top", length: 16 })]
+                  : []
+              }
+            >
               <HStack
                 modifiers={[
                   listRowBackground(
@@ -113,6 +129,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
                       CARD_HEADER_TINT
                     )
                   ),
+                  listRowSeparator("hidden"),
                   accessibilityElement("combine"),
                   accessibilityAddTraits(["isHeader"]),
                 ]}
@@ -166,6 +183,18 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
               ))}
             </Section>
           ))}
+          {access.canAddTime ? (
+            // Lets the last card scroll clear of the floating "Add time" button.
+            <Section>
+              <Spacer
+                modifiers={[
+                  frame({ height: ADD_BUTTON_CLEARANCE }),
+                  listRowBackground("#00000000"),
+                  listRowSeparator("hidden"),
+                ]}
+              />
+            </Section>
+          ) : null}
         </List>
       </Host>
       {times.data.length === 0 ? (

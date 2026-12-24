@@ -7,7 +7,7 @@ import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { CardHeader } from "../../components/card-header";
-import { DayLabel } from "../../components/day-label";
+import { DayLabel, useStacksDay } from "../../components/day-label";
 import { Hairline } from "../../components/hairline";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
@@ -31,6 +31,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm + 2,
   },
   skeletonRow: { alignItems: "center" },
+  stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
+  stackedText: { flex: 0 },
   text: { flex: 1, gap: Spacing.xxs },
   toggle: {
     alignItems: "center",
@@ -50,6 +52,8 @@ const MyServiceRow = ({
   onOpen: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
+  const stacked = useStacksDay();
+  const lines = stacked ? 3 : 1;
   const relativeDay = formatPlanRelativeDay(
     row.sortDate,
     useClock().now(),
@@ -68,12 +72,16 @@ const MyServiceRow = ({
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onOpen}
-      style={(state) => [styles.row, pressedFill(state)]}
+      style={(state) => [
+        styles.row,
+        stacked ? styles.stacked : null,
+        pressedFill(state),
+      ]}
       testID={`my-service-${row.planId}`}
     >
       <DayLabel date={row.sortDate} isToday={relativeDay === "Today"} />
-      <View style={styles.text}>
-        <AppText font="rowTitleEmphasized" numberOfLines={1}>
+      <View style={[styles.text, stacked ? styles.stackedText : null]}>
+        <AppText font="rowTitleEmphasized" numberOfLines={lines}>
           {row.serviceTypeName}
         </AppText>
         {row.planTitle === "" ? null : (
@@ -81,7 +89,7 @@ const MyServiceRow = ({
             color={colors.inkSecondary}
             ellipsizeMode="middle"
             font="rowDetail"
-            numberOfLines={1}
+            numberOfLines={lines}
           >
             {row.planTitle}
           </AppText>

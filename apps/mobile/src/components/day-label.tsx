@@ -9,6 +9,13 @@ import { useOrgTimeZone } from "../lib/environment";
 /** The column grows with the text size up to this width. */
 const MAX_COLUMN_WIDTH = 112;
 
+/** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
+const ACCESSIBILITY_FONT_SCALE = 1.6;
+
+/** At accessibility text sizes the day goes above its row's text instead of beside it. */
+export const useStacksDay = (): boolean =>
+  useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
+
 /** The day column's width at the current text size, for hairlines that line up past it. */
 export const useDayColumnWidth = (): number => {
   const { fontScale } = useWindowDimensions();
@@ -18,6 +25,7 @@ export const useDayColumnWidth = (): number => {
 const styles = StyleSheet.create({
   column: { alignItems: "baseline", flexDirection: "row", gap: Spacing.xs + 2 },
   day: { textAlign: "right" },
+  stacked: { flex: 0 },
   weekday: { flex: 1 },
 });
 
@@ -40,17 +48,24 @@ export const DayLabel = ({
 }: DayLabelProps) => {
   const { weekday, day } = formatPlanDateTile(date, useOrgTimeZone());
   const width = useDayColumnWidth();
+  const stacked = useStacksDay();
+  if (stacked && hidden) {
+    return null;
+  }
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.column, { opacity: hidden ? 0 : 1, width }]}
+      style={[
+        styles.column,
+        stacked ? null : { opacity: hidden ? 0 : 1, width },
+      ]}
     >
       <AppText
         color={isToday ? colors.statusInfoText : colors.inkSecondary}
         font="rowDetail"
         numberOfLines={1}
-        style={styles.weekday}
+        style={stacked ? styles.stacked : styles.weekday}
       >
         {weekday}
       </AppText>

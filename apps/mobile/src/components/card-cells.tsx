@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { AppText } from "../design/app-text";
 import { colors } from "../design/colors";
 import { Spacing } from "../design/metrics";
 
-/** Cells wrap to a new row below this width; the last row's cells stretch to fill it. */
-const CELL_MIN_WIDTH = 132;
+/** Cells wrap to a new row below these widths, which grow with the text size. */
+const CELL_MIN_WIDTH = { regular: 132, compact: 104 } as const;
 
 const styles = StyleSheet.create({
   cell: {
@@ -16,7 +16,6 @@ const styles = StyleSheet.create({
     flexBasis: "22%",
     flexGrow: 1,
     gap: Spacing.xxs,
-    minWidth: CELL_MIN_WIDTH,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
@@ -46,6 +45,8 @@ interface CardCellProps {
   readonly label: string;
   readonly value: string;
   readonly caption?: string | null;
+  /** `compact` fits three short figures across a phone. */
+  readonly width?: keyof typeof CELL_MIN_WIDTH;
   /** Replaces the value when it reads badly aloud. */
   readonly spokenValue?: string;
 }
@@ -56,24 +57,31 @@ export const CardCell = ({
   value,
   caption = null,
   spokenValue = value,
-}: CardCellProps) => (
-  <View
-    accessibilityLabel={[label, spokenValue, caption]
-      .filter((part) => part !== null)
-      .join(", ")}
-    accessible
-    style={styles.cell}
-  >
-    <AppText color={colors.inkSecondary} font="meta">
-      {label}
-    </AppText>
-    <AppText font="title3" tabular weight="semibold">
-      {value}
-    </AppText>
-    {caption === null ? null : (
-      <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
-        {caption}
+  width = "regular",
+}: CardCellProps) => {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View
+      accessibilityLabel={[label, spokenValue, caption]
+        .filter((part) => part !== null)
+        .join(", ")}
+      accessible
+      style={[
+        styles.cell,
+        { minWidth: CELL_MIN_WIDTH[width] * Math.max(1, fontScale) },
+      ]}
+    >
+      <AppText color={colors.inkSecondary} font="meta">
+        {label}
       </AppText>
-    )}
-  </View>
-);
+      <AppText font="title3" tabular weight="semibold">
+        {value}
+      </AppText>
+      {caption === null ? null : (
+        <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
+          {caption}
+        </AppText>
+      )}
+    </View>
+  );
+};

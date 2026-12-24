@@ -396,7 +396,9 @@ export const RunSheetRow = (props: RowProps) => {
         }),
         listRowSeparator(header ? "hidden" : "visible", "top"),
         listRowSeparator(
-          header || props.nextIsHeader ? "hidden" : "visible",
+          header || props.nextIsHeader || props.index === props.count - 1
+            ? "hidden"
+            : "visible",
           "bottom"
         ),
         listRowSeparatorTint(resolvedTokenColor("hairlineSubtle", variant)),
