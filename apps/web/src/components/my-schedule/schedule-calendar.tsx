@@ -11,10 +11,11 @@ import type {
   DaySpan,
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { ScheduleCalendarDay } from "@/components/ui/schedule-calendar-day";
 import type { ScheduleCalendarDayTone } from "@/components/ui/schedule-calendar-day";
 
@@ -54,6 +55,7 @@ export const ScheduleCalendar = ({
   picked,
   disabled,
   onPick,
+  onBlockDays,
 }: {
   month: string;
   onMonthChange: (month: string) => void;
@@ -66,6 +68,7 @@ export const ScheduleCalendar = ({
   picked: DaySpan | null;
   disabled: boolean;
   onPick: (span: DaySpan) => void;
+  onBlockDays: () => void;
 }) => {
   const [drag, setDrag] = useState<Drag | null>(null);
   const selection = drag === null ? picked : spanBetween(drag.from, drag.to);
@@ -102,79 +105,96 @@ export const ScheduleCalendar = ({
   };
 
   return (
-    <section aria-label="Calendar" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 className="px-2 text-sm font-medium" aria-live="polite">
-          {formatMonthKey(month)}
-        </h2>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Previous month"
-            disabled={month <= monthKeyOf(todayKey)}
-            onClick={() => {
-              onMonthChange(shiftMonth(month, -1));
-            }}
-          >
-            <ChevronLeft aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Next month"
-            onClick={() => {
-              onMonthChange(shiftMonth(month, 1));
-            }}
-          >
-            <ChevronRight aria-hidden />
-          </Button>
-        </div>
-      </div>
-      <div
-        aria-hidden
-        className="text-muted-foreground grid grid-cols-7 gap-1 text-center text-xs"
-      >
-        {WEEKDAYS.map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-1">
-        {monthDays(month).map((dayKey, index) => {
-          if (dayKey === null) {
-            return <span key={`blank-${index}`} aria-hidden />;
-          }
-          const status = statusByDay.get(dayKey);
-          const isBlocked = blocked.some((span) => spanCoversDay(span, dayKey));
-          const tone = toneOf(dayKey);
-          return (
-            <ScheduleCalendarDay
-              key={dayKey}
-              tone={tone}
-              blocked={isBlocked && tone !== "selected"}
-              marked={markedDay === dayKey}
-              disabled={disabled || dayKey < todayKey}
-              aria-label={dayLabel(dayKey, status, isBlocked)}
-              aria-current={dayKey === todayKey ? "date" : undefined}
-              onPointerDown={(event) => {
-                if (event.pointerType === "mouse" && event.button === 0) {
-                  setDrag({ from: dayKey, to: dayKey });
-                }
-              }}
-              onPointerEnter={() => {
-                setDrag((current) =>
-                  current === null ? null : { ...current, to: dayKey }
-                );
-              }}
+    <Panel aria-label="Calendar">
+      <PanelHeading
+        icon={<CalendarDays />}
+        title={<span aria-live="polite">{formatMonthKey(month)}</span>}
+        action={
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Previous month"
+              disabled={month <= monthKeyOf(todayKey)}
               onClick={() => {
-                onPick({ startDay: dayKey, endDay: dayKey });
+                onMonthChange(shiftMonth(month, -1));
               }}
             >
-              {Number(dayKey.slice(8))}
-            </ScheduleCalendarDay>
-          );
-        })}
-      </div>
-    </section>
+              <ChevronLeft aria-hidden />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Next month"
+              onClick={() => {
+                onMonthChange(shiftMonth(month, 1));
+              }}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
+          </div>
+        }
+      />
+      <PanelBody>
+        <div className="flex flex-col gap-2 p-3">
+          <div
+            aria-hidden
+            className="text-muted-foreground grid grid-cols-7 gap-1 text-center text-xs"
+          >
+            {WEEKDAYS.map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {monthDays(month).map((dayKey, index) => {
+              if (dayKey === null) {
+                return <span key={`blank-${index}`} aria-hidden />;
+              }
+              const status = statusByDay.get(dayKey);
+              const isBlocked = blocked.some((span) =>
+                spanCoversDay(span, dayKey)
+              );
+              const tone = toneOf(dayKey);
+              return (
+                <ScheduleCalendarDay
+                  key={dayKey}
+                  tone={tone}
+                  blocked={isBlocked && tone !== "selected"}
+                  marked={markedDay === dayKey}
+                  disabled={disabled || dayKey < todayKey}
+                  aria-label={dayLabel(dayKey, status, isBlocked)}
+                  aria-current={dayKey === todayKey ? "date" : undefined}
+                  onPointerDown={(event) => {
+                    if (event.pointerType === "mouse" && event.button === 0) {
+                      setDrag({ from: dayKey, to: dayKey });
+                    }
+                  }}
+                  onPointerEnter={() => {
+                    setDrag((current) =>
+                      current === null ? null : { ...current, to: dayKey }
+                    );
+                  }}
+                  onClick={() => {
+                    onPick({ startDay: dayKey, endDay: dayKey });
+                  }}
+                >
+                  {Number(dayKey.slice(8))}
+                </ScheduleCalendarDay>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex p-1.5">
+          <Button
+            variant="ghost"
+            className="flex-1"
+            disabled={disabled}
+            onClick={onBlockDays}
+          >
+            Block days
+          </Button>
+        </div>
+      </PanelBody>
+    </Panel>
   );
 };

@@ -36,8 +36,6 @@ export interface WebCounterpart {
 export const webCounterparts: ReadonlyMap<string, WebCounterpart> = new Map(
   Object.entries({
     SurfaceCanvas: { variable: "background" },
-    SurfaceCard: { variable: "card" },
-    SurfaceRaised: { variable: "popover" },
     SurfaceMuted: { variable: "muted" },
     SurfaceSecondary: { variable: "secondary" },
     SurfaceHighlight: { variable: "accent" },
@@ -73,6 +71,10 @@ export const nativeOnly: ReadonlySet<string> = new Set([
   "BrandRocket",
   "BrandSage",
   "BrandSageSoft",
+  // The web's cards are near white since its redesign. These keep the app's current shade until
+  // its own redesigned screens ship, then follow `card` and `popover` again.
+  "SurfaceCard",
+  "SurfaceRaised",
   "StatusConfirmedText",
   "StatusPendingText",
   "StatusDeclinedText",

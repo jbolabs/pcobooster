@@ -38,36 +38,6 @@
   transition-property: transform, box-shadow, opacity;
 }
 
-/*
- * A hairline between back-to-back run sheet items, starting under the length
- * (past the drag handle). Headers already separate sections, so none beside
- * them, and none beside a hovered or selected row, whose highlight is enough.
- */
-@utility plan-item-divider {
-  & + &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: --spacing(3);
-    left: calc(var(--plan-item-handle-width, 2rem) + --spacing(2.5));
-    z-index: 1;
-    height: 1px;
-    background: color-mix(in oklch, var(--border) 70%, transparent);
-    pointer-events: none;
-  }
-  &:has(> [data-plan-item-id][data-selected="true"])::before,
-  &:has(> [data-plan-item-id][data-selected="true"]) + &::before {
-    display: none;
-  }
-  /* Touch rows never show a hover highlight, so only a hovering pointer hides the line. */
-  @media (hover: hover) and (pointer: fine) {
-    &:has(> [data-plan-item-id]:hover)::before,
-    &:has(> [data-plan-item-id]:hover) + &::before {
-      display: none;
-    }
-  }
-}
-
 @utility sortable-plan-item {
   transform: var(--sortable-transform, none);
   transition: var(
@@ -1069,5 +1039,12 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* While something is laid out for paper (`data-print-only`), the app itself stays off it. */
+@media print {
+  body:has(> [data-print-only]) > :not([data-print-only]) {
+    display: none;
   }
 }

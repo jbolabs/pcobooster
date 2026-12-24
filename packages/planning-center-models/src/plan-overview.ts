@@ -13,7 +13,8 @@ export type PlanView =
   | "plan"
   | "times"
   | "assign"
-  | "practice";
+  | "practice"
+  | "brief";
 
 /** A position that still needs people, as a link target into Assign. */
 export interface OpenPosition {
@@ -193,6 +194,23 @@ export const summarizeTimes = (times: readonly PlanTime[]): PlanSchedule => ({
   serviceCount: times.filter((time) => time.timeType === "service").length,
   rehearsalCount: times.filter((time) => time.timeType === "rehearsal").length,
 });
+
+const MS_PER_SECOND = 1000;
+
+/**
+ * Seconds the service has: its start to its end, or the shortest of several services, since
+ * one order has to fit them all. Null when no service time has an end.
+ */
+export const serviceSlot = (times: readonly PlanTime[]): number | null => {
+  const slots = times.flatMap(({ timeType, startsAt, endsAt }) => {
+    const seconds =
+      endsAt === null
+        ? 0
+        : (endsAt.getTime() - startsAt.getTime()) / MS_PER_SECOND;
+    return timeType === "service" && seconds > 0 ? [seconds] : [];
+  });
+  return slots.length === 0 ? null : Math.min(...slots);
+};
 
 export type ReadinessState = "done" | "todo";
 

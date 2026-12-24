@@ -1,7 +1,10 @@
 import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type {
+  Plan,
+  ServiceType,
+} from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -14,6 +17,7 @@ import { PlanAccessNotice } from "@/components/access/access-notices";
 import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { PageShell } from "@/components/page-shell";
+import { planViewIcons } from "@/components/plan-view-icons";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
@@ -21,6 +25,8 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
+import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
+import type { BriefHeading } from "@/components/schedule/plan-brief-tab";
 import {
   MobilePlanBack,
   PlanHeaderFallback,
@@ -29,6 +35,7 @@ import { PlanOverviewTab } from "@/components/schedule/plan-overview-tab";
 import { PlanTab } from "@/components/schedule/plan-tab";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
 import { TimesTab } from "@/components/schedule/times-tab";
+import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -124,6 +131,26 @@ const buildPlanSubtitle = (
   return withoutServiceTypePrefix;
 };
 
+const briefHeadingOf = (
+  serviceType: ServiceType | null,
+  plan: Plan | null,
+  orgTimeZone: string
+): BriefHeading | null => {
+  if (serviceType === null || plan === null) {
+    return null;
+  }
+  const serviceTypeName = serviceType.name;
+  const subtitle = buildPlanSubtitle(
+    serviceTypeName,
+    plan.title,
+    plan.seriesTitle
+  );
+  const date = formatHeaderPlanDate(plan.sortDate, orgTimeZone);
+  return subtitle === null
+    ? { title: serviceTypeName, detail: date }
+    : { title: subtitle, detail: `${serviceTypeName} · ${date}` };
+};
+
 const handleScheduleError = (message: string) => {
   toast.error(message);
 };
@@ -204,6 +231,31 @@ const FollowLiveLink = ({
       Live
     </Link>
   ) : null;
+};
+
+/** One page for someone stepping in to lead: the order, the team, and the times. */
+const BriefLink = ({
+  serviceTypeId,
+  planId,
+  view,
+}: Pick<PlanNeighbors, "serviceTypeId" | "planId" | "view">) => {
+  const active = view === "brief";
+  return (
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/$view"
+      params={{ serviceTypeId, planId, view: "brief" }}
+      aria-label="Brief"
+      aria-current={active ? "page" : undefined}
+      className={buttonVariants({
+        variant: active ? "secondary" : "outline",
+        size: "sm",
+        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
+      })}
+    >
+      <SidebarNavIcon icon={planViewIcons.brief} className="size-4" />
+      <span className="max-md:hidden">Brief</span>
+    </Link>
+  );
 };
 
 type PlanDirection = "previous" | "next";
@@ -539,15 +591,16 @@ const DashboardPlanHeader = ({
           planId={neighbors.planId}
           sortDate={sortDate}
         />
+        <BriefLink {...neighbors} />
         {isNonEmptyString(planningCenterUrl) ? (
           <PlanningCenterLink href={planningCenterUrl} />
         ) : null}
       </MobileHeader>
-      <header className="mb-3 shrink-0 max-md:hidden sm:mb-5">
+      <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
             {/* Long service types and titles truncate; the date always shows. */}
-            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight md:text-2xl">
+            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight @3xl:text-2xl">
               <span className="truncate">
                 <Link
                   to="/services/$serviceTypeId"
@@ -590,10 +643,11 @@ const DashboardPlanHeader = ({
               planId={neighbors.planId}
               sortDate={sortDate}
             />
+            <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />
             ) : null}
-          </div>{" "}
+          </div>
         </div>
       </header>
     </>
@@ -671,6 +725,7 @@ export const DashboardPage = ({
     handleAddCustomPosition,
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
+  const orgTimeZone = useOrganizationTimeZone();
   const planReferenceDate = selectedPlan?.sortDate ?? null;
   if (workspaceFailure !== null) {
     return (
@@ -687,6 +742,12 @@ export const DashboardPage = ({
   if (workspaceUnavailable) {
     return <WorkspaceUnavailable />;
   }
+
+  const briefHeading = briefHeadingOf(
+    selectedServiceType,
+    selectedPlan,
+    orgTimeZone
+  );
 
   const lineupPlan = {
     groups: teamPositionGroups,
@@ -792,6 +853,7 @@ export const DashboardPage = ({
                 serviceTypeId={routeServiceTypeId}
                 planId={routePlanId}
                 seriesId={selectedPlan?.seriesId ?? null}
+                dateKey={toPlanDateKey(planReferenceDate)}
                 planTimes={planTimes ?? []}
                 collapsedTeams={collapsedTeams}
                 onToggleTeam={toggleTeamCollapsed}
@@ -831,6 +893,19 @@ export const DashboardPage = ({
             <PracticeTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
+            />
+          </TabsContent>
+
+          <TabsContent
+            value="brief"
+            className="mt-0 flex min-h-0 flex-1 flex-col"
+          >
+            <PlanBriefTab
+              serviceTypeId={routeServiceTypeId}
+              planId={routePlanId}
+              heading={briefHeading}
+              teamPositionsQuery={teamPositionsQuery}
+              planTimesQuery={planTimesQuery}
             />
           </TabsContent>
         </Tabs>

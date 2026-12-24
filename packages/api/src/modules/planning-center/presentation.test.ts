@@ -108,6 +108,15 @@ const groups: TeamPositionGroup[] = [
             },
           },
         ],
+        declinedPeople: [
+          {
+            planPersonId: "plan-person-2",
+            personId: "person-2",
+            name: "Private Decliner",
+            photoThumbnailUrl: "https://private/photo",
+            reason: "Private Reason",
+          },
+        ],
       },
     ],
   },
@@ -362,11 +371,13 @@ describe("presentation mode", () => {
         overview.people[0].name,
         personDetail.person.name,
       ],
+      declineReason: roster[0].positions[0].declinedPeople?.[0]?.reason,
       initials: personDetail.person.initials,
       candidate,
       roster: roster[0],
     }).toMatchObject({
       names: [alias, alias, alias],
+      declineReason: "Unavailable",
       initials: candidate.firstName[0] + candidate.lastName[0],
       candidate: {
         id: "person-1",

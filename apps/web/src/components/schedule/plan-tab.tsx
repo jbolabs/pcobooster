@@ -137,7 +137,7 @@ const PlanBuilderDragPreview = ({
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
-        <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
+        <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
           <PlanItemRow
             item={item}
             entry={entry}
@@ -235,11 +235,15 @@ const PlanRunSheet = ({
   isLoading,
   revealClassName,
   items,
+  planId,
+  planDate,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
+  planId: string | null;
+  planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
@@ -252,6 +256,9 @@ const PlanRunSheet = ({
     <div className={cn("relative pb-20", revealClassName)}>
       <RunSheetSummary
         items={items}
+        serviceTypeId={listProps.serviceTypeId}
+        planId={planId}
+        planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
@@ -631,6 +638,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             >
               <PlanRunSheet
                 isLoading={isLoading}
+                planId={planId}
+                planDate={planDate}
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}

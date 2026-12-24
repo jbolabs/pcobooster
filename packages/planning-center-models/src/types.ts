@@ -100,6 +100,17 @@ export interface TeamPosition {
   filledPendingCount?: number;
   filledConfirmedCount?: number;
   filledPeople?: FilledPositionPerson[];
+  /** People who declined and whose spot nobody has taken since, oldest decline first. */
+  declinedPeople?: DeclinedPositionPerson[];
+}
+
+export interface DeclinedPositionPerson {
+  planPersonId: string;
+  personId: string;
+  name: string;
+  photoThumbnailUrl: string | null;
+  /** What they wrote when they declined. */
+  reason: string | null;
 }
 
 export interface FilledPositionPerson {
@@ -191,6 +202,7 @@ export interface RawPlanPerson {
     created_at: string;
     team_position_name: string;
     decline_reason?: string;
+    status_updated_at?: string;
     prepare_notification?: boolean;
     notification_sent_at?: string | null;
     notification_sender_name?: string | null;

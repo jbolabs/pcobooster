@@ -2,13 +2,14 @@ import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/
 import { groupPlansByMonthAndDay } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
+import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { ProgressCapsule } from "../../components/progress-capsule";
 import { SectionHeader } from "../../components/section-header";
@@ -26,6 +27,7 @@ import { ServicesAgendaSkeleton } from "./services-agenda-skeleton";
 import { servicesFilterItem } from "./services-filter-menu";
 import { useServicesAgenda } from "./use-services-agenda";
 import type { ServicesAgenda } from "./use-services-agenda";
+import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
   allPlans: {
@@ -115,7 +117,11 @@ const agendaPlaceholder = (
     );
   }
   if (!agenda.isLoaded || (agenda.isLoadingRecent && rows.length === 0)) {
-    return <ServicesAgendaSkeleton />;
+    return (
+      <LoadingOrOffline>
+        <ServicesAgendaSkeleton />
+      </LoadingOrOffline>
+    );
   }
   if (serviceTypes.all.length === 0) {
     return (
@@ -158,7 +164,9 @@ export const ServicesHome = () => {
   const router = useRouter();
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const weekPlanIds = useWeekStaffing(agenda.upcomingRows);
+  const pull = usePullToRefresh(agenda.refresh);
+  const online = useIsOnline();
 
   const rows = visibleRows({
     upcoming: agenda.upcomingRows,
@@ -175,12 +183,17 @@ export const ServicesHome = () => {
   const showsMyServices =
     agenda.window !== "recent" &&
     agenda.searchText.trim() === "" &&
-    agenda.serviceTypes.isLoaded;
+    agenda.serviceTypes.isLoaded &&
+    // With nothing saved and no connection, the message below stands for the whole screen.
+    (agenda.isLoaded || online);
   const placeholder = agendaPlaceholder(agenda, rows);
 
   // Children of the scroll view; month headings pin as in the Swift agenda.
   const children: ReactNode[] = [];
   const stickyIndices: number[] = [];
+  if (agenda.isLoaded) {
+    children.push(<OfflineNotice key="offline" savedAt={agenda.savedAt} />);
+  }
   if (agenda.failures.length > 0 && agenda.serviceTypes.isLoaded) {
     children.push(
       <View key="failures" style={styles.banners}>
@@ -250,6 +263,7 @@ export const ServicesHome = () => {
           myPlanIds={agenda.myPlanIds}
           onOpen={open}
           todayKey={todayKey}
+          weekPlanIds={weekPlanIds}
         />
       );
     }
@@ -285,18 +299,7 @@ export const ServicesHome = () => {
       <ScrollView
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={
-          <RefreshControl
-            onRefresh={() => {
-              setIsRefreshing(true);
-              void (async () => {
-                await agenda.refresh();
-                setIsRefreshing(false);
-              })();
-            }}
-            refreshing={isRefreshing}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         stickyHeaderIndices={stickyIndices}
         style={styles.scroll}
         testID="services-agenda"

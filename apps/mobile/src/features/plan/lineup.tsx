@@ -1,6 +1,8 @@
 import { collectUnnotifiedPeople } from "@pcobooster/planning-center-models/scheduling-notifications";
+import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
-import { View } from "react-native";
+import { useState } from "react";
+import { ActionSheetIOS, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
@@ -14,7 +16,37 @@ import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
 import { assignHref, planReads } from "./reads";
 import type { PlanIds } from "./reads";
+import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
+import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
+
+/** The open spots of one position, in a system sheet at the bottom of the screen. */
+const showSlotActions = (
+  position: TeamPosition,
+  onAdjust: (change: "add" | "remove") => void
+) => {
+  const changes = [
+    ...(canAddSlot(position)
+      ? [{ change: "add" as const, label: "Add Open Spot" }]
+      : []),
+    ...(canRemoveSlot(position)
+      ? [{ change: "remove" as const, label: "Remove Open Spot" }]
+      : []),
+  ];
+  ActionSheetIOS.showActionSheetWithOptions(
+    {
+      title: position.name,
+      options: ["Cancel", ...changes.map(({ label }) => label)],
+      cancelButtonIndex: 0,
+    },
+    (index) => {
+      const chosen = changes[index - 1];
+      if (chosen !== undefined) {
+        onAdjust(chosen.change);
+      }
+    }
+  );
+};
 
 export const PlanLineup = ({
   ids,
@@ -36,6 +68,7 @@ export const PlanLineup = ({
   const writer = usePlanWriter(ids);
   const router = useRouter();
   const navigationPath = useNavigationPath();
+  const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
   if (groups === undefined) {
     return (
@@ -59,6 +92,9 @@ export const PlanLineup = ({
     );
   }
   const people = collectUnnotifiedPeople(groups);
+  // Filling the last open spot ends that focus.
+  const activeFocus =
+    focus === null || staffing(groups)[focus] === 0 ? null : focus;
   return (
     <View
       testID="plan-lineup"
@@ -79,7 +115,7 @@ export const PlanLineup = ({
           </AppText>
         </View>
       )}
-      <StaffingStrip groups={groups} />
+      <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
           <View
@@ -97,17 +133,20 @@ export const PlanLineup = ({
           </View>
         </SurfaceColorProvider>
       )}
-      {groups.map((group) => (
+      {focusLineup(groups, activeFocus).map((group) => (
         <TeamSection
           key={group.teamId}
           group={group}
-          collapsed={collapsed.has(group.teamId)}
+          // What was asked for is never hidden inside a closed team.
+          collapsed={activeFocus === null && collapsed.has(group.teamId)}
           onToggle={() => {
             onToggle(group.teamId);
           }}
           canSchedule={canSchedule}
-          onAdjust={(position, change) => {
-            void writer.adjust(position, change);
+          onSlots={(position) => {
+            showSlotActions(position, (change) => {
+              void writer.adjust(position, change);
+            });
           }}
           onPerson={(person, position) => {
             router.push({

@@ -61,17 +61,19 @@ export const CommitmentEntryText = ({
 
 export const PersonAvatar = ({
   person,
+  size = "sm",
 }: {
   person: Pick<
     PeopleDashboardRosterPerson,
     "name" | "initials" | "photoThumbnailUrl"
   >;
+  size?: "sm" | "lg";
 }) => {
   const hasPhoto =
     person.photoThumbnailUrl !== null && person.photoThumbnailUrl !== "";
 
   return (
-    <Avatar size="sm">
+    <Avatar size={size}>
       {hasPhoto ? (
         <AvatarImage
           src={person.photoThumbnailUrl ?? ""}
@@ -142,7 +144,7 @@ export const PersonRowButton = ({
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
   onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
   variant?: "default" | "outline" | "muted";
-  size?: "default" | "sm" | "xs" | "row";
+  size?: "default" | "sm" | "xs" | "row" | "flush";
   className?: string;
   children: ReactNode;
 }) => (

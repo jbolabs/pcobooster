@@ -6,8 +6,13 @@ import { useState } from "react";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
-import { WeeksGridSkeleton } from "@/components/schedule/weeks-skeletons";
+import {
+  positionColumnWidth,
+  weekColumnWidth,
+  WeeksGridSkeleton,
+} from "@/components/schedule/weeks-skeletons";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -23,9 +28,8 @@ import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
 
-const stickyColumnClassName =
-  "bg-background sticky left-0 z-10 w-28 min-w-28 pr-3 text-left align-top md:w-44 md:min-w-44";
-const weekColumnClassName = "w-44 min-w-44 px-1 align-top md:w-52 md:min-w-52";
+const stickyColumnClassName = `${positionColumnWidth} sticky left-0 z-10 px-3.5 text-left align-top`;
+const weekColumnClassName = `${weekColumnWidth} px-1 align-top`;
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const navigate = useNavigate();
@@ -98,14 +102,17 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
 
   if (plansQuery.error !== null && weeks.length === 0) {
     return (
-      <LoadErrorPage
-        title="Couldn't load plans"
-        error={plansQuery.error}
-        retrying={plansQuery.isFetching}
-        onRetry={() => {
-          void plansQuery.refetch();
-        }}
-      />
+      <PageShell layout="center">
+        <h1 className="sr-only">Weeks</h1>{" "}
+        <LoadErrorPage
+          title="Couldn't load plans"
+          error={plansQuery.error}
+          retrying={plansQuery.isFetching}
+          onRetry={() => {
+            void plansQuery.refetch();
+          }}
+        />
+      </PageShell>
     );
   }
 
@@ -171,77 +178,90 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         />
       )}
       <PageScrollArea axis="both">
-        <div className="pb-safe-4 max-md:overflow-x-auto max-md:overscroll-x-contain">
+        <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
-            <p className="text-muted-foreground py-10 text-center text-sm">
-              No upcoming plans
-            </p>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No upcoming plans</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : null}
           {weeks.length === 0 ? null : (
-            <table className="border-separate border-spacing-0">
-              <thead>
-                <tr>
-                  <th
-                    scope="col"
-                    className={`${stickyColumnClassName} top-0 z-20`}
-                  >
-                    <span className="sr-only">Position</span>
-                  </th>
-                  {weeks.map((week) => (
-                    <th
-                      key={week.plan.id}
-                      scope="col"
-                      className={`${weekColumnClassName} bg-background top-0 z-[15] pb-2 text-left md:sticky`}
-                    >
-                      <WeekHeading serviceTypeId={serviceTypeId} week={week} />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              {buildWeeksGrid(weeks.map(({ groups }) => groups)).map((team) => (
-                <tbody key={team.teamId}>
+            // `clip` rounds the corners without a scroll box, so the headings still stick.
+            <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
+              <table className="border-separate border-spacing-0">
+                <thead>
                   <tr>
                     <th
-                      scope="rowgroup"
-                      className={`${stickyColumnClassName} pt-4 pb-1 text-sm font-semibold`}
+                      scope="col"
+                      className={`${stickyColumnClassName} bg-card top-0 z-20`}
                     >
-                      {team.teamName}
+                      <span className="sr-only">Position</span>
                     </th>
-                  </tr>
-                  {team.rows.map((row) => (
-                    <tr key={row.key}>
+                    {weeks.map((week) => (
                       <th
-                        scope="row"
-                        className={`${stickyColumnClassName} text-muted-foreground border-border/50 border-t py-3.5 text-sm font-normal`}
+                        key={week.plan.id}
+                        scope="col"
+                        className={`${weekColumnClassName} bg-card top-0 z-[15] py-2 text-left md:sticky`}
                       >
-                        {row.positionName}
+                        <WeekHeading
+                          serviceTypeId={serviceTypeId}
+                          week={week}
+                        />
                       </th>
-                      {weeks.map((week, index) => (
-                        <td
-                          key={week.plan.id}
-                          className={`${weekColumnClassName} border-border/50 border-t py-1`}
+                    ))}
+                  </tr>
+                </thead>
+                {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
+                  (team) => (
+                    <tbody key={team.teamId}>
+                      <tr>
+                        <th
+                          scope="rowgroup"
+                          colSpan={weeks.length + 1}
+                          className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
                         >
-                          <WeekCell
-                            serviceTypeId={serviceTypeId}
-                            week={week}
-                            position={row.cells[index] ?? null}
-                            seats={seatsFor(
-                              week.plan.id,
-                              row.cells[index] ?? null
-                            )}
-                            review={review}
-                            added={added}
-                            failures={failures}
-                            adding={adding}
-                          />
-                        </td>
+                          <span className="sticky left-0 inline-block px-3.5">
+                            {team.teamName}
+                          </span>
+                        </th>
+                      </tr>
+                      {team.rows.map((row) => (
+                        <tr key={row.key}>
+                          <th
+                            scope="row"
+                            className={`${stickyColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+                          >
+                            {row.positionName}
+                          </th>
+                          {weeks.map((week, index) => (
+                            <td
+                              key={week.plan.id}
+                              className={`${weekColumnClassName} border-border/60 border-t py-1`}
+                            >
+                              <WeekCell
+                                serviceTypeId={serviceTypeId}
+                                week={week}
+                                position={row.cells[index] ?? null}
+                                seats={seatsFor(
+                                  week.plan.id,
+                                  row.cells[index] ?? null
+                                )}
+                                review={review}
+                                added={added}
+                                failures={failures}
+                                adding={adding}
+                              />
+                            </td>
+                          ))}
+                        </tr>
                       ))}
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
+                    </tbody>
+                  )
+                )}
+              </table>
+            </div>
           )}
         </div>
       </PageScrollArea>

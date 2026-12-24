@@ -42,9 +42,23 @@ export interface Expected {
   readonly routes: readonly ProbeRoute[];
 }
 
-/** The build 371 fatal: Hermes `matchAll` drops named groups, so the old parser named no params. */
-export const OLD_ROUTE_PARSER_FATAL =
-  "/service-types/:serviceTypeId/plans names params [] but declares [serviceTypeId]";
+const VERSION_PREFIX = /^\/api\/v\d+/u;
+
+/**
+ * The build 371 fatal for each route with params: Hermes `matchAll` drops named groups, so the
+ * old parser read every name as empty. Whichever route loads first throws, so a new route can
+ * change which one the probe reports.
+ */
+const oldRouteParserFatals = (routes: readonly ProbeRoute[]): string[] =>
+  routes.flatMap(({ path, params }) => {
+    if (params.length === 0) {
+      return [];
+    }
+    const names = params.map(() => "").join(", ");
+    return [
+      `${path.replace(VERSION_PREFIX, "")} names params [${names}] but declares [${params.toSorted().join(", ")}]`,
+    ];
+  });
 
 const CURRENT_PARAM_NAMES = `const paramNames = (path: Path): string[] =>
   path
@@ -197,13 +211,18 @@ export const passingProbeProblems = (
 };
 
 /** Why the regression probe did not fail the way build 371 did, or an empty list when it did. */
-export const regressionProbeProblems = (run: ProbeRun): string[] => {
+export const regressionProbeProblems = (
+  run: ProbeRun,
+  { routes }: Pick<Expected, "routes">
+): string[] => {
   if (run.exitCode === 0) {
     return [
       "the old route parser passed; the gate no longer reproduces the build 371 fatal",
     ];
   }
-  return run.stderr.includes(OLD_ROUTE_PARSER_FATAL)
+  return oldRouteParserFatals(routes).some((fatal) =>
+    run.stderr.includes(`Error: ${fatal}`)
+  )
     ? []
     : [`failed differently from build 371: ${run.stderr.trim()}`];
 };
