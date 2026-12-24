@@ -12,6 +12,13 @@ const PLAN_DATE_ATTRIBUTES = ["sort_date", "plan_sort_date"] as const;
 const PLAN_DATE_PATTERN =
   /^(?<day>\d{4}-\d{2}-\d{2})T(?<time>\d{2}:\d{2})(?<seconds>:\d{2}(?:\.\d+)?)Z$/u;
 
+/** Longest a response takes to carry the current time from Planning Center to here. */
+const CURRENT_TIME_TOLERANCE_MS = 15_000;
+
+/** A plan with no times is dated the moment of the request, already in true UTC. */
+const isRequestTime = (value: string): boolean =>
+  Math.abs(Date.now() - Date.parse(value)) <= CURRENT_TIME_TOLERANCE_MS;
+
 const planDateToInstant = (value: string, timeZone: string): string => {
   const { day, time, seconds } = PLAN_DATE_PATTERN.exec(value)?.groups ?? {};
   return isNonEmptyString(day) &&
@@ -34,7 +41,7 @@ export const convertPlanDates = (
 ): void => {
   for (const name of PLAN_DATE_ATTRIBUTES) {
     const value = attributes[name];
-    if (isNonEmptyString(value)) {
+    if (isNonEmptyString(value) && !isRequestTime(value)) {
       attributes[name] = planDateToInstant(value, timeZone);
     }
   }

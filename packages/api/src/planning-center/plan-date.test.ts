@@ -9,7 +9,7 @@ import { httpClientFor } from "@pcobooster/api/testing/http-client";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Planning Center for an organization in `timeZone` whose every collection holds `resources`. */
 const servicesIn = (timeZone: string, resources: PCResource[]) =>
@@ -45,6 +45,36 @@ const plan = (id: string, sortDate: string): PCResource => ({
 });
 
 describe("plan dates", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2026-12-25T01:30:02Z");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps a plan with no times on the day it was read", async () => {
+    // Planning Center dates it with the current time, in true UTC.
+    const services = servicesIn("America/Los_Angeles", [
+      plan("1", "2026-12-25T01:30:00Z"),
+    ]);
+
+    const plans = await Effect.runPromise(
+      getPlansForServiceType("service-type", {
+        plansService: services.plans,
+        resolveTimeZone: services.organizationTimeZone,
+      })
+    );
+
+    expect(
+      plans.map(
+        ({ sortDate }) =>
+          sortDate && formatPlanDate(sortDate, "America/Los_Angeles")
+      )
+    ).toStrictEqual(["Thu, Dec 24, 2026"]);
+  });
+
   it.each([
     {
       name: "a sunrise service in daylight time",
