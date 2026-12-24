@@ -9,11 +9,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useEvent } from "expo";
 import { useVideoPlayer } from "expo-video";
 import { useEffect, useState } from "react";
-import { ActionSheetIOS, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useReadVisibility } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { Glyph } from "../../components/glyph";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
@@ -70,7 +71,7 @@ const pick = (
   labels: readonly string[],
   onPick: (index: number) => void
 ) => {
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     { title, options: [...labels, "Cancel"], cancelButtonIndex: labels.length },
     (index) => {
       if (index < labels.length) {

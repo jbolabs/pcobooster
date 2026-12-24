@@ -35,7 +35,8 @@ export const ConfirmationSheet = ({
   <Modal
     visible={visible}
     animationType="slide"
-    presentationStyle="pageSheet"
+    // The same sheet on iPhone, and one sized for a question on iPad.
+    presentationStyle="formSheet"
     onRequestClose={onCancel}
   >
     <View style={styles.root}>

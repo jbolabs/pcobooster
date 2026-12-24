@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
 import { use } from "react";
-import { ActionSheetIOS, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleReadSignal } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { StatusBadge } from "../../components/status-badge";
@@ -20,7 +20,7 @@ import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
 import { PersonSelection } from "./person-selection";
 import { prefetchPerson } from "./reads";
-import { peopleDestinations, peopleTestIds } from "./routes";
+import { peopleTestIds } from "./routes";
 import { describeSignal, formatDayKey, isListSignal } from "./team-health";
 import type { PersonSignal } from "./team-health";
 import type { RosterPerson } from "./types";
@@ -90,7 +90,6 @@ const scheduleLine = (row: PeopleRow): string => {
 
 /** Show details, or Open in Planning Center, from a long press; loads their month ahead. */
 const usePersonActions = () => {
-  const router = useRouter();
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
@@ -98,11 +97,7 @@ const usePersonActions = () => {
   const toasts = useToasts();
   const selection = use(PersonSelection);
   const open = (personId: string) => {
-    if (selection === null) {
-      router.push(peopleDestinations.person(personId));
-    } else {
-      selection.select(personId);
-    }
+    selection?.open(personId);
   };
   const copyName = async (name: string) => {
     try {
@@ -117,7 +112,7 @@ const usePersonActions = () => {
     selectedId: selection?.selectedId ?? null,
     showActions: (person: RosterPerson) => {
       void prefetchPerson(context, cache, person.id, readSignal());
-      ActionSheetIOS.showActionSheetWithOptions(
+      showActionSheet(
         {
           title: person.name,
           options: [

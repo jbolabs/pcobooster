@@ -17,7 +17,6 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
-  ActionSheetIOS,
   Linking,
   Pressable,
   StyleSheet,
@@ -27,6 +26,7 @@ import {
 
 import { failureMessage } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
+import { showActionSheet } from "../../components/action-sheet";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { KeyBadge } from "../../components/key-badge";
@@ -404,7 +404,7 @@ const showArrangementActions = (
       void Linking.openURL(planningCenterArrangementUrl(model.songId, row.id));
     },
   });
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: row.name,
       options: [...actions.map((action) => action.label), "Cancel"],

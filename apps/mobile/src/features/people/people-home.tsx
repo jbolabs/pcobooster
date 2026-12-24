@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -40,7 +40,7 @@ import { PersonListRow } from "./people-row";
 import { describeCommitment, formatMonthDay } from "./person-detail";
 import { PersonPane } from "./person-screen";
 import { PersonSelection } from "./person-selection";
-import { peopleTestIds } from "./routes";
+import { peopleDestinations, peopleTestIds } from "./routes";
 import { describeHealth, needsAttention } from "./team-health";
 import type { PersonSignal } from "./team-health";
 import { usePeopleDashboard } from "./use-people-dashboard";
@@ -381,10 +381,20 @@ export const PeopleHome = () => {
   const model = usePeopleDashboard();
   const pull = usePullToRefresh(model.refresh);
   const beside = useTwoPanes();
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selection = useMemo(
-    () => (beside ? { selectedId, select: setSelectedId } : null),
-    [beside, selectedId]
+    () => ({
+      selectedId: beside ? selectedId : null,
+      open: (personId: string) => {
+        // Kept in a narrow window too, so widening it shows the person last opened.
+        setSelectedId(personId);
+        if (!beside) {
+          router.push(peopleDestinations.person(personId));
+        }
+      },
+    }),
+    [beside, router, selectedId]
   );
   if (!features.isPending && !features.people) {
     return (

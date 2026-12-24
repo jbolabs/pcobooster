@@ -7,7 +7,6 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {
-  ActionSheetIOS,
   Linking,
   Pressable,
   RefreshControl,
@@ -20,6 +19,7 @@ import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
@@ -110,7 +110,7 @@ const showAttachmentActions = (
       },
     },
   ];
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: attachment.name,
       options: [...actions.map((action) => action.label), "Cancel"],
