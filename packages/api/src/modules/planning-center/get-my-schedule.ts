@@ -1,7 +1,6 @@
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
-import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
 import {
   isNonEmptyString,
   isString,
@@ -53,29 +52,10 @@ const indexServiceTimes = (
   return startsAtById;
 };
 
-/**
- * Planning Center writes `sort_date` as the organization's wall time labelled UTC: a 10 AM
- * Pacific service reads `10:00:00Z`.
- */
-const sortDateInstant = (
-  sortDate: string,
-  orgTimeZone: string
-): Date | null => {
-  const wallTime = new Date(sortDate);
-  if (Number.isNaN(wallTime.getTime())) {
-    return null;
-  }
-  const iso = wallTime.toISOString();
-  return new Date(
-    zonedWallTimeToUtcIso(iso.slice(0, 10), iso.slice(11, 16), orgTimeZone)
-  );
-};
-
 export const getMySchedulePage = (
   personId: string,
   offset: number,
   after: string,
-  orgTimeZone: string,
   people: Pick<PlanningCenterPeopleService, "getPersonUpcomingSchedulesPage">
 ): Effect.Effect<MySchedulePage, PlanningCenterError> =>
   Effect.gen(function* readSchedulePage() {
@@ -100,9 +80,8 @@ export const getMySchedulePage = (
       }
       const serviceTimes = serviceTimesOf(schedule, startsAtById);
       // The person's own first service: a plan may start on a day they are not on.
-      const sortDate =
-        serviceTimes[0] ?? sortDateInstant(attrs.sort_date, orgTimeZone);
-      if (sortDate === null) {
+      const sortDate = serviceTimes[0] ?? new Date(attrs.sort_date);
+      if (Number.isNaN(sortDate.getTime())) {
         continue;
       }
       entries.push({
