@@ -29,6 +29,7 @@ export const ClickToggle = ({
           {shortcut}
         </span>
       }
+      side="bottom"
       trigger={
         <Button
           type="button"
