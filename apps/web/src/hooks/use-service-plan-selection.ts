@@ -19,7 +19,12 @@ import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import {
+  readSavedAgendaWindow,
+  writeSavedAgendaWindow,
+} from "@/lib/agenda-cache";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
@@ -120,17 +125,31 @@ export const useServicePlanSelection = ({
     selectedServiceTypeIdSet.has(type.id)
   );
   const planQueryOptions = requestedWindows.flatMap(({ startDay, days }) =>
-    selectedTypes.map((serviceType) => ({
-      queryKey: queryKeys.planWindow(serviceType.id, startDay, days),
-      queryFn: async (context: QueryFunctionContext) =>
-        await callForQuery(context, productClient, (api) =>
-          api.catalog.planWindow({
-            params: { serviceTypeId: serviceType.id },
-            query: { startDay, days },
-          })
-        ),
-      staleTime: 5 * 60 * 1000,
-    }))
+    selectedTypes.map((serviceType) => {
+      const queryKey = queryKeys.planWindow(serviceType.id, startDay, days);
+      const opensAgenda = startDay === todayKey;
+      if (opensAgenda) {
+        hydrateQueryFromCache(queryClient, queryKey, () =>
+          readSavedAgendaWindow(serviceType.id, startDay, orgTimeZone)
+        );
+      }
+      return {
+        queryKey,
+        queryFn: async (context: QueryFunctionContext) => {
+          const plans = await callForQuery(context, productClient, (api) =>
+            api.catalog.planWindow({
+              params: { serviceTypeId: serviceType.id },
+              query: { startDay, days },
+            })
+          );
+          if (opensAgenda) {
+            writeSavedAgendaWindow(serviceType.id, startDay, plans);
+          }
+          return plans;
+        },
+        staleTime: 5 * 60 * 1000,
+      };
+    })
   );
   const planQueries = useQueries({ queries: planQueryOptions });
   // Reveal a window together, so service types cannot shuffle rows under the pointer.

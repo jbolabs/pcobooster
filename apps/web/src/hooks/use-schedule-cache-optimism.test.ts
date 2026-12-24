@@ -20,10 +20,7 @@ import {
   SCHEDULE_MUTATION_RECONCILE_DELAY_MS,
   settleScheduleMutationQueries,
 } from "@/hooks/use-schedule-cache-optimism";
-import {
-  readCachedMyScheduledPlans,
-  writeCachedMyScheduledPlans,
-} from "@/lib/my-scheduled-plans-cache";
+import { readSavedMySchedule, writeSavedMySchedule } from "@/lib/agenda-cache";
 import {
   readCachedCandidateAvailability,
   readCachedPositionCandidates,
@@ -824,7 +821,7 @@ describe("schedule cache optimism", () => {
     installLocalStorageMock();
     const queryClient = createQueryClient();
     const dateKey = "2026-05-24T10:00:00.000Z";
-    writeCachedMyScheduledPlans({ planIds: ["plan-2"] });
+    writeSavedMySchedule([{ entries: [], nextOffset: null }]);
     writeCachedPositionCandidates(
       "service-type-1",
       "team-1",
@@ -849,7 +846,7 @@ describe("schedule cache optimism", () => {
       positionId: "position-1",
     });
 
-    expect(readCachedMyScheduledPlans()).toBeUndefined();
+    expect(readSavedMySchedule()).toBeUndefined();
     expect(
       readCachedPositionCandidates(
         "service-type-1",

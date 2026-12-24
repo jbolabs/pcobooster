@@ -30,6 +30,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { RECENT_SONGS_STORAGE_KEY, parseRecentSongs } from "@/lib/recent-songs";
 import { readCachedPlansEntry } from "@/lib/schedule-catalog-cache";
+import { readSavedSongLibrary } from "@/lib/song-library-cache";
 import { selectSongLibrary } from "@/lib/songs-index";
 
 /**
@@ -140,6 +141,10 @@ export const useSongResults = (
   const enabled = useFeatureEnabled("chordCharts");
   const [storedRecent] = useBrowserStorage(RECENT_SONGS_STORAGE_KEY);
   const searching = query !== "";
+  useHydrateQueryFromCache(
+    songLibraryQueryOptions.queryKey,
+    readSavedSongLibrary
+  );
   const { data, isLoading } = useQuery({
     ...songLibraryQueryOptions,
     staleTime: PALETTE_STALE_TIME_MS,
