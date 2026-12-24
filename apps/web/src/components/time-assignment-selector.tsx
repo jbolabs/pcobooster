@@ -16,10 +16,10 @@ import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandList,
 } from "@/components/ui/command";
-import { ItemSeparator } from "@/components/ui/item";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import {
   ResponsivePopover,
@@ -29,9 +29,7 @@ import {
 import {
   SelectionPickerCheckbox,
   SelectionPickerCommandItem,
-  SelectionPickerShell,
 } from "@/components/ui/selection-picker";
-import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 import { ReplayMask } from "@/lib/replay-mask";
 
 export interface TimeAssignmentValue {
@@ -227,7 +225,7 @@ export const TimeAssignmentSelector = ({
         className="w-[420px] max-w-[calc(100vw-2rem)]"
         align="start"
       >
-        <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex items-center justify-between px-3 pt-2">
           <span className="text-muted-foreground text-xs">{label}</span>
           <div className="flex items-center gap-1">
             <Button
@@ -259,150 +257,133 @@ export const TimeAssignmentSelector = ({
             </Button>
           </div>
         </div>
-        <ItemSeparator className="my-0" />
         <Command>
-          <CommandInput placeholder="Search teams, slots, positions, or people..." />
+          <CommandInput placeholder="Search teams, positions, or people" />
           <CommandList id={listId} className="max-h-[420px]">
             <CommandEmpty>No assignments found.</CommandEmpty>
-            <div className="flex flex-col gap-3 p-1.5">
-              {groups.length > 0 ? (
-                <section className="flex flex-col gap-2.5">
-                  <h3 className={selectionPickerSectionTitleClass}>Teams</h3>
-                  <SelectionPickerShell>
-                    {groups.map((group) => {
-                      const selected = selectedTeamIds.has(group.teamId);
+            {groups.length > 0 ? (
+              <CommandGroup heading="Teams">
+                {groups.map((group) => {
+                  const selected = selectedTeamIds.has(group.teamId);
 
-                      return (
-                        <SelectionPickerCommandItem
-                          key={group.teamId}
-                          selected={selected}
-                          value={`${group.teamName} ${group.teamId}`}
-                          onSelect={() => {
-                            setTeams(toggleId(value.teamIds, group.teamId));
-                          }}
-                        >
-                          <SelectionPickerCheckbox selected={selected} />
-                          <TeamPickerIcon teamName={group.teamName} />
-                          <span className="min-w-0 flex-1 truncate">
-                            {group.teamName}
-                          </span>
-                          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                            {group.positions.length}
-                          </span>
-                        </SelectionPickerCommandItem>
-                      );
-                    })}
-                  </SelectionPickerShell>
-                </section>
-              ) : null}
+                  return (
+                    <SelectionPickerCommandItem
+                      key={group.teamId}
+                      selected={selected}
+                      value={`${group.teamName} ${group.teamId}`}
+                      onSelect={() => {
+                        setTeams(toggleId(value.teamIds, group.teamId));
+                      }}
+                    >
+                      <SelectionPickerCheckbox selected={selected} />
+                      <TeamPickerIcon teamName={group.teamName} />
+                      <span className="min-w-0 flex-1 truncate">
+                        {group.teamName}
+                      </span>
+                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                        {group.positions.length}
+                      </span>
+                    </SelectionPickerCommandItem>
+                  );
+                })}
+              </CommandGroup>
+            ) : null}
 
-              {positions.length > 0 ? (
-                <section className="flex flex-col gap-2.5">
-                  <h3 className={selectionPickerSectionTitleClass}>
-                    Positions and plan slots
-                  </h3>
-                  <SelectionPickerShell>
-                    {positions.map((position) => {
-                      const { neededPositionId } = position;
-                      const isNeeded =
-                        position.source === "needed_position" &&
-                        neededPositionId !== undefined &&
-                        neededPositionId !== "";
-                      const selected =
-                        isNeeded && neededPositionId !== undefined
-                          ? selectedNeededPositionIds.has(neededPositionId)
-                          : selectedPositionIds.has(position.id);
+            {positions.length > 0 ? (
+              <CommandGroup heading="Positions">
+                {positions.map((position) => {
+                  const { neededPositionId } = position;
+                  const isNeeded =
+                    position.source === "needed_position" &&
+                    neededPositionId !== undefined &&
+                    neededPositionId !== "";
+                  const selected =
+                    isNeeded && neededPositionId !== undefined
+                      ? selectedNeededPositionIds.has(neededPositionId)
+                      : selectedPositionIds.has(position.id);
 
-                      return (
-                        <SelectionPickerCommandItem
-                          key={`${position.source}:${position.id}`}
-                          selected={selected}
-                          value={`${position.teamName} ${position.name} ${position.id}`}
-                          onSelect={() => {
-                            if (isNeeded && neededPositionId !== undefined) {
-                              setNeededPositions(
-                                toggleId(
-                                  value.neededPositionIds,
-                                  neededPositionId
-                                )
-                              );
-                              return;
-                            }
-                            if (position.source === "team_position") {
-                              setPositions(
-                                toggleId(value.positionIds, position.id)
-                              );
-                            }
-                          }}
-                          disabled={
-                            position.source !== "team_position" && !isNeeded
-                          }
-                        >
-                          <SelectionPickerCheckbox selected={selected} />
-                          <PositionPickerIcon
-                            positionName={position.name}
-                            teamName={position.teamName}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block min-w-0 text-sm font-medium">
-                              <MiddleTruncate text={position.name} />
-                            </span>
-                            <span className="text-muted-foreground block truncate text-xs">
-                              {position.teamName}
-                            </span>
-                          </span>
-                        </SelectionPickerCommandItem>
-                      );
-                    })}
-                  </SelectionPickerShell>
-                </section>
-              ) : null}
+                  return (
+                    <SelectionPickerCommandItem
+                      key={`${position.source}:${position.id}`}
+                      selected={selected}
+                      value={`${position.teamName} ${position.name} ${position.id}`}
+                      onSelect={() => {
+                        if (isNeeded && neededPositionId !== undefined) {
+                          setNeededPositions(
+                            toggleId(value.neededPositionIds, neededPositionId)
+                          );
+                          return;
+                        }
+                        if (position.source === "team_position") {
+                          setPositions(
+                            toggleId(value.positionIds, position.id)
+                          );
+                        }
+                      }}
+                      disabled={
+                        position.source !== "team_position" && !isNeeded
+                      }
+                    >
+                      <SelectionPickerCheckbox selected={selected} />
+                      <PositionPickerIcon
+                        positionName={position.name}
+                        teamName={position.teamName}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block min-w-0 text-sm font-medium">
+                          <MiddleTruncate text={position.name} />
+                        </span>
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {position.teamName}
+                        </span>
+                      </span>
+                    </SelectionPickerCommandItem>
+                  );
+                })}
+              </CommandGroup>
+            ) : null}
 
-              {memberRows.length > 0 ? (
-                <section className="flex flex-col gap-2.5">
-                  <h3 className={selectionPickerSectionTitleClass}>People</h3>
-                  <SelectionPickerShell>
-                    {memberRows.map((person) => {
-                      const selected = selectedPlanPersonIds.has(
-                        person.planPersonId
-                      );
+            {memberRows.length > 0 ? (
+              <CommandGroup heading="People">
+                {memberRows.map((person) => {
+                  const selected = selectedPlanPersonIds.has(
+                    person.planPersonId
+                  );
 
-                      return (
-                        <SelectionPickerCommandItem
-                          key={person.planPersonId}
-                          selected={selected}
-                          value={`${person.name} ${person.teamName} ${person.positionName}`}
-                          onSelect={() => {
-                            setPlanPeople(
-                              toggleId(value.planPersonIds, person.planPersonId)
-                            );
-                          }}
-                        >
-                          <SelectionPickerCheckbox selected={selected} />
-                          <Avatar size="sm" className="shrink-0">
-                            <AvatarImage
-                              src={person.photoThumbnailUrl ?? undefined}
-                              alt=""
-                            />
-                            <AvatarFallback>
-                              {getInitials(person.name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">
-                              <ReplayMask>{person.name}</ReplayMask>
-                            </span>
-                            <span className="text-muted-foreground block truncate text-xs">
-                              {person.teamName} / {person.positionName}
-                            </span>
-                          </span>
-                        </SelectionPickerCommandItem>
-                      );
-                    })}
-                  </SelectionPickerShell>
-                </section>
-              ) : null}
-            </div>
+                  return (
+                    <SelectionPickerCommandItem
+                      key={person.planPersonId}
+                      selected={selected}
+                      value={`${person.name} ${person.teamName} ${person.positionName}`}
+                      onSelect={() => {
+                        setPlanPeople(
+                          toggleId(value.planPersonIds, person.planPersonId)
+                        );
+                      }}
+                    >
+                      <SelectionPickerCheckbox selected={selected} />
+                      <Avatar size="sm" className="shrink-0">
+                        <AvatarImage
+                          src={person.photoThumbnailUrl ?? undefined}
+                          alt=""
+                        />
+                        <AvatarFallback>
+                          {getInitials(person.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">
+                          <ReplayMask>{person.name}</ReplayMask>
+                        </span>
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {person.teamName} / {person.positionName}
+                        </span>
+                      </span>
+                    </SelectionPickerCommandItem>
+                  );
+                })}
+              </CommandGroup>
+            ) : null}
           </CommandList>
         </Command>
       </ResponsivePopoverContent>
