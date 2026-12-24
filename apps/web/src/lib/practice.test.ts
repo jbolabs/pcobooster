@@ -1,3 +1,4 @@
+import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import type {
   PlanItem,
@@ -5,7 +6,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { chartView, practiceFiles } from "@/lib/practice";
+import { arrangementWithChart, chartView, practiceFiles } from "@/lib/practice";
 
 const item = (
   id: string,
@@ -154,5 +155,67 @@ describe(chartView, () => {
       kind: "text",
       reason: "key",
     });
+  });
+});
+
+const charted = (id: string, chordChart: string): ChordChartArrangement => ({
+  id,
+  name: id,
+  archived: false,
+  chordChart,
+  chordChartKey: null,
+  lyrics: "",
+  keys: [],
+  updatedAt: null,
+  length: null,
+  bpm: null,
+  meter: null,
+  sequence: [],
+  notes: null,
+  layout: {
+    font: null,
+    fontSize: null,
+    columns: null,
+    chordColor: null,
+    pageSize: null,
+    orientation: null,
+    margin: null,
+  },
+});
+
+const planned = (id: string) =>
+  item("4", "song", {
+    arrangement: {
+      id,
+      name: id,
+      sequence: [],
+      length: null,
+      archivedAt: null,
+    },
+  });
+
+describe(arrangementWithChart, () => {
+  const song = {
+    song: {
+      id: "s1",
+      title: "Morning",
+      author: "",
+      ccliNumber: null,
+      copyright: null,
+      notes: null,
+    },
+    arrangements: [
+      charted("acoustic", "[G]Morning"),
+      charted("band", "[D]Morning"),
+      charted("blank", "  \n"),
+    ],
+  };
+
+  it("shows the plan's arrangement, and nothing when it has no chart text", () => {
+    expect(
+      ["band", "blank", "deleted"].map(
+        (id) => arrangementWithChart(song, planned(id))?.chordChart ?? null
+      )
+    ).toStrictEqual(["[D]Morning", null, null]);
   });
 });

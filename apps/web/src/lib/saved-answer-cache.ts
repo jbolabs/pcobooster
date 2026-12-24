@@ -76,6 +76,20 @@ const writeEvictingOldest = (
   }
 };
 
+/** Drops the oldest answers under `prefix` past the newest `limit`. */
+const keepNewest = (storage: Storage, prefix: string, limit: number): void => {
+  const keys = keysStartingWith(storage, prefix);
+  if (keys.length <= limit) {
+    return;
+  }
+  const newestFirst = keys
+    .map((key) => ({ key, savedAt: savedAtOf(storage, key) }))
+    .toSorted((a, b) => b.savedAt - a.savedAt);
+  for (const { key } of newestFirst.slice(limit)) {
+    storage.removeItem(key);
+  }
+};
+
 export interface SavedAnswerCache<Data> {
   /** The saved answer, or `undefined` when there is none or it no longer decodes. */
   readonly read: (id: string) => SavedAnswer<Data> | undefined;
@@ -85,11 +99,13 @@ export interface SavedAnswerCache<Data> {
 
 /**
  * API answers one kind of screen keeps in the browser, so it opens with the last answer while a
- * fresh one loads. Raise the version in `name` when saved data should be dropped.
+ * fresh one loads. Raise the version in `name` when saved data should be dropped. `limit` keeps
+ * only the newest answers, for screens with one answer for each of many songs or people.
  */
 export const createSavedAnswerCache = <Data, Encoded>(
   name: string,
-  schema: Schema.Codec<Data, Encoded>
+  schema: Schema.Codec<Data, Encoded>,
+  { limit }: { readonly limit?: number } = {}
 ): SavedAnswerCache<Data> => {
   const prefix = `${KEY_PREFIX}${name}:`;
   const payload = savedAnswer(schema);
@@ -105,6 +121,9 @@ export const createSavedAnswerCache = <Data, Encoded>(
       const saved = payload.stringify({ savedAt: Date.now(), data });
       if (storage !== undefined && saved !== undefined) {
         writeEvictingOldest(storage, keyOf(id), saved);
+        if (limit !== undefined) {
+          keepNewest(storage, prefix, limit);
+        }
       }
     },
     clear: () => {
