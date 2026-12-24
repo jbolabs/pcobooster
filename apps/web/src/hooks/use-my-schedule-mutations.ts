@@ -1,0 +1,141 @@
+import { failureMessage } from "@pcobooster/client/product-client";
+import type {
+  MyBlockout,
+  MyBlockoutInput,
+} from "@pcobooster/contracts/http/my-schedule";
+import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
+import { myScheduledServicesKey } from "@/hooks/use-my-scheduled-services";
+import { settleScheduleMutationQueries } from "@/hooks/use-schedule-cache-optimism";
+import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { productClient } from "@/product-client";
+
+const reportFailure = (error: Error) => {
+  toast.error(
+    failureMessage(error, "Planning Center didn't save that. Try again.")
+  );
+};
+
+const updateEntries = (
+  queryClient: QueryClient,
+  update: (entries: MyScheduleEntry[]) => MyScheduleEntry[]
+) => {
+  queryClient.setQueryData<InfiniteData<MySchedulePage, number>>(
+    myScheduledServicesKey(),
+    (data) =>
+      data === undefined
+        ? data
+        : {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              entries: update(page.entries),
+            })),
+          }
+  );
+};
+
+/** Shows an answer at once, and rereads the schedule if Planning Center refuses it. */
+export const useAnswerRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async ({
+      entry,
+      answer,
+      reason,
+    }: {
+      entry: MyScheduleEntry;
+      answer: "accept" | "decline";
+      reason?: string;
+    }) =>
+      await productClient.run((api) =>
+        api.mySchedule.answer({
+          params: { scheduleId: entry.id },
+          payload: {
+            answer,
+            reason,
+            serviceTypeId: entry.serviceTypeId,
+            planId: entry.planId,
+          },
+        })
+      ),
+    onMutate: async ({ entry, answer }) => {
+      await queryClient.cancelQueries({ queryKey: myScheduledServicesKey() });
+      updateEntries(queryClient, (entries) =>
+        entries.flatMap((candidate) => {
+          if (candidate.id !== entry.id) {
+            return [candidate];
+          }
+          return answer === "accept"
+            ? [{ ...candidate, status: "confirmed" }]
+            : [];
+        })
+      );
+    },
+    onSuccess: (_result, { entry }) => {
+      settleScheduleMutationQueries(queryClient, {
+        serviceTypeId: entry.serviceTypeId,
+        planId: entry.planId,
+      });
+    },
+    onError: (error) => {
+      reportFailure(error);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.myScheduledPlans(),
+      });
+    },
+  });
+};
+
+export const useAddBlockout = (orgTimeZone: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async (input: MyBlockoutInput) =>
+      await productClient.run((api) =>
+        api.mySchedule.addBlockout({ payload: input })
+      ),
+    onSuccess: async (blockout) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.myBlockouts() });
+      queryClient.setQueryData<MyBlockout[]>(
+        queryKeys.myBlockouts(),
+        (current) => [...(current ?? []), blockout]
+      );
+      updateEntries(queryClient, (entries) => {
+        const { declined } = blockoutEffects(blockout, entries, orgTimeZone);
+        const declinedIds = new Set(declined.map(({ id }) => id));
+        return entries.filter(({ id }) => !declinedIds.has(id));
+      });
+      // The requests it declined may be on any plan.
+      settleScheduleMutationQueries(queryClient, {});
+    },
+    onError: reportFailure,
+  });
+};
+
+export const useRemoveBlockout = () => {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.myBlockouts();
+  return useMutation({
+    mutationFn: async (blockoutId: string) =>
+      await productClient.run((api) =>
+        api.mySchedule.removeBlockout({ params: { blockoutId } })
+      ),
+    onMutate: async (blockoutId) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MyBlockout[]>(queryKey, (current) =>
+        current?.filter(({ id }) => id !== blockoutId)
+      );
+    },
+    onError: (error) => {
+      reportFailure(error);
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+};

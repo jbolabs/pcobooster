@@ -5,12 +5,51 @@ import {
   isNonEmptyString,
   isString,
 } from "@pcobooster/planning-center-models/json";
+import type { JsonValue } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
 const relatedId = (resource: PCResource, name: string): string | null => {
   const data = resource.relationships?.[name]?.data;
   return data && !Array.isArray(data) ? data.id : null;
+};
+
+const isConfirmed = (status: JsonValue | undefined): boolean =>
+  isString(status) && ["c", "confirmed"].includes(status.trim().toLowerCase());
+
+/** The sideloaded service times a schedule lists; its rehearsals are not sideloaded. */
+const serviceTimesOf = (
+  schedule: PCResource,
+  startsAtById: ReadonlyMap<string, Date>
+): Date[] => {
+  const data = schedule.relationships?.times?.data;
+  const listed = Array.isArray(data) ? data : [];
+  return listed
+    .flatMap(({ id }) => {
+      const startsAt = startsAtById.get(id);
+      return startsAt === undefined ? [] : [startsAt];
+    })
+    .toSorted((left, right) => left.getTime() - right.getTime());
+};
+
+const indexServiceTimes = (
+  included: readonly PCResource[]
+): Map<string, Date> => {
+  const startsAtById = new Map<string, Date>();
+  for (const { type, id, attributes } of included) {
+    if (
+      type !== "PlanTime" ||
+      attributes.time_type !== "service" ||
+      !isNonEmptyString(attributes.starts_at)
+    ) {
+      continue;
+    }
+    const startsAt = new Date(attributes.starts_at);
+    if (!Number.isNaN(startsAt.getTime())) {
+      startsAtById.set(id, startsAt);
+    }
+  }
+  return startsAtById;
 };
 
 export const getMySchedulePage = (
@@ -25,6 +64,7 @@ export const getMySchedulePage = (
       after,
       offset
     );
+    const startsAtById = indexServiceTimes(page.included);
     const entries: MySchedulePage["entries"] = [];
     for (const schedule of page.data) {
       const planId = relatedId(schedule, "plan");
@@ -43,6 +83,10 @@ export const getMySchedulePage = (
         continue;
       }
       entries.push({
+        id: schedule.id,
+        status: isConfirmed(attrs.status) ? "confirmed" : "pending",
+        canAnswerByTime: attrs.can_accept_partial === true,
+        serviceTimes: serviceTimesOf(schedule, startsAtById),
         planId,
         serviceTypeId,
         sortDate,

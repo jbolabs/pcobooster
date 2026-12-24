@@ -39,6 +39,7 @@
     "./recommendation-strip-order": "./src/recommendation-strip-order.ts",
     "./schedule-days": "./src/schedule-days.ts",
     "./ranking-reasons": "./src/ranking-reasons.ts",
+    "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
     "./custom-position": "./src/custom-position.ts",
     "./planning-center-person-url": "./src/planning-center-person-url.ts"

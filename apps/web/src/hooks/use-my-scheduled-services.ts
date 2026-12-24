@@ -6,10 +6,13 @@ import { personalServiceRows } from "@/lib/personal-service-rows";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
+export const myScheduledServicesKey = () =>
+  [...queryKeys.myScheduledPlans(), "services"] as const;
+
 /** Read only the signed-in person's upcoming assignments, one provider page per call. */
 export const useMyScheduledServices = () => {
   const query = useInfiniteQuery({
-    queryKey: [...queryKeys.myScheduledPlans(), "services"],
+    queryKey: myScheduledServicesKey(),
     initialPageParam: 0,
     queryFn: async (context) =>
       await callForQuery(context, productClient, (api) =>
@@ -25,10 +28,6 @@ export const useMyScheduledServices = () => {
       void fetchNextPage();
     }
   }, [hasNextPage, isFetching, isError, fetchNextPage]);
-  return {
-    ...query,
-    rows: personalServiceRows(
-      query.data?.pages.flatMap((page) => page.entries) ?? []
-    ),
-  };
+  const entries = query.data?.pages.flatMap((page) => page.entries) ?? [];
+  return { ...query, entries, rows: personalServiceRows(entries) };
 };

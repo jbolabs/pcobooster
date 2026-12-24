@@ -48,6 +48,9 @@ export const queryKeys = {
     ["people-dashboard-person", personId, month] as const,
   blockouts: (personId: string | null) => ["blockouts", personId] as const,
   myScheduledPlans: () => ["my-scheduled-plans"] as const,
+  myBlockouts: () => ["my-blockouts"] as const,
+  myBlockoutDates: (blockoutId: string) =>
+    ["my-blockout-dates", blockoutId] as const,
   planItems: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-items", serviceTypeId, planId] as const,
   planFiles: (serviceTypeId: string, planId: string) =>

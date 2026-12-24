@@ -11,6 +11,7 @@ import {
   formatPlanRelativeDay,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
@@ -18,6 +19,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
   EmptyDescription,
@@ -280,6 +282,7 @@ const PlanAgenda = ({
 
 interface MyScheduledServiceCardsProps {
   rows: ServicePlanRow[];
+  pendingCount: number;
   isLoading: boolean;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
@@ -291,6 +294,7 @@ const myScheduledServiceCardClass =
 
 const MyScheduledServiceCards = ({
   rows,
+  pendingCount,
   isLoading,
   onSelect,
   getPlanIntentProps,
@@ -306,7 +310,17 @@ const MyScheduledServiceCards = ({
       data-tour="your-services"
       className="flex shrink-0 flex-col gap-2.5"
     >
-      <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+        {pendingCount > 0 ? (
+          <Link
+            to="/my-schedule"
+            className={buttonVariants({ variant: "ghost", size: "xs" })}
+          >
+            {pendingCount} to answer
+          </Link>
+        ) : null}
+      </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
         {isLoading
           ? Array.from({ length: 3 }).map((_, index) => (
@@ -384,6 +398,7 @@ export const ServicePlanTableSelector = ({
     failedQueries,
     visibleRows,
     myScheduledRows,
+    myPendingRequestCount,
     myScheduledPlanIdSet,
     handleSelectRow,
     getPlanIntentProps,
@@ -508,6 +523,7 @@ export const ServicePlanTableSelector = ({
       ))}
       <MyScheduledServiceCards
         rows={myScheduledRows}
+        pendingCount={myPendingRequestCount}
         isLoading={isInitialLoading}
         onSelect={handleSelectRow}
         getPlanIntentProps={getPlanIntentProps}

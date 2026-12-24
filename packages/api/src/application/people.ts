@@ -62,20 +62,25 @@ import { Effect } from "effect";
 
 const currentUserIdentityDependencies = Effect.gen(
   function* readCurrentUserIdentityDependencies() {
-    const { auth, config } = yield* Server;
+    const server = yield* Server;
+    const { config } = server;
     const dependencies: CurrentUserIdentityDependencies = {
       isDevAuthBypassEnabled: () => config.devAuthBypass,
       loadDevBypassIdentity: async () =>
         await loadDevBypassIdentity(config.localPlanningCenterToken),
       getPlanningCenterIdentityForAccount: async (request, account) =>
-        await getPlanningCenterIdentityForAccount(auth, request, account),
+        await getPlanningCenterIdentityForAccount(
+          server.auth,
+          request,
+          account
+        ),
     };
     return dependencies;
   }
 );
 
 /** The signed-in person's Planning Center id; null for demo visitors or when unreadable. */
-const currentUserPersonId = (access: PlanningCenterRequestAccess) =>
+export const currentUserPersonId = (access: PlanningCenterRequestAccess) =>
   Effect.gen(function* readCurrentUserPersonId() {
     // A demo visitor is not a person in the demo organization.
     if (access.authentication.kind === "demo") {

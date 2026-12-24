@@ -447,6 +447,13 @@ export type MyScheduledPlansData = typeof myScheduledPlansDataSchema.Type;
 export const mySchedulePageSchema = Schema.Struct({
   entries: mutableArray(
     Schema.Struct({
+      /** The schedule, which `mySchedule.answer` answers. */
+      id: requiredId,
+      status: Schema.Literals(["confirmed", "pending"]),
+      /** Split teams can take some times and not others, which only Planning Center offers. */
+      canAnswerByTime: Schema.Boolean,
+      /** The service times the person is on, earliest first. */
+      serviceTimes: mutableArray(Schema.Date),
       planId: requiredId,
       serviceTypeId: requiredId,
       serviceTypeName: Schema.String,
