@@ -3,13 +3,11 @@ import { useParams } from "@tanstack/react-router";
 import { PageShell } from "@/components/page-shell";
 import { PracticeTabSkeleton } from "@/components/practice/practice-tab";
 import { LineupTabSkeleton } from "@/components/schedule/lineup-tab";
+import { PlanHeaderFallback } from "@/components/schedule/plan-header-fallback";
 import { PlanItemListSkeleton } from "@/components/schedule/plan-item-list";
 import { PlanOverviewSkeleton } from "@/components/schedule/plan-overview-tab";
 import type { PlanRef } from "@/components/schedule/plan-overview-tab";
-import {
-  CandidateListSkeleton,
-  PlanHeaderSkeleton,
-} from "@/components/schedule/schedule-skeletons";
+import { CandidateListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { TeamRosterSkeleton } from "@/components/schedule/team-roster";
 import { TimesTabSkeleton } from "@/components/schedule/times-tab";
 import { PlanAgendaSkeleton } from "@/components/service-plan-table-selector";
@@ -27,10 +25,9 @@ export const SchedulePlansFallback = () => (
       </div>
     </section>
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid shrink-0 grid-cols-2 gap-2 py-2 md:grid-cols-[minmax(0,1fr)_180px_160px] md:pt-0 md:pb-1">
+      <div className="grid shrink-0 grid-cols-2 gap-2 py-2 md:grid-cols-[minmax(0,1fr)_180px] md:pt-0 md:pb-1">
         <Skeleton variant="round" className="col-span-2 h-9 md:col-span-1" />
-        <Skeleton variant="round" className="h-9" />
-        <Skeleton variant="round" className="h-9" />
+        <Skeleton variant="round" className="col-span-2 h-9 md:col-span-1" />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         <PlanAgendaSkeleton />
@@ -90,7 +87,7 @@ export const SchedulePlanWorkspaceFallback = () => {
   } = useParams({ strict: false });
   return (
     <PageShell layout="fill" label="Loading plan" busy>
-      <PlanHeaderSkeleton />
+      <PlanHeaderFallback />
       <div className="flex min-h-0 flex-1 flex-col">
         <ViewSkeleton view={view} plan={{ serviceTypeId, planId }} />
       </div>

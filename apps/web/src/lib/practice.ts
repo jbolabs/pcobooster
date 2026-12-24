@@ -51,7 +51,7 @@ export interface ChartKey {
  */
 export type ChartView =
   | { readonly kind: "pdf"; readonly keyId: string | null }
-  | { readonly kind: "text"; readonly reason: "capo" | "key" };
+  | { readonly kind: "text"; readonly reason: "capo" | "key" | "numbers" };
 
 const sameKey = (left: string | null, right: string | null): boolean => {
   const a = parseKey(left);
@@ -62,7 +62,7 @@ const sameKey = (left: string | null, right: string | null): boolean => {
 /**
  * Planning Center's PDF whenever it renders one: the lyric sheet, the plan's key, or another key
  * on the arrangement. Services renders only saved keys, and no capo, so a key the arrangement
- * lacks or a capo falls back to the text chart.
+ * lacks or a capo falls back to the text chart. Numbers are always text.
  */
 export const chartView = ({
   mode,
@@ -79,6 +79,9 @@ export const chartView = ({
 }): ChartView => {
   if (mode === "lyrics") {
     return { kind: "pdf", keyId: null };
+  }
+  if (mode === "numbers") {
+    return { kind: "text", reason: "numbers" };
   }
   if (capo > 0) {
     return { kind: "text", reason: "capo" };

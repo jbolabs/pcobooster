@@ -105,6 +105,18 @@ describe(practiceFiles, () => {
 });
 
 describe(chartView, () => {
+  it("draws numbers as text whatever key Planning Center renders", () => {
+    expect(
+      chartView({
+        mode: "numbers",
+        keys: [{ id: "k-a", startingKey: "A" }],
+        planKeyId: "k-a",
+        chosenKey: undefined,
+        capo: 2,
+      })
+    ).toStrictEqual({ kind: "text", reason: "numbers" });
+  });
+
   const keys = [
     { id: "k-a", startingKey: "A" },
     { id: "k-bb", startingKey: "Bb" },

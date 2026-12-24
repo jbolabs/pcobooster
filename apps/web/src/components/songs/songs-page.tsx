@@ -78,13 +78,29 @@ const RowsSkeleton = ({ rows }: { rows: number }) => (
   </ItemList>
 );
 
+const SongsTitle = () => (
+  <div className="max-md:sr-only">
+    <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Songs</h1>
+    <p className="text-muted-foreground text-sm">
+      Your Planning Center library. Open a song to write its chord chart.
+    </p>
+  </div>
+);
+
 export const SongsPageSkeleton = () => (
   <PageShell label="Loading songs" busy>
-    <div className="flex flex-col gap-2 max-md:sr-only">
-      <Skeleton variant="text" className="h-7 w-24" />
-      <Skeleton variant="text" className="h-4 w-80 max-w-full" />
+    <header className="flex items-center justify-between gap-3">
+      <SongsTitle />
+      <Skeleton variant="round" className="h-8 w-24 max-md:ml-auto" />
+    </header>
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_10rem]">
+      <Skeleton
+        variant="round"
+        className="h-9 max-md:col-span-2 pointer-coarse:h-11"
+      />
+      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
+      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
     </div>
-    <Skeleton variant="control" className="h-9 w-full max-md:h-10" />
     <RowsSkeleton rows={10} />
   </PageShell>
 );
@@ -423,14 +439,7 @@ export const SongsPage = ({
   return (
     <PageShell>
       <header className="flex items-center justify-between gap-3">
-        <div className="max-md:sr-only">
-          <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
-            Songs
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Your Planning Center library. Open a song to write its chord chart.
-          </p>
-        </div>
+        <SongsTitle />
         <Button size="sm" className="max-md:ml-auto" onClick={openAdd}>
           <Plus aria-hidden />
           Add song

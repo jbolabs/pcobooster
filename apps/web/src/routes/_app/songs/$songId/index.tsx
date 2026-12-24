@@ -9,6 +9,7 @@ const SongRoute = () => {
 };
 
 export const Route = createFileRoute("/_app/songs/$songId/")({
+  ssr: "data-only",
   head: () => ({ meta: [{ title: "Song · pcobooster.com" }] }),
   pendingComponent: SongPageSkeleton,
   component: SongRoute,
