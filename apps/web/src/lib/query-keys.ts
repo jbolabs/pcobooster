@@ -16,6 +16,9 @@ export const queryKeys = {
     ["note-categories", serviceTypeId] as const,
   planHistory: (serviceTypeId: string) =>
     ["plans", serviceTypeId, "history"] as const,
+  /** Read together, so what every service type has reached is known at once. */
+  pastPlans: (serviceTypeIds: readonly string[]) =>
+    ["past-plans", ...serviceTypeIds] as const,
   planTemplates: (serviceTypeId: string) =>
     ["plan-templates", serviceTypeId] as const,
   planDetails: (serviceTypeId: string, planId: string) =>
