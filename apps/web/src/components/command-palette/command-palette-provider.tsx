@@ -5,17 +5,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useAccessReview } from "@/components/access/access-review";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { CommandPaletteContext } from "@/components/command-palette/command-palette-context";
+import { NavigationHotkeys } from "@/components/command-palette/navigation-hotkeys";
 import { ShortcutsDialog } from "@/components/command-palette/shortcuts-dialog";
 import {
   COMMAND_PALETTE_HOTKEY,
   SHORTCUTS_PALETTE_HOTKEY,
 } from "@/lib/app-hotkeys";
-
-/** A dialog on screen owns the keyboard; the palette never opens over one. */
-const dialogIsOpen = (): boolean =>
-  document.querySelector(
-    '[data-slot="dialog-content"], [data-slot="drawer-content"]'
-  ) !== null;
+import { overlayIsOpen } from "@/lib/overlay-open";
 
 export const CommandPaletteProvider = ({
   children,
@@ -41,7 +37,7 @@ export const CommandPaletteProvider = ({
     () => {
       if (paletteOpen) {
         setPaletteOpen(false);
-      } else if (!dialogIsOpen()) {
+      } else if (!overlayIsOpen()) {
         setPaletteOpen(true);
       }
     },
@@ -52,6 +48,7 @@ export const CommandPaletteProvider = ({
   return (
     <CommandPaletteContext value={value}>
       {children}
+      {noServicesAccess ? null : <NavigationHotkeys />}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </CommandPaletteContext>

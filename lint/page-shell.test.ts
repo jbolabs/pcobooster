@@ -88,6 +88,10 @@ const panelScrollers = new Map([
     "the boxed PDF preview pane beside the chart editor",
   ],
   [
+    "apps/web/src/components/command-palette/shortcuts-dialog.tsx",
+    "a dialog body",
+  ],
+  [
     "apps/web/src/components/onboarding/welcome-dialog.tsx",
     "the welcome guide's body on short screens",
   ],

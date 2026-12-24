@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { listRowProps } from "@/lib/list-navigation";
 import type { PeopleDashboardRow } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
 import {
@@ -305,6 +306,7 @@ export const TeamRoster = ({
                         <PersonAvatar person={person} />
                         <div className="min-w-0">
                           <Link
+                            {...listRowProps}
                             to="/people/$personId"
                             params={{ personId: person.id }}
                             className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
