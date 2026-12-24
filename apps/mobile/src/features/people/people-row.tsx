@@ -19,8 +19,14 @@ import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
 import { prefetchPerson } from "./reads";
 import { peopleDestinations, peopleTestIds } from "./routes";
-import { describeSignal, formatDayKey, isListSignal } from "./team-health";
+import {
+  describePersonTiredness,
+  describeSignal,
+  formatDayKey,
+  isListSignal,
+} from "./team-health";
 import type { PersonSignal } from "./team-health";
+import { PersonTiredness } from "./tiredness";
 import type { RosterPerson } from "./types";
 
 /** Hairlines start under the name, past the avatar. */
@@ -147,13 +153,15 @@ export const PersonListRow = ({
   signals: readonly PersonSignal[];
   /** Draws the inset hairline above it (every row after the first). */
   separated: boolean;
-  /** Replaces the schedule line (the month view shows the day's commitment). */
+  /** Replaces the schedule line and the tiredness meter (the month view shows the day's commitment). */
   detail?: string;
 }) => {
   const actions = usePersonActions();
   const { person } = row;
   const roles = describeRoles(person, row.member);
   const schedule = detail ?? scheduleLine(row);
+  const days = detail === undefined ? row.member?.tirednessDays : undefined;
+  const tiredness = days === undefined ? "" : describePersonTiredness(days);
   const listSignals = signals.filter(isListSignal);
   return (
     <View>
@@ -162,7 +170,7 @@ export const PersonListRow = ({
       ) : null}
       <Pressable
         accessibilityHint="Shows their serving, month, and blockouts"
-        accessibilityLabel={[person.name, roles, schedule]
+        accessibilityLabel={[person.name, roles, schedule, tiredness]
           .filter((part) => part !== "")
           .join(", ")}
         accessibilityRole="button"
@@ -202,6 +210,7 @@ export const PersonListRow = ({
           </AppText>
           <SignalChips signals={listSignals} />
         </View>
+        {days === undefined ? null : <PersonTiredness days={days} />}
       </Pressable>
     </View>
   );

@@ -11,6 +11,8 @@
     "./candidate-frequency": "./src/candidate-frequency.ts",
     "./lineup-suggestions": "./src/lineup-suggestions.ts",
     "./tiredness": "./src/tiredness.ts",
+    "./team-coverage": "./src/team-coverage.ts",
+    "./new-volunteers": "./src/new-volunteers.ts",
     "./candidate-scoring": "./src/candidate-scoring.ts",
     "./initials": "./src/initials.ts",
     "./chord-chart": "./src/chord-chart.ts",

@@ -10,7 +10,12 @@ import type { PeopleScope, RosterSort } from "./dashboard";
 import { peopleTestIds } from "./routes";
 import type { PeopleDashboardModel } from "./use-people-dashboard";
 
-const SORTS: readonly RosterSort[] = ["name", "lastServed", "served90"];
+const SORTS: readonly RosterSort[] = [
+  "name",
+  "tiredness",
+  "lastServed",
+  "served90",
+];
 
 const state = (isOn: boolean) => (isOn ? ("on" as const) : ("off" as const));
 
@@ -67,6 +72,15 @@ export const peopleMenuItem = (
               state: state(model.view === "month"),
               onPress: () => {
                 model.setView("month");
+              },
+            },
+            {
+              type: "action",
+              label: "Coverage",
+              icon: { type: "sfSymbol", name: "person.2" },
+              state: state(model.view === "coverage"),
+              onPress: () => {
+                model.setView("coverage");
               },
             },
           ],

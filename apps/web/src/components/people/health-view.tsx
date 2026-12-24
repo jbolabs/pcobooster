@@ -1,4 +1,8 @@
-import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  PeopleDashboardPerson,
+  PeopleDashboardRosterPerson,
+} from "@pcobooster/contracts/http/people-schemas";
+import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 
 import { NewVolunteerList } from "@/components/people/new-volunteers";
 import {
@@ -11,7 +15,6 @@ import { TeamHealthSummary } from "@/components/people/team-health-summary";
 import { TeamRoster } from "@/components/people/team-roster";
 import { Button } from "@/components/ui/button";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import type { NewVolunteer } from "@/lib/new-volunteers";
 import type {
   PeopleDashboardCoverage,
   PeopleDashboardRow,
@@ -29,7 +32,7 @@ const peopleCount = (count: number) =>
 
 interface PeopleHealthViewProps extends PersonCallbacks {
   health: TeamHealth;
-  newVolunteers: readonly NewVolunteer[];
+  newVolunteers: readonly NewVolunteer<PeopleDashboardPerson>[];
   scopeLabel: string;
   coverage: PeopleDashboardCoverage | undefined;
   /** The scope's first people, shown when there is no search. */

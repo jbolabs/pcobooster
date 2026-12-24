@@ -15,6 +15,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { CoverageView } from "./coverage-view";
 import {
   describeCoverage,
   describeDayCount,
@@ -27,6 +28,7 @@ import {
   sortRows,
 } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
+import { NewVolunteers } from "./new-volunteers";
 import { peopleMenuItem } from "./people-menu";
 import { PersonListRow } from "./people-row";
 import { describeCommitment, formatMonthDay } from "./person-detail";
@@ -321,6 +323,14 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
       text={sampleFooter(model.dashboard.coverage)}
     />
   );
+  if (model.view === "coverage") {
+    return (
+      <>
+        <CoverageView dashboard={model.dashboard} model={model} />
+        {model.isSearching ? null : footer}
+      </>
+    );
+  }
   if (rows.length === 0) {
     const copy = emptyCopy(model);
     return (
@@ -342,8 +352,10 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
       </>
     );
   }
+  const showsNew = !model.isSearching && model.show === "everyone";
   return (
     <>
+      {showsNew ? <NewVolunteers entries={model.newVolunteers} /> : null}
       <RowStack>
         {rows.map((row, index) => (
           <PersonListRow

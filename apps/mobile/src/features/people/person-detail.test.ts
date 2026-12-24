@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assembleDashboard } from "./dashboard";
+import { assembleDashboard, sortRows } from "./dashboard";
 import {
   cachedDashboard,
   commitmentGroups,
@@ -14,6 +14,7 @@ import {
 import {
   computeTeamHealth,
   describeHealth,
+  describePersonTiredness,
   describeSignal,
   isListSignal,
   personSignals,
@@ -255,5 +256,55 @@ describe("Signals on the organization's day", () => {
     expect(describeHealth(health)).toBe(
       "3 of 3 people served in the last 90 days, but the busiest 1 person covered 82% of serving days."
     );
+  });
+
+  it("says when half a team is tired, ahead of who carries it", () => {
+    const { members } = assembleDashboard(
+      {
+        generatedAt: "",
+        month: october,
+        teams: [],
+        ledTeamIds: [],
+        people: ["a", "b", "c"].map((id) => ({
+          id,
+          name: id,
+          initials: id,
+          photoThumbnailUrl: null,
+          teams: [],
+        })),
+      },
+      ["a", "b", "c"].map((id) => ({
+        id,
+        rhythm: rhythm({ servedDays90: id === "a" ? 11 : 1 }),
+        roles: [],
+        servedPositions: [],
+        // Weekly for a month behind and ahead is 100; one service last week is 24.
+        tirednessDays:
+          id === "c"
+            ? [{ offset: -4, kind: "service" as const }]
+            : [-25, -18, -11, -4, 3, 10, 17, 24].map((offset) => ({
+                offset,
+                kind: "service" as const,
+              })),
+        monthDays: [],
+      })),
+      {
+        scopePersonIds: ["a", "b", "c"],
+        sampleCount: 3,
+        loadingPersonIds: new Set(),
+      }
+    );
+    expect(describeHealth(computeTeamHealth(members, [], "2026-10-04"))).toBe(
+      "3 of 3 people served in the last 90 days, and 2 are tired right now. Consider giving some of them a week off."
+    );
+    expect(
+      members.map((member) => describePersonTiredness(member.tirednessDays))
+    ).toStrictEqual(["100, Tired", "100, Tired", "24, Rested"]);
+    expect(
+      sortRows(
+        members.map((member) => ({ person: member, member, loading: false })),
+        "tiredness"
+      ).at(-1)?.person.id
+    ).toBe("c");
   });
 });

@@ -1,0 +1,580 @@
+{
+  "default": {
+    "positions": []
+  },
+  "cases": [
+    {
+      "match": {
+        "teamId": "2201"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3301",
+            "name": "Acoustic Guitar",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100103",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100102",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100105",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100101",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100149",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100104",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3302",
+            "name": "Bass Guitar",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100107",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100151",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100106",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100161",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3303",
+            "name": "Drums",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100151",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100108",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100109",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100161",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3304",
+            "name": "Electric Guitar",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100110",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100107",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100153",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100111",
+                "assignedOn": "2026-08-30"
+              }
+            ]
+          },
+          {
+            "id": "3305",
+            "name": "Keys",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100112",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100113",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100152",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100105",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3315",
+            "name": "Strings",
+            "filledByTags": true,
+            "people": []
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2202"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3307",
+            "name": "Alto",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100154",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100116",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100113",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100152",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100119",
+                "assignedOn": "2026-09-13"
+              },
+              {
+                "personId": "4100150",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100118",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100115",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100104",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100117",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3308",
+            "name": "Tenor",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100102",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100120",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100121",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100155",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3306",
+            "name": "Worship Leader",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100121",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100114",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100155",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100115",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2203"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3311",
+            "name": "Camera",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100157",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100123",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100159",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100125",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100127",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100126",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3312",
+            "name": "Livestream",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100125",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100127",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100156",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100122",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3310",
+            "name": "Lyrics",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100124",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100126",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100156",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100117",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3309",
+            "name": "Sound",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100157",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100123",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100153",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100109",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100122",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2204"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3313",
+            "name": "Coffee",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100132",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100129",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100130",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100128",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100160",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100158",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3314",
+            "name": "Greeter",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100154",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100132",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100129",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100160",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100131",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100158",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2211"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3321",
+            "name": "Acoustic Guitar",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100101",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100145",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100133",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3323",
+            "name": "Drums",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100135",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100109",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100147",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3322",
+            "name": "Keys",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100113",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100146",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100134",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          },
+          {
+            "id": "3324",
+            "name": "Vocals",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100146",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100137",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100145",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100136",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100148",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100133",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2212"
+      },
+      "output": {
+        "positions": [
+          {
+            "id": "3325",
+            "name": "Sound",
+            "filledByTags": false,
+            "people": [
+              {
+                "personId": "4100123",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100138",
+                "assignedOn": "2025-02-02"
+              },
+              {
+                "personId": "4100147",
+                "assignedOn": "2025-02-02"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "teamId": "2221"
+      },
+      "output": {
+        "positions": []
+      }
+    },
+    {
+      "match": {
+        "teamId": "2222"
+      },
+      "output": {
+        "positions": []
+      }
+    },
+    {
+      "match": {
+        "teamId": "2223"
+      },
+      "output": {
+        "positions": []
+      }
+    }
+  ]
+}

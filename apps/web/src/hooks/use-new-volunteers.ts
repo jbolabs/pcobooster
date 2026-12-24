@@ -4,6 +4,10 @@ import type {
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import {
+  computeNewVolunteers,
+  nextOpenPlan,
+} from "@pcobooster/planning-center-models/new-volunteers";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -11,7 +15,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import { currentDate } from "@/lib/clock";
-import { computeNewVolunteers, nextOpenPlan } from "@/lib/new-volunteers";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 

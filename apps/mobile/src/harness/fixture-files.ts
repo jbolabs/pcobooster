@@ -5,6 +5,7 @@ import catalogAdjacentPlans from "./fixtures/catalog.adjacentPlans.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
+import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
@@ -28,6 +29,7 @@ import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
 import peopleSearch from "./fixtures/people.search.json";
+import peopleTeamPositions from "./fixtures/people.teamPositions.json";
 /**
  * The fixture for each procedure: the Swift app's fictional fixtures
  * (`<namespace>.<procedure>.json`), copied as written. Each file is
@@ -90,6 +92,7 @@ export const fixtureFiles = {
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
   "catalog.plans": catalogPlans,
+  "catalog.planWindow": catalogPlanWindow,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
   "chordCharts.create": chordChartsCreate,
@@ -113,6 +116,7 @@ export const fixtureFiles = {
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,
   "people.search": peopleSearch,
+  "people.teamPositions": peopleTeamPositions,
   "planItems.create": planItemsCreate,
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,

@@ -1,4 +1,7 @@
+import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { describeNewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
+import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 import { Link } from "@tanstack/react-router";
 import { Sprout } from "lucide-react";
 
@@ -7,8 +10,6 @@ import type { PersonListCallbacks } from "@/components/people/team-attention";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useNextOpenPlan } from "@/hooks/use-new-volunteers";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { describeNewVolunteer } from "@/lib/new-volunteers";
-import type { NewVolunteer } from "@/lib/new-volunteers";
 import { formatDayKey, formatWeekdayDayKey } from "@/lib/team-health";
 
 /** Opens Assign at their position on the next date they can serve; nothing until one is known. */
@@ -16,7 +17,7 @@ const ScheduleLink = ({
   volunteer: { member, position },
   serviceTypeId,
 }: {
-  volunteer: NewVolunteer;
+  volunteer: NewVolunteer<PeopleDashboardPerson>;
   serviceTypeId: string;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
@@ -37,7 +38,9 @@ const ScheduleLink = ({
 export const NewVolunteerList = ({
   entries,
   ...callbacks
-}: PersonListCallbacks & { entries: readonly NewVolunteer[] }) => (
+}: PersonListCallbacks & {
+  entries: readonly NewVolunteer<PeopleDashboardPerson>[];
+}) => (
   <ListCard
     icon={<Sprout className="size-4" />}
     title="New to the team"
