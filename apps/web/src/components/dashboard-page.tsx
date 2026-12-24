@@ -8,7 +8,7 @@ import type {
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -226,9 +226,13 @@ const FollowLiveLink = ({
       to="/services/$serviceTypeId/plans/$planId/live"
       params={{ serviceTypeId, planId }}
       aria-label="Follow live"
-      className={buttonVariants({ size: "sm", className: "shrink-0" })}
+      className={buttonVariants({
+        size: "sm",
+        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
+      })}
     >
-      Live
+      <Radio className="size-4 md:hidden" aria-hidden />
+      <span className="max-md:hidden">Live</span>
     </Link>
   ) : null;
 };

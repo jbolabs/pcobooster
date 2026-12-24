@@ -14,6 +14,7 @@ import type { LiveAnswer } from "../apps/mobile/scripts/updates/live-check";
 import { decodePreparedRelease } from "../apps/mobile/scripts/updates/prepared-release";
 import type { PreparedRelease } from "../apps/mobile/scripts/updates/prepared-release";
 import {
+  runUpdatePromotion,
   runUpdatePublish,
   withoutCredentials,
 } from "../apps/mobile/scripts/updates/publish";
@@ -241,6 +242,7 @@ describe(checkLiveUpdate, () => {
       checkLiveUpdate({
         origin: "https://pcobooster.com",
         runtimeVersion: RUNTIME,
+        audience: "everyone",
         expected: {
           kind: "update",
           updateId: published.updateId,
@@ -262,6 +264,7 @@ describe(checkLiveUpdate, () => {
       await readLiveAnswer({
         origin: "https://pcobooster.com",
         runtimeVersion,
+        audience: "everyone",
         verify: KEY.verify,
         fetch: fetchThroughRouter,
       });
@@ -298,6 +301,7 @@ describe(checkLiveUpdate, () => {
         checkLiveUpdate({
           origin: "https://pcobooster.com",
           runtimeVersion: RUNTIME,
+          audience: "everyone",
           expected,
           verify: KEY.verify,
           fetch: fetchThroughRouter,
@@ -404,9 +408,9 @@ const harness = (fake: Fake = {}) => {
       summaries.push(summary);
       return await Promise.resolve(fake.confirmed ?? true);
     },
-    checkLive: async (origin, runtimeVersion, expected) => {
+    checkLive: async (origin, runtimeVersion, audience, expected) => {
       steps.push("check live");
-      live.push(`${origin} ${runtimeVersion} ${expected.kind}`);
+      live.push(`${origin} ${runtimeVersion} ${audience} ${expected.kind}`);
       return await Promise.resolve({ answers: [expected.kind], assets: 0 });
     },
     now: () => new Date("2026-10-08T20:00:00Z"),
@@ -415,27 +419,122 @@ const harness = (fake: Fake = {}) => {
   return { deps, steps, envs, saved, live, summaries };
 };
 
+/** The one publish a run saved. */
+const onlyPublish = (saved: readonly PreparedRelease[]) => {
+  const [release] = saved;
+  if (saved.length !== 1 || release?._tag !== "Publish") {
+    throw new Error("expected one publish");
+  }
+  return release;
+};
+
 const OPTIONS: PublishOptions = {
   env: ENV,
   stage: "prod",
+  audience: "everyone",
   rollback: false,
   localOrigin: "http://127.0.0.1:4101",
   sign: KEY.sign,
   verify: KEY.verify,
 };
 
+/** What testers have. */
+const TRIED = {
+  kind: "update",
+  updateId: "4d0f201d-da64-477e-a4b3-4af11d32c91e",
+  createdAt: "2026-10-08T19:00:00.000Z",
+  revision: SHA,
+  signatureVerifies: true,
+} as const;
+
+describe(runUpdatePromotion, () => {
+  const promotion = {
+    env: ENV,
+    stage: "prod",
+    localOrigin: "http://127.0.0.1:4101",
+    runtimeVersion: RUNTIME,
+  } as const;
+
+  it("gives everyone the update testers have, without exporting or signing", async () => {
+    const { deps, steps, saved } = harness({ live: TRIED });
+    const result = await runUpdatePromotion(deps, {
+      ...promotion,
+      updateId: TRIED.updateId,
+    });
+
+    expect({ result, steps, saved }).toStrictEqual({
+      result: {
+        stage: "prod",
+        runtimeVersion: RUNTIME,
+        revision: SHA,
+        summary: "update 4d0f201d-da64-477e-a4b3-4af11d32c91e to everyone",
+      },
+      steps: [
+        "save release",
+        "confirm 4d0f201d",
+        "bun alchemy deploy alchemy.mobile-updates.ts --stage prod --yes",
+      ],
+      saved: [
+        {
+          _tag: "Promote",
+          stage: "prod",
+          runtimeVersion: RUNTIME,
+          updateId: "4d0f201d-da64-477e-a4b3-4af11d32c91e",
+        },
+      ],
+    });
+  });
+
+  it("refuses an update testers do not have, one badly signed, and one not confirmed", async () => {
+    const other = harness({ live: TRIED });
+    const unsigned = harness({ live: { ...TRIED, signatureVerifies: false } });
+    const declined = harness({ live: TRIED, confirmed: false });
+    const { updateId } = TRIED;
+
+    expect({
+      other: await failureOf(
+        runUpdatePromotion(other.deps, { ...promotion, updateId: "newer" })
+      ),
+      unsigned: await failureOf(
+        runUpdatePromotion(unsigned.deps, { ...promotion, updateId })
+      ),
+      declined: await failureOf(
+        runUpdatePromotion(declined.deps, { ...promotion, updateId })
+      ),
+      deployed: [other.steps, unsigned.steps, declined.steps].map(deployed),
+    }).toStrictEqual({
+      other: `Testers do not have update newer for runtime version ${RUNTIME}. Nothing was published.`,
+      unsigned: `Testers do not have update ${updateId} for runtime version ${RUNTIME}. Nothing was published.`,
+      declined: "Not confirmed. Nothing was published.",
+      deployed: [false, false, false],
+    });
+  });
+});
+
 describe(runUpdatePublish, () => {
+  it("publishes to testers alone when asked", async () => {
+    const { deps, saved, live, summaries } = harness();
+    await runUpdatePublish(deps, { ...OPTIONS, audience: "testers" });
+
+    expect({
+      audience: onlyPublish(saved).audience,
+      live,
+      asked: summaries[0]?.startsWith("Publish to TestFlight testers on prod"),
+    }).toStrictEqual({
+      audience: "testers",
+      live: [`https://pcobooster.com ${RUNTIME} testers update`],
+      asked: true,
+    });
+  });
+
   it("preflights, exports, gates, signs, confirms, publishes files then the answer, and checks it live", async () => {
     const { deps, steps, saved, live } = harness();
 
     const result = await runUpdatePublish(deps, OPTIONS);
-    const [release] = saved;
-    const stored =
-      release === undefined ? undefined : decodePublishedUpdate(release.record);
+    const release = onlyPublish(saved);
+    const stored = decodePublishedUpdate(release.record);
     const updateId =
-      stored !== undefined &&
-      Result.isSuccess(stored) &&
-      stored.success._tag === "Update"
+      Result.isSuccess(stored) && stored.success._tag === "Update"
         ? stored.success.updateId
         : "";
 
@@ -443,7 +542,7 @@ describe(runUpdatePublish, () => {
       result,
       steps,
       live,
-      uploads: release?.uploads.map((upload) => upload.path),
+      uploads: release.uploads.map((upload) => upload.path),
     }).toStrictEqual({
       result: {
         stage: "prod",
@@ -467,7 +566,7 @@ describe(runUpdatePublish, () => {
         "bun alchemy deploy alchemy.mobile-updates.ts --stage prod --yes",
         "check live",
       ],
-      live: [`https://pcobooster.com ${RUNTIME} update`],
+      live: [`https://pcobooster.com ${RUNTIME} everyone update`],
       uploads: [
         `build/updates/${SHA}/export/_expo/static/js/ios/index.hbc`,
         `build/updates/${SHA}/export/assets/d41d8cd9`,
@@ -580,16 +679,14 @@ describe(runUpdatePublish, () => {
       rollback: true,
       runtimeVersion: RUNTIME,
     });
-    const [release] = saved;
+    const release = onlyPublish(saved);
 
     expect({
       result,
       steps,
       live,
-      record:
-        release === undefined
-          ? undefined
-          : decodePreparedRelease(JSON.stringify(release)).uploads,
+      record: onlyPublish([decodePreparedRelease(JSON.stringify(release))])
+        .uploads,
     }).toStrictEqual({
       result: {
         stage: "prod",
@@ -604,7 +701,7 @@ describe(runUpdatePublish, () => {
         "bun alchemy deploy alchemy.mobile-updates.ts --stage prod --yes",
         "check live",
       ],
-      live: [`https://pcobooster.com ${RUNTIME} rollBackToEmbedded`],
+      live: [`https://pcobooster.com ${RUNTIME} everyone rollBackToEmbedded`],
       record: [],
     });
   });
@@ -687,7 +784,7 @@ describe(runUpdatePublish, () => {
     }).toStrictEqual({
       preflighted: false,
       updatesUrl: "http://127.0.0.1:4101/api/updates/manifest",
-      live: [`http://127.0.0.1:4101 ${RUNTIME} update`],
+      live: [`http://127.0.0.1:4101 ${RUNTIME} everyone update`],
     });
   });
 });

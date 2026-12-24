@@ -153,6 +153,7 @@ const MonthNavigation = ({
           to="/people/$personId"
           params={{ personId }}
           search={{ month: previousMonth }}
+          resetScroll={false}
           aria-label="Previous month"
         />
       }
@@ -168,6 +169,7 @@ const MonthNavigation = ({
           to="/people/$personId"
           params={{ personId }}
           search={{ month: nextMonth }}
+          resetScroll={false}
           aria-label="Next month"
         />
       }
