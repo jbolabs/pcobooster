@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SongPage, SongPageSkeleton } from "@/components/songs/song-page";
+import { SongPage } from "@/components/songs/song-page";
+import { SongPageSkeleton } from "@/components/songs/songs-skeletons";
 
 const SongRoute = () => {
   const { songId } = Route.useParams();
