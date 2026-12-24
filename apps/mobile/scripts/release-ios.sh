@@ -189,8 +189,9 @@ bun run scripts/source-maps.ts verify --maps "$out/maps" --bundle "$app/main.jsb
 info="$app/Info.plist"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")"
 archived_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")"
+expected_version="$(bun -e 'import { APP_VERSION } from "./scripts/version.ts"; console.log(APP_VERSION)')"
 bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")"
-if [[ "$bundle" != com.pcobooster.ios || "$version" != 0.1.0 || "$archived_build" != "$build" ]]; then
+if [[ "$bundle" != com.pcobooster.ios || "$version" != "$expected_version" || "$archived_build" != "$build" ]]; then
   echo "Archive identity, version, or build number does not match this release." >&2
   exit 1
 fi

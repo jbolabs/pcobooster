@@ -90,9 +90,9 @@ const TermsPage = () => (
 
     <h2>Ending your use</h2>
     <p>
-      You can stop using PCOBooster at any time and ask us to delete your
-      account through the contact link below. We may end or change the service
-      at any time.
+      You can stop using PCOBooster at any time and delete your account in the
+      iPhone or iPad app or through the contact link below. We may end or change
+      the service at any time.
     </p>
 
     <h2>Changes to these terms</h2>
