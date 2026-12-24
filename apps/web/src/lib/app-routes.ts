@@ -102,7 +102,8 @@ export const parsePlanRoute = (pathname: string): PlanRoute | null => {
 
 export type AppSection = "services" | "my-schedule" | "people" | "songs";
 
-export const getAppSection = (pathname: string): AppSection => {
+/** The section a path belongs to, or null for a path no section owns (a page not found). */
+export const getAppSection = (pathname: string): AppSection | null => {
   if (pathname.startsWith("/my-schedule")) {
     return "my-schedule";
   }
@@ -112,7 +113,7 @@ export const getAppSection = (pathname: string): AppSection => {
   if (pathname.startsWith("/songs")) {
     return "songs";
   }
-  return "services";
+  return pathname.startsWith("/services") ? "services" : null;
 };
 
 const appSectionLabels: Record<AppSection, string> = {
@@ -122,8 +123,8 @@ const appSectionLabels: Record<AppSection, string> = {
   songs: "Songs",
 };
 
-export const getAppSectionLabel = (section: AppSection): string =>
-  appSectionLabels[section];
+export const getAppSectionLabel = (section: AppSection | null): string =>
+  section === null ? "" : appSectionLabels[section];
 
 export interface SongSubpage {
   readonly songId: string;

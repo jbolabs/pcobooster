@@ -224,7 +224,7 @@ const AppTopBar = () => {
   const pathname = usePathname();
   const planRoute = usePlanRoute();
   const detail = parseDetailRoute(pathname);
-  const pageLabel = getAppSectionLabel(getAppSection(pathname));
+  const section = getAppSection(pathname);
 
   if (planRoute !== null) {
     return (
@@ -237,6 +237,9 @@ const AppTopBar = () => {
         <PlanViewTabs />
       </div>
     );
+  }
+  if (section === null) {
+    return null;
   }
 
   return (
@@ -281,7 +284,7 @@ const AppTopBar = () => {
             </>
           ) : (
             <BreadcrumbItem>
-              <BreadcrumbPage>{pageLabel}</BreadcrumbPage>
+              <BreadcrumbPage>{getAppSectionLabel(section)}</BreadcrumbPage>
             </BreadcrumbItem>
           )}
         </BreadcrumbList>
