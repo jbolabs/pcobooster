@@ -113,7 +113,7 @@ const positionHtml = (position: BriefPosition): string => {
   const people = position.people
     .map(
       (person) =>
-        `<p>${escapeHtml(person.name)} ${line("span", "small amber", person.confirmed ? null : "not confirmed")}</p>`
+        `<p>${escapeHtml(person.name)} ${line("span", "small amber nowrap", person.confirmed ? null : "not confirmed")}</p>`
     )
     .join("");
   const open =
@@ -148,15 +148,16 @@ b { font-weight: 600; }
 .lines { white-space: pre-line; }
 .clock { font-size: .75em; font-weight: 400; margin-left: .5em; }
 .columns { margin-top: 1.4em; }
-.side { float: right; width: 38%; }
+.side { float: right; width: 43%; }
 .side > div + div { margin-top: 1.4em; }
-.order { margin-right: 43%; }
+.order { margin-right: 47%; }
 .row { break-inside: avoid; display: flex; font-variant-numeric: tabular-nums; gap: .9em; padding: .18em 0; }
 .fill { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .when, .starts { flex: none; white-space: nowrap; width: 5.2em; }
-.position { flex: none; overflow-wrap: anywhere; width: 40%; }
+.position { flex: none; overflow-wrap: anywhere; width: 36%; }
 .day { color: #626a65; font-size: .85em; font-weight: 500; margin-top: .4em; }
 .key { margin-left: .3em; }
+.nowrap { white-space: nowrap; }
 .team { break-inside: avoid; }
 `;
 
