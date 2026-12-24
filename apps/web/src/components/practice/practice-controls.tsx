@@ -8,6 +8,8 @@ import {
   MAX_CAPO,
   capoKeys,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
+import { CHART_TEXT_SIZES } from "@pcobooster/planning-center-models/practice";
+import type { ChartTextSize } from "@pcobooster/planning-center-models/practice";
 import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { Fragment } from "react";
 
@@ -25,8 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
-import { CHART_TEXT_SIZES } from "@/lib/practice";
-import type { ChartTextSize, PracticeFiles } from "@/lib/practice";
+import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;
 const PLAN_KEY = "plan";
