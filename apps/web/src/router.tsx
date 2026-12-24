@@ -7,6 +7,7 @@ import { MutationCache, QueryClient, hashKey } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 
+import { PageCrash } from "@/components/page-crash";
 import { discardApiCachesFromOlderBuilds } from "@/lib/account-scoped-caches";
 import { INTENT_PREFETCH_DWELL_MS } from "@/lib/intent-prefetch";
 import { createReadErrorCache } from "@/lib/read-error-analytics";
@@ -59,6 +60,7 @@ export const getRouter = () => {
     // Show route skeletons as soon as a navigation waits.
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,
+    defaultErrorComponent: PageCrash,
     scrollRestoration: true,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });

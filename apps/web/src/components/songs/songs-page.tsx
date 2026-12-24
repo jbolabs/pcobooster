@@ -140,12 +140,7 @@ const SongRow = ({
           </span>
         </span>
         {dateLabel === null ? null : (
-          <span
-            className={cn(
-              "shrink-0 text-xs tabular-nums max-sm:hidden",
-              never ? "text-muted-foreground/70" : "text-muted-foreground"
-            )}
-          >
+          <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-sm:hidden">
             {dateLabel}
           </span>
         )}
@@ -363,7 +358,7 @@ export const SongsPage = ({
 
   const cutoff = songLibraryCutoff(show, now);
   const summary =
-    data === undefined || deferredQuery !== ""
+    data === undefined || data.songs.length === 0 || deferredQuery !== ""
       ? null
       : describeView({
           filter: show,

@@ -79,8 +79,8 @@ export const useEarlierPlans = (serviceTypeId: string, chosenDay?: string) => {
     history,
     plans,
     pastPlans: plans.filter((dated) => dated.day <= today),
+    plannedDays,
     day,
-    dayTaken: plannedDays.includes(day),
     reachingBack: lastYearMissing,
   };
 };

@@ -3,6 +3,7 @@ import type { PlanTemplate } from "@pcobooster/contracts/http/catalog";
 import {
   churchOccasion,
   matchesPlanSearch,
+  repeatPlanDays,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
@@ -39,10 +40,12 @@ import {
 import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useCreatePlan } from "@/hooks/use-create-plan";
+import { useCreatePlans } from "@/hooks/use-create-plans";
 import { useEarlierPlans, usePlanTemplates } from "@/hooks/use-plan-sources";
-import { planDayLabel } from "@/lib/plan-day-label";
+import { planDayLabel, planDaysLabel } from "@/lib/plan-day-label";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
+
+const PLAN_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 type PlanSource =
   | { readonly kind: "plan" | "template"; readonly id: string }
@@ -253,6 +256,8 @@ const SourceSearch = ({
 interface Choices {
   readonly day?: string;
   readonly source?: PlanSource;
+  /** How many plans to make, on the days that follow. */
+  readonly count?: number;
 }
 
 const NewPlanForm = ({
@@ -271,12 +276,16 @@ const NewPlanForm = ({
   const [dateOpen, setDateOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const search = useDeferredValue(searchValue).trim();
-  const { history, plans, pastPlans, day, reachingBack, dayTaken } =
+  const { history, plans, pastPlans, plannedDays, day, reachingBack } =
     useEarlierPlans(serviceTypeId, choices.day);
   const templates = usePlanTemplates(serviceTypeId);
-  const createPlan = useCreatePlan();
+  const createPlans = useCreatePlans();
+  const count = choices.count ?? 1;
+  const days = repeatPlanDays(plannedDays, day, count);
+  const dayTaken = plannedDays.includes(day);
 
-  const [suggested] = suggestPlanSources(pastPlans, day);
+  // The occasion fits only the first of several dates, so those start from the most recent plan.
+  const suggested = suggestPlanSources(pastPlans, day).at(count > 1 ? -1 : 0);
   const suggestedSource: PlanSource =
     suggested === undefined ? BLANK : { kind: "plan", id: suggested.plan.id };
   // A search hides the suggestions, so nothing is chosen until the person picks a match.
@@ -290,20 +299,44 @@ const NewPlanForm = ({
     source !== null;
 
   const submit = () => {
-    if (!ready || createPlan.isPending) {
+    if (!ready || createPlans.isPending) {
       return;
     }
-    createPlan.mutate(
+    createPlans.mutate(
       {
         serviceTypeId,
-        date: day,
+        dates: days,
         source: source.kind === "blank" ? undefined : source,
       },
       {
-        onSuccess: (created) => {
+        onSuccess: ({ created, error }) => {
+          if (error !== null) {
+            const failedDay = days[created.length] ?? day;
+            // What is left to create, so trying again doesn't repeat what was made.
+            setChoices({
+              source,
+              day: failedDay,
+              count: days.length - created.length,
+            });
+            toast.error(
+              failureMessage(
+                error,
+                `Planning Center didn’t confirm the plan for ${planDayLabel(failedDay)}. Check that date before trying again.`
+              )
+            );
+            return;
+          }
           onClose();
-          if (created.hasTimes) {
-            void navigate(planWorkspaceLink(serviceTypeId, created.id));
+          const [first] = created;
+          if (first === undefined) {
+            return;
+          }
+          if (created.length > 1) {
+            toast(`Created ${created.length} plans`);
+            return;
+          }
+          if (first.hasTimes) {
+            void navigate(planWorkspaceLink(serviceTypeId, first.id));
             return;
           }
           // Without earlier times to repeat, Planning Center leaves the plan undated.
@@ -311,19 +344,11 @@ const NewPlanForm = ({
           void navigate(
             planSlotLink({
               serviceTypeId,
-              planId: created.id,
+              planId: first.id,
               view: "times",
               teamId: null,
               positionId: null,
             })
-          );
-        },
-        onError: (error) => {
-          toast.error(
-            failureMessage(
-              error,
-              "Planning Center didn’t confirm the new plan. Check the date before trying again."
-            )
           );
         },
       }
@@ -345,8 +370,8 @@ const NewPlanForm = ({
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
       <div className="flex min-h-0 flex-col gap-4 max-md:px-4">
-        <div className="grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-3">
-          <Field>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+          <Field className="max-md:col-span-2">
             <FieldLabel htmlFor={`${id}-service`}>Service</FieldLabel>
             <NativeSelect
               id={`${id}-service`}
@@ -375,10 +400,33 @@ const NewPlanForm = ({
               setChoices((current) => ({ ...current, day: nextDay }));
             }}
           />
+          <Field>
+            <FieldLabel htmlFor={`${id}-count`}>How many</FieldLabel>
+            <NativeSelect
+              id={`${id}-count`}
+              className="w-full"
+              value={String(count)}
+              onChange={(event) => {
+                const nextCount = Number(event.target.value);
+                setChoices((current) => ({ ...current, count: nextCount }));
+              }}
+            >
+              {PLAN_COUNTS.map((option) => (
+                <NativeSelectOption key={option} value={String(option)}>
+                  {option}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
         </div>
         {dayTaken ? (
           <output className="text-muted-foreground -mt-2 text-sm">
             There’s already a plan on {planDayLabel(day)}.
+          </output>
+        ) : null}
+        {count > 1 ? (
+          <output className="text-muted-foreground -mt-2 text-sm">
+            {planDaysLabel(days)}
           </output>
         ) : null}
         <SourceSearch
@@ -386,11 +434,11 @@ const NewPlanForm = ({
           onChange={(value) => {
             setSearchValue(value);
             if (value.trim() !== "") {
-              setChoices(({ day: chosenDay }) => ({ day: chosenDay }));
+              setChoices(({ source: _source, ...others }) => others);
             }
           }}
         />
-        <div className="-mx-3 flex h-72 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[40svh]">
+        <div className="-mx-3 flex h-72 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
           <QueryDataBoundary
             title="Couldn't load earlier plans"
             query={history}
@@ -434,9 +482,9 @@ const NewPlanForm = ({
         </div>
       </div>
       <ResponsiveDialogFooter>
-        <Button type="submit" disabled={!ready || createPlan.isPending}>
-          {createPlan.isPending ? <Spinner /> : null}
-          Create plan
+        <Button type="submit" disabled={!ready || createPlans.isPending}>
+          {createPlans.isPending ? <Spinner /> : null}
+          {count > 1 ? `Create ${count} plans` : "Create plan"}
         </Button>
       </ResponsiveDialogFooter>
     </form>

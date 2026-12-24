@@ -2,39 +2,28 @@ import { peopleSearchResultSchema } from "@pcobooster/contracts/http/people-sche
 import type { PeopleSearchResult } from "@pcobooster/contracts/http/people-schemas";
 import { mutableArray } from "@pcobooster/contracts/http/schema";
 
-import { presentationCacheKey } from "@/lib/presentation-cache";
-import { savedAnswer } from "@/lib/stored-json";
+import { createSavedAnswerCache } from "@/lib/saved-answer-cache";
+import type { SavedAnswer } from "@/lib/stored-json";
 
-const CACHE_VERSION = "v1";
-const CACHE_KEY_PREFIX = `pcobooster:people-search:${CACHE_VERSION}:`;
+const MIN_QUERY_LENGTH = 2;
+const SEARCHES_KEPT = 50;
 
-export interface PeopleSearchCacheEntry {
-  savedAt: number;
-  data: PeopleSearchResult[];
-}
-
-const cachedPayload = savedAnswer(mutableArray(peopleSearchResultSchema));
+const searches = createSavedAnswerCache(
+  "people-search-v1",
+  mutableArray(peopleSearchResultSchema),
+  { limit: SEARCHES_KEPT }
+);
 
 export const normalizePeopleSearchQuery = (query: string): string =>
   query.trim().toLowerCase();
 
-const buildCacheKey = (query: string): string =>
-  presentationCacheKey(`${CACHE_KEY_PREFIX}${encodeURIComponent(query)}`);
-
 export const readCachedPeopleSearch = (
   query: string
-): PeopleSearchCacheEntry | undefined => {
+): SavedAnswer<PeopleSearchResult[]> | undefined => {
   const normalizedQuery = normalizePeopleSearchQuery(query);
-  const storage = globalThis.window?.localStorage;
-  if (normalizedQuery.length < 2 || storage === undefined) {
-    return undefined;
-  }
-
-  try {
-    return cachedPayload.parse(storage.getItem(buildCacheKey(normalizedQuery)));
-  } catch {
-    return undefined;
-  }
+  return normalizedQuery.length < MIN_QUERY_LENGTH
+    ? undefined
+    : searches.read(normalizedQuery);
 };
 
 export const writeCachedPeopleSearch = (
@@ -42,38 +31,7 @@ export const writeCachedPeopleSearch = (
   results: PeopleSearchResult[]
 ): void => {
   const normalizedQuery = normalizePeopleSearchQuery(query);
-  const storage = globalThis.window?.localStorage;
-  if (normalizedQuery.length < 2 || storage === undefined) {
-    return;
-  }
-
-  try {
-    const saved = cachedPayload.stringify({
-      savedAt: Date.now(),
-      data: results,
-    });
-    if (saved !== undefined) {
-      storage.setItem(buildCacheKey(normalizedQuery), saved);
-    }
-  } catch {
-    // Ignore storage write failures (private mode/quota).
-  }
-};
-
-export const clearCachedPeopleSearch = (): void => {
-  const storage = globalThis.window?.localStorage;
-  if (storage === undefined) {
-    return;
-  }
-
-  try {
-    for (let index = storage.length - 1; index >= 0; index -= 1) {
-      const key = storage.key(index);
-      if (key?.startsWith(CACHE_KEY_PREFIX) === true) {
-        storage.removeItem(key);
-      }
-    }
-  } catch {
-    // Ignore storage failures; live search will still query Planning Center.
+  if (normalizedQuery.length >= MIN_QUERY_LENGTH) {
+    searches.write(normalizedQuery, results);
   }
 };
