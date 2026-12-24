@@ -1,0 +1,19 @@
+appId: com.pcobooster.ios
+---
+- extendedWaitUntil:
+    visible: "More"
+    timeout: 60000
+- tapOn: "More"
+- tapOn: "Brief"
+- extendedWaitUntil:
+    visible: "Times"
+    timeout: 30000
+- takeScreenshot: plan-brief
+- scrollUntilVisible:
+    element:
+      text: ".*Morning Light.*"
+- tapOn: "Share the brief as a PDF"
+- extendedWaitUntil:
+    visible: ".*brief.*"
+    timeout: 30000
+- takeScreenshot: plan-brief-share
