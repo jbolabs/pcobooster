@@ -9,6 +9,7 @@ import {
   Sun01Icon,
   UserSwitchIcon,
   Calendar04Icon,
+  CalendarUserIcon,
   MusicNote03Icon,
   UsersIcon,
 } from "@hugeicons/core-free-icons";
@@ -82,6 +83,8 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   const navigate = useNavigate();
   const peopleEnabled = useFeatureEnabled("people");
   const songsEnabled = useFeatureEnabled("chordCharts");
+  // A demo visitor has no schedule of their own.
+  const { demo } = useAccountPanel();
   const actions: PaletteAction[] = [
     {
       id: "go:services",
@@ -94,6 +97,17 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       },
     },
   ];
+  if (!demo) {
+    actions.push({
+      id: "go:my-schedule",
+      label: "My schedule",
+      keywords: "go to requests accept decline block out dates blockout",
+      icon: CalendarUserIcon,
+      run: () => {
+        void navigate({ to: "/my-schedule" });
+      },
+    });
+  }
   if (peopleEnabled) {
     actions.push({
       id: "go:people",

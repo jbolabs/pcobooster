@@ -37,7 +37,7 @@ const PLAN_TEAM_MEMBERS_CACHE_TTL_MS = 30 * 1000;
 const PLAN_WINDOW_ROSTER_CACHE_TTL_MS = 5 * 60 * 1000;
 /** Rosters of plans that already happened rarely change. */
 const SETTLED_PLAN_WINDOW_ROSTER_CACHE_TTL_MS = 30 * 60 * 1000;
-/** Volunteers add blockouts rarely; this app never writes them. */
+/** Volunteers add blockouts rarely. */
 const PERSON_BLOCKOUTS_CACHE_TTL_MS = 5 * 60 * 1000;
 const PLAN_TIMES_CACHE_TTL_MS = 5 * 60 * 1000;
 const PERSON_TEAM_POSITION_ASSIGNMENTS_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -527,13 +527,15 @@ export class PlanningCenterPeopleService {
     after: string,
     offset: number
   ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
-    // No includes or per-plan reads: the schedule supplies the card and navigation fields.
+    // No per-plan reads: the schedule supplies the card and navigation fields.
     const params = {
       filter: "after,not_across_organizations",
       after,
       order: "starts_at",
+      include: "plan_times",
       "fields[Schedule]":
-        "sort_date,service_type_name,team_name,team_position_name,plan_visible_to_me,plan,service_type",
+        "status,sort_date,service_type_name,team_name,team_position_name,plan_visible_to_me,can_accept_partial,plan,service_type,plan_times,times",
+      "fields[PlanTime]": "starts_at,time_type",
     };
     return this.cachedPage(
       ["person-schedules", personId, "upcoming", stableParams(params)],
@@ -754,6 +756,110 @@ export class PlanningCenterPeopleService {
           )
           .pipe(Effect.map(toResourceCollection))
     ).pipe(Effect.map(cloneResourceCollectionResponse));
+  }
+
+  /**
+   * Answers a request as the person it was sent to. Planning Center tells the leader, and a
+   * decline may start the team's own search for a replacement.
+   */
+  answerSchedule(
+    scheduleId: string,
+    answer: "accept" | "decline",
+    reason: string | undefined,
+    location: {
+      readonly personId: string;
+      readonly serviceTypeId: string;
+      readonly planId: string;
+    }
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(
+        `/services/v2/people/${location.personId}/schedules/${scheduleId}/${answer}`,
+        {
+          method: "POST",
+          body: {
+            data: {
+              type: "Schedule",
+              attributes: isNonEmptyString(reason) ? { reason } : {},
+            },
+          },
+        }
+      )
+      .pipe(
+        Effect.asVoid,
+        Effect.tap(() =>
+          Effect.sync(() => {
+            this.invalidateScheduleReadCaches(location);
+          })
+        )
+      );
+  }
+
+  /** Adds a blockout in this organization only, not in the person's linked accounts. */
+  createPersonBlockout(
+    personId: string,
+    blockout: {
+      readonly startsAt: string;
+      readonly endsAt: string;
+      readonly reason: string;
+    }
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(`/services/v2/people/${personId}/blockouts`, {
+        method: "POST",
+        body: {
+          data: {
+            type: "Blockout",
+            attributes: {
+              starts_at: blockout.startsAt,
+              ends_at: blockout.endsAt,
+              reason: blockout.reason,
+              share: false,
+            },
+          },
+        },
+      })
+      .pipe(
+        Effect.map((response) => {
+          this.invalidatePersonAvailability(personId);
+          return response.data;
+        })
+      );
+  }
+
+  deletePersonBlockout(
+    personId: string,
+    blockoutId: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(`/services/v2/people/${personId}/blockouts/${blockoutId}`, {
+        method: "DELETE",
+      })
+      .pipe(
+        Effect.asVoid,
+        Effect.tap(() =>
+          Effect.sync(() => {
+            this.invalidatePersonAvailability(personId);
+          })
+        )
+      );
+  }
+
+  /** A new blockout also declines unanswered requests, on plans the answer does not name. */
+  private invalidatePersonAvailability(personId: string): void {
+    const scope = this.core.getCacheScope();
+    const person = encodeURIComponent(personId);
+    const prefixes = [
+      "person-blockouts",
+      "person-blockout-dates",
+      "person-schedules",
+    ].map((namespace) => `${scope}:${namespace}:${person}:`);
+    const isStale = (key: string) =>
+      prefixes.some((prefix) => key.startsWith(prefix));
+    this.caches.pages.deleteWhere(isStale);
+    this.caches.collections.deleteWhere(isStale);
+    this.caches.collectionPrefixes.deleteWhere(isStale);
+    this.invalidatePlanWindowRosters();
   }
 
   updatePlanPersonStatus(
