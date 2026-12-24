@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { PageShell } from "@/components/page-shell";
@@ -5,6 +6,7 @@ import { SongPageHeaderSkeleton } from "@/components/songs/song-page-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ItemList } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { parseSongsView } from "@/lib/recent-sets";
 
 export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
   <output className="block shrink-0" aria-busy aria-label="Loading songs">
@@ -28,15 +30,42 @@ export const SongsTitle = () => (
   </h1>
 );
 
-export const SongsPageSkeleton = () => (
-  <PageShell label="Loading songs" busy>
-    <header className="flex items-center justify-between gap-3">
-      <SongsTitle />
-      <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
-        <Skeleton variant="round" className="h-8 w-44 max-md:h-10" />
-        <Skeleton variant="round" className="h-8 w-24" />
-      </div>
-    </header>
+/** One set's songs: the title, then its key at the edge. */
+export const SetSongsSkeleton = () => (
+  <output
+    className="flex flex-col gap-3.5 py-1.5"
+    aria-busy
+    aria-label="Loading songs"
+  >
+    {["10rem", "8rem", "11rem", "9rem"].map((width) => (
+      <span key={width} className="flex justify-between gap-3">
+        <Skeleton variant="text" className="h-3.5" width={width} />
+        <Skeleton variant="text" className="h-3.5 w-4" />
+      </span>
+    ))}
+  </output>
+);
+
+export const SETS_GRID =
+  "grid grid-cols-1 gap-x-10 gap-y-8 @xl:grid-cols-2 @4xl:grid-cols-3";
+
+/** Recent sets before its plans load: a grid of dated sets. */
+export const RecentSetsSkeleton = () => (
+  <div className="flex flex-col gap-4 pt-2">
+    <Skeleton variant="text" className="h-4 w-20" />
+    <div className={SETS_GRID}>
+      {["a", "b", "c", "d", "e", "f"].map((set) => (
+        <div key={set} className="flex min-w-0 flex-col gap-1.5">
+          <Skeleton variant="text" className="my-1 h-4 w-24" />
+          <SetSongsSkeleton />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const LibrarySkeleton = () => (
+  <>
     <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_10rem]">
       <Skeleton
         variant="round"
@@ -46,8 +75,27 @@ export const SongsPageSkeleton = () => (
       <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
     </div>
     <SongRowsSkeleton rows={10} />
-  </PageShell>
+  </>
 );
+
+export const SongsPageSkeleton = () => {
+  const view = useSearch({
+    strict: false,
+    select: (search) => parseSongsView(search.view),
+  });
+  return (
+    <PageShell label="Loading songs" busy>
+      <header className="flex items-center justify-between gap-3">
+        <SongsTitle />
+        <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
+          <Skeleton variant="round" className="h-8 w-44 max-md:h-10" />
+          <Skeleton variant="round" className="h-8 w-24" />
+        </div>
+      </header>
+      {view === "sets" ? <RecentSetsSkeleton /> : <LibrarySkeleton />}
+    </PageShell>
+  );
+};
 
 /** A person's page layout: the working column, then a rail of facts beside it. */
 export const SongPageLayout = ({

@@ -4,16 +4,20 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { LoadErrorAlert } from "@/components/load-error";
+import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { SongLink } from "@/components/songs/song-link";
 import { SongsHeader } from "@/components/songs/songs-header";
+import {
+  RecentSetsSkeleton,
+  SETS_GRID,
+  SetSongsSkeleton,
+} from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
 import { useServiceTypes } from "@/hooks/use-service-types";
@@ -100,18 +104,7 @@ const SetBody = ({
     );
   }
   if (data === undefined) {
-    return (
-      <output
-        className="flex flex-col gap-3 py-1.5"
-        aria-busy
-        aria-label="Loading songs"
-      >
-        <Skeleton variant="text" className="h-3.5 w-40" />
-        <Skeleton variant="text" className="h-3.5 w-32" />
-        <Skeleton variant="text" className="h-3.5 w-44" />
-        <Skeleton variant="text" className="h-3.5 w-36" />
-      </output>
-    );
+    return <SetSongsSkeleton />;
   }
   const songs = data.filter((item) => item.itemType === "song");
   return songs.length === 0 ? (
@@ -137,7 +130,7 @@ const SetsSection = ({
   plans.length === 0 ? null : (
     <section className="flex flex-col gap-4">
       <h2 className="text-muted-foreground text-sm">{title}</h2>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 @xl:grid-cols-2 @4xl:grid-cols-3">
+      <div className={SETS_GRID}>
         {plans.map((plan) => (
           <article key={plan.id} className="flex min-w-0 flex-col gap-1.5">
             <h3 className="font-medium">
@@ -164,19 +157,85 @@ const SetsSection = ({
     </section>
   );
 
-/** The sets coming up and the ones just played, side by side, to plan the next one against. */
-export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
-  const navigate = useNavigate({ from: "/songs/" });
-  const { data: serviceTypes = [] } = useServiceTypes();
-  const serviceTypeId =
-    serviceTypes.find(({ id }) => id === type)?.id ??
-    serviceTypes[0]?.id ??
-    null;
+/** One service type's sets, or the one thing to say when there are none to show. */
+const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const [pastWindows, setPastWindows] = useState(1);
   const [pointedSongId, setPointedSongId] = useState<string | null>(null);
   const pointed = { songId: pointedSongId, point: setPointedSongId };
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
     useRecentSets(serviceTypeId, pastWindows);
+
+  if (upcoming.length === 0 && past.length === 0) {
+    if (error !== null) {
+      return (
+        <LoadErrorPage
+          title="Couldn't load sets"
+          error={error}
+          retrying={isFetching}
+          onRetry={retry}
+        />
+      );
+    }
+    if (isPending) {
+      return <RecentSetsSkeleton />;
+    }
+  }
+  return (
+    <>
+      <div className="flex flex-col gap-10 pt-2">
+        <SetsSection
+          title="Coming up"
+          serviceTypeId={serviceTypeId}
+          plans={upcoming}
+          timeZone={timeZone}
+          pointed={pointed}
+        />
+        <SetsSection
+          title="Played"
+          serviceTypeId={serviceTypeId}
+          plans={past}
+          timeZone={timeZone}
+          pointed={pointed}
+        />
+      </div>
+      {error === null ? null : (
+        <LoadErrorAlert
+          title="Couldn't load every set"
+          error={error}
+          retrying={isFetching}
+          onRetry={retry}
+        />
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="self-center"
+        disabled={isPending}
+        onClick={() => {
+          setPastWindows((current) => current + 1);
+        }}
+      >
+        {isPending ? "Loading sets…" : "Show earlier sets"}
+      </Button>
+    </>
+  );
+};
+
+/** The sets coming up and the ones just played, side by side, to plan the next one against. */
+export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
+  const navigate = useNavigate({ from: "/songs/" });
+  const {
+    data: serviceTypes = [],
+    error,
+    isPending,
+    isFetching,
+    refetch,
+  } = useServiceTypes();
+  const serviceTypeId =
+    serviceTypes.find(({ id }) => id === type)?.id ??
+    serviceTypes[0]?.id ??
+    null;
 
   return (
     <PageShell>
@@ -201,44 +260,20 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
           </NativeSelect>
         )}
       </SongsHeader>
-      {serviceTypeId === null ? null : (
-        <div className="flex flex-col gap-10 pt-2">
-          <SetsSection
-            title="Coming up"
-            serviceTypeId={serviceTypeId}
-            plans={upcoming}
-            timeZone={timeZone}
-            pointed={pointed}
-          />
-          <SetsSection
-            title="Played"
-            serviceTypeId={serviceTypeId}
-            plans={past}
-            timeZone={timeZone}
-            pointed={pointed}
-          />
-        </div>
-      )}
-      {error === null ? null : (
-        <LoadErrorAlert
-          title="Couldn't load every set"
+      {isPending ? <RecentSetsSkeleton /> : null}
+      {serviceTypeId === null && error !== null ? (
+        <LoadErrorPage
+          title="Couldn't load sets"
           error={error}
           retrying={isFetching}
-          onRetry={retry}
+          onRetry={() => {
+            void refetch();
+          }}
         />
+      ) : null}
+      {serviceTypeId === null ? null : (
+        <ServiceTypeSets serviceTypeId={serviceTypeId} />
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="self-center"
-        disabled={isPending}
-        onClick={() => {
-          setPastWindows((current) => current + 1);
-        }}
-      >
-        {isPending ? "Loading sets…" : "Show earlier sets"}
-      </Button>
     </PageShell>
   );
 };
