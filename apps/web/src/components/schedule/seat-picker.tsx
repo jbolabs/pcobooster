@@ -1,30 +1,33 @@
 import { suggestablePeople } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   PersonWithAvailability,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { toast } from "sonner";
+import type { ComponentProps, ReactNode } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import {
   SeatChoices,
   SeatChoicesSkeleton,
 } from "@/components/schedule/seat-choices";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Item } from "@/components/ui/item";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
+import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  assignPersonMutationOptions,
-  formatScheduleClientError,
-} from "@/lib/schedule/plan-person-writes";
+import { planSlotLink } from "@/lib/schedule-navigation";
+import { addWithUndo } from "@/lib/schedule/add-with-undo";
+import { cn } from "@/lib/utils";
 
 export interface PickerSeat {
   serviceTypeId: string;
@@ -91,7 +94,10 @@ export const SeatPicker = ({
   title,
   label,
   note,
+  announce = false,
+  size = "row",
   className,
+  triggerProps,
   children,
 }: {
   seat: PickerSeat;
@@ -100,22 +106,24 @@ export const SeatPicker = ({
   label: string;
   /** Shown above the people. */
   note?: ReactNode;
+  /** Name who was added in a toast with Undo, where the page doesn't list them. */
+  announce?: boolean;
+  size?: ComponentProps<typeof Item>["size"];
   className?: string;
+  triggerProps?: ReturnType<GetIntentPrefetchProps<SlotRef>>;
   children: ReactNode;
 }) => {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
-  const { mutate: assign } = useMutation(
-    assignPersonMutationOptions(queryClient)
-  );
   const { serviceTypeId, planId, position } = seat;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger
         render={
           <Item
-            size="row"
+            size={size}
             className={className}
+            {...triggerProps}
             render={<button type="button" aria-label={label} />}
           />
         }
@@ -133,7 +141,8 @@ export const SeatPicker = ({
           seat={seat}
           onChoose={(person) => {
             setOpen(false);
-            assign(
+            void addWithUndo(
+              queryClient,
               {
                 slot: {
                   serviceTypeId,
@@ -145,14 +154,28 @@ export const SeatPicker = ({
                 },
                 person,
               },
-              {
-                onError: (error) => {
-                  toast.error(formatScheduleClientError(error));
-                },
-              }
+              announce
             );
           }}
         />
+        <div className="border-border/60 border-t p-1">
+          <Link
+            {...planSlotLink({
+              serviceTypeId,
+              planId,
+              view: "assign",
+              teamId: position.teamId,
+              positionId: position.id,
+            })}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "w-full justify-between"
+            )}
+          >
+            See everyone
+            <ChevronRight aria-hidden data-icon="inline-end" />
+          </Link>
+        </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
   );

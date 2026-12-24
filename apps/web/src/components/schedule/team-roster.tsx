@@ -18,6 +18,7 @@ import { getInitials } from "@pcobooster/planning-center-models/initials";
 import {
   openBeyondDeclines,
   openSlotCount,
+  usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
@@ -56,6 +57,8 @@ import {
 } from "@/components/schedule/position-picker-icon";
 import { TeamRosterSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import { SeatPicker } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
 import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -378,41 +381,75 @@ const DeclinedRows = ({
 const OpenSlotsRow = ({
   openCount,
   label,
+  seat,
+  title,
   selectProps,
 }: {
   openCount: number;
   label: string;
+  /** Opens the people who could take it, best first; null goes to the whole list instead. */
+  seat: PickerSeat | null;
+  title: string;
   selectProps: { onClick: () => void };
-}) => (
-  <Item
-    size="row"
-    className={rosterRowClassName}
-    render={<button type="button" aria-label={label} {...selectProps} />}
-  >
-    <span
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
-        openCount > 0
-          ? "border-status-declined/50 text-status-declined"
-          : "border-muted-foreground/40 text-muted-foreground"
-      )}
+}) => {
+  const content = (
+    <>
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
+          openCount > 0
+            ? "border-status-declined/50 text-status-declined"
+            : "border-muted-foreground/40 text-muted-foreground"
+        )}
+      >
+        <UserPlus className="size-3.5" aria-hidden />
+      </span>
+      <span
+        className={cn(
+          "text-sm tabular-nums",
+          openCount > 0
+            ? "text-status-declined font-medium"
+            : "text-muted-foreground"
+        )}
+      >
+        {openCount > 1 ? `${openCount} open` : null}
+        {openCount === 1 ? "Open" : null}
+        {openCount === 0 ? "No one yet" : null}
+      </span>
+    </>
+  );
+  return seat === null ? (
+    <Item
+      size="row"
+      className={rosterRowClassName}
+      render={<button type="button" aria-label={label} {...selectProps} />}
     >
-      <UserPlus className="size-3.5" aria-hidden />
-    </span>
-    <span
-      className={cn(
-        "text-sm tabular-nums",
-        openCount > 0
-          ? "text-status-declined font-medium"
-          : "text-muted-foreground"
-      )}
+      {content}
+    </Item>
+  ) : (
+    <SeatPicker
+      seat={seat}
+      title={title}
+      label={label}
+      className={rosterRowClassName}
     >
-      {openCount > 1 ? `${openCount} open` : null}
-      {openCount === 1 ? "Open" : null}
-      {openCount === 0 ? "No one yet" : null}
-    </span>
-  </Item>
-);
+      {content}
+    </SeatPicker>
+  );
+};
+
+/** The seat to pick someone for in place: on `edit` lists, for a plan ahead with a roster. */
+const pickerSeatFor = (
+  { personAction, planId, serviceTypeId, upcomingDateKey }: RosterContext,
+  position: TeamPosition
+): PickerSeat | null =>
+  personAction === "edit" &&
+  planId !== null &&
+  serviceTypeId !== null &&
+  upcomingDateKey !== null &&
+  usesRoster(position)
+    ? { serviceTypeId, planId, dateKey: upcomingDateKey, position }
+    : null;
 
 const PositionRows = ({
   context,
@@ -521,6 +558,8 @@ const PositionRows = ({
           <li>
             <OpenSlotsRow
               openCount={openCount}
+              seat={pickerSeatFor(context, position)}
+              title={position.name}
               label={
                 openCount > 0
                   ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`

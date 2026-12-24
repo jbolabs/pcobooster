@@ -1,10 +1,12 @@
 import type { Plan } from "@pcobooster/contracts/http/catalog";
+import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import {
   buildReadinessChecks,
   summarizeOrder,
   summarizeStaffing,
   summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
+import type { PlanStaffing } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   PlanTime,
@@ -24,9 +26,12 @@ import {
   TimesCard,
 } from "@/components/schedule/plan-overview-cards";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { queryKeys } from "@/lib/query-keys";
+import { isUpcoming } from "@/lib/schedule/upcoming";
 
 /**
  * Planning Center's public API cannot send scheduling emails, so the notifications check hands
@@ -98,6 +103,21 @@ export const PlanOverviewTab = ({
     teamPositionGroups === undefined
       ? null
       : summarizeStaffing(teamPositionGroups);
+  const dateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  const seatFor = ({
+    teamId,
+    positionId,
+  }: PlanStaffing["openPositions"][number]): PickerSeat | null => {
+    const position = teamPositionGroups
+      ?.find((group) => group.teamId === teamId)
+      ?.positions.find(({ id }) => id === positionId);
+    return dateKey !== null &&
+      isUpcoming(dateKey) &&
+      position !== undefined &&
+      usesRoster(position)
+      ? { ...plan, dateKey, position }
+      : null;
+  };
   const order = planItems === undefined ? null : summarizeOrder(planItems);
   const schedule = planTimes === undefined ? null : summarizeTimes(planTimes);
   const checks = buildReadinessChecks({ staffing, order, schedule });
@@ -130,6 +150,7 @@ export const PlanOverviewTab = ({
           <PeopleCard
             plan={plan}
             staffing={staffing}
+            seatFor={seatFor}
             getSlotIntentProps={getSlotIntentProps}
           />
         </QueryDataBoundary>
