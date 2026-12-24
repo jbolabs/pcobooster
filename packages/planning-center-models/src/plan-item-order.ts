@@ -1,5 +1,6 @@
 import { planItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import type {
+  ArrangementOption,
   PlanItem,
   PlanItemArrangement,
   PlanItemKey,
@@ -41,6 +42,19 @@ export const createOptimisticBasicPlanItem = (
   arrangement: null,
   key: null,
   layout: null,
+});
+
+/** A picked arrangement as its plan item shows it (a pickable arrangement isn't archived). */
+export const planItemArrangementOf = (
+  option: ArrangementOption
+): PlanItemArrangement => ({
+  id: option.id,
+  name: option.name,
+  sequence: option.sequence,
+  length: option.length,
+  archivedAt: null,
+  bpm: option.bpm,
+  meter: option.meter,
 });
 
 export const createOptimisticSongPlanItem = (
