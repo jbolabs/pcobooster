@@ -179,7 +179,11 @@ const PlanViewTabs = () => {
             data-tour={`plan-view-${view}`}
             className={headerTabClass(active)}
           >
-            <SidebarNavIcon icon={planViewIcons[view]} className="size-4" />
+            {/* Beside the sidebar on a tablet, six tabs only fit without their icons. */}
+            <SidebarNavIcon
+              icon={planViewIcons[view]}
+              className="size-4 @max-3xl:hidden"
+            />
             {/* The hidden bold copy reserves the active width so tabs don't shift. */}
             <span className="grid grid-cols-[max-content]">
               <span
