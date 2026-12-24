@@ -5,6 +5,7 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
@@ -29,7 +30,6 @@ import {
 } from "@/components/schedule/plan-item-list";
 import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
 import { PlanItemPane } from "@/components/schedule/plan-item-pane";
-import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
 import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
@@ -159,7 +159,7 @@ const PlanBuilderDragPreview = ({
 
 /** Saves a key or length picked on a row or in the details. */
 const inlineEditHandlers = (
-  saveItem: (input: PlanItemSaveInput) => Promise<void>
+  saveItem: (input: PlanItemEdit) => Promise<void>
 ): Pick<
   PlanItemRowHandlers,
   "onChangeKey" | "onChangeLength" | "onAddNote" | "onInvalidLength"
