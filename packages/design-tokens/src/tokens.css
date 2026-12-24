@@ -47,8 +47,8 @@
   --sidebar-border: oklch(0.84 0.012 142);
   --sidebar-ring: oklch(0.52 0.024 142);
 
-  --status-confirmed: oklch(0.5 0.11 152);
-  --status-scheduled: oklch(0.66 0.15 78);
+  --status-confirmed: oklch(0.47 0.11 152);
+  --status-scheduled: oklch(0.52 0.12 72);
   --status-declined: oklch(0.47 0.19 19);
   --status-info: oklch(0.58 0.13 250);
   --status-confirmed-bright: oklch(0.7 0.14 148);
@@ -100,7 +100,7 @@
 
   --status-confirmed: oklch(0.74 0.12 148);
   --status-scheduled: oklch(0.82 0.13 82);
-  --status-declined: oklch(0.7 0.16 20);
+  --status-declined: oklch(0.72 0.15 20);
   --status-info: oklch(0.78 0.09 220);
   --status-confirmed-bright: oklch(0.7 0.14 148);
   --status-scheduled-bright: oklch(0.78 0.15 80);

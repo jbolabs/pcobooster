@@ -79,7 +79,7 @@ const PlanDateTile = ({
         {tile.month}
       </span>
       <span className="mt-0.5 text-lg font-semibold">{tile.day}</span>
-      <span className="mt-0.5 text-xs font-medium opacity-60">
+      <span className="mt-0.5 text-xs font-medium opacity-75">
         {tile.weekday}
       </span>
     </span>
@@ -258,9 +258,9 @@ const PlanAgenda = ({
   return groupPlansByMonthAndDay(visibleRows, dayProps.orgTimeZone).map(
     (month) => (
       <section key={month.heading} aria-label={month.heading}>
-        <h3 className="bg-background text-muted-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wide uppercase md:top-0 md:mx-0 md:px-0">
+        <h2 className="bg-background text-muted-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wide uppercase md:top-0 md:mx-0 md:px-0">
           {month.heading}
-        </h3>
+        </h2>
         <ul className="divide-border flex flex-col divide-y">
           {month.days.map((day) => (
             <PlanAgendaDay
@@ -502,6 +502,7 @@ export const ServicePlanTableSelector = ({
   });
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
+      <h1 className="sr-only">Services</h1>
       {error !== null && hasPlans ? (
         <LoadErrorAlert
           title="Couldn't load some services"

@@ -68,17 +68,19 @@ const songs = (count: number) =>
   `${countFormat.format(count)} ${count === 1 ? "song" : "songs"}`;
 
 const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <ItemList className="shrink-0" aria-busy aria-label="Loading songs">
-    {Array.from({ length: rows }, (_, index) => (
-      <div key={index} className="flex items-center gap-3 px-3 py-2.5">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Skeleton variant="text" className="h-3.5 w-48 max-w-full" />
-          <Skeleton variant="text" className="h-3 w-32 max-w-full" />
+  <output className="block shrink-0" aria-busy aria-label="Loading songs">
+    <ItemList>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-3 px-3 py-2.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton variant="text" className="h-3.5 w-48 max-w-full" />
+            <Skeleton variant="text" className="h-3 w-32 max-w-full" />
+          </div>
+          <Skeleton variant="text" className="h-3 w-20 max-sm:hidden" />
         </div>
-        <Skeleton variant="text" className="h-3 w-20 max-sm:hidden" />
-      </div>
-    ))}
-  </ItemList>
+      ))}
+    </ItemList>
+  </output>
 );
 
 const SongsTitle = () => (
