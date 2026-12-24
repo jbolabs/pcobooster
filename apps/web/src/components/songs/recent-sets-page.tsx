@@ -248,6 +248,7 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
         {serviceTypes.length < 2 ? null : (
           <NativeSelect
             aria-label="Service type"
+            className="min-w-36 max-md:flex-1"
             value={serviceTypeId ?? ""}
             onChange={(event) => {
               void navigate({

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultServiceTypeId,
+  lastDayOfWindows,
   servicePlanWindows,
 } from "./service-plan-selection";
 
@@ -40,5 +41,22 @@ describe(defaultServiceTypeId, () => {
 
   it("falls back to the first service type", () => {
     expect(defaultServiceTypeId(serviceTypes, null, "archived")).toBe("sunday");
+  });
+});
+
+describe(lastDayOfWindows, () => {
+  it("counts the first day, so 30 days from Oct 13 end on Nov 11", () => {
+    expect(lastDayOfWindows([{ startDay: "2026-10-13", days: "30" }])).toBe(
+      "2026-11-11"
+    );
+  });
+
+  it("reads the latest window", () => {
+    expect(
+      lastDayOfWindows([
+        { startDay: "2026-10-13", days: "30" },
+        { startDay: "2026-11-12", days: "14" },
+      ])
+    ).toBe("2026-11-25");
   });
 });

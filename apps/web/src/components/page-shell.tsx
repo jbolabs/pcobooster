@@ -34,8 +34,9 @@ export const SkipToPage = () => (
 type PageLayout = "scroll" | "fill" | "center";
 
 const pageLayoutClassName: Record<PageLayout, string> = {
-  // The column scrolls on desktop; phones scroll the window.
-  scroll: "md:overflow-y-auto md:overscroll-contain md:pb-4",
+  // The column scrolls on desktop; phones scroll the window. Its sections keep their height,
+  // since a short window would otherwise squeeze a panel and clip its last rows.
+  scroll: "*:shrink-0 md:overflow-y-auto md:overscroll-contain md:pb-4",
   // Fixed chrome at the top; the page scrolls inside one or more `PageScrollArea`s, which run
   // to the inset's bottom edge. Anything pinned beside them brings its own bottom space.
   fill: "",
@@ -102,6 +103,7 @@ export const PageScrollArea = ({
 }) => (
   <div
     ref={ref}
+    data-page-scroll
     className={cn(
       "flex flex-col md:min-h-0 md:flex-1 md:overscroll-contain",
       !contained && "-mx-(--page-gutter)",
