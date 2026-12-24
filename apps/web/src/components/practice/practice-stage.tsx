@@ -10,6 +10,16 @@ import {
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  NO_SONG_PRACTICE,
+  playedSequence,
+  stepTextSize,
+  withSongPractice,
+} from "@pcobooster/planning-center-models/practice";
+import type {
+  ChartMode,
+  SongPractice,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { FileMusic, NotebookText } from "lucide-react";
@@ -44,20 +54,8 @@ import {
 } from "@/hooks/use-chord-chart-song";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
-import {
-  NO_SONG_PRACTICE,
-  chartView,
-  playedSequence,
-  practiceFiles,
-  stepTextSize,
-  withSongPractice,
-} from "@/lib/practice";
-import type {
-  ChartMode,
-  ChartView,
-  PracticeFiles,
-  SongPractice,
-} from "@/lib/practice";
+import { chartView, practiceFiles } from "@/lib/practice";
+import type { ChartView, PracticeFiles } from "@/lib/practice";
 
 /** How long a section jumped to stays marked. */
 const JUMP_HIGHLIGHT_MS = 1200;

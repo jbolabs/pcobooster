@@ -67,6 +67,8 @@ describe(getPlanItems, () => {
               name: "Default",
               sequence: ["Verse 1", "Chorus 1"],
               length: 240,
+              bpm: 74,
+              meter: "6/8",
             },
           },
           {
@@ -97,6 +99,8 @@ describe(getPlanItems, () => {
       arrangement: {
         id: "arr-1",
         name: "Default",
+        bpm: 74,
+        meter: "6/8",
       },
       key: {
         id: "key-1",

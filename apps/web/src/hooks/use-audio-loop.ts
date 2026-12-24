@@ -1,7 +1,6 @@
+import type { LoopRegion } from "@pcobooster/planning-center-models/practice";
 import { useEffect } from "react";
 import type { RefObject } from "react";
-
-import type { LoopRegion } from "@/lib/practice";
 
 const resumePlayback = async (audio: HTMLAudioElement) => {
   try {
