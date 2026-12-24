@@ -15,6 +15,8 @@ export const NEXT_PLAN_HOTKEY = "]" as const satisfies RegisterableHotkey;
 /** Press G, then the section's letter. */
 export const SECTION_HOTKEYS = {
   services: ["G", "S"],
+  weeks: ["G", "W"],
+  mySchedule: ["G", "M"],
   people: ["G", "P"],
   songs: ["G", "O"],
 } as const satisfies Record<string, RegisterableHotkey>;
