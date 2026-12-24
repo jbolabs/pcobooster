@@ -9,7 +9,7 @@ import {
   sectionName,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 describe(parseChartLines, () => {
   it("reads headings, chord lines, inline chords, comments, and breaks", () => {
@@ -33,6 +33,30 @@ describe(parseChartLines, () => {
       {
         kind: "lyric",
         segments: [{ chord: null, text: "CHORUS notes" }],
+      },
+    ]);
+  });
+
+  it("keeps inline chords on iPhone, where Hermes' matchAll drops named groups", () => {
+    const hermesMatchAll = vi
+      .spyOn(String.prototype, "matchAll")
+      .mockImplementation(function dropNamedGroups(this: string, pattern) {
+        const matches = [...new RegExp(pattern, "gu")[Symbol.matchAll](this)];
+        for (const match of matches) {
+          match.groups = undefined;
+        }
+        return matches.values();
+      });
+    const lines = parseChartLines("[G]Morning [C]light");
+    hermesMatchAll.mockRestore();
+
+    expect(lines).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: "G", text: "Morning " },
+          { chord: "C", text: "light" },
+        ],
       },
     ]);
   });
