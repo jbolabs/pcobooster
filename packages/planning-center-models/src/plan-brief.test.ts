@@ -1,0 +1,242 @@
+import {
+  briefOrder,
+  briefTeams,
+  briefTimes,
+} from "@pcobooster/planning-center-models/plan-brief";
+import type {
+  PlanItem,
+  PlanTime,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
+import { describe, expect, it } from "vitest";
+
+const item = (id: string, fields: Partial<PlanItem>): PlanItem => ({
+  id,
+  title: id,
+  itemType: "item",
+  sequence: 1,
+  servicePosition: "during",
+  length: null,
+  description: "",
+  htmlDetails: "",
+  customArrangementSequence: [],
+  song: null,
+  arrangement: null,
+  key: null,
+  layout: null,
+  ...fields,
+});
+
+const time = (fields: Partial<PlanTime>): PlanTime => ({
+  id: "t1",
+  name: "",
+  startsAt: new Date("2026-12-27T18:00:00Z"),
+  endsAt: null,
+  timeType: "service",
+  teamReminders: [],
+  assignedTeamIds: [],
+  assignedPositionIds: [],
+  splitTeamRehearsalAssignmentIds: [],
+  ...fields,
+});
+
+const song = (id: string, key: string, fields: Partial<PlanItem>) =>
+  item(id, {
+    itemType: "song",
+    key: { id: `${id}-key`, name: key, startingKey: key, endingKey: null },
+    ...fields,
+  });
+
+const band: TeamPositionGroup = {
+  teamId: "band",
+  teamName: "Band",
+  positions: [
+    {
+      id: "keys",
+      name: "Keys",
+      teamId: "band",
+      neededCount: 0,
+      filledPeople: [
+        {
+          id: "p1",
+          planPersonId: "pp1",
+          name: "Ana Ruiz",
+          status: "pending",
+          rawStatus: "U",
+          notification: null,
+        },
+      ],
+    },
+    { id: "drums", name: "Drums", teamId: "band", neededCount: 1 },
+    { id: "bass", name: "Bass", teamId: "band", neededCount: 0 },
+  ],
+};
+
+const clockOf = (items: PlanItem[], times: PlanTime[]) =>
+  briefOrder(items, times).map(({ id, startsAt }) => [
+    id,
+    startsAt?.toISOString().slice(11, 19) ?? null,
+  ]);
+
+describe("the order's clock", () => {
+  it("counts back to items before the first service and on through the rest", () => {
+    expect(
+      clockOf(
+        [
+          item("closing", {
+            sequence: 6,
+            servicePosition: "post",
+            length: 60,
+          }),
+          item("countdown", {
+            sequence: 1,
+            servicePosition: "pre",
+            length: 300,
+          }),
+          item("worship", { sequence: 2, itemType: "header" }),
+          song("opener", "G", { sequence: 3, length: 270 }),
+          item("lights", { sequence: 4, length: 0 }),
+          item("welcome", { sequence: 5, length: 120 }),
+        ],
+        [
+          time({ id: "second", startsAt: new Date("2026-12-27T20:00:00Z") }),
+          time({}),
+          time({
+            id: "rehearsal",
+            timeType: "rehearsal",
+            startsAt: new Date("2026-12-27T16:00:00Z"),
+          }),
+        ]
+      )
+    ).toStrictEqual([
+      ["countdown", "17:55:00"],
+      ["worship", null],
+      ["opener", "18:00:00"],
+      ["lights", "18:04:30"],
+      ["welcome", "18:04:30"],
+      ["closing", "18:06:30"],
+    ]);
+  });
+
+  it("stops at a song without a length rather than guess what follows", () => {
+    expect(
+      clockOf(
+        [
+          song("opener", "G", { sequence: 1 }),
+          item("welcome", { sequence: 2, length: 120 }),
+        ],
+        [time({})]
+      )
+    ).toStrictEqual([
+      ["opener", "18:00:00"],
+      ["welcome", null],
+    ]);
+  });
+});
+
+describe("the rest of the brief", () => {
+  it("gives each song its key, tempo, this plan's sequence, and a hard key change", () => {
+    const arrangement = {
+      archivedAt: null,
+      id: "a1",
+      name: "Live",
+      length: null,
+      sequence: ["Verse 1", "Chorus"],
+      bpm: 72,
+      meter: "4/4",
+    };
+    const [opener, next] = briefOrder(
+      [
+        song("opener", "B", { sequence: 1, arrangement }),
+        song("next", "Bb", {
+          sequence: 2,
+          arrangement,
+          customArrangementSequence: ["Chorus", "Chorus"],
+        }),
+      ],
+      []
+    );
+    expect(opener).toMatchObject({
+      key: "B",
+      arrangement: "Live · 72 bpm · 4/4",
+      sequence: ["Verse 1", "Chorus"],
+      keyChange: null,
+    });
+    expect(next).toMatchObject({
+      sequence: ["Chorus", "Chorus"],
+      keyChange: "B to Bb: a hard jump",
+    });
+  });
+
+  it("names who a time calls, by team or single position, unless it calls everyone", () => {
+    const vocals: TeamPositionGroup = {
+      teamId: "vocals",
+      teamName: "Vocals",
+      positions: [
+        { id: "alto", name: "Alto", teamId: "vocals", neededCount: 1 },
+      ],
+    };
+    const called = briefTimes(
+      [
+        time({ id: "service", assignedTeamIds: ["band", "vocals"] }),
+        time({
+          id: "rehearsal",
+          timeType: "rehearsal",
+          startsAt: new Date("2026-12-27T16:00:00Z"),
+          assignedTeamIds: ["band"],
+          assignedPositionIds: ["alto"],
+        }),
+        time({
+          id: "band only",
+          name: "Band check",
+          startsAt: new Date("2026-12-27T15:00:00Z"),
+          assignedTeamIds: ["band"],
+        }),
+      ],
+      [band, vocals]
+    ).map((entry) => [entry.name, entry.called]);
+    expect(called).toStrictEqual([
+      ["Band check", ["Band"]],
+      ["Rehearsal", ["Band", "Alto"]],
+      ["Service", []],
+    ]);
+  });
+
+  it("leaves out an arrangement name that says nothing", () => {
+    const [opener] = briefOrder(
+      [
+        song("opener", "G", {
+          arrangement: {
+            archivedAt: null,
+            id: "a1",
+            name: "Default Arrangement",
+            length: null,
+            sequence: [],
+            bpm: 72,
+            meter: null,
+          },
+        }),
+      ],
+      []
+    );
+    expect(opener?.arrangement).toBe("72 bpm");
+  });
+
+  it("lists who is serving and what is still open, without unrequested positions", () => {
+    expect(briefTeams([band])).toStrictEqual([
+      {
+        id: "band",
+        name: "Band",
+        positions: [
+          {
+            id: "keys",
+            name: "Keys",
+            people: [{ id: "pp1", name: "Ana Ruiz", confirmed: false }],
+            openCount: 0,
+          },
+          { id: "drums", name: "Drums", people: [], openCount: 1 },
+        ],
+      },
+    ]);
+  });
+});
