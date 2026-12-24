@@ -80,9 +80,13 @@ interface UsePlanTabControllerArgs {
   planId: string | null;
   /**
    * Called with a new row's id so the builder can select it: first the optimistic id,
-   * then Planning Center's once the item exists.
+   * then Planning Center's once the item exists, with the optimistic id it replaces.
    */
-  onItemAdded?: (itemId: string, kind: AddedPlanItemKind) => void;
+  onItemAdded?: (
+    itemId: string,
+    kind: AddedPlanItemKind,
+    replacedItemId?: string
+  ) => void;
 }
 
 const EMPTY_PLAN_ITEMS: PlanItem[] = [];
@@ -323,9 +327,9 @@ export const usePlanTabController = ({
         ),
       };
     },
-    onSuccess: ({ item, placementFailed }, { kind }) => {
+    onSuccess: ({ item, placementFailed }, { kind, optimisticItemId }) => {
       history.record({ kind: "remove", itemId: item.id });
-      onItemAdded?.(item.id, kind);
+      onItemAdded?.(item.id, kind, optimisticItemId);
       if (placementFailed) {
         toast.error(
           "Item was added, but could not be moved. Try moving it again."
@@ -407,7 +411,6 @@ export const usePlanTabController = ({
 
       setPendingSongId(song.id);
       setPendingItemId(optimisticItemId);
-      setSongPickerOpen(false);
       onItemAdded?.(optimisticItemId, "song");
 
       return {
@@ -427,9 +430,9 @@ export const usePlanTabController = ({
         ),
       };
     },
-    onSuccess: ({ item, placementFailed }) => {
+    onSuccess: ({ item, placementFailed }, { optimisticItemId }) => {
       history.record({ kind: "remove", itemId: item.id });
-      onItemAdded?.(item.id, "song");
+      onItemAdded?.(item.id, "song", optimisticItemId);
       if (placementFailed) {
         toast.error(
           "Song was added, but could not be moved. Try moving it again."
@@ -863,6 +866,23 @@ export const usePlanTabController = ({
     return step.itemId;
   };
 
+  const addSongToPlan = async (
+    song: SongCatalogEntry,
+    isNew: boolean,
+    insertion?: PlanInsertion
+  ) => {
+    if (isNew) {
+      // Nothing has loaded its arrangement yet, and it should land with it.
+      await prefetchSongOptions(song.id);
+    }
+    await commitPendingDeletes();
+    return await addSongMutation.mutateAsync({
+      song,
+      insertion,
+      optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
+    });
+  };
+
   return {
     items,
     canUndo,
@@ -895,17 +915,7 @@ export const usePlanTabController = ({
         optimisticItemId: `optimistic-${kind}-${crypto.randomUUID()}`,
       });
     },
-    addSongToPlan: async (
-      song: SongCatalogEntry,
-      insertion?: PlanInsertion
-    ) => {
-      await commitPendingDeletes();
-      return await addSongMutation.mutateAsync({
-        song,
-        insertion,
-        optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
-      });
-    },
+    addSongToPlan,
     removeItem,
     reorderItems: async (nextItems: PlanItem[], movedItemId: string) => {
       await reorderUndoably(nextItems, movedItemId);
