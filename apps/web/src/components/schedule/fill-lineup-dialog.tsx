@@ -2,10 +2,14 @@ import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/c
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import {
   chooseForSeat,
+  keepEarlierTeam,
   suggestablePeople,
   suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
-import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type {
+  EarlierPerson,
+  SuggestedLineup,
+} from "@pcobooster/planning-center-models/lineup-suggestions";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import type {
   PersonWithAvailability,
@@ -51,16 +55,17 @@ import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { openRosterSeats } from "@/lib/schedule/open-positions";
 import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
+import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
-interface PlanRef {
+/** Who had each seat on an earlier plan, by seat key. */
+export type EarlierTeam = ReadonlyMap<string, EarlierPerson>;
+
+export interface PlanRef {
   serviceTypeId: string;
   planId: string;
   dateKey: string;
 }
-
-const isUpcoming = (dateKey: string): boolean =>
-  new Date(dateKey).getTime() > Date.now();
 
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
@@ -91,6 +96,24 @@ const PersonFact = ({
   );
   return fact ?? null;
 };
+
+/** Who they stand in for when the seat was someone else's, or else their own fact. */
+const SeatFact = ({
+  person,
+  earlierPerson,
+  dateKey,
+}: {
+  person: PersonWithAvailability;
+  earlierPerson: EarlierPerson | undefined;
+  dateKey: string;
+}) =>
+  earlierPerson === undefined || earlierPerson.id === person.id ? (
+    <PersonFact person={person} dateKey={dateKey} />
+  ) : (
+    <>
+      instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
+    </>
+  );
 
 const SeatChoices = ({
   choices,
@@ -155,6 +178,7 @@ type SeatState = "idle" | "adding" | "added";
 const SeatRowContent = ({
   seat,
   person,
+  earlierPerson,
   hasChoices,
   dateKey,
   state,
@@ -162,6 +186,7 @@ const SeatRowContent = ({
 }: {
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
+  earlierPerson: EarlierPerson | undefined;
   hasChoices: boolean;
   dateKey: string;
   state: SeatState;
@@ -198,7 +223,11 @@ const SeatRowContent = ({
           <span className="text-destructive">{failure}</span>
         )}
         {failure === null && person !== null ? (
-          <PersonFact person={person} dateKey={dateKey} />
+          <SeatFact
+            person={person}
+            earlierPerson={earlierPerson}
+            dateKey={dateKey}
+          />
         ) : null}
       </span>
     </span>
@@ -225,6 +254,7 @@ const SeatRow = ({
 }: {
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
+  earlierPerson: EarlierPerson | undefined;
   choices: readonly PersonWithAvailability[];
   dateKey: string;
   state: SeatState;
@@ -309,7 +339,11 @@ const groupSeatsByTeam = (
   return [...teams.values()];
 };
 
-const useLineupReview = (seats: readonly OpenRosterSeat[], plan: PlanRef) => {
+const useLineupReview = (
+  seats: readonly OpenRosterSeat[],
+  plan: PlanRef,
+  earlierTeam: EarlierTeam | undefined
+) => {
   const queryClient = useQueryClient();
   const { serviceTypeId, planId, dateKey } = plan;
   const query = useQuery({
@@ -344,7 +378,13 @@ const useLineupReview = (seats: readonly OpenRosterSeat[], plan: PlanRef) => {
           ),
     [data, planId, seats]
   );
-  const suggested = useMemo(() => suggestLineup(choices), [choices]);
+  const suggested = useMemo(
+    () =>
+      earlierTeam === undefined
+        ? suggestLineup(choices)
+        : keepEarlierTeam(choices, earlierTeam),
+    [choices, earlierTeam]
+  );
   const [edited, setEdited] = useState<SuggestedLineup | null>(null);
   const lineup = edited ?? suggested;
   const picks = new Map<string, LineupPick>();
@@ -361,16 +401,23 @@ const useLineupReview = (seats: readonly OpenRosterSeat[], plan: PlanRef) => {
   return { query, choices, picks, choose };
 };
 
-const LineupReview = ({
+export const LineupReview = ({
   seats,
   plan,
+  earlierTeam,
   onClose,
 }: {
   seats: readonly OpenRosterSeat[];
   plan: PlanRef;
+  /** Keeps these people where they are free, and suggests someone else where they aren't. */
+  earlierTeam?: EarlierTeam;
   onClose: () => void;
 }) => {
-  const { query, choices, picks, choose } = useLineupReview(seats, plan);
+  const { query, choices, picks, choose } = useLineupReview(
+    seats,
+    plan,
+    earlierTeam
+  );
   const { adding, added, failures, fill } = useFillLineup({
     serviceTypeId: plan.serviceTypeId,
     planId: plan.planId,
@@ -417,6 +464,7 @@ const LineupReview = ({
                       choices={(choices.get(seat.key) ?? []).filter(
                         ({ id }) => !takenIds.has(id)
                       )}
+                      earlierPerson={earlierTeam?.get(seat.key)}
                       dateKey={plan.dateKey}
                       state={seatState(seat.key)}
                       failure={
