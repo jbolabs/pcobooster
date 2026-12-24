@@ -1,9 +1,12 @@
+import {
+  DEFAULT_PRACTICE_PREFS,
+  practicePrefsSchema,
+} from "@pcobooster/planning-center-models/practice";
+import type { PracticePrefs } from "@pcobooster/planning-center-models/practice";
 import { useCallback, useMemo } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { readBrowserStorage } from "@/lib/browser-storage";
-import { DEFAULT_PRACTICE_PREFS, practicePrefsSchema } from "@/lib/practice";
-import type { PracticePrefs } from "@/lib/practice";
 import { storedJson } from "@/lib/stored-json";
 
 const STORAGE_KEY = "practice:prefs";

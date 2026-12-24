@@ -25,6 +25,7 @@
     "./song-library": "./src/song-library.ts",
     "./song-search": "./src/song-search.ts",
     "./types": "./src/types.ts",
+    "./practice": "./src/practice.ts",
     "./plan-overview": "./src/plan-overview.ts",
     "./scheduling-notifications": "./src/scheduling-notifications.ts",
     "./position-icon": "./src/position-icon.ts",
