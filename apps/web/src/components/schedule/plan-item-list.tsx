@@ -3,6 +3,10 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import {
+  notesFor,
+  ranLength,
+} from "@pcobooster/planning-center-models/plan-item-cues";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
@@ -28,6 +32,7 @@ import {
   ItemLengthEditor,
   SongKeyPicker,
 } from "@/components/schedule/plan-item-inline-editors";
+import { TeamNotes } from "@/components/schedule/team-notes";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DragHandle } from "@/components/ui/drag-handle";
@@ -132,6 +137,7 @@ const ItemRowContent = ({
   transition,
   recentPlayDays,
   serviceTypeId,
+  noteCategory,
   handlers,
 }: {
   item: PlanItem;
@@ -139,6 +145,7 @@ const ItemRowContent = ({
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   serviceTypeId: string | null;
+  noteCategory: string | null;
   handlers: PlanItemRowHandlers;
 }) => (
   <>
@@ -177,6 +184,7 @@ const ItemRowContent = ({
         {item.description}
       </span>
     ) : null}
+    <TeamNotes notes={notesFor(item, noteCategory)} />
   </>
 );
 
@@ -205,6 +213,8 @@ interface PlanItemRowProps {
   isBusy: boolean;
   isDragged: boolean;
   serviceTypeId: string | null;
+  /** The one team whose notes show; null shows every team's. */
+  noteCategory: string | null;
   handlers: PlanItemRowHandlers;
   dragAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragListeners?: ReturnType<typeof useSortable>["listeners"];
@@ -235,6 +245,7 @@ export const PlanItemRow = ({
   isBusy,
   isDragged,
   serviceTypeId,
+  noteCategory,
   handlers,
   dragAttributes,
   dragListeners,
@@ -243,7 +254,11 @@ export const PlanItemRow = ({
   const isHeader = item.itemType === "header";
   const itemActionLabel = item.title || "plan item";
   const displayTitle = item.title || "Untitled item";
-  const startLabel = OFF_CLOCK_LABELS[item.servicePosition];
+  const ran = ranLength(item);
+  const timingLabels = [
+    OFF_CLOCK_LABELS[item.servicePosition],
+    ran === null ? "" : `ran ${formatDuration(ran) ?? "0:00"}`,
+  ].filter((label) => label !== "");
 
   return (
     <div
@@ -282,7 +297,7 @@ export const PlanItemRow = ({
         />
       </div>
       {isHeader ? null : (
-        <div className="relative flex w-16 shrink-0 flex-col items-start justify-center py-1.5">
+        <div className="relative flex w-19 shrink-0 flex-col items-start justify-center py-1.5">
           <ItemLengthEditor
             item={item}
             onChange={(length) => {
@@ -292,11 +307,14 @@ export const PlanItemRow = ({
               handlers.onInvalidLength(message);
             }}
           />
-          {startLabel === "" ? null : (
-            <span className="text-muted-foreground pointer-events-none pl-2.5 text-xs leading-tight tabular-nums">
-              {startLabel}
+          {timingLabels.map((label) => (
+            <span
+              key={label}
+              className="text-muted-foreground pointer-events-none pl-2.5 text-xs leading-tight whitespace-nowrap tabular-nums"
+            >
+              {label}
             </span>
-          )}
+          ))}
         </div>
       )}
       <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2 pr-2">
@@ -312,6 +330,7 @@ export const PlanItemRow = ({
             transition={transition}
             recentPlayDays={recentPlayDays}
             serviceTypeId={serviceTypeId}
+            noteCategory={noteCategory}
             handlers={handlers}
           />
         )}
@@ -483,6 +502,7 @@ interface PlanItemListProps {
   activeItemId: string | null;
   pendingItemId: string | null;
   serviceTypeId: string | null;
+  noteCategory: string | null;
   handlers: PlanItemRowHandlers;
   getItemIntentProps?: (itemId: string) => IntentPrefetchProps;
 }
@@ -497,6 +517,7 @@ export const PlanItemList = ({
   activeItemId,
   pendingItemId,
   serviceTypeId,
+  noteCategory,
   handlers,
   getItemIntentProps,
 }: PlanItemListProps) => (
@@ -517,6 +538,7 @@ export const PlanItemList = ({
           isBusy={pendingItemId === item.id}
           isDragging={activeItemId === item.id}
           serviceTypeId={serviceTypeId}
+          noteCategory={noteCategory}
           handlers={handlers}
           intentProps={getItemIntentProps?.(item.id)}
         />

@@ -12,6 +12,8 @@ const createFixture = () => {
   return { getPlanItemsMock, planItemsReader };
 };
 
+const ofItem = (id: string) => ({ item: { data: { type: "Item", id } } });
+
 describe(getPlanItems, () => {
   it("normalizes items with included song metadata and layout fallback", async () => {
     const { getPlanItemsMock, planItemsReader } = createFixture();
@@ -112,6 +114,80 @@ describe(getPlanItems, () => {
       },
       customArrangementSequence: ["Verse 1", "Chorus 1"],
     });
+  });
+
+  it("reads each item's team notes and how long LIVE ran it", async () => {
+    const { getPlanItemsMock, planItemsReader } = createFixture();
+    getPlanItemsMock.mockReturnValue(
+      Effect.succeed<SuccessOf<typeof getPlanItemsMock>>({
+        data: [
+          {
+            id: "1",
+            type: "Item",
+            attributes: { title: "Welcome", sequence: 1 },
+          },
+          {
+            id: "2",
+            type: "Item",
+            attributes: { title: "Sermon", sequence: 2 },
+          },
+        ],
+        included: [
+          {
+            id: "n1",
+            type: "ItemNote",
+            attributes: { category_name: "Sound", content: "Mute stage\n" },
+            relationships: ofItem("1"),
+          },
+          {
+            id: "n2",
+            type: "ItemNote",
+            attributes: { category_name: "Lights", content: " " },
+            relationships: ofItem("1"),
+          },
+          {
+            id: "t2",
+            type: "ItemTime",
+            attributes: {
+              exclude: false,
+              live_start_at: "2026-12-20T19:00:00Z",
+              live_end_at: "2026-12-20T19:02:10Z",
+            },
+            relationships: ofItem("1"),
+          },
+          {
+            id: "t1",
+            type: "ItemTime",
+            attributes: {
+              exclude: false,
+              live_start_at: "2026-12-20T17:00:00Z",
+              live_end_at: "2026-12-20T17:01:30Z",
+            },
+            relationships: ofItem("1"),
+          },
+          {
+            id: "t3",
+            type: "ItemTime",
+            attributes: {
+              exclude: false,
+              live_start_at: "2026-12-20T17:01:30Z",
+              live_end_at: null,
+            },
+            relationships: ofItem("2"),
+          },
+        ],
+      })
+    );
+
+    const items = await Effect.runPromise(
+      getPlanItems("1", "2", planItemsReader)
+    );
+
+    expect(items[0]).toMatchObject({
+      notes: [{ id: "n1", category: "Sound", content: "Mute stage" }],
+      liveLengths: [90, 130],
+    });
+    expect(items[1]).toMatchObject({ notes: [], liveLengths: [] });
   });
 
   it("falls back to starting and ending key values when key name is blank", async () => {
