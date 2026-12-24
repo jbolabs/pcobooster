@@ -759,55 +759,52 @@
   }
 }
 
-/* Score */
+/* Tiredness */
 
-.score {
+.tiredness {
   position: relative;
   display: grid;
   gap: 5px;
   width: 100%;
 }
-.score-value {
+.tiredness-value {
   justify-self: end;
   font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.score-value small {
-  margin-left: 2px;
+.tiredness-value small {
+  margin-left: 4px;
   font-size: 11px;
   font-weight: 400;
   color: var(--muted-foreground);
 }
-.score[data-tone="confirmed"] .score-value {
-  color: var(--status-confirmed);
-}
-.score[data-tone="pending"] .score-value {
+.tiredness[data-level="busy"] .tiredness-value {
   color: var(--status-scheduled);
 }
-.score[data-tone="declined"] .score-value {
+.tiredness[data-level="tired"] .tiredness-value {
   color: var(--status-declined);
 }
-.score-track {
+.tiredness-track {
   height: 5px;
   border-radius: 999px;
   background: var(--muted);
   overflow: hidden;
 }
-.score-bar {
+.tiredness-bar {
   display: block;
-  width: var(--score);
+  width: var(--tiredness);
   height: 100%;
   border-radius: inherit;
   transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.score[data-tone="confirmed"] .score-bar {
+.tiredness[data-level="rested"] .tiredness-bar {
   background: var(--status-confirmed-bright);
 }
-.score[data-tone="pending"] .score-bar {
+.tiredness[data-level="busy"] .tiredness-bar {
   background: var(--status-scheduled-bright);
 }
-.score[data-tone="declined"] .score-bar {
+.tiredness[data-level="tired"] .tiredness-bar {
   background: var(--status-declined-bright);
 }
 .hover-card {
@@ -840,12 +837,12 @@
   margin-bottom: 4px;
   font-variant-numeric: tabular-nums;
 }
-:focus-visible > .score .hover-card {
+:focus-visible > .tiredness .hover-card {
   display: grid;
 }
 /* Like the product's hover cards, a tap doesn't open it; touch reads the summary instead. */
 @media (hover: hover) and (pointer: fine) {
-  .score:hover .hover-card {
+  .tiredness:hover .hover-card {
     display: grid;
   }
 }
@@ -2095,11 +2092,11 @@
     grid-column: 2;
     grid-row: 2;
   }
-  .candidate-main .score {
+  .candidate-main .tiredness {
     grid-template-columns: 1fr auto;
     align-items: center;
   }
-  .candidate-main .score .score-value {
+  .candidate-main .tiredness .tiredness-value {
     order: 2;
     font-size: 13px;
   }

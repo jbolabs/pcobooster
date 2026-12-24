@@ -5,9 +5,11 @@
   "type": "module",
   "exports": {
     "./access": "./src/access.ts",
+    "./blockouts": "./src/blockouts.ts",
     "./calendar": "./src/calendar.ts",
     "./calendar-day": "./src/calendar-day.ts",
     "./candidate-frequency": "./src/candidate-frequency.ts",
+    "./tiredness": "./src/tiredness.ts",
     "./candidate-scoring": "./src/candidate-scoring.ts",
     "./initials": "./src/initials.ts",
     "./chord-chart": "./src/chord-chart.ts",

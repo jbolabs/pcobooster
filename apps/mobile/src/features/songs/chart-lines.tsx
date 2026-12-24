@@ -43,26 +43,34 @@ const Piece = ({
   piece,
   scale,
   spaced,
+  chordRow,
 }: {
   piece: ChartSegment;
   scale: number;
+  /**
+   * Its word has a chord. Words without one leave the row out, so a wrapped line with no chords
+   * sits close under the line above; words still share a baseline.
+   */
+  chordRow: boolean;
   /** A space follows, and scales with the word. */
   spaced: boolean;
 }) => (
   <View>
-    <AppText
-      color={colors.statusInfoText}
-      font="rowDetail"
-      style={[
-        sized(WORD_POINTS * CHORD_RATIO * scale),
-        { paddingRight: piece.chord === null ? 0 : Spacing.xs },
-      ]}
-      weight="semibold"
-    >
-      {piece.chord === null || piece.chord === ""
-        ? " "
-        : displayKey(piece.chord)}
-    </AppText>
+    {chordRow ? (
+      <AppText
+        color={colors.statusInfoText}
+        font="rowDetail"
+        style={[
+          sized(WORD_POINTS * CHORD_RATIO * scale),
+          { paddingRight: piece.chord === null ? 0 : Spacing.xs },
+        ]}
+        weight="semibold"
+      >
+        {piece.chord === null || piece.chord === ""
+          ? " "
+          : displayKey(piece.chord)}
+      </AppText>
+    ) : null}
     <AppText font="rowTitle" style={sized(WORD_POINTS * scale)}>
       {`${piece.text}${spaced || piece.text === "" ? NO_BREAK_SPACE : ""}`}
     </AppText>
@@ -107,6 +115,7 @@ const LyricLine = ({
         <View key={key} style={styles.word}>
           {positioned(item.pieces).map((piece, position) => (
             <Piece
+              chordRow={item.pieces.some(({ chord }) => chord !== null)}
               key={piece.key}
               piece={piece.item}
               scale={scale}

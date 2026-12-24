@@ -12,6 +12,7 @@ const SongChartRoute = () => {
 };
 
 export const Route = createFileRoute("/_app/songs/$songId/chart")({
+  ssr: "data-only",
   head: () => ({ meta: [{ title: "Chart · pcobooster.com" }] }),
   pendingComponent: ChordChartEditorPageSkeleton,
   component: SongChartRoute,

@@ -21,6 +21,7 @@ import {
   usePeopleDashboardPerson,
   usePersonDashboardContext,
 } from "@/hooks/use-people-dashboard-person";
+import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { currentDate } from "@/lib/clock";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
@@ -159,6 +160,7 @@ export const PersonDetailPage = ({
 }) => {
   const { data, error, isError, isFetching, isPlaceholderData, refetch } =
     usePeopleDashboardPerson(personId, month);
+  const blockouts = usePersonBlockouts(personId);
   const { rosterPerson, teamPace } = usePersonDashboardContext(personId);
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
@@ -207,6 +209,7 @@ export const PersonDetailPage = ({
         <PersonDetailBody
           data={data}
           signals={signals}
+          blockouts={blockouts}
           todayKey={todayKey}
           isPlaceholderData={isPlaceholderData}
         />

@@ -107,7 +107,7 @@ describe("touch targets", () => {
  * to dismiss with a thumb.
  */
 const rawOverlayAllowed: Record<string, string> = {
-  "components/app-shell.tsx":
+  "components/command-palette/shortcuts-dialog.tsx":
     "the keyboard shortcuts dialog, which only a keyboard opens",
   "components/onboarding/guided-tour.tsx":
     "coach marks point at the control they explain",

@@ -19,7 +19,7 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 
-import { clearCachedMyScheduledPlans } from "@/lib/my-scheduled-plans-cache";
+import { clearSavedMySchedule } from "@/lib/agenda-cache";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
 import { clearCachedCandidateSchedules } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
@@ -439,7 +439,7 @@ export const settleScheduleMutationQueries = (
   queryClient: QueryClient,
   context: ScheduleMutationInvalidateContext
 ) => {
-  clearCachedMyScheduledPlans();
+  clearSavedMySchedule();
   clearCachedCandidateSchedules();
   clearCachedPeopleDashboards();
   clearCachedTeamPositions();

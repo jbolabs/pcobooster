@@ -79,8 +79,11 @@ export const playedSequence = (item: PlanItem): readonly string[] =>
 export const CHART_TEXT_SIZES = ["sm", "base", "lg", "xl", "2xl"] as const;
 export type ChartTextSize = (typeof CHART_TEXT_SIZES)[number];
 
-export const CHART_MODES = ["chords", "lyrics"] as const;
+export const CHART_MODES = ["chords", "numbers", "lyrics"] as const;
 export type ChartMode = (typeof CHART_MODES)[number];
+
+export const isChartMode = (value: string | null): value is ChartMode =>
+  CHART_MODES.some((mode) => mode === value);
 
 const songPracticeSchema = Schema.Struct({
   /** The key chosen to practice in; absent plays the plan's key. */

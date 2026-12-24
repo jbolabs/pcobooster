@@ -107,7 +107,6 @@ export const AppSymbol = {
   reasonFresh: sf("sparkles"),
   reasonService: sf("calendar.badge.checkmark"),
   reasonRehearsal: sf("music.mic"),
-  reasonLoad: sf("flame"),
   reasonPreference: sf("slider.horizontal.3"),
   reasonNote: sf("info.circle"),
   reasonDetail: sf("arrow.down"),

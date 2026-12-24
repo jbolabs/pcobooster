@@ -1,5 +1,6 @@
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import { getPositionNotificationStates } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
   PersonWithAvailability,
@@ -289,6 +290,7 @@ export const useAssignModel = ({
     partition,
     addable,
     unavailable,
+    tiredness: summarizeTeamTiredness(people),
     next,
     detail,
     offRoster,

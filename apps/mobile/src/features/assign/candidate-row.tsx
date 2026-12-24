@@ -8,8 +8,10 @@ import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
 import { DayBars } from "./day-bars";
-import { fitTone } from "./presentation";
-import type { CandidatePresentation } from "./presentation";
+import type {
+  CandidatePresentation,
+  TirednessPresentation,
+} from "./presentation";
 
 const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, paddingVertical: 21 },
@@ -42,44 +44,47 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
 });
-export const FitScore = ({ score }: { score: number }) => {
-  const tone = toneColors[fitTone(score)];
-  return (
-    <View style={{ gap: 4, alignItems: "flex-end", width: 44 }}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 2 }}>
-        <AppText
-          font="callout"
-          weight="semibold"
-          color={tone.text}
-          tabular
-          numberOfLines={1}
-        >
-          {score}
-        </AppText>
-        <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
-          fit
-        </AppText>
-      </View>
+const METER_WIDTH = 60;
+/** How tired they are, 0 to 100, with a bar that fills as they serve more. */
+export const TirednessMeter = ({
+  tiredness: { value, label, tone },
+}: {
+  tiredness: TirednessPresentation;
+}) => (
+  <View style={{ gap: 4, alignItems: "flex-end", width: METER_WIDTH }}>
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
+      <AppText
+        font="callout"
+        weight="semibold"
+        color={tone === "confirmed" ? colors.ink : toneColors[tone].text}
+        tabular
+        numberOfLines={1}
+      >
+        {value}
+      </AppText>
+      <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
+        {label}
+      </AppText>
+    </View>
+    <View
+      style={{
+        width: METER_WIDTH,
+        height: 4,
+        backgroundColor: colors.surfaceMuted,
+        borderRadius: 2,
+      }}
+    >
       <View
         style={{
-          width: 44,
+          width: (METER_WIDTH * value) / 100,
           height: 4,
-          backgroundColor: colors.surfaceMuted,
+          backgroundColor: toneColors[tone].meter,
           borderRadius: 2,
         }}
-      >
-        <View
-          style={{
-            width: (44 * Math.max(score, 3)) / 100,
-            height: 4,
-            backgroundColor: tone.meter,
-            borderRadius: 2,
-          }}
-        />
-      </View>
+      />
     </View>
-  );
-};
+  </View>
+);
 interface CandidateRowProps {
   person: PersonWithAvailability;
   presentation: CandidatePresentation;
@@ -256,14 +261,16 @@ export const CandidateRow = (props: CandidateRowProps) => {
           presentation={presentation}
           onDetails={onDetails}
         />
-        {presentation.showsFit && presentation.score !== undefined ? (
+        {presentation.showsTiredness &&
+        !presentation.scheduled &&
+        presentation.tiredness !== undefined ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${presentation.score} fit, why this ranking`}
+            accessibilityLabel={`Tiredness ${presentation.tiredness.value}, ${presentation.tiredness.label}. See why`}
             style={{ paddingHorizontal: 4 }}
             onPress={onDetails}
           >
-            <FitScore score={presentation.score} />
+            <TirednessMeter tiredness={presentation.tiredness} />
           </Pressable>
         ) : null}
         <CandidateAction {...props} />

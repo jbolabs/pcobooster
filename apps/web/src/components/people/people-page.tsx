@@ -16,7 +16,11 @@ import {
   PeopleDashboardProgress,
 } from "@/components/people/dashboard-progress";
 import { PeopleHealthView } from "@/components/people/health-view";
-import { MonthView, MonthViewSkeleton } from "@/components/people/month-view";
+import { MonthView } from "@/components/people/month-view";
+import {
+  MonthViewSkeleton,
+  PeopleTitle,
+} from "@/components/people/people-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,11 +36,13 @@ import {
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePeopleDashboard } from "@/hooks/use-people-dashboard";
 import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { pageSearchProps } from "@/lib/list-navigation";
 import {
   parsePeopleDashboardScope,
   scopeTeamIds,
@@ -170,6 +176,7 @@ export const PeoplePage = ({
   view: PeopleDashboardView;
   scopeChoice: PeopleDashboardScope | null;
 }) => {
+  useListHotkeys();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const router = useRouter();
@@ -349,14 +356,7 @@ export const PeoplePage = ({
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 max-md:contents">
-          <div className="min-w-0 max-md:hidden">
-            <h1 className="truncate text-xl font-semibold tracking-tight max-md:sr-only md:text-2xl">
-              People
-            </h1>
-            <p className="text-muted-foreground text-sm max-md:hidden">
-              Team health, who to check in with, and who is due to serve.
-            </p>
-          </div>
+          <PeopleTitle />
           <Tabs
             value={view}
             onValueChange={(value) => {
@@ -376,6 +376,7 @@ export const PeoplePage = ({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
+              {...pageSearchProps}
               enterKeyHint="search"
               autoCapitalize="none"
               autoCorrect="off"
