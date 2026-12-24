@@ -53,8 +53,8 @@ interface StepTarget {
 }
 
 /**
- * Warms the song a Next or Previous press would open, once the pointer rests on it: its chart
- * text, then Planning Center's PDF when that is what the stage would show.
+ * Warms the song a Next, Previous, or setlist press would open, once the pointer rests on it:
+ * its chart text, then Planning Center's PDF when that is what the stage would show.
  */
 const useStepPrefetch = () => {
   const queryClient = useQueryClient();
@@ -238,7 +238,12 @@ export const PracticeTab = ({
       ? null
       : getIntentProps({ item: target, songId: target.song.id });
   const setlist = (
-    <PracticeSetlist items={items} currentId={current.id} onSelect={select} />
+    <PracticeSetlist
+      items={items}
+      currentId={current.id}
+      onSelect={select}
+      intentFor={intentFor}
+    />
   );
 
   return (
