@@ -33,7 +33,6 @@ import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
 import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
-import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -332,34 +331,6 @@ const blurWithin = (container: HTMLElement | null) => {
   }
 };
 
-/** Confirms removing a run sheet item before it comes off the plan. */
-const RemoveItemDialog = ({
-  item,
-  onCancel,
-  onConfirm,
-}: {
-  item: PlanItem | null;
-  onCancel: () => void;
-  onConfirm: (itemId: string) => void;
-}) => (
-  <DeleteConfirmationDialog
-    open={item !== null}
-    onOpenChange={(open) => {
-      if (!open) {
-        onCancel();
-      }
-    }}
-    onConfirm={() => {
-      if (item !== null) {
-        onConfirm(item.id);
-      }
-    }}
-    title={`Remove “${item === null || item.title === "" ? "Untitled item" : item.title}”?`}
-    description="It comes off this plan in Planning Center."
-    confirmLabel="Remove"
-  />
-);
-
 /** The file dialog over the plan, stepping through its saved songs. */
 const PlanFiles = ({
   items,
@@ -397,8 +368,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
-  // The item waiting on the remove confirmation, if any.
-  const [removingItemId, setRemovingItemId] = useState<string | null>(null);
   const paneRef = useRef<HTMLElement>(null);
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
   const onItemAdded = (itemId: string, kind: AddedPlanItemKind) => {
@@ -460,8 +429,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
       focusRow(selectedItemId);
     }
   };
-  const handleConfirmRemove = (itemId: string) => {
-    setRemovingItemId(null);
+  /** Takes the item off right away; the toast can bring it back. */
+  const handleRemove = (itemId: string) => {
     const index = items.findIndex((item) => item.id === itemId);
     const neighbor = items[index + 1] ?? items[index - 1] ?? null;
     controller.removeItem(itemId);
@@ -487,7 +456,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
       isLoading,
       initialLoadFailed,
       songPickerOpen,
-      removingItemId !== null,
       drag.activeItemId !== null,
     ]),
     items,
@@ -507,7 +475,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
           ?.focus();
       });
     },
-    onRemove: setRemovingItemId,
+    onRemove: handleRemove,
     onAddSong: openSongPicker,
     onAddBasic: (kind) => {
       addBasicItem(kind);
@@ -523,7 +491,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   const handlers: PlanItemRowHandlers = {
     onOpen: openDetails,
-    onRemove: setRemovingItemId,
+    onRemove: handleRemove,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
       if (kind === "song") {
@@ -556,7 +524,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
-        onRemove={setRemovingItemId}
+        onRemove={handleRemove}
         onOpenFile={fileDialog.openFor(detailItem.id)}
         onClose={closeDetails}
         inSheet={!isWide}
@@ -603,13 +571,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         {...paletteContextOf(items, selectedItem)}
         pendingSongId={controller.pendingSongId}
         onChooseSong={chooseSong}
-      />
-      <RemoveItemDialog
-        item={items.find((item) => item.id === removingItemId) ?? null}
-        onCancel={() => {
-          setRemovingItemId(null);
-        }}
-        onConfirm={handleConfirmRemove}
       />
       <PlanFiles
         items={items}

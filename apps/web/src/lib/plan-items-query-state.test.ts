@@ -865,6 +865,21 @@ describe("plan item query state", () => {
     queryClient.clear();
   });
 
+  it("drops the saved plan as a change starts, so a closed tab reopens up to date", () => {
+    installLocalStorageMock();
+    const queryClient = new QueryClient();
+    const queryKey = ["plan-items", "service-1", "plan-1"] as const;
+    savedPlanItems.write("service-1", "plan-1", [createItem("item-1", 1)]);
+
+    applyPlanItemsOptimisticUpdate(queryClient, queryKey, () => [
+      createItem("item-2", 1),
+    ]);
+
+    expect(
+      savedPlanItems.read("service-1", "plan-1")?.data[0]?.id ?? "nothing saved"
+    ).toBe("nothing saved");
+  });
+
   it("keeps persisted song metadata for reorders and clears it for changed songs", () => {
     installLocalStorageMock();
     const queryClient = new QueryClient();
