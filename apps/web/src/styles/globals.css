@@ -1066,7 +1066,17 @@
     outline-offset: 2px;
   }
 
-  [aria-current]:not([aria-current="false"]),
+  /* Floating surfaces stand apart by shadow alone. */
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"] {
+    outline: 1px solid CanvasText;
+  }
+
+  [aria-current]:not([aria-current="false"], [data-slot="breadcrumb-page"]),
   [aria-selected="true"],
   [aria-pressed="true"],
   [role="radio"][aria-checked="true"] {
