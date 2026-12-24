@@ -22,6 +22,7 @@ import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
+import { TapShield } from "../../../components/tap-shield";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
@@ -93,6 +94,7 @@ export const PlanRunSheet = ({
     setReordering,
     creating,
     removed,
+    removePresses,
     removals,
     items,
     insert,
@@ -232,6 +234,7 @@ export const PlanRunSheet = ({
           />
         </ScrollView>
       ) : null}
+      {removePresses === 0 ? null : <TapShield key={removePresses} />}
       {lastRemoval === undefined ? null : (
         <View
           style={{ position: "absolute", bottom: 110, left: 16, right: 16 }}
@@ -258,8 +261,7 @@ export const PlanRunSheet = ({
             setSelected(null);
           }}
           onRemove={() => {
-            setSelected(null);
-            removals.request(selection);
+            actions.remove(selection);
           }}
           onReplace={() => {
             actions.replace(selection);

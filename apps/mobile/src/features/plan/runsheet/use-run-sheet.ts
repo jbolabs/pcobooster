@@ -63,6 +63,7 @@ export const useRunSheet = (ids: PlanIds) => {
   } | null>(null);
   const [reordering, setReordering] = useState(false);
   const [removed, setRemoved] = useState<PlanItem[]>([]);
+  const [removePresses, setRemovePresses] = useState(0);
   const [creating, setCreating] = useState(false);
   const creates = useMemo(() => new OneAtATime(setCreating), []);
   const removals = useMemo(
@@ -112,6 +113,7 @@ export const useRunSheet = (ids: PlanIds) => {
   };
   const requestRemove = (item: PlanItem) => {
     setSelected(null);
+    setRemovePresses((count) => count + 1);
     removals.request(item);
   };
   const save = (
@@ -220,6 +222,8 @@ export const useRunSheet = (ids: PlanIds) => {
     setReordering,
     creating,
     removed,
+    /** How many times Remove was pressed; each press puts up a fresh tap shield. */
+    removePresses,
     removals,
     items,
     insert,

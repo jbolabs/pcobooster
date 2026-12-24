@@ -21,6 +21,7 @@ appId: com.pcobooster.ios
     from:
       id: "run-sheet-row-88126100402"
     direction: LEFT
+    duration: 250
 - tapOn: "Remove"
 - assertNotVisible:
     id: "run-sheet-row-88126100402"
@@ -28,8 +29,9 @@ appId: com.pcobooster.ios
     id: "run-sheet-undo"
 - assertVisible:
     id: "run-sheet-row-88126100402"
-# A new header takes its name.
-- tapOn: "Header"
+# A new section takes its name.
+- tapOn: "Add to order"
+- tapOn: "Section"
 - assertVisible:
     id: "plan-item-title-field"
 - tapOn:
@@ -42,8 +44,9 @@ appId: com.pcobooster.ios
     element:
       text: "Fixture section"
     centerElement: true
-# A double tap on Item adds one item.
-- doubleTapOn: "Item"
+# Item adds one item.
+- tapOn: "Add to order"
+- tapOn: "Item"
 - assertVisible:
     id: "plan-item-title-field"
 - tapOn:
