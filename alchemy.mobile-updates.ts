@@ -3,7 +3,7 @@
  * (`apps/server/src/mobile-update-bucket.ts`). `bun run ios:update` prepares and signs the release,
  * then deploys this stack with the operator's Alchemy login; never run it by hand. It stores every
  * file not already stored, after checking its bytes still hash to what was signed, and then, last,
- * the answer phones of the runtime version get. The API Worker serves that answer as soon as it is
+ * the answer phones of the runtime version get, TestFlight testers' included. The API Worker serves that answer as soon as it is
  * written. Redeploying the same release changes nothing.
  */
 import { readFileSync } from "node:fs";
@@ -54,11 +54,14 @@ const PublishMobileUpdate = Alchemy.Action(
           });
         }
       }
-      yield* bucket.put(
-        publishedUpdateKey(release.runtimeVersion),
-        release.record,
-        { httpMetadata: { contentType: "application/json" } }
-      );
+      // Testers first, so an older testers' answer never outlives one for everyone.
+      for (const audience of ["testers", "everyone"] as const) {
+        yield* bucket.put(
+          publishedUpdateKey(release.runtimeVersion, audience),
+          release.record,
+          { httpMetadata: { contentType: "application/json" } }
+        );
+      }
       return {
         runtimeVersion: release.runtimeVersion,
         summary: release.summary,

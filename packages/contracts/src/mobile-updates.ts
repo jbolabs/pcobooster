@@ -22,9 +22,22 @@ export const isRuntimeVersion = (value: string): boolean =>
 
 export const isAssetHash = (value: string): boolean => ASSET_HASH.test(value);
 
+/**
+ * Who an answer is for. TestFlight phones ask as testers and get the testers' answer when there is
+ * one, so an update can be tried before everyone gets it.
+ */
+export type UpdateAudience = "everyone" | "testers";
+
+/** The `Expo-Extra-Params` entry a TestFlight phone names itself with. */
+export const AUDIENCE_PARAM = "audience";
+export const TESTERS_AUDIENCE: UpdateAudience = "testers";
+
 /** Where the answer for one runtime version's iOS builds is stored. */
-export const publishedUpdateKey = (runtimeVersion: string): string =>
-  `ios/${runtimeVersion}/current.json`;
+export const publishedUpdateKey = (
+  runtimeVersion: string,
+  audience: UpdateAudience = "everyone"
+): string =>
+  `ios/${runtimeVersion}/${audience === "testers" ? "testers" : "current"}.json`;
 
 /** Where an asset is stored. Assets never change once written: the key is their hash. */
 export const assetKey = (hash: string): string => `assets/${hash}`;

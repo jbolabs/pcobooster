@@ -250,6 +250,10 @@ On a pull request that touches `apps/mobile`, `patches`, `package.json`, or `bun
 - Everything a phone receives is signed on the operator's Mac before upload, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
 - `expo-updates` falls back to the previous update by itself when a new one crashes before it finishes launching.
 
+### Testers
+
+TestFlight phones can get an update before everyone else. On each launch the app asks StoreKit where it was installed from (`apps/mobile/src/app-shell/update-audience.ts`) and, on TestFlight, sends `audience="testers"` in `Expo-Extra-Params` with later update checks. The server then answers from `ios/<runtime>/testers.json`, or from `current.json` when testers have nothing of their own. An App Review phone also counts as a tester. `ios:update` publishes to both; publishing to testers alone is not built yet.
+
 ### Publishing
 
 ```bash
