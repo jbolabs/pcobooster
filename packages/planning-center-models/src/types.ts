@@ -365,6 +365,10 @@ export interface PlanItemArrangement {
   sequence: string[];
   length: number | null;
   archivedAt: Date | null;
+  /** Tempo in beats per minute; absent from answers saved before it was read. */
+  bpm?: number | null;
+  /** Time signature, such as "6/8"; absent from answers saved before it was read. */
+  meter?: string | null;
 }
 
 export interface PlanItemKey {

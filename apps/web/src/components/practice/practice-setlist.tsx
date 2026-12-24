@@ -1,8 +1,11 @@
+import {
+  isPracticeStep,
+  practiceSetlist,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { Badge } from "@/components/ui/badge";
 import { Item } from "@/components/ui/item";
-import { isPracticeStep, practiceSetlist } from "@/lib/practice";
 import { cn } from "@/lib/utils";
 
 /** The key a row shows: the plan's starting key for the song. */

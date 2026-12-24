@@ -3,9 +3,9 @@ import type {
   ChartSection,
   ChartSegment,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
+import type { ChartTextSize } from "@pcobooster/planning-center-models/practice";
 import type { Ref } from "react";
 
-import type { ChartTextSize } from "@/lib/practice";
 import { cn } from "@/lib/utils";
 
 interface ChartScale {

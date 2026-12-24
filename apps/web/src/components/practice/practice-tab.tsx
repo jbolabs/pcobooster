@@ -1,4 +1,9 @@
 import { speculativeQuery } from "@pcobooster/client/query";
+import {
+  adjacentStep,
+  resolvePracticeItem,
+  stepPosition,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,11 +38,6 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { isQueryFresh } from "@/lib/intent-prefetch";
-import {
-  adjacentStep,
-  resolvePracticeItem,
-  stepPosition,
-} from "@/lib/practice";
 
 const PLAN_VIEW_ROUTE = "/_app/services/$serviceTypeId/plans/$planId/$view";
 

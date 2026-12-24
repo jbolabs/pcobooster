@@ -8,6 +8,7 @@ import {
   synchronizeDraftWithSongOptions,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { keyOptionLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
@@ -79,15 +80,7 @@ type Persist = (patch: Partial<DraftState>) => void;
 const optimisticArrangementOf = (
   arrangement: ArrangementOption | undefined
 ): PlanItemArrangement | null =>
-  arrangement === undefined
-    ? null
-    : {
-        id: arrangement.id,
-        name: arrangement.name,
-        sequence: arrangement.sequence,
-        length: arrangement.length,
-        archivedAt: null,
-      };
+  arrangement === undefined ? null : planItemArrangementOf(arrangement);
 
 interface PlanItemPaneProps {
   item: PlanItem;
