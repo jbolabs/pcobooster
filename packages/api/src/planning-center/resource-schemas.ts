@@ -38,7 +38,7 @@ export const pcRelationshipSchema = Schema.Struct({
   links: Schema.optional(Schema.Struct({ related: optionalText })),
 }) satisfies Schema.Codec<PCRelationship, unknown>;
 
-const isJsonObject = (value: unknown): value is JsonObject =>
+export const isJsonObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**

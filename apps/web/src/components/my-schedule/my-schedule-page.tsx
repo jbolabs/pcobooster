@@ -20,6 +20,7 @@ import {
   PAGE_GRID,
   ScheduleRowsSkeleton,
 } from "@/components/my-schedule/my-schedule-skeletons";
+import { OpenSpotsPanel } from "@/components/my-schedule/open-spots-panel";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
 import { PageShell } from "@/components/page-shell";
@@ -96,10 +97,12 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
   );
 };
 
-/** What else is on the request's day: a blockout, or another service. */
+type DatedPlan = Pick<MyScheduleEntry, "planId" | "sortDate">;
+
+/** What else is on a request's or an open spot's day: a blockout, or another service. */
 const noteFor = (
-  entry: MyScheduleEntry,
-  dayOf: (entry: MyScheduleEntry) => string,
+  entry: DatedPlan,
+  dayOf: (entry: DatedPlan) => string,
   entries: readonly MyScheduleEntry[],
   blocked: readonly DaySpan[]
 ): string | null => {
@@ -139,7 +142,7 @@ export const MySchedulePage = () => {
     setPicked(null);
   }, []);
 
-  const dayOf = (entry: MyScheduleEntry) =>
+  const dayOf = (entry: DatedPlan) =>
     formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone);
   const statusByDay = new Map<string, MyScheduleStatus>([
     ...confirmed.map((entry) => [dayOf(entry), "confirmed"] as const),
@@ -247,6 +250,13 @@ export const MySchedulePage = () => {
               ) : null}
             </Section>
           </QueryDataBoundary>
+          <OpenSpotsPanel
+            orgTimeZone={orgTimeZone}
+            noteFor={(spot) => noteFor(spot, dayOf, entries, blockedDates)}
+            onPoint={(spot) => {
+              setPointedDay(spot === null ? null : dayOf(spot));
+            }}
+          />
           <QueryDataBoundary
             title="Couldn't load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}

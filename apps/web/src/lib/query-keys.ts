@@ -64,6 +64,8 @@ export const queryKeys = {
   myBlockouts: () => ["my-blockouts"] as const,
   myBlockoutDates: (blockoutId: string) =>
     ["my-blockout-dates", blockoutId] as const,
+  mySignups: () => ["my-signups"] as const,
+  openSpots: (signupId: string) => ["open-spots", signupId] as const,
   planItems: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-items", serviceTypeId, planId] as const,
   planLive: (serviceTypeId: string, planId: string) =>

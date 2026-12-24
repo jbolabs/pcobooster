@@ -10,11 +10,15 @@ import {
   testServer,
   testServerConfig,
 } from "@pcobooster/api/testing/server";
+import type { JsonObject } from "@pcobooster/planning-center-models/json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { serveHttpForTest } from "./test-http";
 
-const setup = () => {
+/** Answers a read of `/people/me-7/...` by the path's end; `null` is a refusal. */
+type Reads = Readonly<Record<string, JsonObject | null>>;
+
+const setup = (reads: Reads = {}) => {
   const writes: string[] = [];
   const recorded: ActivityEventInput[] = [];
   const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -23,11 +27,17 @@ const setup = () => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
       writes.push(`${method} ${url.pathname}`);
-      return url.pathname.includes("/schedules/gone/")
+      return url.pathname.includes("/gone/")
         ? Response.json({ errors: [] }, { status: 404 })
         : Response.json({
             data: { type: "Blockout", id: "blockout-1", attributes: {} },
           });
+    }
+    const read = reads[url.pathname.split("/me-7/")[1] ?? ""];
+    if (read !== undefined) {
+      return read === null
+        ? Response.json({ errors: [] }, { status: 403 })
+        : Response.json(read);
     }
     return url.pathname.endsWith("/me")
       ? Response.json({ data: { type: "Person", id: "me-7", attributes: {} } })
@@ -152,5 +162,160 @@ describe("my schedule writes", () => {
       )
     ).rejects.toMatchObject({ _tag: "InvalidInput" });
     expect(writes).toStrictEqual(["POST /services/v2/people/me-7/blockouts"]);
+  });
+});
+
+const one = (type: string, id: string) => ({ data: { type, id } });
+
+const signup = (id: string, organizationId: string) => ({
+  type: "AvailableSignup",
+  id,
+  attributes: { service_type_name: "Sunday", signups_available: true },
+  relationships: {
+    organization: one("Organization", organizationId),
+    service_type: one("ServiceType", "service-1"),
+  },
+});
+
+const sheet = (id: string, positionName: string, timeIds: string[]) => ({
+  type: "SignupSheet",
+  id,
+  attributes: {
+    team_name: "Band",
+    position_name: positionName,
+    // The organization's 10:00 AM, which Planning Center labels UTC.
+    sort_date: "2027-01-10T10:00:00Z",
+  },
+  relationships: {
+    plan: one("Plan", "plan-1"),
+    signup_sheet_metadata: {
+      data: timeIds.map((timeId) => ({
+        type: "SignupSheetMetadata",
+        id: timeId,
+      })),
+    },
+  },
+});
+
+const sheetTime = (
+  id: string,
+  timeType: string,
+  startsAt: string,
+  conflicts: JsonObject
+) => ({
+  type: "SignupSheetMetadata",
+  id,
+  attributes: { time_type: timeType, starts_at: startsAt, conflicts },
+});
+
+describe("open spots", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("lists this church's signup sheets, not a linked church's", async () => {
+    const { client } = setup({
+      available_signups: {
+        data: [signup("mine", "org-1"), signup("linked", "org-2")],
+      },
+    });
+    await expect(
+      client.run((api) => api.mySchedule.signups({ query: {} }))
+    ).resolves.toStrictEqual({
+      signups: [
+        {
+          id: "mine",
+          serviceTypeId: "service-1",
+          serviceTypeName: "Sunday",
+        },
+      ],
+      nextOffset: null,
+    });
+  });
+
+  it("offers no spots to a person whose signup sheets Planning Center refuses", async () => {
+    const { client } = setup({ available_signups: null });
+    await expect(
+      client.run((api) => api.mySchedule.signups({ query: {} }))
+    ).resolves.toStrictEqual({ signups: [], nextOffset: null });
+  });
+
+  it("dates a spot by its first service, or by its plan when it lists none", async () => {
+    const { client } = setup({
+      "available_signups/mine/signup_sheets": {
+        data: [
+          sheet("keys", "Keys", ["rehearsal", "late", "early"]),
+          sheet("drums", "Drums", []),
+        ],
+        included: [
+          sheetTime("rehearsal", "rehearsal", "2027-01-08T03:00:00Z", {}),
+          sheetTime("late", "service", "2027-01-10T19:00:00Z", {
+            blockouts: [],
+          }),
+          sheetTime("early", "service", "2027-01-10T17:00:00Z", {
+            plans: [{ id: "7" }],
+          }),
+        ],
+      },
+    });
+    const { spots } = await client.run((api) =>
+      api.mySchedule.openSpots({ params: { signupId: "mine" }, query: {} })
+    );
+    expect(spots).toStrictEqual([
+      {
+        id: "keys",
+        planId: "plan-1",
+        sortDate: new Date("2027-01-10T17:00:00Z"),
+        serviceTimes: [
+          new Date("2027-01-10T17:00:00Z"),
+          new Date("2027-01-10T19:00:00Z"),
+        ],
+        assignment: "Band · Keys",
+        hasConflict: true,
+      },
+      {
+        id: "drums",
+        planId: "plan-1",
+        sortDate: new Date("2027-01-10T18:00:00Z"),
+        serviceTimes: [],
+        assignment: "Band · Drums",
+        hasConflict: false,
+      },
+    ]);
+  });
+
+  it("signs up the signed-in person, audits it, and says when the spot is taken", async () => {
+    const { client, writes, recorded } = setup();
+    await client.run((api) =>
+      api.mySchedule.signUp({
+        params: { signupId: "mine", spotId: "keys" },
+        payload: plan,
+      })
+    );
+    await expect(
+      client.run((api) =>
+        api.mySchedule.signUp({
+          params: { signupId: "mine", spotId: "gone" },
+          payload: plan,
+        })
+      )
+    ).rejects.toMatchObject({
+      _tag: "NotFound",
+      message: "This spot is no longer open.",
+    });
+    expect(writes).toStrictEqual([
+      "POST /services/v2/people/me-7/available_signups/mine/signup_sheets/keys/accept",
+      "POST /services/v2/people/me-7/available_signups/mine/signup_sheets/gone/accept",
+    ]);
+    expect(
+      recorded.map(({ eventType, success, planId }) => ({
+        eventType,
+        success,
+        planId,
+      }))
+    ).toStrictEqual([
+      { eventType: "schedule_signup", success: true, planId: "plan-1" },
+      { eventType: "schedule_signup", success: false, planId: "plan-1" },
+    ]);
   });
 });
