@@ -11,11 +11,13 @@ import {
   formatPlanRelativeDay,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
-import { ChevronRight, Search } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { ChevronRight, Plus, Search } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { NewPlanDialog } from "@/components/schedule/new-plan-dialog";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +39,7 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEarlierPlansIntent } from "@/hooks/use-earlier-plans-intent";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
 import { useServicePlanSelection } from "@/hooks/use-service-plan-selection";
 import { currentDate } from "@/lib/clock";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
@@ -275,6 +278,43 @@ const PlanAgenda = ({
         </ul>
       </section>
     )
+  );
+};
+
+/** Adds a plan, for people whose Planning Center permissions let them. */
+const NewPlanButton = ({
+  serviceTypes,
+  shownServiceTypeIds,
+}: {
+  serviceTypes: readonly ServiceType[];
+  shownServiceTypeIds: readonly string[];
+}) => {
+  const [open, setOpen] = useState(false);
+  const editable = useEditableServiceTypes(serviceTypes);
+  const shownIds = new Set(shownServiceTypeIds);
+  const initial = editable.find(({ id }) => shownIds.has(id)) ?? editable[0];
+  if (initial === undefined) {
+    return null;
+  }
+  return (
+    <>
+      <Button
+        type="button"
+        className="max-md:h-10"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <Plus />
+        New plan
+      </Button>
+      <NewPlanDialog
+        open={open}
+        onOpenChange={setOpen}
+        serviceTypes={editable}
+        initialServiceTypeId={initial.id}
+      />
+    </>
   );
 };
 
@@ -517,9 +557,9 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_180px] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:flex-nowrap md:bg-transparent md:px-0 md:pt-0 md:pb-1"
         >
-          <InputGroup className="col-span-2 md:col-span-1">
+          <InputGroup className="w-full md:min-w-0 md:flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -537,13 +577,17 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-w-0 flex-1 md:w-45 md:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
               onChange={setSelectedServiceTypeIds}
             />
           </div>
+          <NewPlanButton
+            serviceTypes={serviceTypes ?? []}
+            shownServiceTypeIds={effectiveSelectedServiceTypeIds}
+          />
         </div>
 
         <LoadingBar

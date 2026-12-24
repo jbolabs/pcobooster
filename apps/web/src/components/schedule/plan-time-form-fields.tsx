@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/selection-picker";
 import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 import { usePersistOnClosePopover } from "@/hooks/use-persist-on-close-popover";
+import { currentDate } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 
 const timeTypeOptions: { value: PlanTimeType; label: string }[] = [
@@ -48,7 +49,7 @@ interface DatePickerFieldProps {
   onChange: (dateKey: string) => void;
 }
 
-const DatePickerField = ({
+export const DatePickerField = ({
   id,
   label,
   value,
@@ -58,6 +59,7 @@ const DatePickerField = ({
   onChange,
 }: DatePickerFieldProps) => {
   const selectedDate = parseCalendarDay(value);
+  const year = Number(format(selectedDate ?? currentDate(), "yyyy"));
 
   return (
     <Field>
@@ -94,6 +96,9 @@ const DatePickerField = ({
             selected={selectedDate}
             captionLayout="dropdown"
             defaultMonth={selectedDate}
+            // The dropdowns otherwise stop at this December.
+            startMonth={new Date(year - 1, 0)}
+            endMonth={new Date(year + 2, 11)}
             onSelect={(date) => {
               if (!date) {
                 return;
