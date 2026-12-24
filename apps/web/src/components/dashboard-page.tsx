@@ -54,6 +54,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
 import { createAdjacentPlansQueryOptions } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
 import { currentDate } from "@/lib/clock";
 import { buildPlanSubtitle, formatHeaderPlanDate } from "@/lib/plan-heading";
@@ -519,6 +520,7 @@ export const DashboardPage = ({
   planId: string;
   view: DashboardView;
 }) => {
+  useSendHeldRemovals();
   const {
     workspaceUnavailable,
     workspaceFailure,
