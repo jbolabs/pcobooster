@@ -4,7 +4,6 @@ export type RankingFactKind =
   | "fresh"
   | "service"
   | "rehearsal"
-  | "load"
   | "preference"
   | "note";
 
@@ -15,17 +14,12 @@ export interface RankingFact {
   adjustments: string[];
 }
 
-// Prefixes of the lines `scoreAndNormalizePeople` writes
-// (packages/planning-center-models/src/candidate-scoring.ts).
-const ADJUSTMENT_PATTERN =
-  /^(?:Ranked (?:slightly )?lower|\w+ (?:rehearsal )?penalty):/u;
-/** Recent-load adjustments stand alone: no fact line comes before them. */
-const LOAD_SUFFIX = "before this plan";
+// Prefixes of the lines `describeTiredness` and `scoreSchedulingPreferences` write.
 const FACT_PATTERNS: readonly [RegExp, RankingFactKind][] = [
-  [/^Last served/u, "history"],
-  [/^No (?:past services|service history)/u, "fresh"],
-  [/^Upcoming:/u, "service"],
-  [/^Rehearsals? upcoming:/u, "rehearsal"],
+  [/^Served /u, "history"],
+  [/^Nothing scheduled /u, "fresh"],
+  [/^(?:Serving |On another plan )/u, "service"],
+  [/^Rehears(?:ed|ing) /u, "rehearsal"],
   [/^(?:Prefers |At most |Marked Unavailable )/u, "preference"],
 ];
 
@@ -34,8 +28,7 @@ const factKind = (reason: string): RankingFactKind =>
 
 /**
  * Groups ranking reasons into facts, attaching each adjustment ("Ranked lower: ...")
- * to the upcoming service or rehearsal it follows. Recent-load adjustments become
- * their own `load` facts.
+ * to the preference it follows.
  */
 export const groupRankingReasons = (
   reasons: readonly string[]
@@ -43,9 +36,7 @@ export const groupRankingReasons = (
   const facts: RankingFact[] = [];
   for (const reason of reasons) {
     const previous = facts.at(-1);
-    if (reason.endsWith(LOAD_SUFFIX)) {
-      facts.push({ kind: "load", text: reason, adjustments: [] });
-    } else if (ADJUSTMENT_PATTERN.test(reason) && previous !== undefined) {
+    if (reason.startsWith("Ranked lower:") && previous !== undefined) {
       previous.adjustments.push(reason);
     } else {
       facts.push({ kind: factKind(reason), text: reason, adjustments: [] });

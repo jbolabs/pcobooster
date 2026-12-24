@@ -30,8 +30,9 @@ interface EngagementDay {
   rehearsal?: ServiceHistoryItem;
 }
 
-const groupEngagementDays = (
-  history: ServiceHistoryItem[],
+/** Each calendar day with a service or rehearsal that wasn't declined. */
+export const groupEngagementDays = (
+  history: readonly ServiceHistoryItem[],
   orgTimeZone: string
 ) => {
   const days = new Map<string, EngagementDay>();

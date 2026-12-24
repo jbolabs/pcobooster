@@ -7,7 +7,7 @@ import { getMySchedulePage } from "./get-my-schedule";
 describe("personal schedule pages", () => {
   it("returns personal assignments beyond the agenda window with continuation", async () => {
     const result = await Effect.runPromise(
-      getMySchedulePage("person-7", 100, "2026-10-30", {
+      getMySchedulePage("person-7", 100, "2026-10-30", "America/Los_Angeles", {
         getPersonUpcomingSchedulesPage: (personId, after, offset) =>
           Effect.succeed({
             data: ["assignment-1"].map((id) => ({
@@ -70,7 +70,7 @@ describe("personal schedule pages", () => {
 
   it("skips inaccessible or undated plans while retaining the provider continuation", async () => {
     const result = await Effect.runPromise(
-      getMySchedulePage("p", 0, "2026-10-30", {
+      getMySchedulePage("p", 0, "2026-10-30", "America/Los_Angeles", {
         getPersonUpcomingSchedulesPage: () =>
           Effect.succeed({
             data: [
@@ -96,9 +96,36 @@ describe("personal schedule pages", () => {
     expect(result).toStrictEqual({ entries: [], nextOffset: 100 });
   });
 
+  it("reads a sort date as organization wall time when no service time comes with it", async () => {
+    const result = await Effect.runPromise(
+      getMySchedulePage("p", 0, "2026-10-30", "America/Los_Angeles", {
+        getPersonUpcomingSchedulesPage: () =>
+          Effect.succeed({
+            data: [
+              {
+                type: "Schedule",
+                id: "sunrise",
+                attributes: { sort_date: "2027-01-31T07:00:00Z" },
+                relationships: {
+                  plan: { data: { type: "Plan", id: "plan-1" } },
+                  service_type: { data: { type: "ServiceType", id: "type-1" } },
+                },
+              },
+            ],
+            included: [],
+            nextOffset: null,
+          }),
+      })
+    );
+    // 7 AM Pacific on January 31, not 11 PM on the 30th.
+    expect(result.entries.map(({ sortDate }) => sortDate)).toStrictEqual([
+      new Date("2027-01-31T15:00:00Z"),
+    ]);
+  });
+
   it("keeps provider rate limits as failures instead of claiming an empty schedule", async () => {
     const result = await Effect.runPromise(
-      getMySchedulePage("person-7", 0, "2026-10-30", {
+      getMySchedulePage("person-7", 0, "2026-10-30", "America/Los_Angeles", {
         getPersonUpcomingSchedulesPage: () =>
           Effect.fail(
             new PlanningCenterRateLimitError({

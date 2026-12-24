@@ -600,6 +600,9 @@ export interface PersonWithAvailability extends Person {
   scheduledPlanPersonId?: string;
   /** What the person told Planning Center about when and how often to serve this position. */
   schedulingPreferences?: SchedulingPreferences | null;
+  /** How worn out they are likely to be on the plan date, 0 (rested) to 100 (serving every week). */
+  tiredness?: number;
+  /** Who to ask first: 100 less their tiredness and any Planning Center preferences the plan breaks. */
   recommendationScore?: number;
   recommendationReasoning?: string[];
 }

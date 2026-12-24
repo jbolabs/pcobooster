@@ -1,6 +1,6 @@
 import { summarizeCandidateHistory } from "@pcobooster/planning-center-models/candidate-frequency";
 import {
-  scoreAndNormalizePeople,
+  scoreCandidates,
   sortPeopleForSelection,
 } from "@pcobooster/planning-center-models/candidate-scoring";
 import type { SchedulingPreferences } from "@pcobooster/planning-center-models/scheduling-preferences";
@@ -133,9 +133,9 @@ export interface PositionCandidateSources {
 export interface AssembledPositionCandidates {
   people: PersonWithAvailability[];
   /**
-   * Every candidate's history and availability arrived. Only then are scores computed (they are
-   * normalized across available candidates) and people sorted for selection; until then people
-   * keep the candidates' order and have no score.
+   * Every candidate's history and availability arrived. Only then are tiredness and
+   * ranking computed and people sorted for selection; until then people keep the candidates'
+   * order and have no score.
    */
   complete: boolean;
 }
@@ -187,7 +187,7 @@ export const assemblePositionCandidates = ({
   });
 
   if (complete) {
-    scoreAndNormalizePeople(people, referenceDate, timeZone, {
+    scoreCandidates(people, referenceDate, timeZone, {
       planId: match.planId,
       slotTimePreferenceOptionId,
     });

@@ -339,6 +339,7 @@ export const getMySchedule = (
       personId,
       offset,
       formatCalendarDayInTimeZone(new Date(), orgTimeZone),
+      orgTimeZone,
       yield* PlanningCenterPeople
     );
   }).pipe(withPlanningCenterFaults);

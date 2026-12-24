@@ -8,7 +8,7 @@ appId: com.pcobooster.ios
     index: 0
 - assertVisible: "Acoustic Guitar"
 - extendedWaitUntil:
-    visible: "100 fit.*"
+    visible: "Tiredness .*"
     timeout: 30000
 - tapOn:
     id: "assign-add-4100111"

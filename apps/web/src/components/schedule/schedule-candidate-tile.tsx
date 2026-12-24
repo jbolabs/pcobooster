@@ -5,13 +5,18 @@ import {
   positionFromLabel,
 } from "@pcobooster/planning-center-models/plan-assignment-labels";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
+import {
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
+import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { CalendarPlus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status-menu";
-import { RecommendationPopover } from "@/components/schedule/popovers/recommendation-popover";
+import { TirednessPopover } from "@/components/schedule/popovers/tiredness-popover";
 import { ScheduleCandidateAvatar } from "@/components/schedule/schedule-candidate-details";
 import type { CandidateStatus } from "@/components/schedule/schedule-candidate-details";
 import { ScheduleDayBars } from "@/components/schedule/schedule-day-bars";
@@ -252,47 +257,46 @@ const CandidateFacts = ({
   );
 };
 
-const fitTone = (score: number): string => {
-  if (score >= 80) {
-    return "text-status-confirmed";
-  }
-  return score >= 50 ? "text-status-scheduled" : "text-status-declined";
+const tirednessText: Record<TirednessLevel, string> = {
+  rested: "text-foreground",
+  busy: "text-status-scheduled",
+  tired: "text-status-declined",
 };
 
-const fitFill = (score: number): string => {
-  if (score >= 80) {
-    return "bg-status-confirmed-bright";
-  }
-  return score >= 50
-    ? "bg-status-scheduled-bright"
-    : "bg-status-declined-bright";
+const tirednessFill: Record<TirednessLevel, string> = {
+  rested: "bg-status-confirmed-bright",
+  busy: "bg-status-scheduled-bright",
+  tired: "bg-status-declined-bright",
 };
-/** The recommendation score, 0 to 100 with the best candidate at 100, with a bar to match. */
-const CandidateFit = ({
-  score,
+
+/** How tired they are, 0 to 100, with a bar that fills as they serve more. */
+const CandidateTiredness = ({
+  tiredness,
   reasoning,
   pending,
+  className,
 }: {
-  score: number | undefined;
+  tiredness: number | undefined;
   reasoning: string[] | undefined;
   pending: boolean;
+  className?: string;
 }) => {
-  if (score === undefined) {
+  if (tiredness === undefined) {
     return pending ? <Skeleton variant="text" className="h-5 w-12" /> : null;
   }
-  const rounded = Math.round(score);
-  const fill: CSSProperties & { "--fit-width": string } = {
-    "--fit-width": `${Math.max(rounded, 3)}%`,
+  const level = tirednessLevel(tiredness);
+  const fill: CSSProperties & { "--tiredness-width": string } = {
+    "--tiredness-width": `${tiredness}%`,
   };
   return (
-    <RecommendationPopover reasoning={reasoning} percentage={rounded}>
+    <TirednessPopover tiredness={tiredness} reasoning={reasoning}>
       <Item
         size="pill"
-        className="w-14 shrink-0 flex-col items-end sm:w-20"
+        className={cn("w-17 shrink-0 flex-col items-end sm:w-22", className)}
         render={
           <button
             type="button"
-            aria-label={`${rounded} fit. Why this ranking`}
+            aria-label={`Tiredness ${tiredness}, ${TIREDNESS_LABELS[level]}. See why`}
           />
         }
       >
@@ -300,24 +304,26 @@ const CandidateFit = ({
           <span
             className={cn(
               "text-base leading-none font-semibold tabular-nums",
-              fitTone(rounded)
+              tirednessText[level]
             )}
           >
-            {rounded}
+            {tiredness}
           </span>
-          <span className="text-muted-foreground text-xs">fit</span>
+          <span className="text-muted-foreground text-xs">
+            {TIREDNESS_LABELS[level]}
+          </span>
         </span>
         <span className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
           <span
             className={cn(
-              "block h-full w-(--fit-width) rounded-full",
-              fitFill(rounded)
+              "block h-full w-(--tiredness-width) rounded-full",
+              tirednessFill[level]
             )}
             style={fill}
           />
         </span>
       </Item>
-    </RecommendationPopover>
+    </TirednessPopover>
   );
 };
 
@@ -469,7 +475,6 @@ export const ScheduleCandidateTile = ({
   const alsoOn = isScheduledElsewhereOnPlan
     ? selectedPlanAssignments.map(positionFromLabel)
     : [];
-  const showFit = !isScheduled && !isBlocked;
 
   return (
     <article className="group/row hover:bg-muted/30 relative flex flex-col px-4 py-3 sm:py-3.5">
@@ -500,13 +505,15 @@ export const ScheduleCandidateTile = ({
           }
         />
 
-        {showFit ? (
-          <CandidateFit
-            score={person.recommendationScore}
+        {isBlocked ? null : (
+          <CandidateTiredness
+            tiredness={person.tiredness}
             reasoning={person.recommendationReasoning}
             pending={scorePending}
+            // The status menu needs the room on phones.
+            className={isScheduled ? "max-sm:hidden" : undefined}
           />
-        ) : null}
+        )}
 
         <ScheduleCandidateAction
           person={person}
