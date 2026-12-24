@@ -18,6 +18,7 @@ import {
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Effect } from "effect";
 import * as Application from "expo-application";
+import * as Updates from "expo-updates";
 import {
   useCallback,
   useEffect,
@@ -93,6 +94,7 @@ import { makeScopedQueryClient } from "./scoped-query-client";
 import type { ScopedQueryReporting } from "./scoped-query-client";
 import { SessionContext } from "./session";
 import type { SessionValue, SignInActivity } from "./session";
+import { nameUpdateAudience } from "./update-audience";
 
 const fixedClock: AppClock = { now: () => FIXTURE_ANCHOR_NOW };
 const systemClock: AppClock = { now: () => new Date() };
@@ -179,6 +181,13 @@ runtime.session.subscribe(() => {
     sessionContextFor(runtime.session.getSnapshot().phase)
   );
 });
+
+if (Updates.isEnabled && !runtime.isFixtureMode) {
+  void nameUpdateAudience({
+    environment: Application.getAppleStoreEnvironmentAsync,
+    setParam: Updates.setExtraParamAsync,
+  });
+}
 
 /** One query cache; every key starts with the account scope, so nothing crosses accounts. */
 const queryClient = new QueryClient({
