@@ -10,6 +10,11 @@ export interface ClickTrack {
 }
 
 const SECONDS_PER_MINUTE = 60;
+/** Tempos outside this are typing slips, not songs. */
+const SLOWEST_BPM = 20;
+const FASTEST_BPM = 400;
+/** A bar shorter than this is counted in twice, so nobody comes in on "one, two". */
+const SHORTEST_COUNT_IN = 3;
 const EIGHTHS_PER_BEAT = 3;
 /**
  * Churches write 6/8 tempos two ways: 72 counts the two big beats, 144 counts eighth notes.
@@ -26,15 +31,18 @@ const readMeter = (meter: string | null | undefined) => {
     : { beats: 4, unit: 4 };
 };
 
+const isTempo = (bpm: number | null | undefined): bpm is number =>
+  bpm !== null && bpm !== undefined && bpm >= SLOWEST_BPM && bpm <= FASTEST_BPM;
+
 /**
- * The click for a song, or null without a tempo. Meters in threes (6/8, 12/8) click every
+ * The click for a song, or null without a usable tempo. Meters in threes (6/8, 12/8) click every
  * eighth note with the big beats louder; the rest click each beat. An unknown meter counts four.
  */
 export const clickTrack = (
   bpm: number | null | undefined,
   meter: string | null | undefined
 ): ClickTrack | null => {
-  if (bpm === null || bpm === undefined || bpm <= 0) {
+  if (!isTempo(bpm)) {
     return null;
   }
   const { beats, unit } = readMeter(meter);
@@ -59,4 +67,14 @@ export const clickTrack = (
       return index % EIGHTHS_PER_BEAT === 0 ? "beat" : "between";
     }),
   };
+};
+
+/** The count before the song: every beat as loud as a bar's first, so the ear knows to wait. */
+export const countIn = ({ bar }: ClickTrack): readonly ClickLevel[] => {
+  const counted = bar.map((level) => (level === "between" ? level : "bar"));
+  const beats = counted.filter((level) => level === "bar").length;
+  return Array.from(
+    { length: Math.ceil(SHORTEST_COUNT_IN / beats) },
+    () => counted
+  ).flat();
 };

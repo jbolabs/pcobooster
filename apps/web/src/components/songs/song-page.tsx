@@ -825,12 +825,7 @@ const SongBody = ({
   }
   // Beside the pickers where they have room, and beside the chart on phones.
   const clickButton = (size: "sm" | "default") => (
-    <ClickButton
-      key={arrangement.id}
-      bpm={arrangement.bpm}
-      meter={arrangement.meter}
-      size={size}
-    />
+    <ClickButton arrangement={arrangement} size={size} />
   );
   return (
     <>

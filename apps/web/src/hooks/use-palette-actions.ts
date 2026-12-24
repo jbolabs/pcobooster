@@ -4,6 +4,7 @@ import {
   ComputerIcon,
   HelpCircleIcon,
   KeyboardIcon,
+  LiveStreaming01Icon,
   Logout01Icon,
   Moon02Icon,
   ShieldUserIcon,
@@ -73,9 +74,9 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
     return [];
   }
   const { serviceTypeId, planId } = planRoute;
-  // Brief has no tab, so it lists last and takes no number.
+  // Brief has no tab, so it lists after them and takes no number.
   const views: readonly PlanView[] = [...tabs, "brief"];
-  return views.map((view, index) => ({
+  const actions = views.map((view, index): PlanViewAction => ({
     id: `view:${view}`,
     label: getPlanViewLabel(view),
     keywords: view === "brief" ? "this plan view print" : "this plan view",
@@ -92,6 +93,22 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
       });
     },
   }));
+  return [
+    ...actions,
+    {
+      id: "view:live",
+      label: "Follow live",
+      keywords: "this plan sunday now next countdown services live",
+      icon: LiveStreaming01Icon,
+      current: false,
+      run: () => {
+        void navigate({
+          to: "/services/$serviceTypeId/plans/$planId/live",
+          params: { serviceTypeId, planId },
+        });
+      },
+    },
+  ];
 };
 
 /** The app's sections this account can open. */

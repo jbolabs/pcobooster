@@ -104,6 +104,12 @@ export const positionAssignmentFieldsParams = fieldsParams({
   ],
 });
 
+/** For following LIVE: only when each item started and ended, read every few seconds. */
+export const liveItemTimesParams = fieldsParams({
+  Item: ["sequence", "item_times"],
+  ItemTime: ["live_start_at", "live_end_at", "exclude", "item", "plan_time"],
+});
+
 /** For a person's schedules with `include=plan_times`. */
 export const personScheduleFieldsParams = fieldsParams({
   Schedule: SCHEDULE_FIELDS,

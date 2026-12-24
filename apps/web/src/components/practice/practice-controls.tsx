@@ -13,7 +13,9 @@ import type { ChartTextSize } from "@pcobooster/planning-center-models/practice"
 import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { Fragment } from "react";
 
+import { HotkeyChord } from "@/components/hotkey-chord";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
+import { ClickToggle } from "@/components/songs/click-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,6 +29,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
+import type { ClickControls } from "@/hooks/use-practice-click";
+import { practiceBinding } from "@/lib/app-hotkeys";
 import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;
@@ -192,6 +196,24 @@ export const CapoMenu = ({
     </DropdownMenu>
   );
 };
+
+/** The song's click, with its key. Nothing without a tempo. */
+export const PracticeClickButton = ({
+  controls,
+}: {
+  controls: ClickControls | null;
+}) =>
+  controls === null ? null : (
+    <ClickToggle
+      controls={controls}
+      shortcut={
+        <HotkeyChord
+          binding={practiceBinding("practice.click")}
+          id="practice.click"
+        />
+      }
+    />
+  );
 
 export const TextSizeControl = ({
   size,
