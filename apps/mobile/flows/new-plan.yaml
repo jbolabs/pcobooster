@@ -1,0 +1,27 @@
+appId: com.pcobooster.ios
+---
+- tapOn: "New plan"
+- extendedWaitUntil:
+    visible: "Suggested"
+    timeout: 20000
+- assertVisible: "Blank plan"
+- takeScreenshot: new-plan
+# A search leaves nothing chosen, so nothing can be created until a match is picked.
+- tapOn:
+    id: "new-plan-search"
+- inputText: "easter"
+- hideKeyboard
+- assertNotVisible: "Suggested"
+- takeScreenshot: new-plan-search
+- tapOn:
+    id: "new-plan-search"
+- eraseText
+- hideKeyboard
+- tapOn: "Blank plan"
+- tapOn:
+    id: "new-plan-create"
+- extendedWaitUntil:
+    notVisible:
+      id: "new-plan"
+    timeout: 20000
+- takeScreenshot: new-plan-created

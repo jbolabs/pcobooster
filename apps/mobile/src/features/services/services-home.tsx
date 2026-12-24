@@ -15,6 +15,8 @@ import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { newPlanHref } from "../new-plan/reads";
+import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -158,6 +160,9 @@ export const ServicesHome = () => {
   const router = useRouter();
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
+  const editable = useEditableServiceTypes(agenda.serviceTypes.all);
+  const newPlanType =
+    editable.find(({ id }) => agenda.selectedIds.has(id)) ?? editable[0];
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const rows = visibleRows({
@@ -278,6 +283,19 @@ export const ServicesHome = () => {
           },
           unstable_headerRightItems: () => [
             accountHeaderItem(),
+            ...(newPlanType === undefined
+              ? []
+              : [
+                  {
+                    type: "button" as const,
+                    label: "New plan",
+                    accessibilityLabel: "New plan",
+                    icon: { type: "sfSymbol" as const, name: "plus" as const },
+                    onPress: () => {
+                      router.push(newPlanHref(newPlanType.id));
+                    },
+                  },
+                ]),
             servicesFilterItem(agenda),
           ],
         }}

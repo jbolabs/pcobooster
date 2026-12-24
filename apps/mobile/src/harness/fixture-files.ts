@@ -2,9 +2,12 @@ import accessMe from "./fixtures/access.me.json";
 import accountsList from "./fixtures/accounts.list.json";
 import accountsSelect from "./fixtures/accounts.select.json";
 import catalogAdjacentPlans from "./fixtures/catalog.adjacentPlans.json";
+import catalogCreatePlan from "./fixtures/catalog.createPlan.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
+import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
+import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
@@ -87,8 +90,11 @@ export const fixtureFiles = {
   "accounts.list": accountsList,
   "accounts.select": accountsSelect,
   "catalog.adjacentPlans": catalogAdjacentPlans,
+  "catalog.createPlan": catalogCreatePlan,
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
+  "catalog.planHistory": catalogPlanHistory,
+  "catalog.planTemplates": catalogPlanTemplates,
   "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
