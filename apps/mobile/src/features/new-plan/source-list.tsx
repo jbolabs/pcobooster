@@ -15,6 +15,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { ReadStatus } from "../plan/read-status";
 import { planDayLabel, sameSource } from "./source";
 import type { PlanSource } from "./source";
@@ -58,48 +59,58 @@ const SourceRow = ({
   option: SourceOption;
   selected: boolean;
   onSelect: (source: PlanSource) => void;
-}) => (
-  <Pressable
-    accessibilityLabel={[option.title, option.subtitle, option.detail]
-      .filter((part) => part !== undefined && part !== null)
-      .join(", ")}
-    accessibilityRole="button"
-    accessibilityState={{ selected }}
-    onPress={() => {
-      playHaptic("selection");
-      onSelect(option.source);
-    }}
-    style={({ pressed }) => [
-      styles.row,
-      pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-    ]}
-    testID={`new-plan-source-${optionKey(option)}`}
-  >
-    <View style={styles.text}>
-      <AppText font="rowTitle" numberOfLines={2}>
-        {option.title}
-      </AppText>
-      {option.subtitle === undefined || option.subtitle === null ? null : (
-        <AppText color={colors.inkSecondary} font="rowDetail" numberOfLines={1}>
-          {option.subtitle}
-        </AppText>
-      )}
-    </View>
-    {option.detail === undefined ? null : (
+}) => {
+  const stacked = useAccessibilityTextSize();
+  const detail =
+    option.detail === undefined ? null : (
       <AppText color={colors.inkSecondary} font="rowDetail" tabular>
         {option.detail}
       </AppText>
-    )}
-    <View style={selected ? null : styles.unselected}>
-      <Glyph
-        color={colors.ink}
-        size={CHECK_SIZE}
-        symbol="checkmark"
-        weight="semibold"
-      />
-    </View>
-  </Pressable>
-);
+    );
+  return (
+    <Pressable
+      accessibilityLabel={[option.title, option.subtitle, option.detail]
+        .filter((part) => part !== undefined && part !== null)
+        .join(", ")}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={() => {
+        playHaptic("selection");
+        onSelect(option.source);
+      }}
+      style={({ pressed }) => [
+        styles.row,
+        pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+      ]}
+      testID={`new-plan-source-${optionKey(option)}`}
+    >
+      <View style={styles.text}>
+        <AppText font="rowTitle" numberOfLines={stacked ? 3 : 2}>
+          {option.title}
+        </AppText>
+        {option.subtitle === undefined || option.subtitle === null ? null : (
+          <AppText
+            color={colors.inkSecondary}
+            font="rowDetail"
+            numberOfLines={stacked ? 3 : 1}
+          >
+            {option.subtitle}
+          </AppText>
+        )}
+        {stacked ? detail : null}
+      </View>
+      {stacked ? null : detail}
+      <View style={selected ? null : styles.unselected}>
+        <Glyph
+          color={colors.ink}
+          size={CHECK_SIZE}
+          symbol="checkmark"
+          weight="semibold"
+        />
+      </View>
+    </Pressable>
+  );
+};
 
 const SourceGroup = ({
   title,

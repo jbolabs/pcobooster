@@ -110,6 +110,21 @@ describe(nextPlanDay, () => {
     ["a service last held a while ago", ["2026-12-06"], "2026-12-27"],
     ["a service with no plans", [], "2026-12-24"],
     [
+      "one-off events within the week",
+      ["2025-12-24", "2026-11-25"],
+      "2026-12-30",
+    ],
+    [
+      "a service every quarter",
+      ["2026-03-25", "2026-06-24", "2026-09-23"],
+      "2027-03-24",
+    ],
+    [
+      "a yearly service",
+      ["2024-12-24", "2025-12-23", "2026-12-22"],
+      "2027-12-21",
+    ],
+    [
       "the open weeks before an Easter planned early",
       ["2026-12-13", "2026-12-20", "2026-12-27", "2027-01-03", "2027-03-28"],
       "2027-01-10",

@@ -194,6 +194,8 @@ const mostCommon = (values: readonly number[]): number | undefined => {
 const MONTHLY_SHORT_GAP = 28;
 const MONTHLY_GAPS: ReadonlySet<number> = new Set([MONTHLY_SHORT_GAP, 35]);
 const LAST_WEEK_START = 28;
+/** A longer gap is a rhythm only once it repeats; until then it is just two one-off events. */
+const LONGEST_SINGLE_GAP = 35;
 
 /** The same weekday of the next month: first Sunday to first Sunday, last to last. */
 const sameWeekdayNextMonth = (day: string): string => {
@@ -226,7 +228,12 @@ const planRhythm = (plannedDays: readonly string[]): PlanRhythm => {
   const gaps = regularDays
     .slice(1)
     .map((day, index) => dayNumber(day) - dayNumber(regularDays[index] ?? day));
-  const step = mostCommon(gaps) ?? DAYS_IN_WEEK;
+  const step =
+    mostCommon(
+      gaps.filter(
+        (gap, index) => gap <= LONGEST_SINGLE_GAP || gaps.indexOf(gap) !== index
+      )
+    ) ?? DAYS_IN_WEEK;
   return {
     regularDays,
     after: MONTHLY_GAPS.has(step)

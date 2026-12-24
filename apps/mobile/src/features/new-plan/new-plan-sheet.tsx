@@ -1,10 +1,27 @@
-import { DatePicker, Host, Picker, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  DatePicker,
+  Host,
+  HStack,
+  Image,
+  Menu,
+  Picker,
+  Spacer,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
+import {
+  accessibilityHidden,
   accessibilityIdentifier,
+  accessibilityLabel,
   datePickerStyle,
   environment,
+  font,
+  frame,
+  labelsHidden,
+  lineLimit,
   pickerStyle,
   tag,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { createPlansInOrder } from "@pcobooster/client/create-plans";
 import type { CreatePlansInput } from "@pcobooster/client/create-plans";
@@ -18,7 +35,14 @@ import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import type { ReactNode } from "react";
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
@@ -26,9 +50,14 @@ import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
-import { colors } from "../../design/colors";
+import {
+  colors,
+  resolvedTokenColor,
+  useColorVariant,
+} from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Radius, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useToasts } from "../../lib/toasts";
 import { ReadStatus } from "../plan/read-status";
 import { planHref, planReads } from "../plan/reads";
@@ -39,7 +68,10 @@ import { SourceList } from "./source-list";
 import { useEditableServiceTypes } from "./use-editable-service-types";
 import { usePlanSources } from "./use-plan-sources";
 
-const PLAN_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+const PLAN_COUNTS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/** As tall as the date's control, so the rows are evenly spaced. */
+const MENU_MIN_HEIGHT = 34;
 
 const styles = StyleSheet.create({
   content: { gap: Spacing.xl, padding: Spacing.lg },
@@ -82,6 +114,87 @@ const useCreatePlans = () => {
   });
 };
 
+/** A label and its control, on two lines when the text is too large to share one. */
+const FieldRow = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) => {
+  const title = <Text modifiers={[accessibilityHidden()]}>{label}</Text>;
+  return useAccessibilityTextSize() ? (
+    <VStack
+      alignment="leading"
+      modifiers={[
+        frame({ maxWidth: Number.POSITIVE_INFINITY, alignment: "leading" }),
+      ]}
+      spacing={Spacing.xs}
+    >
+      {title}
+      {children}
+    </VStack>
+  ) : (
+    <HStack>
+      {title}
+      <Spacer />
+      {children}
+    </HStack>
+  );
+};
+
+/** A menu with its own label: a menu picker's wraps long names and grows out of the card. */
+const MenuRow = <Value extends string | number>({
+  label,
+  options,
+  selection,
+  onSelect,
+  testID,
+}: {
+  label: string;
+  options: readonly { readonly value: Value; readonly title: string }[];
+  selection: Value;
+  onSelect: (value: Value) => void;
+  testID: string;
+}) => {
+  const chosen = options.find(({ value }) => value === selection)?.title ?? "";
+  return (
+    <FieldRow label={label}>
+      <Menu
+        label={
+          <HStack
+            modifiers={[frame({ minHeight: MENU_MIN_HEIGHT })]}
+            spacing={Spacing.xs}
+          >
+            <Text modifiers={[lineLimit(1)]}>{chosen}</Text>
+            <Image
+              modifiers={[font({ textStyle: "footnote", weight: "medium" })]}
+              systemName="chevron.up.chevron.down"
+            />
+          </HStack>
+        }
+        modifiers={[
+          accessibilityLabel(`${label}, ${chosen}`),
+          accessibilityIdentifier(testID),
+        ]}
+      >
+        <Picker
+          label={label}
+          modifiers={[pickerStyle("inline"), labelsHidden()]}
+          onSelectionChange={onSelect}
+          selection={selection}
+        >
+          {options.map(({ value, title }) => (
+            <Text key={value} modifiers={[tag(value)]}>
+              {title}
+            </Text>
+          ))}
+        </Picker>
+      </Menu>
+    </FieldRow>
+  );
+};
+
 const PlanFields = ({
   serviceTypes,
   serviceTypeId,
@@ -98,56 +211,55 @@ const PlanFields = ({
   onServiceType: (serviceTypeId: string) => void;
   onDay: (day: string) => void;
   onCount: (count: number) => void;
-}) => (
-  <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
-    <VStack spacing={Spacing.md}>
-      <Picker
-        label="Service"
-        modifiers={[
-          pickerStyle("menu"),
-          accessibilityIdentifier("new-plan-service"),
-        ]}
-        onSelectionChange={onServiceType}
-        selection={serviceTypeId}
+}) => {
+  const variant = useColorVariant();
+  return (
+    <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
+      <VStack
+        modifiers={[tint(resolvedTokenColor("ink", variant))]}
+        spacing={Spacing.md}
       >
-        {serviceTypes.map(({ id, name }) => (
-          <Text key={id} modifiers={[tag(id)]}>
-            {name}
-          </Text>
-        ))}
-      </Picker>
-      <DatePicker
-        displayedComponents={["date"]}
-        modifiers={[
-          // The day is a calendar date, carried as UTC noon.
-          environment("timeZone", "UTC"),
-          datePickerStyle("compact"),
-          accessibilityIdentifier("new-plan-date"),
-        ]}
-        onDateChange={(date) => {
-          onDay(formatCalendarDayInTimeZone(date, "UTC"));
-        }}
-        selection={new Date(`${day}T12:00:00Z`)}
-        title={churchOccasion(day) ?? "Date"}
-      />
-      <Picker
-        label="How many"
-        modifiers={[
-          pickerStyle("menu"),
-          accessibilityIdentifier("new-plan-count"),
-        ]}
-        onSelectionChange={onCount}
-        selection={count}
-      >
-        {PLAN_COUNTS.map((option) => (
-          <Text key={option} modifiers={[tag(option)]}>
-            {String(option)}
-          </Text>
-        ))}
-      </Picker>
-    </VStack>
-  </Host>
-);
+        <MenuRow
+          label="Service"
+          onSelect={onServiceType}
+          options={serviceTypes.map(({ id, name }) => ({
+            value: id,
+            title: name,
+          }))}
+          selection={serviceTypeId}
+          testID="new-plan-service"
+        />
+        <FieldRow label={churchOccasion(day) ?? "Date"}>
+          <DatePicker
+            displayedComponents={["date"]}
+            modifiers={[
+              // The day is a calendar date, carried as UTC noon.
+              environment("timeZone", "UTC"),
+              datePickerStyle("compact"),
+              labelsHidden(),
+              accessibilityIdentifier("new-plan-date"),
+            ]}
+            onDateChange={(date) => {
+              onDay(formatCalendarDayInTimeZone(date, "UTC"));
+            }}
+            selection={new Date(`${day}T12:00:00Z`)}
+            title={churchOccasion(day) ?? "Date"}
+          />
+        </FieldRow>
+        <MenuRow
+          label="How many"
+          onSelect={onCount}
+          options={PLAN_COUNTS.map((option) => ({
+            value: option,
+            title: String(option),
+          }))}
+          selection={count}
+          testID="new-plan-count"
+        />
+      </VStack>
+    </Host>
+  );
+};
 
 const NewPlanForm = ({
   serviceTypes,
@@ -282,9 +394,11 @@ const NewPlanForm = ({
                 {planDaysLabel(days)}
               </AppText>
             ) : null}
-            <AppText color={colors.inkSecondary} font="meta">
-              Copies the order and notes. No one is scheduled.
-            </AppText>
+            {source === null ? null : (
+              <AppText color={colors.inkSecondary} font="meta">
+                Copies the order and notes. No one is scheduled.
+              </AppText>
+            )}
           </View>
         </View>
         <TextInput
@@ -307,6 +421,8 @@ const NewPlanForm = ({
         />
         <SourceList
           onSelect={(nextSource) => {
+            // The keyboard covers the Create button.
+            Keyboard.dismiss();
             choose({ source: nextSource });
           }}
           search={search}
