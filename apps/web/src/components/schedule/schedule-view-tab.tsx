@@ -254,7 +254,7 @@ const SchedulePeopleList = ({
   return (
     <div
       className={cn(
-        "@container/people relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5 sm:pr-2",
+        "@container/people relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5",
         revealClassName
       )}
     >
@@ -451,7 +451,7 @@ const ScheduleViewContent = ({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3 sm:gap-4 lg:h-full lg:flex-row">
       <aside
-        className="hidden min-h-0 w-[min(22rem,34vw)] shrink-0 flex-col lg:flex lg:h-full lg:max-h-full lg:self-stretch"
+        className="-ml-px hidden min-h-0 w-[min(22rem,34vw)] shrink-0 flex-col lg:flex lg:h-full lg:max-h-full lg:self-stretch"
         aria-label="Positions"
       >
         {positionList({ reorderable: true })}
@@ -530,8 +530,8 @@ const ScheduleViewContent = ({
         showSwipeHandle
       >
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
-          <DrawerHeader className="text-left">
-            <DrawerTitle className="text-left">Positions</DrawerTitle>
+          <DrawerHeader>
+            <DrawerTitle>Positions</DrawerTitle>
             <DrawerDescription className="sr-only">
               Choose a team position for this plan.
             </DrawerDescription>

@@ -262,10 +262,10 @@ export const PracticeTab = ({
 
   return (
     <div className="flex min-h-0 flex-1 gap-3">
-      <aside className="flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain px-px pt-1 pb-4 max-lg:hidden">
+      <aside className="-ml-px flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain px-px pt-1 pb-4 max-lg:hidden">
         {setlist}
       </aside>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-px">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PracticeStage
           key={current.id}
           serviceTypeId={serviceTypeId}
@@ -341,8 +341,8 @@ export const PracticeTab = ({
       />
       <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
-          <DrawerHeader className="text-left">
-            <DrawerTitle className="text-left">Setlist</DrawerTitle>
+          <DrawerHeader>
+            <DrawerTitle>Setlist</DrawerTitle>
             <DrawerDescription className="sr-only">
               Choose a song or item to practice.
             </DrawerDescription>

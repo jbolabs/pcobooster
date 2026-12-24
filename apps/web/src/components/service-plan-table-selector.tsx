@@ -38,7 +38,6 @@ import {
 } from "@/components/ui/input-group";
 import { Item } from "@/components/ui/item";
 import { LoadingBar } from "@/components/ui/loading-bar";
-import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import {
   Panel,
   PanelBody,
@@ -98,7 +97,7 @@ const ScheduledMark = () => (
     aria-hidden
     className="text-status-confirmed inline-flex shrink-0 items-center gap-2 text-sm font-medium"
   >
-    <span className="bg-status-confirmed size-2 rounded-full" />
+    <span className="bg-status-confirmed-bright size-2 rounded-full" />
     <span className="max-sm:hidden">You&apos;re on</span>
   </span>
 );
@@ -145,14 +144,14 @@ const PlanAgendaRow = ({
           {row.serviceTypeName}
         </span>
         {detail === null ? null : (
-          <span className="text-muted-foreground block min-w-0 flex-1 text-sm">
-            <MiddleTruncate text={detail} />
+          <span className="text-muted-foreground block min-w-0 truncate text-sm md:flex-1">
+            {detail}
           </span>
         )}
       </span>
       {isScheduledForCurrentUser ? <ScheduledMark /> : null}
       <ChevronRight
-        className="text-muted-foreground/60 size-4 shrink-0 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-visible/item:opacity-100"
+        className="text-muted-foreground/60 size-4 shrink-0 md:hidden"
         aria-hidden
       />
     </Item>
@@ -543,9 +542,9 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:flex-nowrap md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:pb-1 lg:flex-nowrap"
         >
-          <InputGroup className="w-full md:min-w-0 md:flex-1">
+          <InputGroup className="w-full lg:min-w-0 lg:flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -564,7 +563,7 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="min-w-0 flex-1 md:w-45 md:flex-none">
+          <div className="min-w-0 flex-1 lg:w-45 lg:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}

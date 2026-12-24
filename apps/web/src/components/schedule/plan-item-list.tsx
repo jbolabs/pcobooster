@@ -235,7 +235,7 @@ const rowSurfaceClassName = (
   if (highlighted) {
     return "bg-status-info/10";
   }
-  return isHeader ? "bg-muted/50 hover:bg-muted" : "hover:bg-muted/50";
+  return isHeader ? "bg-muted/40 hover:bg-muted" : "hover:bg-muted/50";
 };
 
 /**
@@ -317,7 +317,7 @@ export const PlanItemRow = ({
           {timingLabels.map((label) => (
             <span
               key={label}
-              className="text-muted-foreground pointer-events-none pl-2.5 text-xs leading-tight whitespace-nowrap tabular-nums"
+              className="text-muted-foreground pointer-events-none pl-2.75 text-xs leading-tight whitespace-nowrap tabular-nums"
             >
               {label}
             </span>

@@ -126,9 +126,9 @@ export const ScheduleEntryRow = ({
     >
       <Link
         {...planWorkspaceLink(entry.serviceTypeId, entry.planId)}
-        className="focus-visible:ring-ring/50 flex min-w-0 flex-1 basis-56 items-center gap-4 rounded-lg outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring/50 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg outline-none focus-visible:ring-2"
       >
-        <span className="w-14 shrink-0 text-sm leading-tight tabular-nums">
+        <span className="w-14 shrink-0 text-sm tabular-nums">
           <span className="block font-medium">{date("monthDay")}</span>
           <span className="text-muted-foreground block">{date("weekday")}</span>
         </span>

@@ -230,7 +230,9 @@ const Rotation = ({
       {rhythm.typicalGapDays === null ? (
         <span className="text-muted-foreground">Not enough history</span>
       ) : (
-        describeCadence(rhythm.typicalGapDays)
+        <span className="block first-letter:uppercase">
+          {describeCadence(rhythm.typicalGapDays)}
+        </span>
       )}
     </RotationRow>
   </dl>

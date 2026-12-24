@@ -123,34 +123,31 @@ const DayPeople = ({
       Number(b.marker.kind === "rehearsal")
   );
   return (
-    <div className="divide-border/60 flex flex-col divide-y">
+    <ul className="divide-border/60 flex flex-col divide-y">
       {ordered.map(({ person, marker }) => (
-        <PersonRowButton
-          key={person.id}
-          person={person}
-          size="flush"
-          {...callbacks}
-        >
-          <PersonAvatar person={person} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">
-              <ReplayMask>{person.name}</ReplayMask>
+        <li key={person.id}>
+          <PersonRowButton person={person} size="flush" {...callbacks}>
+            <PersonAvatar person={person} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                <ReplayMask>{person.name}</ReplayMask>
+              </span>
+              <span className="text-muted-foreground block truncate text-xs">
+                {marker.kind === "rehearsal"
+                  ? `Rehearsal · ${marker.positionName ?? "Scheduled"}`
+                  : (marker.positionName ?? "Scheduled")}
+              </span>
             </span>
-            <span className="text-muted-foreground block truncate text-xs">
+            <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
+              <Dot entry={marker} />
               {marker.kind === "rehearsal"
-                ? `Rehearsal · ${marker.positionName ?? "Scheduled"}`
-                : (marker.positionName ?? "Scheduled")}
+                ? null
+                : commitmentStatusLabel(marker.status)}
             </span>
-          </span>
-          <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
-            <Dot entry={marker} />
-            {marker.kind === "rehearsal"
-              ? null
-              : commitmentStatusLabel(marker.status)}
-          </span>
-        </PersonRowButton>
+          </PersonRowButton>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };
 
@@ -434,7 +431,7 @@ const PeopleMonthMatrix = ({
           days.length > MATRIX_DAY_COUNT ? (
             <div className="flex items-center gap-1">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon-sm"
                 aria-label="Earlier service days"
                 disabled={previousDay === undefined}
@@ -447,7 +444,7 @@ const PeopleMonthMatrix = ({
                 <ChevronLeft />
               </Button>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon-sm"
                 aria-label="Later service days"
                 disabled={nextDay === undefined}
@@ -478,10 +475,10 @@ const PeopleMonthMatrix = ({
               <div
                 className={cn(
                   matrixGridClassName,
-                  "border-border/40 text-muted-foreground border-b text-xs font-medium"
+                  "border-border/60 text-muted-foreground border-b text-xs font-medium"
                 )}
               >
-                <div className="bg-card border-border/40 sticky left-0 z-[1] px-3 py-2 max-md:border-r md:static">
+                <div className="bg-card border-border/40 sticky left-0 z-[1] px-3.5 py-2 max-md:border-r md:static">
                   Person
                 </div>
                 {pageDays.map((day) => (
@@ -496,7 +493,7 @@ const PeopleMonthMatrix = ({
                   </div>
                 ))}
               </div>
-              <div className="divide-border/30 divide-y">
+              <div className="divide-border/60 divide-y">
                 {scheduled.map((person) => (
                   <div
                     key={person.id}

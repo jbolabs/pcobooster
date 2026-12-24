@@ -4,9 +4,9 @@ import type { ScheduleStatusDotStatus } from "@/components/schedule/status-dot";
 import { cn } from "@/lib/utils";
 
 const statusDotClassName: Record<ScheduleStatusDotStatus, string> = {
-  confirmed: "bg-status-confirmed",
-  scheduled: "bg-status-scheduled",
-  declined: "bg-status-declined",
+  confirmed: "bg-status-confirmed-bright",
+  scheduled: "bg-status-scheduled-bright",
+  declined: "bg-status-declined-bright",
 };
 
 /**

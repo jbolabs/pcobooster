@@ -1621,10 +1621,8 @@ const ChartEditor = ({
         showSwipeHandle
       >
         <DrawerContent className="h-[calc(100dvh-3rem)]">
-          <DrawerHeader className="text-left">
-            <DrawerTitle className="text-left">
-              Planning Center preview
-            </DrawerTitle>
+          <DrawerHeader>
+            <DrawerTitle>Planning Center preview</DrawerTitle>
             <DrawerDescription className="sr-only">
               The chord chart as Planning Center renders it.
             </DrawerDescription>

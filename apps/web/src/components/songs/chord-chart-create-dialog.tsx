@@ -127,7 +127,7 @@ export const ChordChartCreateDialog = ({
             create();
           }}
         >
-          <ResponsiveDialogHeader className="text-left">
+          <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>
               {copyOf === null
                 ? "New arrangement"

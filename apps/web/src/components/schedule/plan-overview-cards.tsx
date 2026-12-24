@@ -160,6 +160,9 @@ const ReadinessCheckItem = ({
   );
 };
 
+/** The checks a plan usually shows, so loading fills whole rows of cells. */
+const READINESS_CHECK_COUNT = 6;
+
 const renderReadinessDescription = (
   checks: readonly ReadinessCheck[],
   isLoading: boolean,
@@ -207,7 +210,11 @@ export const ReadinessCard = ({
             />
           </li>
         ))}
-        {isLoading ? <RowsSkeleton rows={3} /> : null}
+        {isLoading ? (
+          <RowsSkeleton
+            rows={Math.max(1, READINESS_CHECK_COUNT - checks.length)}
+          />
+        ) : null}
       </PanelCells>
     </PanelBody>
   </Panel>
@@ -243,8 +250,8 @@ const FilledBar = ({
       className={cn("bg-muted flex overflow-hidden rounded-full", className)}
       style={style}
     >
-      <span className="bg-status-confirmed h-full w-(--confirmed-share)" />
-      <span className="bg-status-scheduled h-full w-(--pending-share)" />
+      <span className="bg-status-confirmed-bright h-full w-(--confirmed-share)" />
+      <span className="bg-status-scheduled-bright h-full w-(--pending-share)" />
     </span>
   );
 };
@@ -259,11 +266,11 @@ const StaffingBar = ({ staffing }: { staffing: PlanStaffing }) => (
     />
     <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums">
       <span className="flex items-center gap-1.5">
-        <span className="bg-status-confirmed size-2 rounded-full" />
+        <span className="bg-status-confirmed-bright size-2 rounded-full" />
         {staffing.confirmed} confirmed
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="bg-status-scheduled size-2 rounded-full" />
+        <span className="bg-status-scheduled-bright size-2 rounded-full" />
         {staffing.pending} pending
       </span>
       <span className="flex items-center gap-1.5">
@@ -543,7 +550,7 @@ export const OverviewLayout = ({
       : 1 + staffing.openPositions.length + staffing.teams.length;
   return (
     <PageScrollArea>
-      <div className="flex flex-col gap-3 px-px pt-1">
+      <div className="flex flex-col gap-3 pt-1">
         {readiness}
         <PackedColumns
           cards={[
