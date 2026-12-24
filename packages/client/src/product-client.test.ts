@@ -173,6 +173,7 @@ describe(makeProductClient, () => {
     await expect(call).rejects.toMatchObject({
       procedure: "health.get",
       reason: "undecodable",
+      message: "Something went wrong on our side. Try again in a moment.",
     });
   });
 

@@ -9,6 +9,7 @@ import { AssistantRequest } from "@/components/connect/assistant-request";
 import { ConnectedAssistants } from "@/components/connect/connected-assistants";
 import { returnHostLabel } from "@/lib/assistant-request";
 import { featureGuard } from "@/lib/features";
+import { pageTitle } from "@/lib/page-title";
 import { connectSearchSchema } from "@/lib/route-search";
 import { getAssistantConnections } from "@/server/assistants.functions";
 
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/connect")({
   },
   head: () => ({
     meta: [
-      { title: "AI assistants · PCOBooster" },
+      { title: pageTitle("AI assistants") },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

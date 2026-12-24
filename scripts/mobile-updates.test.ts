@@ -16,13 +16,13 @@ import type { PreparedRelease } from "../apps/mobile/scripts/updates/prepared-re
 import {
   runUpdatePromotion,
   runUpdatePublish,
-  withoutCredentials,
 } from "../apps/mobile/scripts/updates/publish";
 import type {
   PublishDependencies,
   PublishOptions,
   UpdateCheckout,
 } from "../apps/mobile/scripts/updates/publish";
+import { withoutCredentials } from "../apps/mobile/scripts/updates/update-export";
 import {
   buildManifest,
   publishedRollBack,

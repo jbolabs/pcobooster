@@ -1,6 +1,7 @@
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import type { ApplicationFault } from "@pcobooster/api/application/errors";
 import {
+  explainPlanningCenterMissing,
   PlanningCenterAccess,
   planningCenterFault,
   withPlanningCenterFaults,
@@ -11,12 +12,9 @@ import {
   matchesScheduleTarget,
   resolveScheduleTarget,
 } from "@pcobooster/api/modules/planning-center/schedule-person";
-import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
-import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanPersonLocation } from "@pcobooster/api/planning-center/services/people-service";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
-import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import type {
   ScheduleAssignInput,
@@ -142,25 +140,14 @@ export const commitScheduledPerson = (
     return { success: true as const, data: { id: created.id } };
   });
 
-const PLANNING_CENTER_NOT_FOUND_STATUS = 404;
-
 /**
  * Someone else may have removed the plan person in Planning Center since the lineup loaded.
  * That is a stale lineup, not a provider outage.
  */
-const reportMissingPlanPerson = <Value, Requirements>(
-  effect: Effect.Effect<Value, PlanningCenterError, Requirements>
-): Effect.Effect<Value, PlanningCenterError | NotFound, Requirements> =>
-  Effect.mapError(effect, (failure) =>
-    failure instanceof PlanningCenterApiError &&
-    failure.status === PLANNING_CENTER_NOT_FOUND_STATUS
-      ? new NotFound({
-          message:
-            "This person is no longer on the plan in Planning Center. Refresh to see the current lineup.",
-          resource: "plan-person",
-        })
-      : failure
-  );
+const reportMissingPlanPerson = explainPlanningCenterMissing(
+  "This person is no longer on the plan in Planning Center. Refresh to see the current lineup.",
+  "plan-person"
+);
 
 /** The plan (preferred) or person a removal or status change addresses the plan person through. */
 const planPersonLocation = (

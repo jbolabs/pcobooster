@@ -52,17 +52,21 @@ const BlockDaysForm = ({
   todayKey,
   entries,
   orgTimeZone,
-  onClose,
+  reason,
+  onReasonChange,
+  onFinish,
 }: {
   span: DaySpan;
   todayKey: string;
   entries: readonly MyScheduleEntry[];
   orgTimeZone: string;
-  onClose: () => void;
+  reason: string;
+  onReasonChange: (reason: string) => void;
+  /** Cancelled or saved, so nothing typed is worth keeping. */
+  onFinish: () => void;
 }) => {
   const [startDay, setStartDay] = useState(span.startDay);
   const [endDay, setEndDay] = useState(span.endDay);
-  const [reason, setReason] = useState("");
   const id = useId();
   const addBlockout = useAddBlockout(orgTimeZone);
   const valid = startDay >= todayKey && endDay >= startDay;
@@ -81,7 +85,7 @@ const BlockDaysForm = ({
         if (valid && !addBlockout.isPending) {
           addBlockout.mutate(
             { startDay, endDay, reason: reason.trim() || undefined },
-            { onSuccess: onClose }
+            { onSuccess: onFinish }
           );
         }
       }}
@@ -132,7 +136,7 @@ const BlockDaysForm = ({
             enterKeyHint="done"
             placeholder="Optional, your leaders see it"
             onChange={(event) => {
-              setReason(event.target.value);
+              onReasonChange(event.target.value);
             }}
           />
         </Field>
@@ -152,7 +156,7 @@ const BlockDaysForm = ({
         />
       </div>
       <ResponsiveDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onFinish}>
           Cancel
         </Button>
         <Button type="submit" disabled={!valid || addBlockout.isPending}>
@@ -176,24 +180,33 @@ export const BlockDaysDialog = ({
   entries: readonly MyScheduleEntry[];
   orgTimeZone: string;
   onClose: () => void;
-}) => (
-  <ResponsiveDialog
-    open={span !== null}
-    onOpenChange={(open) => {
-      if (!open) {
-        onClose();
-      }
-    }}
-  >
-    <ResponsiveDialogContent className="sm:max-w-md">
-      {span === null ? null : (
-        <BlockDaysForm
-          key={`${span.startDay}:${span.endDay}`}
-          span={span}
-          onClose={onClose}
-          {...props}
-        />
-      )}
-    </ResponsiveDialogContent>
-  </ResponsiveDialog>
-);
+}) => {
+  // Kept when a press outside closes the dialog.
+  const [reason, setReason] = useState("");
+  return (
+    <ResponsiveDialog
+      open={span !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <ResponsiveDialogContent className="sm:max-w-md">
+        {span === null ? null : (
+          <BlockDaysForm
+            key={`${span.startDay}:${span.endDay}`}
+            span={span}
+            reason={reason}
+            onReasonChange={setReason}
+            onFinish={() => {
+              setReason("");
+              onClose();
+            }}
+            {...props}
+          />
+        )}
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+};

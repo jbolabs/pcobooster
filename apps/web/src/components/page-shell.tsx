@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import type { ReactNode, Ref } from "react";
 
 import { buttonVariants } from "@/components/ui/button-variants";
+import { keepFocusNearby } from "@/lib/keep-focus-nearby";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,6 +32,12 @@ export const SkipToPage = () => (
     Skip to content
   </a>
 );
+
+/** Keeps keyboard and screen reader users where they were when a control goes away. */
+export const FocusKeeper = (): null => {
+  useEffect(() => keepFocusNearby(document, PAGE_CONTENT_ID), []);
+  return null;
+};
 
 type PageLayout = "scroll" | "fill" | "center";
 

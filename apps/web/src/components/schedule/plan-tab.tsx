@@ -5,6 +5,7 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
@@ -29,7 +30,6 @@ import {
 } from "@/components/schedule/plan-item-list";
 import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
 import { PlanItemPane } from "@/components/schedule/plan-item-pane";
-import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
 import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
@@ -40,6 +40,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
@@ -53,6 +54,7 @@ import {
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
+import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { songItemsOf } from "@/lib/plan-file-dialog";
 import {
   restrictToVerticalAxis,
@@ -89,8 +91,6 @@ const runQuietly = (task: () => Promise<void>) => {
     }
   });
 };
-
-const DOUBLE_CLICK_MS = 500;
 
 /** A run sheet row's focusable surface. */
 const rowFocusTarget = (itemId: string) =>
@@ -159,7 +159,7 @@ const PlanBuilderDragPreview = ({
 
 /** Saves a key or length picked on a row or in the details. */
 const inlineEditHandlers = (
-  saveItem: (input: PlanItemSaveInput) => Promise<void>
+  saveItem: (input: PlanItemEdit) => Promise<void>
 ): Pick<
   PlanItemRowHandlers,
   "onChangeKey" | "onChangeLength" | "onAddNote" | "onInvalidLength"
@@ -378,7 +378,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
   const paneRef = useRef<HTMLElement>(null);
-  const rowRemovedAt = useRef(Number.NEGATIVE_INFINITY);
+  const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
   const onItemAdded = (itemId: string, kind: AddedPlanItemKind) => {
     setSelectedItemId(itemId);
@@ -460,6 +460,12 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     },
   });
 
+  const moveItem = (itemId: string, offset: -1 | 1) => {
+    reorderNow(async () => {
+      await controller.moveItem(itemId, offset);
+    });
+  };
+
   usePlanBuilderHotkeys({
     enabled: nothingInTheWay([
       isLoading,
@@ -471,9 +477,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     selectedItemId: selectedItem?.id ?? null,
     onSelect: selectAndFocus,
     onMove: (itemId, offset) => {
-      reorderNow(async () => {
-        await controller.moveItem(itemId, offset);
-      });
+      moveItem(itemId, offset);
       focusRow(itemId);
     },
     onToggleDetails: (itemId) => {
@@ -502,12 +506,11 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onOpen: openDetails,
     onRemove: (itemId) => {
       // The next row slides under the pointer, so a double click must not take it too.
-      const pressedAt = currentDate().getTime();
-      if (pressedAt - rowRemovedAt.current > DOUBLE_CLICK_MS) {
-        rowRemovedAt.current = pressedAt;
+      if (isNewPress()) {
         handleRemove(itemId);
       }
     },
+    onMove: moveItem,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
       if (kind === "song") {
@@ -571,6 +574,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   return (
     <DndContext
+      accessibility={dragHandleAccessibility}
       collisionDetection={closestCenter}
       modifiers={verticalOnly}
       sensors={drag.sensors}

@@ -2,6 +2,7 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
+import { isOnDragHandle } from "@/lib/drag-handle-keys";
 
 type PlanBuilderShortcutId = (typeof PLAN_BUILDER_SHORTCUTS)[number]["id"];
 
@@ -86,8 +87,10 @@ export const usePlanBuilderHotkeys = ({
   );
   useHotkey(
     "ArrowDown",
-    () => {
-      step(1);
+    (event) => {
+      if (!isOnDragHandle(event)) {
+        step(1);
+      }
     },
     anywhere
   );
@@ -100,8 +103,10 @@ export const usePlanBuilderHotkeys = ({
   );
   useHotkey(
     "ArrowUp",
-    () => {
-      step(-1);
+    (event) => {
+      if (!isOnDragHandle(event)) {
+        step(-1);
+      }
     },
     anywhere
   );
