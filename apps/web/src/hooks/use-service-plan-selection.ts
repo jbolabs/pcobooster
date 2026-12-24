@@ -27,7 +27,9 @@ import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
+  lastDayOfWindows,
   readStoredServiceTypeIds,
+  SEARCH_WINDOWS_AHEAD,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
   servicePlanWindows,
 } from "@/lib/service-plan-selection";
@@ -164,7 +166,8 @@ export const useServicePlanSelection = ({
   );
   const lastWindowQueries = planQueries.slice(-selectedTypes.length);
   const canAutoLoadMore =
-    deferredSearchValue.trim() === "" &&
+    (deferredSearchValue.trim() === "" ||
+      futureWindows < SEARCH_WINDOWS_AHEAD) &&
     selectedTypes.length > 0 &&
     lastWindowQueries.every(
       (query) => query.data !== undefined && !query.isError
@@ -286,6 +289,14 @@ export const useServicePlanSelection = ({
     loadEarlierWeeks,
     canAutoLoadMore,
     latestStartDay: startDays.at(-1),
+    searchedThrough:
+      selectedTypes.length === 0
+        ? null
+        : lastDayOfWindows(
+            requestedWindows.filter(({ startDay }) =>
+              completeWindows.has(startDay)
+            )
+          ),
     isInitialLoading,
     isRefreshing,
     error,
