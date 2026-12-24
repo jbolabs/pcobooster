@@ -123,7 +123,12 @@ A build waiting for approval holds up the next one; reject it to start another. 
 
 #### Signing keys
 
-`bun run ios:release-keys` copies the Keychain scopes `apple` and `ios-signing` to the `ios-testers` environment ([Control plane as code](#control-plane-as-code)). `ios-signing` holds the Apple Distribution certificate with its private key (`IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`) and its App Store provisioning profile for `com.pcobooster.ios` (`IOS_PROFILE_BASE64`). Both expire after a year, and signing then fails without uploading anything; make new ones, store them, and run the command again. Apps people already have keep working.
+`bun run ios:release-keys` copies the Keychain scopes `apple` and `ios-signing` to the `ios-testers` environment ([Control plane as code](#control-plane-as-code)). `ios-signing` holds the Apple Distribution certificate with its private key (`IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`) and its App Store provisioning profile for `com.pcobooster.ios` (`IOS_PROFILE_BASE64`). Both expire after a year, and signing then fails without uploading anything; apps people already have keep working. To make them, on Jake's Mac:
+
+1. `bun run ios:signing-keys request` creates a private key and puts `pcobooster.certSigningRequest` in Downloads.
+2. At [developer.apple.com, Certificates](https://developer.apple.com/account/resources/certificates/add), choose **Apple Distribution**, upload that file, and download the certificate.
+3. At [Profiles](https://developer.apple.com/account/resources/profiles/add), choose **App Store Connect** under Distribution, the app `com.pcobooster.ios`, and the certificate from step 2. Name it `pcobooster GitHub` and download it.
+4. `bun run ios:signing-keys store <distribution.cer> <profile.mobileprovision>` checks both and saves them in the Keychain, then `bun run ios:release-keys` copies them to GitHub.
 
 ### Local TestFlight release
 
