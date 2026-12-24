@@ -21,9 +21,9 @@ import type {
 
 import { clearSavedMySchedule } from "@/lib/agenda-cache";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
+import { savedTeamPositions } from "@/lib/plan-cache";
 import { clearCachedCandidateSchedules } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import { clearCachedTeamPositions } from "@/lib/team-positions-cache";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
 
@@ -442,7 +442,7 @@ export const settleScheduleMutationQueries = (
   clearSavedMySchedule();
   clearCachedCandidateSchedules();
   clearCachedPeopleDashboards();
-  clearCachedTeamPositions();
+  savedTeamPositions.clear();
   const filtersList = getScheduleMutationQueryFilters(context);
 
   for (const filters of filtersList) {
