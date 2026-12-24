@@ -346,10 +346,7 @@ const SidebarInput = ({
   <Input
     data-slot="sidebar-input"
     data-sidebar="input"
-    className={cn(
-      "bg-input/35 dark:bg-input/50 h-8 w-full shadow-none",
-      className
-    )}
+    className={cn("bg-input/50 h-8 w-full shadow-none", className)}
     {...props}
   />
 );

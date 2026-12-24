@@ -64,7 +64,7 @@ const CommandInput = ({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) => (
   <div data-slot="command-input-wrapper" className="p-1 pb-0">
-    <InputGroup className="bg-input/35 dark:bg-input/50 h-9">
+    <InputGroup className="bg-input/50 h-9">
       {/* Every command input searches a list, so the phone keyboard fits a query. */}
       <CommandPrimitive.Input
         data-slot="command-input"
