@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import { cn } from "@/lib/utils";
 
 /**
  * A song's name that opens its song page on the arrangement given, or plain text while the
@@ -10,10 +11,13 @@ import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 export const SongLink = ({
   songId,
   arrangementId,
+  wholeRow = false,
   children,
 }: {
   songId: string;
   arrangementId: string | null;
+  /** The nearest `relative` ancestor opens the song too, so a thumb has more than the text. */
+  wholeRow?: boolean;
   children: ReactNode;
 }): ReactNode => {
   const songsEnabled = useFeatureEnabled("chordCharts");
@@ -25,7 +29,10 @@ export const SongLink = ({
       to="/songs/$songId"
       params={{ songId }}
       search={{ arrangement: arrangementId ?? undefined }}
-      className="underline-offset-4 hover:underline"
+      className={cn(
+        "underline-offset-4 hover:underline",
+        wholeRow && "after:absolute after:inset-0"
+      )}
     >
       {children}
     </Link>
