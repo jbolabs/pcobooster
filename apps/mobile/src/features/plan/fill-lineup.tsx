@@ -1,5 +1,10 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
-import { controlSize, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import {
+  controlSize,
+  disabled,
+  pickerStyle,
+  tag,
+} from "@expo/ui/swift-ui/modifiers";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
 import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
@@ -58,6 +63,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: 10,
   },
+  check: { alignItems: "center", width: 16 },
   choice: { paddingLeft: Spacing.lg + Spacing.md },
   open: {
     alignItems: "center",
@@ -101,8 +107,11 @@ const useSuggestedLineup = (plan: LineupWeek, scope: LineupScope) => {
     () => suggestWeeks(plans, timeZone),
     [plans, timeZone]
   );
-  const [edited, setEdited] = useState<SuggestedLineup | null>(null);
-  const lineup = edited ?? suggested;
+  /** Changes made by hand. Each scope keeps its own. */
+  const [edited, setEdited] = useState<
+    Partial<Record<LineupScope, SuggestedLineup>>
+  >({});
+  const lineup = edited[scope] ?? suggested;
   const choices = useMemo(
     () => weeksChoices(plans, lineup, timeZone),
     [lineup, plans, timeZone]
@@ -120,12 +129,13 @@ const useSuggestedLineup = (plan: LineupWeek, scope: LineupScope) => {
       const planLineup = new Map(
         [...lineup].filter(([key]) => planKeys.has(key))
       );
-      setEdited(
-        new Map([
+      setEdited({
+        ...edited,
+        [scope]: new Map([
           ...lineup,
           ...chooseForSeat(planLineup, choices, seatKey, personId),
-        ])
-      );
+        ]),
+      });
     },
   };
 };
@@ -185,7 +195,7 @@ const ChoiceRow = ({
       style={({ pressed }) => [
         styles.row,
         styles.choice,
-        chosen || pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
     >
       <PersonContent
@@ -197,6 +207,16 @@ const ChoiceRow = ({
             : colors.statusPendingText
         }
       />
+      <View style={styles.check}>
+        {chosen ? (
+          <Glyph
+            symbol="checkmark"
+            size={14}
+            color={colors.ink}
+            weight="semibold"
+          />
+        ) : null}
+      </View>
     </Pressable>
   );
 };
@@ -269,12 +289,14 @@ const SeatRow = ({
         <PersonContent person={person} caption={seat.positionName} />
       )}
       {choices.length === 0 ? null : (
-        <Glyph
-          symbol={expanded ? "chevronDown" : "chevronRight"}
-          size={13}
-          color={colors.inkTertiary}
-          weight="semibold"
-        />
+        <View style={{ opacity: locked ? 0 : 1 }}>
+          <Glyph
+            symbol={expanded ? "chevronDown" : "chevronRight"}
+            size={13}
+            color={colors.inkTertiary}
+            weight="semibold"
+          />
+        </View>
       )}
     </Pressable>
     {expanded ? (
@@ -331,16 +353,22 @@ const addInTurn = async (
 
 const ScopePicker = ({
   scope,
+  locked,
   onChange,
 }: {
   scope: LineupScope;
+  locked: boolean;
   onChange: (scope: LineupScope) => void;
 }) => (
   <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
     <Picker
       selection={scope}
       onSelectionChange={onChange}
-      modifiers={[pickerStyle("segmented"), controlSize("large")]}
+      modifiers={[
+        pickerStyle("segmented"),
+        controlSize("large"),
+        disabled(locked),
+      ]}
     >
       {scopes.map((value) => (
         <SwiftText key={value} modifiers={[tag(value)]}>
@@ -351,17 +379,14 @@ const ScopePicker = ({
   </Host>
 );
 
-const SuggestedLineupContent = ({
+const FillLineupSheet = ({
   plan,
-  scope,
-  picker,
   onClose,
 }: {
   plan: LineupWeek;
-  scope: LineupScope;
-  picker: ReactNode;
   onClose: () => void;
 }) => {
+  const [scope, setScope] = useState<LineupScope>("plan");
   const writerFor = usePlanWriters();
   const timeZone = useOrgTimeZone();
   const { query, choices, personFor, choose } = useSuggestedLineup(plan, scope);
@@ -403,7 +428,10 @@ const SuggestedLineupContent = ({
                 title: isAdding
                   ? `Adding ${Math.min(addedCount + 1, picks.length)} of ${picks.length}`
                   : `Add ${picks.length}`,
-                disabled: isAdding || picks.length === 0,
+                // Plain glass keeps the count readable while the button is off.
+                role: isAdding ? "secondary" : "prominent",
+                isBusy: isAdding,
+                disabled: picks.length === 0,
                 onPress: () => {
                   void add();
                 },
@@ -412,7 +440,14 @@ const SuggestedLineupContent = ({
             ]
       }
     >
-      {isAdding ? null : picker}
+      <ScopePicker
+        scope={scope}
+        locked={isAdding}
+        onChange={(next) => {
+          setScope(next);
+          setExpandedKey(null);
+        }}
+      />
       {query.data === undefined ? (
         <ReadStatus
           error={query.error}
@@ -459,26 +494,6 @@ const SuggestedLineupContent = ({
         </View>
       ))}
     </EditorSheet>
-  );
-};
-
-const FillLineupSheet = ({
-  plan,
-  onClose,
-}: {
-  plan: LineupWeek;
-  onClose: () => void;
-}) => {
-  const [scope, setScope] = useState<LineupScope>("plan");
-  return (
-    <SuggestedLineupContent
-      // Each scope starts from its own suggestions.
-      key={scope}
-      plan={plan}
-      scope={scope}
-      picker={<ScopePicker scope={scope} onChange={setScope} />}
-      onClose={onClose}
-    />
   );
 };
 

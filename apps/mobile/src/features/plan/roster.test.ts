@@ -5,6 +5,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
+import { restoreRosterPerson } from "./assign-person";
 import {
   adjustOpenSlots,
   canAddSlot,
@@ -97,6 +98,25 @@ describe("lineup rules", () => {
       expect(removed.filledPeople).toStrictEqual([]);
       expect(removed.filledPendingCount).toBe(0);
     }
+  });
+
+  it("keeps someone who declines on the position until their answer changes", () => {
+    const declined = editRosterPerson(groups, identity, "declined");
+    expect(
+      declined[0].positions[0].declinedPeople?.map(({ name }) => name)
+    ).toStrictEqual([person.name]);
+    expect(staffing(declined)).toStrictEqual({
+      confirmed: 0,
+      pending: 0,
+      declined: 1,
+      open: 1,
+    });
+    expect(
+      staffing(restoreRosterPerson(declined, { position, person }))
+    ).toStrictEqual({ confirmed: 0, pending: 1, declined: 0, open: 1 });
+    expect(
+      staffing(editRosterPerson(declined, identity, "remove"))
+    ).toStrictEqual({ confirmed: 0, pending: 0, declined: 0, open: 1 });
   });
 
   it("leaves missing people and the source roster unchanged", () => {

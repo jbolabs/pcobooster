@@ -116,6 +116,10 @@ export const restoreRosterPerson = (
       return {
         ...position,
         filledPeople: people,
+        declinedPeople: position.declinedPeople?.filter(
+          ({ personId }) =>
+            personId !== (location.person.personId ?? location.person.id)
+        ),
         filledConfirmedCount: people.filter(
           (person) => person.status === "confirmed"
         ).length,
