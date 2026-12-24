@@ -52,14 +52,17 @@ const trySetItem = (storage: Storage, key: string, value: string): boolean => {
   }
 };
 
-/** Writes the answer, dropping the oldest saved ones when the browser's storage is full. */
-const writeEvictingOldest = (
+/**
+ * Writes a value, dropping the oldest saved answers when the browser's storage is full. False
+ * when it still doesn't fit.
+ */
+export const writeEvictingOldest = (
   storage: Storage,
   key: string,
   value: string
-): void => {
+): boolean => {
   if (trySetItem(storage, key, value)) {
-    return;
+    return true;
   }
   const oldestFirst = keysStartingWith(storage, KEY_PREFIX)
     .flatMap((candidate) =>
@@ -71,9 +74,10 @@ const writeEvictingOldest = (
   for (const { candidate } of oldestFirst) {
     storage.removeItem(candidate);
     if (trySetItem(storage, key, value)) {
-      return;
+      return true;
     }
   }
+  return false;
 };
 
 /** Drops the oldest answers under `prefix` past the newest `limit`. */
@@ -94,7 +98,8 @@ export interface SavedAnswerCache<Data> {
   /** The saved answer, or `undefined` when there is none or it no longer decodes. */
   readonly read: (id: string) => SavedAnswer<Data> | undefined;
   readonly write: (id: string, data: Data) => void;
-  readonly clear: () => void;
+  /** Forgets every answer, or only those whose id starts with `idPrefix`. */
+  readonly clear: (idPrefix?: string) => void;
 }
 
 /**
@@ -126,8 +131,8 @@ export const createSavedAnswerCache = <Data, Encoded>(
         }
       }
     },
-    clear: () => {
-      removeStoredKeys(prefix);
+    clear: (idPrefix = "") => {
+      removeStoredKeys(`${prefix}${encodeURIComponent(idPrefix)}`);
     },
   };
 };
