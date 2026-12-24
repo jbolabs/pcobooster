@@ -3,3 +3,5 @@ paths:
     ignore:
       # GitHub added `concurrency.queue` in May 2026; actionlint 1.7.12 does not know it yet.
       - 'unexpected key "queue" for "concurrency" section'
+      # GitHub released this runner image in October 2026.
+      - 'label "xcode-27" is unknown'
