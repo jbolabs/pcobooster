@@ -5,6 +5,12 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useProductClient } from "../../app-shell/queries";
+import {
+  NothingSelected,
+  TwoPane,
+  useTwoPanes,
+} from "../../app-shell/two-pane";
+import { LIST_PANE_WIDTH } from "../../app-shell/two-pane-layout";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { ConfirmationSheet } from "../../components/confirmation-sheet";
 import { EmptyState } from "../../components/empty-state";
@@ -13,11 +19,21 @@ import { ReadStatus } from "../plan/read-status";
 import { planReads } from "../plan/reads";
 import { AddPositionSheet } from "./add-position-sheet";
 import { AssignList } from "./assign-list";
-import { CandidateDetail } from "./candidate-detail";
+import { CandidatePane, CandidateSheet } from "./candidate-detail";
 import { slotKey } from "./presentation";
 import { SomeoneElse } from "./someone-else";
 import { AssignToolbar } from "./toolbar";
 import { useAssignModel } from "./use-assign-model";
+
+const styles = StyleSheet.create({
+  offerBeside: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    top: 0,
+    width: LIST_PANE_WIDTH,
+  },
+});
 
 /** How long the next-open offer floats before it dismisses itself, as in Swift. */
 const OFFER_SECONDS = 8;
@@ -27,10 +43,13 @@ const OFFER_SECONDS = 8;
  * that position, so a new offer restarts the timer; `onDismiss` is stable.
  */
 const NextOpenOffer = ({
+  beside,
   name,
   onNext,
   onDismiss,
 }: {
+  /** Whether the list shares the screen, so the offer stays over the list. */
+  beside: boolean;
   name: string;
   onNext: () => void;
   onDismiss: () => void;
@@ -44,7 +63,10 @@ const NextOpenOffer = ({
   // Its own provider measures this screen's safe area, which (unlike the window's) ends above
   // the tab bar, so the bar floats over the list rather than under the tabs.
   return (
-    <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <SafeAreaProvider
+      style={beside ? styles.offerBeside : StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+    >
       <FloatingGlassBar
         actions={[
           {
@@ -70,6 +92,7 @@ const NextOpenOffer = ({
 
 const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
   const model = useAssignModel(props);
+  const beside = useTwoPanes();
   if (model === null) {
     return (
       <EmptyState
@@ -83,9 +106,43 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
   const { next, detail, removing } = model;
   // Stable, so the search options and the offer's timer keep them across renders.
   const { setFilter: handleSearch, dismissNext: handleDismissNext } = model;
+  const detailProps =
+    detail === undefined
+      ? null
+      : {
+          person: detail,
+          slot: model.slot,
+          date: model.date,
+          zone: model.zone,
+          busy: model.scheduling.has(detail.id),
+          notNotified: model.notNotified(detail.id),
+          canSchedule: model.canSchedule,
+          showsPersonLink: model.features.data?.people === true,
+          onAdd: () => {
+            model.add(detail);
+          },
+          onStatus: () => {
+            model.showStatus(model.rosterPerson(detail));
+          },
+          onRemove: () => {
+            if (!beside) {
+              model.setSelected(null);
+            }
+            model.setRemoving(model.rosterPerson(detail) ?? null);
+          },
+        };
   return (
     <>
-      <AssignList model={model} />
+      <TwoPane
+        list={<AssignList model={model} beside={beside} />}
+        detail={
+          detailProps === null ? (
+            <NothingSelected artwork="people" title="No one selected" />
+          ) : (
+            <CandidatePane key={detailProps.person.id} {...detailProps} />
+          )
+        }
+      />
       <AssignToolbar
         title={model.slot.position.name}
         subtitle={`${model.slot.group.teamName} · ${formatCalendarDateLabel(model.date, model.zone, "weekdayMonthDay")}`}
@@ -115,6 +172,7 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
       {model.offersNext && next !== undefined ? (
         <NextOpenOffer
           key={slotKey(next)}
+          beside={beside}
           name={next.position.name}
           onNext={() => {
             model.selectSlot(next);
@@ -122,29 +180,11 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
           onDismiss={handleDismissNext}
         />
       ) : null}
-      {detail === undefined ? null : (
-        <CandidateDetail
-          person={detail}
-          slot={model.slot}
-          date={model.date}
-          zone={model.zone}
-          visible
-          busy={model.scheduling.has(detail.id)}
-          notNotified={model.notNotified(detail.id)}
-          canSchedule={model.canSchedule}
-          showsPersonLink={model.features.data?.people === true}
+      {beside || detailProps === null ? null : (
+        <CandidateSheet
+          {...detailProps}
           onClose={() => {
             model.setSelected(null);
-          }}
-          onAdd={() => {
-            model.add(detail);
-          }}
-          onStatus={() => {
-            model.showStatus(model.rosterPerson(detail));
-          }}
-          onRemove={() => {
-            model.setSelected(null);
-            model.setRemoving(model.rosterPerson(detail) ?? null);
           }}
         />
       )}
