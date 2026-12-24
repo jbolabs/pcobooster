@@ -1,3 +1,4 @@
+import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type {
@@ -57,6 +58,7 @@ import {
 } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
+import { currentDate } from "@/lib/clock";
 import type { PageTarget } from "@/lib/page-target";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardView } from "@/lib/schedule-navigation";
@@ -202,6 +204,34 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
     <PlanningCenterServicesIcon className="size-4" />
   </HoverLabel>
 );
+
+/** On the day of the plan, the way into the full-screen view that follows the service. */
+const FollowLiveLink = ({
+  serviceTypeId,
+  planId,
+  sortDate,
+}: {
+  serviceTypeId: string;
+  planId: string;
+  sortDate: Date | string | undefined;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const isToday =
+    sortDate !== undefined &&
+    sortDate !== "" &&
+    orgCalendarDaysBetween(currentDate(), new Date(sortDate), orgTimeZone) ===
+      0;
+  return isToday ? (
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/live"
+      params={{ serviceTypeId, planId }}
+      aria-label="Follow live"
+      className={buttonVariants({ size: "sm", className: "shrink-0" })}
+    >
+      Live
+    </Link>
+  ) : null;
+};
 
 /** One page for someone stepping in to lead: the order, the team, and the times. */
 const BriefLink = ({
@@ -556,6 +586,11 @@ const DashboardPlanHeader = ({
             {isNonEmptyString(planSubtitle) ? ` · ${serviceTypeName}` : null}
           </p>
         </div>
+        <FollowLiveLink
+          serviceTypeId={neighbors.serviceTypeId}
+          planId={neighbors.planId}
+          sortDate={sortDate}
+        />
         <BriefLink {...neighbors} />
         {isNonEmptyString(planningCenterUrl) ? (
           <PlanningCenterLink href={planningCenterUrl} />
@@ -603,6 +638,11 @@ const DashboardPlanHeader = ({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <FollowLiveLink
+              serviceTypeId={neighbors.serviceTypeId}
+              planId={neighbors.planId}
+              sortDate={sortDate}
+            />
             <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />

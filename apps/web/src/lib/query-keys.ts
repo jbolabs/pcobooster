@@ -64,6 +64,8 @@ export const queryKeys = {
     ["my-blockout-dates", blockoutId] as const,
   planItems: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-items", serviceTypeId, planId] as const,
+  planLive: (serviceTypeId: string, planId: string) =>
+    ["plan-live", serviceTypeId, planId] as const,
   planFiles: (serviceTypeId: string, planId: string) =>
     ["plan-files", serviceTypeId, planId] as const,
   planFileLink: (
