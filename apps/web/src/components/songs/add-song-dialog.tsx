@@ -192,7 +192,7 @@ export const AddSongDialog = ({
             submit();
           }}
         >
-          <ResponsiveDialogHeader className="text-left">
+          <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Add song</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               Adds the song to your Planning Center library with a Default

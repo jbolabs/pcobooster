@@ -183,7 +183,7 @@ export const ChordChartImportDialog = ({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent desktopClassName="max-w-2xl">
-        <ResponsiveDialogHeader className="text-left">
+        <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Import lyrics or chords</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             Start from lyrics found online, paste a SongSelect ChordPro file or

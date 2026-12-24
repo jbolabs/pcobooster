@@ -7,8 +7,8 @@ import { Clock3, Plus } from "lucide-react";
 
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { PlanTimeCard } from "@/components/schedule/plan-time-card";
 import { PlanTimeCreateDialog } from "@/components/schedule/plan-time-create-dialog";
+import { PlanTimeRow } from "@/components/schedule/plan-time-row";
 import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
+import { cn } from "@/lib/utils";
 
 interface TimesTabProps {
   serviceTypeId: string | null;
@@ -27,7 +29,7 @@ interface TimesTabProps {
   seriesId: string | null;
 }
 
-interface TimesTabCardsProps {
+interface TimesPanelProps {
   planTimes: PlanTime[];
   edits: ReturnType<typeof useTimesTabController>["edits"];
   timeZone: string;
@@ -46,7 +48,7 @@ interface TimesTabCardsProps {
   onDelete: ReturnType<typeof useTimesTabController>["removePlanTime"];
 }
 
-const TimesTabCards = ({
+const TimesPanel = ({
   planTimes,
   edits,
   timeZone,
@@ -61,49 +63,57 @@ const TimesTabCards = ({
   onCommitEdit,
   onPersist,
   onDelete,
-}: TimesTabCardsProps) => (
-  <div className="pb-safe-4 mx-auto flex w-full max-w-3xl flex-col gap-2.5 md:pb-6">
-    {planTimes.map((planTime) => {
-      const edit =
-        edits[planTime.id] ??
-        buildEditablePlanTime(planTime, timeZone, teamPositionGroups);
+}: TimesPanelProps) => (
+  <Panel>
+    <PanelHeading
+      icon={<Clock3 />}
+      title={planTimes.length === 1 ? "1 time" : `${planTimes.length} times`}
+      action={
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={creating || !canManageTimes}
+          onClick={onAddTime}
+        >
+          <Plus aria-hidden data-icon="inline-start" />
+          Add time
+        </Button>
+      }
+    />
+    <PanelBody render={<ul />}>
+      {planTimes.map((planTime) => {
+        const edit =
+          edits[planTime.id] ??
+          buildEditablePlanTime(planTime, timeZone, teamPositionGroups);
 
-      return (
-        <PlanTimeCard
-          key={planTime.id}
-          planTimeId={planTime.id}
-          edit={edit}
-          valid={isValidPlanTimeEdit(edit)}
-          saving={savingId === planTime.id}
-          deleting={deletingId === planTime.id}
-          assignmentGroups={teamPositionGroups ?? []}
-          assignmentsLoading={assignmentsLoading}
-          onEditChange={(patch) => {
-            onEditChange(planTime, patch);
-          }}
-          onCommitEdit={(patch) => {
-            onCommitEdit(planTime, patch);
-          }}
-          onPersist={() => {
-            onPersist(planTime);
-          }}
-          onDelete={async () => {
-            await onDelete(planTime);
-          }}
-        />
-      );
-    })}
-    <Button
-      type="button"
-      variant="outline"
-      className="w-full"
-      disabled={creating || !canManageTimes}
-      onClick={onAddTime}
-    >
-      <Plus className="size-4" />
-      Add time
-    </Button>
-  </div>
+        return (
+          <PlanTimeRow
+            key={planTime.id}
+            planTimeId={planTime.id}
+            edit={edit}
+            valid={isValidPlanTimeEdit(edit)}
+            saving={savingId === planTime.id}
+            deleting={deletingId === planTime.id}
+            assignmentGroups={teamPositionGroups ?? []}
+            assignmentsLoading={assignmentsLoading}
+            onEditChange={(patch) => {
+              onEditChange(planTime, patch);
+            }}
+            onCommitEdit={(patch) => {
+              onCommitEdit(planTime, patch);
+            }}
+            onPersist={() => {
+              onPersist(planTime);
+            }}
+            onDelete={async () => {
+              await onDelete(planTime);
+            }}
+          />
+        );
+      })}
+    </PanelBody>
+  </Panel>
 );
 
 const TimesTabContent = ({
@@ -135,7 +145,7 @@ const TimesTabContent = ({
   } = useTimesTabController({ serviceTypeId, planId, seriesId });
   const revealClassName = useRevealOnLoad(isLoading);
 
-  const cardProps = {
+  const panelProps = {
     planTimes,
     edits,
     timeZone,
@@ -216,13 +226,13 @@ const TimesTabContent = ({
 
   return (
     <>
-      <PageScrollArea axis="both">
-        <div className={revealClassName}>
+      <PageScrollArea>
+        <div className={cn("pt-1", revealClassName)}>
           <QueryDataBoundary
             query={planTimesQuery}
             title="Couldn't refresh times"
           >
-            <TimesTabCards {...cardProps} />
+            <TimesPanel {...panelProps} />
           </QueryDataBoundary>
         </div>
       </PageScrollArea>

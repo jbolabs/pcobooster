@@ -1,3 +1,4 @@
+import type { PlanTimeType } from "@pcobooster/planning-center-models/types";
 import { format } from "date-fns";
 
 export const parseCalendarDay = (value: string): Date | undefined => {
@@ -28,36 +29,50 @@ const formatTime12 = (timeValue: string): string => {
   return `${hour12}:${String(minute).padStart(2, "0")} ${period}`;
 };
 
-export const formatPlanTimeRangeLabel = (edit: {
+export const timeTypeOptions: { value: PlanTimeType; label: string }[] = [
+  { value: "rehearsal", label: "Rehearsal" },
+  { value: "service", label: "Service" },
+  { value: "other", label: "Other" },
+];
+
+interface PlanTimeRange {
   startDate: string;
   startTime: string;
   endDate: string;
   endTime: string;
-}): string => {
+}
+
+interface PlanTimeRangeParts {
+  day: string | null;
+  time: string;
+}
+
+/** The day and the hours apart, so a list can line them up. Overnight times read as one line. */
+export const planTimeRangeParts = (edit: PlanTimeRange): PlanTimeRangeParts => {
   if (!edit.startDate || !edit.startTime) {
-    return "Set start time";
+    return { day: null, time: "Set start time" };
   }
 
   const startDate = parseCalendarDay(edit.startDate);
+  const day = startDate ? format(startDate, "EEE, MMM d") : null;
   const startTimeLabel = formatTime12(edit.startTime);
-
   if (!edit.endTime) {
-    return startDate
-      ? `${format(startDate, "EEE, MMM d")} · ${startTimeLabel}`
-      : startTimeLabel;
+    return { day, time: startTimeLabel };
   }
 
   const endTimeLabel = formatTime12(edit.endTime);
-  const sameDay = !edit.endDate || edit.endDate === edit.startDate;
-
-  if (sameDay && startDate) {
-    return `${format(startDate, "EEE, MMM d")} · ${startTimeLabel} - ${endTimeLabel}`;
-  }
-
   const endDate = parseCalendarDay(edit.endDate || edit.startDate);
-  if (startDate && endDate) {
-    return `${format(startDate, "EEE, MMM d")} ${startTimeLabel} - ${format(endDate, "EEE, MMM d")} ${endTimeLabel}`;
-  }
+  const overnight = edit.endDate !== "" && edit.endDate !== edit.startDate;
+  return {
+    day,
+    time:
+      overnight && endDate
+        ? `${startTimeLabel} - ${format(endDate, "EEE, MMM d")} ${endTimeLabel}`
+        : `${startTimeLabel} - ${endTimeLabel}`,
+  };
+};
 
-  return `${startTimeLabel} - ${endTimeLabel}`;
+export const formatPlanTimeRangeLabel = (edit: PlanTimeRange): string => {
+  const { day, time } = planTimeRangeParts(edit);
+  return day === null ? time : `${day} · ${time}`;
 };
