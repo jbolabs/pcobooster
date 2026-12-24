@@ -22,7 +22,6 @@ import type { PersonSignal, TeamHealth } from "@/lib/team-health";
 
 interface PersonCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 const peopleCount = (count: number) =>
@@ -63,9 +62,8 @@ export const PeopleHealthView = ({
   onLoadMore,
   search,
   getPersonIntentProps,
-  onOpenPerson,
 }: PeopleHealthViewProps) => {
-  const callbacks = { getPersonIntentProps, onOpenPerson };
+  const callbacks = { getPersonIntentProps };
   const { onLoadMoreMatches } = search;
   if (search.active) {
     return (

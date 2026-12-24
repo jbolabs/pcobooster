@@ -37,7 +37,6 @@ export type ListProgress = "loading" | "partial" | "complete";
 
 export interface PersonListCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 interface PersonListProps<Entry> extends PersonListCallbacks {
@@ -60,7 +59,6 @@ export const PersonList = <Entry,>({
   renderAside,
   renderAction,
   getPersonIntentProps,
-  onOpenPerson,
 }: PersonListProps<Entry>) => {
   const [expanded, setExpanded] = useState(false);
   if (progress === "loading") {
@@ -84,7 +82,6 @@ export const PersonList = <Entry,>({
               className="min-w-0 flex-1"
               person={person}
               getPersonIntentProps={getPersonIntentProps}
-              onOpenPerson={onOpenPerson}
               size="flush"
             >
               <PersonAvatar person={person} />

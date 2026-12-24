@@ -3,9 +3,11 @@ import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQueries } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
+import { savedSetPlans } from "@/lib/agenda-cache";
 import { currentDate } from "@/lib/clock";
 import { queryKeys } from "@/lib/query-keys";
 import { setWindows, splitSets } from "@/lib/recent-sets";
@@ -27,7 +29,10 @@ export const planWindowQueryOptions = (
   staleTime: 5 * 60 * 1000,
 });
 
-/** One service type's plans around today, split into what's coming up and what was played. */
+/**
+ * One service type's plans around today, split into what's coming up and what was played. Opens
+ * on the plans this browser saved last while the current ones load.
+ */
 export const useRecentSets = (
   serviceTypeId: string | null,
   pastWindows: number
@@ -56,9 +61,22 @@ export const useRecentSets = (
       };
     },
   });
+  const opening = pastWindows === 1;
+  const { isPending, error } = state;
+  useEffect(() => {
+    if (serviceTypeId !== null && opening && !isPending && error === null) {
+      savedSetPlans.write(serviceTypeId, plans);
+    }
+  }, [serviceTypeId, opening, isPending, error, plans]);
+  const readSavedPlans = useSavedPlaceholder(savedSetPlans, serviceTypeId);
   const sets = useMemo(
-    () => splitSets(plans, todayKey, timeZone),
-    [plans, timeZone, todayKey]
+    () =>
+      splitSets(
+        (opening && isPending ? readSavedPlans() : undefined) ?? plans,
+        todayKey,
+        timeZone
+      ),
+    [opening, isPending, readSavedPlans, plans, timeZone, todayKey]
   );
   return { ...sets, ...state, timeZone };
 };

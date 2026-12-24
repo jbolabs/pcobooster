@@ -6,7 +6,7 @@ import type {
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
@@ -33,6 +33,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useNewVolunteers } from "@/hooks/use-new-volunteers";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -150,7 +151,7 @@ export const PeoplePage = ({
   scopeChoice: PeopleDashboardScope | null;
 }) => {
   useListHotkeys();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useKeptState("people.search", () => "");
   const deferredQuery = useDeferredValue(query);
   const navigate = useNavigate();
   const orgTimeZone = useOrganizationTimeZone();
@@ -242,20 +243,10 @@ export const PeoplePage = ({
 
   // A cold person detail can spend a whole call's Planning Center budget (schedules, plan
   // people, and rehearsal times), so hovering or tabbing past a row must not load it.
-  const { getIntentProps, cancelIntent } = usePagePrefetch();
+  const { getIntentProps } = usePagePrefetch();
   const getPersonIntentProps = (person: PeopleDashboardRosterPerson) =>
     getIntentProps({ page: "person", personId: person.id });
-  const openPerson = useCallback(
-    (person: PeopleDashboardRosterPerson) => {
-      cancelIntent();
-      void navigate({
-        to: "/people/$personId",
-        params: { personId: person.id },
-      });
-    },
-    [cancelIntent, navigate]
-  );
-  const callbacks = { getPersonIntentProps, onOpenPerson: openPerson };
+  const callbacks = { getPersonIntentProps };
 
   const renderContent = () => {
     if (isRosterError) {

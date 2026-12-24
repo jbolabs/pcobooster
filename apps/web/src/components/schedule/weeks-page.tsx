@@ -5,7 +5,11 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
-import { PageScrollArea, PageShell } from "@/components/page-shell";
+import {
+  PageScrollArea,
+  PageShell,
+  PhoneSideScroll,
+} from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import {
@@ -90,7 +94,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const fillable = openWeeks(weeks);
   const canFill =
     fillable.length > 0 &&
-    weeks.every(({ groups }) => groups !== undefined) &&
+    weeks.every(({ current }) => current) &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
@@ -179,7 +183,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         />
       )}
       <PageScrollArea axis="both">
-        <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
+        <PhoneSideScroll>
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
             <Empty>
@@ -266,7 +270,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
               </div>
             </PersonHighlightProvider>
           )}
-        </div>
+        </PhoneSideScroll>
       </PageScrollArea>
     </PageShell>
   );
