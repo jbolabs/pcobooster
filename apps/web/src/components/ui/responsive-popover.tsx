@@ -131,6 +131,9 @@ const ResponsivePopoverContent = ({
 
   return (
     <PopoverContent ref={ref} className={className} {...popoverProps}>
+      {title === undefined ? null : (
+        <PopoverTitle className="sr-only">{title}</PopoverTitle>
+      )}
       {children}
     </PopoverContent>
   );

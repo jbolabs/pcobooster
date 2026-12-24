@@ -62,7 +62,6 @@ import {
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -723,6 +722,18 @@ interface TeamRosterProps {
 
 const NO_PLAN_TIMES: PlanTime[] = [];
 
+/** A plan whose teams have no positions to fill. */
+export const NoPositions = () => (
+  <Empty className="min-h-[16rem]">
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <CalendarDays />
+      </EmptyMedia>
+      <EmptyTitle>No positions yet</EmptyTitle>
+    </EmptyHeader>
+  </Empty>
+);
+
 /** A plan's teams as rosters: each position, then the people on it. */
 export const TeamRoster = ({
   layout,
@@ -799,19 +810,7 @@ export const TeamRoster = ({
   }
 
   if (groups.length === 0) {
-    return (
-      <Empty className="min-h-[16rem]">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CalendarDays />
-          </EmptyMedia>
-          <EmptyTitle>No slots found</EmptyTitle>
-          <EmptyDescription>
-            This plan has no team positions yet.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <NoPositions />;
   }
 
   const context: RosterContext = {

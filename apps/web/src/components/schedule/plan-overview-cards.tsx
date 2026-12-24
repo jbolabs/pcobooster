@@ -321,7 +321,7 @@ export const PeopleCard = ({
         <RowsSkeleton rows={5} />
       ) : (
         <div className="flex flex-col gap-5">
-          <StaffingBar staffing={staffing} />
+          {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
           {staffing.openPositions.length > 0 ? (
             <section className="flex flex-col gap-1">
               <h3 className="text-muted-foreground px-1 text-xs font-medium">
