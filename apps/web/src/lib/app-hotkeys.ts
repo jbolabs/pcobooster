@@ -137,6 +137,7 @@ export const PRACTICE_SHORTCUTS = [
     label: "Start or stop looping a section",
     binding: "L",
   },
+  { id: "practice.click", label: "Start or stop the click", binding: "C" },
 ] as const satisfies readonly {
   id: string;
   label: string;
