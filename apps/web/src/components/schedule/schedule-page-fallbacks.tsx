@@ -8,6 +8,7 @@ import {
   CandidateListSkeleton,
   LineupTabSkeleton,
   PlanAgendaSkeleton,
+  PlanBriefSkeleton,
   PlanItemListSkeleton,
   PracticeTabSkeleton,
   TeamRosterSkeleton,
@@ -74,6 +75,9 @@ const ViewSkeleton = ({
   }
   if (view === "times") {
     return <TimesTabSkeleton />;
+  }
+  if (view === "brief") {
+    return <PlanBriefSkeleton />;
   }
   if (view === "assign") {
     return <AssignSkeleton />;

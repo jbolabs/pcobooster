@@ -564,8 +564,8 @@ const DashboardPlanHeader = ({
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            {/* Long service types and titles truncate; the date always shows. */}
-            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight @3xl:text-2xl">
+            {/* Long service types and titles truncate; the date always shows, below them when narrow. */}
+            <h1 className="flex min-w-0 flex-col text-xl leading-tight font-semibold tracking-tight @3xl:flex-row @3xl:text-2xl">
               <span className="truncate">
                 <Link
                   to="/services/$serviceTypeId"
@@ -581,9 +581,11 @@ const DashboardPlanHeader = ({
                   </span>
                 ) : null}
               </span>
-              <span className="text-muted-foreground shrink-0 font-light whitespace-pre tabular-nums">
-                {" "}
-                / {planDate}
+              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @3xl:text-2xl @3xl:font-light @3xl:tracking-tight">
+                <span aria-hidden className="hidden @3xl:inline">
+                  {" / "}
+                </span>
+                {planDate}
               </span>
             </h1>
             <div

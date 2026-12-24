@@ -943,7 +943,7 @@ const ChartReader = ({
                             <Button
                               variant="outline"
                               size="sm"
-
+                              className="max-md:hidden"
                               onClick={onEdit}
                             >
                               Edit chart

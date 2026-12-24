@@ -28,8 +28,8 @@ export const MySchedulePageSkeleton = () => (
         </PanelHeader>
         <ScheduleRowsSkeleton rows={5} />
       </Panel>
-      <div className="w-full max-w-sm @4xl:row-span-2">
-        <Skeleton className="aspect-square w-full" />
+      <div className="w-full @4xl:row-span-2">
+        <Skeleton className="h-80 w-full" />
       </div>
     </div>
   </PageShell>
