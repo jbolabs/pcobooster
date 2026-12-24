@@ -16,6 +16,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useDeferredValue, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
@@ -50,6 +51,8 @@ import { openSlotCount } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
 interface ScheduleViewTabProps {
+  /** Shown above the positions, such as the button that suggests a lineup. */
+  rosterAction?: ReactNode;
   teamPositionsLoading: boolean;
   teamPositionGroups: TeamPositionGroup[] | undefined;
   collapsedTeams: Record<string, boolean>;
@@ -350,6 +353,7 @@ const useNameFilter = (
   }, [people, filter]);
 
 const ScheduleViewContent = ({
+  rosterAction,
   teamPositionsLoading,
   teamPositionGroups,
   collapsedTeams,
@@ -430,7 +434,13 @@ const ScheduleViewContent = ({
     clearSafeArea?: boolean;
   } = {}) => (
     <ScrollArea className="min-h-0 flex-1">
-      <div className={cn("p-px pb-1", clearSafeArea && "pb-safe-4 md:pb-1")}>
+      <div
+        className={cn(
+          "flex flex-col gap-3 p-px pb-1",
+          clearSafeArea && "pb-safe-4 md:pb-1"
+        )}
+      >
+        {rosterAction}
         <TeamRoster
           layout="stack"
           personAction="select"

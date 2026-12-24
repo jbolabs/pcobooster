@@ -216,7 +216,7 @@ export const AboutSection = () => {
           Version
         </AppText>
         <AppText font="rowDetail" color={colors.inkSecondary}>
-          {Application.nativeApplicationVersion ?? "0.1.0"} (
+          {Application.nativeApplicationVersion ?? "1.0.0"} (
           {Application.nativeBuildVersion ?? "1"})
         </AppText>
       </AccountRow>

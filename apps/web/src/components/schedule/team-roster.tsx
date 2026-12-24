@@ -593,9 +593,9 @@ const TeamPanel = ({
             }
           >
             <TeamPickerIcon teamName={group.teamName} />
-            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
               {group.teamName}
-            </h3>
+            </h2>
             {collapsed && openCount > 0 ? (
               <span className="text-status-declined text-xs font-medium tabular-nums">
                 {openCount} open

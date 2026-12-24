@@ -23,7 +23,7 @@ const ON_MAIN: Checkout = { head: SHA, originMain: SHA, dirty: false };
 const stateOf = (processingState: string): BuildState => ({
   buildId: "b373",
   version: "373",
-  shortVersion: "0.1.0",
+  shortVersion: "1.0.0",
   processingState,
   uploadedDate: null,
   expired: false,

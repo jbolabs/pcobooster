@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as KeyTransitionsRouteImport } from './routes/key-transitions'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VersionRouteImport } from './routes/version'
 import { Route as AppMyScheduleRouteImport } from './routes/_app/my-schedule'
@@ -66,6 +67,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/key-transitions': typeof KeyTransitionsRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/my-schedule': typeof AppMyScheduleRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/key-transitions': typeof KeyTransitionsRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/my-schedule': typeof AppMyScheduleRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/key-transitions': typeof KeyTransitionsRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/_app/my-schedule': typeof AppMyScheduleRoute
@@ -241,6 +250,7 @@ export interface FileRouteTypes {
     | '/key-transitions'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
     | '/my-schedule'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/key-transitions'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
     | '/my-schedule'
@@ -290,6 +301,7 @@ export interface FileRouteTypes {
     | '/key-transitions'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
     | '/_app/my-schedule'
@@ -317,6 +329,7 @@ export interface RootRouteChildren {
   KeyTransitionsRoute: typeof KeyTransitionsRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VersionRoute: typeof VersionRoute
   ApiSplatRoute: typeof ApiSplatRoute
@@ -374,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -560,6 +580,7 @@ const rootRouteChildren: RootRouteChildren = {
   KeyTransitionsRoute: KeyTransitionsRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VersionRoute: VersionRoute,
   ApiSplatRoute: ApiSplatRoute,

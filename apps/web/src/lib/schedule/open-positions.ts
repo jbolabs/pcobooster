@@ -71,3 +71,32 @@ export const findNextOpenPosition = (
   }
   return null;
 };
+
+/** One open slot on a position that has a roster to suggest people from. */
+export interface OpenRosterSeat {
+  key: string;
+  teamId: string;
+  teamName: string;
+  positionId: string;
+  positionName: string;
+  timePreferenceOptionId: string | null;
+}
+
+/** Every open slot in list order, once per person still needed. */
+export const openRosterSeats = (
+  groups: readonly TeamPositionGroup[]
+): OpenRosterSeat[] =>
+  groups.flatMap(({ teamId, teamName, positions }) =>
+    positions.flatMap((position) =>
+      position.source === undefined || position.source === "team_position"
+        ? Array.from({ length: openSlotCount(position) }, (_, index) => ({
+            key: `${teamId}:${position.id}:${index}`,
+            teamId,
+            teamName,
+            positionId: position.id,
+            positionName: position.name,
+            timePreferenceOptionId: position.timePreferenceOptionId ?? null,
+          }))
+        : []
+    )
+  );

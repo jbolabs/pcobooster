@@ -39,9 +39,9 @@ export const PracticeSetlist = ({
           className="flex flex-col gap-0.5"
         >
           {group.header === null ? null : (
-            <h3 className="text-muted-foreground flex min-h-8 items-center truncate px-1.5 text-xs font-semibold tracking-wide uppercase">
+            <h2 className="text-muted-foreground flex min-h-8 items-center truncate px-1.5 text-xs font-semibold tracking-wide uppercase">
               {group.header.title}
-            </h3>
+            </h2>
           )}
           {group.items.map((item) => {
             const number = numbers.get(item.id);

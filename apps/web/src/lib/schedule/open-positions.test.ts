@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   findFirstPosition,
   findNextOpenPosition,
+  openRosterSeats,
 } from "@/lib/schedule/open-positions";
 
 const groups: TeamPositionGroup[] = [
@@ -85,5 +86,34 @@ describe(findFirstPosition, () => {
 
   it("returns null without positions", () => {
     expect(findFirstPosition([])).toBeNull();
+  });
+});
+
+describe(openRosterSeats, () => {
+  it("lists one seat per person still needed, skipping positions without a roster", () => {
+    const seats = openRosterSeats([
+      ...groups,
+      {
+        teamId: "host",
+        teamName: "Host",
+        positions: [
+          {
+            id: "greeter",
+            name: "Greeter",
+            teamId: "host",
+            neededCount: 1,
+            source: "needed_position",
+          },
+        ],
+      },
+    ]);
+
+    expect(
+      seats.map(({ key, positionName }) => [key, positionName])
+    ).toStrictEqual([
+      ["av:cam1:0", "Camera 1"],
+      ["band:drums:0", "Drums"],
+      ["band:drums:1", "Drums"],
+    ]);
   });
 });

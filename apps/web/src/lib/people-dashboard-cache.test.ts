@@ -51,6 +51,7 @@ const dashboardPerson: PeopleDashboardPerson = {
   teams: ["Band"],
   roles: ["Acoustic Guitar"],
   servedPositions: [],
+  tirednessDays: [],
   rhythm: {
     lastServedOn: "2026-05-17",
     nextServingOn: "2026-05-31",

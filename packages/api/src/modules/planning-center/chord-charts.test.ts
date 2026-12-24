@@ -12,7 +12,7 @@ import type { ChordChartSongsService } from "@pcobooster/api/modules/planning-ce
 import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Fiber } from "effect";
 import { describe, expect, it, vi } from "vitest";
 
 const arrangement = (attributes: PCResource["attributes"]): PCResource => ({
@@ -489,5 +489,36 @@ describe(getChordChartPdf, () => {
     }
     expect(declaredCancel).toHaveBeenCalledOnce();
     expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("stops downloading the PDF when the caller leaves", async () => {
+    const events: string[] = [];
+    const reading = Promise.withResolvers<null>();
+    const body = new ReadableStream<Uint8Array>(
+      {
+        // Storage that never sends the rest: only a cancel ends this download.
+        pull: async () => {
+          events.push("reading");
+          reading.resolve(null);
+          await Promise.withResolvers<null>().promise;
+        },
+        cancel: () => {
+          events.push("cancelled");
+        },
+      },
+      { highWaterMark: 0 }
+    );
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(new Response(body));
+    const fiber = Effect.runFork(
+      getChordChartPdf(
+        { songId: "song-1", arrangementId: "arr-1", keyId: "key-1" },
+        { songs: createSongs(), fetch }
+      )
+    );
+    await reading.promise;
+    await Effect.runPromise(Fiber.interrupt(fiber));
+    expect(events).toStrictEqual(["reading", "cancelled"]);
   });
 });

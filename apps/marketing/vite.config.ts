@@ -27,6 +27,7 @@ const SITE_PAGES = [
     sitemap: { exclude: isSameKey(pair) },
   })),
   { path: "/privacy" },
+  { path: "/support" },
   { path: "/terms" },
 ];
 

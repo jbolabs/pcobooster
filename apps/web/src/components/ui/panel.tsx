@@ -94,7 +94,7 @@ const PanelHeading = ({
           {icon}
         </span>
       )}
-      <h3 className="shrink-0 text-sm font-semibold tracking-tight">{title}</h3>
+      <h2 className="shrink-0 text-sm font-semibold tracking-tight">{title}</h2>
       <div className="text-muted-foreground min-w-0 truncate pl-1 text-sm tabular-nums">
         {summary}
       </div>

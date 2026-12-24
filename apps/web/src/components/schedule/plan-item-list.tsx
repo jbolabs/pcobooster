@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item } from "@/components/ui/item";
+import { Panel, PanelBody } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { sortableMotion, sortableTransition } from "@/lib/sortable-motion";
@@ -62,23 +63,25 @@ const planItemSkeletonRows = [
 ];
 
 export const PlanItemListSkeleton = () => (
-  <div className="flex w-full flex-col pb-4 contain-inline-size">
-    {planItemSkeletonRows.map((row) =>
-      row.header ? (
-        <div
-          key={row.key}
-          className="bg-muted/50 mt-4 flex h-9 items-center rounded-lg pr-3 pl-8 first:mt-0"
-        >
-          <Skeleton variant="text" className="h-3" width={row.title} />
-        </div>
-      ) : (
-        <div key={row.key} className="flex min-h-13 items-center gap-3 pl-8">
-          <Skeleton variant="text" className="h-3 w-8" />
-          <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
-        </div>
-      )
-    )}
-  </div>
+  <Panel className="mb-4 contain-inline-size">
+    <PanelBody>
+      {planItemSkeletonRows.map((row) =>
+        row.header ? (
+          <div
+            key={row.key}
+            className="bg-muted/50 flex h-10 items-center pl-8"
+          >
+            <Skeleton variant="text" className="h-3" width={row.title} />
+          </div>
+        ) : (
+          <div key={row.key} className="flex min-h-12 items-center gap-3 pl-8">
+            <Skeleton variant="text" className="ml-2.5 h-3 w-8" />
+            <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
+          </div>
+        )
+      )}
+    </PanelBody>
+  </Panel>
 );
 
 /**
@@ -119,11 +122,11 @@ const HeaderRowContent = ({
     sectionLength === null ? null : formatDuration(sectionLength);
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="min-w-0 flex-1 text-xs font-semibold tracking-wide uppercase max-sm:line-clamp-2 sm:truncate">
+      <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight max-sm:line-clamp-2 sm:truncate">
         {title}
       </span>
       {lengthLabel === null ? null : (
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground text-sm tabular-nums">
           {lengthLabel}
         </span>
       )}
@@ -147,46 +150,60 @@ const ItemRowContent = ({
   serviceTypeId: string | null;
   noteCategory: string | null;
   handlers: PlanItemRowHandlers;
-}) => (
-  <>
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
-        {title}
+}) => {
+  const tempo = item.arrangement === null ? "" : tempoLabel(item.arrangement);
+  const arrangement = [item.arrangement?.name ?? "", tempo]
+    .filter((part) => part !== "")
+    .join(" · ");
+  const recentPlay =
+    recentPlayDays === null ? null : <RecentPlayHint days={recentPlayDays} />;
+  return (
+    <span className="flex min-w-0 items-center gap-4">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
+          {title}
+        </span>
+        {tempo === "" && recentPlay === null ? null : (
+          <span className="flex min-w-0 items-center gap-2 @2xl/plan-item:hidden">
+            <span className="text-muted-foreground truncate text-xs">
+              {tempo}
+            </span>
+            {recentPlay}
+          </span>
+        )}
+        {item.description ? (
+          <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
+            {item.description}
+          </span>
+        ) : null}
+        <TeamNotes notes={notesFor(item, noteCategory)} />
       </span>
       {item.itemType === "song" ? (
-        <span className="pointer-events-auto">
-          <SongKeyPicker
-            item={item}
-            serviceTypeId={serviceTypeId}
-            transition={transition}
-            onChange={(arrangement, key) => {
-              handlers.onChangeKey(item, arrangement, key);
-            }}
-            onAddNote={(note) => {
-              handlers.onAddNote(item, note);
-            }}
-          />
-        </span>
+        <>
+          <span className="w-24 shrink-0 @max-2xl/plan-item:hidden">
+            {recentPlay}
+          </span>
+          <span className="text-muted-foreground w-48 shrink-0 truncate text-sm tabular-nums @max-2xl/plan-item:hidden">
+            {arrangement}
+          </span>
+          <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end">
+            <SongKeyPicker
+              item={item}
+              serviceTypeId={serviceTypeId}
+              transition={transition}
+              onChange={(chosenArrangement, key) => {
+                handlers.onChangeKey(item, chosenArrangement, key);
+              }}
+              onAddNote={(note) => {
+                handlers.onAddNote(item, note);
+              }}
+            />
+          </span>
+        </>
       ) : null}
-      {item.arrangement ? (
-        <span className="text-muted-foreground truncate text-xs max-sm:hidden">
-          {[item.arrangement.name, tempoLabel(item.arrangement)]
-            .filter((part) => part !== "")
-            .join(" · ")}
-        </span>
-      ) : null}
-      {recentPlayDays === null ? null : (
-        <RecentPlayHint days={recentPlayDays} />
-      )}
     </span>
-    {item.description ? (
-      <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
-        {item.description}
-      </span>
-    ) : null}
-    <TeamNotes notes={notesFor(item, noteCategory)} />
-  </>
-);
+  );
+};
 
 export interface PlanItemRowHandlers {
   /** Select the row and show its details. */
@@ -226,9 +243,9 @@ const rowSurfaceClassName = (
   highlighted: boolean
 ): string => {
   if (highlighted) {
-    return "bg-muted";
+    return "bg-status-info/10";
   }
-  return isHeader ? "bg-muted/50 hover:bg-muted" : "hover:bg-muted/60";
+  return isHeader ? "bg-muted/50 hover:bg-muted" : "hover:bg-muted/50";
 };
 
 /**
@@ -266,8 +283,8 @@ export const PlanItemRow = ({
       data-plan-item-id={item.id}
       data-selected={selected}
       className={cn(
-        "group/plan-item stale-while-busy has-[[data-slot=item]:focus-visible]:ring-ring/50 relative flex items-stretch rounded-lg has-[[data-slot=item]:focus-visible]:ring-2",
-        isHeader ? "min-h-9" : "min-h-13",
+        "group/plan-item stale-while-busy has-[[data-slot=item]:focus-visible]:ring-ring/50 @container/plan-item relative flex w-full items-stretch has-[[data-slot=item]:focus-visible]:ring-2 has-[[data-slot=item]:focus-visible]:ring-inset",
+        isHeader ? "min-h-10" : "min-h-12",
         rowSurfaceClassName(isHeader, isDragged || selected)
       )}
     >
@@ -472,7 +489,6 @@ const SortablePlanItem = ({
       style={style}
       className={cn(
         "sortable-plan-item relative",
-        item.itemType === "header" ? "pt-3 first:pt-0" : "plan-item-divider",
         isSortableDragging && "z-20 opacity-0"
       )}
     >
@@ -526,24 +542,26 @@ export const PlanItemList = ({
     strategy={verticalListSortingStrategy}
   >
     {/* Sized by the page, not by long titles, so truncation holds. */}
-    <div className="pb-safe-4 flex w-full flex-col contain-inline-size md:pb-4">
-      {items.map((item) => (
-        <SortablePlanItem
-          key={item.id}
-          item={item}
-          entry={runSheet.get(item.id)}
-          transition={transitions.get(item.id) ?? null}
-          recentPlayDays={recentPlays.get(item.id) ?? null}
-          selected={selectedItemId === item.id}
-          isBusy={pendingItemId === item.id}
-          isDragging={activeItemId === item.id}
-          serviceTypeId={serviceTypeId}
-          noteCategory={noteCategory}
-          handlers={handlers}
-          intentProps={getItemIntentProps?.(item.id)}
-        />
-      ))}
-    </div>
+    <Panel className="contain-inline-size">
+      <PanelBody>
+        {items.map((item) => (
+          <SortablePlanItem
+            key={item.id}
+            item={item}
+            entry={runSheet.get(item.id)}
+            transition={transitions.get(item.id) ?? null}
+            recentPlayDays={recentPlays.get(item.id) ?? null}
+            selected={selectedItemId === item.id}
+            isBusy={pendingItemId === item.id}
+            isDragging={activeItemId === item.id}
+            serviceTypeId={serviceTypeId}
+            noteCategory={noteCategory}
+            handlers={handlers}
+            intentProps={getItemIntentProps?.(item.id)}
+          />
+        ))}
+      </PanelBody>
+    </Panel>
   </SortableContext>
 );
 

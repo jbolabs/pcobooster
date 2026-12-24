@@ -27,6 +27,7 @@ import process from "node:process";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { APP_VERSION } from "../version";
 import { sourceState } from "./artifact-provenance";
 import {
   ascKeyFromEnv,
@@ -54,7 +55,6 @@ import {
 } from "./signed-export";
 
 const BUNDLE_ID = "com.pcobooster.ios";
-const VERSION = "0.1.0";
 const TEAM_ID = "6C46GY4Z38";
 const MINUTE_MS = 60_000;
 const PROCESSING_TIMEOUT_MS = 30 * MINUTE_MS;
@@ -166,7 +166,7 @@ const awaitValid = async (
     // Each read decides whether to wait for the next.
     // oxlint-disable-next-line no-await-in-loop
     const state = await deps.buildState(build);
-    const outcome = processingOutcome(state, build, VERSION);
+    const outcome = processingOutcome(state, build, APP_VERSION);
     deps.log(
       `Build ${build}: ${state?.processingState ?? "not listed by App Store Connect yet"}`
     );
@@ -227,7 +227,7 @@ export const runLocalRelease = async (
     throw new Error(`Build ${build} was not confirmed. Nothing was uploaded.`);
   }
   deps.assertUnchanged(identity);
-  deps.log(`==> Uploading pcobooster.com ${VERSION} (${build})`);
+  deps.log(`==> Uploading pcobooster.com ${APP_VERSION} (${build})`);
   let receipt: UploadReceipt;
   try {
     receipt = await deps.upload(identity);
@@ -330,7 +330,7 @@ const main = async (): Promise<void> => {
           out,
           expected: {
             bundleId: BUNDLE_ID,
-            version: VERSION,
+            version: APP_VERSION,
             build,
             teamId: TEAM_ID,
             sourceSha: revision,

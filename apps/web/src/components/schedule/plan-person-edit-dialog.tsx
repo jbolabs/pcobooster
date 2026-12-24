@@ -42,6 +42,7 @@ import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-op
 import type { ScheduleMutationInvalidateContext } from "@/hooks/use-schedule-cache-optimism";
 import { useUnschedulePlanPerson } from "@/hooks/use-unschedule-plan-person";
 import { useUpdatePlanPersonStatus } from "@/hooks/use-update-plan-person-status";
+import { savedPlanTimes, savedTeamPositions } from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { productClient } from "@/product-client";
@@ -255,6 +256,8 @@ const PlanPersonEditDialogBody = ({
       })
     );
 
+    savedPlanTimes.clear();
+    savedTeamPositions.clear();
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: queryKeys.teamPositions(serviceTypeId, planId, seriesId),

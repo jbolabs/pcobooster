@@ -13,6 +13,8 @@ export const isPublicPath = (pathname: string): boolean =>
   pathname === "/about/" ||
   pathname === "/privacy" ||
   pathname === "/privacy/" ||
+  pathname === "/support" ||
+  pathname === "/support/" ||
   pathname === "/terms" ||
   pathname === "/terms/" ||
   pathname === "/key-transitions" ||

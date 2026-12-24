@@ -19,6 +19,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import { NewPlanButton } from "@/components/schedule/new-plan-button";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -265,9 +266,9 @@ const PlanAgenda = ({
   return groupPlansByMonthAndDay(visibleRows, dayProps.orgTimeZone).map(
     (month) => (
       <section key={month.heading} aria-label={month.heading}>
-        <h3 className="bg-background text-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-3 pb-2 text-sm font-medium md:top-0 md:mx-0 md:px-0">
+        <h2 className="bg-background text-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-3 pb-2 text-sm font-medium md:top-0 md:mx-0 md:px-0">
           {month.heading}
-        </h3>
+        </h2>
         <Panel render={<div />}>
           <PanelBody render={<ul />}>
             {month.days.map((day) => (
@@ -329,56 +330,58 @@ const MyScheduledServices = ({
         }
       />
       <PanelBody>
-        <PanelCells className="no-scrollbar snap-x overflow-x-auto overscroll-x-contain max-md:flex md:grid-cols-2 lg:grid-cols-4">
-          {isLoading
-            ? Array.from({ length: 4 }, (_, index) => (
-                <li key={index} className={cn(myServiceCellClass, "p-3.5")}>
-                  <Skeleton variant="text" className="mb-2 h-3.5 w-20" />
-                  <Skeleton variant="text" className="h-3.5 w-32" />
-                </li>
-              ))
-            : rows.map((row) => (
-                <li
-                  key={`${row.serviceTypeId}:${row.planId}`}
-                  className={myServiceCellClass}
-                >
-                  <Item
-                    size="flush"
-                    className="h-full"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
-                      />
-                    }
-                    {...getPlanIntentProps(row)}
-                    onClick={() => {
-                      onSelect(row);
-                    }}
+        <div className="no-scrollbar snap-x overflow-x-auto overscroll-x-contain">
+          <PanelCells className="max-md:flex md:grid-cols-2 lg:grid-cols-4">
+            {isLoading
+              ? Array.from({ length: 4 }, (_, index) => (
+                  <li key={index} className={cn(myServiceCellClass, "p-3.5")}>
+                    <Skeleton variant="text" className="mb-2 h-3.5 w-20" />
+                    <Skeleton variant="text" className="h-3.5 w-32" />
+                  </li>
+                ))
+              : rows.map((row) => (
+                  <li
+                    key={`${row.serviceTypeId}:${row.planId}`}
+                    className={myServiceCellClass}
                   >
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
-                        {formatCalendarDateLabel(
-                          row.sortDate,
-                          orgTimeZone,
-                          "weekdayMonthDay"
-                        )}
-                        <span className="text-status-confirmed truncate text-xs font-medium">
-                          {formatPlanRelativeDay(
+                    <Item
+                      size="flush"
+                      className="h-full"
+                      render={
+                        <button
+                          type="button"
+                          aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
+                        />
+                      }
+                      {...getPlanIntentProps(row)}
+                      onClick={() => {
+                        onSelect(row);
+                      }}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
+                          {formatCalendarDateLabel(
                             row.sortDate,
-                            now,
-                            orgTimeZone
+                            orgTimeZone,
+                            "weekdayMonthDay"
                           )}
+                          <span className="text-status-confirmed truncate text-xs font-medium">
+                            {formatPlanRelativeDay(
+                              row.sortDate,
+                              now,
+                              orgTimeZone
+                            )}
+                          </span>
+                        </span>
+                        <span className="truncate text-sm">
+                          {row.serviceTypeName}
                         </span>
                       </span>
-                      <span className="truncate text-sm">
-                        {row.serviceTypeName}
-                      </span>
-                    </span>
-                  </Item>
-                </li>
-              ))}
-        </PanelCells>
+                    </Item>
+                  </li>
+                ))}
+          </PanelCells>
+        </div>
       </PanelBody>
     </Panel>
   );
@@ -527,6 +530,7 @@ export const ServicePlanTableSelector = ({
   });
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
+      <h1 className="sr-only">Services</h1>
       {error !== null && hasPlans ? (
         <LoadErrorAlert
           title="Couldn't load some services"
@@ -547,9 +551,9 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_180px] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:flex-nowrap md:bg-transparent md:px-0 md:pt-0 md:pb-1"
         >
-          <InputGroup className="col-span-2 md:col-span-1">
+          <InputGroup className="w-full md:min-w-0 md:flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -568,13 +572,17 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-w-0 flex-1 md:w-45 md:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
               onChange={setSelectedServiceTypeIds}
             />
           </div>
+          <NewPlanButton
+            serviceTypes={serviceTypes ?? []}
+            shownServiceTypeIds={effectiveSelectedServiceTypeIds}
+          />
         </div>
 
         <LoadingBar

@@ -441,7 +441,7 @@ const PeopleCard = ({
             );
           })}
           {staffing.teams.length === 0 ? (
-            <EmptyRow>No positions requested yet</EmptyRow>
+            <EmptyRow>No positions requested yet.</EmptyRow>
           ) : null}
         </>
       )}
@@ -472,7 +472,9 @@ const SongsCard = ({
     />
     <PanelBody render={<ol />}>
       {order === null ? <RowsSkeleton rows={3} /> : null}
-      {order?.songs.length === 0 ? <EmptyRow>No songs yet</EmptyRow> : null}
+      {order?.songs.length === 0 ? (
+        <EmptyRow>No songs in the order of service yet.</EmptyRow>
+      ) : null}
       {order?.songs.map((song, index) => (
         <li
           key={song.id}
@@ -527,7 +529,7 @@ const TimesCard = ({
       <PanelBody render={<ul />}>
         {schedule === null ? <RowsSkeleton rows={2} /> : null}
         {schedule?.times.length === 0 ? (
-          <EmptyRow>No times yet</EmptyRow>
+          <EmptyRow>No times on this plan yet.</EmptyRow>
         ) : null}
         {schedule?.times.map((time) => (
           <li

@@ -225,6 +225,9 @@ export const SiteFooter = () => (
         <a className="hover:text-foreground" href="/key-transitions">
           Key transitions
         </a>
+        <a className="hover:text-foreground" href="/support">
+          Support
+        </a>
         <a className="hover:text-foreground" href="/privacy">
           Privacy
         </a>
