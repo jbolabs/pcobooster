@@ -35,6 +35,10 @@ import { CommandPaletteProvider } from "@/components/command-palette/command-pal
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { MobileHeader } from "@/components/mobile-menu";
 import {
+  OfflineStatus,
+  WaitingChangesGuard,
+} from "@/components/offline-status";
+import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
@@ -813,6 +817,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar
               myScheduleNavEnabled={myScheduleNavEnabled}
@@ -823,6 +828,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
               <AppInsetChromeHeader>
                 <SidebarChromeTrigger when="inset" />
                 <AppTopBar />
+                <OfflineStatus className="ml-auto shrink-0" />
                 <DemoBadge />
                 {presentationMode ? <PresentationModeBadge /> : null}
               </AppInsetChromeHeader>
