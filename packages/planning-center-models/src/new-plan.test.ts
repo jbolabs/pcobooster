@@ -4,6 +4,7 @@ import {
   easterDay,
   matchesPlanSearch,
   nextPlanDay,
+  repeatPlanDays,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { Plan } from "@pcobooster/planning-center-models/types";
@@ -96,6 +97,11 @@ describe(nextPlanDay, () => {
   it.each([
     ["a weekly service", ["2027-01-03", "2027-01-10"], "2027-01-17"],
     ["a monthly service", ["2027-01-01", "2027-01-29"], "2027-02-26"],
+    [
+      "a first-Sunday service into a month five weeks away",
+      ["2026-11-01", "2026-12-06", "2027-01-03"],
+      "2027-02-07",
+    ],
     ["services days apart", ["2027-01-06", "2027-01-10"], "2027-01-17"],
     ["a service last held a while ago", ["2026-12-06"], "2026-12-27"],
     ["a service with no plans", [], "2026-12-24"],
@@ -111,5 +117,33 @@ describe(nextPlanDay, () => {
     ],
   ])("continues %s", (_name, days, next) => {
     expect(nextPlanDay(days, "2026-12-24")).toBe(next);
+  });
+});
+
+describe(repeatPlanDays, () => {
+  it("passes over a week that already has a plan", () => {
+    expect(
+      repeatPlanDays(
+        ["2027-02-21", "2027-02-28", "2027-03-07", "2027-03-28"],
+        "2027-03-14",
+        3
+      )
+    ).toStrictEqual(["2027-03-14", "2027-03-21", "2027-04-04"]);
+  });
+
+  it("stays on the first Sunday of each month", () => {
+    expect(
+      repeatPlanDays(
+        ["2026-11-01", "2026-12-06", "2027-01-03"],
+        "2027-02-07",
+        4
+      )
+    ).toStrictEqual(["2027-02-07", "2027-03-07", "2027-04-04", "2027-05-02"]);
+  });
+
+  it("stays on the last Sunday of each month", () => {
+    expect(
+      repeatPlanDays(["2026-10-25", "2026-11-29"], "2027-01-31", 4)
+    ).toStrictEqual(["2027-01-31", "2027-02-28", "2027-03-28", "2027-04-25"]);
   });
 });
