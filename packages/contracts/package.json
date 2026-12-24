@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@pcobooster/planning-center-models": "workspace:*",
-    "effect": "4.1.7"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@pcobooster/config": "workspace:*",

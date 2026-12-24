@@ -190,6 +190,50 @@ export const suggestLineup = (
   );
 };
 
+/** Who had a seat on an earlier plan. */
+export interface EarlierPerson {
+  id: string;
+  name: string;
+}
+
+/**
+ * An earlier plan's team on a new date: everyone who can be suggested again keeps their seat,
+ * and the best people left fill the others.
+ */
+export const keepEarlierTeam = (
+  suggestable: ReadonlyMap<string, readonly PersonWithAvailability[]>,
+  earlierTeam: ReadonlyMap<string, EarlierPerson>
+): SuggestedLineup => {
+  const kept = new Map<string, string>();
+  const keptIds = new Set<string>();
+  for (const [key, people] of suggestable) {
+    const earlierId = earlierTeam.get(key)?.id;
+    if (
+      earlierId !== undefined &&
+      !keptIds.has(earlierId) &&
+      people.some(({ id }) => id === earlierId)
+    ) {
+      kept.set(key, earlierId);
+      keptIds.add(earlierId);
+    }
+  }
+  const others = suggestLineup(
+    new Map(
+      [...suggestable].flatMap(([key, people]) =>
+        kept.has(key)
+          ? []
+          : [[key, people.filter(({ id }) => !keptIds.has(id))] as const]
+      )
+    )
+  );
+  return new Map(
+    [...suggestable.keys()].map((key) => [
+      key,
+      kept.get(key) ?? others.get(key) ?? null,
+    ])
+  );
+};
+
 /**
  * Puts a chosen person (or nobody) in one seat and leaves the rest alone. When they were
  * suggested for another seat, that one goes to the best person still free.

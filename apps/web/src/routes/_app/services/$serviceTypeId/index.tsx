@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { WeeksPage, WeeksPageSkeleton } from "@/components/schedule/weeks-page";
+import { WeeksPage } from "@/components/schedule/weeks-page";
+import { WeeksPageSkeleton } from "@/components/schedule/weeks-skeletons";
 
 const WeeksRoute = () => {
   const { serviceTypeId } = Route.useParams();

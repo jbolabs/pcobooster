@@ -41,6 +41,7 @@ const roster: PeopleDashboardRoster = {
       id: "team-1",
       name: "Band",
       serviceTypeName: null,
+      serviceTypeId: null,
       personIds: ["person-1"],
     },
   ],

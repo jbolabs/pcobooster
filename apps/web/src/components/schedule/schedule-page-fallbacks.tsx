@@ -1,16 +1,18 @@
 import { useParams } from "@tanstack/react-router";
 
 import { PageShell } from "@/components/page-shell";
-import { PracticeTabSkeleton } from "@/components/practice/practice-tab";
-import { LineupTabSkeleton } from "@/components/schedule/lineup-tab";
 import { PlanHeaderFallback } from "@/components/schedule/plan-header-fallback";
-import { PlanItemListSkeleton } from "@/components/schedule/plan-item-list";
-import { PlanOverviewSkeleton } from "@/components/schedule/plan-overview-tab";
-import type { PlanRef } from "@/components/schedule/plan-overview-tab";
-import { CandidateListSkeleton } from "@/components/schedule/schedule-skeletons";
-import { TeamRosterSkeleton } from "@/components/schedule/team-roster";
-import { TimesTabSkeleton } from "@/components/schedule/times-tab";
-import { PlanAgendaSkeleton } from "@/components/service-plan-table-selector";
+import { PlanOverviewSkeleton } from "@/components/schedule/plan-overview-cards";
+import type { PlanRef } from "@/components/schedule/plan-overview-cards";
+import {
+  CandidateListSkeleton,
+  LineupTabSkeleton,
+  PlanAgendaSkeleton,
+  PlanItemListSkeleton,
+  PracticeTabSkeleton,
+  TeamRosterSkeleton,
+  TimesTabSkeleton,
+} from "@/components/schedule/schedule-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Mirrors the services selector: your services, filters, then the plan agenda. */

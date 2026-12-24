@@ -5,17 +5,13 @@ import { useState } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
-import {
-  CellSkeleton,
-  WeekCell,
-  WeekHeading,
-} from "@/components/schedule/weeks-cells";
+import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
+import { WeeksGridSkeleton } from "@/components/schedule/weeks-skeletons";
 import { Button } from "@/components/ui/button";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
@@ -30,28 +26,6 @@ const NOTHING_TO_REVIEW: ReviewWeek[] = [];
 const stickyColumnClassName =
   "bg-background sticky left-0 z-10 w-28 min-w-28 pr-3 text-left align-top md:w-44 md:min-w-44";
 const weekColumnClassName = "w-44 min-w-44 px-1 align-top md:w-52 md:min-w-52";
-
-const skeletonRows = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-const WeeksGridSkeleton = () => (
-  <div className="flex flex-col gap-3" aria-busy aria-label="Loading weeks">
-    {skeletonRows.map((row) => (
-      <div key={row} className="flex gap-6">
-        <Skeleton variant="text" className="h-4 w-24 shrink-0" />
-        <CellSkeleton />
-        <CellSkeleton />
-        <CellSkeleton />
-      </div>
-    ))}
-  </div>
-);
-
-export const WeeksPageSkeleton = () => (
-  <PageShell label="Loading weeks" busy>
-    <Skeleton variant="round" className="h-9 w-48" />
-    <WeeksGridSkeleton />
-  </PageShell>
-);
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const navigate = useNavigate();

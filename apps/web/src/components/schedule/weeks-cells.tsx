@@ -14,6 +14,7 @@ import { AvatarStatus } from "@/components/schedule/avatar-status";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { CellSkeleton } from "@/components/schedule/weeks-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
 import {
@@ -21,7 +22,6 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { useFillLineup } from "@/hooks/use-fill-lineup";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
@@ -192,13 +192,6 @@ const SuggestedSeat = ({
     </ResponsivePopover>
   );
 };
-
-export const CellSkeleton = () => (
-  <span className="flex min-h-10 items-center gap-2 px-1.5">
-    <Skeleton variant="round" className="size-6 shrink-0" />
-    <Skeleton variant="text" className="h-3.5 w-24" />
-  </span>
-);
 
 export const WeekHeading = ({
   serviceTypeId,
