@@ -136,7 +136,7 @@ const StepButton = ({
           <HotkeyChord binding={binding} id={shortcut} />
         </span>
       }
-      side="bottom"
+      side="top"
       trigger={
         <Button
           variant="ghost"
@@ -316,7 +316,7 @@ export const PracticeTab = ({
               />
               <HoverLabel
                 label="Stage view"
-                side="bottom"
+                side="top"
                 trigger={
                   <Button
                     variant="ghost"
