@@ -3,6 +3,9 @@ import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 export const SIDEBAR_TOGGLE_HOTKEY =
   "Mod+B" as const satisfies RegisterableHotkey;
 
+export const COMMAND_PALETTE_HOTKEY =
+  "Mod+K" as const satisfies RegisterableHotkey;
+
 export const SHORTCUTS_PALETTE_HOTKEY =
   "Mod+/" as const satisfies RegisterableHotkey;
 
@@ -10,6 +13,11 @@ export const PREVIOUS_PLAN_HOTKEY = "[" as const satisfies RegisterableHotkey;
 export const NEXT_PLAN_HOTKEY = "]" as const satisfies RegisterableHotkey;
 
 export const APP_SHORTCUTS = [
+  {
+    id: "command.palette",
+    label: "Search or jump to anything",
+    binding: COMMAND_PALETTE_HOTKEY,
+  },
   {
     id: "sidebar.toggle",
     label: "Toggle sidebar",
