@@ -35,7 +35,7 @@ import {
   Plus,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, SubmitEvent as ReactSubmitEvent } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
@@ -93,6 +93,7 @@ import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
+import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import {
   applyLineupColumnOrder,
   reorderLineupColumnIds,
@@ -175,12 +176,35 @@ const describeOtherAssignments = (assignments: readonly PlanAssignment[]) =>
     )
     .join(", ")}`;
 
+const describePerson = (
+  person: FilledPositionPerson,
+  otherAssignments: readonly PlanAssignment[]
+) => {
+  const status = getStatusDotStatus(person);
+  return [
+    status === "confirmed" ? undefined : STATUS_LABELS[status].toLowerCase(),
+    otherAssignments.length > 0
+      ? describeOtherAssignments(otherAssignments).toLowerCase()
+      : undefined,
+    isUnsent(person) ? "not notified yet" : undefined,
+  ]
+    .filter(Boolean)
+    .map((part) => `, ${part}`)
+    .join("");
+};
+
 const PersonRowContent = ({
   person,
   otherAssignments,
+  labelId,
+  positionName,
 }: {
   person: FilledPositionPerson;
   otherAssignments: readonly PlanAssignment[];
+  /** Names the row's button: the person, then what their dots and marks show. */
+  labelId: string;
+  /** Read before the name where the row opens the position. */
+  positionName?: string;
 }) => {
   const status = getStatusDotStatus(person);
   const avatar = (
@@ -206,30 +230,24 @@ const PersonRowContent = ({
         <AvatarStatus status={status}>{avatar}</AvatarStatus>
       )}
       <span
+        id={labelId}
         className={cn(
           "min-w-0 flex-1 truncate text-sm",
           status === "declined" && "text-muted-foreground line-through"
         )}
       >
+        {positionName === undefined ? null : (
+          <span className="sr-only">{`${positionName}: `}</span>
+        )}
+        {/* The name is text, not an `aria-label`, which session replay would record unmasked. */}
         <ReplayMask>{person.name}</ReplayMask>
+        <span className="sr-only">
+          {describePerson(person, otherAssignments)}
+        </span>
       </span>
       {isUnsent(person) ? <UnsentNotificationMark /> : null}
     </>
   );
-};
-
-const describePerson = (
-  person: FilledPositionPerson,
-  otherAssignments: readonly PlanAssignment[]
-) => {
-  const status = getStatusDotStatus(person);
-  return [
-    status === "confirmed" ? undefined : STATUS_LABELS[status].toLowerCase(),
-    otherAssignments.length > 0
-      ? describeOtherAssignments(otherAssignments).toLowerCase()
-      : undefined,
-    isUnsent(person) ? "not notified yet" : undefined,
-  ].filter(Boolean);
 };
 
 const EditablePersonRow = ({
@@ -244,6 +262,7 @@ const EditablePersonRow = ({
   slot: SlotRef;
 }) => {
   const [editOpen, setEditOpen] = useState(false);
+  const labelId = useId();
 
   return (
     <>
@@ -255,17 +274,18 @@ const EditablePersonRow = ({
             type="button"
             // Someone just assigned can't be edited until their assign lands.
             disabled={!isSavedPlanPersonId(person.planPersonId)}
-            aria-label={[
-              "Edit person assignment",
-              ...describePerson(person, otherAssignments),
-            ].join(", ")}
+            aria-labelledby={labelId}
           />
         }
         onClick={() => {
           setEditOpen(true);
         }}
       >
-        <PersonRowContent person={person} otherAssignments={otherAssignments} />
+        <PersonRowContent
+          person={person}
+          otherAssignments={otherAssignments}
+          labelId={labelId}
+        />
       </Item>
       <PlanPersonEditDialog
         person={person}
@@ -281,6 +301,37 @@ const EditablePersonRow = ({
         positionId={slot.positionId}
       />
     </>
+  );
+};
+
+/** A person whose row opens their position. */
+const SelectPersonRow = ({
+  person,
+  otherAssignments,
+  positionName,
+  selectProps,
+}: {
+  person: FilledPositionPerson;
+  otherAssignments: readonly PlanAssignment[];
+  positionName: string;
+  selectProps: { onClick: () => void };
+}) => {
+  const labelId = useId();
+  return (
+    <Item
+      size="row"
+      className={rosterRowClassName}
+      render={
+        <button type="button" aria-labelledby={labelId} {...selectProps} />
+      }
+    >
+      <PersonRowContent
+        person={person}
+        otherAssignments={otherAssignments}
+        labelId={labelId}
+        positionName={positionName}
+      />
+    </Item>
   );
 };
 
@@ -451,25 +502,12 @@ const PositionRows = ({
                   slot={slot}
                 />
               ) : (
-                <Item
-                  size="row"
-                  className={rosterRowClassName}
-                  render={
-                    <button
-                      type="button"
-                      aria-label={[
-                        `${position.name}: person`,
-                        ...describePerson(person, otherAssignments),
-                      ].join(", ")}
-                      {...selectProps}
-                    />
-                  }
-                >
-                  <PersonRowContent
-                    person={person}
-                    otherAssignments={otherAssignments}
-                  />
-                </Item>
+                <SelectPersonRow
+                  person={person}
+                  otherAssignments={otherAssignments}
+                  positionName={position.name}
+                  selectProps={selectProps}
+                />
               )}
             </li>
           );
@@ -589,6 +627,8 @@ const TeamPanel = ({
   onToggle,
   dragHandleAttributes,
   dragHandleListeners,
+  place,
+  onMove,
 }: {
   group: TeamPositionGroup;
   context: RosterContext;
@@ -596,6 +636,9 @@ const TeamPanel = ({
   onToggle: (teamId: string) => void;
   dragHandleAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragHandleListeners?: ReturnType<typeof useSortable>["listeners"];
+  /** Where the team is, such as "2 of 4". */
+  place?: string;
+  onMove?: (offset: -1 | 1) => void;
 }) => {
   const unsentCount = group.positions.reduce(
     (sum, position) =>
@@ -641,7 +684,8 @@ const TeamPanel = ({
               size="sm"
               {...dragHandleAttributes}
               {...dragHandleListeners}
-              aria-label={`Reorder ${group.teamName}`}
+              aria-label={`Reorder ${group.teamName}, ${place}`}
+              onMove={onMove}
             />
           ) : null}
           <CollapsibleTrigger
@@ -725,6 +769,8 @@ const SortableTeamPanel = ({
     transform,
     transition,
     isDragging: isSortableDragging,
+    index,
+    items,
   } = useSortable({
     id: panelProps.group.teamId,
     disabled: reorderDisabled,
@@ -751,6 +797,7 @@ const SortableTeamPanel = ({
       <TeamPanel
         dragHandleAttributes={attributes}
         dragHandleListeners={listeners}
+        place={`${index + 1} of ${items.length}`}
         {...panelProps}
       />
     </div>
@@ -846,16 +893,8 @@ export const TeamRoster = ({
     })
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    setActiveTeamId(null);
-
-    if (serviceTypeId === null) {
-      return;
-    }
-
-    const activeId = String(event.active.id);
-    const overId = event.over ? String(event.over.id) : null;
-    if (!(overId !== null && overId !== "") || activeId === overId) {
+  const moveTeam = (activeId: string, overId: string | undefined) => {
+    if (serviceTypeId === null || overId === undefined || activeId === overId) {
       return;
     }
 
@@ -872,6 +911,14 @@ export const TeamRoster = ({
       ...current,
       [serviceTypeId]: nextOrder,
     }));
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveTeamId(null);
+    moveTeam(
+      String(event.active.id),
+      event.over === null ? undefined : String(event.over.id)
+    );
   };
 
   if (isLoading) {
@@ -915,6 +962,7 @@ export const TeamRoster = ({
   return (
     <div className={cn("relative", revealClassName)}>
       <DndContext
+        accessibility={dragHandleAccessibility}
         collisionDetection={closestCenter}
         sensors={sensors}
         onDragStart={(event: DragStartEvent) => {
@@ -934,7 +982,7 @@ export const TeamRoster = ({
           }
         >
           <div className={teamRosterLayoutClassNames[layout]}>
-            {orderedGroups.map((group) => (
+            {orderedGroups.map((group, index) => (
               <SortableTeamPanel
                 key={group.teamId}
                 group={group}
@@ -943,6 +991,9 @@ export const TeamRoster = ({
                 onToggle={onToggleTeam}
                 isDragging={activeTeamId === group.teamId}
                 reorderDisabled={serviceTypeId === null}
+                onMove={(offset) => {
+                  moveTeam(group.teamId, orderedGroups[index + offset]?.teamId);
+                }}
               />
             ))}
           </div>

@@ -54,6 +54,7 @@ import {
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
+import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { songItemsOf } from "@/lib/plan-file-dialog";
 import {
   restrictToVerticalAxis,
@@ -459,6 +460,12 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     },
   });
 
+  const moveItem = (itemId: string, offset: -1 | 1) => {
+    reorderNow(async () => {
+      await controller.moveItem(itemId, offset);
+    });
+  };
+
   usePlanBuilderHotkeys({
     enabled: nothingInTheWay([
       isLoading,
@@ -470,9 +477,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     selectedItemId: selectedItem?.id ?? null,
     onSelect: selectAndFocus,
     onMove: (itemId, offset) => {
-      reorderNow(async () => {
-        await controller.moveItem(itemId, offset);
-      });
+      moveItem(itemId, offset);
       focusRow(itemId);
     },
     onToggleDetails: (itemId) => {
@@ -505,6 +510,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         handleRemove(itemId);
       }
     },
+    onMove: moveItem,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
       if (kind === "song") {
@@ -568,6 +574,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   return (
     <DndContext
+      accessibility={dragHandleAccessibility}
       collisionDetection={closestCenter}
       modifiers={verticalOnly}
       sensors={drag.sensors}
