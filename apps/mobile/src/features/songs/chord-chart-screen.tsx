@@ -10,13 +10,17 @@ import {
   Linking,
   RefreshControl,
   ScrollView,
+  Settings,
   StyleSheet,
   View,
 } from "react-native";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
-import { useVisibleQuery } from "../../app-shell/visible-queries";
+import {
+  useReadVisibility,
+  useVisibleQuery,
+} from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { PillButton } from "../../components/pill-button";
@@ -34,12 +38,22 @@ import {
 } from "./chart";
 import type { ChartTarget } from "./chart";
 import { ChartLines } from "./chart-lines";
+import {
+  CHART_TEXT_SIZE_KEY,
+  decodeChartTextSize,
+  stepChartTextSize,
+} from "./chart-text-size";
+import type { ChartTextSize } from "./chart-text-size";
 import { songLoadFailure, songLoadFailureCopy } from "./detail";
 import type { ChordChartArrangement } from "./detail";
 import { songDisplayTitle } from "./library";
 import { songChartPdfHref, songFilesHref } from "./preview-reads";
 import type { ChordChartSongOutput } from "./reads";
 import { songsReads } from "./reads";
+import { SET_BAR_HEIGHT, SetBar } from "./set-bar";
+import type { SetSong } from "./set-navigation";
+import { useKeepAwakeWhile } from "./use-preview-lifecycle";
+import { useSetNeighbors } from "./use-set-neighbors";
 import { useSongPath } from "./use-song-path";
 
 /** Lines stay a comfortable reading length on iPad. */
@@ -60,11 +74,62 @@ const styles = StyleSheet.create({
   scroll: { backgroundColor: colors.surfaceCanvas },
 });
 
+interface TextSize {
+  readonly size: ChartTextSize;
+  readonly step: (step: "larger" | "smaller") => void;
+}
+
+/** The chart's text size, kept on this device for every chart. */
+const useChartTextSize = (): TextSize => {
+  const [size, setSize] = useState(() =>
+    decodeChartTextSize(Settings.get(CHART_TEXT_SIZE_KEY))
+  );
+  return {
+    size,
+    step: (step) => {
+      const next = stepChartTextSize(size, step);
+      if (next !== null) {
+        setSize(next);
+        Settings.set({ [CHART_TEXT_SIZE_KEY]: next });
+      }
+    },
+  };
+};
+
+const textSizeItems = (textSize: TextSize) => ({
+  type: "submenu" as const,
+  label: "Text size",
+  inline: true,
+  items: [
+    {
+      step: "larger" as const,
+      label: "Larger Text",
+      icon: "textformat.size.larger" as const,
+    },
+    {
+      step: "smaller" as const,
+      label: "Smaller Text",
+      icon: "textformat.size.smaller" as const,
+    },
+  ].map(({ step, label, icon }) => ({
+    type: "action" as const,
+    label,
+    icon: { type: "sfSymbol" as const, name: icon },
+    disabled: stepChartTextSize(textSize.size, step) === null,
+    // Stays open, so the size can be stepped while the chart shows behind it.
+    keepsMenuPresented: true,
+    onPress: () => {
+      textSize.step(step);
+    },
+  })),
+});
+
 const chartMenu = (
   arrangements: readonly ChordChartArrangement[],
   arrangement: ChordChartArrangement,
   targetId: string,
   songId: string,
+  textSize: TextSize,
   select: (arrangementId: string, target: string | null) => void,
   openPdf: () => void,
   openFiles: () => void
@@ -113,6 +178,7 @@ const chartMenu = (
           },
         })),
       },
+      textSizeItems(textSize),
       {
         type: "submenu" as const,
         label: "",
@@ -222,10 +288,12 @@ const ChartReading = ({
   chart,
   arrangement,
   target,
+  textSize,
 }: {
   chart: ChartQuery;
   arrangement: ChordChartArrangement;
   target: ChartTarget;
+  textSize: number;
 }) => {
   const reading = readChart(arrangement, target);
   return (
@@ -253,7 +321,7 @@ const ChartReading = ({
       {arrangement.keys.length === 0 ? (
         <InfoBanner message="This arrangement has no key in Planning Center." />
       ) : null}
-      <ChartLines lines={reading.lines} testID="chart-lines" />
+      <ChartLines lines={reading.lines} scale={textSize} testID="chart-lines" />
     </View>
   );
 };
@@ -265,6 +333,7 @@ const ChartBody = ({
   arrangement,
   target,
   songId,
+  textSize,
 }: {
   chartsEnabled: boolean;
   featuresPending: boolean;
@@ -272,6 +341,7 @@ const ChartBody = ({
   arrangement: ChordChartArrangement | undefined;
   target: ChartTarget | null;
   songId: string;
+  textSize: number;
 }) => {
   if (featuresPending) {
     return <ChartLoading />;
@@ -302,7 +372,12 @@ const ChartBody = ({
     );
   }
   return hasChart(arrangement) ? (
-    <ChartReading arrangement={arrangement} chart={chart} target={target} />
+    <ChartReading
+      arrangement={arrangement}
+      chart={chart}
+      target={target}
+      textSize={textSize}
+    />
   ) : (
     <EmptyChart arrangement={arrangement} songId={songId} />
   );
@@ -312,14 +387,15 @@ const ChartBody = ({
  * An arrangement's chord chart, read only, for reading at a music stand: its saved Lyrics &
  * Chords in one of its keys (transposed from the key it is written in) or as lyrics. The menu
  * switches arrangement and key, and opens Planning Center's own PDF of the same chart and the
- * arrangement's files. Behind
- * the `chordCharts` flag.
+ * arrangement's files. Opened from a plan, it moves through the plan's songs in order. Behind the
+ * `chordCharts` flag.
  */
 export const ChordChartScreen = () => {
   const params = useLocalSearchParams<{
     songId: string;
     arrangement?: string;
     target?: string;
+    item?: string;
   }>();
   const { songId } = params;
   const router = useRouter();
@@ -331,6 +407,10 @@ export const ChordChartScreen = () => {
     enabled: features.chordCharts,
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const textSize = useChartTextSize();
+  const visible = useReadVisibility();
+  const neighbors = useSetNeighbors(songId, params.item);
+  const inSet = neighbors.previous !== null || neighbors.next !== null;
 
   const arrangements = activeFirst(chart.data?.arrangements ?? []);
   const arrangement =
@@ -344,6 +424,19 @@ export const ChordChartScreen = () => {
     chart.data !== undefined &&
     arrangement !== undefined &&
     hasChart(arrangement);
+
+  // A chart on a music stand is read for minutes without a touch.
+  useKeepAwakeWhile(visible && showsReading);
+
+  /** Changes the song in place, so Back still returns to the plan. */
+  const openSong = (song: SetSong) => {
+    router.setParams({
+      songId: song.songId,
+      arrangement: song.arrangementId ?? undefined,
+      target: song.target ?? undefined,
+      item: song.itemId,
+    });
+  };
 
   const select = (arrangementId: string, nextTarget: string | null) => {
     router.setParams({
@@ -369,6 +462,7 @@ export const ChordChartScreen = () => {
                     arrangement,
                     chartTargetId(target),
                     songId,
+                    textSize,
                     select,
                     () => {
                       router.push(
@@ -391,8 +485,13 @@ export const ChordChartScreen = () => {
         }}
       />
       <ScrollView
-        contentContainerStyle={showsReading ? undefined : styles.center}
+        contentContainerStyle={[
+          showsReading ? null : styles.center,
+          inSet ? { paddingBottom: SET_BAR_HEIGHT } : null,
+        ]}
         contentInsetAdjustmentBehavior="automatic"
+        // The next song starts at its first line, not where the last one was left.
+        key={params.item ?? songId}
         refreshControl={
           features.chordCharts ? (
             <RefreshControl
@@ -417,8 +516,10 @@ export const ChordChartScreen = () => {
           featuresPending={features.isPending}
           songId={songId}
           target={target}
+          textSize={textSize.size}
         />
       </ScrollView>
+      <SetBar neighbors={neighbors} onOpen={openSong} />
     </>
   );
 };
