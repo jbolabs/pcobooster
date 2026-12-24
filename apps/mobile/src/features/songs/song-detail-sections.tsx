@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: Spacing.lg,
   },
+  lines: { gap: Spacing.sm },
   row: {
     alignItems: "center",
     flexDirection: "row",
@@ -133,13 +134,15 @@ const InlineFailure = ({
 );
 
 const LoadingLines = ({ label }: { label: string }) => (
-  <LoadingOrOffline compact>
-    <View accessibilityLabel={label} accessible style={styles.stack}>
-      <Skeleton height={14} variant="text" width={160} />
-      <Skeleton height={10} variant="text" width={110} />
-      <Skeleton height={10} variant="text" width={220} />
-    </View>
-  </LoadingOrOffline>
+  <View style={styles.stack}>
+    <LoadingOrOffline compact>
+      <View accessibilityLabel={label} accessible style={styles.lines}>
+        <Skeleton height={14} variant="text" width={160} />
+        <Skeleton height={10} variant="text" width={110} />
+        <Skeleton height={10} variant="text" width={220} />
+      </View>
+    </LoadingOrOffline>
+  </View>
 );
 
 /** Writers, themes, and whether Planning Center hides the song. */
@@ -223,18 +226,20 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
     return (
       <SurfaceCard padding={history.error === null ? "regular" : "none"}>
         {history.error === null ? (
-          <View
-            accessibilityLabel="Loading history"
-            accessible
-            style={styles.facts}
-          >
-            {[0, 1, 2].map((cell) => (
-              <View key={cell} style={styles.factCell}>
-                <Skeleton height={10} variant="text" width={64} />
-                <Skeleton height={18} variant="text" width={96} />
-              </View>
-            ))}
-          </View>
+          <LoadingOrOffline compact>
+            <View
+              accessibilityLabel="Loading history"
+              accessible
+              style={styles.facts}
+            >
+              {[0, 1, 2].map((cell) => (
+                <View key={cell} style={styles.factCell}>
+                  <Skeleton height={10} variant="text" width={64} />
+                  <Skeleton height={18} variant="text" width={96} />
+                </View>
+              ))}
+            </View>
+          </LoadingOrOffline>
         ) : (
           <InlineFailure
             message={`History didn’t load. ${failureMessage(history.error)}`}

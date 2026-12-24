@@ -435,7 +435,9 @@ export const PeopleHome = () => {
               style={styles.scroll}
               testID={peopleTestIds.list}
             >
-              {model.dashboard === undefined ? null : <OfflineNotice />}
+              {model.dashboard === undefined ? null : (
+                <OfflineNotice savedAt={model.rosterSavedAt} />
+              )}
               {model.rosterErrorMessage === null ? (
                 <Summary model={model} />
               ) : null}

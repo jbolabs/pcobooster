@@ -20,6 +20,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: Spacing.sm,
+  },
+  noticeInset: {
     paddingHorizontal: Spacing.lg + Spacing.xs,
     paddingVertical: Spacing.sm,
   },
@@ -71,11 +73,22 @@ const useSavedLabel = (savedAt: number | undefined): string | null => {
 };
 
 /** One quiet line above what this device saved, only while there is no connection. */
-export const OfflineNotice = ({ savedAt }: { savedAt?: number }) => {
+export const OfflineNotice = ({
+  savedAt,
+  inset = true,
+}: {
+  savedAt?: number;
+  /** Off where the screen's content already keeps its own margins. */
+  inset?: boolean;
+}) => {
   const online = useIsOnline();
   const saved = useSavedLabel(savedAt);
   return online ? null : (
-    <View accessible style={styles.notice} testID="offline-notice">
+    <View
+      accessible
+      style={[styles.notice, inset ? styles.noticeInset : null]}
+      testID="offline-notice"
+    >
       <Glyph
         color={colors.inkSecondary}
         size={fontSize("meta")}

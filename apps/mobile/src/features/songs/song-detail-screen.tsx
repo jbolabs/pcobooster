@@ -10,8 +10,9 @@ import {
   View,
 } from "react-native";
 
-import { usePullToRefresh } from "../../app-shell/connection";
+import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -110,6 +111,12 @@ const SongDetailBody = ({
   onBack?: () => void;
 }) => {
   const pull = usePullToRefresh(model.refresh);
+  const online = useIsOnline();
+  const savedAt = Math.max(
+    model.history.dataUpdatedAt,
+    model.chart.dataUpdatedAt,
+    model.options.dataUpdatedAt
+  );
   if (model.failure !== null) {
     const copy = songLoadFailureCopy(model.failure);
     return (
@@ -147,6 +154,18 @@ const SongDetailBody = ({
       </ScrollView>
     );
   }
+  if (!online && savedAt === 0) {
+    return (
+      <ScrollView
+        contentContainerStyle={styles.failure}
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.scroll}
+        testID="song-offline"
+      >
+        <LoadingOrOffline>{null}</LoadingOrOffline>
+      </ScrollView>
+    );
+  }
   return (
     <ScrollView
       contentContainerStyle={styles.content}
@@ -156,6 +175,7 @@ const SongDetailBody = ({
       testID={`song-detail-${model.songId}`}
     >
       {heading}
+      <OfflineNotice inset={false} savedAt={savedAt} />
       <SongHeader model={model} />
       <SongFactsCard model={model} />
       <SongChartCard model={model} />

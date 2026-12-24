@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
-import { usePullToRefresh } from "../../app-shell/connection";
+import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
@@ -162,6 +162,7 @@ export const ServicesHome = () => {
   const now = useClock().now();
   const weekPlanIds = useWeekStaffing(agenda.upcomingRows);
   const pull = usePullToRefresh(agenda.refresh);
+  const online = useIsOnline();
 
   const rows = visibleRows({
     upcoming: agenda.upcomingRows,
@@ -178,7 +179,9 @@ export const ServicesHome = () => {
   const showsMyServices =
     agenda.window !== "recent" &&
     agenda.searchText.trim() === "" &&
-    agenda.serviceTypes.isLoaded;
+    agenda.serviceTypes.isLoaded &&
+    // With nothing saved and no connection, the message below stands for the whole screen.
+    (agenda.isLoaded || online);
   const placeholder = agendaPlaceholder(agenda, rows);
 
   // Children of the scroll view; month headings pin as in the Swift agenda.

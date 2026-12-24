@@ -286,7 +286,8 @@ const SlotCount = ({
         font="footnote"
         weight="medium"
         tabular
-        color={colors.inkSecondary}
+        // Ink marks a count that can be changed; a quiet one only reports.
+        color={canChange ? colors.ink : colors.inkSecondary}
         numberOfLines={1}
       >
         {`${filled(position)}/${total}`}

@@ -25,7 +25,7 @@ import {
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
-import { LoadingOrOffline } from "../../components/offline";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
@@ -304,6 +304,7 @@ const ChartReading = ({
   textSize: number;
 }) => (
   <View style={styles.content}>
+    <OfflineNotice inset={false} savedAt={chart.dataUpdatedAt} />
     {chart.error === null ? null : (
       <InfoBanner
         action={
