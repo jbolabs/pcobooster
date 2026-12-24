@@ -1,0 +1,44 @@
+name: Temporary signing proof
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Import a throwaway certificate and profile
+        run: |
+          set -euo pipefail
+          t="$(mktemp -d)"; cd "$t"
+          cat > c.cnf <<'C'
+          [req]
+          distinguished_name=dn
+          x509_extensions=v3
+          prompt=no
+          [dn]
+          CN=Throwaway Signing Proof
+          [v3]
+          basicConstraints=critical,CA:false
+          keyUsage=critical,digitalSignature
+          extendedKeyUsage=critical,codeSigning
+          C
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -config c.cnf -keyout k.pem -out c.pem
+          /usr/bin/openssl pkcs12 -export -inkey k.pem -in c.pem -out c.p12 -passout pass:throwaway
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain c.pem
+          printf '<?xml version="1.0"?><plist version="1.0"><dict><key>UUID</key><string>a1234567-1234-4567-89ab-0123456789ab</string></dict></plist>' > p.plist
+          /usr/bin/openssl smime -sign -nodetach -outform der -signer c.pem -inkey k.pem -in p.plist -out p.mobileprovision
+          export IOS_CERTIFICATE_P12_BASE64="$(base64 < c.p12)" IOS_CERTIFICATE_PASSWORD=throwaway IOS_PROFILE_BASE64="$(base64 < p.mobileprovision)"
+          export GITHUB_ENV="$t/env"
+          bash "$GITHUB_WORKSPACE/apps/mobile/scripts/release/import-signing.sh"
+          cat "$t/env"
+          sha="$(sed -n 's/PCOB_RELEASE_CERTIFICATE_SHA1=//p' "$t/env")"
+          cp /bin/ls "$t/ls"
+          codesign --force --sign "$sha" "$t/ls"
+          codesign -dvv "$t/ls" 2>&1 | grep Authority
+          ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          IOS_CERTIFICATE_PASSWORD= bash "$GITHUB_WORKSPACE/apps/mobile/scripts/release/import-signing.sh" && exit 1 || echo refused
