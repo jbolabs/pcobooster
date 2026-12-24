@@ -52,9 +52,12 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { createAdjacentPlansQueryOptions } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
+import { getPlanViewLabel } from "@/lib/app-routes";
 import { currentDate } from "@/lib/clock";
 import { buildPlanSubtitle, formatHeaderPlanDate } from "@/lib/plan-heading";
 import { listedPlansOn, planTarget } from "@/lib/plan-neighbors";
@@ -81,6 +84,21 @@ const briefHeadingOf = (
     ? { title: serviceTypeName, detail: date }
     : { title: subtitle, detail: `${serviceTypeName} · ${date}` };
 };
+
+/** Leads with the date, so two plans open in two tabs can be told apart. */
+const planTitleOf = (
+  serviceType: ServiceType | null,
+  plan: Plan | null,
+  view: DashboardView,
+  orgTimeZone: string
+): string | null =>
+  serviceType === null || plan === null
+    ? null
+    : [
+        formatHeaderPlanDate(plan.sortDate, orgTimeZone),
+        getPlanViewLabel(view),
+        serviceType.name,
+      ].join(" · ");
 
 const handleScheduleError = (message: string) => {
   toast.error(message);
@@ -425,6 +443,7 @@ const DashboardPlanHeader = ({
                 <Link
                   to="/services/$serviceTypeId"
                   params={{ serviceTypeId: neighbors.serviceTypeId }}
+                  activeOptions={{ exact: true }}
                   className="underline-offset-4 hover:underline"
                 >
                   {serviceTypeName}
@@ -519,6 +538,7 @@ export const DashboardPage = ({
   planId: string;
   view: DashboardView;
 }) => {
+  useSendHeldRemovals();
   const {
     workspaceUnavailable,
     workspaceFailure,
@@ -548,6 +568,9 @@ export const DashboardPage = ({
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const orgTimeZone = useOrganizationTimeZone();
+  usePageTitle(
+    planTitleOf(selectedServiceType, selectedPlan, view, orgTimeZone)
+  );
   const planReferenceDate = selectedPlan?.sortDate ?? null;
   if (workspaceFailure !== null) {
     return (

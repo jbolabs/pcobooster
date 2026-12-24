@@ -42,7 +42,7 @@ import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
-import { SkipToPage } from "@/components/page-shell";
+import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
@@ -273,6 +273,7 @@ const AppTopBar = () => {
                           to="/songs/$songId"
                           params={{ songId: detail.songSubpage.songId }}
                           search={(previous) => previous}
+                          activeOptions={{ exact: true }}
                         />
                       }
                     >
@@ -741,6 +742,7 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
         to="/songs/$songId"
         params={{ songId: detail.songSubpage.songId }}
         search={(previous) => previous}
+        activeOptions={{ exact: true }}
         className={mobileBackLinkClassName}
       >
         <ChevronLeft className="size-5" aria-hidden />
@@ -817,6 +819,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <FocusKeeper />
             <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar

@@ -7,6 +7,7 @@ import {
   planViewFeatures,
 } from "@/lib/app-routes";
 import { featureGuard } from "@/lib/features";
+import { pageTitle } from "@/lib/page-title";
 import { planWorkspaceSearchSchema } from "@/lib/route-search";
 
 const PlanWorkspacePage = () => {
@@ -34,7 +35,7 @@ export const Route = createFileRoute(
     }
   },
   head: ({ params }) => ({
-    meta: [{ title: `${getPlanViewLabel(params.view)} · pcobooster.com` }],
+    meta: [{ title: pageTitle(getPlanViewLabel(params.view)) }],
   }),
   component: PlanWorkspacePage,
 });

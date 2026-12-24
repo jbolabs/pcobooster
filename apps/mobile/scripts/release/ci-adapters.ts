@@ -1,6 +1,6 @@
 /**
- * The real edges of the release executor that are worth testing on their own: the dispatched
- * run's identity, the private key file the uploader reads, and the one uploader call.
+ * The real edges of a release that are worth testing on their own: the dispatched run's
+ * identity, the private key file the uploader reads, and the one uploader call.
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,9 +11,24 @@ import { Schema } from "effect";
 
 import { sha256 } from "../source-maps";
 import type { AscKey } from "./asc";
-import type { ArtifactIdentity, RunIdentity, UploadReceipt } from "./ci-ledger";
 import { assertUnchanged, releasePaths } from "./signed-export";
-import type { RunCommand } from "./signed-export";
+import type { ArtifactIdentity, RunCommand } from "./signed-export";
+
+export interface RunIdentity {
+  /** `GITHUB_RUN_ID`. */
+  readonly id: string;
+  /** `GITHUB_RUN_ATTEMPT`. */
+  readonly attempt: number;
+  /** The dispatched commit, `GITHUB_SHA`. */
+  readonly sha: string;
+}
+
+export interface UploadReceipt {
+  /** Apple's delivery UUID when the uploader printed one. */
+  readonly deliveryId: string | null;
+  /** The uploader's full output, hashed so the retained log can be matched to this record. */
+  readonly outputSha256: string;
+}
 
 const DispatchSchema = Schema.Struct({
   GITHUB_ACTIONS: Schema.Literal("true"),
@@ -27,8 +42,8 @@ const decodeDispatch = Schema.decodeUnknownOption(DispatchSchema);
 
 /**
  * The run as GitHub Actions describes a manual dispatch on `main`. These values can be spoofed
- * outside Actions; what stops a spoofed run is the enablement constant, the protected
- * environment's credentials, and the ledger branch's writer restriction, not this check.
+ * outside Actions; what stops a spoofed run is the protected environment that holds the
+ * credentials, not this check.
  */
 export const runIdentityFromEnv = (
   env: Readonly<Record<string, string | undefined>>
@@ -36,7 +51,7 @@ export const runIdentityFromEnv = (
   const decoded = decodeDispatch(env);
   if (decoded._tag === "None") {
     throw new Error(
-      "The release executor runs only in a GitHub Actions workflow_dispatch run on main."
+      "iPhone releases run only in a GitHub Actions workflow_dispatch run on main."
     );
   }
   return {

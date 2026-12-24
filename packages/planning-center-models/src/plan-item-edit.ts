@@ -1,5 +1,6 @@
 import { buildDraft } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import { applyPlanItemDraft } from "@pcobooster/planning-center-models/plan-item-order";
 import type {
   PlanItem,
   PlanItemArrangement,
@@ -69,5 +70,31 @@ export const reapplyPlanItemEdit = (
     length: changes.length ? edit.length : current.length,
     optimisticArrangement: song.arrangement,
     optimisticKey: song.key,
+  };
+};
+
+/** Planning Center can swap an item's arrangement or key but not take them off again. */
+const picksFirstArrangementOrKey = ({ item, draft }: PlanItemEdit): boolean =>
+  (item.arrangement === null && draft.arrangementId !== "") ||
+  (item.key === null && draft.keyId !== "");
+
+/** The edit that puts an item back as it was before `edit`, or null when nothing can. */
+export const invertPlanItemEdit = (edit: PlanItemEdit): PlanItemEdit | null => {
+  if (picksFirstArrangementOrKey(edit)) {
+    return null;
+  }
+  const { item, draft, length, optimisticArrangement, optimisticKey } = edit;
+  return {
+    item: applyPlanItemDraft(
+      item,
+      draft,
+      length,
+      optimisticArrangement,
+      optimisticKey
+    ),
+    draft: buildDraft(item),
+    length: item.length,
+    optimisticArrangement: item.arrangement,
+    optimisticKey: item.key,
   };
 };

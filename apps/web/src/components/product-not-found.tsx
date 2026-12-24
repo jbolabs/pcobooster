@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { PageShell } from "@/components/page-shell";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const NotFoundContent = () => (
   <PageShell layout="center">
@@ -17,8 +18,11 @@ const NotFoundContent = () => (
 );
 
 /** Unknown product URLs keep the app's navigation. */
-export const ProductNotFound = () => (
-  <AppShell>
-    <NotFoundContent />
-  </AppShell>
-);
+export const ProductNotFound = () => {
+  usePageTitle("Page not found");
+  return (
+    <AppShell>
+      <NotFoundContent />
+    </AppShell>
+  );
+};

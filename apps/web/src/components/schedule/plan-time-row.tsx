@@ -2,7 +2,6 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { useState } from "react";
 
 import { timeTypeOptions } from "@/components/schedule/plan-time-display";
 import {
@@ -11,7 +10,6 @@ import {
   PlanTimeRangePopoverEditor,
 } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -24,11 +22,10 @@ interface PlanTimeRowProps {
   saving: boolean;
   assignmentGroups: TeamPositionGroup[];
   assignmentsLoading: boolean;
-  deleting: boolean;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
   onCommitEdit: (patch: Partial<EditablePlanTime>) => void;
   onPersist: () => void;
-  onDelete: () => Promise<void>;
+  onDelete: () => void;
 }
 
 /** One time in the plan, edited in place: when, its name, its type, and who it's for. */
@@ -39,13 +36,11 @@ export const PlanTimeRow = ({
   saving,
   assignmentGroups,
   assignmentsLoading,
-  deleting,
   onEditChange,
   onCommitEdit,
   onPersist,
   onDelete,
 }: PlanTimeRowProps) => {
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const name = edit.name || "Untitled time";
 
   return (
@@ -68,10 +63,8 @@ export const PlanTimeRow = ({
           variant="ghost"
           size="icon-sm"
           aria-label={`Delete ${name}`}
-          disabled={saving || deleting}
-          onClick={() => {
-            setDeleteOpen(true);
-          }}
+          disabled={saving}
+          onClick={onDelete}
         >
           <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
         </Button>
@@ -115,20 +108,6 @@ export const PlanTimeRow = ({
           onCommitEdit={onCommitEdit}
         />
       </div>
-
-      <DeleteConfirmationDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        onConfirm={async () => {
-          await onDelete();
-          setDeleteOpen(false);
-        }}
-        isPending={deleting}
-        itemLabel={edit.name || "this time"}
-        title="Delete time?"
-        description="Remove this time from the plan? Any assignments tied to it will also lose this time."
-        confirmLabel="Delete time"
-      />
     </li>
   );
 };

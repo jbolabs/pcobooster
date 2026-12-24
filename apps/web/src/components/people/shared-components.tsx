@@ -154,7 +154,6 @@ export const PersonRowButton = ({
       <Link
         to="/people/$personId"
         params={{ personId: person.id }}
-        aria-label="Open person"
         {...listRowProps}
       />
     }
