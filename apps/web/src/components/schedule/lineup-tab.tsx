@@ -17,6 +17,8 @@ interface LineupTabProps {
   serviceTypeId: string | null;
   planId: string | null;
   seriesId: string | null;
+  /** The plan's sort instant as an ISO string. */
+  dateKey: string | null;
   planTimes: PlanTime[];
   collapsedTeams: Record<string, boolean>;
   onToggleTeam: (teamId: string) => void;

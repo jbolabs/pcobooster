@@ -750,6 +750,7 @@ export const DashboardPage = ({
                 serviceTypeId={routeServiceTypeId}
                 planId={routePlanId}
                 seriesId={selectedPlan?.seriesId ?? null}
+                dateKey={toPlanDateKey(planReferenceDate)}
                 planTimes={planTimes ?? []}
                 collapsedTeams={collapsedTeams}
                 onToggleTeam={toggleTeamCollapsed}
