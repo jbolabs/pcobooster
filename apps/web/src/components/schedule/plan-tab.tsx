@@ -9,7 +9,6 @@ import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-i
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
-import { setFlow } from "@pcobooster/planning-center-models/set-flow";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -34,7 +33,6 @@ import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
-import { SetFlowChart } from "@/components/schedule/set-flow-chart";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,
@@ -239,9 +237,6 @@ const PlanRunSheet = ({
   items,
   onAddSong,
   onAddBasic,
-  transitions,
-  selectedItemId,
-  handlers,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
@@ -269,26 +264,13 @@ const PlanRunSheet = ({
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
-      <SetFlowChart
-        songs={setFlow(items)}
-        transitions={transitions}
-        selectedItemId={selectedItemId}
-        handlers={handlers}
-      />
       <RunSheetSummary
         items={items}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
       />
-      <PlanItemList
-        items={items}
-        noteCategory={category}
-        transitions={transitions}
-        selectedItemId={selectedItemId}
-        handlers={handlers}
-        {...listProps}
-      />
+      <PlanItemList items={items} noteCategory={category} {...listProps} />
     </div>
   );
 };
