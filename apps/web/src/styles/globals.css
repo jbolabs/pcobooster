@@ -81,6 +81,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * A phone held sideways is as wide as a small tablet but too short for the sidebar and pinned
+ * headers, so it keeps the phone layout. Same rule as `PHONE_LAYOUT_QUERY` in `use-mobile.ts`.
+ */
+@custom-variant md (@media (width >= 64rem) or ((width >= 48rem) and (height >= 30rem)));
+@custom-variant max-md (@media (width < 48rem) or ((width < 64rem) and (height < 30rem)));
+
 /* Fontsource families imported by the root route. */
 :root {
   --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -1046,5 +1053,47 @@
 @media print {
   body:has(> [data-print-only]) > :not([data-print-only]) {
     display: none;
+  }
+}
+
+/*
+ * Windows high contrast drops backgrounds and shadows, which otherwise carry the focus ring, the
+ * selected row or tab, and the status dots and bars.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  /* Floating surfaces stand apart by shadow alone. */
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"] {
+    outline: 1px solid CanvasText;
+  }
+
+  [aria-current]:not([aria-current="false"], [data-slot="breadcrumb-page"]),
+  [aria-selected="true"],
+  [aria-pressed="true"],
+  [role="radio"][aria-checked="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+
+    &,
+    & * {
+      color: HighlightText !important;
+    }
+
+    & * {
+      background-color: transparent !important;
+    }
+  }
+
+  [class*="bg-status-"]:empty {
+    forced-color-adjust: none;
   }
 }

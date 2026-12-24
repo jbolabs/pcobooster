@@ -42,83 +42,42 @@ import {
   parseDevPortBase,
   worktreeDevPortBase,
 } from "@pcobooster/config/dev-ports";
-import {
-  encodePublishedUpdate,
-  isRuntimeVersion,
-} from "@pcobooster/contracts/mobile-updates";
+import { encodePublishedUpdate } from "@pcobooster/contracts/mobile-updates";
 import type {
   PublishedUpdate,
   UpdateAudience,
 } from "@pcobooster/contracts/mobile-updates";
-import { Schema } from "effect";
 
 import rootPackage from "../../../../package.json" with { type: "json" };
 import { readVersion } from "../../../../scripts/cloudflare/verify-deployment";
 import { sourceState } from "../release/artifact-provenance";
-import {
-  assertPinnedBun,
-  automationMarker,
-  releaseAnalyticsKey,
-} from "../release/release-rules";
+import { assertPinnedBun, automationMarker } from "../release/release-rules";
 import { checkLiveUpdate, readLiveAnswer } from "./live-check";
 import type { ExpectedAnswer, LiveAnswer, LiveCheckReport } from "./live-check";
 import { encodePreparedRelease, RELEASE_VARIABLE } from "./prepared-release";
 import type { PreparedRelease, UpdateStage } from "./prepared-release";
 import {
-  buildManifest,
-  decodeExportMetadata,
-  decodePublicAppConfig,
-  publishedRollBack,
-  publishedUpdate,
-} from "./update-manifest";
-import type { ExportedFile, Sign, Upload } from "./update-manifest";
+  assertPlainExport,
+  assertRuntimeVersion,
+  exportEnvironment,
+  exportSteps,
+  exportUpdate,
+  resolveRuntimeVersion,
+  withoutCredentials,
+} from "./update-export";
+import type { Env, ExportDependencies } from "./update-export";
+import { publishedRollBack, publishedUpdate } from "./update-manifest";
+import type { Sign, Upload } from "./update-manifest";
 import {
   CERTIFICATE_PATH,
-  SIGNING_KEY_VARIABLE,
   signerFromEnvironment,
   verifierFromCertificate,
 } from "./update-signing";
 import type { Verify } from "./update-signing";
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** The Cloudflare account the stacks live in; not a secret (`alchemy.ci.ts`). */
 const CLOUDFLARE_ACCOUNT_ID = "984b82870acd18daf8bda97bad966b38";
 const PRODUCTION_ORIGIN = "https://pcobooster.com";
-
-/** Credentials no step but the signer may see; Alchemy uses the operator's login instead. */
-const WITHHELD = new Set([SIGNING_KEY_VARIABLE, "CLOUDFLARE_API_TOKEN"]);
-
-/** The environment without the signing key or a Cloudflare token. */
-export const withoutCredentials = (env: Env): Env =>
-  Object.fromEntries(
-    Object.entries(env).filter(([name]) => !WITHHELD.has(name))
-  );
-
-/**
- * Variables that would change what an update is or which builds it reaches; like
- * `release-ios.sh`, a publish refuses them rather than ship a build variant to every phone.
- */
-const REFUSED: readonly (readonly [string, string])[] = [
-  [
-    "EXPO_PUBLIC_PCOB_RELEASE_SMOKE",
-    "builds the fixture smoke app; unset it to publish.",
-  ],
-  [
-    "EXPO_PUBLIC_DIAGNOSTICS_PROBES",
-    "belongs to a separate internal verification build; unset it to publish.",
-  ],
-  [
-    "PCOB_UPDATES_URL",
-    "points builds at a local update server and changes the runtime version; unset it to publish.",
-  ],
-];
-
-/** The inherited environment for an export: no `EXPO_PUBLIC_` value the source does not set. */
-const withoutPublicValues = (env: Env): Env =>
-  Object.fromEntries(
-    Object.entries(env).filter(([name]) => !name.startsWith("EXPO_PUBLIC_"))
-  );
 
 export interface UpdateCheckout {
   readonly head: string;
@@ -126,26 +85,9 @@ export interface UpdateCheckout {
   readonly dirty: boolean;
 }
 
-/** A directory relative to the repository root that a step runs in. */
-export type StepDirectory = "." | "apps/mobile";
-
-export interface PublishDependencies {
+export interface PublishDependencies extends ExportDependencies {
   /** Fetches origin/main and reports where this checkout stands. */
   readonly checkout: () => UpdateCheckout;
-  /** Runs one step with its output visible; throws when it fails. */
-  readonly run: (
-    command: string,
-    args: readonly string[],
-    env: Env,
-    directory: StepDirectory
-  ) => void;
-  /** Runs one step and returns what it printed; throws when it fails. */
-  readonly output: (
-    command: string,
-    args: readonly string[],
-    env: Env,
-    directory: StepDirectory
-  ) => string;
   /** The commit production's API serves, or undefined when it does not answer. */
   readonly productionApiRevision: () => Promise<string | undefined>;
   /** What the update route tells a runtime version's phones now. */
@@ -154,11 +96,6 @@ export interface PublishDependencies {
     runtimeVersion: string,
     audience: UpdateAudience
   ) => Promise<LiveAnswer>;
-  /** The export's `metadata.json` and the files it names, from `apps/mobile/<directory>`. */
-  readonly readExport: (directory: string) => {
-    readonly metadata: string;
-    readonly files: (relative: string) => Uint8Array;
-  };
   /** Saves the prepared release; returns the file the publishing stack reads. */
   readonly saveRelease: (release: PreparedRelease, revision: string) => string;
   readonly confirm: (summary: string, code: string) => Promise<boolean>;
@@ -168,8 +105,6 @@ export interface PublishDependencies {
     audience: UpdateAudience,
     expected: ExpectedAnswer
   ) => Promise<LiveCheckReport>;
-  readonly now: () => Date;
-  readonly log: (line: string) => void;
 }
 
 export interface PublishOptions {
@@ -193,13 +128,6 @@ export interface PublishResult {
   readonly summary: string;
 }
 
-const runtimeVersionSchema = Schema.Struct({ runtimeVersion: Schema.String });
-const decodeRuntimeVersion = Schema.decodeUnknownSync(
-  Schema.fromJsonString(runtimeVersionSchema)
-);
-
-const HERMES_MAGIC = Buffer.from("c61fbc03c103191f", "hex");
-
 const assertLocalRun = (env: Env): void => {
   const marker = automationMarker(env);
   if (marker !== null) {
@@ -207,12 +135,7 @@ const assertLocalRun = (env: Env): void => {
       `${marker} marks this run as automation. Updates are published from a person's Mac.`
     );
   }
-  for (const [name, why] of REFUSED) {
-    if ((env[name] ?? "") !== "") {
-      throw new Error(`${name} ${why}`);
-    }
-  }
-  releaseAnalyticsKey(env);
+  assertPlainExport(env);
 };
 
 const assertOnOriginMain = (checkout: UpdateCheckout, when: string): void => {
@@ -229,7 +152,7 @@ const assertOnOriginMain = (checkout: UpdateCheckout, when: string): void => {
 };
 
 /** Signs `published`, then checks every signature against the builds' certificate. */
-const verified = (
+export const verified = (
   published: PublishedUpdate,
   verify: Verify
 ): PublishedUpdate => {
@@ -245,102 +168,7 @@ const verified = (
   return published;
 };
 
-interface Exported {
-  readonly published: PublishedUpdate;
-  readonly uploads: readonly Upload[];
-  readonly updateId: string;
-}
-
-/** Exports this checkout's bundle, gates it, and signs the update for `runtimeVersion`. */
-const exportUpdate = (
-  deps: PublishDependencies,
-  options: PublishOptions,
-  context: {
-    readonly env: Env;
-    readonly origin: string;
-    readonly revision: string;
-    readonly runtimeVersion: string;
-  }
-): Exported => {
-  const directory = `build/updates/${context.revision}`;
-  const exportDirectory = `${directory}/export`;
-  deps.run("rm", ["-rf", directory], context.env, "apps/mobile");
-  deps.run(
-    "bunx",
-    [
-      "expo",
-      "export",
-      "--platform",
-      "ios",
-      "--output-dir",
-      exportDirectory,
-      "--dump-sourcemap",
-      // Metro's cache could hold another revision's inlined `EXPO_PUBLIC_` values.
-      "--clear",
-    ],
-    context.env,
-    "apps/mobile"
-  );
-  const exported = deps.readExport(exportDirectory);
-  const { ios } = decodeExportMetadata(exported.metadata).fileMetadata;
-  const launch: ExportedFile = {
-    path: path.join(exportDirectory, ios.bundle),
-    bytes: exported.files(ios.bundle),
-  };
-  if (!Buffer.from(launch.bytes.subarray(0, 8)).equals(HERMES_MAGIC)) {
-    throw new Error(`${ios.bundle} is not Hermes bytecode.`);
-  }
-  const analyticsKey = releaseAnalyticsKey(options.env);
-  if (!Buffer.from(launch.bytes).includes(analyticsKey)) {
-    throw new Error(
-      "The exported JavaScript does not embed the PostHog project key; analytics and diagnostics would be off. Nothing was published."
-    );
-  }
-  // Diagnostics name the JavaScript a phone runs by this revision.
-  if (!Buffer.from(launch.bytes).includes(context.revision)) {
-    throw new Error(
-      `The exported JavaScript does not carry revision ${context.revision}; diagnostics would misname it. Nothing was published.`
-    );
-  }
-  deps.log("==> Release Hermes gate (exported bytecode)");
-  deps.run(
-    "bun",
-    ["run", "scripts/hermes-gate/gate.ts", "--bundle", launch.path],
-    context.env,
-    "apps/mobile"
-  );
-  const expoClient = decodePublicAppConfig(
-    deps.output(
-      "bunx",
-      ["expo", "config", "--type", "public", "--json"],
-      context.env,
-      "apps/mobile"
-    )
-  );
-  const { manifest, uploads } = buildManifest({
-    runtimeVersion: context.runtimeVersion,
-    createdAt: deps.now(),
-    origin: context.origin,
-    revision: context.revision,
-    expoClient,
-    launch,
-    assets: ios.assets.map((asset) => ({
-      path: path.join(exportDirectory, asset.path),
-      bytes: exported.files(asset.path),
-      ext: asset.ext,
-    })),
-  });
-  return {
-    published: verified(
-      publishedUpdate(manifest, options.sign),
-      options.verify
-    ),
-    uploads,
-    updateId: manifest.id,
-  };
-};
-
-const expectedAnswer = (published: PublishedUpdate): ExpectedAnswer =>
+export const expectedAnswer = (published: PublishedUpdate): ExpectedAnswer =>
   published._tag === "Update"
     ? {
         kind: "update",
@@ -430,9 +258,7 @@ export const runUpdatePromotion = async (
 ): Promise<PublishResult> => {
   assertLocalRun(options.env);
   const { stage, runtimeVersion, updateId } = options;
-  if (!isRuntimeVersion(runtimeVersion)) {
-    throw new Error(`${runtimeVersion} is not a runtime version fingerprint.`);
-  }
+  assertRuntimeVersion(runtimeVersion);
   const origin = stage === "prod" ? PRODUCTION_ORIGIN : options.localOrigin;
   const tried = await deps.liveAnswer(origin, runtimeVersion, "testers");
   if (
@@ -497,13 +323,7 @@ export const runUpdatePublish = async (
     );
   }
   const origin = production ? PRODUCTION_ORIGIN : options.localOrigin;
-  const releaseEnv = {
-    ...withoutPublicValues(plain),
-    NODE_ENV: "production",
-    EXPO_NO_DOTENV: "1",
-    EXPO_PUBLIC_POSTHOG_KEY: releaseAnalyticsKey(options.env),
-    EXPO_PUBLIC_SOURCE_REVISION: before.head,
-  };
+  const releaseEnv = exportEnvironment(options.env, before.head);
   // A rehearsal build asks the local stack, so its fingerprint is a different runtime version.
   const exportEnv = production
     ? releaseEnv
@@ -525,18 +345,8 @@ export const runUpdatePublish = async (
     }
   }
   const runtimeVersion =
-    options.runtimeVersion ??
-    decodeRuntimeVersion(
-      deps.output(
-        "bunx",
-        ["expo-updates", "runtimeversion:resolve", "--platform", "ios"],
-        exportEnv,
-        "apps/mobile"
-      )
-    ).runtimeVersion;
-  if (!isRuntimeVersion(runtimeVersion)) {
-    throw new Error(`${runtimeVersion} is not a runtime version fingerprint.`);
-  }
+    options.runtimeVersion ?? resolveRuntimeVersion(deps, exportEnv);
+  assertRuntimeVersion(runtimeVersion);
 
   let published: PublishedUpdate;
   let uploads: readonly Upload[] = [];
@@ -551,15 +361,20 @@ export const runUpdatePublish = async (
     summary = "roll back to the JavaScript each build shipped with";
     code = runtimeVersion.slice(0, 8);
   } else {
-    const exported = exportUpdate(deps, options, {
+    const exported = exportUpdate(deps, {
       env: exportEnv,
       origin,
       revision: before.head,
       runtimeVersion,
     });
-    ({ published, uploads } = exported);
-    summary = `update ${exported.updateId}`;
-    code = exported.updateId.slice(0, 8);
+    const { id } = exported.manifest;
+    ({ uploads } = exported);
+    published = verified(
+      publishedUpdate(exported.manifest, options.sign),
+      options.verify
+    );
+    summary = `update ${id}`;
+    code = id.slice(0, 8);
   }
 
   const release: PreparedRelease = {
@@ -609,32 +424,6 @@ const git = (args: readonly string[]): string => {
     throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
   }
   return result.stdout.trim();
-};
-
-/** Exactly the given variables: what `env` leaves out, the step does not see. */
-const spawnStep = (
-  command: string,
-  args: readonly string[],
-  env: Env,
-  directory: StepDirectory,
-  capture: boolean
-): string => {
-  const childEnv: NodeJS.ProcessEnv = { ...process.env };
-  for (const name of Object.keys(childEnv)) {
-    Reflect.deleteProperty(childEnv, name);
-  }
-  Object.assign(childEnv, env);
-  const step = spawnSync(command, args, {
-    cwd: path.join(repo, directory),
-    stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
-    encoding: "utf-8",
-    env: childEnv,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (step.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} exited ${step.status}.`);
-  }
-  return capture ? step.stdout : "";
 };
 
 const argument = (name: string): string | undefined => {
@@ -695,6 +484,7 @@ const main = async (): Promise<void> => {
     readFileSync(CERTIFICATE_PATH, "utf-8")
   );
   const deps: PublishDependencies = {
+    ...exportSteps,
     checkout: () => {
       git(["fetch", "--quiet", "origin", "main"]);
       const source = sourceState(repo);
@@ -704,11 +494,6 @@ const main = async (): Promise<void> => {
         dirty: source.dirty,
       };
     },
-    run: (command, args, env, directory) => {
-      spawnStep(command, args, env, directory, false);
-    },
-    output: (command, args, env, directory) =>
-      spawnStep(command, args, env, directory, true),
     productionApiRevision: async () => await readVersion(PRODUCTION_ORIGIN),
     liveAnswer: async (origin, runtimeVersion, audience) =>
       await readLiveAnswer({
@@ -718,13 +503,6 @@ const main = async (): Promise<void> => {
         verify,
         fetch,
       }),
-    readExport: (directory) => {
-      const root = path.join(mobile, directory);
-      return {
-        metadata: readFileSync(path.join(root, "metadata.json"), "utf-8"),
-        files: (relative) => readFileSync(path.join(root, relative)),
-      };
-    },
     saveRelease: (release, revision) => {
       const directory = path.join(mobile, "build/updates", revision);
       mkdirSync(directory, { recursive: true });
@@ -759,10 +537,6 @@ const main = async (): Promise<void> => {
         `Verified: ${report.answers.join("; ")}; ${report.assets} assets match their hashes.`
       );
       return report;
-    },
-    now: () => new Date(),
-    log: (line) => {
-      console.error(line);
     },
   };
   const target = {

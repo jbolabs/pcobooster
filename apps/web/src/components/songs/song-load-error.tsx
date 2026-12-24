@@ -53,7 +53,7 @@ export const SongLoadError = ({
       <Empty>
         <EmptyHeader>
           <EmptyTitle>
-            {missing ? "Song not found" : "You can’t open this song"}
+            <h1>{missing ? "Song not found" : "You can’t open this song"}</h1>
           </EmptyTitle>
           <EmptyDescription>
             {missing

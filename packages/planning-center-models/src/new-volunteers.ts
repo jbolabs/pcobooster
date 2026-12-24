@@ -106,27 +106,27 @@ export const computeNewVolunteers = <Member extends VolunteerMember>(
     );
 };
 
-/** The soonest plan ahead on a day they are not away for and have not declined. */
-export const nextOpenPlan = <
+/** What keeps someone from serving on a day. */
+export interface DaysOff {
+  readonly blockouts: readonly Blockout[];
+  /** Org `YYYY-MM-DD` days they said no to. */
+  readonly declinedDays: readonly string[];
+}
+
+/** The plans ahead on days they are not away for and have not declined, soonest first. */
+export const plansTheyCanServe = <
   Plan extends { readonly sortDate?: Date | undefined },
 >(
   plans: readonly Plan[],
-  {
-    blockouts,
-    declinedDays,
-  }: {
-    readonly blockouts: readonly Blockout[];
-    /** Org `YYYY-MM-DD` days they said no to. */
-    readonly declinedDays: readonly string[];
-  },
+  { blockouts, declinedDays }: DaysOff,
   now: Date,
   orgTimeZone: string
-): (Plan & { sortDate: Date }) | null => {
+): (Plan & { sortDate: Date })[] => {
   const declined = new Set(declinedDays);
   const blockedRanges = blockouts.map((blockout) =>
     blockoutDayRange(blockout, orgTimeZone)
   );
-  const [soonest] = plans
+  return plans
     .flatMap((plan) => {
       const { sortDate } = plan;
       if (sortDate === undefined || sortDate <= now) {
@@ -139,8 +139,18 @@ export const nextOpenPlan = <
         : [{ ...plan, sortDate }];
     })
     .toSorted((a, b) => a.sortDate.getTime() - b.sortDate.getTime());
-  return soonest ?? null;
 };
+
+/** The soonest of those plans. */
+export const nextOpenPlan = <
+  Plan extends { readonly sortDate?: Date | undefined },
+>(
+  plans: readonly Plan[],
+  daysOff: DaysOff,
+  now: Date,
+  orgTimeZone: string
+): (Plan & { sortDate: Date }) | null =>
+  plansTheyCanServe(plans, daysOff, now, orgTimeZone)[0] ?? null;
 
 /** "Keys · Hasn't served yet" or "Keys · Served once". */
 export const describeNewVolunteer = ({

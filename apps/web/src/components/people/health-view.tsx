@@ -4,6 +4,7 @@ import type {
 } from "@pcobooster/contracts/http/people-schemas";
 import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { PackedColumns } from "@/components/packed-columns";
 import { NewVolunteerList } from "@/components/people/new-volunteers";
 import {
@@ -70,32 +71,37 @@ export const PeopleHealthView = ({
   const { onLoadMoreMatches } = search;
   if (search.active) {
     return (
-      <TeamRoster
-        rows={search.rows}
-        signalsById={search.signalsById}
-        isLoading={isRosterLoading}
-        empty="No people match this search."
-        footer={
-          search.rows.length === 0 ? undefined : (
-            <>
-              <span>
-                {search.rows.length === 1
-                  ? "1 match"
-                  : `${search.rows.length} matches`}
-                {search.unrequestedMatchCount > 0
-                  ? `, ${search.unrequestedMatchCount} not loaded yet`
-                  : null}
-              </span>
-              {search.unrequestedMatchCount > 0 ? (
-                <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
-                  Load more
-                </Button>
-              ) : null}
-            </>
-          )
-        }
-        {...callbacks}
-      />
+      <>
+        <TeamRoster
+          rows={search.rows}
+          signalsById={search.signalsById}
+          isLoading={isRosterLoading}
+          empty="No people match this search."
+          footer={
+            search.rows.length === 0 ? undefined : (
+              <>
+                <span>
+                  {search.rows.length === 1
+                    ? "1 match"
+                    : `${search.rows.length} matches`}
+                  {search.unrequestedMatchCount > 0
+                    ? `, ${search.unrequestedMatchCount} not loaded yet`
+                    : null}
+                </span>
+                {search.unrequestedMatchCount > 0 ? (
+                  <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
+                    Load more
+                  </Button>
+                ) : null}
+              </>
+            )
+          }
+          {...callbacks}
+        />
+        {search.rows.length === 0 && !isRosterLoading ? (
+          <NoResultsNotice />
+        ) : null}
+      </>
     );
   }
 

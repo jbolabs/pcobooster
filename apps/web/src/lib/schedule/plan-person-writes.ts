@@ -20,6 +20,7 @@ import type {
   ScheduleMutationInvalidateContext,
 } from "@/hooks/use-schedule-cache-optimism";
 import { scheduleMutationKey } from "@/lib/query-keys";
+import { sendHeldRemovals } from "@/lib/schedule/held-removals";
 import { productClient } from "@/product-client";
 
 /** Why someone couldn't be added, in words for the person who tried. */
@@ -51,8 +52,9 @@ export const assignPersonMutationOptions = (
 ) =>
   mutationOptions({
     mutationKey: scheduleMutationKey,
-    mutationFn: async ({ slot, person, oneOff = false }: AssignPersonInput) =>
-      await productClient.run((api) =>
+    mutationFn: async ({ slot, person, oneOff = false }: AssignPersonInput) => {
+      await sendHeldRemovals();
+      return await productClient.run((api) =>
         api.schedule.assign({
           params: { serviceTypeId: slot.serviceTypeId, planId: slot.planId },
           payload: {
@@ -64,7 +66,8 @@ export const assignPersonMutationOptions = (
             oneOff,
           },
         })
-      ),
+      );
+    },
     onMutate: async ({ slot, person }) => {
       const optimisticPlanPersonId = createOptimisticPlanPersonId(
         slot,
@@ -111,28 +114,47 @@ export interface RemovePlanPersonInput {
   context?: ScheduleMutationInvalidateContext;
 }
 
-/** Takes someone off a plan at once, and puts them back if Planning Center refuses. */
-export const removePlanPersonMutationOptions = (queryClient: QueryClient) =>
+export const removePlanPerson = async ({
+  planPersonId,
+  context,
+}: RemovePlanPersonInput) =>
+  await productClient.run((api) =>
+    api.schedule.remove({
+      params: { planPersonId },
+      query: {
+        serviceTypeId: context?.serviceTypeId ?? undefined,
+        personId: context?.personId ?? undefined,
+        planId: context?.planId ?? undefined,
+      },
+    })
+  );
+
+const NOT_UNDONE = Promise.resolve(false);
+
+/**
+ * Takes someone off a plan at once, and puts them back if Planning Center refuses or it was
+ * undone; nothing is written until `undone` settles.
+ */
+export const removePlanPersonMutationOptions = (
+  queryClient: QueryClient,
+  undone: Promise<boolean> = NOT_UNDONE,
+  remove: typeof removePlanPerson = removePlanPerson
+) =>
   mutationOptions({
     mutationKey: scheduleMutationKey,
-    mutationFn: async ({ planPersonId, context }: RemovePlanPersonInput) =>
-      await productClient.run((api) =>
-        api.schedule.remove({
-          params: { planPersonId },
-          query: {
-            serviceTypeId: context?.serviceTypeId ?? undefined,
-            personId: context?.personId ?? undefined,
-            planId: context?.planId ?? undefined,
-          },
-        })
-      ),
+    mutationFn: async (input: RemovePlanPersonInput) =>
+      (await undone) ? null : await remove(input),
     onMutate: async ({ planPersonId, context }) => {
       await cancelScheduleMutationQueries(queryClient, context ?? {});
       return {
         snapshot: optimisticallyUnschedulePlanPerson(queryClient, planPersonId),
       };
     },
-    onSuccess: (_result, { context }) => {
+    onSuccess: (removed, { context }, { snapshot }) => {
+      if (removed === null) {
+        restoreScheduleCaches(queryClient, snapshot);
+        return;
+      }
       settleScheduleMutationQueries(queryClient, context ?? {});
     },
     onError: (error, variables, context) => {
