@@ -30,6 +30,7 @@ import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { KeyBadge } from "../../components/key-badge";
+import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { Skeleton } from "../../components/skeleton";
@@ -132,11 +133,13 @@ const InlineFailure = ({
 );
 
 const LoadingLines = ({ label }: { label: string }) => (
-  <View accessibilityLabel={label} accessible style={styles.stack}>
-    <Skeleton height={14} variant="text" width={160} />
-    <Skeleton height={10} variant="text" width={110} />
-    <Skeleton height={10} variant="text" width={220} />
-  </View>
+  <LoadingOrOffline compact>
+    <View accessibilityLabel={label} accessible style={styles.stack}>
+      <Skeleton height={14} variant="text" width={160} />
+      <Skeleton height={10} variant="text" width={110} />
+      <Skeleton height={10} variant="text" width={220} />
+    </View>
+  </LoadingOrOffline>
 );
 
 /** Writers, themes, and whether Planning Center hides the song. */

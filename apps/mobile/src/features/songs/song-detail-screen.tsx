@@ -1,7 +1,6 @@
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
-import { useState } from "react";
 import {
   Linking,
   RefreshControl,
@@ -10,6 +9,7 @@ import {
   View,
 } from "react-native";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
@@ -109,7 +109,7 @@ export const SongDetailScreen = () => {
   const router = useRouter();
   const songPath = useSongPath();
   const toasts = useToasts();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(model.refresh);
   const openChart = () => {
     const [first] = model.chartArrangements;
     router.push(songPath(songChartHref(songId, first?.id)));
@@ -174,18 +174,7 @@ export const SongDetailScreen = () => {
       <ScrollView
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={
-          <RefreshControl
-            onRefresh={() => {
-              setIsRefreshing(true);
-              void (async () => {
-                await model.refresh();
-                setIsRefreshing(false);
-              })();
-            }}
-            refreshing={isRefreshing}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         style={styles.scroll}
         testID={`song-detail-${songId}`}
       >

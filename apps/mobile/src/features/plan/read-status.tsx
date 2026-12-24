@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import { failureMessage } from "../../app-shell/queries";
+import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
@@ -14,11 +15,13 @@ export const ReadStatus = ({
   retry?: () => void;
 }) =>
   error === null ? (
-    <View style={{ gap: 12 }}>
-      {[140, 180, 110].map((width) => (
-        <Skeleton key={width} width={width} height={18} />
-      ))}
-    </View>
+    <LoadingOrOffline compact>
+      <View style={{ gap: 12 }}>
+        {[140, 180, 110].map((width) => (
+          <Skeleton key={width} width={width} height={18} />
+        ))}
+      </View>
+    </LoadingOrOffline>
   ) : (
     <View style={{ gap: 8 }}>
       <AppText font="rowDetail" color={colors.inkSecondary}>

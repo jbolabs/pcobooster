@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import {
@@ -23,6 +24,7 @@ import {
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
@@ -344,7 +346,11 @@ const ChartBody = ({
   textSize: number;
 }) => {
   if (featuresPending) {
-    return <ChartLoading />;
+    return (
+      <LoadingOrOffline>
+        <ChartLoading />
+      </LoadingOrOffline>
+    );
   }
   if (!chartsEnabled) {
     return (
@@ -357,7 +363,9 @@ const ChartBody = ({
   }
   if (chart.data === undefined) {
     return chart.error === null ? (
-      <ChartLoading />
+      <LoadingOrOffline>
+        <ChartLoading />
+      </LoadingOrOffline>
     ) : (
       <ChartFailure chart={chart} />
     );
@@ -406,7 +414,7 @@ export const ChordChartScreen = () => {
     ...songsReads.chart(context, songId),
     enabled: features.chordCharts,
   });
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(chart.refetch);
   const textSize = useChartTextSize();
   const visible = useReadVisibility();
   const neighbors = useSetNeighbors(songId, params.item);
@@ -493,18 +501,7 @@ export const ChordChartScreen = () => {
         // The next song starts at its first line, not where the last one was left.
         key={params.item ?? songId}
         refreshControl={
-          features.chordCharts ? (
-            <RefreshControl
-              onRefresh={() => {
-                setIsRefreshing(true);
-                void (async () => {
-                  await chart.refetch();
-                  setIsRefreshing(false);
-                })();
-              }}
-              refreshing={isRefreshing}
-            />
-          ) : undefined
+          features.chordCharts ? <RefreshControl {...pull} /> : undefined
         }
         style={styles.scroll}
         testID={`chart-${songId}`}

@@ -1,12 +1,13 @@
 import { Stack } from "expo-router";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
+import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { ProgressCapsule } from "../../components/progress-capsule";
 import { SectionHeader } from "../../components/section-header";
@@ -298,11 +299,13 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
   }
   if (model.dashboard === undefined) {
     return (
-      <SurfaceCard padding="none" style={styles.card}>
-        {SKELETON_KEYS.map((key) => (
-          <SkeletonRow key={key} />
-        ))}
-      </SurfaceCard>
+      <LoadingOrOffline>
+        <SurfaceCard padding="none" style={styles.card}>
+          {SKELETON_KEYS.map((key) => (
+            <SkeletonRow key={key} />
+          ))}
+        </SurfaceCard>
+      </LoadingOrOffline>
     );
   }
   const rows = visibleRows(model);
@@ -368,7 +371,7 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
 export const PeopleHome = () => {
   const features = useFeatures();
   const model = usePeopleDashboard();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(model.refresh);
   if (!features.isPending && !features.people) {
     return (
       <View style={styles.empty}>
@@ -404,21 +407,11 @@ export const PeopleHome = () => {
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
-        refreshControl={
-          <RefreshControl
-            onRefresh={() => {
-              setIsRefreshing(true);
-              void (async () => {
-                await model.refresh();
-                setIsRefreshing(false);
-              })();
-            }}
-            refreshing={isRefreshing}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         style={styles.scroll}
         testID={peopleTestIds.list}
       >
+        {model.dashboard === undefined ? null : <OfflineNotice />}
         {model.rosterErrorMessage === null ? <Summary model={model} /> : null}
         <ActivityProgress model={model} />
         <Content model={model} />

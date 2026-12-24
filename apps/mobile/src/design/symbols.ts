@@ -45,6 +45,7 @@ export const AppSymbol = {
   // Chrome and feedback
   close: sf("xmark"),
   arrowRight: sf("arrow.right"),
+  offline: sf("wifi.slash"),
   errorFill: sf("exclamationmark.circle.fill"),
   chevronRight: sf("chevron.right"),
   chevronLeft: sf("chevron.left"),
