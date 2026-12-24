@@ -34,6 +34,7 @@ const row = (
     servedPositions: Object.entries(served).map(
       ([positionName, lastServedOn]) => ({ teamId, positionName, lastServedOn })
     ),
+    tirednessDays: [],
     monthDays: [],
   };
   return { person: member, member, loading: false };

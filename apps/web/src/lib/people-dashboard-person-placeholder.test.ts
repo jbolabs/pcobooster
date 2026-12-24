@@ -56,6 +56,7 @@ const dashboard = () =>
         rhythm,
         roles: ["Vocals"],
         servedPositions: [],
+        tirednessDays: [],
         monthDays: [],
       },
     ],
@@ -79,6 +80,7 @@ describe(getCachedPeopleDashboardPersonDetail, () => {
       teams: ["Band"],
       roles: ["Vocals"],
       servedPositions: [],
+      tirednessDays: [],
       rhythm,
     });
     expect(placeholder?.month.label).toBe("May 2026");
