@@ -170,9 +170,9 @@ const PlanMessage = ({ children }: { children: ReactNode }) => (
 
 const WorkspaceUnavailable = () => (
   <PlanMessage>
-    <h1 className="text-xl font-semibold">Plan unavailable</h1>
-    <p className="text-muted-foreground text-sm">
-      This plan could not be loaded. Choose a plan from Services.
+    <h1 className="text-xl font-semibold">Plan not found</h1>
+    <p className="text-muted-foreground text-sm text-balance">
+      It may have been deleted, or your account can’t see it.
     </p>
     <Link to="/services" className={buttonVariants()}>
       Go to Services
