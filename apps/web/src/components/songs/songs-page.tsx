@@ -1,8 +1,6 @@
-import { speculativeQuery } from "@pcobooster/client/query";
 import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
-import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -33,15 +31,13 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
-import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
-import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePagePrefetch } from "@/hooks/use-page-prefetch";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
 import {
   RECENT_SONGS_STORAGE_KEY,
@@ -107,22 +103,6 @@ export const SongsPageSkeleton = () => (
     <RowsSkeleton rows={10} />
   </PageShell>
 );
-
-const useSongIntentPrefetch = () => {
-  const queryClient = useQueryClient();
-  return useIntentPrefetch<string>({
-    keyOf: (songId) => songId,
-    isFresh: (songId) => {
-      const options = createChordChartSongQueryOptions(songId);
-      return isQueryFresh(queryClient, options.queryKey, options.staleTime);
-    },
-    prefetch: async (songId) => {
-      await queryClient.query(
-        speculativeQuery(createChordChartSongQueryOptions(songId))
-      );
-    },
-  });
-};
 
 interface SongRowData {
   readonly id: string;
@@ -390,7 +370,9 @@ export const SongsPage = ({
   const deferredQuery = useDeferredValue(query).trim();
   const { data, error, isPending, isError, isFetching, refetch } =
     useSongLibrary();
-  const { getIntentProps } = useSongIntentPrefetch();
+  const { getIntentProps: getPageIntentProps } = usePagePrefetch();
+  const getIntentProps = (songId: string) =>
+    getPageIntentProps({ page: "song", songId });
   const recentSongs = useRecentSongs();
   // One "now" per visit keeps the list from reshuffling as the clock moves.
   const now = useMemo(() => currentDate(), []);
