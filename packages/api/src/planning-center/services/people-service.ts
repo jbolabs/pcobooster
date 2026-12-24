@@ -432,6 +432,17 @@ export class PlanningCenterPeopleService {
     );
   }
 
+  /** Every date a repeating blockout generated; fails rather than list only some. */
+  getPersonBlockoutDates(
+    personId: string,
+    blockoutId: string
+  ): Effect.Effect<PCResource[], PlanningCenterError> {
+    return readEveryPage(
+      (offset) => this.getPersonBlockoutDatesPage(personId, blockoutId, offset),
+      `/services/v2/people/${personId}/blockouts/${blockoutId}/blockout_dates`
+    );
+  }
+
   /**
    * Every schedule from `after` (a YYYY-MM-DD day or an ISO instant) onward, with service
    * PlanTimes sideloaded; fails with `PlanningCenterPaginationError` rather than return part of

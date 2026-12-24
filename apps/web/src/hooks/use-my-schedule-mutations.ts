@@ -112,6 +112,9 @@ export const useAddBlockout = (orgTimeZone: string) => {
         const declinedIds = new Set(declined.map(({ id }) => id));
         return entries.filter(({ id }) => !declinedIds.has(id));
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.allBlockouts(),
+      });
       // The requests it declined may be on any plan.
       settleScheduleMutationQueries(queryClient, {});
     },
@@ -132,6 +135,11 @@ export const useRemoveBlockout = () => {
       queryClient.setQueryData<MyBlockout[]>(queryKey, (current) =>
         current?.filter(({ id }) => id !== blockoutId)
       );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.allBlockouts(),
+      });
     },
     onError: (error) => {
       reportFailure(error);

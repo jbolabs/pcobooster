@@ -1,3 +1,10 @@
+import {
+  blockoutsByDay,
+  describeBlockoutDates,
+  describeBlockoutLength,
+  isAwayNow,
+  upcomingBlockouts,
+} from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -30,18 +37,13 @@ import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { SEPARATOR } from "./dashboard";
 import { SignalChips } from "./people-row";
 import {
-  blockedDays,
   commitmentGroups,
   commitmentPlan,
-  describeBlockoutDates,
-  describeBlockoutLength,
   describeCommitment,
   describeMonth,
   formatMonthDay,
-  isAwayNow,
   nextServingPlan,
   parseMonthParam,
-  sortBlockouts,
 } from "./person-detail";
 import { peopleTestIds } from "./routes";
 import {
@@ -276,7 +278,7 @@ const Month = ({
     detail.month,
     model.todayKey
   );
-  const blocked = blockedDays(detail.month, model.blockouts ?? [], zone);
+  const blocked = blockoutsByDay(detail.month, model.blockouts ?? [], zone);
   return (
     <Card
       accessory={
@@ -313,7 +315,10 @@ const Month = ({
       >
         {blocked.size === 0 ? null : (
           <AppText color={colors.statusDeclinedText} font="meta">
-            {`Blocked out on ${[...blocked].map((day) => formatMonthDay(detail.month, day)).join(", ")}`}
+            {`Blocked out on ${[...blocked.keys()]
+              .toSorted((a, b) => a - b)
+              .map((day) => formatMonthDay(detail.month, day))
+              .join(", ")}`}
           </AppText>
         )}
         {groups.length === 0 ? (
@@ -388,6 +393,7 @@ const Month = ({
 const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   const zone = useOrgTimeZone();
   const { blockouts } = model;
+  const upcoming = upcomingBlockouts(blockouts ?? []);
   let body: ReactNode;
   if (blockouts !== undefined) {
     body =
@@ -396,9 +402,17 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
           No upcoming blockouts.
         </AppText>
       ) : (
-        sortBlockouts(blockouts).map((blockout) => {
+        upcoming.map(({ blockout, laterDates }) => {
           const length = describeBlockoutLength(blockout, zone);
-          const dates = describeBlockoutDates(blockout, zone, model.todayKey);
+          const nextDates = describeBlockoutDates(
+            blockout,
+            zone,
+            model.todayKey
+          );
+          const dates =
+            laterDates === 0
+              ? nextDates
+              : `${nextDates}, then ${laterDates} more`;
           const reason =
             blockout.reason === "" ? "Blocked out" : blockout.reason;
           const away = isAwayNow(blockout, model.now);
@@ -463,7 +477,7 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   return (
     <Card
       subtitle={
-        blockouts === undefined ? undefined : `${blockouts.length} upcoming`
+        blockouts === undefined ? undefined : `${upcoming.length} upcoming`
       }
       testID={peopleTestIds.blockouts}
       title="Blockouts"

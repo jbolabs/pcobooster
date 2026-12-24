@@ -96,6 +96,11 @@ export const normalizePlanItemSong = (
   };
 };
 
+const toMeter = (value: JsonValue | undefined): string | null => {
+  const meter = toText(value).trim();
+  return meter === "" ? null : meter;
+};
+
 export const normalizePlanItemArrangement = (
   resource: PCResource | undefined
 ): PlanItemArrangement | null => {
@@ -109,6 +114,8 @@ export const normalizePlanItemArrangement = (
     sequence: toStringArray(attributes.sequence),
     length: toNumberOrNull(attributes.length),
     archivedAt: toDate(attributes.archived_at),
+    bpm: toNumberOrNull(attributes.bpm),
+    meter: toMeter(attributes.meter),
   };
 };
 
@@ -136,14 +143,13 @@ export const normalizeArrangementOption = (
     }
   }
 
-  const meter = toText(attributes.meter).trim();
   return {
     id: resource.id,
     name: toText(attributes.name),
     sequence: toStringArray(attributes.sequence),
     length: toNumberOrNull(attributes.length),
     bpm: toNumberOrNull(attributes.bpm),
-    meter: meter === "" ? null : meter,
+    meter: toMeter(attributes.meter),
     archived: isNonEmptyString(attributes.archived_at),
     keys,
   };

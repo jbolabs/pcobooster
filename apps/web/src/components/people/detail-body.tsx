@@ -1,18 +1,22 @@
 import type {
+  Blockout,
   PeopleDashboardMonth,
   PeopleDashboardMonthDay,
   PeopleDashboardPersonDetail,
   ServingRhythm,
 } from "@pcobooster/contracts/http/people-schemas";
+import { blockoutsByDay as groupBlockoutsByDay } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarDays,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
   Clock3,
   HeartHandshake,
 } from "lucide-react";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -21,6 +25,7 @@ import {
   commitmentStatusLabel,
   formatWeekday,
 } from "@/components/people/calendar";
+import { PersonBlockouts } from "@/components/people/person-blockouts";
 import { PersonMonthCalendar } from "@/components/people/person-month-calendar";
 import { PersonSignalList } from "@/components/people/person-signal";
 import {
@@ -38,6 +43,8 @@ import {
 } from "@/components/ui/card";
 import { Metric } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
 import {
   describeCadence,
   describeDaysAgo,
@@ -113,7 +120,7 @@ export const PersonDetailBodySkeleton = () => (
       </Card>
     </section>
     <aside className="flex flex-col gap-3">
-      {["signals", "rotation"].map((key) => (
+      {["signals", "blockouts", "rotation"].map((key) => (
         <Card key={key} size="sm">
           <CardHeader>
             <Skeleton variant="text" className="h-4 w-24" />
@@ -153,9 +160,11 @@ const describeMonth = (monthDays: readonly PeopleDashboardMonthDay[]) => {
 const CommitmentList = ({
   month,
   monthDays,
+  blockoutsByDay,
 }: {
   month: PeopleDashboardMonth;
   monthDays: readonly PeopleDashboardMonthDay[];
+  blockoutsByDay: ReadonlyMap<number, readonly Blockout[]>;
 }) => {
   if (monthDays.length === 0) {
     return (
@@ -185,6 +194,11 @@ const CommitmentList = ({
             <CommitmentEntryText entry={entry} rowLink />
           </span>
           <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:mt-1.5">
+            {blockoutsByDay.has(entry.day) ? (
+              <span className="text-status-declined font-medium">
+                Blocked out
+              </span>
+            ) : null}
             <span
               aria-hidden
               className={cn(
@@ -322,16 +336,23 @@ const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
 export const PersonDetailBody = ({
   data,
   signals,
+  blockouts,
   todayKey,
   isPlaceholderData,
 }: {
   data: PeopleDashboardPersonDetail;
   /** The dashboard's signals for this person, from the same rules and rhythm. */
   signals: readonly PersonSignal[];
+  blockouts: PersonBlockoutsQuery;
   todayKey: string;
   isPlaceholderData: boolean;
 }) => {
   const { person, month } = data;
+  const orgTimeZone = useOrganizationTimeZone();
+  const blockoutsByDay = useMemo(
+    () => groupBlockoutsByDay(month, blockouts.data ?? [], orgTimeZone),
+    [blockouts.data, month, orgTimeZone]
+  );
   return (
     <div
       className="stale-while-busy grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]"
@@ -359,11 +380,26 @@ export const PersonDetailBody = ({
                 <PersonMonthCalendar
                   month={month}
                   monthDays={person.monthDays}
+                  blockoutsByDay={blockoutsByDay}
                 />
-                <CommitmentLegend />
+                <CommitmentLegend>
+                  {blockoutsByDay.size > 0 ? (
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        aria-hidden
+                        className="blocked-stripes size-2.5 rounded-xs"
+                      />
+                      Blocked out
+                    </span>
+                  ) : null}
+                </CommitmentLegend>
               </div>
               <div className="flex min-w-0 flex-col gap-2">
-                <CommitmentList month={month} monthDays={person.monthDays} />
+                <CommitmentList
+                  month={month}
+                  monthDays={person.monthDays}
+                  blockoutsByDay={blockoutsByDay}
+                />
                 {data.requestBudget.unresolvedRehearsalTimes > 0 ? (
                   <p className="text-muted-foreground px-1.5 text-xs">
                     Planning Center doesn&apos;t list some rehearsal times, so
@@ -391,6 +427,20 @@ export const PersonDetailBody = ({
             ) : (
               <PersonSignalList signals={signals} />
             )}
+          </CardContent>
+        </Card>
+        <Card size="sm">
+          <CardHeader>
+            <SectionTitle icon={<CalendarOff className="size-4" />}>
+              Blockouts
+            </SectionTitle>
+          </CardHeader>
+          <CardContent>
+            <PersonBlockouts
+              query={blockouts}
+              orgTimeZone={orgTimeZone}
+              todayKey={todayKey}
+            />
           </CardContent>
         </Card>
         <Card size="sm">

@@ -88,18 +88,17 @@ export const isChordLine = (line: string): boolean => {
 };
 
 /**
- * Transposes a chord line, keeping each chord over the lyric column it started on. Trailing
- * spaces and a Windows `\r` stay as they were, so only the chords change.
+ * Rewrites a chord line's tokens, keeping each chord over the lyric column it started on.
+ * Trailing spaces and a Windows `\r` stay as they were, so only the chords change.
  */
-const transposeChordLine = (
+export const mapChordLine = (
   line: string,
-  semitones: number,
-  to: MusicalKey | null
+  rewrite: (token: string) => string
 ): string => {
   let result = "";
   for (const match of line.matchAll(WHITESPACE_TOKEN_PATTERN)) {
     const column = Math.max(match.index, result.length + (result ? 1 : 0));
-    result = `${result.padEnd(column)}${transposeChordText(match[0], semitones, to)}`;
+    result = `${result.padEnd(column)}${rewrite(match[0])}`;
   }
   const trailing = TRAILING_WHITESPACE_PATTERN.exec(line)?.[0] ?? "";
   return `${result}${trailing}`;
@@ -121,7 +120,9 @@ export const transposeChordChartBy = (
     .split("\n")
     .map((line) => {
       if (isChordLine(line)) {
-        return transposeChordLine(line, semitones, spellingKey);
+        return mapChordLine(line, (token) =>
+          transposeChordText(token, semitones, spellingKey)
+        );
       }
       return line.replaceAll(
         BRACKETED_CHORD_PATTERN,

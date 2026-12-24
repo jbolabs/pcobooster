@@ -1,14 +1,12 @@
 /**
- * One person's month, rotation, and blockouts: the rules behind the person screen (Swift
- * `PersonDetailModel`, `BlockoutText`, `BlockoutDays`, and the web's `detail-body.tsx`).
+ * One person's month and rotation: the rules behind the person screen (Swift
+ * `PersonDetailModel` and the web's `detail-body.tsx`). Blockouts are read by
+ * `@pcobooster/planning-center-models/blockouts`, which the web shares.
  */
 import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
-  formatWallTimeInTimeZone,
-  orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
-import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { Option, Schema } from "effect";
 
 import type { PlanIds } from "../plan/reads";
@@ -21,7 +19,6 @@ import {
 import type { PeopleDashboard } from "./dashboard";
 import type {
   Activity,
-  Blockout,
   DashboardMonth,
   MonthDay,
   PersonDetail,
@@ -228,123 +225,6 @@ export const describeCommitment = (entry: MonthDay): string =>
   ]
     .filter((part) => part !== null)
     .join(SEPARATOR);
-
-const validZones = new Map<string, boolean>();
-
-const isValidTimeZone = (zone: string): boolean => {
-  const known = validZones.get(zone);
-  if (known !== undefined) {
-    return known;
-  }
-  let valid = true;
-  try {
-    formatCalendarDayInTimeZone(new Date(0), zone);
-  } catch {
-    valid = false;
-  }
-  validZones.set(zone, valid);
-  return valid;
-};
-
-/**
- * The calendar a blockout is read on: its Planning Center zone when valid, else the
- * congregation's (the same calendar-day rule the server compares blockouts with plans by).
- */
-export const blockoutZone = (
-  blockout: Pick<Blockout, "timeZone">,
-  orgZone: string
-): string => {
-  const zone = blockout.timeZone?.trim() ?? "";
-  return zone !== "" && isValidTimeZone(zone) ? zone : orgZone;
-};
-
-/** `YYYY-MM-DD` of a blockout's first and last blocked days, on its own calendar. */
-export const blockoutDayRange = (blockout: Blockout, orgZone: string) => {
-  const zone = blockoutZone(blockout, orgZone);
-  return {
-    start: formatCalendarDayInTimeZone(blockout.startsAt, zone),
-    end: formatCalendarDayInTimeZone(blockout.endsAt, zone),
-  };
-};
-
-/** Starts at midnight and ends at the last minute of a day, as Planning Center writes all-day blockouts. */
-const isAllDay = (blockout: Blockout, zone: string): boolean =>
-  formatWallTimeInTimeZone(blockout.startsAt, zone).timeValue === "00:00" &&
-  ["23:59", "00:00"].includes(
-    formatWallTimeInTimeZone(blockout.endsAt, zone).timeValue
-  );
-
-/**
- * "Fri, Oct 30 to Mon, Nov 2", "Sat, Oct 3", or "Sat, Oct 3, 9:00 AM to 5:00 PM". Years show for
- * dates outside the current year.
- */
-export const describeBlockoutDates = (
-  blockout: Blockout,
-  orgZone: string,
-  todayKey: string
-): string => {
-  const zone = blockoutZone(blockout, orgZone);
-  const range = blockoutDayRange(blockout, orgZone);
-  const year = todayKey.slice(0, 4);
-  const day = (instant: Date, key: string) =>
-    formatCalendarDateLabel(
-      instant,
-      zone,
-      key.startsWith(year) ? "weekdayMonthDay" : "weekdayMonthDayYear"
-    );
-  const start = day(blockout.startsAt, range.start);
-  const end = day(blockout.endsAt, range.end);
-  if (isAllDay(blockout, zone)) {
-    return range.start === range.end ? start : `${start} to ${end}`;
-  }
-  const startTime = formatTimeOfDay(blockout.startsAt, zone);
-  const endTime = formatTimeOfDay(blockout.endsAt, zone);
-  return range.start === range.end
-    ? `${start}, ${startTime} to ${endTime}`
-    : `${start}, ${startTime} to ${end}, ${endTime}`;
-};
-
-/** "5 days" for a multi-day blockout; null for a single day. */
-export const describeBlockoutLength = (
-  blockout: Blockout,
-  orgZone: string
-): string | null => {
-  const range = blockoutDayRange(blockout, orgZone);
-  const days = orgCalendarDaysRefMinusItem(range.start, range.end) + 1;
-  return days > 1 ? `${days} days` : null;
-};
-
-/** The blockout covers this instant. */
-export const isAwayNow = (blockout: Blockout, now: Date): boolean =>
-  blockout.startsAt.getTime() <= now.getTime() &&
-  now.getTime() <= blockout.endsAt.getTime();
-
-/** Upcoming first; the server returns future blockouts only. */
-export const sortBlockouts = (
-  blockouts: readonly Blockout[]
-): readonly Blockout[] =>
-  blockouts.toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-
-/** Days of `month` any blockout covers, each read on the blockout's own calendar. */
-export const blockedDays = (
-  month: DashboardMonth,
-  blockouts: readonly Blockout[],
-  orgZone: string
-): ReadonlySet<number> => {
-  const days = new Set<number>();
-  const key = monthKey(month);
-  const count = Math.min(Math.max(Math.trunc(month.daysInMonth), 0), 31);
-  for (const blockout of blockouts) {
-    const range = blockoutDayRange(blockout, orgZone);
-    for (let day = 1; day <= count; day += 1) {
-      const dayKey = `${key}-${String(day).padStart(2, "0")}`;
-      if (dayKey >= range.start && dayKey <= range.end) {
-        days.add(day);
-      }
-    }
-  }
-  return days;
-};
 
 /** The plan of their next service when the month on screen holds it. */
 export const nextServingPlan = (

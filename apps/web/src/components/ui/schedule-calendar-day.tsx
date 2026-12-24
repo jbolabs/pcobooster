@@ -15,9 +15,9 @@ const scheduleCalendarDayVariants = cva(
           "bg-status-scheduled/15 text-status-scheduled hover:bg-status-scheduled/25 active:bg-status-scheduled/25 font-semibold",
         selected: "bg-foreground text-background",
       },
-      /** Blocked days read as crossed out, whatever else is on them. */
+      /** Diagonal stripes over the tone, as on a person's month. */
       blocked: {
-        true: "text-muted-foreground line-through decoration-[1.5px]",
+        true: "blocked-stripes",
         false: "",
       },
       marked: {
@@ -25,7 +25,6 @@ const scheduleCalendarDayVariants = cva(
         false: "",
       },
     },
-    compoundVariants: [{ tone: "open", blocked: true, className: "bg-muted" }],
     defaultVariants: { tone: "open", blocked: false, marked: false },
   }
 );

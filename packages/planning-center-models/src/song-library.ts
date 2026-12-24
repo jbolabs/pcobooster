@@ -204,7 +204,7 @@ export const songHistoryCountLabel = (
 
 /** "78 bpm · 6/8", or "" when the arrangement sets neither. */
 export const tempoLabel = (
-  arrangement: Pick<ArrangementOption, "bpm" | "meter"> | undefined
+  arrangement: Partial<Pick<ArrangementOption, "bpm" | "meter">> | undefined
 ): string =>
   [
     arrangement?.bpm === null || arrangement?.bpm === undefined

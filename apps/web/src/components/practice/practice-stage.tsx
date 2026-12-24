@@ -6,10 +6,22 @@ import {
   chartSections,
   lyricsOnly,
   readChart,
+  readNumberChart,
   sectionCode,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  NO_SONG_PRACTICE,
+  isChartMode,
+  playedSequence,
+  stepTextSize,
+  withSongPractice,
+} from "@pcobooster/planning-center-models/practice";
+import type {
+  ChartMode,
+  SongPractice,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { FileMusic, NotebookText } from "lucide-react";
@@ -44,20 +56,8 @@ import {
 } from "@/hooks/use-chord-chart-song";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
-import {
-  NO_SONG_PRACTICE,
-  chartView,
-  playedSequence,
-  practiceFiles,
-  stepTextSize,
-  withSongPractice,
-} from "@/lib/practice";
-import type {
-  ChartMode,
-  ChartView,
-  PracticeFiles,
-  SongPractice,
-} from "@/lib/practice";
+import { chartView, practiceFiles } from "@/lib/practice";
+import type { ChartView, PracticeFiles } from "@/lib/practice";
 
 /** How long a section jumped to stays marked. */
 const JUMP_HIGHLIGHT_MS = 1200;
@@ -231,7 +231,7 @@ const songMeta = (item: PlanItem): string =>
     .join(" · ");
 
 /** Why the chart is drawn as text instead of Planning Center's PDF. */
-type TextReason = "capo" | "key" | "no-lyric-sheet" | "failed";
+type TextReason = "capo" | "key" | "numbers" | "no-lyric-sheet" | "failed";
 
 const RENDER_FAILED_NOTE = "Planning Center couldn’t render this chart.";
 
@@ -253,12 +253,15 @@ const TextChart = ({
   jump: ReturnType<typeof useSectionJump>;
   reason: TextReason;
 }) => {
-  const reading = readChart({
+  const source = {
     chordChart: arrangement.chordChart,
     writtenKey: arrangement.chordChartKey,
     soundingKey: song.key ?? item.key?.startingKey ?? null,
-    capo: song.capo,
-  });
+  };
+  const reading =
+    mode === "numbers"
+      ? readNumberChart(source)
+      : readChart({ ...source, capo: song.capo });
   const sections = chartSections(
     mode === "lyrics" ? lyricsOnly(reading.lines) : reading.lines
   );
@@ -361,11 +364,14 @@ const ChordControls = ({
   item,
   arrangement,
   song,
+  showCapo,
   onSong,
 }: {
   item: PlanItem;
   arrangement: ChordChartArrangement;
   song: SongPractice;
+  /** Numbers read the same with or without a capo. */
+  showCapo: boolean;
   onSong: (song: SongPractice) => void;
 }) => {
   const written = parseKey(arrangement.chordChartKey);
@@ -386,13 +392,15 @@ const ChordControls = ({
           }}
         />
       )}
-      <CapoMenu
-        sounding={written === null ? null : sounding}
-        capo={song.capo}
-        onChoose={(capo) => {
-          onSong({ ...song, capo });
-        }}
-      />
+      {showCapo ? (
+        <CapoMenu
+          sounding={written === null ? null : sounding}
+          capo={song.capo}
+          onChoose={(capo) => {
+            onSong({ ...song, capo });
+          }}
+        />
+      ) : null}
     </>
   );
 };
@@ -428,7 +436,7 @@ const useStageSource = (
       ? (allFiles(files).find((file) => fileSource(file) === source) ?? null)
       : null;
   const textMode: ChartMode | null =
-    hasChart && (source === "chords" || source === "lyrics") ? source : null;
+    hasChart && isChartMode(source) ? source : null;
   return { source, chosen, setChosen, shownFile, textMode };
 };
 
@@ -606,7 +614,7 @@ export const PracticeStage = ({
     <Tabs
       value={stage.source ?? "none"}
       onValueChange={(value: string) => {
-        if (value === "chords" || value === "lyrics") {
+        if (isChartMode(value)) {
           stage.setChosen(value);
           updatePrefs((current) => ({ ...current, mode: value }));
         }
@@ -622,14 +630,18 @@ export const PracticeStage = ({
               {chart.arrangement === null ? null : (
                 <TabsList>
                   <TabsTrigger value="chords">Chords</TabsTrigger>
+                  <TabsTrigger value="numbers">Numbers</TabsTrigger>
                   <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
                 </TabsList>
               )}
-              {stage.textMode === "chords" && chart.arrangement !== null ? (
+              {stage.textMode !== null &&
+              stage.textMode !== "lyrics" &&
+              chart.arrangement !== null ? (
                 <ChordControls
                   item={item}
                   arrangement={chart.arrangement}
                   song={song}
+                  showCapo={stage.textMode === "chords"}
                   onSong={setSong}
                 />
               ) : null}
