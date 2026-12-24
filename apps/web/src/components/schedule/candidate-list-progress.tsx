@@ -58,10 +58,10 @@ export const CandidateListProgress = ({
       {failedPartCount > 0 ? (
         <div className="text-muted-foreground flex shrink-0 items-center gap-3 text-xs">
           <span className="text-destructive">
-            Some history or availability failed to load.
+            Couldn’t load some history or availability.
           </span>
           <Button variant="outline" size="xs" onClick={onRetry}>
-            Retry
+            Try again
           </Button>
         </div>
       ) : null}

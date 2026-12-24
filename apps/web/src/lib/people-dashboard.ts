@@ -38,7 +38,7 @@ export interface PeopleDashboardDay {
 /** The teams the viewer leads, every team, or one team by id. */
 export type PeopleDashboardScope = "mine" | "all" | `team:${string}`;
 
-export type PeopleDashboardView = "health" | "month";
+export type PeopleDashboardView = "health" | "coverage" | "month";
 
 const TEAM_SCOPE_PREFIX = "team:";
 
@@ -61,10 +61,11 @@ export const parsePeopleDashboardScope = (
     : null;
 };
 
-/** A search param as a view; Health unless it says Month. */
+/** A search param as a view; Health unless it names another. */
 export const parsePeopleDashboardView = (
   value?: string
-): PeopleDashboardView => (value === "month" ? "month" : "health");
+): PeopleDashboardView =>
+  value === "month" || value === "coverage" ? value : "health";
 
 /** One scope person, with their activity once it has loaded. */
 export interface PeopleDashboardRow {

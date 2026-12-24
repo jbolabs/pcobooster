@@ -9,6 +9,7 @@ import {
   getPeoplePlanWindowHistory,
   getPeoplePositionCandidates,
   getPeopleSearch,
+  getPeopleTeamPositions,
 } from "@pcobooster/api/application/people";
 import { ProductApi } from "@pcobooster/contracts/http/api";
 import { HttpApiBuilder } from "effect/http-api";
@@ -36,6 +37,7 @@ export const PeopleHandlers = HttpApiBuilder.group(
       .handle("dashboardPerson", ({ params, payload }) =>
         getPeopleDashboardPerson({ ...params, ...payload })
       )
+      .handle("teamPositions", ({ params }) => getPeopleTeamPositions(params))
       .handle("mySchedule", ({ query }) => getMySchedule(query.offset ?? 0))
       .handle("myScheduledPlans", () => getMyScheduledPlans())
 );

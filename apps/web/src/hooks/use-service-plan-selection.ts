@@ -195,14 +195,17 @@ export const useServicePlanSelection = ({
 
   const plansLoading = planQueries.some((query) => query.isLoading);
   const failedQueries = [
-    { title: "Couldn't load service types", query: serviceTypesQuery },
-    { title: "Couldn't load your services", query: myScheduledPlansQuery },
-    ...planQueries.map((query, index) => ({
-      title: `Couldn't load ${selectedTypes[index % selectedTypes.length]?.name ?? "service"} plans for ${startDays[Math.floor(index / selectedTypes.length)]}`,
-      query,
-    })),
-  ].filter(({ query }) => query.error !== null);
-  const errorMessage = failedQueries[0]?.query.error ?? undefined;
+    serviceTypesQuery,
+    myScheduledPlansQuery,
+    ...planQueries,
+  ].filter((query) => query.error !== null);
+  const error = failedQueries[0]?.error ?? null;
+  const isRetrying = failedQueries.some((query) => query.isFetching);
+  const retryFailed = () => {
+    for (const query of failedQueries) {
+      void query.refetch();
+    }
+  };
   // Service types answer at different times, and each one's plans interleave by date, so
   // showing rows as they arrive reshuffles the list under the pointer. The page stays on its
   // skeleton until every selected service type and the "Your services" lookup have answered,
@@ -319,8 +322,10 @@ export const useServicePlanSelection = ({
     latestStartDay: startDays.at(-1),
     isInitialLoading,
     isRefreshing,
-    errorMessage,
-    failedQueries,
+    error,
+    hasPlans: rows.length > 0,
+    isRetrying,
+    retryFailed,
     visibleRows,
     myScheduledRows,
     myPendingRequestCount: myScheduledPlansQuery.entries.filter(

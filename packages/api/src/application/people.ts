@@ -37,6 +37,8 @@ import type {
 } from "@pcobooster/api/modules/planning-center/get-plan-window-history";
 import { getPositionCandidates } from "@pcobooster/api/modules/planning-center/get-position-candidates";
 import type { PositionCandidatesResult } from "@pcobooster/api/modules/planning-center/get-position-candidates";
+import { getTeamPositionPeople } from "@pcobooster/api/modules/planning-center/get-team-position-people";
+import type { TeamPositions } from "@pcobooster/api/modules/planning-center/get-team-position-people";
 import type {
   PeopleDashboardActivityBatch,
   PeopleDashboardPersonDetail,
@@ -241,6 +243,20 @@ export const getPeopleDashboardActivity = (input: {
         plansService,
         resolveTimeZone: organizationTimeZone,
       },
+    });
+  }).pipe(withPlanningCenterFaults);
+
+export const getPeopleTeamPositions = (input: {
+  readonly teamId: string;
+}): Effect.Effect<
+  TeamPositions,
+  ApplicationFault,
+  OrganizationTimeZone | PlanningCenterPeople
+> =>
+  Effect.gen(function* readPeopleTeamPositions() {
+    return yield* getTeamPositionPeople(input.teamId, {
+      peopleService: yield* PlanningCenterPeople,
+      resolveTimeZone: yield* OrganizationTimeZone,
     });
   }).pipe(withPlanningCenterFaults);
 

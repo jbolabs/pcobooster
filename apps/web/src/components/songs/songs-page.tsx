@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
 import { Button } from "@/components/ui/button";
@@ -35,11 +36,13 @@ import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
 import {
   RECENT_SONGS_STORAGE_KEY,
   matchRecentSongs,
@@ -178,6 +181,7 @@ const SongRow = ({
   return (
     <li className="flex items-center">
       <Link
+        {...listRowProps}
         to="/songs/$songId"
         params={{ songId: row.id }}
         className="hover:bg-muted/60 focus-visible:bg-muted/60 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none"
@@ -376,6 +380,7 @@ export const SongsPage = ({
   show: SongLibraryFilter;
   sort: SongLibrarySort;
 }) => {
+  useListHotkeys();
   const navigate = useNavigate({ from: "/songs/" });
   const orgTimeZone = useOrganizationTimeZone();
   // Touch screens would open the keyboard over the list; ask the pointer, not the width.
@@ -383,7 +388,8 @@ export const SongsPage = ({
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const deferredQuery = useDeferredValue(query).trim();
-  const { data, isPending, isError, isFetching, refetch } = useSongLibrary();
+  const { data, error, isPending, isError, isFetching, refetch } =
+    useSongLibrary();
   const { getIntentProps } = useSongIntentPrefetch();
   const recentSongs = useRecentSongs();
   // One "now" per visit keeps the list from reshuffling as the clock moves.
@@ -452,6 +458,7 @@ export const SongsPage = ({
             <Search />
           </InputGroupAddon>
           <InputGroupInput
+            {...pageSearchProps}
             enterKeyHint="search"
             autoCapitalize="none"
             autoCorrect="off"
@@ -538,24 +545,14 @@ export const SongsPage = ({
 
       {isPending ? <RowsSkeleton rows={10} /> : null}
       {isError && data === undefined ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>Songs didn&apos;t load</EmptyTitle>
-            <EmptyDescription>
-              Planning Center didn&apos;t send the song library.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              Try again
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorPage
+          title="Couldn't load songs"
+          error={error}
+          retrying={isFetching}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
       ) : null}
       {data !== undefined && rows.length === 0 ? (
         <NothingListed query={deferredQuery} filter={show} onAdd={openAdd} />

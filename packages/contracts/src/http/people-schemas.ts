@@ -326,12 +326,20 @@ export const peopleDashboardMonthDaySchema = Schema.Struct({
   planUrl: Schema.optional(Schema.String),
 });
 
+/** A team position someone served in the last 180 days; `lastServedOn` is an org `YYYY-MM-DD`. */
+export const servedPositionSchema = Schema.Struct({
+  teamId: Schema.String,
+  positionName: Schema.String,
+  lastServedOn: calendarDayKeySchema,
+});
+
 /** How one roster person is serving, derived from their own schedules. */
 export const peopleDashboardActivitySchema = Schema.Struct({
   id: Schema.String,
   rhythm: servingRhythmSchema,
   /** Their most common positions, most common first; empty without schedules. */
   roles: mutableArray(Schema.String),
+  servedPositions: mutableArray(servedPositionSchema),
   /** The month's services and rehearsals, by day. */
   monthDays: mutableArray(peopleDashboardMonthDaySchema),
 });
@@ -351,6 +359,25 @@ export const peopleDashboardTeamSchema = Schema.Struct({
   /** The team's service type, to tell same-named teams apart. */
   serviceTypeName: Schema.NullOr(Schema.String),
   personIds: mutableArray(Schema.String),
+});
+
+/** Who can fill each of a team's positions, in the team's own order. */
+export const teamPositionsSchema = Schema.Struct({
+  positions: mutableArray(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      /** Planning Center fills the position from tags, so it lists nobody by name. */
+      filledByTags: Schema.Boolean,
+      people: mutableArray(
+        Schema.Struct({
+          personId: Schema.String,
+          /** The org `YYYY-MM-DD` they were given the position. */
+          assignedOn: Schema.NullOr(calendarDayKeySchema),
+        })
+      ),
+    })
+  ),
 });
 
 export const peopleDashboardRosterSchema = Schema.Struct({
@@ -435,6 +462,8 @@ export type PeopleDashboardRosterPerson =
   typeof peopleDashboardRosterPersonSchema.Type;
 export type ServingRhythm = typeof servingRhythmSchema.Type;
 export type PeopleDashboardTeam = typeof peopleDashboardTeamSchema.Type;
+export type ServedPosition = typeof servedPositionSchema.Type;
+export type TeamPositions = typeof teamPositionsSchema.Type;
 export type PeopleDashboardActivity = typeof peopleDashboardActivitySchema.Type;
 export type PeopleDashboardPerson = typeof peopleDashboardPersonSchema.Type;
 export type PeopleDashboardRoster = typeof peopleDashboardRosterSchema.Type;

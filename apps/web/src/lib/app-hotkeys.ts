@@ -12,6 +12,36 @@ export const SHORTCUTS_PALETTE_HOTKEY =
 export const PREVIOUS_PLAN_HOTKEY = "[" as const satisfies RegisterableHotkey;
 export const NEXT_PLAN_HOTKEY = "]" as const satisfies RegisterableHotkey;
 
+/** Press G, then the section's letter. */
+export const SECTION_HOTKEYS = {
+  services: ["G", "S"],
+  people: ["G", "P"],
+  songs: ["G", "O"],
+} as const satisfies Record<string, RegisterableHotkey>;
+
+/** A plan's views, by their order in the sidebar. */
+export const PLAN_VIEW_HOTKEYS = [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+] as const satisfies readonly RegisterableHotkey[];
+
+/** Keys on Services, People, and Songs; they skip text fields. */
+export const LIST_SHORTCUTS = {
+  search: { id: "list.search", label: "Search this page", binding: "/" },
+  next: { id: "list.next", label: "Next row", binding: "J" },
+  previous: { id: "list.previous", label: "Previous row", binding: "K" },
+} as const satisfies Record<
+  string,
+  { id: string; label: string; binding: RegisterableHotkey }
+>;
+
 export const APP_SHORTCUTS = [
   {
     id: "command.palette",

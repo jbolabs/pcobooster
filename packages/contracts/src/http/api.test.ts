@@ -176,6 +176,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.teamPositions",
+    kind: "read",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
     tag: "people.mySchedule",
     kind: "read",
     feature: null,

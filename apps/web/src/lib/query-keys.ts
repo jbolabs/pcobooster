@@ -46,6 +46,8 @@ export const queryKeys = {
     ["people-dashboard-activity", ...personIds] as const,
   peopleDashboardPerson: (personId: string, month: string | null) =>
     ["people-dashboard-person", personId, month] as const,
+  teamPositionPeople: (teamId: string) =>
+    ["team-position-people", teamId] as const,
   /** Every person's blockouts, for a write that does not know whose it changed. */
   allBlockouts: () => ["blockouts"] as const,
   blockouts: (personId: string | null) => ["blockouts", personId] as const,
