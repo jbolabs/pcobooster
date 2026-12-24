@@ -28,6 +28,10 @@ import { useServicesAgenda } from "./use-services-agenda";
 import type { ServicesAgenda } from "./use-services-agenda";
 
 const styles = StyleSheet.create({
+  allPlans: {
+    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingVertical: Spacing.sm,
+  },
   banners: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -222,7 +226,7 @@ export const ServicesHome = () => {
   }
   if (placeholder === null) {
     children.push(
-      <View key="all-plans" style={styles.banners}>
+      <View key="all-plans" style={styles.allPlans}>
         <SectionHeader
           title={
             agenda.hasActiveFilters || agenda.searchText.trim() !== ""

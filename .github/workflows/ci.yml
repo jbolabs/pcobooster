@@ -254,6 +254,8 @@ jobs:
       url: https://pcobooster-staging-web.jakebodea.workers.dev
     concurrency:
       group: cloudflare-staging
+      # Wait in line: by default a newly queued job cancels the one already waiting.
+      queue: max
       cancel-in-progress: false
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -269,20 +271,13 @@ jobs:
           persist-credentials: false
       - name: Setup toolchain
         uses: ./.github/actions/setup
-      # The newer revision's own run deploys it, so a superseded run ends green without deploying
-      # instead of failing the run on `main`.
-      - name: Skip superseded staging revisions
+      # Green without deploying only when staging already serves a newer commit that includes this
+      # one. A commit that `main` has merely moved past still deploys.
+      - name: Check whether staging already includes this commit
         id: current
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$current" = "$GITHUB_SHA" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Skipping the staging deploy: main has moved on to $current."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: bun scripts/cloudflare/already-live.ts https://pcobooster-staging-web.jakebodea.workers.dev
       # This environment supplies staging's Access service token and its id.
       - name: Deploy staging revision
         if: steps.current.outputs.deploy == 'true'
@@ -307,6 +302,8 @@ jobs:
       url: https://pcobooster.com
     concurrency:
       group: cloudflare-prod
+      # Wait in line: by default a newly queued job cancels the one already waiting.
+      queue: max
       cancel-in-progress: false
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -321,20 +318,13 @@ jobs:
           persist-credentials: false
       - name: Setup toolchain
         uses: ./.github/actions/setup
-      # The newer revision's own run deploys it, so a superseded run ends green without deploying
-      # instead of failing the run on `main`.
-      - name: Skip superseded production revisions
+      # Green without deploying only when production already serves a newer commit that includes this
+      # one. A commit that `main` has merely moved past still deploys.
+      - name: Check whether production already includes this commit
         id: current
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$current" = "$GITHUB_SHA" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Skipping the production deploy: main has moved on to $current."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: bun scripts/cloudflare/already-live.ts https://pcobooster-prod-web.jakebodea.workers.dev
       # Records the live pages so the IndexNow step below submits only what this deploy changed.
       # Warns and continues on failure; never fails the deploy.
       - name: Snapshot public pages for IndexNow

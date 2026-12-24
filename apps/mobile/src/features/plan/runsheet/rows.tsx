@@ -382,7 +382,8 @@ export const RunSheetRow = (props: RowProps) => {
           top: header ? 4 : 8,
           leading: 16,
           bottom: header ? 4 : 8,
-          trailing: 12,
+          // A header ends in a button whose symbol sits inside its tap area.
+          trailing: header ? 12 : 16,
         }),
         listRowSeparator(header ? "hidden" : "visible", "top"),
         listRowSeparator(
