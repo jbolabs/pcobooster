@@ -25,7 +25,6 @@ import { PlanFileDialog } from "@/components/schedule/plan-file-dialog";
 import {
   PlanItemList,
   PlanItemListEmpty,
-  PlanItemListSkeleton,
   PlanItemRow,
 } from "@/components/schedule/plan-item-list";
 import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
@@ -33,6 +32,7 @@ import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
+import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,

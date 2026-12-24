@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  PersonDetailPage,
-  PersonDetailPageSkeleton,
-} from "@/components/people/person-detail-page";
+import { PersonDetailPage } from "@/components/people/person-detail-page";
+import { PersonDetailPageSkeleton } from "@/components/people/person-skeletons";
 import { featureGuard } from "@/lib/features";
 import { personSearchSchema } from "@/lib/route-search";
 

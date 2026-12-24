@@ -54,10 +54,11 @@ import {
 } from "@/components/songs/song-arrangement-controls";
 import { SongFileViewer } from "@/components/songs/song-file-viewer";
 import { SongLoadError } from "@/components/songs/song-load-error";
+import { SongPageHeader } from "@/components/songs/song-page-header";
 import {
-  SongPageHeader,
-  SongPageHeaderSkeleton,
-} from "@/components/songs/song-page-header";
+  SongBodySkeleton,
+  SongPageLayout,
+} from "@/components/songs/songs-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -792,79 +793,6 @@ const RotationCard = ({ songId, now }: { songId: string; now: Date }) => {
     </SectionCard>
   );
 };
-
-/** A person's page layout: the working column, then a rail of facts beside it. */
-const SongPageLayout = ({
-  main,
-  rail,
-}: {
-  main: ReactNode;
-  rail: ReactNode;
-}) => (
-  <div className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
-    <section className="flex min-w-0 flex-col gap-3">{main}</section>
-    <aside className="flex min-w-0 flex-col gap-3">{rail}</aside>
-  </div>
-);
-
-const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
-
-const CardSkeleton = ({ rows }: { rows: number }) => (
-  <Card size="sm">
-    <CardHeader>
-      <Skeleton variant="text" className="h-4 w-24" />
-    </CardHeader>
-    <CardContent>
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: rows }, (_, row) => (
-          <Skeleton key={row} variant="text" className="h-3.5 w-full" />
-        ))}
-      </div>
-    </CardContent>
-  </Card>
-);
-
-/** The arrangement's numbers, files, and schedule, beside its rotation and sequence. */
-const SongBodySkeleton = () => (
-  <SongPageLayout
-    main={
-      <>
-        <output
-          className="grid grid-cols-2 gap-2 @3xl:grid-cols-4"
-          aria-busy
-          aria-label="Loading arrangement"
-        >
-          {STAT_SKELETONS.map((stat) => (
-            <div
-              key={stat}
-              className="border-border/40 rounded-lg border px-3 py-2"
-            >
-              <Skeleton variant="text" className="h-3 w-12" />
-              <Skeleton variant="text" className="mt-2 h-4 w-16" />
-            </div>
-          ))}
-        </output>
-        <CardSkeleton rows={3} />
-        <CardSkeleton rows={4} />
-      </>
-    }
-    rail={
-      <>
-        <CardSkeleton rows={3} />
-        <CardSkeleton rows={2} />
-      </>
-    }
-  />
-);
-
-export const SongPageSkeleton = () => (
-  <PageShell label="Loading song" busy>
-    <header className="flex shrink-0">
-      <SongPageHeaderSkeleton />
-    </header>
-    <SongBodySkeleton />
-  </PageShell>
-);
 
 /**
  * Everything under the title. The arrangement and key picked first scope what follows them

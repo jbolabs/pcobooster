@@ -16,7 +16,7 @@ import { PracticeSetlist } from "@/components/practice/practice-setlist";
 import { PracticeStage } from "@/components/practice/practice-stage";
 import { StageView } from "@/components/practice/stage-view";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { ChartPane } from "@/components/songs/chart-pane";
+import { PracticeTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -32,7 +32,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
 import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
@@ -105,30 +104,6 @@ const StepButton = ({
   );
 };
 
-const PracticeSkeleton = () => (
-  <div className="flex min-h-0 flex-1 gap-3" aria-hidden>
-    <div className="flex w-60 shrink-0 flex-col gap-4 px-1.5 pt-2.5 max-lg:hidden">
-      {["a", "b", "c", "d", "e", "f"].map((row) => (
-        <Skeleton key={row} variant="text" className="h-4 w-full" />
-      ))}
-    </div>
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      <div className="flex min-h-8 items-center">
-        <Skeleton variant="text" className="h-5 w-56" />
-      </div>
-      <ChartPane>
-        <div className="flex flex-col gap-3 p-4">
-          <Skeleton variant="text" className="h-4 w-64" />
-          <Skeleton variant="text" className="h-4 w-60" />
-          <Skeleton variant="text" className="h-4 w-52" />
-        </div>
-      </ChartPane>
-    </div>
-  </div>
-);
-
-export const PracticeTabSkeleton = PracticeSkeleton;
-
 const EmptyPlan = () => (
   <Empty>
     <EmptyHeader>
@@ -194,7 +169,7 @@ export const PracticeTab = ({
   });
 
   if (itemsQuery.isPending) {
-    return <PracticeSkeleton />;
+    return <PracticeTabSkeleton />;
   }
   if (itemsQuery.isError && items.length === 0) {
     return (
