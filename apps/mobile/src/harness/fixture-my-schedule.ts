@@ -20,8 +20,12 @@ import { FALLBACK_TIME_ZONE } from "../lib/environment";
 
 const scheduleCodec = Schema.toCodecJson(mySchedulePageSchema);
 const blockoutsCodec = Schema.toCodecJson(myBlockoutsPageSchema);
-const decodeAnswer = Schema.decodeUnknownSync(myScheduleAnswerInputSchema);
-const decodeBlockout = Schema.decodeUnknownSync(myBlockoutInputSchema);
+const decodeAnswer = Schema.decodeUnknownSync(
+  Schema.toCodecJson(myScheduleAnswerInputSchema)
+);
+const decodeBlockout = Schema.decodeUnknownSync(
+  Schema.toCodecJson(myBlockoutInputSchema)
+);
 const decodeRemoval = Schema.decodeUnknownSync(
   Schema.Struct({ blockoutId: Schema.String })
 );

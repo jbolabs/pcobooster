@@ -3,11 +3,12 @@ import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overvie
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { DateTile } from "../../components/date-tile";
+import { DateTile, useDateTileWidth } from "../../components/date-tile";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
@@ -16,9 +17,8 @@ import type { MyScheduleModel } from "./use-my-schedule";
 const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: Spacing.sm,
-    // Lines the buttons up with the text beside the date tile.
-    paddingLeft: Metrics.dateTileWidth + Spacing.md,
   },
   blockout: {
     alignItems: "center",
@@ -29,8 +29,11 @@ const styles = StyleSheet.create({
   },
   entry: { gap: Spacing.sm, paddingVertical: Spacing.sm },
   link: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
+  open: { flex: 1 },
   pressed: { opacity: 0.6 },
+  stacked: { alignItems: "flex-start", flexDirection: "column" },
   text: { flex: 1, gap: Spacing.xxs },
+  textStacked: { gap: Spacing.xxs },
 });
 
 /** One service the person is on or asked to be on. Requests are answered in place. */
@@ -49,7 +52,19 @@ export const ScheduleEntryRow = ({
   onDecline: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
+  const isAccessibilitySize = useIsAccessibilitySize();
+  // Beside the text the buttons line up with it; large text needs the row's whole width.
+  const inset = useDateTileWidth() + Spacing.md;
   const isPending = entry.status === "pending";
+  const decline = (
+    <PillButton
+      kind="secondary"
+      onPress={onDecline}
+      size={isPending ? "regular" : "small"}
+      testID={myScheduleTestIds.decline(entry.id)}
+      title="Decline"
+    />
+  );
   const times = entry.serviceTimes
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
@@ -71,7 +86,7 @@ export const ScheduleEntryRow = ({
           onPress={onOpen}
           style={({ pressed }) => [
             styles.link,
-            styles.text,
+            styles.open,
             pressed ? styles.pressed : null,
           ]}
         >
@@ -95,29 +110,23 @@ export const ScheduleEntryRow = ({
             )}
           </View>
         </Pressable>
-        {isPending ? null : (
-          <PillButton
-            kind="secondary"
-            onPress={onDecline}
-            size="small"
-            testID={myScheduleTestIds.decline(entry.id)}
-            title="Decline"
-          />
-        )}
+        {isPending || isAccessibilitySize ? null : decline}
       </View>
-      {isPending ? (
-        <View style={styles.actions}>
-          <PillButton
-            onPress={onAccept}
-            testID={myScheduleTestIds.accept(entry.id)}
-            title="Accept"
-          />
-          <PillButton
-            kind="secondary"
-            onPress={onDecline}
-            testID={myScheduleTestIds.decline(entry.id)}
-            title="Decline"
-          />
+      {isPending || isAccessibilitySize ? (
+        <View
+          style={[
+            styles.actions,
+            { paddingLeft: isAccessibilitySize ? 0 : inset },
+          ]}
+        >
+          {isPending ? (
+            <PillButton
+              onPress={onAccept}
+              testID={myScheduleTestIds.accept(entry.id)}
+              title="Accept"
+            />
+          ) : null}
+          {decline}
         </View>
       ) : null}
     </View>
@@ -132,6 +141,7 @@ export const BlockoutRow = ({
   blockout: MyScheduleModel["blockouts"][number];
   onUnblock: () => void;
 }) => {
+  const isAccessibilitySize = useIsAccessibilitySize();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const detail = [
     allDay
@@ -143,8 +153,13 @@ export const BlockoutRow = ({
     .filter((part) => part !== "")
     .join(" · ");
   return (
-    <View style={styles.blockout}>
-      <View accessible style={styles.text}>
+    <View
+      style={[styles.blockout, isAccessibilitySize ? styles.stacked : null]}
+    >
+      <View
+        accessible
+        style={isAccessibilitySize ? styles.textStacked : styles.text}
+      >
         <AppText font="rowTitleEmphasized" tabular>
           {formatDaySpan(blockout)}
         </AppText>

@@ -4,9 +4,11 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "../design/app-text";
 import { colors } from "../design/colors";
 import { Spacing } from "../design/metrics";
+import { useIsAccessibilitySize } from "../design/use-accessibility-size";
 
 const styles = StyleSheet.create({
   accessory: { marginLeft: "auto" },
+  title: { flexShrink: 1 },
   row: { alignItems: "baseline", flexDirection: "row", gap: Spacing.sm },
 });
 
@@ -26,28 +28,36 @@ export const SectionHeader = ({
   title,
   count,
   accessory,
-}: SectionHeaderProps) => (
-  <View
-    accessibilityLabel={count === undefined ? title : `${title}, ${count}`}
-    accessibilityRole="header"
-    accessible
-    style={styles.row}
-  >
-    <AppText color={colors.inkSecondary} font="sectionLabel" numberOfLines={1}>
-      {title}
-    </AppText>
-    {count === undefined ? null : (
+}: SectionHeaderProps) => {
+  const isAccessibilitySize = useIsAccessibilitySize();
+  return (
+    <View
+      accessibilityLabel={count === undefined ? title : `${title}, ${count}`}
+      accessibilityRole="header"
+      accessible
+      style={styles.row}
+    >
       <AppText
-        color={colors.inkTertiary}
-        font="subheadline"
-        numberOfLines={1}
-        tabular
+        color={colors.inkSecondary}
+        font="sectionLabel"
+        numberOfLines={isAccessibilitySize ? 2 : 1}
+        style={styles.title}
       >
-        {count}
+        {title}
       </AppText>
-    )}
-    {accessory === undefined ? null : (
-      <View style={styles.accessory}>{accessory}</View>
-    )}
-  </View>
-);
+      {count === undefined ? null : (
+        <AppText
+          color={colors.inkTertiary}
+          font="subheadline"
+          numberOfLines={1}
+          tabular
+        >
+          {count}
+        </AppText>
+      )}
+      {accessory === undefined ? null : (
+        <View style={styles.accessory}>{accessory}</View>
+      )}
+    </View>
+  );
+};

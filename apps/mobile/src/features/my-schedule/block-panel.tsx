@@ -20,7 +20,7 @@ import { myScheduleTestIds } from "./routes";
 const MAX_REASON_LENGTH = 255;
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: "row", gap: Spacing.sm },
+  buttons: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   effects: { gap: Spacing.xxs },
   input: {
     backgroundColor: colors.surfaceMuted,

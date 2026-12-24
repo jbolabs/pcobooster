@@ -7,15 +7,18 @@ import {
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
+  Keyboard,
   Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePullToRefresh } from "../../app-shell/connection";
 import { InfoBanner } from "../../components/info-banner";
@@ -36,6 +39,9 @@ import { ScheduleMonth } from "./schedule-month";
 import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+
+/** The standard iOS bar, which the page scrolls under. */
+const NAVIGATION_BAR_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   content: {
@@ -139,12 +145,30 @@ export const MyScheduleScreen = () => {
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const pull = usePullToRefresh(model.refresh);
+  const headerHeight = useSafeAreaInsets().top + NAVIGATION_BAR_HEIGHT;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const calendarTop = useRef(0);
+
+  /** Closes the panel on the calendar, where the days now show as blocked. */
+  const finishBlocking = () => {
+    Keyboard.dismiss();
+    setPicked(null);
+    // After the panel and any declined request have left the page.
+    requestAnimationFrame(() => {
+      scroll.current?.scrollTo({
+        y: Math.max(-headerHeight, calendarTop.current - headerHeight),
+        animated: true,
+      });
+    });
+  };
 
   return (
     <>
       <Stack.Screen options={{ title: "My schedule" }} />
       <ScrollView
-        automaticallyAdjustKeyboardInsets
+        ref={scroll}
+        // Only the reason field needs room; the decline prompt keeps its own.
+        automaticallyAdjustKeyboardInsets={picked !== null}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
@@ -168,7 +192,11 @@ export const MyScheduleScreen = () => {
             <Entries entries={model.pending} model={model} />
           </Section>
         )}
-        <View>
+        <View
+          onLayout={({ nativeEvent }) => {
+            calendarTop.current = nativeEvent.layout.y;
+          }}
+        >
           <ScheduleMonth
             blocked={model.blockedDates}
             month={month}
@@ -191,7 +219,7 @@ export const MyScheduleScreen = () => {
               onBlock={(reason) => {
                 void (async () => {
                   if (await model.block(picked, reason)) {
-                    setPicked(null);
+                    finishBlocking();
                   }
                 })();
               }}

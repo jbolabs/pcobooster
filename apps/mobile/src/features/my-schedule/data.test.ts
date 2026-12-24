@@ -27,7 +27,13 @@ describe("answering a request", () => {
       await client.run((api) =>
         api.mySchedule.answer({
           params: { scheduleId },
-          payload: { answer: choice, serviceTypeId: "1101", planId: "p" },
+          // The screen always passes a reason, which is undefined when none was typed.
+          payload: {
+            answer: choice,
+            reason: undefined,
+            serviceTypeId: "1101",
+            planId: "p",
+          },
         })
       );
     await answer("71000002", "accept");
@@ -52,7 +58,11 @@ describe("blocking days", () => {
     // Youth Night on Wednesday the 14th, 6:30 PM Pacific, is already the 15th in UTC.
     await client.run((api) =>
       api.mySchedule.addBlockout({
-        payload: { startDay: "2026-10-12", endDay: "2026-10-14" },
+        payload: {
+          startDay: "2026-10-12",
+          endDay: "2026-10-14",
+          reason: undefined,
+        },
       })
     );
     const left = await pending();

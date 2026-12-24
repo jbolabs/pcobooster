@@ -19,6 +19,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { myScheduleTestIds } from "../my-schedule/routes";
 
@@ -42,6 +43,7 @@ const styles = StyleSheet.create({
   },
   row: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
   section: { gap: Spacing.sm + 2, paddingBottom: Spacing.lg },
+  headerStacked: { alignItems: "flex-start", flexDirection: "column" },
   text: { flex: 1, gap: Spacing.xxs },
   title: { flex: 1 },
 });
@@ -135,14 +137,20 @@ export const MyServicesSection = ({
     CARD_MAX_WIDTH,
     (width - Spacing.lg * 2) * CARD_FRACTION
   );
+  const isAccessibilitySize = useIsAccessibilitySize();
   const isEmpty = !isLoading && rows.length === 0;
   if (isEmpty && onOpenMySchedule === null) {
     return null;
   }
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <View style={styles.title}>
+      <View
+        style={[
+          styles.header,
+          isAccessibilitySize ? styles.headerStacked : null,
+        ]}
+      >
+        <View style={isAccessibilitySize ? null : styles.title}>
           <SectionHeader
             count={isLoading ? undefined : rows.length}
             title="Your services"
