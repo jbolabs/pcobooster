@@ -11,6 +11,7 @@ import { CircleAlert, Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { PageShell } from "@/components/page-shell";
+import { PeopleCoverageView } from "@/components/people/coverage-view";
 import {
   CoverageNote,
   PeopleDashboardProgress,
@@ -43,6 +44,7 @@ import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
 import {
   parsePeopleDashboardScope,
+  parsePeopleDashboardView,
   scopeTeamIds,
   teamScope,
 } from "@/lib/people-dashboard";
@@ -236,7 +238,7 @@ export const PeoplePage = ({
         to: "/people",
         search: (previous) => ({
           ...previous,
-          view: next === "month" ? "month" : undefined,
+          view: next === "health" ? undefined : next,
         }),
         replace: true,
       });
@@ -322,6 +324,23 @@ export const PeoplePage = ({
         />
       );
     }
+    if (view === "coverage") {
+      return (
+        <PeopleCoverageView
+          dashboard={dashboard}
+          teamIds={scopeTeamIds(scope, ledTeamIds)}
+          query={searching ? deferredQuery : ""}
+          todayKey={todayKey}
+          canLoadMore={canLoadMore}
+          isLoadingSample={isLoadingSample}
+          onLoadMore={loadMore}
+          onChooseTeam={(teamId) => {
+            showScope(teamScope(teamId));
+          }}
+          {...callbacks}
+        />
+      );
+    }
     if (
       dashboard === undefined ||
       (dashboard.coverage.loadedPeopleCount === 0 && isLoadingSample)
@@ -357,11 +376,12 @@ export const PeoplePage = ({
           <Tabs
             value={view}
             onValueChange={(value) => {
-              showView(value === "month" ? "month" : "health");
+              showView(parsePeopleDashboardView(String(value)));
             }}
           >
             <TabsList className="h-8 max-md:h-10 max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
+              <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>

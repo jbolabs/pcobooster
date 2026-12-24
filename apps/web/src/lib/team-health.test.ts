@@ -44,6 +44,7 @@ const member = (
   photoThumbnailUrl: null,
   teams: ["Band"],
   roles: ["Vocals"],
+  servedPositions: [],
   monthDays: [],
   rhythm: rhythm(overrides),
 });

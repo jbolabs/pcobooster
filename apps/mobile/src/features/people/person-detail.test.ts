@@ -127,7 +127,13 @@ describe("The person's month", () => {
       ledTeamIds: [],
     };
     const dashboard = cachedDashboard(roster, [
-      { id: "p", rhythm: rhythm(), roles: ["Keys"], monthDays: entries },
+      {
+        id: "p",
+        rhythm: rhythm(),
+        roles: ["Keys"],
+        servedPositions: [],
+        monthDays: entries,
+      },
     ]);
     expect(placeholderDetail(dashboard, "p", null)).toMatchObject({
       person: { name: "Pat Lee" },
@@ -216,18 +222,21 @@ describe("Signals on the organization's day", () => {
           id: "a",
           rhythm: rhythm({ servedDays90: 9, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
           monthDays: [],
         },
         {
           id: "b",
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
           monthDays: [],
         },
         {
           id: "c",
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
           monthDays: [],
         },
       ],
