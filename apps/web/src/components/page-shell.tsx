@@ -102,6 +102,7 @@ export const PageScrollArea = ({
 }) => (
   <div
     ref={ref}
+    data-page-scroll
     className={cn(
       "flex flex-col md:min-h-0 md:flex-1 md:overscroll-contain",
       !contained && "-mx-(--page-gutter)",
