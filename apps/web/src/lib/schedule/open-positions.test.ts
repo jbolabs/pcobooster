@@ -92,7 +92,7 @@ describe(findFirstPosition, () => {
 
 describe(openRosterSeats, () => {
   it("lists one seat per person still needed, skipping positions without a roster", () => {
-    const seats = openRosterSeats([
+    const seats = openRosterSeats("plan-1", [
       ...groups,
       {
         teamId: "host",
@@ -112,9 +112,9 @@ describe(openRosterSeats, () => {
     expect(
       seats.map(({ key, positionName }) => [key, positionName])
     ).toStrictEqual([
-      ["av:cam1:0", "Camera 1"],
-      ["band:drums:0", "Drums"],
-      ["band:drums:1", "Drums"],
+      ["plan-1:av:cam1:0", "Camera 1"],
+      ["plan-1:band:drums:0", "Drums"],
+      ["plan-1:band:drums:1", "Drums"],
     ]);
   });
 });
@@ -131,7 +131,7 @@ const filled = (personId: string | null, name: string) => ({
 
 describe(filledRosterSeats, () => {
   it("lists a seat for each person on the team, with who had it", () => {
-    const seats = filledRosterSeats([
+    const seats = filledRosterSeats("plan-2", [
       {
         teamId: "band",
         teamName: "Band",
@@ -149,8 +149,8 @@ describe(filledRosterSeats, () => {
     ]);
 
     expect(seats.map(({ seat, person }) => [seat.key, person])).toStrictEqual([
-      ["band:vocals:0", { id: "1", name: "Ana" }],
-      ["band:vocals:1", null],
+      ["plan-2:band:vocals:0", { id: "1", name: "Ana" }],
+      ["plan-2:band:vocals:1", null],
     ]);
   });
 });

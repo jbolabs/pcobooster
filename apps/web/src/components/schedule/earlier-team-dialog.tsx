@@ -74,7 +74,7 @@ const EarlierTeamReview = ({
     if (query.data === undefined) {
       return null;
     }
-    const filled = filledRosterSeats(query.data);
+    const filled = filledRosterSeats(plan.planId, query.data);
     return {
       seats: filled.map(({ seat }) => seat),
       people: new Map(
@@ -83,7 +83,7 @@ const EarlierTeamReview = ({
         )
       ),
     };
-  }, [query.data]);
+  }, [plan.planId, query.data]);
 
   return (
     <QueryDataBoundary query={query} title="Couldn't load that team">
