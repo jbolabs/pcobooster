@@ -7,6 +7,7 @@
  */
 import "@pcobooster/api/http/services";
 import type { PlanningCenterAccessDependencies } from "@pcobooster/api/application/planning-center-access";
+import { AssistantHandlers } from "@pcobooster/api/http/handlers/assistants";
 import { CatalogHandlers } from "@pcobooster/api/http/handlers/catalog";
 import { DemoHandlers } from "@pcobooster/api/http/handlers/demo";
 import { FeedbackHandlers } from "@pcobooster/api/http/handlers/feedback";
@@ -38,6 +39,7 @@ export const productApiLayer = (options: ProductApiOptions) =>
       Layer.mergeAll(
         HealthHandlers,
         IdentityHandlers,
+        AssistantHandlers,
         UserHandlers,
         DemoHandlers,
         FeedbackHandlers,

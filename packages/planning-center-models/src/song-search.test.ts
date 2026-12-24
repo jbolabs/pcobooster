@@ -19,6 +19,19 @@ describe(scoreSongSearch, () => {
     ).toBeGreaterThan(0);
   });
 
+  it("ignores accents and apostrophes, and reads any alphabet", () => {
+    expect(scoreSongSearch(song("Santo Señor"), "senor", NOW)).toBeGreaterThan(
+      0
+    );
+    expect(
+      scoreSongSearch(song("What’s Love"), "whats love", NOW)
+    ).toBeGreaterThan(0);
+    expect(scoreSongSearch(song("주 은혜임을"), "은혜", NOW)).toBeGreaterThan(
+      0
+    );
+    expect(scoreSongSearch(song("주 은혜임을"), "사랑", NOW)).toBe(0);
+  });
+
   it("doesn't count a recently sung song that doesn't match", () => {
     const recently = new Date(NOW.getTime() - 7 * DAY_MS);
 

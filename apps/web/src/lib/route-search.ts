@@ -32,6 +32,12 @@ export const authSearchSchema = routeSearch({
   error: optionalParam,
 });
 
+/** `/connect`: the assistant asking to connect and where it takes the person afterwards. */
+export const connectSearchSchema = routeSearch({
+  client_id: optionalParam,
+  redirect_uri: optionalParam,
+});
+
 /** Plan workspace views: the selected team position slot, and the item Practice shows. */
 export const planWorkspaceSearchSchema = routeSearch({
   teamId: optionalParam,

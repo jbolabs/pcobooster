@@ -1,8 +1,8 @@
 /**
  * The API Worker's one HTTP router, built once per isolate before any request: the product API
  * (`/api/v1`, Effect HttpApi), Better Auth (`/api/auth/*`, with its per-IP write limit), the iOS
- * app's over-the-air updates (`/api/updates/*`, whose protocol Expo fixes), and liveness (`/`,
- * `/health`). Around it, in this order from the outside in:
+ * app's over-the-air updates (`/api/updates/*`, whose protocol Expo fixes), an AI assistant's
+ * endpoint (`/mcp`) with the OAuth documents that lead it to sign-in, and liveness (`/`, `/health`). Around it, in this order from the outside in:
  * - the cache policy: `Cache-Control: private, no-store` and the release header on every
  *   response, preflights and unknown paths included;
  * - CORS: only the product origin, with credentials;
@@ -13,6 +13,7 @@
  * auth rate limit (`AuthWriteLimit`).
  */
 import { NATIVE_SIGN_IN_START_PATH } from "@pcobooster/api/auth/native-sign-in";
+import { assistantRoute } from "@pcobooster/api/http/assistant";
 import {
   updateAssetRoute,
   updateCheckRoute,
@@ -21,6 +22,10 @@ import { IsolateServer } from "@pcobooster/api/http/procedure-scope";
 import { productApiLayer } from "@pcobooster/api/http/server";
 import type { ProductApiOptions } from "@pcobooster/api/http/server";
 import { unmatchedProductRequest } from "@pcobooster/api/http/unmatched";
+import {
+  ASSISTANT_PATH,
+  OAUTH_DISCOVERY_PREFIXES,
+} from "@pcobooster/contracts/assistants";
 import { SERVER_VERSION_HEADER } from "@pcobooster/contracts/http/client-version";
 import { API_PREFIX } from "@pcobooster/contracts/http/route";
 import {
@@ -62,11 +67,22 @@ const NATIVE_SIGN_IN_START = `/api/auth${NATIVE_SIGN_IN_START_PATH}`;
 
 const TOO_MANY_REQUESTS = 429;
 
-/** Auth requests the per-IP limit counts: every POST, and the native sign-in start. */
-const isAuthWrite = (request: Request): boolean =>
-  request.method === "POST" ||
-  (request.method === "GET" &&
-    new URL(request.url).pathname === NATIVE_SIGN_IN_START);
+/**
+ * Where an assistant trades a one-time code or refresh token for access. Everyone's requests come
+ * from the assistant's own few servers, so counting them by IP would lock people out together.
+ */
+const ASSISTANT_TOKEN_PATHS: ReadonlySet<string> = new Set([
+  "/api/auth/oauth2/token",
+  "/api/auth/oauth2/revoke",
+]);
+
+/** Auth requests the per-IP limit counts: every other POST, and the native sign-in start. */
+const isAuthWrite = (request: Request): boolean => {
+  const { pathname } = new URL(request.url);
+  return request.method === "POST"
+    ? !ASSISTANT_TOKEN_PATHS.has(pathname)
+    : request.method === "GET" && pathname === NATIVE_SIGN_IN_START;
+};
 
 export interface HttpAppOptions<
   AfterDisconnectServices,
@@ -129,6 +145,11 @@ const routesLayer = <Services>(options: HttpAppOptions<Services>) => {
     ),
     HttpRouter.add("GET", "/api/auth/*", auth),
     HttpRouter.add("POST", "/api/auth/*", auth),
+    ...OAUTH_DISCOVERY_PREFIXES.flatMap((prefix) => [
+      HttpRouter.add("GET", prefix, auth),
+      HttpRouter.add("GET", `${prefix}/*`, auth),
+    ]),
+    HttpRouter.add("*", ASSISTANT_PATH, assistantRoute(options)),
     HttpRouter.add("GET", UPDATE_CHECK_PATH, updateCheckRoute),
     HttpRouter.add("GET", assetPath(":hash"), updateAssetRoute),
     HttpRouter.add("GET", "/", HttpServerResponse.text("OK")),

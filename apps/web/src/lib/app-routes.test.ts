@@ -64,7 +64,7 @@ describe("phone plan tabs", () => {
 });
 
 describe(planViewEnabled, () => {
-  const flags = { people: true, chordCharts: true };
+  const flags = { people: true, chordCharts: true, assistant: false };
 
   it("shows Practice only where its flag is on, and hides it until the flags answer", () => {
     expect(

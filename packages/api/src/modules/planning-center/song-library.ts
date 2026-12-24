@@ -46,6 +46,10 @@ export const toSongLibraryEntries = (
     ];
   });
 
+/** Whether the library has more songs than a catalog read covers (it reads A to Z). */
+export const isCatalogTruncated = (catalog: readonly PCResource[]): boolean =>
+  catalog.length >= DEFAULT_CATALOG_MAX_PAGES * CATALOG_PAGE_SIZE;
+
 export interface SongLibraryDependencies {
   readonly cacheScope: string;
   readonly songsService: Pick<
@@ -62,8 +66,7 @@ export const getSongLibrary = ({
   Effect.gen(function* readSongLibrary() {
     const catalog = yield* songsService.getSongsCatalogCached(cacheScope);
     const songs = toSongLibraryEntries(catalog);
-    const truncated =
-      catalog.length >= DEFAULT_CATALOG_MAX_PAGES * CATALOG_PAGE_SIZE;
+    const truncated = isCatalogTruncated(catalog);
     yield* log.info("Song library read", {
       catalogCount: catalog.length,
       songCount: songs.length,

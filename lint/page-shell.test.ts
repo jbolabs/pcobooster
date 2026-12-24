@@ -22,6 +22,10 @@ const outsideInset = new Map([
     "apps/web/src/components/demo/demo-entry.tsx",
     "the demo entry screen before sign-in",
   ],
+  [
+    "apps/web/src/routes/connect.tsx",
+    "the screen an AI assistant sends people to",
+  ],
 ]);
 
 /** Vertical scrollers that are not the page: overlays and boxed panels scroll inside themselves. */
