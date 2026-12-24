@@ -17,8 +17,8 @@ import { useCallback, useState } from "react";
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
 import {
+  MySchedulePageSkeleton,
   PAGE_GRID,
-  ScheduleRowsSkeleton,
 } from "@/components/my-schedule/my-schedule-skeletons";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
@@ -172,6 +172,11 @@ export const MySchedulePage = () => {
     );
   }
 
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (scheduleQuery.isPending) {
+    return <MySchedulePageSkeleton />;
+  }
+
   const rows = (listed: readonly MyScheduleEntry[]) => (
     <PanelBody render={<ul />}>
       {listed.map((entry) => (
@@ -206,7 +211,7 @@ export const MySchedulePage = () => {
           </Section>
         ) : null}
 
-        <div className="w-full max-w-sm @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="w-full @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}
@@ -233,11 +238,7 @@ export const MySchedulePage = () => {
               title="Coming up"
               count={confirmed.length}
             >
-              {scheduleQuery.data === undefined ? (
-                <ScheduleRowsSkeleton rows={4} />
-              ) : (
-                rows(confirmed)
-              )}
+              {rows(confirmed)}
               {loaded && confirmed.length === 0 ? (
                 <PanelSection>
                   <span className="text-muted-foreground">

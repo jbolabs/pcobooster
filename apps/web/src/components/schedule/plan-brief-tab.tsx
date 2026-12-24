@@ -21,7 +21,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { Printer } from "lucide-react";
+import { Clock3, ListMusic, Printer, UsersRound } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -39,6 +39,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Panel,
+  PanelBody,
+  PanelHeading,
+  PanelSection,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
@@ -46,6 +52,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useSetCharts } from "@/hooks/use-set-charts";
 import { ReplayMask } from "@/lib/replay-mask";
+import { cn } from "@/lib/utils";
 
 /** Names the plan on paper, where the page's own header isn't printed. */
 export interface BriefHeading {
@@ -53,29 +60,27 @@ export interface BriefHeading {
   detail: string;
 }
 
+/** Where the brief is read: in panels like the plan's other views, or as plain type on paper. */
+type Surface = "screen" | "paper";
+
 const Section = ({
   title,
   detail = null,
-  action,
   children,
 }: {
   title: string;
   detail?: string | null;
-  action?: ReactNode;
   children: ReactNode;
 }) => (
   <section className="flex min-w-0 flex-col gap-2">
-    <div className="flex min-h-8 items-center justify-between gap-3">
-      <h2 className="text-base font-semibold tracking-tight">
-        {title}
-        {detail === null ? null : (
-          <span className="text-muted-foreground ml-2 text-sm font-normal tracking-normal">
-            {detail}
-          </span>
-        )}
-      </h2>
-      {action}
-    </div>
+    <h2 className="flex min-h-8 items-center gap-2 text-base font-semibold tracking-tight">
+      {title}
+      {detail === null ? null : (
+        <span className="text-muted-foreground text-sm font-normal tracking-normal">
+          {detail}
+        </span>
+      )}
+    </h2>
     {children}
   </section>
 );
@@ -84,10 +89,16 @@ const Nothing = ({ children }: { children: ReactNode }) => (
   <p className="text-muted-foreground text-sm">{children}</p>
 );
 
+/** Names a run of rows: a tinted band across the panel, or small capitals on paper. */
+const groupTitleClassName: Record<Surface, string> = {
+  screen: "bg-muted/40 px-3.5 py-2 text-sm font-semibold",
+  paper: "text-xs font-semibold tracking-wide uppercase",
+};
+
 const skeletonRows = ["a", "b", "c", "d", "e"];
 
 const RowsSkeleton = () => (
-  <div className="flex flex-col gap-3" aria-hidden>
+  <div className="flex flex-col gap-4 px-3.5 py-3.5" aria-hidden>
     {skeletonRows.map((row) => (
       <Skeleton key={row} variant="text" className="h-4 w-full" />
     ))}
@@ -103,7 +114,7 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
     formatCalendarDateLabel(startsAt, timeZone, "weekdayMonthDay")
   );
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
       {[...days].map(([day, dayTimes]) => (
         <Fragment key={day}>
           {days.size === 1 ? null : (
@@ -111,24 +122,29 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
               {day}
             </div>
           )}
-          {dayTimes.map((time) => (
-            <div key={time.id} className="col-span-full grid grid-cols-subgrid">
-              <dt className="font-medium tabular-nums">
-                {formatTimeOfDay(time.startsAt, timeZone)}
-              </dt>
-              <dd>
-                {time.name}
-                {time.called.length === 0 ? null : (
-                  <span className="text-muted-foreground block text-xs">
-                    {time.called.join(", ")}
-                  </span>
-                )}
-              </dd>
-            </div>
-          ))}
+          <dl className="col-span-full grid grid-cols-subgrid gap-y-1">
+            {dayTimes.map((time) => (
+              <div
+                key={time.id}
+                className="col-span-full grid grid-cols-subgrid"
+              >
+                <dt className="font-medium tabular-nums">
+                  {formatTimeOfDay(time.startsAt, timeZone)}
+                </dt>
+                <dd>
+                  {time.name}
+                  {time.called.length === 0 ? null : (
+                    <span className="text-muted-foreground block text-xs">
+                      {time.called.join(", ")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Fragment>
       ))}
-    </dl>
+    </div>
   );
 };
 
@@ -153,30 +169,40 @@ const OrderItem = ({
   item,
   plan,
   chartMissing,
+  surface,
 }: {
   item: BriefItem;
   plan: PlanRef;
   chartMissing: boolean;
+  surface: Surface;
 }) => {
   const timeZone = useOrganizationTimeZone();
   if (item.kind === "header") {
     return (
-      <li className="col-span-full pt-3 text-xs font-semibold tracking-wide uppercase first:pt-0">
+      <li
+        className={cn(
+          "col-span-full",
+          groupTitleClassName[surface],
+          surface === "paper" && "pt-3 first:pt-0"
+        )}
+      >
         {item.title}
       </li>
     );
   }
   return (
-    <li className="col-span-full grid break-inside-avoid grid-cols-subgrid text-sm">
+    <li
+      className={cn(
+        "col-span-full grid break-inside-avoid grid-cols-subgrid text-sm",
+        surface === "screen" && "px-3.5 py-2.5"
+      )}
+    >
       <span className="text-muted-foreground tabular-nums">
         {item.startsAt === null
           ? null
           : formatTimeOfDay(item.startsAt, timeZone)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        {item.keyChange === null ? null : (
-          <p className="text-status-scheduled text-xs">{item.keyChange}</p>
-        )}
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium">
             <ItemTitle item={item} plan={plan} />
@@ -190,6 +216,9 @@ const OrderItem = ({
             </span>
           )}
         </p>
+        {item.keyChange === null ? null : (
+          <p className="text-status-scheduled text-xs">{item.keyChange}</p>
+        )}
         {chartMissing ? (
           <p className="text-status-scheduled text-xs">No chart to print</p>
         ) : null}
@@ -213,22 +242,30 @@ const OrderItem = ({
 const Order = ({
   items,
   plan,
+  surface,
   missingCharts,
 }: {
   items: readonly BriefItem[];
   plan: PlanRef;
+  surface: Surface;
   /** On paper with the charts behind it: the songs whose chart couldn't come along. */
   missingCharts?: ReadonlySet<string>;
 }) =>
   items.length === 0 ? (
     <Nothing>Nothing in the order yet</Nothing>
   ) : (
-    <ol className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-2">
+    <ol
+      className={cn(
+        "grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4",
+        surface === "screen" ? "divide-border/60 divide-y" : "gap-y-2"
+      )}
+    >
       {items.map((item) => (
         <OrderItem
           key={item.id}
           item={item}
           plan={plan}
+          surface={surface}
           chartMissing={missingCharts?.has(item.id) === true}
         />
       ))}
@@ -250,7 +287,7 @@ const Position = ({ position }: { position: BriefPosition }) => (
         </span>
       ))}
       {position.openCount === 0 ? null : (
-        <span className="text-status-scheduled block">
+        <span className="text-status-declined block">
           {position.openCount === 1 ? "Open" : `${position.openCount} open`}
         </span>
       )}
@@ -258,17 +295,38 @@ const Position = ({ position }: { position: BriefPosition }) => (
   </div>
 );
 
-const Teams = ({ teams }: { teams: readonly BriefTeam[] }) =>
+const Teams = ({
+  teams,
+  surface,
+}: {
+  teams: readonly BriefTeam[];
+  surface: Surface;
+}) =>
   teams.length === 0 ? (
     <Nothing>No one is scheduled yet</Nothing>
   ) : (
-    <div className="flex flex-col gap-4">
+    <div
+      className={cn(
+        "flex flex-col",
+        surface === "screen" ? "divide-border/60 divide-y" : "gap-4"
+      )}
+    >
       {teams.map((team) => (
         <div key={team.id} className="break-inside-avoid text-sm">
-          <h3 className="mb-1 text-xs font-semibold tracking-wide uppercase">
+          <h3
+            className={cn(
+              groupTitleClassName[surface],
+              surface === "screen" ? "border-border/60 border-b" : "mb-1"
+            )}
+          >
             {team.name}
           </h3>
-          <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1">
+          <dl
+            className={cn(
+              "grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4",
+              surface === "screen" ? "gap-y-2 px-3.5 py-3" : "gap-y-1"
+            )}
+          >
             {team.positions.map((position) => (
               <Position key={position.id} position={position} />
             ))}
@@ -283,15 +341,18 @@ const TeamSection = ({
 }: {
   query: ReadQueryState<TeamPositionGroup[]>;
 }) => (
-  <Section title="Team">
-    <QueryDataBoundary query={query} title="Couldn't load the team">
-      {query.data === undefined ? (
-        <RowsSkeleton />
-      ) : (
-        <Teams teams={briefTeams(query.data)} />
-      )}
-    </QueryDataBoundary>
-  </Section>
+  <Panel>
+    <PanelHeading icon={<UsersRound />} title="Team" />
+    <PanelBody>
+      <QueryDataBoundary query={query} title="Couldn't load the team">
+        {query.data === undefined ? (
+          <RowsSkeleton />
+        ) : (
+          <Teams teams={briefTeams(query.data)} surface="screen" />
+        )}
+      </QueryDataBoundary>
+    </PanelBody>
+  </Panel>
 );
 
 interface BriefData {
@@ -326,6 +387,7 @@ const PaperBrief = ({
           <Order
             items={briefOrder(items, times)}
             plan={plan}
+            surface="paper"
             missingCharts={missingCharts}
           />
         </Section>
@@ -334,7 +396,7 @@ const PaperBrief = ({
             <Times times={briefTimes(times, groups)} />
           </Section>
           <Section title="Team">
-            <Teams teams={briefTeams(groups)} />
+            <Teams teams={briefTeams(groups)} surface="paper" />
           </Section>
         </div>
       </div>
@@ -443,53 +505,68 @@ export const PlanBriefTab = ({
   const { data: groups } = teamPositionsQuery;
   return (
     <PageScrollArea>
-      <div className="pb-safe-4 grid grid-cols-1 gap-x-12 gap-y-8 pt-1 md:grid-cols-[minmax(0,1fr)_20rem] md:pb-6">
-        <div className="flex min-w-0 flex-col gap-8 md:order-last">
-          <Section title="Times">
-            <QueryDataBoundary
-              query={planTimesQuery}
-              title="Couldn't load times"
-            >
-              {times === undefined ? (
-                <RowsSkeleton />
-              ) : (
-                <Times times={briefTimes(times, groups ?? [])} />
-              )}
-            </QueryDataBoundary>
-          </Section>
-          <div className="max-md:hidden">
+      <div className="@container">
+        <div className="grid grid-cols-1 items-start gap-3 pt-1 @3xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex min-w-0 flex-col gap-3 @3xl:order-last">
+            <Panel>
+              <PanelHeading icon={<Clock3 />} title="Times" />
+              <PanelBody>
+                <QueryDataBoundary
+                  query={planTimesQuery}
+                  title="Couldn't load times"
+                >
+                  {times === undefined ? (
+                    <RowsSkeleton />
+                  ) : (
+                    <PanelSection>
+                      <Times times={briefTimes(times, groups ?? [])} />
+                    </PanelSection>
+                  )}
+                </QueryDataBoundary>
+              </PanelBody>
+            </Panel>
+            <div className="@max-3xl:hidden">
+              <TeamSection query={teamPositionsQuery} />
+            </div>
+          </div>
+          <Panel>
+            <PanelHeading
+              icon={<ListMusic />}
+              title="Order"
+              summary={briefClockLabel(times ?? [], timeZone) ?? undefined}
+              action={
+                heading !== null &&
+                items !== undefined &&
+                times !== undefined &&
+                groups !== undefined ? (
+                  <PrintBrief
+                    heading={heading}
+                    plan={plan}
+                    data={{ items, times, groups }}
+                  />
+                ) : undefined
+              }
+            />
+            <PanelBody>
+              <QueryDataBoundary
+                query={planItemsQuery}
+                title="Couldn't load the order"
+              >
+                {items === undefined ? (
+                  <RowsSkeleton />
+                ) : (
+                  <Order
+                    items={briefOrder(items, times ?? [])}
+                    plan={plan}
+                    surface="screen"
+                  />
+                )}
+              </QueryDataBoundary>
+            </PanelBody>
+          </Panel>
+          <div className="@3xl:hidden">
             <TeamSection query={teamPositionsQuery} />
           </div>
-        </div>
-        <Section
-          title="Order"
-          detail={briefClockLabel(times ?? [], timeZone)}
-          action={
-            heading !== null &&
-            items !== undefined &&
-            times !== undefined &&
-            groups !== undefined ? (
-              <PrintBrief
-                heading={heading}
-                plan={plan}
-                data={{ items, times, groups }}
-              />
-            ) : null
-          }
-        >
-          <QueryDataBoundary
-            query={planItemsQuery}
-            title="Couldn't load the order"
-          >
-            {items === undefined ? (
-              <RowsSkeleton />
-            ) : (
-              <Order items={briefOrder(items, times ?? [])} plan={plan} />
-            )}
-          </QueryDataBoundary>
-        </Section>
-        <div className="md:hidden">
-          <TeamSection query={teamPositionsQuery} />
         </div>
       </div>
     </PageScrollArea>

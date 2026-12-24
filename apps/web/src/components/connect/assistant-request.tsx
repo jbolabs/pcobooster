@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -66,9 +65,12 @@ export const AssistantRequest = ({
           </div>
 
           {failed ? (
-            <Alert variant="destructive" aria-live="polite">
-              <AlertDescription>{REQUEST_FAILED}</AlertDescription>
-            </Alert>
+            <p
+              role="alert"
+              className="text-status-declined text-center text-sm text-pretty"
+            >
+              {REQUEST_FAILED}
+            </p>
           ) : null}
 
           <div className="flex flex-col gap-2">

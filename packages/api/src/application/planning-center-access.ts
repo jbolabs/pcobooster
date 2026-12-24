@@ -340,23 +340,28 @@ export const explainPlanningCenterDenial =
         : failure
     );
 
+/** Reports a record Planning Center no longer has (404) as `NotFound`; other failures pass through. */
+export const explainPlanningCenterMissing =
+  (message: string, resource: string) =>
+  <Value, Failure, Requirements>(
+    effect: Effect.Effect<Value, Failure, Requirements>
+  ): Effect.Effect<Value, Failure | NotFound, Requirements> =>
+    Effect.mapError(effect, (failure) =>
+      failure instanceof PlanningCenterApiError &&
+      failure.status === PLANNING_CENTER_NOT_FOUND_STATUS
+        ? new NotFound({ message, resource })
+        : failure
+    );
+
 /**
  * Reports a person Planning Center Services has no record of (a 404 on their own Services
  * person, schedules, or plan people) as `NotFound`: they are in People only, on no Services team
  * or schedule yet. Only for reads whose other requests recover their own 404s.
  */
-export const explainMissingServicesPerson = <Value, Failure, Requirements>(
-  effect: Effect.Effect<Value, Failure, Requirements>
-): Effect.Effect<Value, Failure | NotFound, Requirements> =>
-  Effect.mapError(effect, (failure) =>
-    failure instanceof PlanningCenterApiError &&
-    failure.status === PLANNING_CENTER_NOT_FOUND_STATUS
-      ? new NotFound({
-          resource: "services-person",
-          message: "This person isn't in Planning Center Services yet.",
-        })
-      : failure
-  );
+export const explainMissingServicesPerson = explainPlanningCenterMissing(
+  "This person isn't in Planning Center Services yet.",
+  "services-person"
+);
 
 /** Reports Planning Center failures as application faults; defects stay defects. */
 export const withPlanningCenterFaults = <Value, Requirements>(

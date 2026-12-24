@@ -50,6 +50,7 @@ const check = (overrides: Partial<UpdateCheck> = {}): UpdateCheck => ({
   runtimeVersion: RUNTIME,
   currentUpdateId: EMBEDDED_ID,
   embeddedUpdateId: EMBEDDED_ID,
+  extraParams: undefined,
   ...overrides,
 });
 
@@ -108,6 +109,45 @@ describe(answerUpdateCheck, () => {
       onUpdate: multipart("directive", "cm9sbGJhY2s=", rollBackBody),
       onEmbedded: multipart("directive", "bm8tdXBkYXRl", noUpdateBody),
     });
+  });
+
+  it("sends the testers' update to TestFlight phones only", async () => {
+    const testersBody = `{"id":"testers","runtimeVersion":"${RUNTIME}"}`;
+    const store = storeWith({
+      [`ios/${RUNTIME}/current.json`]: encodePublishedUpdate(update),
+      [`ios/${RUNTIME}/testers.json`]: encodePublishedUpdate({
+        ...update,
+        updateId: "testers",
+        manifest: { body: testersBody, signature: "dGVzdGVycw==" },
+      }),
+    });
+    const bodies = await Promise.all(
+      [
+        undefined,
+        'audience="testers"',
+        'a="b", audience="testers"',
+        'audience="x"',
+      ].map(async (extraParams) => {
+        const { body } = await answer(check({ extraParams }), store);
+        return body.includes(testersBody) ? "testers" : "everyone";
+      })
+    );
+    expect(bodies).toStrictEqual([
+      "everyone",
+      "testers",
+      "testers",
+      "everyone",
+    ]);
+  });
+
+  it("gives testers everyone's update when they have none of their own", async () => {
+    const { body } = await answer(
+      check({ extraParams: 'audience="testers"' }),
+      publishedFor(update)
+    );
+    expect(body).toStrictEqual(
+      multipart("manifest", "bWFuaWZlc3Q=", manifestBody)
+    );
   });
 
   it("answers 204 when nothing is published for the runtime version", async () => {

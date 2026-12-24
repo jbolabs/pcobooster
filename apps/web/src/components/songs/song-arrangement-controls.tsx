@@ -61,6 +61,7 @@ export const useSongSelection = (
       params: { songId },
       search: { arrangement: search.arrangement, key: search.key },
       replace: true,
+      resetScroll: false,
     });
   };
   const stale = current && selection?.stale === true;
@@ -73,6 +74,7 @@ export const useSongSelection = (
         params: { songId },
         search: { arrangement: arrangementId, key: keyId },
         replace: true,
+        resetScroll: false,
       });
     }
   }, [stale, arrangementId, keyId, navigate, route, songId]);

@@ -175,7 +175,7 @@ const MockRow = ({
   accent?: boolean;
 }) => (
   <li className="flex items-center justify-between gap-3 py-1.5">
-    <span className="flex min-w-0 items-center gap-2 truncate">
+    <span className="flex min-w-0 items-center gap-2">
       <span
         aria-hidden
         className={cn(
@@ -183,7 +183,7 @@ const MockRow = ({
           accent ? "bg-chart-2" : "bg-foreground/20"
         )}
       />
-      {label}
+      <span className="truncate">{label}</span>
     </span>
     <span className="text-muted-foreground shrink-0 tabular-nums">
       {detail}

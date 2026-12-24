@@ -2,6 +2,7 @@ import type { ApplicationFault } from "@pcobooster/api/application/errors";
 import type { PlanningCenterAccess } from "@pcobooster/api/application/planning-center-access";
 import {
   explainPlanningCenterDenial,
+  explainPlanningCenterMissing,
   withPlanningCenterFaults,
 } from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterSongs } from "@pcobooster/api/application/planning-center/songs";
@@ -46,7 +47,14 @@ export const readChordChartSong = (
   Effect.gen(function* readSongCharts() {
     const songsService = yield* PlanningCenterSongs;
     return yield* getChordChartSong(input.songId, songsService);
-  }).pipe(viewDenied, withPlanningCenterFaults);
+  }).pipe(
+    viewDenied,
+    explainPlanningCenterMissing(
+      "Planning Center has no song at this link.",
+      "song"
+    ),
+    withPlanningCenterFaults
+  );
 
 export const prepareChordChartSave = (
   input: ChordChartUpdateInput

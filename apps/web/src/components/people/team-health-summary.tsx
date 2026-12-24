@@ -7,10 +7,8 @@ import {
   PanelBody,
   PanelCells,
   PanelHeading,
-  PanelSection,
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { describeCoverage } from "@/lib/people-dashboard";
 import type { PeopleDashboardCoverage } from "@/lib/people-dashboard";
 import type { TeamHealth, TeamHealthStatus } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
@@ -25,8 +23,8 @@ const statusLabel: Record<TeamHealthStatus, string> = {
 const statusTone: Record<TeamHealthStatus, string> = {
   steady: "bg-status-confirmed/12 text-status-confirmed",
   stretched: "bg-status-scheduled/15 text-status-scheduled",
-  tired: "bg-status-declined/12 text-status-declined",
-  thin: "bg-status-declined/12 text-status-declined",
+  tired: "bg-status-declined/8 text-status-declined",
+  thin: "bg-status-declined/8 text-status-declined",
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -66,32 +64,29 @@ export const TeamHealthSummary = ({
         icon={<Activity />}
         title={scopeLabel}
         summary={
-          status === null ? undefined : (
-            <span
-              className={cn(
-                "inline-block rounded-full px-2 py-0.5 text-xs font-medium",
-                statusTone[status]
-              )}
-            >
-              {statusLabel[status]}
-            </span>
-          )
-        }
-      />
-      <PanelBody>
-        {coverage === undefined ||
-        describeCoverage(coverage, isLoadingActivity) === null ? null : (
-          <PanelSection>
-            <div className="text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-x-3">
+            {status === null ? null : (
+              <span
+                className={cn(
+                  "inline-block rounded-full px-2 py-0.5 text-xs font-medium",
+                  statusTone[status]
+                )}
+              >
+                {statusLabel[status]}
+              </span>
+            )}
+            {coverage === undefined ? null : (
               <CoverageNote
                 coverage={coverage}
                 isLoading={isLoadingActivity}
                 canLoadMore={canLoadMore}
                 onLoadMore={onLoadMore}
               />
-            </div>
-          </PanelSection>
-        )}
+            )}
+          </span>
+        }
+      />
+      <PanelBody>
         <PanelCells className="grid-cols-2 @max-3xl:*:last:col-span-2 @3xl:grid-cols-5">
           {waiting ? (
             Array.from({ length: 5 }, (_, index) => (

@@ -34,6 +34,7 @@ import {
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePrefetchPage } from "@/hooks/use-page-prefetch";
 import {
+  useCreateActions,
   usePlanViewActions,
   useSectionActions,
   useSettingActions,
@@ -131,6 +132,7 @@ const usePaletteGroups = (query: string) => {
   const now = useMemo(() => currentDate(), []);
   const views = usePlanViewActions().filter(({ current }) => !current);
   const sections = useSectionActions();
+  const creates = useCreateActions();
   const settings = useSettingActions();
   const plans = usePlanResults(query, now);
   const songs = useSongResults(query, now);
@@ -195,7 +197,7 @@ const usePaletteGroups = (query: string) => {
     })),
   };
   const personGroup: PaletteGroup = {
-    heading: "People",
+    heading: query === "" ? "Recent people" : "People",
     score: people.results[0]?.score ?? 0,
     entries: people.results.map(({ item }) => ({
       id: `person:${item.id}`,
@@ -218,6 +220,7 @@ const usePaletteGroups = (query: string) => {
           { heading: "This plan", score: 0, entries: views },
           planGroup,
           songGroup,
+          personGroup,
           { heading: "Go to", score: 0, entries: sections },
         ]
       : [
@@ -226,7 +229,7 @@ const usePaletteGroups = (query: string) => {
           planGroup,
           songGroup,
           personGroup,
-          actionGroup("Actions", settings, query),
+          actionGroup("Actions", [...creates, ...settings], query),
         ].toSorted((a, b) => b.score - a.score);
   return {
     groups: groups.filter((group) => group.entries.length > 0),

@@ -47,6 +47,7 @@ export const updateCheckRoute = Effect.gen(function* checkForUpdate() {
     runtimeVersion: header(request.headers, "expo-runtime-version"),
     currentUpdateId: header(request.headers, "expo-current-update-id"),
     embeddedUpdateId: header(request.headers, "expo-embedded-update-id"),
+    extraParams: header(request.headers, "expo-extra-params"),
   };
   return yield* answerUpdateCheck(check, store).pipe(
     Effect.tap((answer) =>

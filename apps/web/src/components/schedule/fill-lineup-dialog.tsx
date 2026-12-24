@@ -8,6 +8,8 @@ import type {
   EarlierPerson,
   SuggestedLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
+import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
@@ -46,8 +48,6 @@ import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
-import { openRosterSeats } from "@/lib/schedule/open-positions";
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 

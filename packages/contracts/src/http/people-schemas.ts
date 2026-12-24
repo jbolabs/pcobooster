@@ -314,6 +314,8 @@ export const servingRhythmSchema = Schema.Struct({
   /** Upcoming schedules still unconfirmed. */
   pendingUpcoming: finiteNumber,
   nextPendingOn: Schema.NullOr(calendarDayKeySchema),
+  /** Upcoming org days they said no to, soonest first. */
+  declinedAhead: mutableArray(calendarDayKeySchema),
 });
 
 /** A service or rehearsal day in a person's month, one per position, service type, and status. */

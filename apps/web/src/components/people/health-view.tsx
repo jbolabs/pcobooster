@@ -1,5 +1,6 @@
 import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { PackedColumns } from "@/components/packed-columns";
 import { NewVolunteerList } from "@/components/people/new-volunteers";
 import {
@@ -22,7 +23,6 @@ import type { PersonSignal, TeamHealth } from "@/lib/team-health";
 
 interface PersonCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 const peopleCount = (count: number) =>
@@ -63,38 +63,42 @@ export const PeopleHealthView = ({
   onLoadMore,
   search,
   getPersonIntentProps,
-  onOpenPerson,
 }: PeopleHealthViewProps) => {
-  const callbacks = { getPersonIntentProps, onOpenPerson };
+  const callbacks = { getPersonIntentProps };
   const { onLoadMoreMatches } = search;
   if (search.active) {
     return (
-      <TeamRoster
-        rows={search.rows}
-        signalsById={search.signalsById}
-        isLoading={isRosterLoading}
-        empty="No people match this search."
-        footer={
-          search.rows.length === 0 ? undefined : (
-            <>
-              <span>
-                {search.rows.length === 1
-                  ? "1 match"
-                  : `${search.rows.length} matches`}
-                {search.unrequestedMatchCount > 0
-                  ? `, ${search.unrequestedMatchCount} not loaded yet`
-                  : null}
-              </span>
-              {search.unrequestedMatchCount > 0 ? (
-                <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
-                  Load more
-                </Button>
-              ) : null}
-            </>
-          )
-        }
-        {...callbacks}
-      />
+      <>
+        <TeamRoster
+          rows={search.rows}
+          signalsById={search.signalsById}
+          isLoading={isRosterLoading}
+          empty="No people match this search."
+          footer={
+            search.rows.length === 0 ? undefined : (
+              <>
+                <span>
+                  {search.rows.length === 1
+                    ? "1 match"
+                    : `${search.rows.length} matches`}
+                  {search.unrequestedMatchCount > 0
+                    ? `, ${search.unrequestedMatchCount} not loaded yet`
+                    : null}
+                </span>
+                {search.unrequestedMatchCount > 0 ? (
+                  <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
+                    Load more
+                  </Button>
+                ) : null}
+              </>
+            )
+          }
+          {...callbacks}
+        />
+        {search.rows.length === 0 && !isRosterLoading ? (
+          <NoResultsNotice />
+        ) : null}
+      </>
     );
   }
 

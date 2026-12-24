@@ -1,20 +1,10 @@
-import { useSyncExternalStore } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
-const MOBILE_BREAKPOINT = 768;
+/**
+ * The phone layout: a narrow screen, or a phone held sideways. The `max-md` variant in
+ * `globals.css` is the same rule for styles.
+ */
+export const PHONE_LAYOUT_QUERY =
+  "(width < 48rem) or ((width < 64rem) and (height < 30rem))";
 
-const mediaQuery = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
-
-const subscribe = (onStoreChange: () => void): (() => void) => {
-  const query = window.matchMedia(mediaQuery);
-  query.addEventListener("change", onStoreChange);
-  return () => {
-    query.removeEventListener("change", onStoreChange);
-  };
-};
-
-const getSnapshot = (): boolean => window.matchMedia(mediaQuery).matches;
-
-const getServerSnapshot = (): boolean => false;
-
-export const useIsMobile = (): boolean =>
-  useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export const useIsMobile = (): boolean => useMediaQuery(PHONE_LAYOUT_QUERY);
