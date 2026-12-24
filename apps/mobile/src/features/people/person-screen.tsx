@@ -6,6 +6,7 @@ import {
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
+import { describeTiredness } from "@pcobooster/planning-center-models/tiredness";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import {
@@ -50,10 +51,11 @@ import { peopleTestIds } from "./routes";
 import {
   describeCadence,
   describeDaysAgo,
+  describePersonTiredness,
   describeSignal,
   formatWeekdayDayKey,
 } from "./team-health";
-import type { PersonDetail, ServingRhythm } from "./types";
+import type { PersonDetail } from "./types";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
 
@@ -85,6 +87,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
+  factDetail: { textAlign: "right" },
   factValue: { alignItems: "flex-end", flexShrink: 1 },
   groupTitle: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   header: {
@@ -160,7 +163,11 @@ const Fact = ({
           {onPress === undefined ? value : `${value} ›`}
         </AppText>
         {detail === undefined ? null : (
-          <AppText color={colors.inkSecondary} font="meta">
+          <AppText
+            color={colors.inkSecondary}
+            font="meta"
+            style={styles.factDetail}
+          >
             {detail}
           </AppText>
         )}
@@ -188,8 +195,16 @@ const Fact = ({
 };
 
 /** Served looks back, scheduled looks ahead (the web's `ServingNumbers`). */
-const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
+const ServingNumbers = ({
+  rhythm,
+  tirednessDays,
+}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => (
   <Card title="Serving">
+    <Fact
+      detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
+      label="Tiredness today"
+      value={describePersonTiredness(tirednessDays)}
+    />
     <Fact label="Served, last 30 days" value={String(rhythm.servedDays30)} />
     <Fact label="Served, last 90 days" value={String(rhythm.servedDays90)} />
     <Fact
@@ -560,7 +575,10 @@ const Loaded = ({
           />
         </View>
       )}
-      <ServingNumbers rhythm={detail.person.rhythm} />
+      <ServingNumbers
+        rhythm={detail.person.rhythm}
+        tirednessDays={detail.person.tirednessDays}
+      />
       <Month detail={detail} model={model} onOpenPlan={openPlan} />
       <Signals model={model} />
       <Rotation
