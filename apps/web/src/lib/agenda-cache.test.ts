@@ -43,6 +43,10 @@ const plan = (id: string, sortDate: string): Plan => ({
 const page = (planId: string, nextOffset: number | null) => ({
   entries: [
     {
+      id: "assignment-1",
+      status: "pending" as const,
+      canAnswerByTime: false,
+      serviceTimes: [],
       planId,
       serviceTypeId: "st-1",
       serviceTypeName: "Sunday",

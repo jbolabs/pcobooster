@@ -7,10 +7,12 @@ import type {
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CircleAlert, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
+import { PeopleCoverageView } from "@/components/people/coverage-view";
 import {
   CoverageNote,
   PeopleDashboardProgress,
@@ -21,8 +23,6 @@ import {
   MonthViewSkeleton,
   PeopleTitle,
 } from "@/components/people/people-skeletons";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -45,6 +45,7 @@ import { isQueryFresh } from "@/lib/intent-prefetch";
 import { pageSearchProps } from "@/lib/list-navigation";
 import {
   parsePeopleDashboardScope,
+  parsePeopleDashboardView,
   scopeTeamIds,
   teamScope,
 } from "@/lib/people-dashboard";
@@ -143,31 +144,6 @@ const ScopeSelect = ({
   );
 };
 
-const RosterError = ({
-  isRetrying,
-  onRetry,
-}: {
-  isRetrying: boolean;
-  onRetry: () => void;
-}) => (
-  <Alert>
-    <CircleAlert aria-hidden />
-    <AlertTitle>Couldn&apos;t load your teams</AlertTitle>
-    <AlertDescription>
-      <p>Planning Center didn&apos;t answer. Try again in a moment.</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isRetrying}
-        onClick={onRetry}
-      >
-        {isRetrying ? "Retrying…" : "Retry"}
-      </Button>
-    </AlertDescription>
-  </Alert>
-);
-
 /** Team health and the month for the teams a leader chooses; view and teams live in the URL. */
 export const PeoplePage = ({
   view,
@@ -239,7 +215,7 @@ export const PeoplePage = ({
         to: "/people",
         search: (previous) => ({
           ...previous,
-          view: next === "month" ? "month" : undefined,
+          view: next === "health" ? undefined : next,
         }),
         replace: true,
       });
@@ -300,7 +276,12 @@ export const PeoplePage = ({
   const renderContent = () => {
     if (isRosterError) {
       return (
-        <RosterError isRetrying={isRetryingRoster} onRetry={retryRoster} />
+        <LoadErrorPage
+          title="Couldn't load your teams"
+          error={null}
+          retrying={isRetryingRoster}
+          onRetry={retryRoster}
+        />
       );
     }
     if (view === "health") {
@@ -320,6 +301,23 @@ export const PeoplePage = ({
             signalsById: searchSignals,
             unrequestedMatchCount,
             onLoadMoreMatches: loadMoreMatches,
+          }}
+          {...callbacks}
+        />
+      );
+    }
+    if (view === "coverage") {
+      return (
+        <PeopleCoverageView
+          dashboard={dashboard}
+          teamIds={scopeTeamIds(scope, ledTeamIds)}
+          query={searching ? deferredQuery : ""}
+          todayKey={todayKey}
+          canLoadMore={canLoadMore}
+          isLoadingSample={isLoadingSample}
+          onLoadMore={loadMore}
+          onChooseTeam={(teamId) => {
+            showScope(teamScope(teamId));
           }}
           {...callbacks}
         />
@@ -360,11 +358,12 @@ export const PeoplePage = ({
           <Tabs
             value={view}
             onValueChange={(value) => {
-              showView(value === "month" ? "month" : "health");
+              showView(parsePeopleDashboardView(String(value)));
             }}
           >
             <TabsList className="h-8 max-md:h-10 max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
+              <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>

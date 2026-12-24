@@ -24,6 +24,10 @@ import {
   textCase,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import {
+  notesFor,
+  ranLength,
+} from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import type {
   ArrangementOption,
@@ -151,6 +155,7 @@ const RowContent = (props: RowProps) => {
     );
   }
   const facts = rowFacts(item, options, recent !== null);
+  const ran = ranLength(item);
   return (
     <HStack
       alignment="firstTextBaseline"
@@ -173,6 +178,11 @@ const RowContent = (props: RowProps) => {
         {item.servicePosition === "during" ? null : (
           <NativeLabel font="caption2" color="inkTertiary">
             {item.servicePosition === "pre" ? "before" : "after"}
+          </NativeLabel>
+        )}
+        {ran === null ? null : (
+          <NativeLabel font="caption2" color="inkTertiary" tabular>
+            {`ran ${lengthLabel(ran)}`}
           </NativeLabel>
         )}
       </VStack>
@@ -212,6 +222,11 @@ const RowContent = (props: RowProps) => {
             {item.description}
           </NativeLabel>
         )}
+        {notesFor(item, null).map((note) => (
+          <NativeLabel key={note.id} font="meta" color="inkSecondary" lines={2}>
+            {`${note.category}: ${note.content}`}
+          </NativeLabel>
+        ))}
       </VStack>
       {item.song === null ? null : (
         <NativeLabel font="meta" color="inkSecondary">

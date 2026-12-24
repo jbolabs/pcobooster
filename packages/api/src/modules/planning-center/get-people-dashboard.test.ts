@@ -40,17 +40,26 @@ const schedule = (
     serviceTypeId = "sunday",
     timeIds = [],
     status = "C",
-  }: { serviceTypeId?: string; timeIds?: string[]; status?: string } = {}
+    teamId = "team-1",
+    positionName = "Vocals",
+  }: {
+    serviceTypeId?: string;
+    timeIds?: string[];
+    status?: string;
+    teamId?: string;
+    positionName?: string;
+  } = {}
 ): PCResource => ({
   id,
   type: "Schedule",
   attributes: {
     sort_date: sortDate,
     status,
-    team_position_name: "Vocals",
+    team_position_name: positionName,
     service_type_name: "Sunday",
   },
   relationships: {
+    team: { data: { id: teamId, type: "Team" } },
     plan: { data: { id: `plan-${id}`, type: "Plan" } },
     service_type: { data: { id: serviceTypeId, type: "ServiceType" } },
     times: {
@@ -471,6 +480,54 @@ describe(getPeopleDashboardActivity, () => {
     });
     expect(batch.people[0]?.monthDays.map(({ day }) => day)).toStrictEqual([
       9, 19,
+    ]);
+  });
+
+  it("reports the last org calendar day each team position was served", async () => {
+    vi.useFakeTimers({ now: new Date("2026-09-15T19:00:00.000Z") });
+    const { dependencies } = activityDependencies({
+      orgTimeZone: "America/Los_Angeles",
+      schedulesByPerson: {
+        "person-1": {
+          data: [
+            schedule("keys-old", "2026-08-02T17:00:00.000Z", {
+              teamId: "band",
+              positionName: "Keys",
+            }),
+            // Wednesday September 9, 7:00 PM Pacific; September 10 in UTC.
+            schedule("keys-new", "2026-09-10T02:00:00.000Z", {
+              teamId: "band",
+              positionName: "Keys",
+            }),
+            schedule("keys-youth", "2026-08-23T17:00:00.000Z", {
+              teamId: "youth-band",
+              positionName: "Keys",
+            }),
+            schedule("bass-declined", "2026-09-06T17:00:00.000Z", {
+              teamId: "band",
+              positionName: "Bass",
+              status: "D",
+            }),
+            schedule("drums-upcoming", "2026-09-20T17:00:00.000Z", {
+              teamId: "band",
+              positionName: "Drums",
+            }),
+          ],
+        },
+      },
+    });
+
+    const batch = await Effect.runPromise(
+      getPeopleDashboardActivity({ personIds: ["person-1"], dependencies })
+    );
+
+    expect(batch.people[0]?.servedPositions).toStrictEqual([
+      { teamId: "band", positionName: "Keys", lastServedOn: "2026-09-09" },
+      {
+        teamId: "youth-band",
+        positionName: "Keys",
+        lastServedOn: "2026-08-23",
+      },
     ]);
   });
 
