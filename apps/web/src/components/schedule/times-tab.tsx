@@ -62,7 +62,7 @@ const TimesTabCards = ({
   onPersist,
   onDelete,
 }: TimesTabCardsProps) => (
-  <div className="pb-safe-4 mx-auto flex w-full max-w-3xl flex-col gap-2.5 md:pb-6">
+  <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5">
     {planTimes.map((planTime) => {
       const edit =
         edits[planTime.id] ??

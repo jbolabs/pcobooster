@@ -932,7 +932,7 @@ const ChartReader = ({
             <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <PageScrollArea contained>
-                  <div className="flex flex-col items-center pb-4">
+                  <div className="flex flex-col items-center max-md:pb-4">
                     <div className="flex w-full max-w-[52rem] flex-col">
                       <PlanningCenterPdfPages
                         pdf={pdf}
@@ -1574,7 +1574,7 @@ const ChartEditor = ({
       >
         {(video, controls) => (
           <>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-2 md:pb-4">
               <EditorPane
                 workspace={workspace}
                 arrangement={arrangement}

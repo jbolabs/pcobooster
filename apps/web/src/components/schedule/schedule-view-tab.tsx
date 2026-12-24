@@ -425,21 +425,9 @@ const ScheduleViewContent = ({
   const filteredCandidates = useNameFilter(candidates, deferredFilter);
   const filteredExceptions = useNameFilter(exceptions, deferredFilter);
 
-  const positionList = ({
-    reorderable = false,
-    clearSafeArea = false,
-  }: {
-    reorderable?: boolean;
-    /** Pad the end so the last rows scroll clear of the floating phone tab bar. */
-    clearSafeArea?: boolean;
-  } = {}) => (
+  const positionList = ({ reorderable }: { reorderable: boolean }) => (
     <ScrollArea className="min-h-0 flex-1">
-      <div
-        className={cn(
-          "flex flex-col gap-3 p-px pb-1",
-          clearSafeArea && "pb-safe-4 md:pb-1"
-        )}
-      >
+      <div className="flex flex-col gap-3 p-px md:pb-4">
         {rosterAction}
         <TeamRoster
           layout="stack"
@@ -499,29 +487,25 @@ const ScheduleViewContent = ({
             />
 
             <PageScrollArea besidePane>
-              <div className="pb-safe-4 md:pb-0">
-                <SchedulePeopleList
-                  showHistory={showHistory}
-                  candidateList={candidateList}
-                  selectedSlotUsesCustomPosition={
-                    selectedSlotUsesCustomPosition
-                  }
-                  position={selectedSlotInfo?.position ?? null}
-                  notificationStates={notificationStates}
-                  onSlot={onSlot}
-                  candidates={filteredCandidates}
-                  exceptions={filteredExceptions}
-                  selectedServiceTypeId={selectedServiceTypeId}
-                  selectedPlanId={selectedPlanId}
-                  planReferenceDate={planReferenceDate}
-                  selectedTeam={selectedTeam}
-                  selectedPosition={selectedPosition}
-                  teamName={selectedSlotInfo?.teamName}
-                  positionName={selectedSlotInfo?.positionName}
-                  onScheduleSuccess={onScheduleSuccess}
-                  onScheduleError={onScheduleError}
-                />
-              </div>
+              <SchedulePeopleList
+                showHistory={showHistory}
+                candidateList={candidateList}
+                selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
+                position={selectedSlotInfo?.position ?? null}
+                notificationStates={notificationStates}
+                onSlot={onSlot}
+                candidates={filteredCandidates}
+                exceptions={filteredExceptions}
+                selectedServiceTypeId={selectedServiceTypeId}
+                selectedPlanId={selectedPlanId}
+                planReferenceDate={planReferenceDate}
+                selectedTeam={selectedTeam}
+                selectedPosition={selectedPosition}
+                teamName={selectedSlotInfo?.teamName}
+                positionName={selectedSlotInfo?.positionName}
+                onScheduleSuccess={onScheduleSuccess}
+                onScheduleError={onScheduleError}
+              />
             </PageScrollArea>
           </>
         ) : (
@@ -530,7 +514,7 @@ const ScheduleViewContent = ({
               aria-label="Positions"
               className="flex min-h-0 flex-1 flex-col lg:hidden"
             >
-              {positionList({ clearSafeArea: true })}
+              {positionList({ reorderable: false })}
             </section>
             {/* Wide layouts open the first position as soon as positions load. */}
             <div className="max-lg:hidden">
@@ -553,7 +537,7 @@ const ScheduleViewContent = ({
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex min-h-0 flex-1 flex-col px-4">
-            {positionList()}
+            {positionList({ reorderable: false })}
           </div>
         </DrawerContent>
       </Drawer>

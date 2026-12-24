@@ -1,7 +1,12 @@
 import { useSearch } from "@tanstack/react-router";
 
 import { PageShell } from "@/components/page-shell";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeader,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const nameWidths = ["8rem", "6rem", "9rem", "7rem", "10rem", "5rem"];
@@ -41,7 +46,7 @@ export const PersonLineSkeleton = ({
   index: number;
   showAvatar?: boolean;
 }) => (
-  <div className="px-2 py-1.5">
+  <div className="px-3.5 py-2">
     <PersonIdentitySkeleton index={index} showAvatar={showAvatar} />
   </div>
 );
@@ -53,24 +58,15 @@ export const PersonLineSkeletonList = ({
   rows: number;
   showAvatar?: boolean;
 }) => (
-  <div className="flex flex-col">
+  <div className="divide-border/60 flex flex-col divide-y">
     {Array.from({ length: rows }, (_, index) => (
       <PersonLineSkeleton key={index} index={index} showAvatar={showAvatar} />
     ))}
   </div>
 );
 
-/** The page's name and what it covers; phones name the page in the app header. */
-export const PeopleTitle = () => (
-  <div className="min-w-0 max-md:sr-only">
-    <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
-      People
-    </h1>
-    <p className="text-muted-foreground text-sm">
-      Team health, who to check in with, and who is due to serve.
-    </p>
-  </div>
-);
+/** The page's name, for screen readers: the app header already shows it. */
+export const PeopleTitle = () => <h1 className="sr-only">People</h1>;
 
 /** Before any activity loads: the month's shape with placeholders. */
 export const MonthViewSkeleton = () => (
@@ -80,13 +76,14 @@ export const MonthViewSkeleton = () => (
     aria-label="Loading month view"
   >
     <div className="flex flex-col gap-3">
-      <Card size="sm">
-        <CardHeader>
-          <Skeleton variant="text" className="h-4 w-36" />
-          <Skeleton variant="text" className="mt-1 h-3.5 w-56 max-w-full" />
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-7 gap-1.5">
+      <Panel>
+        <PanelHeader>
+          <div className="pl-2">
+            <Skeleton variant="text" className="h-4 w-36" />
+          </div>
+        </PanelHeader>
+        <PanelBody>
+          <div className="grid grid-cols-7 gap-1.5 p-3.5">
             {Array.from({ length: 35 }, (_, index) => (
               <Skeleton
                 key={index}
@@ -95,17 +92,19 @@ export const MonthViewSkeleton = () => (
               />
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </div>
-    <Card size="sm" className="max-md:hidden">
-      <CardHeader>
-        <Skeleton variant="text" className="h-4 w-28" />
-      </CardHeader>
-      <CardContent>
+    <Panel className="max-md:hidden">
+      <PanelHeader>
+        <div className="pl-2">
+          <Skeleton variant="text" className="h-4 w-28" />
+        </div>
+      </PanelHeader>
+      <PanelBody>
         <PersonLineSkeletonList rows={5} />
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   </output>
 );
 
@@ -114,30 +113,34 @@ const attentionLists = ["waiting", "check-in", "due"];
 /** Team health's shape: the summary and its numbers, then three short lists of people. */
 const HealthViewSkeleton = () => (
   <div className="flex shrink-0 flex-col gap-3">
-    <Card size="sm">
-      <CardHeader>
-        <Skeleton variant="text" className="h-4 w-36" />
-        <Skeleton variant="text" className="mt-1 h-3.5 w-72 max-w-full" />
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} variant="control" className="h-14" />
-          ))}
+    <Panel>
+      <PanelHeader>
+        <div className="pl-2">
+          <Skeleton variant="text" className="h-4 w-36" />
         </div>
-      </CardContent>
-    </Card>
+      </PanelHeader>
+      <PanelBody>
+        <PanelCells className="grid-cols-2 @3xl:grid-cols-5">
+          {Array.from({ length: 5 }, (_, index) => (
+            <li key={index} className="px-3.5 py-3">
+              <Skeleton variant="control" className="h-12" />
+            </li>
+          ))}
+        </PanelCells>
+      </PanelBody>
+    </Panel>
     <div className="grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
       {attentionLists.map((list) => (
-        <Card key={list} size="sm">
-          <CardHeader>
-            <Skeleton variant="text" className="h-4 w-32" />
-            <Skeleton variant="text" className="mt-1 h-3.5 w-48 max-w-full" />
-          </CardHeader>
-          <CardContent>
+        <Panel key={list}>
+          <PanelHeader>
+            <div className="pl-2">
+              <Skeleton variant="text" className="h-4 w-32" />
+            </div>
+          </PanelHeader>
+          <PanelBody>
             <PersonLineSkeletonList rows={3} />
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       ))}
     </div>
   </div>
@@ -151,14 +154,12 @@ export const PeoplePageSkeleton = () => {
   });
   return (
     <PageShell label="Loading people" busy>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <PeopleTitle />
+      <PeopleTitle />
+      <div className="grid shrink-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_16rem_15rem]">
         <Skeleton
           variant="round"
-          className="h-8 w-40 max-md:h-10 max-md:w-full"
+          className="h-9 md:order-last pointer-coarse:h-11"
         />
-      </div>
-      <div className="grid shrink-0 grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_16rem]">
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
       </div>

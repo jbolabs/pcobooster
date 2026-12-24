@@ -62,9 +62,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemMedia } from "@/components/ui/item";
 import { Metric } from "@/components/ui/metric";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeading,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useChordChartSong } from "@/hooks/use-chord-chart-song";
@@ -97,7 +102,7 @@ const SectionRetry = ({
   busy: boolean;
   onRetry: () => void;
 }) => (
-  <div className="text-muted-foreground flex items-center gap-3 text-sm">
+  <div className="text-muted-foreground flex items-center gap-3 px-3.5 py-3 text-sm">
     <span>{message}</span>
     <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
       Try again
@@ -140,25 +145,20 @@ const SectionCard = ({
   icon: LucideIcon;
   children: ReactNode;
 }) => (
-  <section aria-label={label} className="flex min-w-0 flex-col">
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>
-          <span className="flex items-center gap-2">
-            <Icon className="text-muted-foreground size-4" aria-hidden />
-            {label}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  </section>
+  <Panel aria-label={label}>
+    <PanelHeading icon={<Icon />} title={label} />
+    <PanelBody>{children}</PanelBody>
+  </Panel>
 );
 
 const ROW_SKELETONS = ["first", "second", "third"];
 
 const RowsSkeleton = ({ label }: { label: string }) => (
-  <output className="flex flex-col gap-3 py-1.5" aria-busy aria-label={label}>
+  <output
+    className="flex flex-col gap-3 px-3.5 py-3.5"
+    aria-busy
+    aria-label={label}
+  >
     {ROW_SKELETONS.map((row) => (
       <Skeleton key={row} variant="text" className="h-3.5 w-48 max-w-full" />
     ))}
@@ -177,22 +177,24 @@ const ArrangementStats = ({
   const length =
     arrangement.length === null ? null : formatLength(arrangement.length);
   return (
-    <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-      <Metric
-        label="Key"
-        value={chartKey === null ? UNSET : keyContextLabel(chartKey)}
-      />
-      <Metric
-        label="Tempo"
-        value={
-          arrangement.bpm === null || arrangement.bpm <= 0
-            ? UNSET
-            : `${arrangement.bpm} bpm`
-        }
-      />
-      <Metric label="Meter" value={meter === "" ? UNSET : meter} />
-      <Metric label="Length" value={length ?? UNSET} />
-    </div>
+    <Panel>
+      <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
+        <Metric
+          label="Key"
+          value={chartKey === null ? UNSET : keyContextLabel(chartKey)}
+        />
+        <Metric
+          label="Tempo"
+          value={
+            arrangement.bpm === null || arrangement.bpm <= 0
+              ? UNSET
+              : `${arrangement.bpm} bpm`
+          }
+        />
+        <Metric label="Meter" value={meter === "" ? UNSET : meter} />
+        <Metric label="Length" value={length ?? UNSET} />
+      </PanelCells>
+    </Panel>
   );
 };
 
@@ -200,7 +202,7 @@ const ArrangementStats = ({
 const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
   sections.length === 0 ? null : (
     <SectionCard label="Sequence" icon={ListMusic}>
-      <ol className="flex flex-wrap gap-1">
+      <ol className="flex flex-wrap gap-1 px-3.5 py-3">
         {sections.map((section, index) => (
           // Sections repeat ("C" three times), so the position names each.
           // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- the sequence is fixed and positional
@@ -289,7 +291,7 @@ const AttachmentRow = ({
     // Planning Center's chord chart for a key: the chart page shows it, in that key.
     return (
       <Item
-        size="row"
+        size="flush"
         render={
           <Link
             to="/songs/$songId/chart"
@@ -306,7 +308,7 @@ const AttachmentRow = ({
   if (attachment.kind === "link" && attachment.linkUrl !== null) {
     return (
       <Item
-        size="row"
+        size="flush"
         render={
           <a
             href={attachment.linkUrl}
@@ -324,7 +326,7 @@ const AttachmentRow = ({
     // Licensed charts and the like: Planning Center shows them, this app can't.
     return (
       <Item
-        size="row"
+        size="flush"
         render={
           <a
             href={planningCenterArrangementUrl(songId, arrangementId)}
@@ -343,7 +345,7 @@ const AttachmentRow = ({
   }
   return (
     <Item
-      size="row"
+      size="flush"
       render={<button type="button" aria-label={attachmentName(attachment)} />}
       onClick={() => {
         if (attachment.kind === "pdf" && attachment.downloadable) {
@@ -358,10 +360,7 @@ const AttachmentRow = ({
   );
 };
 
-/**
- * Rows under a quiet label, capped with an inline "Show all N". The rows reach past the card's
- * padding, so their text lines up with the card's title and a hovered row keeps its corners.
- */
+/** Edge-to-edge rows under a quiet label, capped with "Show all N". */
 const RowGroup = <Row,>({
   label,
   accessibleLabel,
@@ -382,28 +381,29 @@ const RowGroup = <Row,>({
   const capped = rows.length > previewRows + 1;
   const shown = capped && !showAll ? rows.slice(0, previewRows) : rows;
   return (
-    <section
-      aria-label={accessibleLabel}
-      className="flex min-w-0 flex-col gap-1"
-    >
-      <h3 className="text-muted-foreground text-xs tabular-nums">{label}</h3>
-      <div className="-mx-1.5 flex min-w-0 flex-col items-start">
-        <ul className="flex w-full min-w-0 flex-col">
+    <section aria-label={accessibleLabel} className="flex min-w-0 flex-col">
+      <h3 className="text-muted-foreground px-3.5 pt-3 pb-1 text-xs tabular-nums">
+        {label}
+      </h3>
+      <div className="flex min-w-0 flex-col items-start">
+        <ul className="divide-border/60 flex w-full min-w-0 flex-col divide-y">
           {shown.map((row) => (
             <li key={rowKey(row)}>{renderRow(row)}</li>
           ))}
         </ul>
         {capped ? (
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            onClick={() => {
-              setShowAll((current) => !current);
-            }}
-          >
-            {showAll ? "Show less" : `Show all ${rows.length}`}
-          </Button>
+          <div className="border-border/60 w-full border-t px-1.5 py-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setShowAll((current) => !current);
+              }}
+            >
+              {showAll ? "Show less" : `Show all ${rows.length}`}
+            </Button>
+          </div>
         ) : null}
       </div>
     </section>
@@ -466,7 +466,7 @@ const FilesCard = ({
     );
     body =
       groups.length === 0 && !files.data.truncated ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground px-3.5 py-3 text-sm">
           No files ·{" "}
           <PlanningCenterLink
             href={planningCenterArrangementUrl(songId, arrangement.id)}
@@ -475,36 +475,28 @@ const FilesCard = ({
           </PlanningCenterLink>
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div
-            className={
-              groups.length > 1
-                ? "grid grid-cols-1 items-start gap-x-6 gap-y-3 @3xl:grid-cols-2"
-                : "grid grid-cols-1"
-            }
-          >
-            {groups.map((group) => (
-              <RowGroup
-                key={group.id}
-                label={group.id === "arrangement" ? "Every key" : group.label}
-                accessibleLabel={`${group.label} files`}
-                rows={group.files}
-                previewRows={FILE_PREVIEW_ROWS}
-                rowKey={(attachment) => attachment.id}
-                renderRow={(attachment) => (
-                  <AttachmentRow
-                    songId={songId}
-                    arrangementId={arrangement.id}
-                    attachment={attachment}
-                    onOpen={openAttachment}
-                    onView={setViewing}
-                  />
-                )}
-              />
-            ))}
-          </div>
+        <div className="divide-border/60 flex flex-col divide-y">
+          {groups.map((group) => (
+            <RowGroup
+              key={group.id}
+              label={group.id === "arrangement" ? "Every key" : group.label}
+              accessibleLabel={`${group.label} files`}
+              rows={group.files}
+              previewRows={FILE_PREVIEW_ROWS}
+              rowKey={(attachment) => attachment.id}
+              renderRow={(attachment) => (
+                <AttachmentRow
+                  songId={songId}
+                  arrangementId={arrangement.id}
+                  attachment={attachment}
+                  onOpen={openAttachment}
+                  onView={setViewing}
+                />
+              )}
+            />
+          ))}
           {files.data.truncated ? (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
               Some files aren&apos;t listed ·{" "}
               <PlanningCenterLink
                 href={planningCenterArrangementUrl(songId, arrangement.id)}
@@ -562,7 +554,7 @@ const NoteText = ({ note }: { note: SongNote }) => {
       : observeOverflow(text, setOverflows);
   }, [expanded]);
   return (
-    <div className="flex flex-col items-start">
+    <div className="flex flex-col items-start px-3.5 py-3">
       <p
         ref={textRef}
         className={
@@ -661,16 +653,18 @@ const ScheduleRow = ({
         )}
       </span>
       {entry.startingKey === null ? null : (
-        <Badge variant="outline">{entry.startingKey}</Badge>
+        <span className="w-10 text-right font-semibold">
+          {entry.startingKey}
+        </span>
       )}
     </>
   );
   if (entry.planId === null || entry.serviceTypeId === null) {
-    return <Item size="row">{content}</Item>;
+    return <Item size="flush">{content}</Item>;
   }
   return (
     <Item
-      size="row"
+      size="flush"
       render={
         <Link
           to="/services/$serviceTypeId/plans/$planId/$view"
@@ -717,11 +711,11 @@ const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
     ].filter((list) => list.rows.length > 0);
     body =
       lists.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground px-3.5 py-3 text-sm">
           Not on a plan in the past year.
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="divide-border/60 flex flex-col divide-y">
           {lists.map((list) => (
             <RowGroup
               key={list.label}
@@ -765,7 +759,7 @@ const RotationCard = ({ songId, now }: { songId: string; now: Date }) => {
       {history.data === undefined ? (
         <RowsSkeleton label="Loading rotation" />
       ) : (
-        <dl className="flex flex-col">
+        <dl className="divide-border/60 flex flex-col divide-y">
           {songFacts(
             history.data.entries,
             now,
@@ -774,7 +768,7 @@ const RotationCard = ({ songId, now }: { songId: string; now: Date }) => {
           ).map((fact) => (
             <div
               key={fact.label}
-              className="flex min-h-8 items-baseline justify-between gap-3"
+              className="flex items-baseline justify-between gap-3 px-3.5 py-2.5"
             >
               <dt className="text-muted-foreground text-sm">{fact.label}</dt>
               <dd className="min-w-0 text-right text-sm tabular-nums">

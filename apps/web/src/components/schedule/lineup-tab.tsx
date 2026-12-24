@@ -31,7 +31,7 @@ interface LineupTabProps {
 /** Every team's roster at once, side by side in one row that scrolls sideways. */
 export const LineupTab = ({ action, ...props }: LineupTabProps) => (
   <PageScrollArea axis="both">
-    <div className="pb-safe-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {action}
       <TeamRoster layout="row" personAction="edit" {...props} />
     </div>

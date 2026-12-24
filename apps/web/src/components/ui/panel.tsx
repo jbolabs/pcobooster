@@ -94,9 +94,14 @@ const PanelHeading = ({
           {icon}
         </span>
       )}
-      <h2 className="shrink-0 text-sm font-semibold tracking-tight">{title}</h2>
-      <div className="text-muted-foreground min-w-0 truncate pl-1 text-sm tabular-nums">
-        {summary}
+      {/* A summary that doesn't fit beside the title moves under it instead of being cut off. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        {summary === undefined ? null : (
+          <div className="text-muted-foreground max-w-full min-w-0 truncate text-sm tabular-nums">
+            {summary}
+          </div>
+        )}
       </div>
     </div>
     {action}
@@ -139,6 +144,15 @@ const PanelBody = ({
     state: { slot: "panel-body" },
   });
 
+/** A padded block in a panel's body, for anything that isn't a row. */
+const PanelSection = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    data-slot="panel-section"
+    className={cn("min-w-0 px-3.5 py-3 text-sm", className)}
+    {...props}
+  />
+);
+
 /** Rows inset from the panel's edge, so a hovered or selected row shows its own corners. */
 const PanelRows = ({
   className,
@@ -167,5 +181,6 @@ export {
   PanelHeader,
   PanelHeading,
   PanelRows,
+  PanelSection,
   PanelTitle,
 };

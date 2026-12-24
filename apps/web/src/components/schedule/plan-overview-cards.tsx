@@ -28,6 +28,8 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import { overviewColumns } from "@/components/schedule/plan-overview-columns";
+import type { ColumnCard } from "@/components/schedule/plan-overview-columns";
 import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -188,7 +190,7 @@ export const ReadinessCard = ({
   planningCenterUrl: string | null;
   onOpenPlanningCenter: () => void;
 }) => (
-  <Panel className="md:col-span-2">
+  <Panel>
     <PanelHeading
       icon={<CircleCheck />}
       title="Readiness"
@@ -335,7 +337,7 @@ export const PeopleCard = ({
   staffing: PlanStaffing | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => (
-  <Panel className="self-start md:row-span-2">
+  <Panel>
     <PanelHeading
       icon={<Users />}
       title="People"
@@ -512,11 +514,44 @@ export const TimesCard = ({
   );
 };
 
-/** The overview's cards, two across where there is room. */
-export const OverviewGrid = ({ children }: { children: ReactNode }) => (
+/** Phones read one column in this order, whichever column a card sits in on wider screens. */
+const phoneOrderClassName: Record<ColumnCard, string> = {
+  people: "max-md:order-1",
+  songs: "max-md:order-2",
+  times: "max-md:order-3",
+  files: "max-md:order-4",
+};
+
+/** Readiness across the top, then two columns that stack on their own, with no gaps between. */
+export const OverviewLayout = ({
+  readiness,
+  columns,
+  cards,
+}: {
+  readiness: ReactNode;
+  columns: ReturnType<typeof overviewColumns>;
+  cards: Record<ColumnCard, ReactNode>;
+}) => (
   <PageScrollArea>
-    <div className="pb-safe-4 grid grid-cols-1 items-start gap-3 px-px pt-1 sm:gap-4 md:grid-cols-2 md:pb-6">
-      {children}
+    <div className="flex flex-col gap-3 px-px pt-1">
+      {readiness}
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+        {columns.map((column) => (
+          <div
+            key={column[0]}
+            className="flex min-w-0 flex-col gap-3 max-md:contents"
+          >
+            {column.map((card) => (
+              <div
+                key={card}
+                className={cn("empty:hidden", phoneOrderClassName[card])}
+              >
+                {cards[card]}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   </PageScrollArea>
 );
@@ -535,21 +570,29 @@ const noIntent: GetIntentPrefetchProps<SlotRef> = () => ({
 
 /** The overview's cards as they look before anything loads, for the route fallback. */
 export const PlanOverviewSkeleton = ({ plan }: { plan: PlanRef }) => (
-  <OverviewGrid>
-    <ReadinessCard
-      plan={plan}
-      checks={buildReadinessChecks({
-        staffing: null,
-        order: null,
-        schedule: null,
-      })}
-      isLoading
-      incomplete={false}
-      planningCenterUrl={null}
-      onOpenPlanningCenter={ignore}
-    />
-    <PeopleCard plan={plan} staffing={null} getSlotIntentProps={noIntent} />
-    <SongsCard plan={plan} order={null} />
-    <TimesCard plan={plan} schedule={null} />
-  </OverviewGrid>
+  <OverviewLayout
+    readiness={
+      <ReadinessCard
+        plan={plan}
+        checks={buildReadinessChecks({
+          staffing: null,
+          order: null,
+          schedule: null,
+        })}
+        isLoading
+        incomplete={false}
+        planningCenterUrl={null}
+        onOpenPlanningCenter={ignore}
+      />
+    }
+    columns={overviewColumns(null)}
+    cards={{
+      people: (
+        <PeopleCard plan={plan} staffing={null} getSlotIntentProps={noIntent} />
+      ),
+      songs: <SongsCard plan={plan} order={null} />,
+      times: <TimesCard plan={plan} schedule={null} />,
+      files: null,
+    }}
+  />
 );

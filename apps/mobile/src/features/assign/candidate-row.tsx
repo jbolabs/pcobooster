@@ -19,11 +19,8 @@ const styles = StyleSheet.create({
   identity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   facts: { flex: 1, gap: 2 },
   button: {
-    flexDirection: "row",
-    gap: 5,
     height: 36,
-    minWidth: 76,
-    paddingHorizontal: 14,
+    width: 36,
     borderRadius: 18,
     backgroundColor: colors.surfaceMuted,
     alignItems: "center",
@@ -106,7 +103,7 @@ const unavailableOf = (presentation: CandidatePresentation): boolean =>
 
 /**
  * What to know before adding them (other positions on this plan, preferences it goes
- * against) on one line, then when they last and next serve.
+ * against), then when they last and next serve.
  */
 const CandidateFacts = ({
   presentation: { alsoOn, conflicts, served },
@@ -118,7 +115,7 @@ const CandidateFacts = ({
   return (
     <>
       {notes.length === 0 ? null : (
-        <AppText font="meta" numberOfLines={1}>
+        <AppText font="meta" numberOfLines={2}>
           {notes.map(({ text, color }, index) => (
             <AppText key={text} font="meta" color={color}>
               {index === 0 ? text : ` · ${text}`}
@@ -127,7 +124,7 @@ const CandidateFacts = ({
         </AppText>
       )}
       {served.length === 0 ? null : (
-        <AppText font="meta" color={colors.inkSecondary} numberOfLines={1}>
+        <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
           {served.join(" · ")}
         </AppText>
       )}
@@ -248,6 +245,7 @@ const CandidateAction = ({
       }
       accessibilityHint={presentation.disabledReason}
       testID={`assign-add-${person.id}`}
+      hitSlop={6}
       onPress={onAdd}
       disabled={
         !canSchedule || presentation.disabledReason !== undefined || busy
@@ -265,12 +263,7 @@ const CandidateAction = ({
       {busy ? (
         <ActivityIndicator size="small" />
       ) : (
-        <>
-          <Glyph symbol="add" size={13} color={colors.ink} />
-          <AppText font="subheadline" weight="medium" numberOfLines={1}>
-            Add
-          </AppText>
-        </>
+        <Glyph symbol="add" size={15} color={colors.ink} />
       )}
     </Pressable>
   );

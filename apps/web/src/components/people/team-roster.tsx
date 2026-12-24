@@ -26,6 +26,7 @@ import {
 import { TirednessScore } from "@/components/people/tiredness-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -224,7 +225,7 @@ export const TeamRoster = ({
   );
 
   return (
-    <div className="border-border/40 shrink-0 overflow-hidden rounded-2xl border md:rounded-lg">
+    <Panel className="shrink-0">
       <div className="hidden md:block">
         <Table className="table-fixed">
           <TableHeader>
@@ -351,7 +352,7 @@ export const TeamRoster = ({
           </TableBody>
         </Table>
       </div>
-      <div className="divide-border/35 flex flex-col divide-y p-1 md:hidden">
+      <div className="divide-border/60 flex flex-col divide-y md:hidden">
         {isLoading
           ? Array.from({ length: 4 }, (_, index) => (
               <PersonLineSkeleton key={index} index={index} />
@@ -371,6 +372,7 @@ export const TeamRoster = ({
                   person={person}
                   getPersonIntentProps={getPersonIntentProps}
                   onOpenPerson={onOpenPerson}
+                  size="flush"
                 >
                   <PersonAvatar person={person} />
                   <span className="min-w-0 flex-1">
@@ -411,10 +413,10 @@ export const TeamRoster = ({
             })}
       </div>
       {footer === undefined ? null : (
-        <div className="border-border/40 text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3 py-1.5 text-xs">
+        <div className="border-border/60 text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3.5 py-2 text-xs">
           {footer}
         </div>
       )}
-    </div>
+    </Panel>
   );
 };

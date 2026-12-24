@@ -508,7 +508,7 @@ const DashboardPlanHeader = ({
           <PlanningCenterLink href={planningCenterUrl} />
         ) : null}
       </MobileHeader>
-      <header className="mb-3 shrink-0 max-md:hidden sm:mb-5">
+      <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
             {/* Long service types and titles truncate; the date always shows. */}

@@ -471,7 +471,7 @@ const StageBody = ({
   ) {
     return (
       <PageScrollArea contained>
-        <div className="p-4">
+        <div className="p-4 md:pb-0">
           <TextChart
             arrangement={chart.arrangement}
             item={item}

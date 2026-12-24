@@ -164,7 +164,7 @@ const PlanTimeCardSkeleton = () => (
 
 /** Plan time cards before they load. */
 export const TimesTabSkeleton = () => (
-  <div className="pb-safe-4 mx-auto flex w-full max-w-3xl flex-col gap-2.5 md:pb-6">
+  <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5">
     {["a", "b", "c"].map((key) => (
       <PlanTimeCardSkeleton key={key} />
     ))}
@@ -172,7 +172,7 @@ export const TimesTabSkeleton = () => (
 );
 
 export const PracticeTabSkeleton = () => (
-  <div className="flex min-h-0 flex-1 gap-3" aria-hidden>
+  <div className="flex min-h-0 flex-1 gap-3 md:pb-4" aria-hidden>
     <div className="flex w-60 shrink-0 flex-col gap-4 px-1.5 pt-2.5 max-lg:hidden">
       {["a", "b", "c", "d", "e", "f"].map((row) => (
         <Skeleton key={row} variant="text" className="h-4 w-full" />
