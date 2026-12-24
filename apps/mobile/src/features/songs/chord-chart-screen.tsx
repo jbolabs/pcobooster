@@ -14,6 +14,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
@@ -28,6 +29,7 @@ import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { PracticeTracks } from "../practice/practice-tracks";
 import { usePlayedKey } from "../practice/use-played-key";
 import type { PlayedChart } from "../practice/use-played-key";
 import {
@@ -59,6 +61,7 @@ import { useSongPath } from "./use-song-path";
 const READABLE_WIDTH = 720;
 
 const styles = StyleSheet.create({
+  chart: { flex: 1 },
   center: { flexGrow: 1, justifyContent: "center" },
   content: {
     alignSelf: "center",
@@ -487,42 +490,48 @@ export const ChordChartScreen = () => {
                 ],
         }}
       />
-      <ScrollView
-        contentContainerStyle={[
-          showsReading ? null : styles.center,
-          inSet ? { paddingBottom: SET_BAR_HEIGHT } : null,
-        ]}
-        contentInsetAdjustmentBehavior="automatic"
-        // The next song starts at its first line, not where the last one was left.
-        key={params.item ?? songId}
-        refreshControl={
-          features.chordCharts ? (
-            <RefreshControl
-              onRefresh={() => {
-                setIsRefreshing(true);
-                void (async () => {
-                  await chart.refetch();
-                  setIsRefreshing(false);
-                })();
-              }}
-              refreshing={isRefreshing}
+      <SafeAreaProvider>
+        {/* Its own safe area ends above the recordings, so the song buttons float over the chart. */}
+        <SafeAreaProvider style={styles.chart}>
+          <ScrollView
+            contentContainerStyle={[
+              showsReading ? null : styles.center,
+              inSet ? { paddingBottom: SET_BAR_HEIGHT } : null,
+            ]}
+            contentInsetAdjustmentBehavior="automatic"
+            // The next song starts at its first line, not where the last one was left.
+            key={params.item ?? songId}
+            refreshControl={
+              features.chordCharts ? (
+                <RefreshControl
+                  onRefresh={() => {
+                    setIsRefreshing(true);
+                    void (async () => {
+                      await chart.refetch();
+                      setIsRefreshing(false);
+                    })();
+                  }}
+                  refreshing={isRefreshing}
+                />
+              ) : undefined
+            }
+            style={styles.scroll}
+            testID={`chart-${songId}`}
+          >
+            <ChartBody
+              arrangement={arrangement}
+              chart={chart}
+              chartsEnabled={features.chordCharts}
+              featuresPending={features.isPending}
+              songId={songId}
+              played={played}
+              textSize={textSize.size}
             />
-          ) : undefined
-        }
-        style={styles.scroll}
-        testID={`chart-${songId}`}
-      >
-        <ChartBody
-          arrangement={arrangement}
-          chart={chart}
-          chartsEnabled={features.chordCharts}
-          featuresPending={features.isPending}
-          songId={songId}
-          played={played}
-          textSize={textSize.size}
-        />
-      </ScrollView>
-      <SetBar neighbors={neighbors} onOpen={openSong} />
+          </ScrollView>
+          <SetBar neighbors={neighbors} onOpen={openSong} />
+        </SafeAreaProvider>
+        <PracticeTracks itemId={params.item} songId={songId} />
+      </SafeAreaProvider>
     </>
   );
 };
