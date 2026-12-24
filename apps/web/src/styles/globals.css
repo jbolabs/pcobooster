@@ -163,6 +163,15 @@
  * Bold without wider glyphs, for text layered over a textarea: real bold would push the
  * colored copy off the caret.
  */
+/* Days a person has blocked out, readable over any day tone. */
+@utility blocked-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    color-mix(in oklab, var(--foreground) 16%, transparent) 3px 4px
+  );
+}
+
 @utility faux-bold {
   -webkit-text-stroke: 0.035em currentColor;
 }
