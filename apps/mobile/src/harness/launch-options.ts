@@ -13,6 +13,7 @@
  * | `-PCOBFixedNow YES` | Pins the app clock to the fixtures' anchor (Thu Oct 1 2026, 10 AM Pacific). |
  * | `-PCOBRoute <path>` | Opens a path at launch (`/account`). |
  * | `-PCOBTab services\|people\|songs\|search` | Selects a tab at launch. |
+ * | `-PCOBOfflineAfter <seconds>` | Drops the connection that long after launch (mock mode). |
  * | `-PCOBGallery YES` | Shows the design system gallery instead of the app. |
  */
 /** Thu Oct 1 2026, 10 AM in Los Angeles (Swift `MockFixtures.anchorNow`). */
@@ -33,6 +34,7 @@ export interface LaunchOptions {
   readonly route: string | null;
   readonly serviceTypeId: string | null;
   readonly tab: LaunchTab | null;
+  readonly offlineAfterSeconds: number | null;
   readonly showsGallery: boolean;
 }
 
@@ -45,6 +47,7 @@ export const noLaunchOptions: LaunchOptions = {
   route: null,
   serviceTypeId: null,
   tab: null,
+  offlineAfterSeconds: null,
   showsGallery: false,
 };
 
@@ -69,6 +72,7 @@ const pick = <Value extends string>(
 
 /** The options `read` describes (separate from `Settings` so tests pass plain values). */
 export const parseLaunchOptions = (read: ArgumentReader): LaunchOptions => {
+  const offlineAfter = readString(read, "PCOBOfflineAfter");
   const latency = Number(readString(read, "PCOBMockLatency"));
   return {
     mock: readFlag(read, "PCOBMock"),
@@ -98,6 +102,8 @@ export const parseLaunchOptions = (read: ArgumentReader): LaunchOptions => {
       "songs",
       "search",
     ] as const),
+    offlineAfterSeconds:
+      offlineAfter === null ? null : Math.max(0, Number(offlineAfter) || 0),
     showsGallery: readFlag(read, "PCOBGallery"),
   };
 };

@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useReducer, useState } from "react";
 import { ActionSheetIOS, Settings } from "react-native";
 
+import { refreshWhileOnline } from "../../app-shell/connection";
 import {
   failureMessage,
   sharedReads,
@@ -239,12 +240,15 @@ export const useAssignModel = ({
     setRefreshing(true);
     void (async () => {
       try {
-        await Promise.all([
-          candidates.refresh(),
-          cache.invalidateQueries({
-            queryKey: planReads.groups(context, ids).queryKey,
-          }),
-        ]);
+        await refreshWhileOnline(
+          async () =>
+            await Promise.all([
+              candidates.refresh(),
+              cache.invalidateQueries({
+                queryKey: planReads.groups(context, ids).queryKey,
+              }),
+            ])
+        );
       } catch {
         setRefreshing(false);
         return;
