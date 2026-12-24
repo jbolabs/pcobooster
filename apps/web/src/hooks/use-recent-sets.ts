@@ -14,7 +14,7 @@ import { setWindows, splitSets } from "@/lib/recent-sets";
 import type { SetWindow } from "@/lib/recent-sets";
 import { productClient } from "@/product-client";
 
-const planWindowQueryOptions = (
+export const planWindowQueryOptions = (
   serviceTypeId: string,
   { startDay, days }: SetWindow
 ) => ({
