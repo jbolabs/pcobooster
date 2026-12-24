@@ -24,10 +24,7 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  readCachedPlanItems,
-  writeCachedPlanItems,
-} from "@/lib/plan-items-cache";
+import { savedPlanItems } from "@/lib/plan-cache";
 import {
   applyPlanItemsOptimisticUpdate,
   attemptedPlanItemChange,
@@ -872,7 +869,7 @@ describe("plan item query state", () => {
     installLocalStorageMock();
     const queryClient = new QueryClient();
     const queryKey = ["plan-items", "service-1", "plan-1"] as const;
-    writeCachedPlanItems("service-1", "plan-1", [createItem("item-1", 1)]);
+    savedPlanItems.write("service-1", "plan-1", [createItem("item-1", 1)]);
     writeCachedSongSearch("build", [
       {
         id: "song-1",
@@ -885,14 +882,14 @@ describe("plan item query state", () => {
     ]);
     writeCachedSongOptions("song-1", "service-1", songOptions());
     expect([
-      readCachedPlanItems("service-1", "plan-1")?.data[0]?.id,
+      savedPlanItems.read("service-1", "plan-1")?.data[0]?.id,
       readCachedSongSearch("build")?.data[0]?.id,
       readCachedSongOptions("song-1", "service-1")?.data.song.id,
     ]).toStrictEqual(["item-1", "song-1", "song-1"]);
 
     settlePlanItemsQuery(queryClient, queryKey, { kind: "order" });
 
-    expect(readCachedPlanItems("service-1", "plan-1")).toBeUndefined();
+    expect(savedPlanItems.read("service-1", "plan-1")).toBeUndefined();
     expect(readCachedSongSearch("build")?.data[0]?.id).toBe("song-1");
     expect(readCachedSongOptions("song-1", "service-1")?.data.song.id).toBe(
       "song-1"
