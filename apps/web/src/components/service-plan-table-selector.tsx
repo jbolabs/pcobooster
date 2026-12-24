@@ -15,8 +15,8 @@ import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
-import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { NewPlanDialog } from "@/components/schedule/new-plan-dialog";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,6 @@ import { cn } from "@/lib/utils";
 
 interface PlanListProps {
   isInitialLoading: boolean;
-  errorMessage: Error | undefined;
   visibleRows: ServicePlanRow[];
   selectedPlanId: string | null;
   myScheduledPlanIdSet: Set<string>;
@@ -166,7 +165,7 @@ const PlanAgendaDay = ({
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
-}: Omit<PlanListProps, "isInitialLoading" | "errorMessage" | "visibleRows"> & {
+}: Omit<PlanListProps, "isInitialLoading" | "visibleRows"> & {
   day: PlanDayGroup;
   todayKey: string;
 }) => (
@@ -241,15 +240,11 @@ const PlanListEmpty = ({
 
 const PlanAgenda = ({
   isInitialLoading,
-  errorMessage,
   visibleRows,
   ...dayProps
 }: PlanListProps) => {
   if (isInitialLoading) {
     return <PlanAgendaSkeleton />;
-  }
-  if (errorMessage && visibleRows.length === 0) {
-    return null;
   }
   if (visibleRows.length === 0) {
     return (
@@ -424,8 +419,10 @@ export const ServicePlanTableSelector = ({
     latestStartDay,
     isInitialLoading,
     isRefreshing,
-    errorMessage,
-    failedQueries,
+    error,
+    hasPlans,
+    isRetrying,
+    retryFailed,
     visibleRows,
     myScheduledRows,
     myScheduledPlanIdSet,
@@ -461,7 +458,7 @@ export const ServicePlanTableSelector = ({
       !isInitialLoading &&
       !isRefreshing &&
       canAutoLoadMore &&
-      !errorMessage &&
+      error === null &&
       latestStartDay !== undefined
     ) {
       observer.observe(target);
@@ -471,7 +468,7 @@ export const ServicePlanTableSelector = ({
     };
   }, [
     canAutoLoadMore,
-    errorMessage,
+    error,
     isInitialLoading,
     isRefreshing,
     loadLaterWeeks,
@@ -538,18 +535,21 @@ export const ServicePlanTableSelector = ({
     enabled:
       !isInitialLoading &&
       !isRefreshing &&
-      !errorMessage &&
+      error === null &&
       effectiveSelectedServiceTypeIds.length > 0 &&
       searchValue.trim() === "",
     onEarlier: showEarlierWeeks,
   });
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
-      {failedQueries.map(({ title, query }) => (
-        <QueryDataBoundary key={title} title={title} query={query}>
-          {null}
-        </QueryDataBoundary>
-      ))}
+      {error !== null && hasPlans ? (
+        <LoadErrorAlert
+          title="Couldn't load some services"
+          error={error}
+          retrying={isRetrying}
+          onRetry={retryFailed}
+        />
+      ) : null}
       <MyScheduledServiceCards
         rows={myScheduledRows}
         isLoading={isInitialLoading}
@@ -602,26 +602,32 @@ export const ServicePlanTableSelector = ({
 
         <PageScrollArea ref={scrollRef}>
           <div className="[overflow-anchor:none]">
-            <PlanAgenda
-              isInitialLoading={isInitialLoading}
-              errorMessage={errorMessage}
-              visibleRows={visibleRows}
-              selectedPlanId={selectedPlanId}
-              myScheduledPlanIdSet={myScheduledPlanIdSet}
-              handleSelectRow={handleSelectRow}
-              getPlanIntentProps={getPlanIntentProps}
-              orgTimeZone={orgTimeZone}
-            />
-            {isInitialLoading ? null : (
+            {error !== null && !hasPlans && !isInitialLoading ? (
+              <LoadErrorPage
+                title="Couldn't load services"
+                error={error}
+                retrying={isRetrying}
+                onRetry={retryFailed}
+              />
+            ) : (
+              <PlanAgenda
+                isInitialLoading={isInitialLoading}
+                visibleRows={visibleRows}
+                selectedPlanId={selectedPlanId}
+                myScheduledPlanIdSet={myScheduledPlanIdSet}
+                handleSelectRow={handleSelectRow}
+                getPlanIntentProps={getPlanIntentProps}
+                orgTimeZone={orgTimeZone}
+              />
+            )}
+            {isInitialLoading || error !== null ? null : (
               <div ref={laterRef} className="flex justify-center py-4">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   disabled={
-                    isRefreshing ||
-                    effectiveSelectedServiceTypeIds.length === 0 ||
-                    !!errorMessage
+                    isRefreshing || effectiveSelectedServiceTypeIds.length === 0
                   }
                   onClick={loadLaterWeeks}
                 >

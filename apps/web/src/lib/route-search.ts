@@ -40,7 +40,7 @@ export const planWorkspaceSearchSchema = routeSearch({
 });
 
 /**
- * People dashboard: the view (`month`; Health when absent) and the team scope (`all`, `mine`,
+ * People dashboard: the view (`coverage` or `month`; Health when absent) and the team scope (`all`, `mine`,
  * or `team:<id>`; the viewer's default when absent). The page reads unknown values as absent.
  */
 export const peopleSearchSchema = routeSearch({

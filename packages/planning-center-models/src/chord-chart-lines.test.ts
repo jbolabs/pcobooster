@@ -2,6 +2,7 @@ import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords"
 import {
   capoKeys,
   chartSections,
+  chordsOverWords,
   lyricsOnly,
   parseChartLines,
   readChart,
@@ -10,7 +11,7 @@ import {
   sectionName,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 describe(parseChartLines, () => {
   it("reads headings, chord lines, inline chords, comments, and breaks", () => {
@@ -34,6 +35,30 @@ describe(parseChartLines, () => {
       {
         kind: "lyric",
         segments: [{ chord: null, text: "CHORUS notes" }],
+      },
+    ]);
+  });
+
+  it("keeps inline chords on iPhone, where Hermes' matchAll drops named groups", () => {
+    const hermesMatchAll = vi
+      .spyOn(String.prototype, "matchAll")
+      .mockImplementation(function dropNamedGroups(this: string, pattern) {
+        const matches = [...new RegExp(pattern, "gu")[Symbol.matchAll](this)];
+        for (const match of matches) {
+          match.groups = undefined;
+        }
+        return matches.values();
+      });
+    const lines = parseChartLines("[G]Morning [C]light");
+    hermesMatchAll.mockRestore();
+
+    expect(lines).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: "G", text: "Morning " },
+          { chord: "C", text: "light" },
+        ],
       },
     ]);
   });
@@ -72,6 +97,35 @@ describe(lyricsOnly, () => {
     ).toStrictEqual([
       { kind: "heading", text: "CHORUS" },
       { kind: "lyric", segments: [{ chord: null, text: "Rise, my soul" }] },
+    ]);
+  });
+});
+
+describe(chordsOverWords, () => {
+  it("puts each chord over the words that start in its column", () => {
+    expect(
+      chordsOverWords(
+        parseChartLines("   G        D/F#  Em\nMy soul will sing")
+      )
+    ).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: null, text: "My " },
+          { chord: "G", text: "soul will" },
+          { chord: "D/F#", text: " sing" },
+          { chord: "Em", text: "" },
+        ],
+      },
+    ]);
+  });
+
+  it("leaves chords with no words under them, and inline chords, as they are", () => {
+    const lines = parseChartLines("G  D  Em\nC  D\n[G]Rise up");
+    expect(chordsOverWords(lines)).toStrictEqual([
+      { kind: "chords", text: "G  D  Em" },
+      { kind: "chords", text: "C  D" },
+      { kind: "lyric", segments: [{ chord: "G", text: "Rise up" }] },
     ]);
   });
 });

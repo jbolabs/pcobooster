@@ -175,7 +175,8 @@ export const ItemEditor = ({
                       songChartHref(
                         item.song?.id ?? "",
                         draft.arrangementId,
-                        draft.keyId === "" ? "lyrics" : `key-${draft.keyId}`
+                        draft.keyId === "" ? "lyrics" : `key-${draft.keyId}`,
+                        item.id
                       )
                     )
                   );

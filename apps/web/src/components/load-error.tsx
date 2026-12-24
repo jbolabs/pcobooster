@@ -1,0 +1,89 @@
+import { failureMessage } from "@pcobooster/client/product-client";
+import { CircleAlert } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+
+const LOAD_FAILED_MESSAGE =
+  "Planning Center didn't answer. Try again in a moment.";
+
+interface LoadErrorProps {
+  /** What is missing, such as "Couldn't load songs". */
+  title: string;
+  error: Error | null;
+  retrying: boolean;
+  onRetry: () => void;
+}
+
+const describeError = (error: Error | null): string =>
+  error === null
+    ? LOAD_FAILED_MESSAGE
+    : failureMessage(error, LOAD_FAILED_MESSAGE);
+
+const RetryButton = ({
+  retrying,
+  onRetry,
+  size,
+}: Pick<LoadErrorProps, "retrying" | "onRetry"> & {
+  size: "sm" | "default";
+}) => (
+  <Button
+    type="button"
+    variant="outline"
+    size={size}
+    disabled={retrying}
+    onClick={onRetry}
+  >
+    {retrying ? "Trying again…" : "Try again"}
+  </Button>
+);
+
+/** One part of a page didn't load; the rest stays usable around it. */
+export const LoadErrorAlert = ({
+  title,
+  error,
+  retrying,
+  onRetry,
+}: LoadErrorProps) => (
+  <Alert>
+    <CircleAlert aria-hidden />
+    <AlertTitle>{title}</AlertTitle>
+    <AlertDescription>
+      <p>{describeError(error)}</p>
+      <RetryButton retrying={retrying} onRetry={onRetry} size="sm" />
+    </AlertDescription>
+  </Alert>
+);
+
+/** A page has nothing to show because its read failed. */
+export const LoadErrorPage = ({
+  title,
+  error,
+  retrying,
+  onRetry,
+  action,
+}: LoadErrorProps & {
+  /** Another way forward, beside Try again. */
+  action?: ReactNode;
+}) => (
+  <Empty role="alert">
+    <EmptyHeader>
+      <EmptyTitle>{title}</EmptyTitle>
+      <EmptyDescription>{describeError(error)}</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <div className="flex flex-wrap justify-center gap-2">
+        <RetryButton retrying={retrying} onRetry={onRetry} size="default" />
+        {action}
+      </div>
+    </EmptyContent>
+  </Empty>
+);

@@ -47,6 +47,7 @@ const activity = (id: string, overrides: Partial<Activity> = {}): Activity => ({
   id,
   rhythm: rhythm(),
   roles: [],
+  servedPositions: [],
   monthDays: [],
   ...overrides,
 });

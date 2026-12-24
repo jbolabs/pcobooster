@@ -7,6 +7,7 @@ import type {
   PeopleDashboardRoster,
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
+  ServedPosition,
   ServingRhythm,
 } from "@pcobooster/api/modules/planning-center/people-dashboard-types";
 import {
@@ -36,6 +37,7 @@ import type {
 } from "@pcobooster/api/planning-center/services/plans-service";
 import { findIncluded } from "@pcobooster/api/planning-center/utils";
 import {
+  addCalendarDaysToDayKey,
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
@@ -100,6 +102,7 @@ export interface ScheduleItem {
   sourceScheduleId: string;
   date: Date;
   teamPositionName: string;
+  teamId?: string;
   teamName?: string;
   serviceTypeName?: string;
   planTitle?: string;
@@ -156,6 +159,7 @@ const mapScheduleWithPlanTimeLookup = (
     teamPositionName: isString(schedule.attributes.team_position_name)
       ? schedule.attributes.team_position_name
       : "",
+    teamId: getSingleRelationshipId(schedule.relationships?.team),
     teamName: isString(schedule.attributes.team_name)
       ? schedule.attributes.team_name
       : undefined,
@@ -329,6 +333,38 @@ export const getMostCommonRoles = (items: readonly ScheduleItem[]) => {
     .map(([role]) => role);
 };
 
+/** Each team position served on past org days in the rhythm's history, latest day first. */
+export const getServedPositions = (
+  items: readonly ScheduleItem[],
+  now: Date,
+  orgTimeZone: string
+): ServedPosition[] => {
+  const todayKey = formatCalendarDayInTimeZone(now, orgTimeZone);
+  const firstDayKey = addCalendarDaysToDayKey(todayKey, -RHYTHM_HISTORY_DAYS);
+  const served = new Map<string, ServedPosition>();
+  for (const item of items) {
+    const positionName = item.teamPositionName.trim();
+    const lastServedOn = formatCalendarDayInTimeZone(item.date, orgTimeZone);
+    if (
+      item.teamId === undefined ||
+      positionName === "" ||
+      item.timeType === "rehearsal" ||
+      lastServedOn > todayKey ||
+      lastServedOn < firstDayKey
+    ) {
+      continue;
+    }
+    const key = JSON.stringify([item.teamId, positionName]);
+    const known = served.get(key);
+    if (known === undefined || lastServedOn > known.lastServedOn) {
+      served.set(key, { teamId: item.teamId, positionName, lastServedOn });
+    }
+  }
+  return [...served.values()].toSorted((a, b) =>
+    b.lastServedOn.localeCompare(a.lastServedOn)
+  );
+};
+
 /** A schedule's own items, or none when the person declined it. */
 export const scheduleItemsUnlessDeclined = (
   schedule: PCResource,
@@ -409,6 +445,7 @@ const buildPersonActivity = (
     id: personId,
     rhythm: buildServingRhythm(rhythmSchedules, now, orgTimeZone),
     roles: getMostCommonRoles(items),
+    servedPositions: getServedPositions(items, now, orgTimeZone),
     monthDays: buildPersonMonthDays(
       itemsInMonth(items, monthKey, orgTimeZone),
       orgTimeZone
