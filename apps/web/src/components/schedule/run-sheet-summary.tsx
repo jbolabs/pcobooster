@@ -4,64 +4,8 @@ import {
   summarizeOrder,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronDown } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
-const ALL_NOTES = "";
-
-const NotesMenu = ({
-  categories,
-  category,
-  onChoose,
-}: {
-  categories: readonly string[];
-  category: string | null;
-  onChoose: (category: string | null) => void;
-}) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger
-      render={
-        <Button
-          variant={category === null ? "ghost" : "secondary"}
-          size="sm"
-          aria-label={
-            category === null
-              ? "Showing all notes. Show one team's"
-              : `Showing ${category} notes. Change`
-          }
-        />
-      }
-    >
-      {category === null ? "All notes" : `${category} notes`}
-      <ChevronDown data-icon="inline-end" />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="max-h-96 w-48">
-      <DropdownMenuRadioGroup
-        value={category ?? ALL_NOTES}
-        onValueChange={(value: string) => {
-          onChoose(value === ALL_NOTES ? null : value);
-        }}
-      >
-        <DropdownMenuRadioItem closeOnClick value={ALL_NOTES}>
-          All notes
-        </DropdownMenuRadioItem>
-        {categories.map((name) => (
-          <DropdownMenuRadioItem key={name} closeOnClick value={name}>
-            {name}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+import { NotesMenu } from "@/components/schedule/notes-menu";
 
 /** Over the run sheet: how long the service is planned for and really ran, and whose notes show. */
 export const RunSheetSummary = ({

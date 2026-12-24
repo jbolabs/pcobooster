@@ -19,6 +19,7 @@ import { neededPositions } from "@pcobooster/contracts/http/needed-positions";
 import { people } from "@pcobooster/contracts/http/people";
 import { planFiles } from "@pcobooster/contracts/http/plan-files";
 import { planItems } from "@pcobooster/contracts/http/plan-items";
+import { planLive } from "@pcobooster/contracts/http/plan-live";
 import { planPeople } from "@pcobooster/contracts/http/plan-people";
 import { planTimes } from "@pcobooster/contracts/http/plan-times";
 import { API_PREFIX } from "@pcobooster/contracts/http/route";
@@ -46,6 +47,7 @@ const groups = [
   planItems,
   planFiles,
   planTimes,
+  planLive,
   planPeople,
   neededPositions,
   schedule,
