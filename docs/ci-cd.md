@@ -250,6 +250,17 @@ On a pull request that touches `apps/mobile`, `patches`, `package.json`, or `bun
 - Everything a phone receives is signed on the operator's Mac before upload, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
 - `expo-updates` falls back to the previous update by itself when a new one crashes before it finishes launching.
 
+### Testers
+
+TestFlight phones can get an update before everyone else. On each launch the app asks StoreKit where it was installed from (`apps/mobile/src/app-shell/update-audience.ts`) and, on TestFlight, sends `audience="testers"` in `Expo-Extra-Params` with later update checks. The server then answers from `ios/<runtime>/testers.json`, or from `current.json` when testers have nothing of their own. An App Review phone also counts as a tester. `ios:update` publishes to both.
+
+```bash
+bun run ios:update --testers
+bun run ios:update --promote <update-id> --runtime-version <fingerprint>
+```
+
+`--testers` publishes, or with `--rollback` rolls back, for testers alone. `--promote` copies the testers' signed answer to everyone and refuses if testers have since been given another update, so everyone gets exactly what was tried. `ios:update:status --testers` shows what testers are told.
+
 ### Publishing
 
 ```bash
@@ -311,7 +322,10 @@ Publishing runs from a person's Mac, like TestFlight uploads. A CI executor woul
 - Production token: only `production`, restricted to `main`.
 - `production` is the one jbolabs environment for production secrets. It also carries `INFISICAL_IDENTITY_ID` (`ci-prod`) and `INFISICAL_OIDC_AUDIENCE`, the only subject `ci-prod` trusts (`repo:jbolabs@305914027/*:environment:production`). A job that reads `pcobooster-prod` declares `environment: production` and `id-token: write`; no job does yet. It replaced `cloudflare-production`, which Alchemy retains untouched: delete it by hand after the rename merges. `scripts/infra/environments.test.ts` fails if `production` admits any branch other than `main`.
 - Access check credentials: only preview and staging environments. Their service-token ID is a variable.
-- Optional PostHog annotation key: only production. Signing/release credentials are separate and the release executor stays blocked.
+- Optional PostHog annotation key: only production.
+- iOS release environments: `ios-testers` and `ios-everyone`, `main` only. Every job in them waits until Jake approves it on GitHub. Alchemy gives each a token that can only read and write production's update bucket, as S3 credentials (`UPDATES_BUCKET_ACCESS_KEY_ID`, `UPDATES_BUCKET_SECRET_ACCESS_KEY`), because R2 accepts bucket-scoped tokens only through its S3 API.
+
+The signing and Apple keys for those environments never pass through Alchemy, which would keep a readable copy in the shared state store that preview deploys can reach. `bun run ios:release-keys` copies them from the operator's Keychain straight to GitHub, and refuses unless GitHub already holds both environments for an approval: the update signing key (`mobile-updates`) to both, and the App Store Connect key (`apple`) and distribution certificate and profile (`ios-signing`) to `ios-testers` only. No workflow uses them yet.
 
 The preview token permits account-level Workers Scripts, KV, D1, R2, Secrets Store, Flagship, and Access writes. Production adds the existing zone-specific DNS, redirects, WAF, and bot permissions; neither can administer tokens. These grants can affect other resources in the same account. Namespaces and GitHub environments do not enforce per-secret Cloudflare isolation: a preview deployer with Workers and Secrets Store Edit can bind another account secret to code it controls. Keep preview approval strict. Separate Cloudflare accounts are required if previews must be unable to consume production secrets under the current account-level permission model.
 

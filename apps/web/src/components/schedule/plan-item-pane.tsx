@@ -381,7 +381,7 @@ const SongFields = ({
           {transition === null ? null : (
             // The icon button is taller than the label text; keep it from
             // pushing this select below the Arrangement one.
-            <span className="-my-1.5 inline-flex">
+            <span className="-my-1.5 inline-flex pointer-coarse:-my-2.5">
               <KeyTransitionPopover
                 transition={transition}
                 serviceTypeId={serviceTypeId}
@@ -656,7 +656,7 @@ export const PlanItemPane = ({
         inSheet={inSheet}
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 pointer-coarse:pt-2">
           {item.song ? (
             <SongFields
               item={item}

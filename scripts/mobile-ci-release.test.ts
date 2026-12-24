@@ -680,7 +680,26 @@ describe("executor adapters", () => {
       stderr: "",
     });
     await expect(zero.upload(zero.identity)).rejects.toThrow("altool exited 0");
+    const logged = uploader({
+      status: 0,
+      stdout: "",
+      stderr: "ERROR: The upload did not finish.",
+    });
+    await expect(logged.upload(logged.identity)).rejects.toThrow(
+      "altool exited 0"
+    );
     expect(deliveryId("no id here")).toBeNull();
+  });
+
+  it("accepts an upload altool says succeeded, whatever else it logged", async () => {
+    const accepted = uploader({
+      status: 0,
+      stdout:
+        "UPLOAD SUCCEEDED with no errors\nDelivery UUID: 70d5f5a8-613f-4060-a2eb-ea5e5d0679b1",
+      stderr: "ERROR: Could not read the resume file.",
+    });
+    const receipt = await accepted.upload(accepted.identity);
+    expect(receipt.deliveryId).toBe("70d5f5a8-613f-4060-a2eb-ea5e5d0679b1");
   });
 
   it("treats a failed exit as a failed upload and retains its output", async () => {

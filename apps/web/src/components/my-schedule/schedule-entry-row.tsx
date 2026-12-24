@@ -142,7 +142,7 @@ export const ScheduleEntryRow = ({
           )}
         </span>
       </Link>
-      <div className="flex shrink-0 items-center gap-2 max-sm:ml-18">
+      <div className="flex flex-wrap items-center gap-2 max-sm:ml-18 sm:shrink-0">
         <DeclineButton
           entry={entry}
           variant={pending ? "outline" : "ghost"}
