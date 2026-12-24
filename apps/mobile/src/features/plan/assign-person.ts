@@ -1,3 +1,4 @@
+import { coverOldestDecline } from "@pcobooster/planning-center-models/open-seats";
 import type {
   FilledPositionPerson,
   TeamPosition,
@@ -48,6 +49,14 @@ export const addRosterPerson = (
               ...slot,
               filledPeople: next,
               neededCount: Math.max(0, (slot.neededCount ?? 0) - 1),
+              ...(slot.declinedPeople === undefined
+                ? undefined
+                : {
+                    declinedPeople: coverOldestDecline(
+                      slot.declinedPeople,
+                      person.id
+                    ),
+                  }),
               filledPendingCount: next.filter((p) => p.status === "pending")
                 .length,
               filledConfirmedCount: next.filter((p) => p.status === "confirmed")

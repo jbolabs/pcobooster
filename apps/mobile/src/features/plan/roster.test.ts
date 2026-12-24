@@ -233,6 +233,42 @@ describe("focusing the lineup on one count", () => {
     ).toStrictEqual(["Jordan"]);
   });
 
+  it("counts and shows a decline no one has covered", () => {
+    const uncovered: TeamPositionGroup[] = [
+      {
+        teamId: "band",
+        teamName: "Band",
+        positions: [
+          position,
+          {
+            ...position,
+            id: "drums",
+            name: "Drums",
+            filledPeople: [],
+            filledPendingCount: 0,
+            declinedPeople: [
+              {
+                planPersonId: "dp",
+                personId: "d",
+                name: "Theo",
+                photoThumbnailUrl: null,
+                reason: null,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(staffing(uncovered).declined).toBe(1);
+    expect(
+      focusLineup(uncovered, "declined")[0]?.positions.map(({ name }) => name)
+    ).toStrictEqual(["Drums"]);
+    expect(
+      focusLineup(uncovered, "pending")[0]?.positions.map(({ name }) => name)
+    ).toStrictEqual(["Keys"]);
+  });
+
   it("shows everyone without a focus, or once nothing matches it", () => {
     const everyone = [
       ["Band", "Keys", "Bass"],

@@ -46,9 +46,11 @@ export const staffing = (groups: readonly TeamPositionGroup[]) => {
       result.confirmed += position.filledConfirmedCount ?? 0;
       result.pending += position.filledPendingCount ?? 0;
       result.open += openSlots(position);
-      result.declined += (position.filledPeople ?? []).filter(
-        (person) => personStatus(person) === "declined"
-      ).length;
+      result.declined +=
+        (position.declinedPeople?.length ?? 0) +
+        (position.filledPeople ?? []).filter(
+          (person) => personStatus(person) === "declined"
+        ).length;
     }
   }
   return result;
@@ -165,7 +167,11 @@ export const focusLineup = (
     const filledPeople = (position.filledPeople ?? []).filter(
       (person) => personStatus(person) === focus
     );
-    return filledPeople.length > 0 ? [{ ...position, filledPeople }] : [];
+    const declinedPeople =
+      focus === "declined" ? position.declinedPeople : undefined;
+    return filledPeople.length > 0 || (declinedPeople?.length ?? 0) > 0
+      ? [{ ...position, filledPeople, declinedPeople }]
+      : [];
   };
   return groups.flatMap((group) => {
     const positions = group.positions.flatMap(focused);
