@@ -1,6 +1,9 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type {
+  Plan,
+  ServiceType,
+} from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -22,6 +25,7 @@ import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
+import type { BriefHeading } from "@/components/schedule/plan-brief-tab";
 import {
   MobilePlanBack,
   PlanHeaderFallback,
@@ -123,6 +127,26 @@ const buildPlanSubtitle = (
   }
 
   return withoutServiceTypePrefix;
+};
+
+const briefHeadingOf = (
+  serviceType: ServiceType | null,
+  plan: Plan | null,
+  orgTimeZone: string
+): BriefHeading | null => {
+  if (serviceType === null || plan === null) {
+    return null;
+  }
+  const serviceTypeName = serviceType.name;
+  const subtitle = buildPlanSubtitle(
+    serviceTypeName,
+    plan.title,
+    plan.seriesTitle
+  );
+  const date = formatHeaderPlanDate(plan.sortDate, orgTimeZone);
+  return subtitle === null
+    ? { title: serviceTypeName, detail: date }
+    : { title: subtitle, detail: `${serviceTypeName} · ${date}` };
 };
 
 const handleScheduleError = (message: string) => {
@@ -655,6 +679,7 @@ export const DashboardPage = ({
     handleAddCustomPosition,
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
+  const orgTimeZone = useOrganizationTimeZone();
   const planReferenceDate = selectedPlan?.sortDate ?? null;
   if (workspaceFailure !== null) {
     return (
@@ -671,6 +696,12 @@ export const DashboardPage = ({
   if (workspaceUnavailable) {
     return <WorkspaceUnavailable />;
   }
+
+  const briefHeading = briefHeadingOf(
+    selectedServiceType,
+    selectedPlan,
+    orgTimeZone
+  );
 
   const lineupPlan = {
     groups: teamPositionGroups,
@@ -825,6 +856,7 @@ export const DashboardPage = ({
             <PlanBriefTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
+              heading={briefHeading}
               teamPositionsQuery={teamPositionsQuery}
               planTimesQuery={planTimesQuery}
             />
