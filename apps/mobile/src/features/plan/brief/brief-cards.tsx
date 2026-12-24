@@ -18,7 +18,7 @@ import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
-import { briefDays, openLabel } from "./brief-page";
+import { briefDays, eachKey, openLabel } from "./brief-page";
 
 const TIME_WIDTH = 72;
 
@@ -38,6 +38,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
+  titleText: { flex: 1 },
   section: {
     backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
     paddingHorizontal: Spacing.lg,
@@ -121,7 +123,9 @@ export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
 };
 
 const itemLabel = (item: BriefItem): string =>
-  item.key === null ? item.title : `${item.title}, key ${spokenKey(item.key)}`;
+  item.key === null
+    ? item.title
+    : `${item.title}, key ${eachKey(item.key, spokenKey)}`;
 
 const ItemFacts = ({ item }: { item: BriefItem }) => (
   <>
@@ -182,14 +186,18 @@ const ItemRow = ({
             {item.keyChange}
           </AppText>
         )}
-        <AppText font="rowTitleEmphasized">{item.title}</AppText>
+        <View style={styles.title}>
+          <AppText font="rowTitleEmphasized" style={styles.titleText}>
+            {item.title}
+          </AppText>
+          {item.key === null ? null : (
+            <AppText font="rowTitle" weight="semibold">
+              {eachKey(item.key, displayKey)}
+            </AppText>
+          )}
+        </View>
         <ItemFacts item={item} />
       </View>
-      {item.key === null ? null : (
-        <AppText font="rowTitle" weight="semibold">
-          {displayKey(item.key)}
-        </AppText>
-      )}
     </>
   );
   const rowStyle = [styles.row, divided ? styles.divided : null];
@@ -227,7 +235,12 @@ export const BriefOrder = ({
   ) : (
     order.map((item, index) =>
       item.kind === "header" ? (
-        <View key={item.id} accessibilityRole="header" style={styles.section}>
+        <View
+          key={item.id}
+          accessibilityRole="header"
+          accessible
+          style={styles.section}
+        >
           <AppText font="subheadline" weight="semibold">
             {item.title}
           </AppText>

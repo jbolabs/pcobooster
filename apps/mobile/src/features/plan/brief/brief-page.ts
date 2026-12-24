@@ -27,6 +27,16 @@ export interface Brief {
 export const openLabel = (count: number): string =>
   count === 1 ? "Open" : `${count} open`;
 
+/** A key or a key change ("Bb to C"), with each key in it written by `write`. */
+export const eachKey = (
+  label: string,
+  write: (key: string) => string
+): string =>
+  label
+    .split(" to ")
+    .map((key) => write(key))
+    .join(" to ");
+
 /** The times by congregation day; a day's label is null when there is only one. */
 export const briefDays = (
   times: readonly BriefTime[],
@@ -96,7 +106,7 @@ const itemHtml = (item: BriefItem, timeZone: string): string => {
         `<p class="small">${line("b", "", note.category)} <span class="quiet lines">${escapeHtml(note.content)}</span></p>`
     )
     .join("");
-  return `<div class="row"><span class="starts quiet">${escapeHtml(starts)}</span><div class="fill">${line("p", "small amber", item.keyChange)}<p>${line("b", "", item.title)} ${line("b", "key", item.key === null ? null : displayKey(item.key))} ${line("span", "small quiet", item.arrangement)}</p>${line("p", "small quiet", item.sequence.join(", "))}${line("p", "small lines", item.description)}${notes}</div><span class="quiet">${escapeHtml(length ?? "")}</span></div>`;
+  return `<div class="row"><span class="starts quiet">${escapeHtml(starts)}</span><div class="fill">${line("p", "small amber", item.keyChange)}<p>${line("b", "", item.title)} ${line("b", "key", item.key === null ? null : eachKey(item.key, displayKey))} ${line("span", "small quiet", item.arrangement)}</p>${line("p", "small quiet", item.sequence.join(", "))}${line("p", "small lines", item.description)}${notes}</div><span class="quiet">${escapeHtml(length ?? "")}</span></div>`;
 };
 
 const positionHtml = (position: BriefPosition): string => {

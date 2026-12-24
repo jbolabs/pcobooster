@@ -44,7 +44,7 @@ const brief: Brief = {
       title: "Morning Light",
       startsAt: new Date("2026-12-28T17:05:00Z"),
       length: 330,
-      key: "Bb",
+      key: "Bb to C#",
       arrangement: "Acoustic · 72 BPM",
       sequence: ["Verse 1", "Chorus 1"],
       keyChange: null,
@@ -76,9 +76,10 @@ const wordsOn = (html: string): string =>
     .replaceAll(/\s+/gu, " ")
     .trim();
 
-/** A printer whose page holds text up to `fits` px tall. */
+/** A printer whose page holds text up to `fits` points tall, printing at iOS's 80%. */
 const printerFor = (fits: number) => async (html: string) => {
-  const size = Number(/font-size: (?<size>\d+)px/u.exec(html)?.groups?.size);
+  const size =
+    0.8 * Number(/font-size: (?<size>[\d.]+)px/u.exec(html)?.groups?.size);
   return await Promise.resolve({
     base64: `printed at ${size}`,
     numberOfPages: size <= fits ? 1 : 2,
@@ -91,7 +92,7 @@ describe("the brief on paper", () => {
       "Rooted Sun, Dec 28 · Sunday Gathering " +
         "Times Sat, Dec 26 7:00 PM Rehearsal Band Mon, Dec 28 9:00 AM Service " +
         "Team Band Drums Avery Woods not confirmed 2 open " +
-        "Order 9:00 AM service Worship 9:05 AM Morning Light B♭ Acoustic · 72 BPM " +
+        "Order 9:00 AM service Worship 9:05 AM Morning Light B♭ to C♯ Acoustic · 72 BPM " +
         "Verse 1, Chorus 1 &lt;script&gt;alert(1)&lt;/script&gt; Start &amp; build 5:30"
     );
   });
