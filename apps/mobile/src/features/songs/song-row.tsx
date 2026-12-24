@@ -82,11 +82,14 @@ const spokenRow = (row: SongRowData, timeZone: string): string => {
 export const SongRow = ({
   row,
   now,
+  selected = false,
   onOpen,
   onActions,
 }: {
   row: SongRowData;
   now: Date;
+  /** Shown beside the list. */
+  selected?: boolean;
   onOpen: () => void;
   onActions: () => void;
 }) => {
@@ -101,6 +104,7 @@ export const SongRow = ({
       accessibilityHint="Opens the song"
       accessibilityLabel={spokenRow(row, timeZone)}
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       delayLongPress={350}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "longpress") {
@@ -111,7 +115,9 @@ export const SongRow = ({
       onPress={onOpen}
       style={({ pressed }) => [
         styles.row,
-        pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        pressed || selected
+          ? { backgroundColor: colors.surfaceHighlight }
+          : null,
       ]}
       testID={`song-row-${row.id}`}
     >

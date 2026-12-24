@@ -621,7 +621,9 @@ const HistoryRow = ({
         )}
       </View>
       {entry.startingKey === null || entry.startingKey === "" ? null : (
-        <KeyBadge songKey={entry.startingKey} />
+        <View>
+          <KeyBadge songKey={entry.startingKey} />
+        </View>
       )}
       {opens ? <Chevron /> : null}
     </Pressable>
