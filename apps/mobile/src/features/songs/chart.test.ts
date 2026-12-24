@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import songFixture from "../../harness/fixtures/chordCharts.song.json";
+import { playedKeyLabel } from "../practice/played-key";
 import {
   chartTargetId,
   chartTargetLabel,
@@ -83,6 +84,24 @@ describe("chart readings", () => {
       { kind: "chords", text: "Bb    Eb" },
       { kind: "lyric", segments: [{ chord: null, text: "And sing" }] },
     ]);
+  });
+
+  it("plays the song in another key with a capo's chord shapes", () => {
+    const target = resolveChartTarget(chart, "key-k1");
+    const song = { key: "Bb", capo: 3 };
+    const reading = readChart(chart, target, song);
+    expect(reading.key).toBe("Bb");
+    expect(reading.fingered).toBe("G");
+    expect(reading.lines[1]).toStrictEqual({
+      kind: "lyric",
+      segments: [
+        { chord: "G", text: "Rise, my " },
+        { chord: "D/F#", text: "soul" },
+      ],
+    });
+    expect(playedKeyLabel(target, reading, song)).toBe(
+      "Chords in B♭ · Capo 3, G shapes"
+    );
   });
 
   it("shows the lyrics without chord lines or inline chords", () => {
