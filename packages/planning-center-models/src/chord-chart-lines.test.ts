@@ -2,6 +2,7 @@ import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords"
 import {
   capoKeys,
   chartSections,
+  chordsOverWords,
   lyricsOnly,
   parseChartLines,
   readChart,
@@ -72,6 +73,35 @@ describe(lyricsOnly, () => {
     ).toStrictEqual([
       { kind: "heading", text: "CHORUS" },
       { kind: "lyric", segments: [{ chord: null, text: "Rise, my soul" }] },
+    ]);
+  });
+});
+
+describe(chordsOverWords, () => {
+  it("puts each chord over the words that start in its column", () => {
+    expect(
+      chordsOverWords(
+        parseChartLines("   G        D/F#  Em\nMy soul will sing")
+      )
+    ).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: null, text: "My " },
+          { chord: "G", text: "soul will" },
+          { chord: "D/F#", text: " sing" },
+          { chord: "Em", text: "" },
+        ],
+      },
+    ]);
+  });
+
+  it("leaves chords with no words under them, and inline chords, as they are", () => {
+    const lines = parseChartLines("G  D  Em\nC  D\n[G]Rise up");
+    expect(chordsOverWords(lines)).toStrictEqual([
+      { kind: "chords", text: "G  D  Em" },
+      { kind: "chords", text: "C  D" },
+      { kind: "lyric", segments: [{ chord: "G", text: "Rise up" }] },
     ]);
   });
 });
