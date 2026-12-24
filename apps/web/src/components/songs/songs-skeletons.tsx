@@ -23,19 +23,19 @@ export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
 );
 
 export const SongsTitle = () => (
-  <div className="max-md:sr-only">
-    <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Songs</h1>
-    <p className="text-muted-foreground text-sm">
-      Your Planning Center library. Open a song to write its chord chart.
-    </p>
-  </div>
+  <h1 className="text-xl font-semibold tracking-tight max-md:sr-only md:text-2xl">
+    Songs
+  </h1>
 );
 
 export const SongsPageSkeleton = () => (
   <PageShell label="Loading songs" busy>
     <header className="flex items-center justify-between gap-3">
       <SongsTitle />
-      <Skeleton variant="round" className="h-8 w-24 max-md:ml-auto" />
+      <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
+        <Skeleton variant="round" className="h-8 w-44 max-md:h-10" />
+        <Skeleton variant="round" className="h-8 w-24" />
+      </div>
     </header>
     <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_10rem]">
       <Skeleton

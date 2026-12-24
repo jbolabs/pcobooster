@@ -8,10 +8,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
-import {
-  SongRowsSkeleton,
-  SongsTitle,
-} from "@/components/songs/songs-skeletons";
+import { SongsHeader } from "@/components/songs/songs-header";
+import { SongRowsSkeleton } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -383,13 +381,12 @@ export const SongsPage = ({
 
   return (
     <PageShell>
-      <header className="flex items-center justify-between gap-3">
-        <SongsTitle />
-        <Button size="sm" className="max-md:ml-auto" onClick={openAdd}>
+      <SongsHeader view="library">
+        <Button size="sm" onClick={openAdd}>
           <Plus aria-hidden />
           Add song
         </Button>
-      </header>
+      </SongsHeader>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <InputGroup>
