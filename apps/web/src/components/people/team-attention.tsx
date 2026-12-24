@@ -30,7 +30,7 @@ import type {
 const GAP_SCALE_DAYS = 180;
 
 /** Rows each list shows before "Show all". */
-const COLLAPSED_ROWS = 6;
+export const COLLAPSED_ROWS = 6;
 
 /** Whether a list's people have loaded: none yet, some, or all. */
 export type ListProgress = "loading" | "partial" | "complete";

@@ -24,7 +24,6 @@ import {
   TimesCard,
 } from "@/components/schedule/plan-overview-cards";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
-import { overviewColumns } from "@/components/schedule/plan-overview-columns";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { queryKeys } from "@/lib/query-keys";
@@ -108,16 +107,6 @@ export const PlanOverviewTab = ({
   );
   const incomplete = queries.some((query) => query.error !== null);
 
-  const columns = overviewColumns(
-    staffing === null || order === null || schedule === null
-      ? null
-      : {
-          people: staffing.openPositions.length + staffing.teams.length,
-          songs: order.songs.length,
-          times: schedule.times.length,
-        }
-  );
-
   return (
     <OverviewLayout
       readiness={
@@ -130,39 +119,39 @@ export const PlanOverviewTab = ({
           onOpenPlanningCenter={armRosterRecheck}
         />
       }
-      columns={columns}
-      cards={{
-        people: (
-          <QueryDataBoundary
-            query={teamPositionsQuery}
-            title="Couldn't load people"
-          >
-            <PeopleCard
-              plan={plan}
-              staffing={staffing}
-              getSlotIntentProps={getSlotIntentProps}
-            />
-          </QueryDataBoundary>
-        ),
-        songs: (
-          <QueryDataBoundary query={planItemsQuery} title="Couldn't load songs">
-            <SongsCard plan={plan} order={order} />
-          </QueryDataBoundary>
-        ),
-        times: (
-          <QueryDataBoundary query={planTimesQuery} title="Couldn't load times">
-            <TimesCard plan={plan} schedule={schedule} />
-          </QueryDataBoundary>
-        ),
-        files: (
-          <PlanFilesBrowser
-            key={`${serviceTypeId}:${planId}`}
-            serviceTypeId={serviceTypeId}
-            planId={planId}
-            items={planItems ?? []}
+      staffing={staffing}
+      order={order}
+      schedule={schedule}
+      people={
+        <QueryDataBoundary
+          query={teamPositionsQuery}
+          title="Couldn't load people"
+        >
+          <PeopleCard
+            plan={plan}
+            staffing={staffing}
+            getSlotIntentProps={getSlotIntentProps}
           />
-        ),
-      }}
+        </QueryDataBoundary>
+      }
+      songs={
+        <QueryDataBoundary query={planItemsQuery} title="Couldn't load songs">
+          <SongsCard plan={plan} order={order} />
+        </QueryDataBoundary>
+      }
+      times={
+        <QueryDataBoundary query={planTimesQuery} title="Couldn't load times">
+          <TimesCard plan={plan} schedule={schedule} />
+        </QueryDataBoundary>
+      }
+      files={
+        <PlanFilesBrowser
+          key={`${serviceTypeId}:${planId}`}
+          serviceTypeId={serviceTypeId}
+          planId={planId}
+          items={planItems ?? []}
+        />
+      }
     />
   );
 };

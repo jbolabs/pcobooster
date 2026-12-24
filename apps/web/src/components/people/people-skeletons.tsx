@@ -1,5 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 
+import { PackedColumns } from "@/components/packed-columns";
 import { PageShell } from "@/components/page-shell";
 import {
   Panel,
@@ -129,20 +130,24 @@ const HealthViewSkeleton = () => (
         </PanelCells>
       </PanelBody>
     </Panel>
-    <div className="grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-      {attentionLists.map((list) => (
-        <Panel key={list}>
-          <PanelHeader>
-            <div className="pl-2">
-              <Skeleton variant="text" className="h-4 w-32" />
-            </div>
-          </PanelHeader>
-          <PanelBody>
-            <PersonLineSkeletonList rows={3} />
-          </PanelBody>
-        </Panel>
-      ))}
-    </div>
+    <PackedColumns
+      cards={attentionLists.map((list) => ({
+        key: list,
+        rows: 3,
+        card: (
+          <Panel>
+            <PanelHeader>
+              <div className="pl-2">
+                <Skeleton variant="text" className="h-4 w-32" />
+              </div>
+            </PanelHeader>
+            <PanelBody>
+              <PersonLineSkeletonList rows={3} />
+            </PanelBody>
+          </Panel>
+        ),
+      }))}
+    />
   </div>
 );
 
