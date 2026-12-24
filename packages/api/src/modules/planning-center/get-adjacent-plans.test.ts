@@ -1,10 +1,12 @@
 import {
   ADJACENT_PLANS_PAGE_SIZE,
   getAdjacentPlans,
+  getPlanDetails,
 } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
 import type { AdjacentPlanDependencies } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
+import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 import { describe, expect, it, vi } from "vitest";
 
 const plan = (id: string, sortDate: string): PCResource => ({
@@ -99,5 +101,30 @@ describe(getAdjacentPlans, () => {
         getAdjacentPlans("st-1", "sun-am", "previous", dependencies)
       )
     ).resolves.toStrictEqual([]);
+  });
+});
+
+const readPlanFailingWith = async (status: number) =>
+  await Effect.runPromise(
+    Effect.exit(
+      getPlanDetails("st-1", "gone", {
+        plansService: {
+          ...createFixture(sunday, []).dependencies.plansService,
+          getPlanForServiceTypeWithSeries: () =>
+            Effect.fail(
+              new PlanningCenterApiError({ message: "Failed", status })
+            ),
+        },
+      })
+    )
+  );
+
+describe(getPlanDetails, () => {
+  it("finds no plan when Planning Center has deleted it, and still fails on an outage", async () => {
+    const deleted = await readPlanFailingWith(404);
+    const outage = await readPlanFailingWith(500);
+
+    expect(deleted).toStrictEqual(Exit.succeed(null));
+    expect(Exit.isFailure(outage)).toBeTruthy();
   });
 });

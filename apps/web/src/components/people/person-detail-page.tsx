@@ -12,8 +12,16 @@ import {
   PersonDetailBodySkeleton,
   PersonHeaderSkeleton,
 } from "@/components/people/person-skeletons";
+import { SchedulePersonButton } from "@/components/people/schedule-person-button";
 import { PersonAvatar } from "@/components/people/shared-components";
 import { buttonVariants } from "@/components/ui/button-variants";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -82,18 +90,34 @@ const PersonHeading = ({
   );
 };
 
-/** A person Planning Center Services has no record of: they are in People only. */
-const NotInServices = () => (
-  <div
-    className="border-border/40 text-muted-foreground flex flex-col gap-1 rounded-lg border px-4 py-8 text-sm"
-    aria-live="polite"
+const OpenInPlanningCenter = ({ personId }: { personId: string }) => (
+  <a
+    href={planningCenterPersonUrl(personId)}
+    target="_blank"
+    rel="noopener noreferrer"
+    className={buttonVariants({ variant: "outline" })}
   >
-    <span className="text-foreground font-medium">Not in Services yet</span>
-    <span>
-      They’re in Planning Center People but not on a Services team or schedule
-      yet, so there’s no serving history to show.
-    </span>
-  </div>
+    Open in Planning Center
+  </a>
+);
+
+/** A person Planning Center Services has no record of: they are in People only. */
+const NotInServices = ({ personId }: { personId: string }) => (
+  <PageShell layout="center">
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>
+          <h1>Not in Services yet</h1>
+        </EmptyTitle>
+        <EmptyDescription>
+          Add them to a team or a plan to see their serving history.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <OpenInPlanningCenter personId={personId} />
+      </EmptyContent>
+    </Empty>
+  </PageShell>
 );
 
 const isNotInServices = (error: Error): boolean =>
@@ -117,16 +141,7 @@ const PersonLoadError = ({
       error={error}
       retrying={retrying}
       onRetry={onRetry}
-      action={
-        <a
-          href={planningCenterPersonUrl(personId)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Open in Planning Center
-        </a>
-      }
+      action={<OpenInPlanningCenter personId={personId} />}
     />
   </PageShell>
 );
@@ -165,10 +180,13 @@ export const PersonDetailPage = ({
     void refetch();
   };
   if (data === undefined) {
-    return error === null || isNotInServices(error) ? (
-      <PageShell label={error === null ? "Loading person" : undefined}>
+    if (error !== null && isNotInServices(error)) {
+      return <NotInServices personId={personId} />;
+    }
+    return error === null ? (
+      <PageShell label="Loading person">
         <header className="flex shrink-0 items-center justify-between gap-3">
-          {error === null ? <PersonHeaderSkeleton /> : null}
+          <PersonHeaderSkeleton />
           <div className="ml-auto shrink-0">
             <PlanningCenterPersonLink
               personId={personId}
@@ -176,7 +194,7 @@ export const PersonDetailPage = ({
             />
           </div>
         </header>
-        {error === null ? <PersonDetailBodySkeleton /> : <NotInServices />}
+        <PersonDetailBodySkeleton />
       </PageShell>
     ) : (
       <PersonLoadError
@@ -198,11 +216,25 @@ export const PersonDetailPage = ({
             // they served on lately.
             teams={rosterPerson?.teams ?? data.person.teams}
           />
-          <PlanningCenterPersonLink
-            personId={personId}
-            name={data.person.name}
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <SchedulePersonButton
+              person={data.person}
+              blockouts={blockouts}
+              className="max-md:hidden"
+            />
+            <PlanningCenterPersonLink
+              personId={personId}
+              name={data.person.name}
+            />
+          </div>
         </div>
+        {/* On its own row on phones, so the name keeps its room. */}
+        <SchedulePersonButton
+          person={data.person}
+          blockouts={blockouts}
+          size="default"
+          className="md:hidden"
+        />
         <LoadingBar
           active={isPlaceholderData && error === null}
           className="-mt-1.5 -mb-1"

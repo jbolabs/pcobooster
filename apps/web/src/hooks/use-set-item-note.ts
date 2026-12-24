@@ -1,12 +1,13 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import type {
   PlanItem,
   PlanItemNote,
 } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
+import { dismissFailedSave, showFailedSave } from "@/lib/failed-save-toast";
 import {
   applyPlanItemsOptimisticUpdate,
   discardPlanItemsSnapshot,
@@ -21,7 +22,7 @@ import type {
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
-interface SetNoteInput {
+export interface SetNoteInput {
   readonly itemId: string;
   readonly category: NoteCategory;
   readonly content: string;
@@ -40,11 +41,17 @@ const setNoteOn = (
 ): PlanItem[] =>
   items.map((item) => (item.id === itemId ? withNote(item, note) : item));
 
+const noteField = (itemId: string, category: NoteCategory) =>
+  `${itemId}:note:${category.id}`;
+
 /** Saves one team's note on an item, shown at once and put back if Planning Center refuses it. */
-export const useSetItemNote = (serviceTypeId: string, planId: string) => {
+export const useSetItemNote = (
+  serviceTypeId: string | null,
+  planId: string | null
+) => {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
-  return useMutation<
+  const mutation = useMutation<
     PlanItemNote | null,
     Error,
     SetNoteInput,
@@ -55,14 +62,19 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
     scope: {
       id: `plan-items:${JSON.stringify([serviceTypeId, planId])}`,
     },
-    mutationFn: async ({ itemId, category, content }) =>
-      await productClient.run((api) =>
+    mutationFn: async ({ itemId, category, content }) => {
+      if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+        throw new Error("A service type and plan must be selected.");
+      }
+      return await productClient.run((api) =>
         api.planItems.setNote({
           params: { serviceTypeId, planId, itemId, categoryId: category.id },
           payload: { content },
         })
-      ),
+      );
+    },
     onMutate: async ({ itemId, category, content }) => {
+      dismissFailedSave(noteField(itemId, category));
       await queryClient.cancelQueries({ queryKey });
       return {
         snapshot: applyPlanItemsOptimisticUpdate(
@@ -77,9 +89,16 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
         ),
       };
     },
-    onError: (_error, { category }, context) => {
+    onError: (error, input, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(`Couldn't save the ${category.name} note. Try again.`);
+      showFailedSave({
+        field: noteField(input.itemId, input.category),
+        name: `the ${input.category.name} note`,
+        error,
+        onRetry: () => {
+          mutation.mutate(input);
+        },
+      });
     },
     onSettled: (_note, error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -90,4 +109,5 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
       );
     },
   });
+  return mutation;
 };

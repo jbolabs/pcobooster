@@ -6,6 +6,7 @@ import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
 import { SongsHeader } from "@/components/songs/songs-header";
@@ -282,6 +283,7 @@ const NothingListed = ({
       <Empty>
         <EmptyHeader>
           <EmptyTitle>No songs match “{query}”</EmptyTitle>
+          <NoResultsNotice />
           <EmptyDescription>
             {filter === "all"
               ? "Add it to Planning Center to start its chart."
@@ -420,7 +422,7 @@ export const SongsPage = ({
           Add song
         </Button>
       </SongsHeader>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
         <InputGroup>
           <InputGroupAddon>
             <Search />
@@ -440,7 +442,7 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
-        <div className="col-span-full grid grid-cols-2 gap-2 md:contents">
+        <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
           <NativeSelect
             className="w-full"
             aria-label="Which songs"

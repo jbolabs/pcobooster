@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
@@ -61,6 +62,12 @@ const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   );
 };
 
+const useWeeksTitle = (serviceTypeId: string): void => {
+  const { data: serviceTypes } = useServiceTypes();
+  const name = serviceTypes?.find(({ id }) => id === serviceTypeId)?.name;
+  usePageTitle(name === undefined ? null : `Weeks · ${name}`);
+};
+
 /** Every week's open seats that have a roster to suggest from. */
 const openWeeks = (weeks: readonly WeekPlan[]): ReviewWeek[] =>
   weeks.flatMap(({ plan, dateKey, groups }) => {
@@ -76,6 +83,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  useWeeksTitle(serviceTypeId);
   /** The open seats as they were when suggestions were asked for, so cells stay put. */
   const [reviewWeeks, setReviewWeeks] = useState(NOTHING_TO_REVIEW);
   const review = useWeeksReview(serviceTypeId, reviewWeeks);

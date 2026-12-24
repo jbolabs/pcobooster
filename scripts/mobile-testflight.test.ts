@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BuildState } from "../apps/mobile/scripts/release/asc";
+import { releaseSummary } from "../apps/mobile/scripts/release/ci-testflight";
 import {
   runLocalRelease,
   withoutAppleKey,
@@ -211,5 +212,31 @@ describe("the local TestFlight release", () => {
     });
     // Once a minute, from the upload until the three-minute deadline.
     expect(slow.calls.filter((call) => call === "status")).toHaveLength(4);
+  });
+});
+
+describe("the build GitHub sent", () => {
+  const build = { build: 1001, revision: SHA } as const;
+
+  it("ends with the entry that lets updates reach it", () => {
+    const summary = releaseSummary(
+      { ...build, status: "processed" },
+      "1.0.1",
+      "c".repeat(40)
+    );
+    expect(summary).toContain("Build 1.0.1 (1001) is in TestFlight.");
+    const [, entry = ""] = summary.split(/```(?:json)?\n/u);
+    expect(JSON.parse(entry)).toStrictEqual({
+      version: "1.0.1",
+      build: 1001,
+      revision: SHA,
+      runtimeVersion: "c".repeat(40),
+    });
+  });
+
+  it("offers no entry for a build Apple refused", () => {
+    expect(
+      releaseSummary({ ...build, status: "failed" }, "1.0.1", "c".repeat(40))
+    ).toBe("App Store Connect failed to process build 1001.\n");
   });
 });

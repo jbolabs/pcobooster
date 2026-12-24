@@ -9,6 +9,7 @@ import {
   synchronizeDraftWithSongOptions,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import {
   formatDuration,
@@ -26,7 +27,6 @@ import type {
   KeyOption,
   PlanItem,
   PlanItemArrangement,
-  PlanItemKey,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -66,20 +66,13 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
 import { cn } from "@/lib/utils";
 
 /** History rows shown before "Show all" once the section is open. */
 const HISTORY_PREVIEW_ROWS = 6;
-
-export interface PlanItemSaveInput {
-  item: PlanItem;
-  draft: DraftState;
-  length: number | null;
-  optimisticArrangement: PlanItemArrangement | null;
-  optimisticKey: PlanItemKey | null;
-}
 
 type Persist = (patch: Partial<DraftState>) => void;
 
@@ -99,7 +92,8 @@ interface PlanItemPaneProps {
   transition: KeyTransition | null;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
-  onSave: (input: PlanItemSaveInput) => void;
+  onSave: (input: PlanItemEdit) => void;
+  onSetNote: (input: SetNoteInput) => Promise<void>;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -157,6 +151,8 @@ const PaneHeader = ({
             ref={titleRef}
             aria-label="Title"
             enterKeyHint="done"
+            // Remounts when the title changes elsewhere, as undo does, so the field shows it.
+            key={item.title}
             defaultValue={item.title}
             onBlur={(event) => {
               persist({ title: event.currentTarget.value });
@@ -608,6 +604,7 @@ export const PlanItemPane = ({
   transition,
   focusTitle,
   onSave,
+  onSetNote,
   onChangeKey,
   onRemove,
   onOpenFile,
@@ -690,11 +687,11 @@ export const PlanItemPane = ({
               }}
             />
           </Field>
-          {serviceTypeId === null || planId === null ? null : (
+          {serviceTypeId === null ? null : (
             <TeamNoteFields
               item={item}
               serviceTypeId={serviceTypeId}
-              planId={planId}
+              onSetNote={onSetNote}
             />
           )}
           {serviceTypeId === null ||

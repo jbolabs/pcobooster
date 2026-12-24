@@ -2,9 +2,6 @@ import { Button } from "@/components/ui/button";
 import { describeCoverage } from "@/lib/people-dashboard";
 import type { PeopleDashboardCoverage } from "@/lib/people-dashboard";
 
-const peopleCount = (count: number) =>
-  `${count} ${count === 1 ? "person" : "people"}`;
-
 /** "Based on the first 48 of 230 people · Load more", or nothing once everyone is in. */
 export const CoverageNote = ({
   coverage,
@@ -43,7 +40,7 @@ interface PeopleDashboardProgressProps {
   onRetry: () => void;
 }
 
-/** Schedules still loading, or a retry when some failed. */
+/** A retry when some schedules failed; screen readers also hear that they are loading. */
 export const PeopleDashboardProgress = ({
   coverage,
   isLoadingActivity,
@@ -56,28 +53,19 @@ export const PeopleDashboardProgress = ({
   ) {
     return null;
   }
-  const sampleLoading = coverage.loadedPeopleCount < coverage.samplePeopleCount;
+  if (failedBatchCount === 0) {
+    // The loading bar and the summary's "16 of 40 people" already show this.
+    return <output className="sr-only">Loading schedules</output>;
+  }
   return (
     <div
       className="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs"
       aria-live="polite"
     >
-      {failedBatchCount > 0 ? (
-        <>
-          <span className="text-destructive">
-            Couldn’t load some schedules.
-          </span>
-          <Button variant="outline" size="xs" onClick={onRetry}>
-            Try again
-          </Button>
-        </>
-      ) : (
-        <span className="tabular-nums">
-          {sampleLoading
-            ? `Loading schedules · ${coverage.loadedPeopleCount} of ${peopleCount(coverage.samplePeopleCount)}`
-            : "Loading schedules"}
-        </span>
-      )}
+      <span className="text-destructive">Couldn’t load some schedules.</span>
+      <Button variant="outline" size="xs" onClick={onRetry}>
+        Try again
+      </Button>
     </div>
   );
 };

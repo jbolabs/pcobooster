@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { LivePage } from "@/components/live/live-page";
 import { LiveScreenSkeleton } from "@/components/live/live-screen";
+import { pageTitle } from "@/lib/page-title";
 
 const LiveRoute = () => {
   const { serviceTypeId, planId } = Route.useParams();
@@ -13,7 +14,7 @@ export const Route = createFileRoute(
   "/services/$serviceTypeId/plans/$planId/live"
 )({
   ssr: "data-only",
-  head: () => ({ meta: [{ title: "Live · pcobooster.com" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Live") }] }),
   headers: () => ({ "Cache-Control": "private, no-store" }),
   pendingComponent: LiveScreenSkeleton,
   component: LiveRoute,

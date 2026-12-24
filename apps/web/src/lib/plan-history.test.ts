@@ -1,0 +1,146 @@
+import { buildDraft } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { describe, expect, it } from "vitest";
+
+import { createPlanHistory, stepOf } from "./plan-history";
+import type { HistoryDirection } from "./plan-history";
+
+const planItem = (id: string, changes: Partial<PlanItem> = {}): PlanItem => ({
+  id,
+  title: id,
+  sequence: 1,
+  itemType: "item",
+  servicePosition: "during",
+  length: 240,
+  description: "",
+  song: null,
+  arrangement: null,
+  key: null,
+  htmlDetails: "",
+  customArrangementSequence: [],
+  layout: null,
+  ...changes,
+});
+
+const plan = [planItem("welcome"), planItem("prayer"), planItem("sermon")];
+const NOTHING_REMOVED: ReadonlySet<string> = new Set();
+
+const take = (
+  history: ReturnType<typeof createPlanHistory>,
+  direction: HistoryDirection,
+  items: PlanItem[],
+  removed = NOTHING_REMOVED
+) => history.take(direction, (change) => stepOf(items, removed, change));
+
+describe("the run sheet's undo history", () => {
+  it("undoes a move and then redoes it", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "sermon",
+      order: ["welcome", "prayer", "sermon"],
+    });
+
+    const moved = [planItem("sermon"), planItem("welcome"), planItem("prayer")];
+    expect(take(history, "undo", moved)?.itemId).toBe("sermon");
+    expect(history.canUndo()).toBeFalsy();
+
+    expect(take(history, "redo", plan)?.change).toStrictEqual({
+      kind: "move",
+      itemId: "sermon",
+      order: ["sermon", "welcome", "prayer"],
+    });
+    expect(history.canUndo()).toBeTruthy();
+  });
+
+  it("puts back one field and leaves edits made to the others since", () => {
+    const history = createPlanHistory();
+    const before = planItem("welcome", { length: 90 });
+    const after = planItem("welcome", { length: 240 });
+    history.record({
+      kind: "edit",
+      edit: {
+        item: after,
+        draft: buildDraft(before),
+        length: 90,
+        optimisticArrangement: null,
+        optimisticKey: null,
+      },
+    });
+
+    const step = take(history, "undo", [
+      planItem("welcome", { length: 240, description: "Greet newcomers" }),
+    ]);
+    expect(step?.change).toMatchObject({
+      edit: { length: 90, draft: { description: "Greet newcomers" } },
+    });
+    expect(step?.inverse).toMatchObject({ edit: { length: 240 } });
+  });
+
+  it("skips a change to an item that has since gone", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "welcome",
+      order: ["prayer", "sermon", "welcome"],
+    });
+    history.record({ kind: "remove", itemId: "offering" });
+
+    expect(take(history, "undo", plan)?.itemId).toBe("welcome");
+  });
+
+  it("restores a removed item only until the removal is final", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "welcome",
+      order: ["prayer", "sermon", "welcome"],
+    });
+    history.record({ kind: "restore", itemId: "offering" });
+    history.record({ kind: "restore", itemId: "news" });
+    history.endRestore("offering");
+
+    expect(
+      take(history, "undo", plan, new Set(["news"]))?.change
+    ).toStrictEqual({
+      kind: "restore",
+      itemId: "news",
+    });
+    // The move came before a removal that can't be undone any more.
+    expect(history.canUndo()).toBeFalsy();
+  });
+
+  it("puts a team's note back to its earlier words", () => {
+    const history = createPlanHistory();
+    const category = { id: "7", name: "Band" };
+    history.record({
+      kind: "note",
+      note: { itemId: "prayer", category, content: "Pad under" },
+    });
+
+    const step = take(history, "undo", [
+      planItem("prayer", {
+        notes: [{ id: "1", category: "Band", content: "Pads out" }],
+      }),
+    ]);
+    expect(step?.change).toMatchObject({ note: { content: "Pad under" } });
+    expect(step?.inverse).toMatchObject({ note: { content: "Pads out" } });
+  });
+
+  it("can try a refused undo again", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "welcome",
+      order: ["prayer", "sermon", "welcome"],
+    });
+    const refused = take(history, "undo", plan);
+    if (refused === null) {
+      throw new Error("Expected a change to undo");
+    }
+    history.giveBack("undo", refused);
+
+    expect(take(history, "redo", plan)).toBeNull();
+    expect(take(history, "undo", plan)?.itemId).toBe("welcome");
+  });
+});
