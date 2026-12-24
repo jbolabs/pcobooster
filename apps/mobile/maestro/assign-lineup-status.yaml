@@ -7,7 +7,7 @@ appId: com.pcobooster.ios
     text: "Open"
     index: 0
 - extendedWaitUntil:
-    visible: "100 fit.*"
+    visible: "Tiredness .*"
     timeout: 30000
 - tapOn:
     id: "assign-add-4100111"

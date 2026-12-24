@@ -1,3 +1,4 @@
+import { compareByRecommendation } from "@pcobooster/planning-center-models/candidate-scoring";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 
 const isStripTail = (person: PersonWithAvailability): boolean =>
@@ -22,18 +23,6 @@ const isOnSlot = (person: PersonWithAvailability): boolean =>
 /** Confirmed before pending. */
 const onSlotSortKey = (person: PersonWithAvailability): number =>
   person.isConfirmedForSelectedPlanPosition === true ? 0 : 1;
-
-const byScoreThenName = (
-  a: PersonWithAvailability,
-  b: PersonWithAvailability
-): number => {
-  const as = a.recommendationScore ?? 0;
-  const bs = b.recommendationScore ?? 0;
-  if (bs !== as) {
-    return bs - as;
-  }
-  return a.fullName.localeCompare(b.fullName);
-};
 
 /**
  * People already on the slot, everyone who could be added (by recommendation), and blocked
@@ -75,12 +64,13 @@ export const partitionPeopleForRecommendationStrip = (
   }
 
   onSlot.sort(
-    (a, b) => onSlotSortKey(a) - onSlotSortKey(b) || byScoreThenName(a, b)
+    (a, b) =>
+      onSlotSortKey(a) - onSlotSortKey(b) || compareByRecommendation(a, b)
   );
-  candidates.sort(byScoreThenName);
+  candidates.sort(compareByRecommendation);
 
   exceptions.sort(
-    (a, b) => tailSortKey(a) - tailSortKey(b) || byScoreThenName(a, b)
+    (a, b) => tailSortKey(a) - tailSortKey(b) || compareByRecommendation(a, b)
   );
 
   return { onSlot, candidates, exceptions };

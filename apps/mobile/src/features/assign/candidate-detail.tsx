@@ -13,13 +13,9 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
-import { FitScore } from "./candidate-row";
+import { TirednessMeter } from "./candidate-row";
 import { DayBars } from "./day-bars";
-import {
-  candidatePresentation,
-  fitTone,
-  preferenceLines,
-} from "./presentation";
+import { candidatePresentation, preferenceLines } from "./presentation";
 import type { CandidatePresentation, ResolvedSlot } from "./presentation";
 
 const styles = StyleSheet.create({
@@ -32,7 +28,7 @@ const declineMessage = (note: string | null | undefined): string => {
     ? "No note was saved with this decline in Planning Center."
     : trimmed;
 };
-/** Blocked, their status on the slot, or their fit, as Swift's `stateBadge`. */
+/** Blocked, their status on the slot, or how tired they are, as Swift's `stateBadge`. */
 const HeaderBadge = ({
   presentation,
 }: {
@@ -44,11 +40,9 @@ const HeaderBadge = ({
   if (presentation.status !== undefined) {
     return <StatusBadge status={presentation.status} />;
   }
-  return presentation.score === undefined ? null : (
-    <StatusBadge
-      title={`${presentation.score} fit`}
-      tone={fitTone(presentation.score)}
-    />
+  const { tiredness } = presentation;
+  return tiredness === undefined ? null : (
+    <StatusBadge title={tiredness.label} tone={tiredness.tone} />
   );
 };
 export const CandidateDetail = ({
@@ -196,16 +190,13 @@ export const CandidateDetail = ({
               <AppText font="rowDetail">{`Last served ${label(frequency.lastServedDate)} · Next serving ${label(frequency.nextUpcomingDate)}`}</AppText>
             </SurfaceCard>
           )}
-          {presentation.showsFit && presentation.score !== undefined ? (
+          {presentation.showsTiredness &&
+          presentation.tiredness !== undefined ? (
             <SurfaceCard>
               <AppText font="sectionLabel" color={colors.inkSecondary}>
-                Why this ranking
+                Tiredness
               </AppText>
-              <StatusBadge
-                title={`${presentation.score} fit`}
-                tone={fitTone(presentation.score)}
-              />
-              <FitScore score={presentation.score} />
+              <TirednessMeter tiredness={presentation.tiredness} />
               {groupRankingReasons(person.recommendationReasoning ?? []).map(
                 (fact) => (
                   <View key={fact.text} style={{ gap: 4 }}>
