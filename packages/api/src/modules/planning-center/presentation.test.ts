@@ -202,6 +202,7 @@ const dashboardPerson: PeopleDashboardPerson = {
   photoThumbnailUrl: "https://private/photo",
   teams: ["Band"],
   roles: ["Vocals"],
+  servedPositions: [],
   rhythm: {
     lastServedOn: "2026-09-09",
     nextServingOn: "2026-09-23",

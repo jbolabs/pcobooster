@@ -131,20 +131,39 @@ const useOpensFirstPosition = (view: DashboardView): boolean => {
   return view === "assign" && isWideLayout;
 };
 
-const findFailedWorkspaceQuery = (
+interface FailedWorkspaceRead {
+  error: Error;
+  isRetrying: boolean;
+  handleRetry: () => void;
+}
+
+/** The plan's failed required reads as one, so a single retry repeats them all. */
+const findFailedWorkspaceRead = (
   selectedServiceType: ServiceType | null,
   selectedPlan: Plan | null,
   serviceTypesQuery: ReadQueryState<unknown>,
   plansQuery: ReadQueryState<unknown>,
   planDetails: ReadQueryState<unknown>
-): ReadQueryState<unknown> | undefined => {
+): FailedWorkspaceRead | null => {
   const requiredQueries = [
     ...(selectedServiceType === null ? [serviceTypesQuery] : []),
     ...(selectedPlan === null ? [plansQuery, planDetails] : []),
   ];
-  return requiredQueries.find(
+  const failed = requiredQueries.filter(
     (query) => query.error !== null && query.data === undefined
   );
+  const error = failed[0]?.error ?? null;
+  return error === null
+    ? null
+    : {
+        error,
+        isRetrying: failed.some((query) => query.isFetching),
+        handleRetry: () => {
+          for (const query of failed) {
+            void query.refetch();
+          }
+        },
+      };
 };
 
 const usePlanWorkspaceData = (
@@ -227,7 +246,7 @@ const usePlanWorkspaceData = (
 
   const planDetailsSettled =
     planDetails.isFetched || planDetails.isError || listedPlan !== null;
-  const workspaceFailedQuery = findFailedWorkspaceQuery(
+  const workspaceFailure = findFailedWorkspaceRead(
     selectedServiceType,
     selectedPlan,
     serviceTypesQuery,
@@ -253,7 +272,7 @@ const usePlanWorkspaceData = (
     selectedPositionUsesRoster,
     candidateList,
     workspaceUnavailable,
-    workspaceFailedQuery,
+    workspaceFailure,
   };
 };
 
@@ -318,7 +337,7 @@ export const useDashboardController = ({
     selectedPositionUsesRoster,
     candidateList,
     workspaceUnavailable,
-    workspaceFailedQuery,
+    workspaceFailure,
   } = usePlanWorkspaceData(serviceTypeId, planId, routeIds);
   const routeServiceTypeId = serviceTypeId;
   const routePlanId = planId;
@@ -630,7 +649,7 @@ export const useDashboardController = ({
 
   return {
     workspaceUnavailable,
-    workspaceFailedQuery,
+    workspaceFailure,
     hasPlanUrlSelection,
     hasSelectedPlanMetadata,
     selectedServiceType,

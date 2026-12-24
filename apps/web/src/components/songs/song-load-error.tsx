@@ -1,6 +1,7 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { Link } from "@tanstack/react-router";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,39 +22,46 @@ export const BackToSongs = () => (
 /** Says why a song didn't open, and offers what would help. */
 export const SongLoadError = ({
   error,
+  retrying,
   onRetry,
 }: {
   error: Error;
+  retrying: boolean;
   onRetry: () => void;
 }) => {
   const failure = chordChartLoadFailure(error);
-  let title = "This song didn’t load";
-  let description = "Planning Center didn’t answer. Try again in a moment.";
-  if (failure === "not-found") {
-    title = "Song not found";
-    description =
-      "Planning Center has no song at this link. It may have been deleted, or it belongs to another organization.";
-  } else if (failure === "no-access") {
-    title = "You can’t open this song";
-    description = failureMessage(
-      error,
-      "Your Planning Center account can’t view songs in Services."
+  if (failure === "failed") {
+    return (
+      <PageShell layout="center">
+        <LoadErrorPage
+          title="Couldn't load this song"
+          error={error}
+          retrying={retrying}
+          onRetry={onRetry}
+          action={<BackToSongs />}
+        />
+      </PageShell>
     );
   }
+  const missing = failure === "not-found";
   return (
     <PageShell layout="center">
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>{title}</EmptyTitle>
-          <EmptyDescription>{description}</EmptyDescription>
+          <EmptyTitle>
+            {missing ? "Song not found" : "You can’t open this song"}
+          </EmptyTitle>
+          <EmptyDescription>
+            {missing
+              ? "Planning Center has no song at this link. It may have been deleted, or it belongs to another organization."
+              : failureMessage(
+                  error,
+                  "Your Planning Center account can’t view songs in Services."
+                )}
+          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <div className="flex flex-wrap justify-center gap-2">
-            {failure === "failed" ? (
-              <Button onClick={onRetry}>Try again</Button>
-            ) : null}
-            <BackToSongs />
-          </div>
+          <BackToSongs />
         </EmptyContent>
       </Empty>
     </PageShell>

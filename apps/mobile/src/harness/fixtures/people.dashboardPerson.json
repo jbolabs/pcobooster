@@ -12,6 +12,7 @@
       "teams": ["Band", "Vocals"],
       "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
       "roles": ["Acoustic Guitar", "Alto"],
+      "servedPositions": [],
       "monthDays": [
         {"day": 1, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
         {"day": 4, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -39,6 +40,7 @@
           "teams": ["Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
           "roles": ["Acoustic Guitar", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 6, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881260809/lineup"},
             {"day": 9, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881260809/lineup"},
@@ -65,6 +67,7 @@
           "teams": ["Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
           "roles": ["Acoustic Guitar", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 3, "kind": "rehearsal", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881260906/lineup"},
             {"day": 6, "kind": "service", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881260906/lineup"},
@@ -95,6 +98,7 @@
           "teams": ["Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
           "roles": ["Acoustic Guitar", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261101/lineup"}
           ]
@@ -110,7 +114,7 @@
         "month": {"year": 2026, "monthIndex": 11, "label": "December 2026", "daysInMonth": 31, "startsOnWeekday": 2},
         "previousMonth": "2026-11",
         "nextMonth": "2027-01",
-        "person": {"id": "4100104", "name": "Frankie Turner", "initials": "FT", "photoThumbnailUrl": null, "teams": ["Band", "Vocals"], "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"}, "roles": ["Acoustic Guitar", "Alto"], "monthDays": []},
+        "person": {"id": "4100104", "name": "Frankie Turner", "initials": "FT", "photoThumbnailUrl": null, "teams": ["Band", "Vocals"], "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"}, "roles": ["Acoustic Guitar", "Alto"], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -130,6 +134,7 @@
           "teams": ["Youth Band", "Band"],
           "rhythm": {"lastServedOn": "2026-09-16", "nextServingOn": "2026-10-14", "servedDays30": 1, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-04"},
           "roles": ["Acoustic Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 14, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"},
             {"day": 14, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"}
@@ -154,6 +159,7 @@
           "teams": ["Vocals", "Band"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-18", "servedDays30": 2, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Acoustic Guitar", "Tenor"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 18, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Special Events", "status": "C", "planUrl": "/services/1103/plans/883261018/lineup"},
             {"day": 18, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Special Events", "status": "C", "planUrl": "/services/1103/plans/883261018/lineup"}
@@ -178,6 +184,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-18", "servedDays30": 2, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-15"},
           "roles": ["Acoustic Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 15, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"},
             {"day": 18, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -202,6 +209,7 @@
           "teams": ["Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 4, "servedDays90": 7, "servedDays180": 12, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 12, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
           "roles": ["Acoustic Guitar", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -229,6 +237,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 2, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-11-01"},
           "roles": ["Acoustic Guitar", "Keys"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
@@ -254,6 +263,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 2, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 3, "nextPendingOn": "2026-10-11"},
           "roles": ["Bass Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Bass Guitar", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Bass Guitar", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261011/lineup"},
@@ -280,6 +290,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 3, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-06"},
           "roles": ["Bass Guitar", "Electric Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Bass Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Bass Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -306,6 +317,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-04"},
           "roles": ["Drums"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -332,6 +344,7 @@
           "teams": ["Youth Band", "Band", "Production"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-14", "servedDays30": 2, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 17, "requests180": 10, "declined180": 0, "pendingUpcoming": 3, "nextPendingOn": "2026-10-14"},
           "roles": ["Drums", "Sound"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 14, "kind": "service", "positionName": "Drums", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261014/lineup"},
             {"day": 14, "kind": "rehearsal", "positionName": "Drums", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261014/lineup"}
@@ -356,6 +369,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-06", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 8, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 1, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Electric Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Electric Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Electric Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"}
@@ -372,7 +386,7 @@
         "month": {"year": 2026, "monthIndex": 9, "label": "October 2026", "daysInMonth": 31, "startsOnWeekday": 4},
         "previousMonth": "2026-09",
         "nextMonth": "2026-11",
-        "person": {"id": "4100111", "name": "Avery Woods", "initials": "AW", "photoThumbnailUrl": null, "teams": ["Band"], "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": null, "servedDays30": 1, "servedDays90": 1, "servedDays180": 1, "upcomingDays30": 0, "typicalGapDays": null, "requests180": 4, "declined180": 3, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Electric Guitar"], "monthDays": []},
+        "person": {"id": "4100111", "name": "Avery Woods", "initials": "AW", "photoThumbnailUrl": null, "teams": ["Band"], "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": null, "servedDays30": 1, "servedDays90": 1, "servedDays180": 1, "upcomingDays30": 0, "typicalGapDays": null, "requests180": 4, "declined180": 3, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Electric Guitar"], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -392,6 +406,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-18"},
           "roles": ["Keys"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Keys", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Keys", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -418,6 +433,7 @@
           "teams": ["Vocals", "Youth Band", "Band"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-14", "servedDays30": 2, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 11, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Keys", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 14, "kind": "service", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"},
             {"day": 14, "kind": "rehearsal", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"},
@@ -443,6 +459,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-01"},
           "roles": ["Worship Leader"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -472,6 +489,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-25", "servedDays30": 1, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-25"},
           "roles": ["Worship Leader", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 22, "kind": "rehearsal", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"},
             {"day": 25, "kind": "service", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"}
@@ -496,6 +514,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-25"},
           "roles": ["Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 1, "kind": "rehearsal", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 4, "kind": "service", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
@@ -522,6 +541,7 @@
           "teams": ["Vocals", "Production"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-18", "servedDays30": 4, "servedDays90": 7, "servedDays180": 11, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 11, "declined180": 0, "pendingUpcoming": 3, "nextPendingOn": "2026-10-18"},
           "roles": ["Alto", "Lyrics"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 18, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"}
           ]
@@ -537,7 +557,7 @@
         "month": {"year": 2026, "monthIndex": 9, "label": "October 2026", "daysInMonth": 31, "startsOnWeekday": 4},
         "previousMonth": "2026-09",
         "nextMonth": "2026-11",
-        "person": {"id": "4100118", "name": "Sage Porter", "initials": "SP", "photoThumbnailUrl": null, "teams": ["Vocals"], "rhythm": {"lastServedOn": "2026-07-05", "nextServingOn": null, "servedDays30": 0, "servedDays90": 1, "servedDays180": 5, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 5, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Alto"], "monthDays": []},
+        "person": {"id": "4100118", "name": "Sage Porter", "initials": "SP", "photoThumbnailUrl": null, "teams": ["Vocals"], "rhythm": {"lastServedOn": "2026-07-05", "nextServingOn": null, "servedDays30": 0, "servedDays90": 1, "servedDays180": 5, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 5, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Alto"], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -549,7 +569,7 @@
         "month": {"year": 2026, "monthIndex": 9, "label": "October 2026", "daysInMonth": 31, "startsOnWeekday": 4},
         "previousMonth": "2026-09",
         "nextMonth": "2026-11",
-        "person": {"id": "4100119", "name": "Casey Monroe", "initials": "CM", "photoThumbnailUrl": null, "teams": ["Vocals", "Hospitality"], "rhythm": {"lastServedOn": null, "nextServingOn": null, "servedDays30": 0, "servedDays90": 0, "servedDays180": 0, "upcomingDays30": 0, "typicalGapDays": null, "requests180": 0, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": [], "monthDays": []},
+        "person": {"id": "4100119", "name": "Casey Monroe", "initials": "CM", "photoThumbnailUrl": null, "teams": ["Vocals", "Hospitality"], "rhythm": {"lastServedOn": null, "nextServingOn": null, "servedDays30": 0, "servedDays90": 0, "servedDays180": 0, "upcomingDays30": 0, "typicalGapDays": null, "requests180": 0, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": [], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -569,6 +589,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Tenor"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Tenor", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Tenor", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
@@ -595,6 +616,7 @@
           "teams": ["Youth Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-11", "servedDays30": 3, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 18, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-08"},
           "roles": ["Tenor", "Worship Leader"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Worship Leader", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"}
@@ -619,6 +641,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-18"},
           "roles": ["Sound", "Livestream"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Sound", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Sound", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -643,6 +666,7 @@
           "teams": ["Production", "Youth Tech"],
           "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": "2026-10-04", "servedDays30": 3, "servedDays90": 6, "servedDays180": 11, "upcomingDays30": 2, "typicalGapDays": 19, "requests180": 11, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-14"},
           "roles": ["Sound", "Camera"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Stage Manager", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 14, "kind": "service", "positionName": "Sound", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261014/lineup"}
@@ -667,6 +691,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 6, "servedDays180": 11, "upcomingDays30": 2, "typicalGapDays": 18, "requests180": 11, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-04"},
           "roles": ["Lyrics"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Special Events", "status": "C", "planUrl": "/services/1103/plans/883261018/lineup"},
@@ -692,6 +717,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 3, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-18"},
           "roles": ["Camera", "Livestream"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Livestream", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -716,6 +742,7 @@
           "teams": ["Youth Tech", "Production"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 5, "servedDays180": 11, "upcomingDays30": 2, "typicalGapDays": 16, "requests180": 11, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Camera", "Lyrics"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -740,6 +767,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 6, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-06"},
           "roles": ["Camera", "Livestream"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Livestream", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -764,6 +792,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Coffee"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Coffee", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Coffee", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -788,6 +817,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-04", "servedDays30": 2, "servedDays90": 6, "servedDays180": 11, "upcomingDays30": 2, "typicalGapDays": 18, "requests180": 11, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-04"},
           "roles": ["Coffee", "Greeter"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Coffee", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 18, "kind": "service", "positionName": "Coffee", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -804,7 +834,7 @@
         "month": {"year": 2026, "monthIndex": 9, "label": "October 2026", "daysInMonth": 31, "startsOnWeekday": 4},
         "previousMonth": "2026-09",
         "nextMonth": "2026-11",
-        "person": {"id": "4100130", "name": "Skyler Grant", "initials": "SG", "photoThumbnailUrl": null, "teams": ["Hospitality"], "rhythm": {"lastServedOn": "2026-08-16", "nextServingOn": null, "servedDays30": 0, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 7, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Coffee"], "monthDays": []},
+        "person": {"id": "4100130", "name": "Skyler Grant", "initials": "SG", "photoThumbnailUrl": null, "teams": ["Hospitality"], "rhythm": {"lastServedOn": "2026-08-16", "nextServingOn": null, "servedDays30": 0, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 7, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Coffee"], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -824,6 +854,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-25"},
           "roles": ["Greeter"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 25, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"}
@@ -848,6 +879,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-04", "servedDays30": 1, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 3, "nextPendingOn": "2026-10-04"},
           "roles": ["Coffee", "Greeter"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 4, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261004/lineup"},
             {"day": 25, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"}
@@ -872,6 +904,7 @@
           "teams": ["Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": "2026-10-21", "servedDays30": 3, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 1, "typicalGapDays": 14, "requests180": 7, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Acoustic Guitar", "Vocals"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 21, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261021/lineup"},
             {"day": 21, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261021/lineup"}
@@ -896,6 +929,7 @@
           "teams": ["Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": "2026-10-28", "servedDays30": 3, "servedDays90": 3, "servedDays180": 6, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 6, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-28"},
           "roles": ["Keys"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 28, "kind": "service", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261028/lineup"},
             {"day": 28, "kind": "rehearsal", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261028/lineup"}
@@ -912,7 +946,7 @@
         "month": {"year": 2026, "monthIndex": 9, "label": "October 2026", "daysInMonth": 31, "startsOnWeekday": 4},
         "previousMonth": "2026-09",
         "nextMonth": "2026-11",
-        "person": {"id": "4100135", "name": "Eli Navarro", "initials": "EN", "photoThumbnailUrl": null, "teams": ["Youth Band"], "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": null, "servedDays30": 2, "servedDays90": 2, "servedDays180": 6, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 6, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Drums"], "monthDays": []},
+        "person": {"id": "4100135", "name": "Eli Navarro", "initials": "EN", "photoThumbnailUrl": null, "teams": ["Youth Band"], "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": null, "servedDays30": 2, "servedDays90": 2, "servedDays180": 6, "upcomingDays30": 0, "typicalGapDays": 21, "requests180": 6, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null}, "roles": ["Drums"], "servedPositions": [], "monthDays": []},
         "requestBudget": {"limit": 36, "planningCenterRequests": 6, "unresolvedRehearsalTimes": 0},
         "continuation": null
       }
@@ -932,6 +966,7 @@
           "teams": ["Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-07", "servedDays30": 2, "servedDays90": 2, "servedDays180": 7, "upcomingDays30": 2, "typicalGapDays": 14, "requests180": 7, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-11"},
           "roles": ["Vocals"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 7, "kind": "service", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
             {"day": 7, "kind": "rehearsal", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
@@ -958,6 +993,7 @@
           "teams": ["Youth Tech", "Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": "2026-10-14", "servedDays30": 3, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 1, "typicalGapDays": 14, "requests180": 7, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-04"},
           "roles": ["Vocals", "Lyrics"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 14, "kind": "service", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"},
             {"day": 14, "kind": "rehearsal", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"}
@@ -982,6 +1018,7 @@
           "teams": ["Youth Tech"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-07", "servedDays30": 3, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 2, "typicalGapDays": 18, "requests180": 7, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-21"},
           "roles": ["Sound"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 7, "kind": "service", "positionName": "Sound", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
             {"day": 21, "kind": "service", "positionName": "Sound", "serviceTypeName": "Youth Night", "status": "U", "planUrl": "/services/1102/plans/882261021/lineup"}
@@ -1006,6 +1043,7 @@
           "teams": ["Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-07", "servedDays30": 2, "servedDays90": 2, "servedDays180": 7, "upcomingDays30": 2, "typicalGapDays": 14, "requests180": 7, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-28"},
           "roles": ["Acoustic Guitar", "Vocals"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 7, "kind": "service", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
             {"day": 7, "kind": "rehearsal", "positionName": "Vocals", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
@@ -1032,6 +1070,7 @@
           "teams": ["Youth Band"],
           "rhythm": {"lastServedOn": "2026-09-23", "nextServingOn": "2026-10-07", "servedDays30": 2, "servedDays90": 2, "servedDays180": 6, "upcomingDays30": 2, "typicalGapDays": 14, "requests180": 6, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-11"},
           "roles": ["Keys", "Vocals"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 7, "kind": "service", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
             {"day": 7, "kind": "rehearsal", "positionName": "Keys", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
@@ -1058,6 +1097,7 @@
           "teams": ["Youth Band", "Youth Tech"],
           "rhythm": {"lastServedOn": "2026-09-16", "nextServingOn": "2026-10-07", "servedDays30": 2, "servedDays90": 2, "servedDays180": 6, "upcomingDays30": 1, "typicalGapDays": 14, "requests180": 6, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Drums", "Sound"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 7, "kind": "service", "positionName": "Drums", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"},
             {"day": 7, "kind": "rehearsal", "positionName": "Drums", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261007/lineup"}
@@ -1082,6 +1122,7 @@
           "teams": ["Youth Band", "Youth Tech"],
           "rhythm": {"lastServedOn": "2026-09-30", "nextServingOn": "2026-10-14", "servedDays30": 3, "servedDays90": 3, "servedDays180": 7, "upcomingDays30": 2, "typicalGapDays": 14, "requests180": 7, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Vocals", "Lyrics"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 14, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261014/lineup"},
             {"day": 28, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Youth Night", "status": "C", "planUrl": "/services/1102/plans/882261028/lineup"}
@@ -1106,6 +1147,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-06", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 8, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 8, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Acoustic Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Acoustic Guitar", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
@@ -1132,6 +1174,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-06", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 3, "servedDays180": 8, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 8, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-11"},
           "roles": ["Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261011/lineup"},
@@ -1157,6 +1200,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-18", "servedDays30": 1, "servedDays90": 3, "servedDays180": 8, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 8, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-18"},
           "roles": ["Drums", "Bass Guitar"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 15, "kind": "rehearsal", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"},
             {"day": 18, "kind": "service", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"},
@@ -1182,6 +1226,7 @@
           "teams": ["Band", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-18", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-18"},
           "roles": ["Keys", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 15, "kind": "rehearsal", "positionName": "Keys", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"},
             {"day": 18, "kind": "service", "positionName": "Keys", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -1206,6 +1251,7 @@
           "teams": ["Band", "Production"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Electric Guitar", "Sound"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Sound", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"}
           ]
@@ -1229,6 +1275,7 @@
           "teams": ["Hospitality", "Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-11", "servedDays30": 2, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-25"},
           "roles": ["Greeter", "Alto"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 22, "kind": "rehearsal", "positionName": "Alto", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"},
@@ -1254,6 +1301,7 @@
           "teams": ["Vocals"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-18", "servedDays30": 1, "servedDays90": 5, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Worship Leader", "Tenor"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 15, "kind": "rehearsal", "positionName": "Tenor", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"},
             {"day": 18, "kind": "service", "positionName": "Tenor", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261018/lineup"}
@@ -1278,6 +1326,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 10, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Lyrics", "Livestream"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 25, "kind": "service", "positionName": "Lyrics", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261025/lineup"}
@@ -1302,6 +1351,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-25"},
           "roles": ["Camera", "Sound"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 25, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261025/lineup"}
@@ -1326,6 +1376,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 0, "nextPendingOn": null},
           "roles": ["Coffee", "Greeter"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Coffee", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"}
           ]
@@ -1349,6 +1400,7 @@
           "teams": ["Production"],
           "rhythm": {"lastServedOn": "2026-09-20", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 4, "servedDays180": 9, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 9, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-11-08"},
           "roles": ["Camera"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Camera", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"}
           ]
@@ -1372,6 +1424,7 @@
           "teams": ["Hospitality"],
           "rhythm": {"lastServedOn": "2026-09-27", "nextServingOn": "2026-10-11", "servedDays30": 2, "servedDays90": 5, "servedDays180": 10, "upcomingDays30": 1, "typicalGapDays": 21, "requests180": 10, "declined180": 0, "pendingUpcoming": 2, "nextPendingOn": "2026-10-11"},
           "roles": ["Coffee", "Greeter"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 11, "kind": "service", "positionName": "Greeter", "serviceTypeName": "Sunday Gathering", "status": "U", "planUrl": "/services/1101/plans/881261011/lineup"}
           ]
@@ -1395,6 +1448,7 @@
           "teams": ["Band"],
           "rhythm": {"lastServedOn": "2026-09-13", "nextServingOn": "2026-10-11", "servedDays30": 1, "servedDays90": 3, "servedDays180": 8, "upcomingDays30": 2, "typicalGapDays": 21, "requests180": 8, "declined180": 0, "pendingUpcoming": 1, "nextPendingOn": "2026-10-25"},
           "roles": ["Bass Guitar", "Drums"],
+          "servedPositions": [],
           "monthDays": [
             {"day": 8, "kind": "rehearsal", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},
             {"day": 11, "kind": "service", "positionName": "Drums", "serviceTypeName": "Sunday Gathering", "status": "C", "planUrl": "/services/1101/plans/881261011/lineup"},

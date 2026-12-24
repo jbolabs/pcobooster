@@ -207,6 +207,7 @@ export const toDashboardPerson = (
   ...person,
   rhythm: activity.rhythm,
   roles: activity.roles,
+  servedPositions: activity.servedPositions,
   monthDays: activity.monthDays,
 });
 

@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
 import { Button } from "@/components/ui/button";
@@ -387,7 +388,8 @@ export const SongsPage = ({
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const deferredQuery = useDeferredValue(query).trim();
-  const { data, isPending, isError, isFetching, refetch } = useSongLibrary();
+  const { data, error, isPending, isError, isFetching, refetch } =
+    useSongLibrary();
   const { getIntentProps } = useSongIntentPrefetch();
   const recentSongs = useRecentSongs();
   // One "now" per visit keeps the list from reshuffling as the clock moves.
@@ -543,24 +545,14 @@ export const SongsPage = ({
 
       {isPending ? <RowsSkeleton rows={10} /> : null}
       {isError && data === undefined ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>Songs didn&apos;t load</EmptyTitle>
-            <EmptyDescription>
-              Planning Center didn&apos;t send the song library.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              Try again
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorPage
+          title="Couldn't load songs"
+          error={error}
+          retrying={isFetching}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
       ) : null}
       {data !== undefined && rows.length === 0 ? (
         <NothingListed query={deferredQuery} filter={show} onAdd={openAdd} />

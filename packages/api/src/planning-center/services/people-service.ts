@@ -47,6 +47,8 @@ const PEOPLE_SEARCH_CACHE_TTL_MS = 60 * 1000;
 export const PLAN_ROSTER_MAX_PAGES = 25;
 /** 100 teams per page; an organization with more than 1,000 teams is cut off. */
 const TEAM_PAGES_MAX = 10;
+/** Pages of 100 positions or assignments one team lists, at most. */
+const TEAM_ASSIGNMENT_MAX_PAGES = 10;
 /** 100 blockouts per page; nobody lists more than 1,000. */
 const BLOCKOUT_LIST_MAX_PAGES = 10;
 
@@ -644,6 +646,44 @@ export class PlanningCenterPeopleService {
               ...positionAssignmentFieldsParams,
             },
             10
+          )
+          .pipe(Effect.map(toResourceCollection))
+    ).pipe(Effect.map(cloneResourceCollectionResponse));
+  }
+
+  /** Every position on a team, whether or not anyone is assigned to it. */
+  getTeamPositions(
+    teamId: string
+  ): Effect.Effect<ResourceCollectionResponse, PlanningCenterError> {
+    return cachedRead(
+      this.caches.collections,
+      this.buildCacheKey("team-positions", teamId),
+      ASSIGNMENTS_CACHE_TTL_MS,
+      () =>
+        this.core
+          .fetchAllWithIncluded(
+            `/services/v2/teams/${teamId}/team_positions`,
+            {},
+            TEAM_ASSIGNMENT_MAX_PAGES
+          )
+          .pipe(Effect.map(toResourceCollection))
+    ).pipe(Effect.map(cloneResourceCollectionResponse));
+  }
+
+  /** Every position assignment on a team, across all its positions. */
+  getTeamPositionAssignments(
+    teamId: string
+  ): Effect.Effect<ResourceCollectionResponse, PlanningCenterError> {
+    return cachedRead(
+      this.caches.collections,
+      this.buildCacheKey("team-assignments", teamId),
+      ASSIGNMENTS_CACHE_TTL_MS,
+      () =>
+        this.core
+          .fetchAllWithIncluded(
+            `/services/v2/teams/${teamId}/person_team_position_assignments`,
+            { include: "team_position" },
+            TEAM_ASSIGNMENT_MAX_PAGES
           )
           .pipe(Effect.map(toResourceCollection))
     ).pipe(Effect.map(cloneResourceCollectionResponse));

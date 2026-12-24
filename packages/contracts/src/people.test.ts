@@ -37,6 +37,7 @@ const dashboardPerson = {
   teams: ["Band"],
   rhythm,
   roles: ["Keys"],
+  servedPositions: [],
   monthDays: [
     {
       day: 20,

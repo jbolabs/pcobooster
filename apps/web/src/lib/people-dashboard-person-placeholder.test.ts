@@ -50,7 +50,15 @@ const roster: PeopleDashboardRoster = {
 const dashboard = () =>
   assemblePeopleDashboard(
     roster,
-    [{ id: "person-1", rhythm, roles: ["Vocals"], monthDays: [] }],
+    [
+      {
+        id: "person-1",
+        rhythm,
+        roles: ["Vocals"],
+        servedPositions: [],
+        monthDays: [],
+      },
+    ],
     {
       scopePersonIds: ["person-1"],
       samplePeopleCount: 1,
@@ -70,6 +78,7 @@ describe(getCachedPeopleDashboardPersonDetail, () => {
       name: "Alex Adams",
       teams: ["Band"],
       roles: ["Vocals"],
+      servedPositions: [],
       rhythm,
     });
     expect(placeholder?.month.label).toBe("May 2026");
