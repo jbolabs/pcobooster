@@ -11,6 +11,11 @@ import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-
 import type { RankingFactKind } from "@pcobooster/planning-center-models/ranking-reasons";
 import type { ScheduleDay } from "@pcobooster/planning-center-models/schedule-days";
 import type { SchedulingPreferences } from "@pcobooster/planning-center-models/scheduling-preferences";
+import {
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
+import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
   PersonWithAvailability,
@@ -161,16 +166,30 @@ export const rankingSymbol: Record<RankingFactKind, AppSymbolName> = {
   fresh: "reasonFresh",
   service: "reasonService",
   rehearsal: "reasonRehearsal",
-  load: "reasonLoad",
   preference: "reasonPreference",
   note: "reasonNote",
 };
 
-export const fitTone = (score: number): StatusTone => {
-  if (score >= 80) {
-    return "confirmed";
+const tirednessTone: Record<TirednessLevel, StatusTone> = {
+  rested: "confirmed",
+  busy: "pending",
+  tired: "declined",
+};
+
+export interface TirednessPresentation {
+  value: number;
+  label: string;
+  tone: StatusTone;
+}
+
+const tirednessPresentation = (
+  value: number | undefined
+): TirednessPresentation | undefined => {
+  if (value === undefined) {
+    return undefined;
   }
-  return score >= 50 ? "pending" : "declined";
+  const level = tirednessLevel(value);
+  return { value, label: TIREDNESS_LABELS[level], tone: tirednessTone[level] };
 };
 
 export const candidatePresentation = (
@@ -224,13 +243,10 @@ export const candidatePresentation = (
     others,
     status,
     disabledReason,
-    showsFit: !scheduled && !blocked,
+    showsTiredness: !blocked,
     facts,
     conflicts,
-    score:
-      person.recommendationScore === undefined
-        ? undefined
-        : Math.round(person.recommendationScore),
+    tiredness: tirednessPresentation(person.tiredness),
   };
 };
 

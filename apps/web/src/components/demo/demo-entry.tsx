@@ -40,7 +40,7 @@ const highlights: readonly DemoHighlight[] = [
   {
     title: "Assign",
     description:
-      "Pick an open position and see who’s available, rested, and a good fit.",
+      "Pick an open position and see who’s available and who’s tired.",
     icon: UserAdd01Icon,
   },
   {

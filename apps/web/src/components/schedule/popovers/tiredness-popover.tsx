@@ -3,11 +3,14 @@ import type {
   RankingFact,
   RankingFactKind,
 } from "@pcobooster/planning-center-models/ranking-reasons";
+import {
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
   CalendarCheck,
-  Flame,
   History,
   Info,
   MicVocal,
@@ -21,14 +24,12 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
-import { cn } from "@/lib/utils";
 
 const factIcon: Record<RankingFactKind, LucideIcon> = {
   history: History,
   fresh: Sparkles,
   service: CalendarCheck,
   rehearsal: MicVocal,
-  load: Flame,
   preference: SlidersHorizontal,
   note: Info,
 };
@@ -41,14 +42,7 @@ const RankingFactRow = ({ fact }: { fact: RankingFact }) => {
         aria-hidden
         className="flex h-lh shrink-0 items-center text-sm leading-snug"
       >
-        <Icon
-          className={cn(
-            "size-4",
-            fact.kind === "load"
-              ? "text-status-scheduled"
-              : "text-muted-foreground"
-          )}
-        />
+        <Icon className="text-muted-foreground size-4" />
       </span>
       <span className="min-w-0">
         <span className="text-foreground block text-sm leading-snug">
@@ -70,23 +64,24 @@ const RankingFactRow = ({ fact }: { fact: RankingFact }) => {
   );
 };
 
-interface RecommendationPopoverProps {
+interface TirednessPopoverProps {
   reasoning: string[] | undefined;
-  percentage: number;
+  tiredness: number;
   children: ReactElement;
 }
 
-export const RecommendationPopover = ({
+/** The days behind a tiredness score, then Planning Center preferences that move their rank. */
+export const TirednessPopover = ({
   reasoning,
-  percentage,
+  tiredness,
   children,
-}: RecommendationPopoverProps) => {
+}: TirednessPopoverProps) => {
   const facts = groupRankingReasons(reasoning ?? []);
   return (
     <ResponsivePopover>
       <ResponsivePopoverTrigger render={children} />
       <ResponsivePopoverContent
-        title="Why this ranking"
+        title="Tiredness"
         align="end"
         sideOffset={6}
         className="w-80"
@@ -94,23 +89,17 @@ export const RecommendationPopover = ({
         <div className="p-3">
           <p className="flex items-baseline justify-between gap-3">
             <span className="text-foreground text-sm font-semibold tracking-tight">
-              Why this ranking
+              {TIREDNESS_LABELS[tirednessLevel(tiredness)]}
             </span>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {percentage} fit
+              {tiredness} of 100
             </span>
           </p>
-          {facts.length > 0 ? (
-            <ul className="mt-3 flex flex-col gap-3">
-              {facts.map((fact) => (
-                <RankingFactRow key={fact.text} fact={fact} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground mt-3 text-sm">
-              No reasoning recorded for this score.
-            </p>
-          )}
+          <ul className="mt-3 flex flex-col gap-3">
+            {facts.map((fact) => (
+              <RankingFactRow key={fact.text} fact={fact} />
+            ))}
+          </ul>
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
