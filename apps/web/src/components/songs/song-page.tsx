@@ -74,8 +74,9 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
-import { useShownSong } from "@/hooks/use-chord-chart-song";
+import { useShownSong, useSongTitle } from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePageTitle } from "@/hooks/use-page-title";
 import {
   useOpenSongAttachment,
   useSongAttachments,
@@ -911,6 +912,7 @@ export const SongPage = ({
   search: SongPageSearch;
 }) => {
   const chart = useShownSong(songId);
+  usePageTitle(useSongTitle(songId));
   // The cards read these once the song shows; starting them here loads everything at once.
   useSongHistory(songId);
   useSongAttachments(songId, search.arrangement ?? null);
