@@ -10,9 +10,19 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "new-plan-search"
 - inputText: "easter"
-- hideKeyboard
 - assertNotVisible: "Suggested"
+- assertVisible:
+    id: "new-plan-create"
+    enabled: false
 - takeScreenshot: new-plan-search
+# The list must hold still while the keyboard is up, or this tap misses.
+- tapOn: "Easter Sunday, .*"
+- assertVisible:
+    text: "Easter Sunday, .*"
+    selected: true
+- assertVisible:
+    id: "new-plan-create"
+    enabled: true
 - tapOn:
     id: "new-plan-search"
 - eraseText

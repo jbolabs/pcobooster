@@ -38,11 +38,13 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Keyboard,
+  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
@@ -72,6 +74,9 @@ const PLAN_COUNTS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /** As tall as the date's control, so the rows are evenly spaced. */
 const MENU_MIN_HEIGHT = 34;
+
+/** A full-height sheet starts below the status bar; the keyboard is measured from the screen's top. */
+const SHEET_TOP = initialWindowMetrics?.insets.top ?? 0;
 
 const styles = StyleSheet.create({
   content: { gap: Spacing.xl, padding: Spacing.lg },
@@ -354,82 +359,88 @@ const NewPlanForm = ({
 
   return (
     <>
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        testID="new-plan"
+      {/* The list's own keyboard insets jump it under the header while results are tapped. */}
+      <KeyboardAvoidingView
+        behavior="padding"
+        keyboardVerticalOffset={SHEET_TOP}
+        style={styles.root}
       >
-        <View style={styles.section}>
-          <SurfaceCard>
-            <PlanFields
-              count={count}
-              day={day}
-              onCount={(nextCount) => {
-                choose({ count: nextCount });
-              }}
-              onDay={(nextDay) => {
-                choose({ day: nextDay });
-              }}
-              onServiceType={(nextId) => {
-                setServiceTypeId(nextId);
-                setChoices({});
-                setSearchValue("");
-                setFailure(null);
-              }}
-              serviceTypeId={serviceTypeId}
-              serviceTypes={serviceTypes}
-            />
-          </SurfaceCard>
-          <View style={styles.notes}>
-            {plannedDays.includes(day) ? (
-              <AppText color={colors.inkSecondary} font="meta">
-                There’s already a plan on {planDayLabel(day)}.
-              </AppText>
-            ) : null}
-            {count > 1 ? (
-              <AppText color={colors.inkSecondary} font="meta">
-                {planDaysLabel(days)}
-              </AppText>
-            ) : null}
-            {source === null ? null : (
-              <AppText color={colors.inkSecondary} font="meta">
-                Copies the order and notes. No one is scheduled.
-              </AppText>
-            )}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          testID="new-plan"
+        >
+          <View style={styles.section}>
+            <SurfaceCard>
+              <PlanFields
+                count={count}
+                day={day}
+                onCount={(nextCount) => {
+                  choose({ count: nextCount });
+                }}
+                onDay={(nextDay) => {
+                  choose({ day: nextDay });
+                }}
+                onServiceType={(nextId) => {
+                  setServiceTypeId(nextId);
+                  setChoices({});
+                  setSearchValue("");
+                  setFailure(null);
+                }}
+                serviceTypeId={serviceTypeId}
+                serviceTypes={serviceTypes}
+              />
+            </SurfaceCard>
+            <View style={styles.notes}>
+              {plannedDays.includes(day) ? (
+                <AppText color={colors.inkSecondary} font="meta">
+                  There’s already a plan on {planDayLabel(day)}.
+                </AppText>
+              ) : null}
+              {count > 1 ? (
+                <AppText color={colors.inkSecondary} font="meta">
+                  {planDaysLabel(days)}
+                </AppText>
+              ) : null}
+              {source === null ? null : (
+                <AppText color={colors.inkSecondary} font="meta">
+                  Copies the order and notes. No one is scheduled.
+                </AppText>
+              )}
+            </View>
           </View>
-        </View>
-        <TextInput
-          accessibilityLabel="Search templates and plans to start from"
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          onChangeText={(value) => {
-            setSearchValue(value);
-            if (value.trim() !== "") {
-              setChoices(({ source: _source, ...others }) => others);
-            }
-          }}
-          placeholder="Start from…"
-          placeholderTextColor={colors.inkTertiary}
-          returnKeyType="search"
-          style={styles.search}
-          testID="new-plan-search"
-          value={searchValue}
-        />
-        <SourceList
-          onSelect={(nextSource) => {
-            // The keyboard covers the Create button.
-            Keyboard.dismiss();
-            choose({ source: nextSource });
-          }}
-          search={search}
-          selected={source}
-          sources={sources}
-        />
-      </ScrollView>
+          <TextInput
+            accessibilityLabel="Search templates and plans to start from"
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            onChangeText={(value) => {
+              setSearchValue(value);
+              if (value.trim() !== "") {
+                setChoices(({ source: _source, ...others }) => others);
+              }
+            }}
+            placeholder="Start from…"
+            placeholderTextColor={colors.inkTertiary}
+            returnKeyType="search"
+            style={styles.search}
+            testID="new-plan-search"
+            value={searchValue}
+          />
+          <SourceList
+            onSelect={(nextSource) => {
+              // The keyboard covers the Create button.
+              Keyboard.dismiss();
+              choose({ source: nextSource });
+            }}
+            search={search}
+            selected={source}
+            sources={sources}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
       {failure === null ? null : (
         <View accessibilityRole="alert" style={styles.notes}>
           <AppText color={colors.destructive} font="meta">
