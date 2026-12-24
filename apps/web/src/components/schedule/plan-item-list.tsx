@@ -34,7 +34,6 @@ import {
 } from "@/components/schedule/plan-item-inline-editors";
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
   DropdownMenu,
@@ -42,6 +41,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -547,43 +552,14 @@ export const PlanItemList = ({
   </SortableContext>
 );
 
-export const PlanItemListEmpty = ({
-  onAddSong,
-  onAddHeader,
-  onAddItem,
-}: {
-  onAddSong: () => void;
-  onAddHeader: () => void;
-  onAddItem: () => void;
-}) => (
-  <div className="py-1">
-    <Card className="text-center">
-      <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-        <FileMusic className="text-muted-foreground/70 size-5" />
-        <div>
-          <p className="text-sm font-medium">This plan has no structure yet</p>
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            Pick a song from the library, or start with a header or item.
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button type="button" size="sm" onClick={onAddSong}>
-            <Music2 className="size-4" />
-            Add song
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onAddHeader}
-          >
-            Add header
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={onAddItem}>
-            Add item
-          </Button>
-        </div>
-      </div>
-    </Card>
-  </div>
+/** The toolbar under it adds the first song, header, or item. */
+export const PlanItemListEmpty = () => (
+  <Empty className="min-h-[16rem]">
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <FileMusic />
+      </EmptyMedia>
+      <EmptyTitle>Nothing on this plan yet</EmptyTitle>
+    </EmptyHeader>
+  </Empty>
 );

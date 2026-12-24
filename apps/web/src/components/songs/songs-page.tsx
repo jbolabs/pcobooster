@@ -405,7 +405,7 @@ export const SongsPage = ({
 
   const cutoff = songLibraryCutoff(show, now);
   const summary =
-    data === undefined || deferredQuery !== ""
+    data === undefined || data.songs.length === 0 || deferredQuery !== ""
       ? null
       : describeView({
           filter: show,

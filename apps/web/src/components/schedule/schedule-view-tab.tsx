@@ -29,7 +29,7 @@ import { UnsentNotificationMark } from "@/components/schedule/scheduling-notific
 import { SectionLabel } from "@/components/schedule/section-label";
 import { SelectedPositionHeader } from "@/components/schedule/selected-position-header";
 import { SomeoneElseRow } from "@/components/schedule/someone-else-row";
-import { TeamRoster } from "@/components/schedule/team-roster";
+import { NoPositions, TeamRoster } from "@/components/schedule/team-roster";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -558,9 +558,20 @@ const ScheduleViewContent = ({
   );
 };
 
-export const ScheduleViewTab = (props: ScheduleViewTabProps) => (
-  <ScheduleViewContent
-    key={`${props.selectedTeam}:${props.selectedPosition}`}
-    {...props}
-  />
-);
+export const ScheduleViewTab = (props: ScheduleViewTabProps) => {
+  const { selectedPosition, teamPositionGroups, teamPositionsLoading } = props;
+  const hasPosition = selectedPosition !== null && selectedPosition !== "";
+  if (
+    !teamPositionsLoading &&
+    !hasPosition &&
+    (teamPositionGroups ?? []).length === 0
+  ) {
+    return <NoPositions />;
+  }
+  return (
+    <ScheduleViewContent
+      key={`${props.selectedTeam}:${props.selectedPosition}`}
+      {...props}
+    />
+  );
+};
