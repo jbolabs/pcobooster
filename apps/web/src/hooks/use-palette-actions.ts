@@ -1,7 +1,10 @@
 import {
+  AiChat02Icon,
+  CalendarAdd01Icon,
   ComputerIcon,
   HelpCircleIcon,
   KeyboardIcon,
+  LiveStreaming01Icon,
   Logout01Icon,
   Moon02Icon,
   ShieldUserIcon,
@@ -9,12 +12,15 @@ import {
   Sun01Icon,
   UserSwitchIcon,
   Calendar04Icon,
+  Calendar03Icon,
   CalendarUserIcon,
   MusicNote03Icon,
   UsersIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAccessReview } from "@/components/access/access-review";
@@ -27,6 +33,8 @@ import { signOutLabel, useAccountPanel } from "@/hooks/use-account-panel";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
+import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
+import { loadServiceTypes, useServiceTypes } from "@/hooks/use-service-types";
 import {
   PLAN_VIEW_HOTKEYS,
   SECTION_HOTKEYS,
@@ -34,6 +42,12 @@ import {
   SIDEBAR_TOGGLE_HOTKEY,
 } from "@/lib/app-hotkeys";
 import { getPlanViewLabel, phonePlanViews, planViews } from "@/lib/app-routes";
+import { readBrowserStorage } from "@/lib/browser-storage";
+import {
+  defaultServiceTypeId,
+  readStoredServiceTypeIds,
+  SERVICE_TYPE_FILTER_STORAGE_KEY,
+} from "@/lib/service-plan-selection";
 import type { ThemePreference } from "@/lib/theme";
 
 export interface PaletteAction {
@@ -55,17 +69,20 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
   const navigate = useNavigate();
   const planRoute = usePlanRoute();
   const { isMobile } = useSidebar();
-  const views = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
+  const tabs = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
   if (planRoute === null) {
     return [];
   }
   const { serviceTypeId, planId } = planRoute;
-  return views.map((view, index) => ({
+  // Brief has no tab, so it lists after them and takes no number.
+  const views: readonly PlanView[] = [...tabs, "brief"];
+  const actions = views.map((view, index): PlanViewAction => ({
     id: `view:${view}`,
     label: getPlanViewLabel(view),
-    keywords: "this plan view",
+    keywords: view === "brief" ? "this plan view print" : "this plan view",
     icon: planViewIcons[view],
-    binding: isMobile ? undefined : PLAN_VIEW_HOTKEYS[index],
+    binding:
+      isMobile || view === "brief" ? undefined : PLAN_VIEW_HOTKEYS[index],
     current: view === planRoute.view,
     run: () => {
       void navigate({
@@ -76,15 +93,50 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
       });
     },
   }));
+  return [
+    ...actions,
+    {
+      id: "view:live",
+      label: "Follow live",
+      keywords: "this plan sunday now next countdown services live",
+      icon: LiveStreaming01Icon,
+      current: false,
+      run: () => {
+        void navigate({
+          to: "/services/$serviceTypeId/plans/$planId/live",
+          params: { serviceTypeId, planId },
+        });
+      },
+    },
+  ];
 };
 
 /** The app's sections this account can open. */
 export const useSectionActions = (): readonly PaletteAction[] => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const planRoute = usePlanRoute();
   const peopleEnabled = useFeatureEnabled("people");
   const songsEnabled = useFeatureEnabled("chordCharts");
   // A demo visitor has no schedule of their own.
   const { demo } = useAccountPanel();
+  // Looked up when asked for, so pages that need no service types don't load them for a key.
+  const openWeeks = async () => {
+    const serviceTypes = await loadServiceTypes(queryClient).catch(() => []);
+    const serviceTypeId = defaultServiceTypeId(
+      serviceTypes,
+      readStoredServiceTypeIds(
+        readBrowserStorage(SERVICE_TYPE_FILTER_STORAGE_KEY)
+      ),
+      planRoute?.serviceTypeId
+    );
+    // Services says why there are none to show.
+    await navigate(
+      serviceTypeId === undefined
+        ? { to: "/services" }
+        : { to: "/services/$serviceTypeId", params: { serviceTypeId } }
+    );
+  };
   const actions: PaletteAction[] = [
     {
       id: "go:services",
@@ -96,6 +148,16 @@ export const useSectionActions = (): readonly PaletteAction[] => {
         void navigate({ to: "/services" });
       },
     },
+    {
+      id: "go:weeks",
+      label: "Weeks",
+      keywords: "go to grid schedule side by side",
+      icon: Calendar03Icon,
+      binding: SECTION_HOTKEYS.weeks,
+      run: () => {
+        void openWeeks();
+      },
+    },
   ];
   if (!demo) {
     actions.push({
@@ -103,6 +165,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       label: "My schedule",
       keywords: "go to requests accept decline block out dates blockout",
       icon: CalendarUserIcon,
+      binding: SECTION_HOTKEYS.mySchedule,
       run: () => {
         void navigate({ to: "/my-schedule" });
       },
@@ -135,6 +198,24 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   return actions;
 };
 
+/** What this account can add; the palette lists these once someone types for them. */
+export const useCreateActions = (): readonly PaletteAction[] => {
+  const { openNewPlan } = useCommandPalette();
+  const { data: serviceTypes } = useServiceTypes();
+  const editable = useEditableServiceTypes(serviceTypes ?? []);
+  return editable.length === 0
+    ? []
+    : [
+        {
+          id: "new-plan",
+          label: "New plan",
+          keywords: "create add plans service",
+          icon: CalendarAdd01Icon,
+          run: openNewPlan,
+        },
+      ];
+};
+
 const themeActions = [
   { value: "light", label: "Use light theme", icon: Sun01Icon },
   { value: "dark", label: "Use dark theme", icon: Moon02Icon },
@@ -147,6 +228,8 @@ const themeActions = [
 
 /** Settings and account actions; they appear once someone types for them. */
 export const useSettingActions = (): readonly PaletteAction[] => {
+  const navigate = useNavigate();
+  const assistantEnabled = useFeatureEnabled("assistant");
   const { theme, setTheme } = useTheme();
   const { toggleSidebar, isMobile } = useSidebar();
   const { openShortcuts } = useCommandPalette();
@@ -216,6 +299,17 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         },
       }
     );
+  }
+  if (assistantEnabled && !demo) {
+    actions.push({
+      id: "assistants",
+      label: "AI assistants",
+      keywords: "connect claude chatgpt mcp",
+      icon: AiChat02Icon,
+      run: () => {
+        void navigate({ to: "/connect" });
+      },
+    });
   }
   actions.push({
     id: "sign-out",

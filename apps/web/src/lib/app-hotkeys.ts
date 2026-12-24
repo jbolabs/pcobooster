@@ -15,6 +15,8 @@ export const NEXT_PLAN_HOTKEY = "]" as const satisfies RegisterableHotkey;
 /** Press G, then the section's letter. */
 export const SECTION_HOTKEYS = {
   services: ["G", "S"],
+  weeks: ["G", "W"],
+  mySchedule: ["G", "M"],
   people: ["G", "P"],
   songs: ["G", "O"],
 } as const satisfies Record<string, RegisterableHotkey>;
@@ -137,6 +139,7 @@ export const PRACTICE_SHORTCUTS = [
     label: "Start or stop looping a section",
     binding: "L",
   },
+  { id: "practice.click", label: "Start or stop the click", binding: "C" },
 ] as const satisfies readonly {
   id: string;
   label: string;

@@ -1,3 +1,4 @@
+import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type {
@@ -7,7 +8,7 @@ import type {
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ import {
 } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
+import { currentDate } from "@/lib/clock";
 import type { PageTarget } from "@/lib/page-target";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardView } from "@/lib/schedule-navigation";
@@ -168,9 +170,9 @@ const PlanMessage = ({ children }: { children: ReactNode }) => (
 
 const WorkspaceUnavailable = () => (
   <PlanMessage>
-    <h1 className="text-xl font-semibold">Plan unavailable</h1>
-    <p className="text-muted-foreground text-sm">
-      This plan could not be loaded. Choose a plan from Services.
+    <h1 className="text-xl font-semibold">Plan not found</h1>
+    <p className="text-muted-foreground text-sm text-balance">
+      It may have been deleted, or your account can’t see it.
     </p>
     <Link to="/services" className={buttonVariants()}>
       Go to Services
@@ -202,6 +204,38 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
     <PlanningCenterServicesIcon className="size-4" />
   </HoverLabel>
 );
+
+/** On the day of the plan, the way into the full-screen view that follows the service. */
+const FollowLiveLink = ({
+  serviceTypeId,
+  planId,
+  sortDate,
+}: {
+  serviceTypeId: string;
+  planId: string;
+  sortDate: Date | string | undefined;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const isToday =
+    sortDate !== undefined &&
+    sortDate !== "" &&
+    orgCalendarDaysBetween(currentDate(), new Date(sortDate), orgTimeZone) ===
+      0;
+  return isToday ? (
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/live"
+      params={{ serviceTypeId, planId }}
+      aria-label="Follow live"
+      className={buttonVariants({
+        size: "sm",
+        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
+      })}
+    >
+      <Radio className="size-4 md:hidden" aria-hidden />
+      <span className="max-md:hidden">Live</span>
+    </Link>
+  ) : null;
+};
 
 /** One page for someone stepping in to lead: the order, the team, and the times. */
 const BriefLink = ({
@@ -556,6 +590,11 @@ const DashboardPlanHeader = ({
             {isNonEmptyString(planSubtitle) ? ` · ${serviceTypeName}` : null}
           </p>
         </div>
+        <FollowLiveLink
+          serviceTypeId={neighbors.serviceTypeId}
+          planId={neighbors.planId}
+          sortDate={sortDate}
+        />
         <BriefLink {...neighbors} />
         {isNonEmptyString(planningCenterUrl) ? (
           <PlanningCenterLink href={planningCenterUrl} />
@@ -564,8 +603,8 @@ const DashboardPlanHeader = ({
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            {/* Long service types and titles truncate; the date always shows. */}
-            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight @3xl:text-2xl">
+            {/* Long service types and titles truncate; the date always shows, below them when narrow. */}
+            <h1 className="flex min-w-0 flex-col text-xl leading-tight font-semibold tracking-tight @3xl:flex-row @3xl:text-2xl">
               <span className="truncate">
                 <Link
                   to="/services/$serviceTypeId"
@@ -581,9 +620,11 @@ const DashboardPlanHeader = ({
                   </span>
                 ) : null}
               </span>
-              <span className="text-muted-foreground shrink-0 font-light whitespace-pre tabular-nums">
-                {" "}
-                / {planDate}
+              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @3xl:text-2xl @3xl:font-light @3xl:tracking-tight">
+                <span aria-hidden className="hidden @3xl:inline">
+                  {" / "}
+                </span>
+                {planDate}
               </span>
             </h1>
             <div
@@ -603,6 +644,11 @@ const DashboardPlanHeader = ({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <FollowLiveLink
+              serviceTypeId={neighbors.serviceTypeId}
+              planId={neighbors.planId}
+              sortDate={sortDate}
+            />
             <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />

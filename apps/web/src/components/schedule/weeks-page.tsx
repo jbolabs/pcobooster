@@ -1,10 +1,16 @@
+import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
-import { PageScrollArea, PageShell } from "@/components/page-shell";
+import {
+  PageScrollArea,
+  PageShell,
+  PhoneSideScroll,
+} from "@/components/page-shell";
+import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import {
   positionColumnWidth,
@@ -23,7 +29,6 @@ import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
-import { openRosterSeats } from "@/lib/schedule/open-positions";
 import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
@@ -89,7 +94,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const fillable = openWeeks(weeks);
   const canFill =
     fillable.length > 0 &&
-    weeks.every(({ groups }) => groups !== undefined) &&
+    weeks.every(({ current }) => current) &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
@@ -178,7 +183,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         />
       )}
       <PageScrollArea axis="both">
-        <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
+        <PhoneSideScroll>
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
             <Empty>
@@ -188,82 +193,84 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
             </Empty>
           ) : null}
           {weeks.length === 0 ? null : (
-            // `clip` rounds the corners without a scroll box, so the headings still stick.
-            <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
-              <table className="border-separate border-spacing-0">
-                <thead>
-                  <tr>
-                    <th
-                      scope="col"
-                      className={`${stickyColumnClassName} bg-card top-0 z-20`}
-                    >
-                      <span className="sr-only">Position</span>
-                    </th>
-                    {weeks.map((week) => (
+            <PersonHighlightProvider>
+              {/* `clip` rounds the corners without a scroll box, so the headings still stick. */}
+              <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
+                <table className="border-separate border-spacing-0">
+                  <thead>
+                    <tr>
                       <th
-                        key={week.plan.id}
                         scope="col"
-                        className={`${weekColumnClassName} bg-card top-0 z-[15] py-2 text-left md:sticky`}
+                        className={`${stickyColumnClassName} bg-card top-0 z-20`}
                       >
-                        <WeekHeading
-                          serviceTypeId={serviceTypeId}
-                          week={week}
-                        />
+                        <span className="sr-only">Position</span>
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
-                  (team) => (
-                    <tbody key={team.teamId}>
-                      <tr>
+                      {weeks.map((week) => (
                         <th
-                          scope="rowgroup"
-                          colSpan={weeks.length + 1}
-                          className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
+                          key={week.plan.id}
+                          scope="col"
+                          className={`${weekColumnClassName} bg-card top-0 z-[15] py-2 text-left md:sticky`}
                         >
-                          <span className="sticky left-0 inline-block px-3.5">
-                            {team.teamName}
-                          </span>
+                          <WeekHeading
+                            serviceTypeId={serviceTypeId}
+                            week={week}
+                          />
                         </th>
-                      </tr>
-                      {team.rows.map((row) => (
-                        <tr key={row.key}>
-                          <th
-                            scope="row"
-                            className={`${stickyColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
-                          >
-                            {row.positionName}
-                          </th>
-                          {weeks.map((week, index) => (
-                            <td
-                              key={week.plan.id}
-                              className={`${weekColumnClassName} border-border/60 border-t py-1`}
-                            >
-                              <WeekCell
-                                serviceTypeId={serviceTypeId}
-                                week={week}
-                                position={row.cells[index] ?? null}
-                                seats={seatsFor(
-                                  week.plan.id,
-                                  row.cells[index] ?? null
-                                )}
-                                review={review}
-                                added={added}
-                                failures={failures}
-                                adding={adding}
-                              />
-                            </td>
-                          ))}
-                        </tr>
                       ))}
-                    </tbody>
-                  )
-                )}
-              </table>
-            </div>
+                    </tr>
+                  </thead>
+                  {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
+                    (team) => (
+                      <tbody key={team.teamId}>
+                        <tr>
+                          <th
+                            scope="rowgroup"
+                            colSpan={weeks.length + 1}
+                            className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
+                          >
+                            <span className="sticky left-0 inline-block px-3.5">
+                              {team.teamName}
+                            </span>
+                          </th>
+                        </tr>
+                        {team.rows.map((row) => (
+                          <tr key={row.key}>
+                            <th
+                              scope="row"
+                              className={`${stickyColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+                            >
+                              {row.positionName}
+                            </th>
+                            {weeks.map((week, index) => (
+                              <td
+                                key={week.plan.id}
+                                className={`${weekColumnClassName} border-border/60 border-t py-1`}
+                              >
+                                <WeekCell
+                                  serviceTypeId={serviceTypeId}
+                                  week={week}
+                                  position={row.cells[index] ?? null}
+                                  seats={seatsFor(
+                                    week.plan.id,
+                                    row.cells[index] ?? null
+                                  )}
+                                  review={review}
+                                  added={added}
+                                  failures={failures}
+                                  adding={adding}
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    )
+                  )}
+                </table>
+              </div>
+            </PersonHighlightProvider>
           )}
-        </div>
+        </PhoneSideScroll>
       </PageScrollArea>
     </PageShell>
   );

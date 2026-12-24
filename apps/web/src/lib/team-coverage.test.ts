@@ -29,6 +29,7 @@ const row = (
       declined180: 0,
       pendingUpcoming: 0,
       nextPendingOn: null,
+      declinedAhead: [],
     },
     roles: [],
     servedPositions: Object.entries(served).map(

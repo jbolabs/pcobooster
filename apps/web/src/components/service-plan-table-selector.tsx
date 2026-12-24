@@ -26,7 +26,6 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -51,12 +50,17 @@ import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useServicePlanSelection } from "@/hooks/use-service-plan-selection";
 import { currentDate } from "@/lib/clock";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
+import { isPlainClick } from "@/lib/plain-click";
+import { planWorkspaceLink } from "@/lib/schedule-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
+import { formatDayKey } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
 
 interface PlanListProps {
   isInitialLoading: boolean;
   visibleRows: ServicePlanRow[];
+  /** The last day listed so far; null when no service type is selected. */
+  searchedThrough: string | null;
   selectedPlanId: string | null;
   myScheduledPlanIdSet: Set<string>;
   handleSelectRow: (row: ServicePlanRow) => void;
@@ -124,8 +128,8 @@ const PlanAgendaRow = ({
       size="flush"
       variant={isActive ? "muted" : "default"}
       render={
-        <button
-          type="button"
+        <Link
+          {...planWorkspaceLink(row.serviceTypeId, row.planId)}
           {...listRowProps}
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
@@ -135,8 +139,11 @@ const PlanAgendaRow = ({
         />
       }
       {...getPlanIntentProps(row)}
-      onClick={() => {
-        onSelect(row);
+      onClick={(event) => {
+        if (isPlainClick(event)) {
+          event.preventDefault();
+          onSelect(row);
+        }
       }}
     >
       <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-4">
@@ -166,7 +173,10 @@ const PlanAgendaDay = ({
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
-}: Omit<PlanListProps, "isInitialLoading" | "visibleRows"> & {
+}: Omit<
+  PlanListProps,
+  "isInitialLoading" | "visibleRows" | "searchedThrough"
+> & {
   day: PlanDayGroup;
   todayKey: string;
 }) => (
@@ -193,13 +203,7 @@ const PlanAgendaDay = ({
   </li>
 );
 
-const PlanListEmpty = ({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) => (
+const PlanListEmpty = ({ title }: { title: string }) => (
   <div className="py-10">
     <Empty>
       <EmptyHeader>
@@ -207,7 +211,6 @@ const PlanListEmpty = ({
           <Search />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   </div>
@@ -216,6 +219,7 @@ const PlanListEmpty = ({
 const PlanAgenda = ({
   isInitialLoading,
   visibleRows,
+  searchedThrough,
   ...dayProps
 }: PlanListProps) => {
   if (isInitialLoading) {
@@ -224,8 +228,11 @@ const PlanAgenda = ({
   if (visibleRows.length === 0) {
     return (
       <PlanListEmpty
-        title="No matching plans"
-        description="Adjust the search or service types, or load more weeks."
+        title={
+          searchedThrough === null
+            ? "No service types selected"
+            : `No matching plans through ${formatDayKey(searchedThrough)}`
+        }
       />
     );
   }
@@ -318,14 +325,17 @@ const MyScheduledServices = ({
                       size="flush"
                       className="h-full"
                       render={
-                        <button
-                          type="button"
+                        <Link
+                          {...planWorkspaceLink(row.serviceTypeId, row.planId)}
                           aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
                         />
                       }
                       {...getPlanIntentProps(row)}
-                      onClick={() => {
-                        onSelect(row);
+                      onClick={(event) => {
+                        if (isPlainClick(event)) {
+                          event.preventDefault();
+                          onSelect(row);
+                        }
                       }}
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -395,6 +405,7 @@ export const ServicePlanTableSelector = ({
     loadEarlierWeeks,
     canAutoLoadMore,
     latestStartDay,
+    searchedThrough,
     isInitialLoading,
     isRefreshing,
     error,
@@ -563,7 +574,7 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="min-w-0 flex-1 lg:w-45 lg:flex-none">
+          <div className="min-w-28 flex-1 lg:w-45 lg:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
@@ -598,6 +609,7 @@ export const ServicePlanTableSelector = ({
               <PlanAgenda
                 isInitialLoading={isInitialLoading}
                 visibleRows={visibleRows}
+                searchedThrough={searchedThrough}
                 selectedPlanId={selectedPlanId}
                 myScheduledPlanIdSet={myScheduledPlanIdSet}
                 handleSelectRow={handleSelectRow}

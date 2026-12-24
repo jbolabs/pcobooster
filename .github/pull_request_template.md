@@ -18,7 +18,7 @@
 ## Proof
 
 - Revision-bound proof receipt:
-- Screenshots or recording for visible behavior:
+- Pictures or recording for visible behavior (Artifacts tab link):
 - Known limitations:
 
 ## Review

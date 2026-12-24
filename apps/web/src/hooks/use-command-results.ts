@@ -1,9 +1,11 @@
+import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
 import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
@@ -28,6 +30,10 @@ import {
   useHydrateQueryFromCache,
 } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  RECENT_PEOPLE_STORAGE_KEY,
+  parseRecentPeople,
+} from "@/lib/recent-people";
 import { RECENT_SONGS_STORAGE_KEY, parseRecentSongs } from "@/lib/recent-songs";
 import { readCachedPlansEntry } from "@/lib/schedule-catalog-cache";
 import { readSavedSongLibrary } from "@/lib/song-library-cache";
@@ -41,6 +47,7 @@ const PALETTE_STALE_TIME_MS = 60 * 60 * 1000;
 const RESULTS_PER_GROUP = 5;
 const BROWSED_PLANS = 4;
 const BROWSED_SONGS = 3;
+const BROWSED_PEOPLE = 3;
 /** People outside every team need a live search; it waits for a pause in typing. */
 const PEOPLE_SEARCH_SETTLE_MS = 250;
 /** "dec 27" is a date, never a name worth a live search. */
@@ -140,6 +147,7 @@ export const useSongResults = (
 ): CommandResults<SongResult> => {
   const enabled = useFeatureEnabled("chordCharts");
   const [storedRecent] = useBrowserStorage(RECENT_SONGS_STORAGE_KEY);
+  const { songId: openSongId } = useParams({ strict: false });
   const searching = query !== "";
   useHydrateQueryFromCache(
     songLibraryQueryOptions.queryKey,
@@ -156,7 +164,10 @@ export const useSongResults = (
     }
     const recent = parseRecentSongs(storedRecent);
     if (!searching) {
-      return recent.slice(0, BROWSED_SONGS).map((item) => ({ item, score: 0 }));
+      return recent
+        .filter(({ id }) => id !== openSongId)
+        .slice(0, BROWSED_SONGS)
+        .map((item) => ({ item, score: 0 }));
     }
     const library = selectSongLibrary(
       data?.songs ?? [],
@@ -180,13 +191,39 @@ export const useSongResults = (
         score: Math.max(1, scoreCommand(textOf(item), query)),
       })),
     ].slice(0, RESULTS_PER_GROUP);
-  }, [data, enabled, now, query, searching, storedRecent]);
+  }, [data, enabled, now, openSongId, query, searching, storedRecent]);
   return { results, loading: isLoading };
+};
+
+const toPersonResult = (person: PeopleDashboardRosterPerson): PersonResult => ({
+  id: person.id,
+  name: person.name,
+  teams: person.teams.join(", "),
+});
+
+/**
+ * People opened recently, named from the roster this browser already has, so browsing them
+ * costs no Planning Center request.
+ */
+const useRecentPeople = (
+  roster: readonly PeopleDashboardRosterPerson[]
+): readonly RankedCommand<PersonResult>[] => {
+  const [stored] = useBrowserStorage(RECENT_PEOPLE_STORAGE_KEY);
+  const { personId: openPersonId } = useParams({ strict: false });
+  const byId = new Map(roster.map((person) => [person.id, person]));
+  return parseRecentPeople(stored)
+    .flatMap((id) => {
+      const person = id === openPersonId ? undefined : byId.get(id);
+      return person === undefined
+        ? []
+        : [{ item: toPersonResult(person), score: 0 }];
+    })
+    .slice(0, BROWSED_PEOPLE);
 };
 
 /**
  * People from the teams roster at once, then from a Planning Center search when the roster has
- * few matches, since people outside every team are only there.
+ * few matches, since people outside every team are only there. Recently opened ones to browse.
  */
 export const usePersonResults = (
   query: string
@@ -202,13 +239,11 @@ export const usePersonResults = (
     staleTime: PALETTE_STALE_TIME_MS,
     enabled: searching,
   });
+  const people = roster.data?.people ?? [];
+  const recent = useRecentPeople(enabled ? people : []);
   const onTeams = searching
     ? rankCommands(
-        (roster.data?.people ?? []).map((person) => ({
-          id: person.id,
-          name: person.name,
-          teams: person.teams.join(", "),
-        })),
+        people.map(toPersonResult),
         (person) => ({ label: person.name, keywords: person.teams }),
         query,
         RESULTS_PER_GROUP
@@ -239,7 +274,9 @@ export const usePersonResults = (
         )
       : [];
   return {
-    results: [...onTeams, ...others].slice(0, RESULTS_PER_GROUP),
+    results: searching
+      ? [...onTeams, ...others].slice(0, RESULTS_PER_GROUP)
+      : recent,
     loading:
       searching &&
       (roster.isLoading ||

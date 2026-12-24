@@ -5,6 +5,7 @@ import { clearCachedOrganizationTimeZone } from "@/lib/organization-time-zone-ca
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
 import { clearCachedPlanningCenterAccess } from "@/lib/planning-center-access-cache";
 import { clearCachedPositionCandidates } from "@/lib/position-candidates-cache";
+import { clearRecentPeople } from "@/lib/recent-people";
 import { clearRecentSongs } from "@/lib/recent-songs";
 import { clearSavedAnswers, removeStoredKeys } from "@/lib/saved-answer-cache";
 import { clearCachedScheduleCatalog } from "@/lib/schedule-catalog-cache";
@@ -23,6 +24,7 @@ const clearCachedApiAnswers = (): void => {
 /** Forgets browser data saved for one organization before showing another. */
 export const clearAccountScopedCaches = (): void => {
   clearCachedApiAnswers();
+  clearRecentPeople();
   clearRecentSongs();
   clearChordChartDrafts();
 };

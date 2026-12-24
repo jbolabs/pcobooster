@@ -1,7 +1,11 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
-import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import {
+  planItemEditField,
+  reapplyPlanItemEdit,
+} from "@pcobooster/planning-center-models/plan-item-edit";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import {
   applyPlanItemDraft,
   createOptimisticBasicPlanItem,
@@ -16,20 +20,31 @@ import {
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type {
   PlanItem,
-  PlanItemArrangement,
-  PlanItemKey,
   SongCatalogEntry,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { UseMutationOptions } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
+import {
+  dismissFailedSave,
+  retryMutation,
+  showFailedSave,
+} from "@/lib/failed-save-toast";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { savedPlanItems } from "@/lib/plan-cache";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
 import type { ConfirmedPlanItemCreation } from "@/lib/plan-item-creation";
 import {
@@ -64,7 +79,7 @@ interface UsePlanTabControllerArgs {
 
 const EMPTY_PLAN_ITEMS: PlanItem[] = [];
 /** How long a removed item can be restored before the delete reaches Planning Center. */
-export const DELETE_UNDO_WINDOW_MS = 5000;
+export const DELETE_UNDO_WINDOW_MS = 8000;
 
 interface PendingDelete {
   item: PlanItem;
@@ -433,6 +448,10 @@ export const usePlanTabController = ({
         })
       );
     },
+    onMutate: () => {
+      // A tab closed before the delete answers must not reopen on the plan as it was.
+      savedPlanItems.clear();
+    },
     onSuccess: async (_result, item) => {
       // Drop it from the cache before it stops being hidden, or it shows again until
       // the delayed refetch lands; a read already in flight could still hold it.
@@ -516,12 +535,41 @@ export const usePlanTabController = ({
     });
   };
 
+  // Closing the tab, or leaving the app on a phone, can end the page before the timer does.
+  const commitBeforePageEnds = useEffectEvent(async () => {
+    try {
+      await commitPendingDeletes();
+    } catch {
+      // Already reported by the mutation's error toast.
+    }
+  });
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        void commitBeforePageEnds();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
   // Leaving the plan sends the deletes the user already chose; undo ends with the page.
   useEffect(() => {
     const deletes = pendingDeletes.current;
+    const itemsKey = queryKeys.planItems(serviceTypeId, planId);
     return () => {
-      for (const { item, timer } of deletes.values()) {
+      if (deletes.size > 0) {
+        // The plan's other views read the same items, so they lose the removed ones too.
+        savedPlanItems.clear();
+        queryClient.setQueryData<PlanItem[]>(itemsKey, (current) =>
+          current?.filter((item) => !deletes.has(item.id))
+        );
+      }
+      for (const { item, timer, toastId } of deletes.values()) {
         clearTimeout(timer);
+        toast.dismiss(toastId);
         if (isNonEmptyString(serviceTypeId) && isNonEmptyString(planId)) {
           void (async () => {
             try {
@@ -532,13 +580,14 @@ export const usePlanTabController = ({
               );
             } catch {
               toast.error(`Could not remove “${item.title}”.`);
+              void queryClient.invalidateQueries({ queryKey: itemsKey });
             }
           })();
         }
       }
       deletes.clear();
     };
-  }, [planId, serviceTypeId]);
+  }, [planId, queryClient, serviceTypeId]);
 
   const reorderItemsMutation = useMutation<
     undefined,
@@ -591,18 +640,12 @@ export const usePlanTabController = ({
     await reorderItemsMutation.mutateAsync(nextItems);
   };
 
-  const updateItemMutation = useMutation<
+  const updateItemOptions: UseMutationOptions<
     PlanItem,
     Error,
-    {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    },
+    PlanItemEdit,
     { snapshot: PlanItemsOptimisticSnapshot | undefined }
-  >({
+  > = {
     mutationKey: queryKey,
     scope: mutationScope,
     mutationFn: async ({
@@ -611,13 +654,7 @@ export const usePlanTabController = ({
       length,
       optimisticArrangement: _optimisticArrangement,
       optimisticKey: _optimisticKey,
-    }: {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    }) => {
+    }: PlanItemEdit) => {
       if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
         throw new Error("A service type and plan must be selected.");
       }
@@ -638,13 +675,10 @@ export const usePlanTabController = ({
         })
       );
     },
-    onMutate: async ({
-      item,
-      draft,
-      length,
-      optimisticArrangement,
-      optimisticKey,
-    }) => {
+    onMutate: async (edit) => {
+      const { item, draft, length, optimisticArrangement, optimisticKey } =
+        edit;
+      dismissFailedSave(planItemEditField(edit));
       setPendingItemId(item.id);
       await queryClient.cancelQueries({ queryKey });
 
@@ -666,9 +700,24 @@ export const usePlanTabController = ({
         ),
       };
     },
-    onError: (error, _input, context) => {
+    onError: (error, edit, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      showFailedSave({
+        field: planItemEditField(edit),
+        name: `“${edit.item.title || "Untitled item"}”`,
+        error,
+        onRetry: () => {
+          const current = queryClient
+            .getQueryData<PlanItem[]>(queryKey)
+            ?.find((candidate) => candidate.id === edit.item.id);
+          // Not through the hook, which may be on another plan by now.
+          void retryMutation(
+            queryClient,
+            updateItemOptions,
+            reapplyPlanItemEdit(edit, current ?? edit.item)
+          );
+        },
+      });
     },
     onSuccess: (updatedItem) => {
       queryClient.setQueryData<PlanItem[]>(
@@ -686,7 +735,8 @@ export const usePlanTabController = ({
         _error
       );
     },
-  });
+  };
+  const updateItemMutation = useMutation(updateItemOptions);
 
   return {
     items,
@@ -735,13 +785,7 @@ export const usePlanTabController = ({
       await reorderTo(nextItems);
     },
     getItemIntentProps,
-    saveItem: async (input: {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    }) => {
+    saveItem: async (input: PlanItemEdit) => {
       if (!planItemDraftChangesItem(input.item, input.draft, input.length)) {
         return;
       }

@@ -1,6 +1,10 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { suggestPlanSources } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
+import {
+  filledRosterSeats,
+  openSlotCount,
+} from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
@@ -26,10 +30,6 @@ import { useEarlierPlans } from "@/hooks/use-plan-sources";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { planDayLabel } from "@/lib/plan-day-label";
-import {
-  filledRosterSeats,
-  openSlotCount,
-} from "@/lib/schedule/open-positions";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
 /** Nobody is on the plan and nothing on it asks for anyone. */

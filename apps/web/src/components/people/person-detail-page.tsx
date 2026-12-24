@@ -3,7 +3,7 @@ import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-sc
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { planningCenterPersonUrl } from "@pcobooster/planning-center-models/planning-center-person-url";
 import { ExternalLink } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
@@ -14,6 +14,13 @@ import {
 } from "@/components/people/person-skeletons";
 import { PersonAvatar } from "@/components/people/shared-components";
 import { buttonVariants } from "@/components/ui/button-variants";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -23,6 +30,7 @@ import {
 } from "@/hooks/use-people-dashboard-person";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { currentDate } from "@/lib/clock";
+import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
 
@@ -81,18 +89,32 @@ const PersonHeading = ({
   );
 };
 
-/** A person Planning Center Services has no record of: they are in People only. */
-const NotInServices = () => (
-  <div
-    className="border-border/40 text-muted-foreground flex flex-col gap-1 rounded-lg border px-4 py-8 text-sm"
-    aria-live="polite"
+const OpenInPlanningCenter = ({ personId }: { personId: string }) => (
+  <a
+    href={planningCenterPersonUrl(personId)}
+    target="_blank"
+    rel="noopener noreferrer"
+    className={buttonVariants({ variant: "outline" })}
   >
-    <span className="text-foreground font-medium">Not in Services yet</span>
-    <span>
-      They’re in Planning Center People but not on a Services team or schedule
-      yet, so there’s no serving history to show.
-    </span>
-  </div>
+    Open in Planning Center
+  </a>
+);
+
+/** A person Planning Center Services has no record of: they are in People only. */
+const NotInServices = ({ personId }: { personId: string }) => (
+  <PageShell layout="center">
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>Not in Services yet</EmptyTitle>
+        <EmptyDescription>
+          Add them to a team or a plan to see their serving history.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <OpenInPlanningCenter personId={personId} />
+      </EmptyContent>
+    </Empty>
+  </PageShell>
 );
 
 const isNotInServices = (error: Error): boolean =>
@@ -116,16 +138,7 @@ const PersonLoadError = ({
       error={error}
       retrying={retrying}
       onRetry={onRetry}
-      action={
-        <a
-          href={planningCenterPersonUrl(personId)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Open in Planning Center
-        </a>
-      }
+      action={<OpenInPlanningCenter personId={personId} />}
     />
   </PageShell>
 );
@@ -153,14 +166,24 @@ export const PersonDetailPage = ({
     [rhythm, teamPace, todayKey]
   );
 
+  const found = data !== undefined;
+  useEffect(() => {
+    if (found) {
+      rememberRecentPerson(personId);
+    }
+  }, [found, personId]);
+
   const retry = () => {
     void refetch();
   };
   if (data === undefined) {
-    return error === null || isNotInServices(error) ? (
-      <PageShell label={error === null ? "Loading person" : undefined}>
+    if (error !== null && isNotInServices(error)) {
+      return <NotInServices personId={personId} />;
+    }
+    return error === null ? (
+      <PageShell label="Loading person">
         <header className="flex shrink-0 items-center justify-between gap-3">
-          {error === null ? <PersonHeaderSkeleton /> : null}
+          <PersonHeaderSkeleton />
           <div className="ml-auto shrink-0">
             <PlanningCenterPersonLink
               personId={personId}
@@ -168,7 +191,7 @@ export const PersonDetailPage = ({
             />
           </div>
         </header>
-        {error === null ? <PersonDetailBodySkeleton /> : <NotInServices />}
+        <PersonDetailBodySkeleton />
       </PageShell>
     ) : (
       <PersonLoadError

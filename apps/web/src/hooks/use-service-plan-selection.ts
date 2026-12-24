@@ -11,6 +11,7 @@ import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
@@ -26,7 +27,9 @@ import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
+  lastDayOfWindows,
   readStoredServiceTypeIds,
+  SEARCH_WINDOWS_AHEAD,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
   servicePlanWindows,
 } from "@/lib/service-plan-selection";
@@ -45,7 +48,10 @@ export const useServicePlanSelection = ({
   const myScheduledPlansQuery = useMyScheduledServices();
   const { rows: scheduledRows, isLoading: myScheduledPlansLoading } =
     myScheduledPlansQuery;
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useKeptState(
+    "services.search",
+    () => ""
+  );
   const deferredSearchValue = useDeferredValue(searchValue);
   const [storedIds, setStoredIds] = useBrowserStorage(
     SERVICE_TYPE_FILTER_STORAGE_KEY
@@ -60,7 +66,7 @@ export const useServicePlanSelection = ({
     },
     [setStoredIds]
   );
-  const [windows, setWindows] = useState(() => ({
+  const [windows, setWindows] = useKeptState("services.windows", () => ({
     anchor: new Date(),
     future: 1,
     history: 0,
@@ -160,7 +166,8 @@ export const useServicePlanSelection = ({
   );
   const lastWindowQueries = planQueries.slice(-selectedTypes.length);
   const canAutoLoadMore =
-    deferredSearchValue.trim() === "" &&
+    (deferredSearchValue.trim() === "" ||
+      futureWindows < SEARCH_WINDOWS_AHEAD) &&
     selectedTypes.length > 0 &&
     lastWindowQueries.every(
       (query) => query.data !== undefined && !query.isError
@@ -282,6 +289,14 @@ export const useServicePlanSelection = ({
     loadEarlierWeeks,
     canAutoLoadMore,
     latestStartDay: startDays.at(-1),
+    searchedThrough:
+      selectedTypes.length === 0
+        ? null
+        : lastDayOfWindows(
+            requestedWindows.filter(({ startDay }) =>
+              completeWindows.has(startDay)
+            )
+          ),
     isInitialLoading,
     isRefreshing,
     error,

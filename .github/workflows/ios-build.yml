@@ -1,0 +1,44 @@
+name: iOS build
+
+# Proves a native change still builds, before it merges. Unsigned, with no credentials: nothing
+# here can sign, upload, or publish.
+on:
+  pull_request:
+    paths:
+      - apps/mobile/app.config.ts
+      - apps/mobile/package.json
+      - apps/mobile/assets/catalog/**
+      - apps/mobile/modules/**
+      - apps/mobile/scripts/release-ios.sh
+      - patches/**
+      - .github/workflows/ios-build.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    name: Build the iPhone app without signing
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup toolchain
+        uses: ./.github/actions/setup
+      - name: Show Xcode and free disk
+        run: |
+          xcodebuild -version
+          df -h "$GITHUB_WORKSPACE"
+      - name: Archive
+        env:
+          # Never uploaded, so it claims nothing in App Store Connect.
+          BUILD_NUMBER: "999999"
+          LANG: en_US.UTF-8
+        run: bun run --cwd apps/mobile ios:release --prepare

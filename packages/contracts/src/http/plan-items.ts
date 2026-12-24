@@ -2,6 +2,7 @@
 import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
+  planItemNoteSchema,
   planItemSchema,
   planItemServicePositionSchema,
 } from "@pcobooster/contracts/http/plan-item-schemas";
@@ -61,9 +62,27 @@ export const planItemsSuccessSchema = Schema.Struct({
   success: Schema.Literal(true),
 });
 
+export const noteCategoriesInputSchema = Schema.Struct({
+  serviceTypeId: requiredId,
+});
+
+/** One of the service type's own item note categories, such as Sound. */
+export const noteCategorySchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+
+export const planItemsSetNoteInputSchema = Schema.Struct({
+  ...planItemsDeleteInputSchema.fields,
+  categoryId: requiredId,
+  /** The team's whole note; empty removes it. */
+  content: Schema.Trim,
+});
+
 const ITEMS = "/service-types/:serviceTypeId/plans/:planId/items";
 const PLAN = ["serviceTypeId", "planId"] as const;
 const ITEM = ["serviceTypeId", "planId", "itemId"] as const;
+const NOTE = [...ITEM, "categoryId"] as const;
 
 export const planItems = planningCenterGroup(
   "planItems",
@@ -92,6 +111,17 @@ export const planItems = planningCenterGroup(
     params: Struct.pick(planItemsReorderInputSchema.fields, PLAN),
     payload: Struct.omit(planItemsReorderInputSchema.fields, PLAN),
     success: planItemsSuccessSchema,
+  }),
+  /** The categories an item's notes can go under, in the church's own order. */
+  read("noteCategories", "/service-types/:serviceTypeId/note-categories", {
+    params: noteCategoriesInputSchema.fields,
+    success: mutableArray(noteCategorySchema),
+  }),
+  /** Sets one team's note on an item, adding, changing or removing it. Null once removed. */
+  write.put("setNote", `${ITEMS}/:itemId/notes/:categoryId`, {
+    params: Struct.pick(planItemsSetNoteInputSchema.fields, NOTE),
+    payload: Struct.omit(planItemsSetNoteInputSchema.fields, NOTE),
+    success: Schema.NullOr(planItemNoteSchema),
   })
 );
 
@@ -99,4 +129,6 @@ export type PlanItemsListInput = typeof planItemsListInputSchema.Type;
 export type PlanItemsCreateInput = typeof planItemsCreateInputSchema.Type;
 export type PlanItemsUpdateInput = typeof planItemsUpdateInputSchema.Type;
 export type PlanItemsDeleteInput = typeof planItemsDeleteInputSchema.Type;
+export type NoteCategory = typeof noteCategorySchema.Type;
+export type PlanItemsSetNoteInput = typeof planItemsSetNoteInputSchema.Type;
 export type PlanItemsReorderInput = typeof planItemsReorderInputSchema.Type;
