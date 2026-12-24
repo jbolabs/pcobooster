@@ -7,7 +7,6 @@ People replaces the Expo placeholder with the Swift People feature (`apps/ios/PC
 - `people.dashboardRoster` loads first and paints from the account's disk cache. The scope picks people in roster order: a team scope up to 160 people loads whole, larger scopes and All teams load 48, and Load more adds 48. Nothing loads more on scroll.
 - `people.dashboardActivity` reads 16 people a call, two calls at a time, ordered started calls, then search matches, then the rest. Each call follows `deferredPersonIds`; a call that defers everyone, or a 20th follow-up, fails typed (`ContinuationStalledError`). The merged batch keeps the procedure's schema, so it persists.
 - `people.dashboardPerson` follows `continuation` until `null` and fails typed when the cursor does not move. `people.blockouts` lists future blockouts only, a repeating one as each of its coming dates (`repeatingBlockoutId`), which the page folds into one row.
-- `people.teamPositions` reads one team a call, only for the teams in scope and never for All teams: Coverage reads them when opened, and the list reads them for "New to the team" once its schedules have loaded. Each new person shown (three at first) reads their blockouts, and `catalog.planWindow` once per service type, to offer the next date they are free.
 - Reads are keyed `[account scope, procedure tag, ...]` inside the account's own query client, so the demo, the local API, and each person and organization never share data. The chosen scope and view are validated local queries in that same scoped persistent cache; they restore across launches within the cache lifetime and are deleted with a forgotten account.
 - Reads run only while the screen is visible and the flag is on (`subscribed`): opening a person, a plan, or another tab cancels calls in flight through their abort signals, and returning resumes them. Each month is its own query, so a late answer never replaces another month. Long-pressing a row warms that person's month in the speculative lane; nothing prefetches on scroll.
 - Pull to refresh reloads the roster, then every planned activity call, still two at a time. Retry reloads only failed calls.
@@ -24,12 +23,9 @@ People replaces the Expo placeholder with the Swift People feature (`apps/ios/PC
 | Loading meter, "Some schedules failed to load" with Retry, roster error with Retry | Ported |
 | Health summary sentence, signals (No reply, Declining, Drifting, Heavy load, Due, Not serving) | Ported; signals judged on the organization's calendar day against each person's team pace |
 | Attention cards (waiting, check in, due) | Changed: a Show > Needs attention filter over the same signals, chips on each row |
-| Roster sort by name, last served, 90-day serving | Ported in the menu, with Most tired |
-| Tiredness (web) | A meter on each list row, the score and its reasons on the person page, and the health sentence when half the team is tired |
-| Coverage (web) | A third view: how many people each position can count on, opening to who they are; All teams asks for a team first |
-| New to the team (web) | Above the list, with "Schedule Oct 11" opening Assign at their position; their "Not serving" signal is left out |
+| Roster sort by name, last served, 90-day serving | Ported in the menu |
 | Month view: who serves each day, counts, services before rehearsals | Ported as a day list; the heatmap grid is visual polish and out of scope |
-| Health/Month segmented control remembered | Ported as a View menu (List, Month, Coverage); the choice is remembered per account |
+| Health/Month segmented control remembered | Ported as a View menu; the choice is remembered per account |
 | Person page: teams and roles, numbers, signals, rotation, blockouts, Open in Planning Center | Ported |
 | Month paging keeps the month on screen (dimmed) until the next answers; paints from the list's data first | Ported |
 | Commitments split into Coming up and Earlier this month, each opening the plan's Lineup | Ported |

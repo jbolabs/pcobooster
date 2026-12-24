@@ -6,16 +6,6 @@ import {
   formatCalendarDateLabel,
   orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
-import {
-  measureTiredness,
-  summarizeTeamTiredness,
-  TIREDNESS_LABELS,
-  tirednessLevel,
-} from "@pcobooster/planning-center-models/tiredness";
-import type {
-  TeamTiredness,
-  TirednessDay,
-} from "@pcobooster/planning-center-models/tiredness";
 
 import type { DashboardPerson, RosterTeam, ServingRhythm } from "./types";
 
@@ -90,13 +80,12 @@ export type PersonSignal =
       readonly typicalGapDays: number | null;
     };
 
-export type TeamHealthStatus = "steady" | "stretched" | "thin" | "tired";
+export type TeamHealthStatus = "steady" | "stretched" | "thin";
 
 export interface TeamHealth {
   readonly memberCount: number;
   /** Served at least once in the last 90 days. */
   readonly activeCount: number;
-  readonly tiredness: TeamTiredness;
   /** The busiest fifth of the team, at least one person. */
   readonly topCount: number;
   /** Share of 90-day serving days the busiest `topCount` covered; null without serving. */
@@ -324,18 +313,11 @@ export const computeTeamHealth = (
     (total, member) => total + member.rhythm.servedDays90,
     0
   );
-  const tiredness = summarizeTeamTiredness(
-    members.map(({ tirednessDays }) => ({
-      tiredness: measureTiredness(tirednessDays),
-    }))
-  );
   let status: TeamHealthStatus | null = "steady";
   if (members.length < MIN_MEMBERS_FOR_HEALTH) {
     status = null;
   } else if (activeCount / members.length < THIN_ACTIVE_RATE) {
     status = "thin";
-  } else if (tiredness.wornOut) {
-    status = "tired";
   } else if (
     topShare !== null &&
     topShare >= STRETCHED_TOP_SHARE &&
@@ -346,7 +328,6 @@ export const computeTeamHealth = (
   return {
     memberCount: members.length,
     activeCount,
-    tiredness,
     topCount,
     topShare,
     status,
@@ -362,9 +343,6 @@ export const describeHealth = (health: TeamHealth): string => {
   if (health.status === "thin") {
     return `Only ${served}. Consider who could step back in.`;
   }
-  if (health.status === "tired") {
-    return `${served}, and ${health.tiredness.tired} ${health.tiredness.tired === 1 ? "is" : "are"} tired right now. Consider giving some of them a week off.`;
-  }
   if (health.status === "stretched" && health.topShare !== null) {
     return `${served}, but the busiest ${health.topCount} ${people(health.topCount)} covered ${Math.round(health.topShare * PERCENT)}% of serving days.`;
   }
@@ -372,14 +350,6 @@ export const describeHealth = (health: TeamHealth): string => {
     return `${served}, and serving is spread across the team.`;
   }
   return `${served}.`;
-};
-
-/** "65, Tired": how tired someone is today, from the days they serve around it. */
-export const describePersonTiredness = (
-  days: readonly TirednessDay[]
-): string => {
-  const score = measureTiredness(days);
-  return `${score}, ${TIREDNESS_LABELS[tirednessLevel(score)]}`;
 };
 
 /** "Jul 12" for an org `YYYY-MM-DD` day. */

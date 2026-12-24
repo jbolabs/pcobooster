@@ -26,7 +26,6 @@ import {
   planBatches,
   resolveScopePersonIds,
   sampleSize,
-  scopeTeamIds,
   SEARCH_LOAD_DELAY_MS,
   unrequestedMatchIds,
 } from "./dashboard";
@@ -40,13 +39,12 @@ import {
 import { ACTIVITY_STALE_MS, peopleKeys, peopleReads } from "./reads";
 import { computeTeamHealth } from "./team-health";
 import type { PersonSignal } from "./team-health";
-import { useNewVolunteers } from "./use-new-volunteers";
 
 const NO_BATCHES: readonly (readonly string[])[] = [];
 
 /** What the People list shows: everyone, or only people with a signal to act on. */
 export type PeopleShow = "everyone" | "attention";
-export type PeopleView = "list" | "month" | "coverage";
+export type PeopleView = "list" | "month";
 
 interface SearchLoad {
   readonly scope: PeopleScope;
@@ -267,28 +265,6 @@ export const usePeopleDashboard = () => {
         : computeTeamHealth(dashboard.members, dashboard.teams, todayKey),
     [dashboard, todayKey]
   );
-  const view = preferences.data?.view ?? "list";
-  const isLoadingSample = sampleBatches.some(
-    (personIds) => !isSettled(cache, accountScope, personIds)
-  );
-  /** The teams in scope; null for every team, which is too many to read positions for. */
-  const scopeTeams = useMemo(() => {
-    const teamIds =
-      roster === undefined ? null : scopeTeamIds(scope, roster.ledTeamIds);
-    if (roster === undefined || teamIds === null) {
-      return null;
-    }
-    const wanted = new Set(teamIds);
-    return roster.teams.filter((team) => wanted.has(team.id));
-  }, [roster, scope]);
-  const newVolunteers = useNewVolunteers({
-    teams: scopeTeams,
-    members: dashboard?.members,
-    todayKey,
-    isActive,
-    isListed: view === "list",
-    isLoadingMembers: isLoadingSample,
-  });
   // Signals for every loaded scope person, so search matches beyond the sample have them too.
   const scopeSignals = useMemo((): ReadonlyMap<
     string,
@@ -300,25 +276,14 @@ export const usePeopleDashboard = () => {
     const loaded = dashboard.scopeRows.flatMap((row) =>
       row.member === null ? [] : [row.member]
     );
-    const { signalsById } = computeTeamHealth(
-      loaded,
-      dashboard.teams,
-      todayKey
-    );
-    // Someone new is listed on their own, so having barely served is not a signal.
-    const newIds = new Set(newVolunteers.map(({ member }) => member.id));
-    return new Map(
-      [...signalsById].map(([personId, signals]) => [
-        personId,
-        newIds.has(personId)
-          ? signals.filter(({ kind }) => kind !== "due")
-          : signals,
-      ])
-    );
-  }, [dashboard, newVolunteers, todayKey]);
+    return computeTeamHealth(loaded, dashboard.teams, todayKey).signalsById;
+  }, [dashboard, todayKey]);
 
   const failedBatches = batchQueries.filter((query) => query.isError);
   const isLoadingActivity = batchQueries.some((query) => query.isPending);
+  const isLoadingSample = sampleBatches.some(
+    (personIds) => !isSettled(cache, accountScope, personIds)
+  );
 
   const selectScope = useCallback(
     (next: PeopleScope) => {
@@ -375,6 +340,7 @@ export const usePeopleDashboard = () => {
 
   const [sort, setSort] = useState<RosterSort>("name");
   const [show, setShow] = useState<PeopleShow>("everyone");
+  const view = preferences.data?.view ?? "list";
   const setView = (next: PeopleView) => {
     savePeoplePreferences(cache, accountScope, { view: next });
   };
@@ -390,8 +356,6 @@ export const usePeopleDashboard = () => {
     dashboard,
     health,
     scopeSignals,
-    scopeTeams,
-    newVolunteers,
     todayKey,
     isRosterLoading: rosterQuery.isPending,
     rosterSavedAt: rosterQuery.dataUpdatedAt,

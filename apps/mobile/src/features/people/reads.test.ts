@@ -102,26 +102,6 @@ describe("People reads on the wire", () => {
     expect(blockoutsCall?.path).toBe("/api/v1/people/4100104/blockouts");
     expect(blockouts[0]?.startsAt).toBeInstanceOf(Date);
   });
-
-  it("reads a team's positions and its next 30 days of plans", async () => {
-    const { context, cache, fetch } = setup();
-    const { positions } = await cache.query(
-      peopleReads.teamPositions(context, "2202")
-    );
-    const plans = await cache.query(
-      peopleReads.planWindow(context, "1101", "2026-10-01")
-    );
-    const [positionsCall, windowCall] = await sentRequests(fetch);
-    expect(positionsCall?.path).toBe("/api/v1/teams/2202/positions");
-    expect(windowCall?.path).toBe("/api/v1/service-types/1101/plan-window");
-    expect(windowCall?.query.toString()).toBe("startDay=2026-10-01&days=30");
-    expect(positions.map(({ name }) => name)).toStrictEqual([
-      "Alto",
-      "Tenor",
-      "Worship Leader",
-    ]);
-    expect(plans[0]?.sortDate).toStrictEqual(new Date("2026-10-04T16:00:00Z"));
-  });
 });
 
 describe("Partial answers", () => {

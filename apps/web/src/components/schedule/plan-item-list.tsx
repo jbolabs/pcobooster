@@ -131,66 +131,68 @@ const ItemRowContent = ({
   const recentPlay =
     recentPlayDays === null ? null : <RecentPlayHint days={recentPlayDays} />;
   return (
-    <span className="flex min-w-0 items-center gap-4">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {transition === null || transition.level === "smooth" ? null : (
-          <span className="pointer-events-auto -ml-2.5 self-start">
-            <KeyTransitionPopover
-              labeled
-              transition={transition}
-              serviceTypeId={serviceTypeId}
-              songId={item.song?.id ?? null}
-              notes={item.description}
-              onChangeKey={(chosenArrangement, key) => {
-                handlers.onChangeKey(item, chosenArrangement, key);
-              }}
-              onAddNote={(note) => {
-                handlers.onAddNote(item, note);
-              }}
-            />
-          </span>
-        )}
-        <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
-          {title}
-        </span>
-        {tempo === "" && recentPlay === null ? null : (
-          <span className="flex min-w-0 items-center gap-2 @2xl/plan-item:hidden">
-            <span className="text-muted-foreground truncate text-xs">
-              {tempo}
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex min-w-0 items-center gap-4">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {transition === null || transition.level === "smooth" ? null : (
+            <span className="pointer-events-auto -ml-2.5 self-start">
+              <KeyTransitionPopover
+                labeled
+                transition={transition}
+                serviceTypeId={serviceTypeId}
+                songId={item.song?.id ?? null}
+                notes={item.description}
+                onChangeKey={(chosenArrangement, key) => {
+                  handlers.onChangeKey(item, chosenArrangement, key);
+                }}
+                onAddNote={(note) => {
+                  handlers.onAddNote(item, note);
+                }}
+              />
             </span>
-            {recentPlay}
+          )}
+          <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
+            {title}
           </span>
-        )}
-        {item.description ? (
-          <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
-            {item.description}
-          </span>
+          {tempo === "" && recentPlay === null ? null : (
+            <span className="flex min-w-0 items-center gap-2 @3xl/plan-item:hidden">
+              <span className="text-muted-foreground truncate text-xs">
+                {tempo}
+              </span>
+              {recentPlay}
+            </span>
+          )}
+        </span>
+        {item.itemType === "song" ? (
+          <>
+            <span className="w-24 shrink-0 @max-3xl/plan-item:hidden">
+              {recentPlay}
+            </span>
+            <span className="text-muted-foreground w-64 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden">
+              {arrangement}
+            </span>
+            <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @3xl/plan-item:min-w-24">
+              <SongKeyPicker
+                item={item}
+                serviceTypeId={serviceTypeId}
+                transition={transition}
+                onChange={(chosenArrangement, key) => {
+                  handlers.onChangeKey(item, chosenArrangement, key);
+                }}
+                onAddNote={(note) => {
+                  handlers.onAddNote(item, note);
+                }}
+              />
+            </span>
+          </>
         ) : null}
-        <TeamNotes notes={notesFor(item, noteCategory)} />
       </span>
-      {item.itemType === "song" ? (
-        <>
-          <span className="w-24 shrink-0 @max-2xl/plan-item:hidden">
-            {recentPlay}
-          </span>
-          <span className="text-muted-foreground w-48 shrink-0 truncate text-sm tabular-nums @max-2xl/plan-item:hidden">
-            {arrangement}
-          </span>
-          <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end">
-            <SongKeyPicker
-              item={item}
-              serviceTypeId={serviceTypeId}
-              transition={transition}
-              onChange={(chosenArrangement, key) => {
-                handlers.onChangeKey(item, chosenArrangement, key);
-              }}
-              onAddNote={(note) => {
-                handlers.onAddNote(item, note);
-              }}
-            />
-          </span>
-        </>
+      {item.description ? (
+        <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
+          {item.description}
+        </span>
       ) : null}
+      <TeamNotes notes={notesFor(item, noteCategory)} />
     </span>
   );
 };

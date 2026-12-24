@@ -221,6 +221,7 @@ export const PracticeTab = ({
       params: { serviceTypeId, planId, view: "practice" },
       search: (search) => ({ ...search, item: item.id }),
       replace: true,
+      resetScroll: false,
     });
   };
   const stepTo = (target: PlanItem | null) => () => {

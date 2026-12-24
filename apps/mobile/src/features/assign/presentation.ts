@@ -182,7 +182,12 @@ export interface TirednessPresentation {
   tone: StatusTone;
 }
 
-export const tirednessPresentation = (value: number): TirednessPresentation => {
+const tirednessPresentation = (
+  value: number | undefined
+): TirednessPresentation | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
   const level = tirednessLevel(value);
   return { value, label: TIREDNESS_LABELS[level], tone: tirednessTone[level] };
 };
@@ -241,10 +246,7 @@ export const candidatePresentation = (
     showsTiredness: !blocked,
     facts,
     conflicts,
-    tiredness:
-      person.tiredness === undefined
-        ? undefined
-        : tirednessPresentation(person.tiredness),
+    tiredness: tirednessPresentation(person.tiredness),
   };
 };
 

@@ -9,22 +9,13 @@ import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 
 import type { ProductClientContextValue } from "../../app-shell/queries";
 import type { PlanReadContext } from "../plan/reads";
-import type {
-  Activity,
-  ActivityBatch,
-  PersonDetail,
-  Roster,
-  TeamPositions,
-} from "./types";
+import type { Activity, ActivityBatch, PersonDetail, Roster } from "./types";
 
 /** The roster changes when teams change: rarely. */
 const ROSTER_STALE_MS = 300_000;
 export const ACTIVITY_STALE_MS = 120_000;
 const PERSON_STALE_MS = 120_000;
 const BLOCKOUTS_STALE_MS = 120_000;
-/** Assignments and the plans ahead change when a leader edits them: rarely. */
-const TEAM_POSITIONS_STALE_MS = 300_000;
-const PLAN_WINDOW_STALE_MS = 300_000;
 /** Follow-up calls one partial read may make before it counts as stalled. */
 export const CONTINUATION_CALL_LIMIT = 20;
 
@@ -53,11 +44,6 @@ export const peopleKeys = {
     [scope, PERSON_TAG, personId, month] as const,
   blockouts: (scope: string, personId: string) =>
     [scope, "people.blockouts", personId] as const,
-  teamPositions: (scope: string, teamId: string) =>
-    [scope, "people.teamPositions", teamId] as const,
-  /** The next 30 days of plans from the org day `startDay`. */
-  planWindow: (scope: string, serviceTypeId: string, startDay: string) =>
-    [scope, "catalog.planWindow", serviceTypeId, startDay, "30"] as const,
 };
 
 type ActivityBudget = ActivityBatch["requestBudget"];
@@ -179,32 +165,6 @@ export const peopleReads = {
           api.people.blockouts({ params: { personId } })
         ),
       staleTime: BLOCKOUTS_STALE_MS,
-    }),
-  /** A team's positions and who is assigned to each. */
-  teamPositions: ({ client, scope }: PlanReadContext, teamId: string) =>
-    queryOptions({
-      queryKey: peopleKeys.teamPositions(scope, teamId),
-      queryFn: async (context): Promise<TeamPositions> =>
-        await callForQuery(context, client, (api) =>
-          api.people.teamPositions({ params: { teamId } })
-        ),
-      staleTime: TEAM_POSITIONS_STALE_MS,
-    }),
-  planWindow: (
-    { client, scope }: PlanReadContext,
-    serviceTypeId: string,
-    startDay: string
-  ) =>
-    queryOptions({
-      queryKey: peopleKeys.planWindow(scope, serviceTypeId, startDay),
-      queryFn: async (context) =>
-        await callForQuery(context, client, (api) =>
-          api.catalog.planWindow({
-            params: { serviceTypeId },
-            query: { startDay, days: "30" },
-          })
-        ),
-      staleTime: PLAN_WINDOW_STALE_MS,
     }),
 };
 

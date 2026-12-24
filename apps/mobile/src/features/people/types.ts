@@ -10,7 +10,6 @@ import type {
   peopleDashboardRosterSchema,
   peopleDashboardTeamSchema,
   servingRhythmSchema,
-  teamPositionsSchema,
 } from "@pcobooster/contracts/http/people-schemas";
 
 /** The People reads as the product client decodes them. */
@@ -24,5 +23,4 @@ export type ActivityBatch = typeof peopleDashboardActivityBatchSchema.Type;
 export type DashboardPerson = typeof peopleDashboardPersonSchema.Type;
 export type PersonDetail = typeof peopleDashboardPersonDetailSchema.Type;
 export type ServingRhythm = typeof servingRhythmSchema.Type;
-export type TeamPositions = typeof teamPositionsSchema.Type;
 export type Blockout = typeof blockoutSchema.Type;

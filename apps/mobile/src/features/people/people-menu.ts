@@ -10,54 +10,9 @@ import type { PeopleScope, RosterSort } from "./dashboard";
 import { peopleTestIds } from "./routes";
 import type { PeopleDashboardModel } from "./use-people-dashboard";
 
-const SORTS: readonly RosterSort[] = [
-  "name",
-  "tiredness",
-  "lastServed",
-  "served90",
-];
+const SORTS: readonly RosterSort[] = ["name", "lastServed", "served90"];
 
 const state = (isOn: boolean) => (isOn ? ("on" as const) : ("off" as const));
-
-/** Who the list and the month show, and in what order. Coverage shows positions instead. */
-const listOptions = (model: PeopleDashboardModel) => [
-  {
-    type: "submenu" as const,
-    label: "Show",
-    inline: true,
-    items: [
-      {
-        type: "action" as const,
-        label: "Everyone",
-        state: state(model.show === "everyone"),
-        onPress: () => {
-          model.setShow("everyone");
-        },
-      },
-      {
-        type: "action" as const,
-        label: "Needs attention",
-        state: state(model.show === "attention"),
-        onPress: () => {
-          model.setShow("attention");
-        },
-      },
-    ],
-  },
-  {
-    type: "submenu" as const,
-    label: "Sort by",
-    inline: true,
-    items: SORTS.map((sort) => ({
-      type: "action" as const,
-      label: rosterSortLabels[sort],
-      state: state(model.sort === sort),
-      onPress: () => {
-        model.setSort(sort);
-      },
-    })),
-  },
-];
 
 /**
  * The People list's options (Swift `PeopleScopeMenu` and the roster's sort): the view, who to
@@ -77,9 +32,7 @@ export const peopleMenuItem = (
       model.selectScope(scope);
     },
   });
-  const isFiltered =
-    model.view !== "coverage" &&
-    (model.show !== "everyone" || model.sort !== "name");
+  const isFiltered = model.show !== "everyone" || model.sort !== "name";
   return {
     type: "menu",
     label: "Choose teams",
@@ -92,8 +45,6 @@ export const peopleMenuItem = (
         : "line.3.horizontal.decrease",
     },
     menu: {
-      // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
-      multiselectable: true,
       items: [
         {
           type: "submenu",
@@ -118,18 +69,44 @@ export const peopleMenuItem = (
                 model.setView("month");
               },
             },
+          ],
+        },
+        {
+          type: "submenu",
+          label: "Show",
+          inline: true,
+          items: [
             {
               type: "action",
-              label: "Coverage",
-              icon: { type: "sfSymbol", name: "person.2" },
-              state: state(model.view === "coverage"),
+              label: "Everyone",
+              state: state(model.show === "everyone"),
               onPress: () => {
-                model.setView("coverage");
+                model.setShow("everyone");
+              },
+            },
+            {
+              type: "action",
+              label: "Needs attention",
+              state: state(model.show === "attention"),
+              onPress: () => {
+                model.setShow("attention");
               },
             },
           ],
         },
-        ...(model.view === "coverage" ? [] : listOptions(model)),
+        {
+          type: "submenu",
+          label: "Sort by",
+          inline: true,
+          items: SORTS.map((sort) => ({
+            type: "action" as const,
+            label: rosterSortLabels[sort],
+            state: state(model.sort === sort),
+            onPress: () => {
+              model.setSort(sort);
+            },
+          })),
+        },
         {
           type: "submenu",
           label: "Teams",
