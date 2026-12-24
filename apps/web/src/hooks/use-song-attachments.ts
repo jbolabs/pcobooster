@@ -4,22 +4,41 @@ import type { songAttachmentSchema } from "@pcobooster/contracts/http/songs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
 import { queryKeys } from "@/lib/query-keys";
+import { savedSongFiles, songFilesId } from "@/lib/song-page-cache";
 import { productClient } from "@/product-client";
 
 export type SongAttachment = typeof songAttachmentSchema.Type;
 
 const SONG_ATTACHMENTS_STALE_TIME_MS = 5 * 60 * 1000;
 
-/** An arrangement's files and its keys' files; read only while the song page shows them. */
-export const useSongAttachments = (songId: string, arrangementId: string) =>
+/**
+ * An arrangement's files and its keys' files; read only while the song page shows them, or is
+ * about to. Null reads nothing.
+ */
+export const useSongAttachments = (
+  songId: string,
+  arrangementId: string | null
+) =>
   useQuery({
-    queryKey: queryKeys.songAttachments(songId, arrangementId),
-    queryFn: async (context) =>
-      await callForQuery(context, productClient, (api) =>
+    queryKey: queryKeys.songAttachments(songId, arrangementId ?? ""),
+    queryFn: async (context) => {
+      if (arrangementId === null) {
+        throw new Error("An arrangement is required.");
+      }
+      const files = await callForQuery(context, productClient, (api) =>
         api.songs.attachments({ params: { songId, arrangementId } })
-      ),
+      );
+      savedSongFiles.write(songFilesId(songId, arrangementId), files);
+      return files;
+    },
+    enabled: arrangementId !== null,
     staleTime: SONG_ATTACHMENTS_STALE_TIME_MS,
+    placeholderData: useSavedPlaceholder(
+      savedSongFiles,
+      arrangementId === null ? null : songFilesId(songId, arrangementId)
+    ),
   });
 
 /**

@@ -1815,7 +1815,8 @@ export const ChordChartEditorPage = ({
     songId,
     "/songs/$songId/chart",
     data?.arrangements,
-    search
+    search,
+    { current: true }
   );
   const openedSong = data?.song;
   useEffect(() => {

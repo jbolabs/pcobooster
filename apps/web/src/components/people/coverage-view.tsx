@@ -6,11 +6,14 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { CoverageNote } from "@/components/people/dashboard-progress";
+import {
+  CoverageViewSkeleton,
+  PositionRowsSkeleton,
+} from "@/components/people/people-skeletons";
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item, ItemList } from "@/components/ui/item";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useTeamPositionPeople } from "@/hooks/use-team-position-people";
 import type {
@@ -164,23 +167,15 @@ const TeamCoverage = ({
         summary={settled ? describeTeamCoverage(coverage) : undefined}
       />
       <PanelBody>
-        {shown === undefined && !isError ? (
-          <div
-            className="flex flex-col gap-2 p-3.5"
-            aria-busy
-            aria-label="Loading positions"
-          >
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} variant="control" className="h-8" />
-            ))}
-          </div>
-        ) : null}
+        {shown === undefined && !isError ? <PositionRowsSkeleton /> : null}
         {shown === undefined && isError ? (
           <div
             className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 text-sm"
             aria-live="polite"
           >
-            <span className="text-destructive">Positions failed to load.</span>
+            <span className="text-destructive">
+              Couldn&apos;t load positions.
+            </span>
             <Button
               variant="outline"
               size="xs"
@@ -189,7 +184,7 @@ const TeamCoverage = ({
                 void refetch();
               }}
             >
-              Retry
+              {isFetching ? "Trying again…" : "Try again"}
             </Button>
           </div>
         ) : null}
@@ -236,7 +231,7 @@ export const PeopleCoverageView = ({
   getPersonIntentProps: GetPersonIntentProps;
 }) => {
   if (dashboard === undefined) {
-    return <Skeleton variant="control" className="h-64" />;
+    return <CoverageViewSkeleton />;
   }
   if (teamIds === null) {
     const normalizedQuery = query.trim().toLowerCase();

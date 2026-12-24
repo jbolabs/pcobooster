@@ -14,7 +14,7 @@ import {
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import { Link } from "@tanstack/react-router";
-import { CalendarCheck, ChevronRight, Search } from "lucide-react";
+import { CalendarCheck, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -358,6 +358,27 @@ const MyScheduledServices = ({
   );
 };
 
+/** Weeks shows one service type at a time; its page switches between them. */
+const WeeksLink = ({
+  selectedIds,
+  serviceTypes,
+}: {
+  selectedIds: readonly string[];
+  serviceTypes: readonly { id: string }[] | undefined;
+}) => {
+  const serviceTypeId = selectedIds[0] ?? serviceTypes?.[0]?.id;
+  return serviceTypeId === undefined ? null : (
+    <Link
+      to="/services/$serviceTypeId"
+      params={{ serviceTypeId }}
+      className={buttonVariants({ variant: "secondary" })}
+    >
+      <Columns3 aria-hidden />
+      Weeks
+    </Link>
+  );
+};
+
 export const ServicePlanTableSelector = ({
   selectedServiceTypeId,
   selectedPlanId,
@@ -550,6 +571,10 @@ export const ServicePlanTableSelector = ({
               onChange={setSelectedServiceTypeIds}
             />
           </div>
+          <WeeksLink
+            selectedIds={effectiveSelectedServiceTypeIds}
+            serviceTypes={serviceTypes}
+          />
           <NewPlanButton
             serviceTypes={serviceTypes ?? []}
             shownServiceTypeIds={effectiveSelectedServiceTypeIds}

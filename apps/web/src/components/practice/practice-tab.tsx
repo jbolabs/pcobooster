@@ -1,13 +1,14 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import {
   adjacentStep,
+  NO_SONG_PRACTICE,
   resolvePracticeItem,
   stepPosition,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ListMusic, Maximize } from "lucide-react";
 import { useState } from "react";
 
@@ -18,6 +19,7 @@ import { StageView } from "@/components/practice/stage-view";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { PracticeTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Drawer,
   DrawerContent,
@@ -33,27 +35,76 @@ import {
 } from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
-import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
+import {
+  createChordChartPdfQueryOptions,
+  createChordChartSongQueryOptions,
+} from "@/hooks/use-chord-chart-song";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePracticePrefs } from "@/hooks/use-practice-prefs";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { arrangementWithChart, chartView } from "@/lib/practice";
 
 const PLAN_VIEW_ROUTE = "/_app/services/$serviceTypeId/plans/$planId/$view";
 
-/** Warms the song a Next or Previous press would open, once the pointer rests on it. */
+interface StepTarget {
+  readonly item: PlanItem;
+  readonly songId: string;
+}
+
+/**
+ * Warms the song a Next, Previous, or setlist press would open, once the pointer rests on it:
+ * its chart text, then Planning Center's PDF when that is what the stage would show.
+ */
 const useStepPrefetch = () => {
   const queryClient = useQueryClient();
-  return useIntentPrefetch<string>({
-    keyOf: (songId) => songId,
-    isFresh: (songId) => {
-      const options = createChordChartSongQueryOptions(songId);
-      return isQueryFresh(queryClient, options.queryKey, options.staleTime);
-    },
-    prefetch: async (songId) => {
-      await queryClient.query(
-        speculativeQuery(createChordChartSongQueryOptions(songId))
+  const [prefs] = usePracticePrefs();
+  const pdfOptions = ({ item, songId }: StepTarget) => {
+    const arrangement = arrangementWithChart(
+      queryClient.getQueryData(
+        createChordChartSongQueryOptions(songId).queryKey
+      ),
+      item
+    );
+    if (arrangement === null) {
+      return null;
+    }
+    const song = prefs.songs[arrangement.id] ?? NO_SONG_PRACTICE;
+    const view = chartView({
+      mode: prefs.mode,
+      keys: arrangement.keys,
+      planKeyId: item.key?.id ?? null,
+      chosenKey: song.key,
+      capo: song.capo,
+    });
+    return view.kind === "text"
+      ? null
+      : createChordChartPdfQueryOptions({
+          songId,
+          arrangementId: arrangement.id,
+          keyId: view.keyId,
+          updatedAt: arrangement.updatedAt,
+        });
+  };
+  return useIntentPrefetch<StepTarget>({
+    keyOf: ({ item }) => item.id,
+    isFresh: (target) => {
+      const song = createChordChartSongQueryOptions(target.songId);
+      const pdf = pdfOptions(target);
+      return (
+        isQueryFresh(queryClient, song.queryKey, song.staleTime) &&
+        (pdf === null || isQueryFresh(queryClient, pdf.queryKey, pdf.staleTime))
       );
+    },
+    prefetch: async (target) => {
+      await queryClient.query(
+        speculativeQuery(createChordChartSongQueryOptions(target.songId))
+      );
+      const pdf = pdfOptions(target);
+      if (pdf !== null) {
+        await queryClient.query(speculativeQuery(pdf));
+      }
     },
   });
 };
@@ -104,7 +155,13 @@ const StepButton = ({
   );
 };
 
-const EmptyPlan = () => (
+const EmptyPlan = ({
+  serviceTypeId,
+  planId,
+}: {
+  serviceTypeId: string;
+  planId: string;
+}) => (
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
@@ -112,6 +169,13 @@ const EmptyPlan = () => (
       </EmptyMedia>
       <EmptyTitle>No songs yet</EmptyTitle>
     </EmptyHeader>
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/$view"
+      params={{ serviceTypeId, planId, view: "plan" }}
+      className={buttonVariants({ variant: "outline" })}
+    >
+      Open Plan
+    </Link>
   </Empty>
 );
 
@@ -179,16 +243,21 @@ export const PracticeTab = ({
     );
   }
   if (current === null) {
-    return <EmptyPlan />;
+    return <EmptyPlan serviceTypeId={serviceTypeId} planId={planId} />;
   }
 
   const position = stepPosition(items, current);
   const intentFor = (target: PlanItem | null) =>
     target?.song === null || target?.song === undefined
       ? null
-      : getIntentProps(target.song.id);
+      : getIntentProps({ item: target, songId: target.song.id });
   const setlist = (
-    <PracticeSetlist items={items} currentId={current.id} onSelect={select} />
+    <PracticeSetlist
+      items={items}
+      currentId={current.id}
+      onSelect={select}
+      intentFor={intentFor}
+    />
   );
 
   return (

@@ -40,13 +40,15 @@ export interface SongSelection {
 /**
  * The arrangement and key the URL names, else the first active arrangement and its first key.
  * A stale or missing choice is written back into the URL (replacing it), so a link copied from
- * the page always opens what was on screen.
+ * the page always opens what was on screen. `current` is false while the arrangements are a saved
+ * copy, which may lack the one the URL names, so the URL waits for the current ones.
  */
 export const useSongSelection = (
   songId: string,
   route: SongRoute,
   arrangements: readonly ChordChartArrangement[] | undefined,
-  requested: SongPageSearch
+  requested: SongPageSearch,
+  { current }: { readonly current: boolean }
 ): SongSelection => {
   const navigate = useNavigate();
   const selection =
@@ -61,7 +63,7 @@ export const useSongSelection = (
       replace: true,
     });
   };
-  const stale = selection?.stale ?? false;
+  const stale = current && selection?.stale === true;
   const arrangementId = selection?.search.arrangement;
   const keyId = selection?.search.key;
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { writeEvictingOldest } from "@/lib/saved-answer-cache";
+
 const STORAGE_CHANGE_EVENT = "pcobooster:storage-change";
 const memoryFallback = new Map<string, string | null>();
 
@@ -15,6 +17,10 @@ export const readBrowserStorage = (key: string): string | null => {
   }
 };
 
+/**
+ * Saves what the person wrote or chose. It outranks saved API answers: when storage is full, the
+ * oldest of those make room.
+ */
 export const writeBrowserStorage = (
   key: string,
   value: string | null
@@ -22,14 +28,19 @@ export const writeBrowserStorage = (
   if (typeof window === "undefined") {
     return;
   }
+  let saved = true;
   try {
     if (value === null) {
       window.localStorage.removeItem(key);
     } else {
-      window.localStorage.setItem(key, value);
+      saved = writeEvictingOldest(window.localStorage, key, value);
     }
-    memoryFallback.delete(key);
   } catch {
+    saved = false;
+  }
+  if (saved) {
+    memoryFallback.delete(key);
+  } else {
     // Keep preferences usable for this session when browser storage is blocked.
     memoryFallback.set(key, value);
   }

@@ -1,0 +1,326 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type {
+  FilledPositionPerson,
+  PersonWithAvailability,
+  TeamPosition,
+} from "@pcobooster/planning-center-models/types";
+import { Link } from "@tanstack/react-router";
+import { CircleAlert, UserPlus } from "lucide-react";
+import { useState } from "react";
+
+import { AvatarStatus } from "@/components/schedule/avatar-status";
+import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
+import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
+import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { CellSkeleton } from "@/components/schedule/weeks-skeletons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Item } from "@/components/ui/item";
+import {
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTrigger,
+} from "@/components/ui/responsive-popover";
+import type { useFillLineup } from "@/hooks/use-fill-lineup";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
+import { ReplayMask } from "@/lib/replay-mask";
+import { planSlotLink } from "@/lib/schedule-navigation";
+import { openSlotCount } from "@/lib/schedule/open-positions";
+import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
+import { countWeek } from "@/lib/schedule/weeks-grid";
+
+const FilledPerson = ({
+  serviceTypeId,
+  planId,
+  position,
+  person,
+}: {
+  serviceTypeId: string;
+  planId: string;
+  position: TeamPosition;
+  person: FilledPositionPerson;
+}) => (
+  <Item
+    size="row"
+    render={
+      <Link
+        {...planSlotLink({
+          serviceTypeId,
+          planId,
+          view: "assign",
+          teamId: position.teamId,
+          positionId: position.id,
+        })}
+      />
+    }
+  >
+    <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
+      <Avatar size="sm">
+        <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
+        <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+      </Avatar>
+    </AvatarStatus>
+    <span className="min-w-0 truncate text-sm">
+      <ReplayMask>{person.name}</ReplayMask>
+    </span>
+  </Item>
+);
+
+const OpenSlots = ({
+  serviceTypeId,
+  planId,
+  position,
+  open,
+}: {
+  serviceTypeId: string;
+  planId: string;
+  position: TeamPosition;
+  open: number;
+}) => (
+  <Item
+    size="row"
+    render={
+      <Link
+        {...planSlotLink({
+          serviceTypeId,
+          planId,
+          view: "assign",
+          teamId: position.teamId,
+          positionId: position.id,
+        })}
+        aria-label={`${position.name}, ${open} open. Choose someone`}
+      />
+    }
+  >
+    <span
+      aria-hidden
+      className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
+    >
+      <UserPlus className="size-3" />
+    </span>
+    <span className="text-status-declined text-sm">
+      {open === 1 ? "Open" : `${open} open`}
+    </span>
+  </Item>
+);
+
+type WeeksReview = ReturnType<typeof useWeeksReview>;
+
+const SuggestedSeat = ({
+  seat,
+  dateKey,
+  person,
+  choices,
+  failure,
+  locked,
+  onChoose,
+}: {
+  seat: OpenRosterSeat;
+  dateKey: string;
+  person: PersonWithAvailability | null;
+  choices: readonly PersonWithAvailability[];
+  failure: string | null;
+  locked: boolean;
+  onChoose: (personId: string | null) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  if (choices.length === 0) {
+    return (
+      <span className="text-muted-foreground flex min-h-10 items-center px-1.5 text-sm">
+        No one free
+      </span>
+    );
+  }
+  return (
+    <ResponsivePopover open={open} onOpenChange={setOpen}>
+      <ResponsivePopoverTrigger
+        disabled={locked}
+        render={
+          <Item
+            size="row"
+            variant="muted"
+            render={
+              <button
+                type="button"
+                aria-label={`${seat.positionName}, ${person === null ? "left open" : "change person"}`}
+              />
+            }
+          />
+        }
+      >
+        {person === null ? (
+          <span className="text-muted-foreground text-sm">Left open</span>
+        ) : (
+          <>
+            <PersonAvatar person={person} size="sm" />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <ReplayMask>{person.fullName}</ReplayMask>
+            </span>
+            {failure === null ? null : (
+              <CircleAlert
+                className="text-destructive size-4 shrink-0"
+                aria-label={failure}
+              />
+            )}
+            {failure !== null || person.tiredness === undefined ? null : (
+              <TirednessScore tiredness={person.tiredness} variant="number" />
+            )}
+          </>
+        )}
+      </ResponsivePopoverTrigger>
+      <ResponsivePopoverContent
+        title={seat.positionName}
+        showTitle
+        align="start"
+        className="w-80"
+      >
+        {failure === null ? null : (
+          <p className="text-destructive px-3 py-2 text-sm">{failure}</p>
+        )}
+        <SeatChoices
+          chosenId={person?.id ?? null}
+          choices={choices}
+          dateKey={dateKey}
+          onChoose={(personId) => {
+            onChoose(personId);
+            setOpen(false);
+          }}
+        />
+      </ResponsivePopoverContent>
+    </ResponsivePopover>
+  );
+};
+
+export const WeekHeading = ({
+  serviceTypeId,
+  week,
+}: {
+  serviceTypeId: string;
+  week: WeekPlan;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const { plan, dateKey, groups } = week;
+  const title = plan.seriesTitle ?? plan.title;
+  const counts = groups === undefined ? null : countWeek(groups);
+  return (
+    <Item
+      size="row"
+      render={
+        <Link
+          {...planSlotLink({
+            serviceTypeId,
+            planId: plan.id,
+            view: "lineup",
+            teamId: null,
+            positionId: null,
+          })}
+        />
+      }
+    >
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold tabular-nums">
+          {formatCalendarDateLabel(
+            new Date(dateKey),
+            orgTimeZone,
+            "weekdayMonthDay"
+          )}
+        </span>
+        <span className="text-muted-foreground truncate text-xs font-normal">
+          {isNonEmptyString(title) ? title : "Untitled"}
+        </span>
+        <span className="text-muted-foreground min-h-4 text-xs font-normal tabular-nums">
+          {counts !== null && counts.open > 0 ? (
+            <span className="text-status-declined">{counts.open} open</span>
+          ) : null}
+          {counts !== null && counts.open > 0 && counts.pending > 0
+            ? " · "
+            : null}
+          {counts !== null && counts.pending > 0
+            ? `${counts.pending} pending`
+            : null}
+        </span>
+      </span>
+    </Item>
+  );
+};
+
+export const WeekCell = ({
+  serviceTypeId,
+  week,
+  position,
+  seats,
+  review,
+  added,
+  failures,
+  adding,
+}: {
+  serviceTypeId: string;
+  week: WeekPlan;
+  position: TeamPosition | null;
+  /** This position's seats in the lineup under review; empty when there is none. */
+  seats: readonly OpenRosterSeat[];
+  review: WeeksReview;
+  added: ReadonlySet<string>;
+  failures: ReturnType<typeof useFillLineup>["failures"];
+  adding: string | null;
+}) => {
+  if (week.groups === undefined) {
+    return <CellSkeleton />;
+  }
+  if (position === null) {
+    return null;
+  }
+  const open = openSlotCount(position);
+  return (
+    <div className="flex flex-col gap-0.5">
+      {position.filledPeople?.map((person) => (
+        <FilledPerson
+          key={person.planPersonId}
+          serviceTypeId={serviceTypeId}
+          planId={week.plan.id}
+          position={position}
+          person={person}
+        />
+      ))}
+      {seats.length === 0 && open > 0 ? (
+        <OpenSlots
+          serviceTypeId={serviceTypeId}
+          planId={week.plan.id}
+          position={position}
+          open={open}
+        />
+      ) : null}
+      {seats.map((seat) => {
+        // Once someone is being added they show with everyone else on the position.
+        if (added.has(seat.key) || adding === seat.key) {
+          return null;
+        }
+        if (review.query.data === undefined) {
+          return <CellSkeleton key={seat.key} />;
+        }
+        const person = review.picks.get(seat.key)?.person ?? null;
+        const failure = failures.get(seat.key);
+        return (
+          <SuggestedSeat
+            key={seat.key}
+            seat={seat}
+            dateKey={week.dateKey}
+            person={person}
+            choices={review.choices.get(seat.key) ?? []}
+            failure={
+              failure !== undefined && failure.personId === person?.id
+                ? failure.message
+                : null
+            }
+            locked={adding !== null}
+            onChoose={(personId) => {
+              review.choose(seat, personId);
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};

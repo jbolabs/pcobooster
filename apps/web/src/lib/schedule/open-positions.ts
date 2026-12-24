@@ -76,7 +76,9 @@ export const findNextOpenPosition = (
 
 /** One open slot on a position that has a roster to suggest people from. */
 export interface OpenRosterSeat {
+  /** Unique across plans. */
   key: string;
+  planId: string;
   teamId: string;
   teamName: string;
   positionId: string;
@@ -88,11 +90,13 @@ const usesRoster = ({ source }: TeamPosition): boolean =>
   source === undefined || source === "team_position";
 
 const toSeat = (
+  planId: string,
   { teamId, teamName }: TeamPositionGroup,
   position: TeamPosition,
   index: number
 ): OpenRosterSeat => ({
-  key: `${teamId}:${position.id}:${index}`,
+  key: `${planId}:${teamId}:${position.id}:${index}`,
+  planId,
   teamId,
   teamName,
   positionId: position.id,
@@ -102,27 +106,29 @@ const toSeat = (
 
 /** Every open slot in list order, once per person still needed. */
 export const openRosterSeats = (
+  planId: string,
   groups: readonly TeamPositionGroup[]
 ): OpenRosterSeat[] =>
   groups.flatMap((group) =>
     group.positions.flatMap((position) =>
       usesRoster(position)
         ? Array.from({ length: openSlotCount(position) }, (_, index) =>
-            toSeat(group, position, index)
+            toSeat(planId, group, position, index)
           )
         : []
     )
   );
 
-/** One seat for each person on a plan's team, declined people left out, and who had it. */
+/** A seat on `planId` for each person on another plan's team, declined people left out, and who had it. */
 export const filledRosterSeats = (
+  planId: string,
   groups: readonly TeamPositionGroup[]
 ): { seat: OpenRosterSeat; person: EarlierPerson | null }[] =>
   groups.flatMap((group) =>
     group.positions.flatMap((position) =>
       usesRoster(position)
         ? (position.filledPeople ?? []).map(({ personId, name }, index) => ({
-            seat: toSeat(group, position, index),
+            seat: toSeat(planId, group, position, index),
             person: isNonEmptyString(personId) ? { id: personId, name } : null,
           }))
         : []

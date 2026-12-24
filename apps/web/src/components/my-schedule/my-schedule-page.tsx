@@ -14,6 +14,7 @@ import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
 import {
   PAGE_GRID,
@@ -147,6 +148,29 @@ export const MySchedulePage = () => {
   ]);
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
+
+  // With neither list there is nothing to act on, so one message replaces the page.
+  const nothingLoaded =
+    scheduleQuery.data === undefined &&
+    scheduleQuery.error !== null &&
+    blockoutsQuery.data === undefined &&
+    blockoutsQuery.error !== null;
+  if (nothingLoaded) {
+    return (
+      <PageShell layout="center">
+        <h1 className="sr-only">My schedule</h1>
+        <LoadErrorPage
+          title="Couldn't load your schedule"
+          error={scheduleQuery.error}
+          retrying={scheduleQuery.isFetching || blockoutsQuery.isFetching}
+          onRetry={() => {
+            void scheduleQuery.refetch();
+            void blockoutsQuery.refetch();
+          }}
+        />
+      </PageShell>
+    );
+  }
 
   const rows = (listed: readonly MyScheduleEntry[]) => (
     <PanelBody render={<ul />}>

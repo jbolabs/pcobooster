@@ -354,7 +354,7 @@ export const PeopleCard = ({
         <RowsSkeleton rows={6} />
       ) : (
         <>
-          <StaffingBar staffing={staffing} />
+          {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
           {staffing.openPositions.map((position) => (
             <li key={`${position.teamId}:${position.positionId}`}>
               <OpenPositionRow

@@ -16,11 +16,14 @@ const statusDotClassName: Record<ScheduleStatusDotStatus, string> = {
 export const AvatarStatus = ({
   status,
   alsoScheduled = false,
+  size = "default",
   children,
 }: {
   status?: ScheduleStatusDotStatus | null;
   /** Scheduled for another position on the same plan. */
   alsoScheduled?: boolean;
+  /** Matches the avatar inside. */
+  size?: "default" | "sm";
   children: ReactNode;
 }) => (
   <span
@@ -35,7 +38,10 @@ export const AvatarStatus = ({
       <span
         aria-hidden
         className={cn(
-          "ring-card absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2",
+          "ring-card absolute z-10 rounded-full ring-2",
+          size === "sm"
+            ? "-right-0.5 -bottom-0.5 size-2"
+            : "right-0 bottom-0 size-2.5",
           statusDotClassName[status]
         )}
       />

@@ -98,6 +98,7 @@ const MiddleTruncate = ({ text }: { text: string }) => {
       ref={containerRef}
       data-slot="middle-truncate"
       title={display === text ? undefined : text}
+      // Clips without `truncate`: its ellipsis would paint over the fitted text.
       className="relative block min-w-0 overflow-hidden whitespace-nowrap"
     >
       {/* Reserves the width and height CSS truncation would take. */}
