@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { servicePlanWindows } from "./service-plan-selection";
+import {
+  defaultServiceTypeId,
+  servicePlanWindows,
+} from "./service-plan-selection";
 
 describe(servicePlanWindows, () => {
   it("starts with 30 days without loading history", () => {
@@ -17,5 +20,25 @@ describe(servicePlanWindows, () => {
       { startDay: "2026-11-12", days: "14" },
       { startDay: "2026-11-26", days: "14" },
     ]);
+  });
+});
+
+describe(defaultServiceTypeId, () => {
+  const serviceTypes = [{ id: "sunday" }, { id: "youth" }, { id: "midweek" }];
+
+  it("opens the plan's own service type before the ones shown on Services", () => {
+    expect(defaultServiceTypeId(serviceTypes, ["youth"], "midweek")).toBe(
+      "midweek"
+    );
+  });
+
+  it("opens the first one shown on Services that still exists", () => {
+    expect(defaultServiceTypeId(serviceTypes, ["archived", "youth"])).toBe(
+      "youth"
+    );
+  });
+
+  it("falls back to the first service type", () => {
+    expect(defaultServiceTypeId(serviceTypes, null, "archived")).toBe("sunday");
   });
 });

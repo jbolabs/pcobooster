@@ -24,6 +24,17 @@ export const readStoredServiceTypeIds = (
   return Option.getOrNull(decodeServiceTypeIds(raw));
 };
 
+/** The service type to open when none is named: the open plan's, else the first one shown. */
+export const defaultServiceTypeId = (
+  serviceTypes: readonly { id: string }[],
+  shownIds: readonly string[] | null,
+  openPlanServiceTypeId?: string
+): string | undefined => {
+  const known = new Set(serviceTypes.map(({ id }) => id));
+  const preferred = [openPlanServiceTypeId ?? "", ...(shownIds ?? [])];
+  return preferred.find((id) => known.has(id)) ?? serviceTypes[0]?.id;
+};
+
 /** Start with 30 days, then extend either side in disjoint two-week windows. */
 export const servicePlanWindows = (
   todayKey: string,

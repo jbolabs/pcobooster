@@ -120,8 +120,10 @@ export const usePlanBuilderHotkeys = ({
     onRow
   );
   useHotkey(bindingOf("plan.details"), withSelection(onToggleDetails), onRow);
-  useHotkey(bindingOf("plan.remove"), removeSelected, onRow);
-  useHotkey("Delete", removeSelected, onRow);
+  // One removal a press: a held key would clear the plan.
+  const oncePerPress = { ...onRow, requireReset: true };
+  useHotkey(bindingOf("plan.remove"), removeSelected, oncePerPress);
+  useHotkey("Delete", removeSelected, oncePerPress);
   useHotkey(bindingOf("plan.addSong"), onAddSong, anywhere);
   useHotkey(
     bindingOf("plan.addHeader"),

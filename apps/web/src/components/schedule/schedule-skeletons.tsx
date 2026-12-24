@@ -148,6 +148,36 @@ export const PlanItemListSkeleton = () => (
 );
 
 /** A plan's times before they load. */
+const BriefPanelSkeleton = ({ rows }: { rows: number }) => (
+  <Panel>
+    <PanelHeader>
+      <Skeleton variant="text" className="mx-2 h-3.5 w-20" />
+    </PanelHeader>
+    <PanelBody>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex min-h-11 items-center px-3.5">
+          <Skeleton variant="text" className="h-3.5 w-40" />
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
+);
+
+/** The brief: the order, with the times and the team beside it when there's room. */
+export const PlanBriefSkeleton = () => (
+  <div className="@container">
+    <div className="grid grid-cols-1 items-start gap-3 pt-1 @3xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-3 @3xl:order-last">
+        <BriefPanelSkeleton rows={3} />
+        <div className="@max-3xl:hidden">
+          <BriefPanelSkeleton rows={6} />
+        </div>
+      </div>
+      <BriefPanelSkeleton rows={9} />
+    </div>
+  </div>
+);
+
 export const TimesTabSkeleton = () => (
   <Panel className="mx-px mt-1">
     <PanelHeader>
