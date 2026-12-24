@@ -94,6 +94,8 @@
  * Tinos and Arimo match Times and Helvetica glyph for glyph where those are not installed.
  */
 @theme {
+  /* The countdown on the live view: as large as a phone or a stage screen holds. */
+  --text-stage-clock: clamp(5rem, 17vw, 15rem);
   --font-chart-times: Times, "Times New Roman", Tinos, serif;
   --font-chart-helvetica: Helvetica, Arial, Arimo, sans-serif;
   --font-chart-courier: "Courier New", Courier, monospace;

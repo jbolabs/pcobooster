@@ -4,7 +4,7 @@ import { cn } from "cn";
 import type * as React from "react";
 
 const scheduleCalendarDayVariants = cva(
-  "focus-visible:ring-ring/50 flex aspect-square w-full touch-manipulation items-center justify-center rounded-xl text-sm tabular-nums outline-none select-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-35",
+  "focus-visible:ring-ring/50 flex aspect-square max-h-12 w-full touch-manipulation items-center justify-center rounded-xl text-sm tabular-nums outline-none select-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-35",
   {
     variants: {
       tone: {

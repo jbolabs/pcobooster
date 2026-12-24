@@ -206,7 +206,7 @@ export const MySchedulePage = () => {
           </Section>
         ) : null}
 
-        <div className="w-full max-w-sm @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="w-full @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}

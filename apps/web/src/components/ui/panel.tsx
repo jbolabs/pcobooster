@@ -109,14 +109,15 @@ const PanelHeading = ({
 );
 
 /**
- * Cells side by side in a panel, divided by hairlines. Each cell draws its top and left line
- * and the panel clips the outer ones, so any number of cells and columns divides cleanly.
+ * Cells side by side in a panel, divided by hairlines. Each cell draws its bottom and right line
+ * and the panel clips the outer ones, so any number of cells and columns divides cleanly, also
+ * when the last row isn't full.
  */
 const PanelCells = ({ className, ...props }: React.ComponentProps<"ul">) => (
   <ul
     data-slot="panel-cells"
     className={cn(
-      "*:border-border/60 grid grid-cols-1 *:-mt-px *:-ml-px *:border-t *:border-l",
+      "*:border-border/60 -mr-px -mb-px grid grid-cols-1 *:border-r *:border-b",
       className
     )}
     {...props}

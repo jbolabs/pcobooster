@@ -25,8 +25,8 @@ const statusLabel: Record<TeamHealthStatus, string> = {
 const statusTone: Record<TeamHealthStatus, string> = {
   steady: "bg-status-confirmed/12 text-status-confirmed",
   stretched: "bg-status-scheduled/15 text-status-scheduled",
-  tired: "bg-status-declined/12 text-status-declined",
-  thin: "bg-status-declined/12 text-status-declined",
+  tired: "bg-status-declined/8 text-status-declined",
+  thin: "bg-status-declined/8 text-status-declined",
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;

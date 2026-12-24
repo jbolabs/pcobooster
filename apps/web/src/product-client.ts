@@ -2,6 +2,7 @@ import { captureAnalytics } from "@pcobooster/analytics/client";
 import { makeProductClient } from "@pcobooster/client/product-client";
 import type { ProductClient } from "@pcobooster/client/product-client";
 
+import { withLastingWrites } from "@/lib/lasting-writes";
 import { requestScheduler } from "@/lib/request-priority";
 import { measureWorkflow } from "@/lib/workflow-analytics";
 
@@ -17,6 +18,8 @@ const sharedClient = (): ProductClient => {
     url: window.location.origin,
     client: "web",
     credentials: "include",
+    fetch: async (input, init) =>
+      await window.fetch(input, withLastingWrites(init)),
   });
   return tabClient;
 };
