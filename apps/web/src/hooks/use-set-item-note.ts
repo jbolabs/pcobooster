@@ -5,8 +5,8 @@ import type {
   PlanItemNote,
 } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
+import { dismissFailedSave, showFailedSave } from "@/lib/failed-save-toast";
 import {
   applyPlanItemsOptimisticUpdate,
   discardPlanItemsSnapshot,
@@ -40,11 +40,14 @@ const setNoteOn = (
 ): PlanItem[] =>
   items.map((item) => (item.id === itemId ? withNote(item, note) : item));
 
+const noteField = (itemId: string, category: NoteCategory) =>
+  `${itemId}:note:${category.id}`;
+
 /** Saves one team's note on an item, shown at once and put back if Planning Center refuses it. */
 export const useSetItemNote = (serviceTypeId: string, planId: string) => {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
-  return useMutation<
+  const mutation = useMutation<
     PlanItemNote | null,
     Error,
     SetNoteInput,
@@ -63,6 +66,7 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
         })
       ),
     onMutate: async ({ itemId, category, content }) => {
+      dismissFailedSave(noteField(itemId, category));
       await queryClient.cancelQueries({ queryKey });
       return {
         snapshot: applyPlanItemsOptimisticUpdate(
@@ -77,9 +81,16 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
         ),
       };
     },
-    onError: (_error, { category }, context) => {
+    onError: (error, input, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(`Couldn't save the ${category.name} note. Try again.`);
+      showFailedSave({
+        field: noteField(input.itemId, input.category),
+        name: `the ${input.category.name} note`,
+        error,
+        onRetry: () => {
+          mutation.mutate(input);
+        },
+      });
     },
     onSettled: (_note, error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -90,4 +101,5 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
       );
     },
   });
+  return mutation;
 };

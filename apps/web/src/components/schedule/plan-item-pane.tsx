@@ -9,6 +9,7 @@ import {
   synchronizeDraftWithSongOptions,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import {
   formatDuration,
@@ -26,7 +27,6 @@ import type {
   KeyOption,
   PlanItem,
   PlanItemArrangement,
-  PlanItemKey,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -73,14 +73,6 @@ import { cn } from "@/lib/utils";
 /** History rows shown before "Show all" once the section is open. */
 const HISTORY_PREVIEW_ROWS = 6;
 
-export interface PlanItemSaveInput {
-  item: PlanItem;
-  draft: DraftState;
-  length: number | null;
-  optimisticArrangement: PlanItemArrangement | null;
-  optimisticKey: PlanItemKey | null;
-}
-
 type Persist = (patch: Partial<DraftState>) => void;
 
 const optimisticArrangementOf = (
@@ -99,7 +91,7 @@ interface PlanItemPaneProps {
   transition: KeyTransition | null;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
-  onSave: (input: PlanItemSaveInput) => void;
+  onSave: (input: PlanItemEdit) => void;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,

@@ -1,7 +1,11 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
-import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import {
+  planItemEditField,
+  reapplyPlanItemEdit,
+} from "@pcobooster/planning-center-models/plan-item-edit";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import {
   applyPlanItemDraft,
   createOptimisticBasicPlanItem,
@@ -16,12 +20,11 @@ import {
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type {
   PlanItem,
-  PlanItemArrangement,
-  PlanItemKey,
   SongCatalogEntry,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { UseMutationOptions } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -35,6 +38,11 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
+import {
+  dismissFailedSave,
+  retryMutation,
+  showFailedSave,
+} from "@/lib/failed-save-toast";
 import { isQueryFresh } from "@/lib/intent-prefetch";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
@@ -632,18 +640,12 @@ export const usePlanTabController = ({
     await reorderItemsMutation.mutateAsync(nextItems);
   };
 
-  const updateItemMutation = useMutation<
+  const updateItemOptions: UseMutationOptions<
     PlanItem,
     Error,
-    {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    },
+    PlanItemEdit,
     { snapshot: PlanItemsOptimisticSnapshot | undefined }
-  >({
+  > = {
     mutationKey: queryKey,
     scope: mutationScope,
     mutationFn: async ({
@@ -652,13 +654,7 @@ export const usePlanTabController = ({
       length,
       optimisticArrangement: _optimisticArrangement,
       optimisticKey: _optimisticKey,
-    }: {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    }) => {
+    }: PlanItemEdit) => {
       if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
         throw new Error("A service type and plan must be selected.");
       }
@@ -679,13 +675,10 @@ export const usePlanTabController = ({
         })
       );
     },
-    onMutate: async ({
-      item,
-      draft,
-      length,
-      optimisticArrangement,
-      optimisticKey,
-    }) => {
+    onMutate: async (edit) => {
+      const { item, draft, length, optimisticArrangement, optimisticKey } =
+        edit;
+      dismissFailedSave(planItemEditField(edit));
       setPendingItemId(item.id);
       await queryClient.cancelQueries({ queryKey });
 
@@ -707,9 +700,24 @@ export const usePlanTabController = ({
         ),
       };
     },
-    onError: (error, _input, context) => {
+    onError: (error, edit, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      showFailedSave({
+        field: planItemEditField(edit),
+        name: `“${edit.item.title || "Untitled item"}”`,
+        error,
+        onRetry: () => {
+          const current = queryClient
+            .getQueryData<PlanItem[]>(queryKey)
+            ?.find((candidate) => candidate.id === edit.item.id);
+          // Not through the hook, which may be on another plan by now.
+          void retryMutation(
+            queryClient,
+            updateItemOptions,
+            reapplyPlanItemEdit(edit, current ?? edit.item)
+          );
+        },
+      });
     },
     onSuccess: (updatedItem) => {
       queryClient.setQueryData<PlanItem[]>(
@@ -727,7 +735,8 @@ export const usePlanTabController = ({
         _error
       );
     },
-  });
+  };
+  const updateItemMutation = useMutation(updateItemOptions);
 
   return {
     items,
@@ -776,13 +785,7 @@ export const usePlanTabController = ({
       await reorderTo(nextItems);
     },
     getItemIntentProps,
-    saveItem: async (input: {
-      item: PlanItem;
-      draft: DraftState;
-      length: number | null;
-      optimisticArrangement: PlanItemArrangement | null;
-      optimisticKey: PlanItemKey | null;
-    }) => {
+    saveItem: async (input: PlanItemEdit) => {
       if (!planItemDraftChangesItem(input.item, input.draft, input.length)) {
         return;
       }
