@@ -16,7 +16,11 @@ import {
   PeopleDashboardProgress,
 } from "@/components/people/dashboard-progress";
 import { PeopleHealthView } from "@/components/people/health-view";
-import { MonthView, MonthViewSkeleton } from "@/components/people/month-view";
+import { MonthView } from "@/components/people/month-view";
+import {
+  MonthViewSkeleton,
+  PeopleTitle,
+} from "@/components/people/people-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -349,14 +353,7 @@ export const PeoplePage = ({
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 max-md:contents">
-          <div className="min-w-0 max-md:hidden">
-            <h1 className="truncate text-xl font-semibold tracking-tight max-md:sr-only md:text-2xl">
-              People
-            </h1>
-            <p className="text-muted-foreground text-sm max-md:hidden">
-              Team health, who to check in with, and who is due to serve.
-            </p>
-          </div>
+          <PeopleTitle />
           <Tabs
             value={view}
             onValueChange={(value) => {
