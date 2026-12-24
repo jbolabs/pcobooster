@@ -238,12 +238,14 @@ const PlanRunSheet = ({
   onAddSong,
   onAddBasic,
   planId,
+  planDate,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
   planId: string | null;
+  planDate: Date | null;
   onAddSong: () => void;
   onAddBasic: (kind: "header" | "item") => void;
 }) => {
@@ -270,6 +272,7 @@ const PlanRunSheet = ({
         items={items}
         serviceTypeId={listProps.serviceTypeId}
         planId={planId}
+        planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
@@ -650,6 +653,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
               <PlanRunSheet
                 isLoading={isLoading}
                 planId={planId}
+                planDate={planDate}
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}

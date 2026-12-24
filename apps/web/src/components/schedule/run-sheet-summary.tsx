@@ -7,6 +7,7 @@ import {
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { ChevronDown } from "lucide-react";
 
+import { PrintSetButton } from "@/components/schedule/print-set";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -93,11 +94,12 @@ const PlannedLength = ({
   );
 };
 
-/** Over the run sheet: how long the service is planned for and really ran, and whose notes show. */
+/** Over the run sheet: the service's planned and real length, its charts to print, and whose notes show. */
 export const RunSheetSummary = ({
   items,
   serviceTypeId,
   planId,
+  planDate,
   categories,
   category,
   onChooseCategory,
@@ -105,6 +107,7 @@ export const RunSheetSummary = ({
   items: readonly PlanItem[];
   serviceTypeId: string | null;
   planId: string | null;
+  planDate: Date | null;
   categories: readonly string[];
   category: string | null;
   onChooseCategory: (category: string | null) => void;
@@ -112,7 +115,8 @@ export const RunSheetSummary = ({
   const times = usePlanTimes(serviceTypeId, planId);
   const planned = summarizeOrder(items).serviceLength;
   const ran = serviceRanLength(items);
-  if (planned === 0 && ran === null && categories.length < 2) {
+  const hasSongs = items.some((item) => item.itemType === "song");
+  if (planned === 0 && ran === null && categories.length < 2 && !hasSongs) {
     return null;
   }
   return (
@@ -127,13 +131,18 @@ export const RunSheetSummary = ({
         {planned === 0 || ran === null ? null : " · "}
         {ran === null ? null : `ran ${formatDuration(ran) ?? ""}`}
       </p>
-      {categories.length < 2 ? null : (
-        <NotesMenu
-          categories={categories}
-          category={category}
-          onChoose={onChooseCategory}
-        />
-      )}
+      <div className="flex shrink-0 items-center gap-1">
+        <div className="max-sm:hidden">
+          <PrintSetButton items={items} planDate={planDate} />
+        </div>
+        {categories.length < 2 ? null : (
+          <NotesMenu
+            categories={categories}
+            category={category}
+            onChoose={onChooseCategory}
+          />
+        )}
+      </div>
     </div>
   );
 };
