@@ -142,6 +142,8 @@ const chartMenu = (
   accessibilityLabel: "Choose the arrangement and key",
   icon: { type: "sfSymbol", name: "key" },
   menu: {
+    // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
+    multiselectable: true,
     items: [
       ...(arrangements.length > 1
         ? [

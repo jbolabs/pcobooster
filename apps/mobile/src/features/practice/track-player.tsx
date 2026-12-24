@@ -24,7 +24,14 @@ import { planFileRead } from "../plan/files/reads";
 import type { PlanIds } from "../plan/reads";
 import { previewFiles } from "../songs/preview-files";
 import { applyPlaybackPolicy } from "../songs/preview-lifecycle";
-import { loopLabel, NO_LOOP, pressLoop } from "./loop";
+import {
+  canPressLoop,
+  loopLabel,
+  loopPassage,
+  NO_LOOP,
+  pressLoop,
+} from "./loop";
+import type { LoopMark } from "./loop";
 import {
   keepInLoop,
   loopAfterEnd,
@@ -83,6 +90,33 @@ const useTrackSource = (ids: PlanIds, track: PlanFile, wanted: boolean) => {
     staleTime: Number.POSITIVE_INFINITY,
   });
 };
+
+const LoopButton = ({
+  loop,
+  time,
+  ready,
+  onPress,
+}: {
+  loop: LoopMark;
+  time: number;
+  ready: boolean;
+  onPress: () => void;
+}) => (
+  <PillButton
+    accessibilityHint={
+      loop.kind === "looping"
+        ? "Stops repeating the passage"
+        : "Marks the start of a passage, then its end, to repeat it"
+    }
+    disabled={!ready || !canPressLoop(loop, time)}
+    kind={loop.kind === "off" ? "secondary" : "primary"}
+    onPress={onPress}
+    size="small"
+    symbol="loop"
+    testID="practice-loop"
+    title={loopLabel(loop)}
+  />
+);
 
 /**
  * One recording under the chart: play, speed, and a loop. It follows `applyPlaybackPolicy`, so
@@ -171,9 +205,13 @@ const TrackControls = ({
     if (loading) {
       return "Loading…";
     }
-    return ready
-      ? `${formatPlaybackTime(time)} / ${formatPlaybackTime(duration)}`
-      : null;
+    if (!ready) {
+      return null;
+    }
+    return (
+      loopPassage(loop) ??
+      `${formatPlaybackTime(time)} / ${formatPlaybackTime(duration)}`
+    );
   };
   const detailText = detail();
 
@@ -216,23 +254,24 @@ const TrackControls = ({
             )}
           </View>
           {detailText === null ? null : (
-            <AppText color={colors.inkSecondary} font="meta" tabular>
+            <AppText
+              color={colors.inkSecondary}
+              font="meta"
+              numberOfLines={1}
+              tabular
+            >
               {detailText}
             </AppText>
           )}
         </Pressable>
-        <PillButton
-          accessibilityHint="Marks the start of a loop, then its end, then stops looping"
-          disabled={!ready}
-          kind={loop.kind === "off" ? "secondary" : "primary"}
+        <LoopButton
+          loop={loop}
           onPress={() => {
             playHaptic("selection");
             setLoop(pressLoop(loop, player.currentTime));
           }}
-          size="small"
-          symbol="loop"
-          testID="practice-loop"
-          title={loopLabel(loop)}
+          ready={ready}
+          time={time}
         />
         <PillButton
           accessibilityHint="Changes the playback speed"

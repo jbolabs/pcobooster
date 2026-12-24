@@ -17,6 +17,11 @@ const SHORTEST_LOOP_SECONDS = 1;
 /** A seek can land just before its target; that is still inside the loop. */
 const SEEK_SLACK_SECONDS = 0.3;
 
+/** Whether a press would do something: a passage can't end the moment it starts. */
+export const canPressLoop = (mark: LoopMark, time: number): boolean =>
+  mark.kind !== "marking" ||
+  Math.abs(time - mark.start) >= SHORTEST_LOOP_SECONDS;
+
 export const pressLoop = (mark: LoopMark, time: number): LoopMark => {
   if (mark.kind === "off") {
     return { kind: "marking", start: time };
@@ -24,11 +29,13 @@ export const pressLoop = (mark: LoopMark, time: number): LoopMark => {
   if (mark.kind === "looping") {
     return NO_LOOP;
   }
-  const start = Math.min(mark.start, time);
-  const end = Math.max(mark.start, time);
-  return end - start < SHORTEST_LOOP_SECONDS
-    ? mark
-    : { kind: "looping", start, end };
+  return canPressLoop(mark, time)
+    ? {
+        kind: "looping",
+        start: Math.min(mark.start, time),
+        end: Math.max(mark.start, time),
+      }
+    : mark;
 };
 
 /** Where playback must jump to stay in the loop, or null while it is inside it. */
@@ -38,11 +45,12 @@ export const loopSeek = (mark: LoopMark, time: number): number | null =>
     ? mark.start
     : null;
 
-export const loopLabel = (mark: LoopMark): string => {
-  if (mark.kind === "off") {
-    return "Loop";
-  }
-  return mark.kind === "marking"
-    ? "End Loop"
-    : `${formatPlaybackTime(mark.start)} to ${formatPlaybackTime(mark.end)}`;
-};
+/** The button's words; short, so the recording's name keeps its room. */
+export const loopLabel = (mark: LoopMark): string =>
+  mark.kind === "marking" ? "End Loop" : "Loop";
+
+/** The passage repeating, or null when none is. */
+export const loopPassage = (mark: LoopMark): string | null =>
+  mark.kind === "looping"
+    ? `${formatPlaybackTime(mark.start)} to ${formatPlaybackTime(mark.end)}`
+    : null;
