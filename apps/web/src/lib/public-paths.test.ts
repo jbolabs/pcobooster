@@ -9,6 +9,7 @@ describe("public marketing routes", () => {
     "/about/",
     "/privacy",
     "/privacy/",
+    "/support",
     "/terms",
     "/terms/",
     "/key-transitions",

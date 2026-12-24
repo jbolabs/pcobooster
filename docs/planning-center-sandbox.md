@@ -18,7 +18,7 @@ Run one apply at a time across worktrees. Alchemy keeps ignored local state unde
 
 ## Dataset
 
-`alchemy.sandbox.ts` declares two service types, two teams, an original fictional song and arrangement, and sixteen Sundays from August 23 through December 6, 2026. Each Sunday has a Pacific-time service and rehearsal, two order items, confirmed, declined, or unconfirmed assignments, and an open Keys position. Two volunteers have blockouts. Plan reminders and prepared assignment notifications are disabled. Advance the fixed date anchor deliberately as fixtures age.
+`alchemy.sandbox.ts` declares two service types, two teams, an original fictional song and arrangement, and sixteen Sundays from November 8, 2026 through February 21, 2027. Each Sunday has a Pacific-time service and rehearsal, two order items, confirmed, declined, or unconfirmed assignments, and an open Keys position. Two volunteers have blockouts. Plan reminders and prepared assignment notifications are disabled. Advance the fixed date anchor deliberately as fixtures age.
 
 The public Services API cannot create Services people or team positions. These were bootstrapped once in the browser: Jake plus Avery, Morgan, Riley, and Casey Sandbox; Vocals, Guitar, Keys, and Audio positions. Their IDs live in `scripts/planning-center-sandbox/roster.ts`. Fictional people have no contact details or login methods. Alchemy manages position memberships, blockouts, plans, and assignments afterward.
 

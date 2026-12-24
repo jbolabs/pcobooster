@@ -1,5 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import {
+  AiChat02Icon,
   BubbleChatEditIcon,
   HelpCircleIcon,
   LaptopIcon,
@@ -161,8 +162,16 @@ const AccountRow = ({
     },
   });
 
-/** Theme, getting started, sign out, and the profile row; feedback, access, and switch account unless demo. */
-const accountItemCount = (demo: boolean): number => (demo ? 4 : 7);
+/**
+ * Theme, getting started, sign out, and the profile row; feedback, access, switch account, and
+ * assistants (behind their flag) unless demo.
+ */
+const accountItemCount = (demo: boolean, assistants: boolean): number => {
+  if (demo) {
+    return 4;
+  }
+  return assistants ? 8 : 7;
+};
 
 const MenuAccount = ({
   panel,
@@ -197,7 +206,9 @@ const MenuAccount = ({
   const guideIndex = startIndex + 1;
   const feedbackIndex = startIndex + 2;
   const accessIndex = startIndex + 3;
-  const signOutIndex = startIndex + (demo ? 2 : 5);
+  const assistantsShown = useFeatureEnabled("assistant") && !demo;
+  const switchIndex = accessIndex + (assistantsShown ? 2 : 1);
+  const signOutIndex = demo ? startIndex + 2 : switchIndex + 1;
   const row = (index: number, children: ReactNode) => (
     <MobileMenuItem as="div" index={index} count={itemCount}>
       {children}
@@ -279,10 +290,19 @@ const MenuAccount = ({
               ) : null}
             </AccountRow>
           )}
+      {assistantsShown
+        ? row(
+            accessIndex + 1,
+            <AccountRow render={<Link to="/connect" />}>
+              <SidebarNavIcon icon={AiChat02Icon} />
+              AI assistants
+            </AccountRow>
+          )
+        : null}
       {demo
         ? null
         : row(
-            accessIndex + 1,
+            switchIndex,
             <AccountRow
               render={<button type="button" aria-label="Switch account" />}
               disabled={isSigningOut}
@@ -382,7 +402,9 @@ export const MobileHeader = ({
   const menu = useMobileMenu();
   const entries = useMenuEntries();
   const accountPanel = useAccountPanel();
-  const itemCount = entries.length + accountItemCount(accountPanel.demo);
+  const assistantEnabled = useFeatureEnabled("assistant");
+  const itemCount =
+    entries.length + accountItemCount(accountPanel.demo, assistantEnabled);
   const router = useRouter();
   const { handleClose } = menu;
   const [feedbackOpen, setFeedbackOpen] = useState(false);

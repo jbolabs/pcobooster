@@ -335,3 +335,71 @@ describe("PlanningCenterPlansService plan times", () => {
     }
   );
 });
+
+describe("PlanningCenterPlansService.createPlan", () => {
+  const created = { data: [{ id: "new", type: "Plan", attributes: {} }] };
+
+  it("copies a past plan's order and notes but never its people", async () => {
+    const { service, sent } = serviceOver(created);
+
+    const plan = await Effect.runPromise(
+      service.createPlan("st-1", "2027-03-28", { kind: "plan", id: "easter" })
+    );
+
+    expect(plan?.id).toBe("new");
+    expect(sent).toStrictEqual([
+      {
+        method: "POST",
+        path: "/services/v2/service_types/st-1/create_plans",
+        body: {
+          data: {
+            type: "Plan",
+            attributes: {
+              count: 1,
+              base_date: "2027-03-28",
+              copy_items: true,
+              copy_notes: true,
+              copy_people: false,
+            },
+            relationships: { plan: { data: { type: "Plan", id: "easter" } } },
+          },
+        },
+      },
+    ]);
+  });
+
+  it("sends a template as a list, the only shape Planning Center applies", async () => {
+    const { service, sent } = serviceOver(created);
+
+    await Effect.runPromise(
+      service.createPlan("st-1", "2027-03-28", { kind: "template", id: "t-1" })
+    );
+
+    expect(sent[0]?.body).toMatchObject({
+      data: {
+        relationships: {
+          template: { data: [{ type: "PlanTemplate", id: "t-1" }] },
+        },
+      },
+    });
+  });
+
+  it("copies nothing into a blank plan", async () => {
+    const { service, sent } = serviceOver(created);
+
+    await Effect.runPromise(service.createPlan("st-1", "2027-03-28"));
+
+    expect(sent[0]?.body).toStrictEqual({
+      data: {
+        type: "Plan",
+        attributes: {
+          count: 1,
+          base_date: "2027-03-28",
+          copy_items: false,
+          copy_notes: false,
+          copy_people: false,
+        },
+      },
+    });
+  });
+});

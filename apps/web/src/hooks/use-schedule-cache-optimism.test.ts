@@ -21,6 +21,7 @@ import {
   settleScheduleMutationQueries,
 } from "@/hooks/use-schedule-cache-optimism";
 import { readSavedMySchedule, writeSavedMySchedule } from "@/lib/agenda-cache";
+import { savedTeamPositions } from "@/lib/plan-cache";
 import {
   readCachedCandidateAvailability,
   readCachedPositionCandidates,
@@ -28,10 +29,6 @@ import {
   writeCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import {
-  readCachedTeamPositions,
-  writeCachedTeamPositions,
-} from "@/lib/team-positions-cache";
 
 const createQueryClient = () =>
   new QueryClient({
@@ -864,12 +861,7 @@ describe("schedule cache optimism", () => {
     writeCachedCandidateAvailability(dateKey, [
       { personId: "person-1", isBlockedForDate: true },
     ]);
-    writeCachedTeamPositions(
-      "service-type-1",
-      "plan-1",
-      "series-1",
-      teamGroups()
-    );
+    savedTeamPositions.write("service-type-1", "plan-1", teamGroups());
 
     settleScheduleMutationQueries(queryClient, {
       serviceTypeId: "service-type-1",
@@ -891,9 +883,7 @@ describe("schedule cache optimism", () => {
     expect(
       readCachedCandidateAvailability(dateKey, ["person-1"])?.data
     ).toStrictEqual([{ personId: "person-1", isBlockedForDate: true }]);
-    expect(
-      readCachedTeamPositions("service-type-1", "plan-1", "series-1")
-    ).toBeUndefined();
+    expect(savedTeamPositions.read("service-type-1", "plan-1")).toBeUndefined();
   });
 
   it("marks candidate history stale after plan time writes and leaves blockouts alone", async () => {

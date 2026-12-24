@@ -236,3 +236,214 @@ export const analyticsErasureRequests = sqliteTable(
     index("analytics_erasure_requests_due_idx").on(table.nextAttemptAt),
   ]
 );
+
+/**
+ * The OAuth provider an AI assistant signs in through (`auth/assistant-sign-in.ts`). Better Auth's
+ * `mcp` plugin owns every column; arrays and objects are JSON text. Tokens are stored hashed.
+ *
+ * `oauthClient` is an assistant app (Claude, ChatGPT), read from the metadata document at its
+ * `clientId`. `oauthResource` is the one thing tokens are for, this stage's `/mcp`.
+ */
+export const oauthClient = sqliteTable(
+  "oauthClient",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("clientId").notNull(),
+    clientSecret: text("clientSecret"),
+    clientDiscoveryId: text("clientDiscoveryId"),
+    disabled: integer("disabled", { mode: "boolean" }).default(false),
+    skipConsent: integer("skipConsent", { mode: "boolean" }),
+    enableEndSession: integer("enableEndSession", { mode: "boolean" }),
+    subjectType: text("subjectType"),
+    scopes: text("scopes"),
+    clientCredentialsScopes: text("clientCredentialsScopes"),
+    userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }),
+    name: text("name"),
+    uri: text("uri"),
+    icon: text("icon"),
+    contacts: text("contacts"),
+    tos: text("tos"),
+    policy: text("policy"),
+    softwareId: text("softwareId"),
+    softwareVersion: text("softwareVersion"),
+    softwareStatement: text("softwareStatement"),
+    redirectUris: text("redirectUris").notNull(),
+    postLogoutRedirectUris: text("postLogoutRedirectUris"),
+    backchannelLogoutUri: text("backchannelLogoutUri"),
+    backchannelLogoutSessionRequired: integer(
+      "backchannelLogoutSessionRequired",
+      { mode: "boolean" }
+    ),
+    tokenEndpointAuthMethod: text("tokenEndpointAuthMethod"),
+    applicationType: text("applicationType"),
+    jwks: text("jwks"),
+    jwksUri: text("jwksUri"),
+    grantTypes: text("grantTypes"),
+    responseTypes: text("responseTypes"),
+    requirePKCE: integer("requirePKCE", { mode: "boolean" }),
+    dpopBoundAccessTokens: integer("dpopBoundAccessTokens", {
+      mode: "boolean",
+    }).default(false),
+    referenceId: text("referenceId"),
+    metadata: text("metadata"),
+  },
+  (table) => [
+    uniqueIndex("oauthClient_clientId_unique").on(table.clientId),
+    index("oauthClient_userId_idx").on(table.userId),
+  ]
+);
+
+export const oauthResource = sqliteTable(
+  "oauthResource",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    name: text("name").notNull(),
+    accessTokenTtl: integer("accessTokenTtl"),
+    refreshTokenTtl: integer("refreshTokenTtl"),
+    signingAlgorithm: text("signingAlgorithm"),
+    signingKeyId: text("signingKeyId"),
+    allowedScopes: text("allowedScopes"),
+    customClaims: text("customClaims"),
+    dpopBoundAccessTokensRequired: integer("dpopBoundAccessTokensRequired", {
+      mode: "boolean",
+    }).default(false),
+    disabled: integer("disabled", { mode: "boolean" }).default(false),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }),
+    policyVersion: integer("policyVersion").default(1),
+    metadata: text("metadata"),
+  },
+  (table) => [
+    uniqueIndex("oauthResource_identifier_unique").on(table.identifier),
+  ]
+);
+
+export const oauthClientResource = sqliteTable(
+  "oauthClientResource",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("clientId")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    resourceId: text("resourceId")
+      .notNull()
+      .references(() => oauthResource.identifier, { onDelete: "cascade" }),
+    metadata: text("metadata"),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("oauthClientResource_clientId_idx").on(table.clientId),
+    index("oauthClientResource_resourceId_idx").on(table.resourceId),
+  ]
+);
+
+export const oauthRefreshToken = sqliteTable(
+  "oauthRefreshToken",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull(),
+    clientId: text("clientId")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    sessionId: text("sessionId").references(() => session.id, {
+      onDelete: "set null",
+    }),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The linked Planning Center account (`account.id`) the person chose to share. */
+    referenceId: text("referenceId"),
+    authorizationCodeId: text("authorizationCodeId"),
+    resources: text("resources"),
+    requestedUserInfoClaims: text("requestedUserInfoClaims"),
+    expiresAt: integer("expiresAt", { mode: "timestamp_ms" }),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+    revoked: integer("revoked", { mode: "timestamp_ms" }),
+    rotatedAt: integer("rotatedAt", { mode: "timestamp_ms" }),
+    rotationReplayResponse: text("rotationReplayResponse"),
+    rotationReplayExpiresAt: integer("rotationReplayExpiresAt", {
+      mode: "timestamp_ms",
+    }),
+    authTime: integer("authTime", { mode: "timestamp_ms" }),
+    confirmation: text("confirmation"),
+    scopes: text("scopes").notNull(),
+  },
+  (table) => [
+    uniqueIndex("oauthRefreshToken_token_unique").on(table.token),
+    index("oauthRefreshToken_clientId_idx").on(table.clientId),
+    index("oauthRefreshToken_sessionId_idx").on(table.sessionId),
+    index("oauthRefreshToken_userId_idx").on(table.userId),
+    index("oauthRefreshToken_authorizationCodeId_idx").on(
+      table.authorizationCodeId
+    ),
+  ]
+);
+
+export const oauthAccessToken = sqliteTable(
+  "oauthAccessToken",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull(),
+    clientId: text("clientId")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    sessionId: text("sessionId").references(() => session.id, {
+      onDelete: "set null",
+    }),
+    userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+    /** The linked Planning Center account (`account.id`) the token reads as. */
+    referenceId: text("referenceId"),
+    authorizationCodeId: text("authorizationCodeId"),
+    resources: text("resources"),
+    requestedUserInfoClaims: text("requestedUserInfoClaims"),
+    refreshId: text("refreshId").references(() => oauthRefreshToken.id, {
+      onDelete: "cascade",
+    }),
+    expiresAt: integer("expiresAt", { mode: "timestamp_ms" }),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+    revoked: integer("revoked", { mode: "timestamp_ms" }),
+    confirmation: text("confirmation"),
+    scopes: text("scopes").notNull(),
+  },
+  (table) => [
+    uniqueIndex("oauthAccessToken_token_unique").on(table.token),
+    index("oauthAccessToken_clientId_idx").on(table.clientId),
+    index("oauthAccessToken_sessionId_idx").on(table.sessionId),
+    index("oauthAccessToken_userId_idx").on(table.userId),
+    index("oauthAccessToken_authorizationCodeId_idx").on(
+      table.authorizationCodeId
+    ),
+    index("oauthAccessToken_refreshId_idx").on(table.refreshId),
+  ]
+);
+
+/** One row per assistant a person allowed, per Planning Center account they allowed it for. */
+export const oauthConsent = sqliteTable(
+  "oauthConsent",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("clientId")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+    referenceId: text("referenceId"),
+    resources: text("resources"),
+    requestedUserInfoClaims: text("requestedUserInfoClaims"),
+    scopes: text("scopes").notNull(),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" }),
+    updatedAt: integer("updatedAt", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("oauthConsent_clientId_idx").on(table.clientId),
+    index("oauthConsent_userId_idx").on(table.userId),
+  ]
+);
+
+/** Single-use ids of signed client assertions, kept until they expire. */
+export const oauthClientAssertion = sqliteTable("oauthClientAssertion", {
+  id: text("id").primaryKey(),
+  expiresAt: integer("expiresAt", { mode: "timestamp_ms" }).notNull(),
+});

@@ -5,10 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import {
-  readCachedPlanItems,
-  writeCachedPlanItems,
-} from "@/lib/plan-items-cache";
+import { savedPlanItems } from "@/lib/plan-cache";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
@@ -28,7 +25,7 @@ export const createPlanItemsQueryOptions = (
     const items = await callForQuery(context, productClient, (api) =>
       api.planItems.list({ params: { serviceTypeId, planId } })
     );
-    writeCachedPlanItems(serviceTypeId, planId, items);
+    savedPlanItems.write(serviceTypeId, planId, items);
     return items;
   },
   staleTime: PLAN_ITEMS_STALE_TIME_MS,
@@ -40,7 +37,7 @@ export const usePlanItems = (
 ) => {
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
   const readCachedItems = useCallback(
-    () => readCachedPlanItems(serviceTypeId, planId),
+    () => savedPlanItems.read(serviceTypeId, planId),
     [planId, serviceTypeId]
   );
   useHydrateQueryFromCache(queryKey, readCachedItems);
