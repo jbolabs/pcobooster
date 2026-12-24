@@ -45,6 +45,8 @@ import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useServicePlanSelection } from "@/hooks/use-service-plan-selection";
 import { currentDate } from "@/lib/clock";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
+import { isPlainClick } from "@/lib/plain-click";
+import { planWorkspaceLink } from "@/lib/schedule-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import { cn } from "@/lib/utils";
 
@@ -122,10 +124,10 @@ const PlanAgendaRow = ({
     <Item
       size="xs"
       variant={isActive ? "muted" : "default"}
-      className="min-h-12"
+      className="min-h-12 flex-nowrap"
       render={
-        <button
-          type="button"
+        <Link
+          {...planWorkspaceLink(row.serviceTypeId, row.planId)}
           {...listRowProps}
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
@@ -135,8 +137,11 @@ const PlanAgendaRow = ({
         />
       }
       {...getPlanIntentProps(row)}
-      onClick={() => {
-        onSelect(row);
+      onClick={(event) => {
+        if (isPlainClick(event)) {
+          event.preventDefault();
+          onSelect(row);
+        }
       }}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -264,7 +269,7 @@ interface MyScheduledServiceCardsProps {
 }
 
 const myScheduledServiceCardClass =
-  "w-[min(18rem,80vw)] shrink-0 snap-start md:w-full";
+  "w-[min(18rem,80vw)] shrink-0 snap-start flex-nowrap md:w-full";
 
 const MyScheduledServiceCards = ({
   rows,
@@ -316,14 +321,17 @@ const MyScheduledServiceCards = ({
                   size="sm"
                   className={myScheduledServiceCardClass}
                   render={
-                    <button
-                      type="button"
+                    <Link
+                      {...planWorkspaceLink(row.serviceTypeId, row.planId)}
                       aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
                     />
                   }
                   {...getPlanIntentProps(row)}
-                  onClick={() => {
-                    onSelect(row);
+                  onClick={(event) => {
+                    if (isPlainClick(event)) {
+                      event.preventDefault();
+                      onSelect(row);
+                    }
                   }}
                 >
                   <PlanDateTile date={row.sortDate} orgTimeZone={orgTimeZone} />

@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/native-select";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -177,6 +178,8 @@ const SongRows = ({
   getIntentProps,
   label,
   columnLabels = false,
+  remaining = 0,
+  onShowMore,
 }: {
   rows: readonly SongRowData[];
   showPlanningCenterLink: boolean;
@@ -184,50 +187,46 @@ const SongRows = ({
   label: string;
   /** Names the date column above the list. */
   columnLabels?: boolean;
-}) => {
-  const [limit, setLimit] = useState(PAGE_SIZE);
-  const shown = rows.slice(0, limit);
-  const remaining = rows.length - shown.length;
-  return (
-    <>
-      {columnLabels ? (
-        <div
-          aria-hidden
-          className={cn(
-            "text-muted-foreground -mb-1.5 flex justify-between px-3 text-xs max-sm:hidden",
-            // Clears the Planning Center link column.
-            showPlanningCenterLink && "pr-12"
-          )}
-        >
-          <span>Song</span>
-          <span>Last scheduled</span>
-        </div>
-      ) : null}
-      <ItemList className="shrink-0" render={<ul aria-label={label} />}>
-        {shown.map((row) => (
-          <SongRow
-            key={row.id}
-            row={row}
-            showPlanningCenterLink={showPlanningCenterLink}
-            getIntentProps={getIntentProps}
-          />
-        ))}
-      </ItemList>
-      {remaining > 0 ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-center"
-          onClick={() => {
-            setLimit((current) => current + PAGE_SIZE);
-          }}
-        >
-          Show {countFormat.format(Math.min(PAGE_SIZE, remaining))} more
-        </Button>
-      ) : null}
-    </>
-  );
-};
+  /** Rows not listed yet. */
+  remaining?: number;
+  onShowMore?: () => void;
+}) => (
+  <>
+    {columnLabels ? (
+      <div
+        aria-hidden
+        className={cn(
+          "text-muted-foreground -mb-1.5 flex justify-between px-3 text-xs max-sm:hidden",
+          // Clears the Planning Center link column.
+          showPlanningCenterLink && "pr-12"
+        )}
+      >
+        <span>Song</span>
+        <span>Last scheduled</span>
+      </div>
+    ) : null}
+    <ItemList className="shrink-0" render={<ul aria-label={label} />}>
+      {rows.map((row) => (
+        <SongRow
+          key={row.id}
+          row={row}
+          showPlanningCenterLink={showPlanningCenterLink}
+          getIntentProps={getIntentProps}
+        />
+      ))}
+    </ItemList>
+    {remaining > 0 ? (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-center"
+        onClick={onShowMore}
+      >
+        Show {countFormat.format(Math.min(PAGE_SIZE, remaining))} more
+      </Button>
+    ) : null}
+  </>
+);
 
 const describeView = ({
   filter,
@@ -306,6 +305,21 @@ const useRecentSongs = () => {
   return useMemo(() => parseRecentSongs(stored), [stored]);
 };
 
+/** How many rows a view lists so far; a new view starts back at the first page. */
+const useShownCount = (view: string): [number, () => void] => {
+  const [shown, setShown] = useKeptState("songs.shown", () => ({
+    view,
+    count: PAGE_SIZE,
+  }));
+  const count = shown.view === view ? shown.count : PAGE_SIZE;
+  return [
+    count,
+    () => {
+      setShown({ view, count: count + PAGE_SIZE });
+    },
+  ];
+};
+
 /**
  * The organization's song library: open a song to write its chord chart, or find songs no plan
  * has used in a while to hide in Planning Center.
@@ -322,7 +336,7 @@ export const SongsPage = ({
   const orgTimeZone = useOrganizationTimeZone();
   // Touch screens would open the keyboard over the list; ask the pointer, not the width.
   const touchScreen = useMediaQuery("(pointer: coarse)");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useKeptState("songs.search", () => "");
   const [addOpen, setAddOpen] = useState(false);
   const deferredQuery = useDeferredValue(query).trim();
   const { data, error, isPending, isError, isFetching, refetch } =
@@ -357,6 +371,9 @@ export const SongsPage = ({
     );
     return [...justAdded, ...libraryRows];
   }, [data, deferredQuery, listed, orgTimeZone, recentSongs, show]);
+
+  const view = `${show}:${sort}:${deferredQuery}`;
+  const [shownCount, showMore] = useShownCount(view);
 
   const cutoff = songLibraryCutoff(show, now);
   const summary =
@@ -498,9 +515,9 @@ export const SongsPage = ({
       ) : null}
       {rows.length > 0 ? (
         <SongRows
-          // A new view starts back at the first page.
-          key={`${show}:${sort}:${deferredQuery}`}
-          rows={rows}
+          rows={rows.slice(0, shownCount)}
+          remaining={rows.length - shownCount}
+          onShowMore={showMore}
           showPlanningCenterLink={tidying}
           getIntentProps={getIntentProps}
           label={deferredQuery === "" ? "Songs" : "Matching songs"}

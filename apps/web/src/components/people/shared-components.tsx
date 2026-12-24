@@ -128,11 +128,10 @@ export const CommitmentLegend = ({
   </p>
 );
 
-/** A tappable person row that prefetches on intent and opens the person. */
+/** A person row that links to the person and prefetches on intent. */
 export const PersonRowButton = ({
   person,
   getPersonIntentProps,
-  onOpenPerson,
   variant = "default",
   size = "xs",
   className,
@@ -140,7 +139,6 @@ export const PersonRowButton = ({
 }: {
   person: PeopleDashboardRosterPerson;
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
   variant?: "default" | "outline" | "muted";
   size?: "default" | "sm" | "xs" | "row";
   className?: string;
@@ -149,12 +147,16 @@ export const PersonRowButton = ({
   <Item
     variant={variant}
     size={size}
-    className={className}
-    render={<button type="button" aria-label="Open person" {...listRowProps} />}
+    className={cn("flex-nowrap", className)}
+    render={
+      <Link
+        to="/people/$personId"
+        params={{ personId: person.id }}
+        aria-label="Open person"
+        {...listRowProps}
+      />
+    }
     {...getPersonIntentProps(person)}
-    onClick={() => {
-      onOpenPerson(person);
-    }}
   >
     {children}
   </Item>

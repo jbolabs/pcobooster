@@ -39,6 +39,7 @@ import {
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
 import { SkipToPage } from "@/components/page-shell";
+import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
@@ -223,10 +224,10 @@ const AppTopBar = () => {
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        <Link to="/services" className={headerTabClass(false)}>
+        <ParentLink to="/services" className={headerTabClass(false)}>
           <ChevronLeft className="size-4" aria-hidden />
           <span>Services</span>
-        </Link>
+        </ParentLink>
         <span aria-hidden className="bg-border mx-1 h-4 w-px shrink-0" />
         <PlanViewTabs />
       </div>
@@ -240,7 +241,7 @@ const AppTopBar = () => {
           {detail ? (
             <>
               <BreadcrumbItem>
-                <BreadcrumbLink render={<Link to={detail.parentHref} />}>
+                <BreadcrumbLink render={<ParentLink to={detail.parentHref} />}>
                   {detail.parentLabel}
                 </BreadcrumbLink>
               </BreadcrumbItem>
@@ -737,10 +738,10 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
     );
   }
   return (
-    <Link to={detail.parentHref} className={mobileBackLinkClassName}>
+    <ParentLink to={detail.parentHref} className={mobileBackLinkClassName}>
       <ChevronLeft className="size-5" aria-hidden />
       {detail.parentLabel}
-    </Link>
+    </ParentLink>
   );
 };
 
