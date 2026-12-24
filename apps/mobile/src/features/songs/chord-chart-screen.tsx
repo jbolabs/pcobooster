@@ -31,6 +31,7 @@ import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { ClickPlayer, useClick } from "../practice/click-player";
 import { PracticeTracks } from "../practice/practice-tracks";
 import { usePlayedKey } from "../practice/use-played-key";
 import type { PlayedChart } from "../practice/use-played-key";
@@ -104,6 +105,8 @@ const textSizeItems = (textSize: TextSize) => ({
   type: "submenu" as const,
   label: "Text size",
   inline: true,
+  // One row of two icons, so the menu fits without scrolling.
+  layout: "palette" as const,
   items: [
     {
       step: "larger" as const,
@@ -152,7 +155,6 @@ const chartMenu = (
             {
               type: "submenu" as const,
               label: "Arrangement",
-              inline: true,
               items: arrangements.map((option) => ({
                 type: "action" as const,
                 label: option.archived
@@ -398,8 +400,8 @@ const ChartBody = ({
 /**
  * An arrangement's chord chart, read only, for reading at a music stand: its saved Lyrics &
  * Chords in one of its keys (transposed from the key it is written in) or as lyrics. The menu
- * switches arrangement, key, and capo, and opens Planning Center's own PDF of the same chart and the
- * arrangement's files. Opened from a plan, it moves through the plan's songs in order. Behind the
+ * switches arrangement, key, and capo, and opens Planning Center's own PDF of the same chart and
+ * the arrangement's files. Opened from a plan, it moves through the plan's songs in order. Behind the
  * `chordCharts` flag.
  */
 export const ChordChartScreen = () => {
@@ -438,6 +440,7 @@ export const ChordChartScreen = () => {
     router.setParams({ key });
   });
   const showsReading = played !== null;
+  const { headerItems, playing, stop: handleClickEnd } = useClick(arrangement);
 
   // A chart on a music stand is read for minutes without a touch.
   useKeepAwakeWhile(visible && showsReading);
@@ -473,6 +476,7 @@ export const ChordChartScreen = () => {
             arrangement === undefined || target === null
               ? []
               : [
+                  ...headerItems,
                   chartMenu(
                     arrangements,
                     arrangement,
@@ -501,6 +505,13 @@ export const ChordChartScreen = () => {
                 ],
         }}
       />
+      {playing === null ? null : (
+        <ClickPlayer
+          click={playing}
+          key={arrangement?.id}
+          onEnd={handleClickEnd}
+        />
+      )}
       <SafeAreaProvider>
         {/* Its own safe area ends above the recordings, so the song buttons float over the chart. */}
         <SafeAreaProvider style={styles.chart}>

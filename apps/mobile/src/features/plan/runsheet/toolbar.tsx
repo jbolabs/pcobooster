@@ -1,4 +1,29 @@
+import type { SavedSetControls } from "../../practice/use-saved-set";
 import { PlanToolbar } from "../plan-toolbar";
+
+/** Save, then Update when the set changed, and Remove once it is on the device. */
+const savedSetItems = ({ state, progress, save, remove }: SavedSetControls) => [
+  ...(state === "saved"
+    ? []
+    : [
+        {
+          type: "action" as const,
+          label: state === "none" ? "Save for Offline" : "Update Offline Copy",
+          disabled: progress !== null,
+          onPress: save,
+        },
+      ]),
+  ...(state === "none"
+    ? []
+    : [
+        {
+          type: "action" as const,
+          label: "Remove Offline Copy",
+          disabled: progress !== null,
+          onPress: remove,
+        },
+      ]),
+];
 
 export const RunSheetToolbar = ({
   toolbar,
@@ -7,6 +32,7 @@ export const RunSheetToolbar = ({
   onReorder,
   canAdd,
   onAdd,
+  savedSet,
 }: {
   toolbar: Parameters<typeof PlanToolbar>[0];
   /** Reorder needs edit access and at least two items. */
@@ -15,6 +41,8 @@ export const RunSheetToolbar = ({
   onReorder: () => void;
   canAdd: boolean;
   onAdd: (kind: "song" | "item" | "header") => void;
+  /** Null when the plan has no songs to save, or Practice is off. */
+  savedSet: SavedSetControls | null;
 }) => {
   const { onOpenPlanningCenter } = toolbar;
   return (
@@ -63,6 +91,7 @@ export const RunSheetToolbar = ({
           sharesBackground: true,
           menu: {
             items: [
+              ...(savedSet === null ? [] : savedSetItems(savedSet)),
               ...(canReorder
                 ? [
                     {

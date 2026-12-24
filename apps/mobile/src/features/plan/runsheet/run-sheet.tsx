@@ -29,6 +29,8 @@ import {
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
+import { offlineLabel } from "../../practice/offline-label";
+import { useSavedSet } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
@@ -99,6 +101,7 @@ export const PlanRunSheet = ({
     actions,
     save,
   } = useRunSheet(ids);
+  const savedSet = useSavedSet(ids);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -118,6 +121,7 @@ export const PlanRunSheet = ({
   const order = summarizeOrder(items);
   const sheet = buildRunSheet(items);
   const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
+  const offline = order.songs.length === 0 ? null : savedSet;
   const selection = items.find((item) => item.id === selected);
   const lastRemoval = removed.at(-1);
   return (
@@ -127,6 +131,7 @@ export const PlanRunSheet = ({
         canReorder={access.canEdit && items.length > 1}
         canAdd={access.canEdit && !reordering && !creating}
         onAdd={insert}
+        savedSet={offline}
         reordering={reordering}
         onReorder={() => {
           setReordering(!reordering);
@@ -156,7 +161,10 @@ export const PlanRunSheet = ({
             ]}
           >
             <NativeLabel font="meta" color="inkSecondary">
-              {summaryCounts(order.songs.length, order.itemCount)}
+              {[
+                summaryCounts(order.songs.length, order.itemCount),
+                ...offlineLabel(offline),
+              ].join(" · ")}
             </NativeLabel>
             <Spacer />
             <NativeLabel font="meta" color="inkSecondary" tabular>
