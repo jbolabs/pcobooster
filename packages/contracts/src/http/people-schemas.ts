@@ -333,6 +333,13 @@ export const servedPositionSchema = Schema.Struct({
   lastServedOn: calendarDayKeySchema,
 });
 
+/** A service or rehearsal day in the four weeks before or after today, on the org calendar. */
+export const tirednessDaySchema = Schema.Struct({
+  /** Days from today: negative before it. */
+  offset: Schema.Int,
+  kind: Schema.Literals(["service", "rehearsal"]),
+});
+
 /** How one roster person is serving, derived from their own schedules. */
 export const peopleDashboardActivitySchema = Schema.Struct({
   id: Schema.String,
@@ -340,6 +347,8 @@ export const peopleDashboardActivitySchema = Schema.Struct({
   /** Their most common positions, most common first; empty without schedules. */
   roles: mutableArray(Schema.String),
   servedPositions: mutableArray(servedPositionSchema),
+  /** What `measureTiredness` reads, one entry per day. */
+  tirednessDays: mutableArray(tirednessDaySchema),
   /** The month's services and rehearsals, by day. */
   monthDays: mutableArray(peopleDashboardMonthDaySchema),
 });
@@ -478,6 +487,13 @@ export type MyScheduledPlansData = typeof myScheduledPlansDataSchema.Type;
 export const mySchedulePageSchema = Schema.Struct({
   entries: mutableArray(
     Schema.Struct({
+      /** The schedule, which `mySchedule.answer` answers. */
+      id: requiredId,
+      status: Schema.Literals(["confirmed", "pending"]),
+      /** Split teams can take some times and not others, which only Planning Center offers. */
+      canAnswerByTime: Schema.Boolean,
+      /** The service times the person is on, earliest first. */
+      serviceTimes: mutableArray(Schema.Date),
       planId: requiredId,
       serviceTypeId: requiredId,
       serviceTypeName: Schema.String,

@@ -96,7 +96,6 @@ Long-term goal: agents can do anything a scheduler can do in the app. Build the 
 
 From the same brainstorm; not evaluated yet. Items marked with a storage note conflict with the guiding principle as written.
 
-- Fill every open slot on a plan from the ranking, with a preview before writing.
 - Schedule a month at once in a plans × positions grid, balancing load across weeks.
 - Decline backfill: surface declines on upcoming plans with a one-click replacement.
 - Act on health signals: schedule someone "due for a slot" into the next plan they fit.

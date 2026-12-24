@@ -27,8 +27,16 @@ const outsideInset = new Map([
 /** Vertical scrollers that are not the page: overlays and boxed panels scroll inside themselves. */
 const panelScrollers = new Map([
   [
+    "apps/web/src/components/my-schedule/block-days-dialog.tsx",
+    "a dialog body on phones",
+  ],
+  [
     "apps/web/src/components/schedule/plan-files-browser.tsx",
     "the plan file dialog list",
+  ],
+  [
+    "apps/web/src/components/schedule/new-plan-dialog.tsx",
+    "the new plan dialog's list of plans to start from",
   ],
   [
     "apps/web/src/components/schedule/plan-file-viewer.tsx",
@@ -59,6 +67,7 @@ const panelScrollers = new Map([
     "apps/web/src/components/schedule/plan-person-edit-dialog.tsx",
     "a dialog body",
   ],
+  ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
   [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",

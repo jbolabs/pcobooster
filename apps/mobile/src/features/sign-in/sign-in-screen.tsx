@@ -357,6 +357,13 @@ export const SignInScreen = () => {
               ? "Accounts you switched away from stay signed in on this device. Remove one to sign it out."
               : "You'll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
           </AppText>
+          <AppText
+            color={colors.inkSecondary}
+            font="meta"
+            style={styles.centered}
+          >
+            By signing in, you agree to our policies.
+          </AppText>
           <View style={styles.links}>
             <Pressable
               accessibilityRole="link"

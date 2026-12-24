@@ -17,6 +17,7 @@ const EVENT_NAMES = {
   schedule_attempt: "schedule assign attempted",
   schedule_status_change: "schedule status changed",
   schedule_remove: "schedule person removed",
+  schedule_answer: "schedule request answered",
 } as const satisfies Record<ActivityEventInput["eventType"], string>;
 
 interface PostHogActivityProperties {

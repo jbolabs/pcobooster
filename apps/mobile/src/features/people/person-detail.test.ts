@@ -132,6 +132,7 @@ describe("The person's month", () => {
         rhythm: rhythm(),
         roles: ["Keys"],
         servedPositions: [],
+        tirednessDays: [],
         monthDays: entries,
       },
     ]);
@@ -223,6 +224,7 @@ describe("Signals on the organization's day", () => {
           rhythm: rhythm({ servedDays90: 9, nextServingOn: "2026-10-11" }),
           roles: [],
           servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
         {
@@ -230,6 +232,7 @@ describe("Signals on the organization's day", () => {
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
           servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
         {
@@ -237,6 +240,7 @@ describe("Signals on the organization's day", () => {
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
           servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
       ],

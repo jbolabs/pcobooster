@@ -42,6 +42,7 @@ describe(decideRequestGate, () => {
     "/about",
     "/about/",
     "/privacy",
+    "/support",
     "/terms",
     "/key-transitions",
     "/key-transitions/e-to-e-flat",

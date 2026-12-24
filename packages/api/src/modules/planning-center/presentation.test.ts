@@ -203,6 +203,7 @@ const dashboardPerson: PeopleDashboardPerson = {
   teams: ["Band"],
   roles: ["Vocals"],
   servedPositions: [],
+  tirednessDays: [],
   rhythm: {
     lastServedOn: "2026-09-09",
     nextServingOn: "2026-09-23",

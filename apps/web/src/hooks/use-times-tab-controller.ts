@@ -17,6 +17,11 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
 import { useTeamPositions } from "@/hooks/use-team-positions";
+import {
+  savedPlanDetails,
+  savedPlanTimes,
+  savedTeamPositions,
+} from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
@@ -56,6 +61,9 @@ export const useTimesTabController = ({
     if (!canManageTimes) {
       return;
     }
+    savedPlanTimes.clear();
+    savedPlanDetails.clear();
+    savedTeamPositions.clear();
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: queryKeys.plans(serviceTypeId),

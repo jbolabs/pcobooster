@@ -52,6 +52,7 @@ import {
   isString,
 } from "@pcobooster/planning-center-models/json";
 import type { JsonValue } from "@pcobooster/planning-center-models/json";
+import { tirednessDaysAround } from "@pcobooster/planning-center-models/tiredness";
 import type {
   PCRelationship,
   PCResource,
@@ -73,7 +74,7 @@ const MISSING_PLAN_TIMES_CONCURRENCY = 4;
  */
 const DIRECT_PLAN_TIME_READS_RESERVE = 5;
 const PEOPLE_DASHBOARD_PERSON_CACHE_TTL_MS = 2 * 60 * 1000;
-const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v12";
+const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v13";
 
 type PeopleDashboardPersonReader = Pick<
   PlanningCenterPeopleService,
@@ -629,6 +630,10 @@ const buildDashboardPersonDetail = (
     ),
     roles: getMostCommonRoles(items),
     servedPositions: getServedPositions(items, now, orgTimeZone),
+    tirednessDays: tirednessDaysAround(items, {
+      referenceDate: now,
+      orgTimeZone,
+    }),
     monthDays: buildPersonMonthDays(
       itemsInMonth(items, monthKey, orgTimeZone),
       orgTimeZone

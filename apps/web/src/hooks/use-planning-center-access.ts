@@ -8,6 +8,7 @@ import type {
   FeatureAccess,
   ServiceTypeAbilities,
 } from "@pcobooster/planning-center-models/access";
+import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
@@ -106,4 +107,17 @@ export const useServiceTypeAbilities = (
     return null;
   }
   return serviceTypeAbilities(snapshot, serviceTypeId);
+};
+
+/** The service types whose plans the person can edit; empty in the read-only demo. */
+export const useEditableServiceTypes = (
+  serviceTypes: readonly ServiceType[]
+): ServiceType[] => {
+  const { snapshot, demo } = usePlanningCenterAccess();
+  if (snapshot === null || demo) {
+    return [];
+  }
+  return serviceTypes.filter(
+    ({ id }) => serviceTypeAbilities(snapshot, id).editPlans
+  );
 };

@@ -14,7 +14,10 @@ describe("personal schedule pages", () => {
               type: "Schedule",
               id,
               attributes: {
-                sort_date: "2027-12-25T19:00:00Z",
+                // The plan opens a day before the services this person is on.
+                sort_date: "2027-12-24T19:00:00Z",
+                status: "C",
+                can_accept_partial: true,
                 service_type_name: "Christmas",
                 team_name: "Worship",
                 team_position_name: `${personId}:${after}:${offset}`,
@@ -22,9 +25,25 @@ describe("personal schedule pages", () => {
               relationships: {
                 plan: { data: { type: "Plan", id: "plan-9" } },
                 service_type: { data: { type: "ServiceType", id: "type-2" } },
+                times: {
+                  data: [
+                    { type: "PlanTime", id: "rehearsal" },
+                    { type: "PlanTime", id: "evening" },
+                    { type: "PlanTime", id: "morning" },
+                  ],
+                },
               },
             })),
-            included: [],
+            included: [
+              ["rehearsal", "rehearsal", "2027-12-24T19:00:00Z"],
+              ["evening", "service", "2027-12-26T01:00:00Z"],
+              ["morning", "service", "2027-12-25T19:00:00Z"],
+              ["not-mine", "service", "2027-12-25T21:00:00Z"],
+            ].map(([id = "", time_type = "", starts_at = ""]) => ({
+              type: "PlanTime",
+              id,
+              attributes: { time_type, starts_at },
+            })),
             nextOffset: 200,
           }),
       })
@@ -32,6 +51,13 @@ describe("personal schedule pages", () => {
     expect(result).toStrictEqual({
       entries: [
         {
+          id: "assignment-1",
+          status: "confirmed",
+          canAnswerByTime: true,
+          serviceTimes: [
+            new Date("2027-12-25T19:00:00Z"),
+            new Date("2027-12-26T01:00:00Z"),
+          ],
           planId: "plan-9",
           serviceTypeId: "type-2",
           serviceTypeName: "Christmas",

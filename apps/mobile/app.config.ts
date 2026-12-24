@@ -8,6 +8,8 @@ import type { ConfigPlugin } from "expo/config-plugins";
 import { withDangerousMod } from "expo/config-plugins";
 
 import { iosBuildNumber } from "./scripts/build-number.ts";
+import { privacyManifest } from "./scripts/privacy-manifest.ts";
+import { APP_VERSION } from "./scripts/version.ts";
 
 const catalogDirectory = path.join(import.meta.dirname, "assets/catalog");
 const catalogEntry = /\.(?:symbolset|imageset)$/u;
@@ -76,7 +78,7 @@ const updates: ExpoConfig["updates"] = {
 const config: ExpoConfig = {
   name: "PCOBooster",
   slug: "pcobooster",
-  version: "0.1.0",
+  version: APP_VERSION,
   // Release links use `pcobooster://`; development builds also answer `pcobooster-dev://`.
   scheme: ["pcobooster", "pcobooster-dev"],
   orientation: "default",
@@ -87,6 +89,7 @@ const config: ExpoConfig = {
     icon: "./assets/app-icon.icon",
     // iPhone and iPad share the supported feature workflows; Android remains deferred.
     supportsTablet: true,
+    privacyManifests: privacyManifest,
     infoPlist: {
       CADisableMinimumFrameDurationOnPhone: true,
       ITSAppUsesNonExemptEncryption: false,

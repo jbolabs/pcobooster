@@ -1,38 +1,13 @@
-import { isProductFault } from "@pcobooster/contracts/faults";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
-import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
-import {
-  isNonEmptyString,
-  isString,
-} from "@pcobooster/planning-center-models/json";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import {
-  cancelScheduleMutationQueries,
-  optimisticallySchedulePerson,
-  createOptimisticPlanPersonId,
-  reconcileOptimisticPlanPersonId,
-  restoreScheduleCaches,
-  settleScheduleMutationQueries,
-} from "@/hooks/use-schedule-cache-optimism";
 import type { OptimisticSchedulePerson } from "@/hooks/use-schedule-cache-optimism";
-import { scheduleMutationKey } from "@/lib/query-keys";
-import { productClient } from "@/product-client";
-
-const formatScheduleClientError = (error: Error): string => {
-  if (error instanceof AlreadyScheduled) {
-    return "ALREADY_SCHEDULED";
-  }
-  if (error instanceof PositionMismatch) {
-    const { selected, created } = error.details;
-    return `Created in "${created.teamPositionName}" instead of "${selected.teamName} - ${selected.positionName}".`;
-  }
-  if (isProductFault(error)) {
-    return error.message || "Failed to schedule";
-  }
-  return error.message;
-};
+import {
+  assignPersonMutationOptions,
+  formatScheduleClientError,
+} from "@/lib/schedule/plan-person-writes";
 
 interface ScheduleFeedback {
   scope: string;
@@ -85,110 +60,16 @@ export const useSchedulePlanPerson = ({
     }));
   };
 
-  const scheduleMutation = useMutation({
-    mutationKey: scheduleMutationKey,
-    mutationFn: async ({ person }: { person: OptimisticSchedulePerson }) => {
-      if (
-        !isNonEmptyString(serviceTypeId) ||
-        !isNonEmptyString(planId) ||
-        !isNonEmptyString(teamId) ||
-        !isNonEmptyString(positionId)
-      ) {
-        throw new Error("Missing schedule assignment details");
-      }
-
-      return await productClient.run((api) =>
-        api.schedule.assign({
-          params: { serviceTypeId, planId },
-          payload: {
-            personId: person.id,
-            teamId,
-            positionId,
-            teamName: teamName ?? undefined,
-            positionName: positionName ?? undefined,
-            oneOff,
-          },
-        })
-      );
-    },
-    onMutate: async ({ person }) => {
-      if (
-        !isNonEmptyString(serviceTypeId) ||
-        !isNonEmptyString(planId) ||
-        !isNonEmptyString(teamId) ||
-        !isNonEmptyString(positionId)
-      ) {
-        return {};
-      }
-
-      const optimisticPlanPersonId = createOptimisticPlanPersonId(
-        { planId, teamId, positionId },
-        person.id
-      );
-      await cancelScheduleMutationQueries(queryClient, {
-        serviceTypeId,
-        planId,
-        teamId,
-        positionId,
-      });
-
-      setScheduleSuccess(true);
-      const snapshot = optimisticallySchedulePerson(
-        queryClient,
-        { serviceTypeId, planId, teamId, positionId },
-        person,
-        optimisticPlanPersonId
-      );
-      onOptimisticSchedule?.();
-
-      return { optimisticPlanPersonId, snapshot };
-    },
-    onSuccess: (result, _variables, context) => {
-      const planPersonId = result.data.id;
-      if (
-        isNonEmptyString(planPersonId) &&
-        context.optimisticPlanPersonId !== undefined &&
-        context.optimisticPlanPersonId !== ""
-      ) {
-        reconcileOptimisticPlanPersonId(
-          queryClient,
-          context.optimisticPlanPersonId,
-          planPersonId
-        );
-      }
-      settleScheduleMutationQueries(queryClient, {
-        serviceTypeId,
-        planId,
-        teamId,
-        positionId,
-      });
-      onScheduleSuccess?.();
-    },
-    onError: (err, _variables, context) => {
-      if (err instanceof AlreadyScheduled) {
+  const scheduleMutation = useMutation(
+    assignPersonMutationOptions(queryClient, {
+      onApplied: () => {
         setScheduleSuccess(true);
-        settleScheduleMutationQueries(queryClient, {
-          serviceTypeId,
-          planId,
-          teamId,
-          positionId,
-        });
-        onScheduleSuccess?.();
-        return;
-      }
+        onOptimisticSchedule?.();
+      },
+    })
+  );
 
-      restoreScheduleCaches(queryClient, context?.snapshot);
-      if (err instanceof PositionMismatch) {
-        settleScheduleMutationQueries(queryClient, { serviceTypeId, planId });
-      }
-      setScheduleSuccess(false);
-      const message = formatScheduleClientError(err);
-      setScheduleError(message);
-      onScheduleError?.(message);
-    },
-  });
-
-  const handleSchedule = (input: string | OptimisticSchedulePerson) => {
+  const handleSchedule = (person: OptimisticSchedulePerson) => {
     if (
       !isNonEmptyString(serviceTypeId) ||
       !isNonEmptyString(planId) ||
@@ -201,18 +82,43 @@ export const useSchedulePlanPerson = ({
     }
 
     setScheduleError(null);
-    const person = isString(input)
-      ? { id: input, fullName: "Unknown person", photoThumbnailUrl: null }
-      : {
-          id: input.id,
-          firstName: "firstName" in input ? input.firstName : undefined,
-          lastName: "lastName" in input ? input.lastName : undefined,
-          fullName: input.fullName,
-          photoUrl: "photoUrl" in input ? input.photoUrl : undefined,
-          photoThumbnailUrl: input.photoThumbnailUrl,
-        };
-
-    scheduleMutation.mutate({ person });
+    const { id, firstName, lastName, fullName, photoUrl, photoThumbnailUrl } =
+      person;
+    scheduleMutation.mutate(
+      {
+        slot: {
+          serviceTypeId,
+          planId,
+          teamId,
+          positionId,
+          teamName,
+          positionName,
+        },
+        person: {
+          id,
+          firstName,
+          lastName,
+          fullName,
+          photoUrl,
+          photoThumbnailUrl,
+        },
+        oneOff,
+      },
+      {
+        onSuccess: onScheduleSuccess,
+        onError: (error) => {
+          if (error instanceof AlreadyScheduled) {
+            setScheduleSuccess(true);
+            onScheduleSuccess?.();
+            return;
+          }
+          setScheduleSuccess(false);
+          const message = formatScheduleClientError(error);
+          setScheduleError(message);
+          onScheduleError?.(message);
+        },
+      }
+    );
   };
 
   return {

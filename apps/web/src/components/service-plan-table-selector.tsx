@@ -11,13 +11,16 @@ import {
   formatPlanRelativeDay,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import { NewPlanButton } from "@/components/schedule/new-plan-button";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
   EmptyDescription,
@@ -79,7 +82,7 @@ const PlanDateTile = ({
         {tile.month}
       </span>
       <span className="mt-0.5 text-lg font-semibold">{tile.day}</span>
-      <span className="mt-0.5 text-xs font-medium opacity-60">
+      <span className="mt-0.5 text-xs font-medium opacity-75">
         {tile.weekday}
       </span>
     </span>
@@ -258,9 +261,9 @@ const PlanAgenda = ({
   return groupPlansByMonthAndDay(visibleRows, dayProps.orgTimeZone).map(
     (month) => (
       <section key={month.heading} aria-label={month.heading}>
-        <h3 className="bg-background text-muted-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wide uppercase md:top-0 md:mx-0 md:px-0">
+        <h2 className="bg-background text-muted-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wide uppercase md:top-0 md:mx-0 md:px-0">
           {month.heading}
-        </h3>
+        </h2>
         <ul className="divide-border flex flex-col divide-y">
           {month.days.map((day) => (
             <PlanAgendaDay
@@ -278,6 +281,7 @@ const PlanAgenda = ({
 
 interface MyScheduledServiceCardsProps {
   rows: ServicePlanRow[];
+  pendingCount: number;
   isLoading: boolean;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
@@ -289,6 +293,7 @@ const myScheduledServiceCardClass =
 
 const MyScheduledServiceCards = ({
   rows,
+  pendingCount,
   isLoading,
   onSelect,
   getPlanIntentProps,
@@ -304,7 +309,17 @@ const MyScheduledServiceCards = ({
       data-tour="your-services"
       className="flex shrink-0 flex-col gap-2.5"
     >
-      <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+        {pendingCount > 0 ? (
+          <Link
+            to="/my-schedule"
+            className={buttonVariants({ variant: "ghost", size: "xs" })}
+          >
+            {pendingCount} to answer
+          </Link>
+        ) : null}
+      </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
         {isLoading
           ? Array.from({ length: 3 }).map((_, index) => (
@@ -385,6 +400,7 @@ export const ServicePlanTableSelector = ({
     retryFailed,
     visibleRows,
     myScheduledRows,
+    myPendingRequestCount,
     myScheduledPlanIdSet,
     handleSelectRow,
     getPlanIntentProps,
@@ -502,6 +518,7 @@ export const ServicePlanTableSelector = ({
   });
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
+      <h1 className="sr-only">Services</h1>
       {error !== null && hasPlans ? (
         <LoadErrorAlert
           title="Couldn't load some services"
@@ -512,6 +529,7 @@ export const ServicePlanTableSelector = ({
       ) : null}
       <MyScheduledServiceCards
         rows={myScheduledRows}
+        pendingCount={myPendingRequestCount}
         isLoading={isInitialLoading}
         onSelect={handleSelectRow}
         getPlanIntentProps={getPlanIntentProps}
@@ -521,9 +539,9 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_180px] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 md:static md:mx-0 md:flex-nowrap md:bg-transparent md:px-0 md:pt-0 md:pb-1"
         >
-          <InputGroup className="col-span-2 md:col-span-1">
+          <InputGroup className="w-full md:min-w-0 md:flex-1">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -542,13 +560,17 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-w-0 flex-1 md:w-45 md:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
               onChange={setSelectedServiceTypeIds}
             />
           </div>
+          <NewPlanButton
+            serviceTypes={serviceTypes ?? []}
+            shownServiceTypeIds={effectiveSelectedServiceTypeIds}
+          />
         </div>
 
         <LoadingBar
