@@ -10,9 +10,10 @@ import {
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { startTransition, useMemo, useRef, useState } from "react";
+import { startTransition, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
@@ -34,8 +35,6 @@ interface UseTimesTabControllerProps {
 }
 
 const emptyPlanTimes: PlanTime[] = [];
-/** Long enough that a double click on Delete can't also take the time that slides under it. */
-const DOUBLE_CLICK_MS = 500;
 
 export const useTimesTabController = ({
   serviceTypeId,
@@ -48,7 +47,7 @@ export const useTimesTabController = ({
   const teamPositionsQuery = useTeamPositions(serviceTypeId, planId, seriesId);
   // Hidden here rather than in the cache, so a refetch during the undo window can't show them.
   const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(new Set());
-  const removedAt = useRef(Number.NEGATIVE_INFINITY);
+  const isNewPress = useDoubleClickGuard();
   const planTimes = useMemo(
     () =>
       (planTimesQuery.data ?? emptyPlanTimes).filter(
@@ -242,11 +241,9 @@ export const useTimesTabController = ({
 
   /** Takes the time off right away; the toast can bring it back. */
   const removePlanTime = (planTime: PlanTime) => {
-    const pressedAt = performance.now();
-    if (!canManageTimes || pressedAt - removedAt.current < DOUBLE_CLICK_MS) {
+    if (!canManageTimes || !isNewPress()) {
       return;
     }
-    removedAt.current = pressedAt;
     setHeldIds((current) => new Set([...current, planTime.id]));
     holdWithUndo(
       `plan-time:${planTime.id}`,

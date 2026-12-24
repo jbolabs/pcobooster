@@ -40,6 +40,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
@@ -89,8 +90,6 @@ const runQuietly = (task: () => Promise<void>) => {
     }
   });
 };
-
-const DOUBLE_CLICK_MS = 500;
 
 /** A run sheet row's focusable surface. */
 const rowFocusTarget = (itemId: string) =>
@@ -378,7 +377,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
   const paneRef = useRef<HTMLElement>(null);
-  const rowRemovedAt = useRef(Number.NEGATIVE_INFINITY);
+  const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
   const onItemAdded = (itemId: string, kind: AddedPlanItemKind) => {
     setSelectedItemId(itemId);
@@ -502,9 +501,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onOpen: openDetails,
     onRemove: (itemId) => {
       // The next row slides under the pointer, so a double click must not take it too.
-      const pressedAt = currentDate().getTime();
-      if (pressedAt - rowRemovedAt.current > DOUBLE_CLICK_MS) {
-        rowRemovedAt.current = pressedAt;
+      if (isNewPress()) {
         handleRemove(itemId);
       }
     },

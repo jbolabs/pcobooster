@@ -16,6 +16,7 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
 import { useCanSchedule, usePersonOpenings } from "@/hooks/use-person-openings";
@@ -94,6 +95,7 @@ const Openings = ({
   blockouts: PersonBlockoutsQuery;
 }) => {
   const queryClient = useQueryClient();
+  const isNewPress = useDoubleClickGuard();
   const now = useMemo(() => currentDate(), []);
   const [planLimit, setPlanLimit] = useState(PLANS_AT_A_TIME);
   // Kept by key: once scheduled, a plan no longer counts as open.
@@ -158,7 +160,9 @@ const Openings = ({
           opening={opening}
           scheduled={scheduled.has(opening.key)}
           onSchedule={() => {
-            void schedule(opening);
+            if (isNewPress()) {
+              void schedule(opening);
+            }
           }}
         />
       ))}
