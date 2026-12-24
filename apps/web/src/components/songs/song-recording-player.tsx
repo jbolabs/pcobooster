@@ -77,7 +77,7 @@ export const SongRecordingPlayer = ({
     return children(
       null,
       <p className="text-muted-foreground text-sm">
-        Recordings couldn’t load.
+        Couldn’t load recordings.
         <Button
           variant="link"
           size="sm"

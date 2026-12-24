@@ -88,6 +88,7 @@ describe("app sections", () => {
   it("maps paths to their top-level section", () => {
     expect(getAppSection("/people")).toBe("people");
     expect(getAppSection("/songs/12")).toBe("songs");
+    expect(getAppSection("/my-schedule")).toBe("my-schedule");
     expect(getAppSection("/services/1/plans/2/assign")).toBe("services");
   });
 

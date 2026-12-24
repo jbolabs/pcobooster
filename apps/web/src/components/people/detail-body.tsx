@@ -1,4 +1,5 @@
 import type {
+  PeopleDashboardPerson,
   Blockout,
   PeopleDashboardMonth,
   PeopleDashboardMonthDay,
@@ -32,6 +33,7 @@ import {
   CommitmentEntryText,
   CommitmentLegend,
 } from "@/components/people/shared-components";
+import { TirednessScore } from "@/components/people/tiredness-score";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -275,12 +277,17 @@ const RotationRow = ({
 
 const Rotation = ({
   rhythm,
+  tirednessDays,
   todayKey,
 }: {
   rhythm: ServingRhythm;
+  tirednessDays: PeopleDashboardPerson["tirednessDays"];
   todayKey: string;
 }) => (
   <dl className="flex flex-col">
+    <RotationRow label="Tiredness">
+      <TirednessScore days={tirednessDays} />
+    </RotationRow>
     <RotationRow label="Last served">
       {rhythm.lastServedOn === null ? (
         <span className="text-muted-foreground">Not in 6 months</span>
@@ -450,7 +457,11 @@ export const PersonDetailBody = ({
             </SectionTitle>
           </CardHeader>
           <CardContent>
-            <Rotation rhythm={person.rhythm} todayKey={todayKey} />
+            <Rotation
+              rhythm={person.rhythm}
+              tirednessDays={person.tirednessDays}
+              todayKey={todayKey}
+            />
           </CardContent>
         </Card>
       </aside>

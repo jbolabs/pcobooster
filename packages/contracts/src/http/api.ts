@@ -15,6 +15,7 @@ import { demo } from "@pcobooster/contracts/http/demo";
 import { features } from "@pcobooster/contracts/http/features";
 import { feedback } from "@pcobooster/contracts/http/feedback";
 import { health } from "@pcobooster/contracts/http/health";
+import { mySchedule } from "@pcobooster/contracts/http/my-schedule";
 import { neededPositions } from "@pcobooster/contracts/http/needed-positions";
 import { people } from "@pcobooster/contracts/http/people";
 import { planFiles } from "@pcobooster/contracts/http/plan-files";
@@ -41,6 +42,7 @@ const groups = [
   access,
   catalog,
   people,
+  mySchedule,
   songs,
   chordCharts,
   planItems,

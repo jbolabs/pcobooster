@@ -21,12 +21,13 @@ import { Effect, Exit, Option, Schema } from "effect";
 
 const scheduleLog = moduleLog("schedule");
 
-export type ScheduleOperation = "assign" | "remove" | "updateStatus";
+export type ScheduleOperation = "assign" | "remove" | "updateStatus" | "answer";
 
 const eventTypes = {
   assign: "schedule_attempt",
   remove: "schedule_remove",
   updateStatus: "schedule_status_change",
+  answer: "schedule_answer",
 } as const satisfies Record<ScheduleOperation, string>;
 
 /** The input fields any schedule write may carry; each operation's payload is one of these. */

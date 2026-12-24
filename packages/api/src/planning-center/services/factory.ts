@@ -160,19 +160,21 @@ const bindReadCaches = (
 };
 
 const createServicesForClient = (
-  core: PlanningCenterCoreClient,
+  client: PlanningCenterCoreClient,
   fallbackTimeZone: string,
   readCaches: PlanningCenterReadCaches
 ) => {
   const session = readCaches.shared?.session() ?? null;
-  const caches = bindReadCaches(readCaches, session, core.getCacheScope());
-  const catalog = new PlanningCenterCatalogService(core, caches.catalog);
+  const caches = bindReadCaches(readCaches, session, client.getCacheScope());
+  // Reads the organization, so it cannot wait for the organization's zone itself.
+  const catalog = new PlanningCenterCatalogService(client, caches.catalog);
   const organizationTimeZone = resolveOrganizationTimeZone({
-    cacheScope: core.getCacheScope(),
+    cacheScope: client.getCacheScope(),
     cache: caches.organizationTimeZones,
     catalogService: catalog,
     fallbackTimeZone,
   });
+  const core = client.withPlanDateTimeZone(organizationTimeZone);
 
   return {
     core,

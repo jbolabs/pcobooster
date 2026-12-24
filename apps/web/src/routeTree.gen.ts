@@ -21,6 +21,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VersionRouteImport } from './routes/version'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
+import { Route as AppMyScheduleRouteImport } from './routes/_app/my-schedule'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DemoKeyRouteImport } from './routes/demo/$key'
 import { Route as IngestSplatRouteImport } from './routes/ingest/$'
@@ -94,6 +95,11 @@ const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
   id: '/.well-known/$',
   path: '/.well-known/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppMyScheduleRoute = AppMyScheduleRouteImport.update({
+  id: '/my-schedule',
+  path: '/my-schedule',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
   '/ingest/$': typeof IngestSplatRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
   '/ingest/$': typeof IngestSplatRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/_app/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
   '/ingest/$': typeof IngestSplatRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/version'
     | '/.well-known/$'
+    | '/my-schedule'
     | '/api/$'
     | '/demo/$key'
     | '/ingest/$'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/version'
     | '/.well-known/$'
+    | '/my-schedule'
     | '/api/$'
     | '/demo/$key'
     | '/ingest/$'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/version'
     | '/.well-known/$'
+    | '/_app/my-schedule'
     | '/api/$'
     | '/demo/$key'
     | '/ingest/$'
@@ -437,6 +449,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/.well-known/$'
       preLoaderRoute: typeof DotwellKnownSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/my-schedule': {
+      id: '/_app/my-schedule'
+      path: '/my-schedule'
+      fullPath: '/my-schedule'
+      preLoaderRoute: typeof AppMyScheduleRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/$': {
       id: '/api/$'
@@ -571,6 +590,7 @@ const AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren =
   )
 
 interface AppRouteChildren {
+  AppMyScheduleRoute: typeof AppMyScheduleRoute
   AppSongsSongIdRouteRoute: typeof AppSongsSongIdRouteRouteWithChildren
   AppPeoplePersonIdRoute: typeof AppPeoplePersonIdRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
@@ -580,6 +600,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppMyScheduleRoute: AppMyScheduleRoute,
   AppSongsSongIdRouteRoute: AppSongsSongIdRouteRouteWithChildren,
   AppPeoplePersonIdRoute: AppPeoplePersonIdRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,

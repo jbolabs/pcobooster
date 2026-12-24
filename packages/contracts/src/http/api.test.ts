@@ -158,6 +158,42 @@ const addedSinceCutover = [
     planningCenter: false,
   },
   {
+    tag: "mySchedule.answer",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.blockouts",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.blockoutDates",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.addBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.removeBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "people.teamPositions",
+    kind: "read",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
     tag: "people.mySchedule",
     kind: "read",
     feature: null,

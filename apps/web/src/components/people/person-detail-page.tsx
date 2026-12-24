@@ -5,13 +5,13 @@ import { planningCenterPersonUrl } from "@pcobooster/planning-center-models/plan
 import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
 
+import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import {
   PersonDetailBody,
   PersonDetailBodySkeleton,
 } from "@/components/people/detail-body";
 import { PersonAvatar } from "@/components/people/shared-components";
-import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
@@ -115,37 +115,40 @@ const NotInServices = () => (
   </div>
 );
 
-/**
- * Why the person's details are missing: not in Services (nothing to retry), or a failed read.
- */
-const PersonDetailFailure = ({
+const isNotInServices = (error: Error): boolean =>
+  error instanceof NotFound && error.resource === "services-person";
+
+/** With no name to head the page, a failed read itself links to Planning Center. */
+const PersonLoadError = ({
+  personId,
   error,
-  isFetching,
+  retrying,
   onRetry,
 }: {
+  personId: string;
   error: Error;
-  isFetching: boolean;
+  retrying: boolean;
   onRetry: () => void;
-}) =>
-  // Planning Center Services has no record of them: they are in People only.
-  error instanceof NotFound && error.resource === "services-person" ? (
-    <NotInServices />
-  ) : (
-    <div
-      className="border-border/40 text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-4 py-8 text-sm"
-      aria-live="polite"
-    >
-      <span className="text-destructive">Person details failed to load.</span>
-      <Button
-        variant="outline"
-        size="xs"
-        disabled={isFetching}
-        onClick={onRetry}
-      >
-        Retry
-      </Button>
-    </div>
-  );
+}) => (
+  <PageShell>
+    <LoadErrorPage
+      title="Couldn't load this person"
+      error={error}
+      retrying={retrying}
+      onRetry={onRetry}
+      action={
+        <a
+          href={planningCenterPersonUrl(personId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Open in Planning Center
+        </a>
+      }
+    />
+  </PageShell>
+);
 
 /**
  * Month paging only changes a search param; the query keeps the page populated while the
@@ -158,62 +161,81 @@ export const PersonDetailPage = ({
   personId: string;
   month: string | null;
 }) => {
-  const { data, error, isError, isFetching, isPlaceholderData, refetch } =
+  const { data, error, isFetching, isPlaceholderData, refetch } =
     usePeopleDashboardPerson(personId, month);
   const blockouts = usePersonBlockouts(personId);
   const { rosterPerson, teamPace } = usePersonDashboardContext(personId);
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
-  const person = data?.person ?? null;
-  const rhythm = person?.rhythm ?? null;
+  const rhythm = data?.person.rhythm ?? null;
   const signals = useMemo(
     () => (rhythm === null ? [] : personSignals(rhythm, todayKey, teamPace)),
     [rhythm, teamPace, todayKey]
   );
 
+  const retry = () => {
+    void refetch();
+  };
+  if (data === undefined) {
+    return error === null || isNotInServices(error) ? (
+      <PageShell label={error === null ? "Loading person" : undefined}>
+        <header className="flex shrink-0 items-center justify-between gap-3">
+          {error === null ? <PersonHeaderSkeleton /> : null}
+          <div className="ml-auto shrink-0">
+            <PlanningCenterPersonLink
+              personId={personId}
+              name={rosterPerson?.name ?? "this person"}
+            />
+          </div>
+        </header>
+        {error === null ? <PersonDetailBodySkeleton /> : <NotInServices />}
+      </PageShell>
+    ) : (
+      <PersonLoadError
+        personId={personId}
+        error={error}
+        retrying={isFetching}
+        onRetry={retry}
+      />
+    );
+  }
+
   return (
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
         <div className="flex min-w-0 items-center justify-between gap-3">
-          {person ? (
-            <PersonHeading
-              person={person}
-              // The roster's team memberships, as the dashboard shows them; else the teams
-              // they served on lately.
-              teams={rosterPerson?.teams ?? person.teams}
-            />
-          ) : null}
-          {person === null && !isError ? <PersonHeaderSkeleton /> : null}
+          <PersonHeading
+            person={data.person}
+            // The roster's team memberships, as the dashboard shows them; else the teams
+            // they served on lately.
+            teams={rosterPerson?.teams ?? data.person.teams}
+          />
           <PlanningCenterPersonLink
             personId={personId}
-            name={person?.name ?? rosterPerson?.name ?? "this person"}
+            name={data.person.name}
           />
         </div>
         <LoadingBar
-          active={isPlaceholderData && !isError}
+          active={isPlaceholderData && error === null}
           className="-mt-1.5 -mb-1"
         />
       </header>
 
-      {isError ? (
-        <PersonDetailFailure
+      {error === null ? null : (
+        <LoadErrorAlert
+          title="Couldn't refresh this person"
           error={error}
-          isFetching={isFetching}
-          onRetry={() => {
-            void refetch();
-          }}
+          retrying={isFetching}
+          onRetry={retry}
         />
-      ) : null}
-      {!isError && data === undefined ? <PersonDetailBodySkeleton /> : null}
-      {!isError && data !== undefined ? (
-        <PersonDetailBody
-          data={data}
-          signals={signals}
-          blockouts={blockouts}
-          todayKey={todayKey}
-          isPlaceholderData={isPlaceholderData}
-        />
-      ) : null}
+      )}
+      <PersonDetailBody
+        data={data}
+        signals={signals}
+        blockouts={blockouts}
+        todayKey={todayKey}
+        isPlaceholderData={isPlaceholderData}
+      />
     </PageShell>
   );
 };

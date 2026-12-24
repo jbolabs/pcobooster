@@ -24,6 +24,10 @@ import {
   textCase,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import {
+  notesFor,
+  ranLength,
+} from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import type {
   ArrangementOption,
@@ -57,6 +61,8 @@ export interface RowActions {
   length: (item: PlanItem, length: number | null) => void;
   key: (item: PlanItem, arrangement: ArrangementOption, key: KeyOption) => void;
   transition: (item: PlanItem, transition: KeyTransition) => void;
+  /** Opens a song's chord chart; null while charts are off. */
+  chart: ((item: PlanItem) => void) | null;
   /** Loads a song's arrangements on clear intent (its long-press preview). */
   prefetch: (item: PlanItem) => void;
 }
@@ -149,6 +155,7 @@ const RowContent = (props: RowProps) => {
     );
   }
   const facts = rowFacts(item, options, recent !== null);
+  const ran = ranLength(item);
   return (
     <HStack
       alignment="firstTextBaseline"
@@ -171,6 +178,11 @@ const RowContent = (props: RowProps) => {
         {item.servicePosition === "during" ? null : (
           <NativeLabel font="caption2" color="inkTertiary">
             {item.servicePosition === "pre" ? "before" : "after"}
+          </NativeLabel>
+        )}
+        {ran === null ? null : (
+          <NativeLabel font="caption2" color="inkTertiary" tabular>
+            {`ran ${lengthLabel(ran)}`}
           </NativeLabel>
         )}
       </VStack>
@@ -210,6 +222,11 @@ const RowContent = (props: RowProps) => {
             {item.description}
           </NativeLabel>
         )}
+        {notesFor(item, null).map((note) => (
+          <NativeLabel key={note.id} font="meta" color="inkSecondary" lines={2}>
+            {`${note.category}: ${note.content}`}
+          </NativeLabel>
+        ))}
       </VStack>
       {item.song === null ? null : (
         <NativeLabel font="meta" color="inkSecondary">
@@ -240,6 +257,15 @@ const RowMenu = ({
           actions.open(item);
         }}
       />
+      {item.song === null || actions.chart === null ? null : (
+        <Button
+          label="Chord Chart"
+          systemImage="music.note.list"
+          onPress={() => {
+            actions.chart?.(item);
+          }}
+        />
+      )}
       {transition === undefined ? null : (
         <Button
           label="Key transition"

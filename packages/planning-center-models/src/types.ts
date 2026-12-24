@@ -371,6 +371,13 @@ export interface PlanItemArrangement {
   meter?: string | null;
 }
 
+/** A note for one team, under the church's own category name, such as Sound. */
+export interface PlanItemNote {
+  id: string;
+  category: string;
+  content: string;
+}
+
 export interface PlanItemKey {
   id: string;
   name: string;
@@ -397,6 +404,10 @@ export interface PlanItem {
   arrangement: PlanItemArrangement | null;
   key: PlanItemKey | null;
   layout: LayoutOption | null;
+  /** Absent, like `liveLengths`, from answers saved before they were read. */
+  notes?: PlanItemNote[];
+  /** Seconds the item really took each time Services LIVE ran it, in the order it ran. */
+  liveLengths?: number[];
 }
 
 export interface RawItem {

@@ -35,6 +35,7 @@
     "./key-transition-advice": "./src/key-transition-advice.ts",
     "./plan-set-insights": "./src/plan-set-insights.ts",
     "./set-flow": "./src/set-flow.ts",
+    "./plan-item-cues": "./src/plan-item-cues.ts",
     "./plan-item-draft": "./src/plan-item-draft.ts",
     "./plan-time-edits": "./src/plan-time-edits.ts",
     "./plan-item-order": "./src/plan-item-order.ts",
@@ -43,6 +44,7 @@
     "./recommendation-strip-order": "./src/recommendation-strip-order.ts",
     "./schedule-days": "./src/schedule-days.ts",
     "./ranking-reasons": "./src/ranking-reasons.ts",
+    "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
     "./custom-position": "./src/custom-position.ts",
     "./planning-center-person-url": "./src/planning-center-person-url.ts"

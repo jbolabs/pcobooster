@@ -9,6 +9,7 @@ import {
   Sun01Icon,
   UserSwitchIcon,
   Calendar04Icon,
+  CalendarUserIcon,
   MusicNote03Icon,
   UsersIcon,
 } from "@hugeicons/core-free-icons";
@@ -27,6 +28,8 @@ import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import {
+  PLAN_VIEW_HOTKEYS,
+  SECTION_HOTKEYS,
   SHORTCUTS_PALETTE_HOTKEY,
   SIDEBAR_TOGGLE_HOTKEY,
 } from "@/lib/app-hotkeys";
@@ -42,8 +45,13 @@ export interface PaletteAction {
   readonly run: () => void;
 }
 
-/** The open plan's other views. */
-export const usePlanViewActions = (): readonly PaletteAction[] => {
+export interface PlanViewAction extends PaletteAction {
+  /** The view on screen now. */
+  readonly current: boolean;
+}
+
+/** The open plan's views. */
+export const usePlanViewActions = (): readonly PlanViewAction[] => {
   const navigate = useNavigate();
   const planRoute = usePlanRoute();
   const { isMobile } = useSidebar();
@@ -52,26 +60,22 @@ export const usePlanViewActions = (): readonly PaletteAction[] => {
     return [];
   }
   const { serviceTypeId, planId } = planRoute;
-  return views.flatMap((view) =>
-    view === planRoute.view
-      ? []
-      : [
-          {
-            id: `view:${view}`,
-            label: getPlanViewLabel(view),
-            keywords: "this plan view",
-            icon: planViewIcons[view],
-            run: () => {
-              void navigate({
-                to: "/services/$serviceTypeId/plans/$planId/$view",
-                params: { serviceTypeId, planId, view },
-                // Keeps the selected slot across views.
-                search: true,
-              });
-            },
-          },
-        ]
-  );
+  return views.map((view, index) => ({
+    id: `view:${view}`,
+    label: getPlanViewLabel(view),
+    keywords: "this plan view",
+    icon: planViewIcons[view],
+    binding: isMobile ? undefined : PLAN_VIEW_HOTKEYS[index],
+    current: view === planRoute.view,
+    run: () => {
+      void navigate({
+        to: "/services/$serviceTypeId/plans/$planId/$view",
+        params: { serviceTypeId, planId, view },
+        // Keeps the selected slot across views.
+        search: true,
+      });
+    },
+  }));
 };
 
 /** The app's sections this account can open. */
@@ -79,23 +83,38 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   const navigate = useNavigate();
   const peopleEnabled = useFeatureEnabled("people");
   const songsEnabled = useFeatureEnabled("chordCharts");
+  // A demo visitor has no schedule of their own.
+  const { demo } = useAccountPanel();
   const actions: PaletteAction[] = [
     {
       id: "go:services",
       label: "Services",
       keywords: "go to plans home",
       icon: Calendar04Icon,
+      binding: SECTION_HOTKEYS.services,
       run: () => {
         void navigate({ to: "/services" });
       },
     },
   ];
+  if (!demo) {
+    actions.push({
+      id: "go:my-schedule",
+      label: "My schedule",
+      keywords: "go to requests accept decline block out dates blockout",
+      icon: CalendarUserIcon,
+      run: () => {
+        void navigate({ to: "/my-schedule" });
+      },
+    });
+  }
   if (peopleEnabled) {
     actions.push({
       id: "go:people",
       label: "People",
       keywords: "go to teams",
       icon: UsersIcon,
+      binding: SECTION_HOTKEYS.people,
       run: () => {
         void navigate({ to: "/people" });
       },
@@ -107,6 +126,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       label: "Songs",
       keywords: "go to library",
       icon: MusicNote03Icon,
+      binding: SECTION_HOTKEYS.songs,
       run: () => {
         void navigate({ to: "/songs" });
       },

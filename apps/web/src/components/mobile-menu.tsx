@@ -35,7 +35,11 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { signOutLabel, useAccountPanel } from "@/hooks/use-account-panel";
+import {
+  signOutLabel,
+  useAccountPanel,
+  useAccountsQuery,
+} from "@/hooks/use-account-panel";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { getAppSection } from "@/lib/app-routes";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -87,6 +91,7 @@ const useMenuEntries = (): MenuEntry[] => {
   const section = getAppSection(pathname);
   const peopleEnabled = useFeatureEnabled("people");
   const songsEnabled = useFeatureEnabled("chordCharts");
+  const demo = useAccountsQuery().data?.demo === true;
   const entries: MenuEntry[] = [
     {
       key: "services",
@@ -95,6 +100,14 @@ const useMenuEntries = (): MenuEntry[] => {
       active: section === "services",
     },
   ];
+  if (!demo) {
+    entries.push({
+      key: "my-schedule",
+      link: <Link to="/my-schedule" />,
+      label: "My schedule",
+      active: section === "my-schedule",
+    });
+  }
   if (peopleEnabled) {
     entries.push({
       key: "people",

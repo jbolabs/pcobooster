@@ -2,6 +2,10 @@ import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
+import {
+  measureTiredness,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -19,9 +23,9 @@ import {
   PersonAvatar,
   PersonRowButton,
 } from "@/components/people/shared-components";
+import { TirednessScore } from "@/components/people/tiredness-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Meter } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -32,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { listRowProps } from "@/lib/list-navigation";
 import type { PeopleDashboardRow } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
 import {
@@ -41,19 +46,19 @@ import {
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
 
-type RosterSort = "name" | "lastServed" | "served90";
+type RosterSort = "name" | "lastServed" | "tiredness";
 
 const sortLabels: Record<RosterSort, string> = {
   name: "Person",
   lastServed: "Last served",
-  served90: "90 days",
+  tiredness: "Tiredness",
 };
 
-/** Names A to Z in roster order (by last name); longest since serving first; busiest first. */
+/** Names A to Z in roster order (by last name); longest since serving first; most tired first. */
 const sortDirection: Record<RosterSort, "ascending" | "descending"> = {
   name: "ascending",
   lastServed: "ascending",
-  served90: "descending",
+  tiredness: "descending",
 };
 
 interface IndexedRow {
@@ -67,8 +72,10 @@ const compareMembers = (
   a: PeopleDashboardPerson,
   b: PeopleDashboardPerson
 ) => {
-  if (sort === "served90") {
-    return b.rhythm.servedDays90 - a.rhythm.servedDays90;
+  if (sort === "tiredness") {
+    return (
+      measureTiredness(b.tirednessDays) - measureTiredness(a.tirednessDays)
+    );
   }
   // People who have not served sort first, then the longest since serving.
   return (a.rhythm.lastServedOn ?? "").localeCompare(
@@ -129,25 +136,6 @@ const SortHeader = ({
   );
 };
 
-const ServingBar = ({
-  days,
-  maxDays,
-  teamPace,
-}: {
-  days: number;
-  maxDays: number;
-  teamPace: number | null;
-}) => (
-  <div className="flex items-center gap-2">
-    <span className="w-5 shrink-0 text-right tabular-nums">{days}</span>
-    <Meter
-      value={maxDays === 0 ? 0 : days / maxDays}
-      marker={teamPace === null || maxDays === 0 ? null : teamPace / maxDays}
-      className="flex-1"
-    />
-  </div>
-);
-
 const SignalBadges = ({ signals }: { signals: readonly PersonSignal[] }) => {
   if (signals.length === 0) {
     return <span className="text-muted-foreground">-</span>;
@@ -160,6 +148,9 @@ const SignalBadges = ({ signals }: { signals: readonly PersonSignal[] }) => {
     </span>
   );
 };
+
+const isTired = ({ tirednessDays }: PeopleDashboardPerson) =>
+  tirednessLevel(measureTiredness(tirednessDays)) === "tired";
 
 const responsesLabel = ({ rhythm }: PeopleDashboardPerson) => {
   const parts: string[] = [];
@@ -203,7 +194,6 @@ const rosterSignals = (
 interface TeamRosterProps {
   rows: readonly PeopleDashboardRow[];
   signalsById: ReadonlyMap<string, readonly PersonSignal[]>;
-  teamPace: number | null;
   /** The roster itself has not loaded yet. */
   isLoading: boolean;
   empty: string;
@@ -217,7 +207,6 @@ interface TeamRosterProps {
 export const TeamRoster = ({
   rows,
   signalsById,
-  teamPace,
   isLoading,
   empty,
   footer,
@@ -232,10 +221,6 @@ export const TeamRoster = ({
         .toSorted(compareRows(sort))
         .map(({ row }) => row),
     [rows, sort]
-  );
-  const maxDays = Math.max(
-    0,
-    ...rows.map((row) => row.member?.rhythm.servedDays90 ?? 0)
   );
 
   return (
@@ -258,7 +243,7 @@ export const TeamRoster = ({
               />
               <TableHead className="w-[13%]">Next</TableHead>
               <SortHeader
-                sort="served90"
+                sort="tiredness"
                 current={sort}
                 onSort={setSort}
                 className="w-[15%]"
@@ -305,6 +290,7 @@ export const TeamRoster = ({
                         <PersonAvatar person={person} />
                         <div className="min-w-0">
                           <Link
+                            {...listRowProps}
                             to="/people/$personId"
                             params={{ personId: person.id }}
                             className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -346,11 +332,7 @@ export const TeamRoster = ({
                           )}
                         </TableCell>
                         <TableCell>
-                          <ServingBar
-                            days={member.rhythm.servedDays90}
-                            maxDays={maxDays}
-                            teamPace={teamPace}
-                          />
+                          <TirednessScore days={member.tirednessDays} meter />
                         </TableCell>
                         <TableCell>
                           <span className="text-muted-foreground block truncate">
@@ -402,6 +384,12 @@ export const TeamRoster = ({
                       </span>
                     ) : (
                       <span className="text-muted-foreground block truncate text-xs">
+                        {isTired(member) ? (
+                          <>
+                            <span className="text-status-declined">Tired</span>
+                            {" · "}
+                          </>
+                        ) : null}
                         {member.rhythm.lastServedOn === null
                           ? "No serving in 6 months"
                           : `Last ${formatDayKey(member.rhythm.lastServedOn)}`}

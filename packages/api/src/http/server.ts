@@ -13,6 +13,7 @@ import { DemoHandlers } from "@pcobooster/api/http/handlers/demo";
 import { FeedbackHandlers } from "@pcobooster/api/http/handlers/feedback";
 import { HealthHandlers } from "@pcobooster/api/http/handlers/health";
 import { IdentityHandlers } from "@pcobooster/api/http/handlers/identity";
+import { myScheduleHandlers } from "@pcobooster/api/http/handlers/my-schedule";
 import { PeopleHandlers } from "@pcobooster/api/http/handlers/people";
 import { RunSheetHandlers } from "@pcobooster/api/http/handlers/run-sheet";
 import { scheduleHandlers } from "@pcobooster/api/http/handlers/schedule";
@@ -45,6 +46,7 @@ export const productApiLayer = (options: ProductApiOptions) =>
         FeedbackHandlers,
         CatalogHandlers,
         PeopleHandlers,
+        myScheduleHandlers(options.scheduleAudit),
         SongHandlers,
         RunSheetHandlers,
         scheduleHandlers(options.scheduleAudit)
