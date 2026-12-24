@@ -10,7 +10,7 @@ import {
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { startTransition, useMemo, useState } from "react";
+import { startTransition, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -23,6 +23,8 @@ import {
   savedTeamPositions,
 } from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
+import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
+import { putBack } from "@/lib/schedule/put-back";
 import { productClient } from "@/product-client";
 
 interface UseTimesTabControllerProps {
@@ -32,6 +34,8 @@ interface UseTimesTabControllerProps {
 }
 
 const emptyPlanTimes: PlanTime[] = [];
+/** Long enough that a double click on Delete can't also take the time that slides under it. */
+const DOUBLE_CLICK_MS = 500;
 
 export const useTimesTabController = ({
   serviceTypeId,
@@ -42,10 +46,18 @@ export const useTimesTabController = ({
   const timeZone = useOrganizationTimeZone();
   const planTimesQuery = usePlanTimes(serviceTypeId, planId);
   const teamPositionsQuery = useTeamPositions(serviceTypeId, planId, seriesId);
-  const planTimes = planTimesQuery.data ?? emptyPlanTimes;
+  // Hidden here rather than in the cache, so a refetch during the undo window can't show them.
+  const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(new Set());
+  const removedAt = useRef(Number.NEGATIVE_INFINITY);
+  const planTimes = useMemo(
+    () =>
+      (planTimesQuery.data ?? emptyPlanTimes).filter(
+        ({ id }) => !heldIds.has(id)
+      ),
+    [planTimesQuery.data, heldIds]
+  );
   const [edits, setEdits] = useState<Record<string, EditablePlanTime>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [addTimeOpen, setAddTimeOpen] = useState(false);
 
@@ -194,40 +206,59 @@ export const useTimesTabController = ({
     }
   };
 
-  const removePlanTime = async (planTime: PlanTime) => {
+  const showAgain = (planTimeId: string) => {
+    setHeldIds(
+      (current) => new Set([...current].filter((id) => id !== planTimeId))
+    );
+  };
+
+  const deletePlanTime = async (planTime: PlanTime) => {
     if (!canManageTimes) {
       return;
     }
-    setDeletingId(planTime.id);
-    const snapshot = queryClient.getQueryData<PlanTime[]>(planTimesQueryKey);
+    await queryClient.cancelQueries({ queryKey: planTimesQueryKey });
+    const before =
+      queryClient.getQueryData<PlanTime[]>(planTimesQueryKey) ?? emptyPlanTimes;
+    queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
+      current?.filter(({ id }) => id !== planTime.id)
+    );
     try {
-      await queryClient.cancelQueries({ queryKey: planTimesQueryKey });
-      queryClient.setQueryData<PlanTime[]>(
-        planTimesQueryKey,
-        (current = emptyPlanTimes) =>
-          current.filter((time) => time.id !== planTime.id)
-      );
-
       await productClient.run((api) =>
         api.planTimes.delete({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
         })
       );
-      setEdits((current) =>
-        Object.fromEntries(
-          Object.entries(current).filter(([id]) => id !== planTime.id)
-        )
-      );
       await invalidateRelatedPlanTimeQueries();
     } catch (error) {
-      if (snapshot !== undefined) {
-        queryClient.setQueryData(planTimesQueryKey, snapshot);
-      }
+      queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
+        putBack(before, current ?? emptyPlanTimes, planTime.id)
+      );
+      showAgain(planTime.id);
       toast.error(
         error instanceof Error ? error.message : "Unable to delete time"
       );
     }
-    setDeletingId(null);
+  };
+
+  /** Takes the time off right away; the toast can bring it back. */
+  const removePlanTime = (planTime: PlanTime) => {
+    const pressedAt = performance.now();
+    if (!canManageTimes || pressedAt - removedAt.current < DOUBLE_CLICK_MS) {
+      return;
+    }
+    removedAt.current = pressedAt;
+    setHeldIds((current) => new Set([...current, planTime.id]));
+    holdWithUndo(
+      `plan-time:${planTime.id}`,
+      `Deleted “${planTime.name || "Untitled time"}”`,
+      async (undone) => {
+        if (await undone) {
+          showAgain(planTime.id);
+          return;
+        }
+        await deletePlanTime(planTime);
+      }
+    );
   };
 
   const updateEdit = (planTime: PlanTime, patch: Partial<EditablePlanTime>) => {
@@ -293,7 +324,6 @@ export const useTimesTabController = ({
     assignmentsLoading: teamPositionsQuery.isLoading,
     isLoading: planTimesQuery.isLoading,
     savingId,
-    deletingId,
     creating,
     addTimeOpen,
     setAddTimeOpen,

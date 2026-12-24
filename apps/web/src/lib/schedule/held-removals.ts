@@ -1,4 +1,4 @@
-/** How long someone taken off a plan can be put back before Planning Center hears of it. */
+/** How long something taken off a plan can be put back before Planning Center hears of it. */
 export const REMOVAL_UNDO_WINDOW_MS = 8000;
 
 interface HeldRemoval {
@@ -15,10 +15,10 @@ const held = new Map<string, HeldRemoval>();
  * writing anything. Returns what ends that wait early, or null if this removal is already held.
  */
 export const holdRemoval = (
-  planPersonId: string,
+  id: string,
   remove: (undone: Promise<boolean>) => Promise<void>
 ): ((undone: boolean) => void) | null => {
-  if (held.has(planPersonId)) {
+  if (held.has(id)) {
     return null;
   }
   const decision = Promise.withResolvers<boolean>();
@@ -33,10 +33,10 @@ export const holdRemoval = (
     try {
       await remove(decision.promise);
     } finally {
-      held.delete(planPersonId);
+      held.delete(id);
     }
   };
-  held.set(planPersonId, { end, done: run() });
+  held.set(id, { end, done: run() });
   return end;
 };
 
