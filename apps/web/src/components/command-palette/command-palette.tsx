@@ -197,7 +197,7 @@ const usePaletteGroups = (query: string) => {
     })),
   };
   const personGroup: PaletteGroup = {
-    heading: "People",
+    heading: query === "" ? "Recent people" : "People",
     score: people.results[0]?.score ?? 0,
     entries: people.results.map(({ item }) => ({
       id: `person:${item.id}`,
@@ -220,6 +220,7 @@ const usePaletteGroups = (query: string) => {
           { heading: "This plan", score: 0, entries: views },
           planGroup,
           songGroup,
+          personGroup,
           { heading: "Go to", score: 0, entries: sections },
         ]
       : [
