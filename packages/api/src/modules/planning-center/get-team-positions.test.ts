@@ -108,6 +108,9 @@ const planTeamMember = (params: {
   teamPositionName: string;
   status: string;
   personId?: string;
+  createdAt?: string;
+  statusUpdatedAt?: string;
+  declineReason?: string;
   notification?: {
     prepare_notification: boolean;
     notification_sent_at: string | null;
@@ -118,7 +121,9 @@ const planTeamMember = (params: {
   id: params.id,
   attributes: {
     status: params.status,
-    created_at: "2026-01-01T00:00:00Z",
+    created_at: params.createdAt ?? "2026-01-01T00:00:00Z",
+    status_updated_at: params.statusUpdatedAt ?? null,
+    decline_reason: params.declineReason ?? null,
     team_position_name: params.teamPositionName,
     ...params.notification,
   },
@@ -522,6 +527,80 @@ describe(getNeededTeamPositionsForPlan, () => {
         serviceTimeIds: [],
         notification: { prepared: true, sentAt: null, senderName: null },
       },
+    ]);
+  });
+
+  it("lists the people whose declined spot is still empty, even on a position nobody else is on", async () => {
+    mocks.getServiceTypeTeamPositionsWithTeams.mockReturnValue(
+      Effect.succeed({
+        data: [
+          teamPosition("tp-vocals", "team-band", "Vocals"),
+          teamPosition("tp-drums", "team-band", "Drums"),
+        ],
+        included: [team("team-band", "Band")],
+      })
+    );
+    mocks.getServiceTypePlanNeededPositionsWithTeams.mockReturnValue(
+      Effect.succeed({ data: [], included: [] })
+    );
+    mocks.getPlanTeamMembers.mockReturnValue(
+      Effect.succeed({
+        data: [
+          planTeamMember({
+            id: "pp-drums",
+            teamId: "team-band",
+            teamPositionName: "Drums",
+            status: "D",
+            personId: "person-1",
+            statusUpdatedAt: "2026-01-04T00:00:00Z",
+            declineReason: "Out of town",
+          }),
+          planTeamMember({
+            id: "pp-vocals",
+            teamId: "team-band",
+            teamPositionName: "Vocals",
+            status: "D",
+            personId: "person-2",
+            statusUpdatedAt: "2026-01-04T00:00:00Z",
+          }),
+          planTeamMember({
+            id: "pp-cover",
+            teamId: "team-band",
+            teamPositionName: "Vocals",
+            status: "U",
+            personId: "person-3",
+            createdAt: "2026-01-05T00:00:00Z",
+          }),
+        ],
+        included: [
+          team("team-band", "Band"),
+          person("person-1", "Amy", "Leader"),
+          person("person-2", "Ben", "Singer"),
+          person("person-3", "Cara", "Cover"),
+        ],
+      })
+    );
+
+    const [band] = await Effect.runPromise(
+      getNeededTeamPositionsForPlan("st-1", "plan-1", undefined, dependencies)
+    );
+
+    expect(
+      band?.positions.map(({ name, declinedPeople }) => [name, declinedPeople])
+    ).toStrictEqual([
+      [
+        "Drums",
+        [
+          {
+            planPersonId: "pp-drums",
+            personId: "person-1",
+            name: "Amy Leader",
+            photoThumbnailUrl: null,
+            reason: "Out of town",
+          },
+        ],
+      ],
+      ["Vocals", undefined],
     ]);
   });
 
