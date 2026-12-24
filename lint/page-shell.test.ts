@@ -39,6 +39,10 @@ const panelScrollers = new Map([
     "the plan file dialog list",
   ],
   [
+    "apps/web/src/components/schedule/new-plan-dialog.tsx",
+    "the new plan dialog's list of plans to start from",
+  ],
+  [
     "apps/web/src/components/schedule/plan-file-viewer.tsx",
     "the file dialog image viewer and audio player",
   ],
@@ -67,6 +71,7 @@ const panelScrollers = new Map([
     "apps/web/src/components/schedule/plan-person-edit-dialog.tsx",
     "a dialog body",
   ],
+  ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
   [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",

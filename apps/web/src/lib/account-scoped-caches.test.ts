@@ -44,16 +44,23 @@ describe(discardApiCachesFromOlderBuilds, () => {
     writeCachedPeopleSearch("ann", [ann]);
     rememberRecentSong({ id: "song-1", title: "Build My Life", author: "Pat" });
 
+    window.localStorage.setItem("pcobooster:plan-items:v1:st:plan", "[]");
+
     discardApiCachesFromOlderBuilds();
+    const retired = window.localStorage.getItem(
+      "pcobooster:plan-items:v1:st:plan"
+    );
     const afterUpgrade = readCachedPeopleSearch("ann");
     writeCachedPeopleSearch("ann", [ann]);
     discardApiCachesFromOlderBuilds();
 
     expect({
+      retired,
       afterUpgrade,
       afterSecondStart: readCachedPeopleSearch("ann")?.data,
       recentSongs: readRecentSongs().map(({ id }) => id),
     }).toStrictEqual({
+      retired: null,
       afterUpgrade: undefined,
       afterSecondStart: [ann],
       recentSongs: ["song-1"],

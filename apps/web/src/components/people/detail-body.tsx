@@ -83,7 +83,7 @@ const RowsSkeleton = ({ rows }: { rows: number }) => (
 );
 
 export const PersonDetailBodySkeleton = () => (
-  <div
+  <output
     className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]"
     aria-busy
     aria-label="Loading person"
@@ -133,7 +133,7 @@ export const PersonDetailBodySkeleton = () => (
         </Card>
       ))}
     </aside>
-  </div>
+  </output>
 );
 
 const countLabel = (count: number, singular: string, plural: string) =>

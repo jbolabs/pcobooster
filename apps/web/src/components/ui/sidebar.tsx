@@ -244,7 +244,8 @@ const Sidebar = ({
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         )}
       />
-      <div
+      <nav
+        aria-label="Main"
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
@@ -265,7 +266,7 @@ const Sidebar = ({
         >
           {children}
         </div>
-      </div>
+      </nav>
     </div>
   );
 };
@@ -325,11 +326,9 @@ const SidebarRail = ({
   );
 };
 
-const SidebarInset = ({
-  className,
-  ...props
-}: React.ComponentProps<"main">) => (
-  <main
+/** Holds the page; `PageShell` renders its `main`. */
+const SidebarInset = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
     data-slot="sidebar-inset"
     className={cn(
       "bg-background max-md:px-safe relative flex w-full flex-1 flex-col md:pr-[env(safe-area-inset-right,0px)] md:peer-data-[state=collapsed]:pl-[env(safe-area-inset-left,0px)] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",

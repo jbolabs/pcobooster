@@ -12,6 +12,10 @@ export const queryKeys = {
   plans: (serviceTypeId: string | null) => ["plans", serviceTypeId] as const,
   planWindow: (serviceTypeId: string, startDay: string, days: "14" | "30") =>
     ["plans", serviceTypeId, "window", startDay, days] as const,
+  planHistory: (serviceTypeId: string) =>
+    ["plans", serviceTypeId, "history"] as const,
+  planTemplates: (serviceTypeId: string) =>
+    ["plan-templates", serviceTypeId] as const,
   planDetails: (serviceTypeId: string, planId: string) =>
     ["plan-details", serviceTypeId, planId] as const,
   adjacentPlans: (
@@ -31,6 +35,9 @@ export const queryKeys = {
     positionId: string | null,
     planId: string | null
   ) => ["people", serviceTypeId, teamId, positionId, planId] as const,
+  /** Scored candidates for a plan's open seats, for suggesting a lineup. */
+  lineupCandidates: (planId: string, seatKeys: readonly string[]) =>
+    ["lineup-candidates", planId, ...seatKeys] as const,
   planWindowHistory: (dateKey: string) =>
     ["people-plan-window-history", dateKey] as const,
   /** `historyPlanId` is set only when the details carry schedule history for that plan. */

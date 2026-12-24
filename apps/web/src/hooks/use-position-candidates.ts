@@ -13,6 +13,7 @@ import {
   assembleCandidateList,
   CANDIDATE_DETAILS_BATCH_CONCURRENCY,
   candidateDetailsAdvanced,
+  chunkPersonIds,
   collectCandidateDetails,
   expandWindowHistory,
   needsScheduleHistory,
@@ -25,6 +26,7 @@ import type {
   CandidateListProgress,
 } from "@pcobooster/planning-center-models/candidate-list";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   QueryClient,
@@ -262,6 +264,65 @@ export const isPositionCandidatesFresh = (
     queryKeys.planWindowHistory(slot.dateKey),
     CANDIDATE_LIST_STALE_TIME_MS
   );
+
+/**
+ * Scored candidates for several slots on one plan, in the order given. People on more than one
+ * roster are detailed once, so filling a whole plan costs little more than its rosters.
+ */
+export const loadScoredCandidates = async (
+  queryClient: QueryClient,
+  slots: readonly CandidateSlot[]
+): Promise<PersonWithAvailability[][]> => {
+  const [first] = slots;
+  if (first === undefined) {
+    return [];
+  }
+  const { planId, dateKey } = first;
+  const [windowCalls, ...rosters] = await Promise.all([
+    queryClient.query(createPlanWindowHistoryQueryOptions(dateKey)),
+    ...slots.map(
+      async (slot) =>
+        await queryClient.query(createPositionCandidatesQueryOptions(slot))
+    ),
+  ]);
+  const scheduleHistory = needsScheduleHistory(windowCalls);
+  const personIds = [
+    ...new Set(
+      rosters.flatMap(({ candidates }) => candidates.map(({ id }) => id))
+    ),
+  ];
+  const batches: CandidateDetail[][] = [];
+  await prefetchCandidateDetailBatches(
+    chunkPersonIds(personIds, PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE),
+    async (batch) => {
+      batches.push(
+        await queryClient.query(
+          createCandidateDetailsQueryOptions({
+            personIds: batch,
+            planId,
+            dateKey,
+            scheduleHistory,
+          })
+        )
+      );
+    }
+  );
+  const details = collectCandidateDetails(batches);
+  const windowHistory = expandWindowHistory(windowCalls, planId);
+  return slots.map((slot, index) => {
+    const candidates = rosters[index];
+    return candidates === undefined
+      ? []
+      : assembleCandidateList({
+          candidates,
+          windowHistory,
+          scheduleHistory,
+          details,
+          date: dateKey,
+          slotTimePreferenceOptionId: slot.timePreferenceOptionId ?? null,
+        }).people;
+  });
+};
 
 /** Detail batches as one value; TanStack keeps it stable while no batch changes. */
 const combineDetailQueries = (
