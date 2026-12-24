@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { use } from "react";
 import { ActionSheetIOS, Pressable, StyleSheet, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
@@ -18,7 +17,6 @@ import { useToasts } from "../../lib/toasts";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
-import { PersonSelection } from "./person-selection";
 import { prefetchPerson } from "./reads";
 import { peopleDestinations, peopleTestIds } from "./routes";
 import { describeSignal, formatDayKey, isListSignal } from "./team-health";
@@ -96,14 +94,6 @@ const usePersonActions = () => {
   const readSignal = useVisibleReadSignal();
   const openPlanningCenter = useOpenPlanningCenterPerson();
   const toasts = useToasts();
-  const selection = use(PersonSelection);
-  const open = (personId: string) => {
-    if (selection === null) {
-      router.push(peopleDestinations.person(personId));
-    } else {
-      selection.select(personId);
-    }
-  };
   const copyName = async (name: string) => {
     try {
       await Clipboard.setStringAsync(name);
@@ -113,8 +103,9 @@ const usePersonActions = () => {
     }
   };
   return {
-    open,
-    selectedId: selection?.selectedId ?? null,
+    open: (personId: string) => {
+      router.push(peopleDestinations.person(personId));
+    },
     showActions: (person: RosterPerson) => {
       void prefetchPerson(context, cache, person.id, readSignal());
       ActionSheetIOS.showActionSheetWithOptions(
@@ -130,7 +121,7 @@ const usePersonActions = () => {
         },
         (index) => {
           if (index === 1) {
-            open(person.id);
+            router.push(peopleDestinations.person(person.id));
           } else if (index === 2) {
             openPlanningCenter(person.id);
           } else if (index === 3) {
@@ -161,7 +152,6 @@ export const PersonListRow = ({
 }) => {
   const actions = usePersonActions();
   const { person } = row;
-  const selected = actions.selectedId === person.id;
   const roles = describeRoles(person, row.member);
   const schedule = detail ?? scheduleLine(row);
   const listSignals = signals.filter(isListSignal);
@@ -176,7 +166,6 @@ export const PersonListRow = ({
           .filter((part) => part !== "")
           .join(", ")}
         accessibilityRole="button"
-        accessibilityState={{ selected }}
         onLongPress={() => {
           actions.showActions(person);
         }}
@@ -185,9 +174,7 @@ export const PersonListRow = ({
         }}
         style={({ pressed }) => [
           styles.row,
-          pressed || selected
-            ? { backgroundColor: colors.surfaceHighlight }
-            : null,
+          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
         ]}
         testID={peopleTestIds.row(person.id)}
       >

@@ -93,7 +93,6 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     paddingHorizontal: Spacing.lg,
   },
-  heading: { paddingHorizontal: Spacing.lg },
   headerText: { flex: 1, gap: Spacing.sm },
   monthButtons: { flexDirection: "row", gap: Spacing.xs },
   pressed: { backgroundColor: colors.surfaceHighlight },
@@ -620,51 +619,6 @@ const Body = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
-/** The person, scrolling. `heading` names them where no bar does. */
-const PersonBody = ({
-  model,
-  personId,
-  heading,
-}: {
-  model: PersonDetailModel;
-  personId: string;
-  heading?: ReactNode;
-}) => {
-  const pull = usePullToRefresh(model.refresh);
-  return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
-      refreshControl={<RefreshControl {...pull} />}
-      style={styles.scroll}
-      testID={peopleTestIds.person(personId)}
-    >
-      {heading}
-      <Body model={model} />
-    </ScrollView>
-  );
-};
-
-/** A person beside the list on iPad. Mount it with the person's id as its key. */
-export const PersonPane = ({ personId }: { personId: string }) => {
-  const model = usePersonDetail(personId, null);
-  return (
-    <PersonBody
-      heading={
-        model.name === null ? null : (
-          <View style={styles.heading}>
-            <AppText accessibilityRole="header" font="heroTitle">
-              {model.name}
-            </AppText>
-          </View>
-        )
-      }
-      model={model}
-      personId={personId}
-    />
-  );
-};
-
 /**
  * One person (Swift `PersonDetailView`, the web's person page): their teams and roles, serving
  * numbers and signals, the month with its schedule and blocked-out days, rotation, and upcoming
@@ -678,6 +632,7 @@ export const PersonScreen = () => {
   const personId = params["person-id"] ?? "";
   const model = usePersonDetail(personId, parseMonthParam(params.month));
   const openPlanningCenter = useOpenPlanningCenterPerson();
+  const pull = usePullToRefresh(model.refresh);
   const title = model.name ?? "";
   return (
     <>
@@ -710,7 +665,15 @@ export const PersonScreen = () => {
           />
         </View>
       ) : (
-        <PersonBody model={model} personId={personId} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          refreshControl={<RefreshControl {...pull} />}
+          style={styles.scroll}
+          testID={peopleTestIds.person(personId)}
+        >
+          <Body model={model} />
+        </ScrollView>
       )}
     </>
   );

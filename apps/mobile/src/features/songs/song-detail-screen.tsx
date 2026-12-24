@@ -1,7 +1,6 @@
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
-import type { ReactNode } from "react";
 import {
   Linking,
   RefreshControl,
@@ -14,7 +13,6 @@ import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useToasts } from "../../lib/toasts";
@@ -99,16 +97,13 @@ const headerItems = (
   },
 ];
 
-/** The song's facts, or why they didn't load. `heading` titles it where no bar does. */
+/** The song's facts, or why they didn't load. */
 const SongDetailBody = ({
   model,
-  heading,
   onBack,
 }: {
   model: SongDetailModel;
-  heading?: ReactNode;
-  /** Leaves a song that failed to load, when the list isn't already beside it. */
-  onBack?: () => void;
+  onBack: () => void;
 }) => {
   const pull = usePullToRefresh(model.refresh);
   const online = useIsOnline();
@@ -138,13 +133,11 @@ const SongDetailBody = ({
                   title="Try again"
                 />
               ) : null}
-              {onBack === undefined ? null : (
-                <PillButton
-                  kind="secondary"
-                  onPress={onBack}
-                  title="Back to Songs"
-                />
-              )}
+              <PillButton
+                kind="secondary"
+                onPress={onBack}
+                title="Back to Songs"
+              />
             </View>
           }
           artwork="alert"
@@ -174,7 +167,6 @@ const SongDetailBody = ({
       style={styles.scroll}
       testID={`song-detail-${model.songId}`}
     >
-      {heading}
       <OfflineNotice inset={false} savedAt={savedAt} />
       <SongHeader model={model} />
       <SongFactsCard model={model} />
@@ -182,21 +174,6 @@ const SongDetailBody = ({
       <SongArrangementsSection model={model} />
       <SongHistorySection model={model} />
     </ScrollView>
-  );
-};
-
-/** A song beside the library on iPad. Mount it with the song's id as its key. */
-export const SongDetailPane = ({ songId }: { songId: string }) => {
-  const model = useSongDetail(songId);
-  return (
-    <SongDetailBody
-      heading={
-        <AppText accessibilityRole="header" font="heroTitle">
-          {model.title ?? "Song"}
-        </AppText>
-      }
-      model={model}
-    />
   );
 };
 
