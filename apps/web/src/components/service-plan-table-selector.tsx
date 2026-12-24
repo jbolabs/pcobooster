@@ -12,7 +12,7 @@ import {
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -374,6 +374,19 @@ const MyScheduledServiceCards = ({
   );
 };
 
+/** Weeks shows one service type at a time; its page switches between them. */
+const WeeksLink = ({ serviceTypeId }: { serviceTypeId: string | undefined }) =>
+  serviceTypeId === undefined ? null : (
+    <Link
+      to="/services/$serviceTypeId"
+      params={{ serviceTypeId }}
+      className={buttonVariants({ variant: "secondary" })}
+    >
+      <Columns3 aria-hidden />
+      Weeks
+    </Link>
+  );
+
 export const ServicePlanTableSelector = ({
   selectedServiceTypeId,
   selectedPlanId,
@@ -538,7 +551,7 @@ export const ServicePlanTableSelector = ({
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_180px] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
+          className="bg-background sticky top-0 z-10 -mx-4 grid shrink-0 grid-cols-2 gap-2 px-4 py-2 md:static md:mx-0 md:grid-cols-[minmax(0,1fr)_auto] md:bg-transparent md:px-0 md:pt-0 md:pb-1"
         >
           <InputGroup className="col-span-2 md:col-span-1">
             <InputGroupAddon>
@@ -559,11 +572,18 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="col-span-2 md:col-span-1">
-            <ServiceTypeMultiSelect
-              options={serviceTypes ?? []}
-              selectedIds={effectiveSelectedServiceTypeIds}
-              onChange={setSelectedServiceTypeIds}
+          <div className="col-span-2 flex gap-2 md:col-span-1">
+            <div className="min-w-0 flex-1 md:w-[180px]">
+              <ServiceTypeMultiSelect
+                options={serviceTypes ?? []}
+                selectedIds={effectiveSelectedServiceTypeIds}
+                onChange={setSelectedServiceTypeIds}
+              />
+            </div>
+            <WeeksLink
+              serviceTypeId={
+                effectiveSelectedServiceTypeIds[0] ?? serviceTypes?.[0]?.id
+              }
             />
           </div>
         </div>

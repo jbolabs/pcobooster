@@ -549,10 +549,10 @@ const ServicesSidebarMenuItem = () => {
           })),
         ];
   let servicesActiveKey: ServicesSidebarKey | null = null;
-  if (pathname === "/services") {
-    servicesActiveKey = "services";
-  } else if (planRoute !== null) {
+  if (planRoute !== null) {
     servicesActiveKey = planRoute.view;
+  } else if (getAppSection(pathname) === "services") {
+    servicesActiveKey = "services";
   }
 
   return (

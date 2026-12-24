@@ -74,7 +74,9 @@ export const findNextOpenPosition = (
 
 /** One open slot on a position that has a roster to suggest people from. */
 export interface OpenRosterSeat {
+  /** Unique across plans. */
   key: string;
+  planId: string;
   teamId: string;
   teamName: string;
   positionId: string;
@@ -84,13 +86,15 @@ export interface OpenRosterSeat {
 
 /** Every open slot in list order, once per person still needed. */
 export const openRosterSeats = (
+  planId: string,
   groups: readonly TeamPositionGroup[]
 ): OpenRosterSeat[] =>
   groups.flatMap(({ teamId, teamName, positions }) =>
     positions.flatMap((position) =>
       position.source === undefined || position.source === "team_position"
         ? Array.from({ length: openSlotCount(position) }, (_, index) => ({
-            key: `${teamId}:${position.id}:${index}`,
+            key: `${planId}:${teamId}:${position.id}:${index}`,
+            planId,
             teamId,
             teamName,
             positionId: position.id,

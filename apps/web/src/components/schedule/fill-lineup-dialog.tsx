@@ -1,32 +1,25 @@
-import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
-import { getInitials } from "@pcobooster/planning-center-models/initials";
 import {
   chooseForSeat,
   suggestablePeople,
   suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
-import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronsUpDown, Sparkles, UserX } from "lucide-react";
+import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { TirednessScore } from "@/components/schedule/tiredness-score";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+  PersonAvatar,
+  PersonFact,
+  SeatChoices,
+} from "@/components/schedule/seat-choices";
+import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import {
   ResponsiveDialog,
@@ -44,7 +37,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
-import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { queryKeys } from "@/lib/query-keys";
@@ -63,89 +55,6 @@ const isUpcoming = (dateKey: string): boolean =>
   new Date(dateKey).getTime() > Date.now();
 
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
-
-const PersonAvatar = ({ person }: { person: PersonWithAvailability }) => (
-  <Avatar className="shrink-0">
-    <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
-    <AvatarFallback>{getInitials(person.fullName)}</AvatarFallback>
-  </Avatar>
-);
-
-/** The one thing worth knowing first: a preference this goes against, or when they last served. */
-const PersonFact = ({
-  person,
-  dateKey,
-}: {
-  person: PersonWithAvailability;
-  dateKey: string;
-}) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
-  if (conflict !== undefined) {
-    return <span className="text-status-scheduled">{conflict}</span>;
-  }
-  const [fact] = summarizeCandidateSchedule(
-    person.frequency,
-    new Date(dateKey),
-    orgTimeZone
-  );
-  return fact ?? null;
-};
-
-const SeatChoices = ({
-  choices,
-  chosenId,
-  dateKey,
-  onChoose,
-}: {
-  chosenId: string | null;
-  choices: readonly PersonWithAvailability[];
-  dateKey: string;
-  onChoose: (personId: string | null) => void;
-}) => (
-  <Command>
-    <CommandInput placeholder="Search people" />
-    <CommandList>
-      <CommandEmpty>No one free</CommandEmpty>
-      <CommandGroup>
-        {choices.map((person) => (
-          <CommandItem
-            key={person.id}
-            value={`${person.fullName} ${person.id}`}
-            data-checked={person.id === chosenId}
-            onSelect={() => {
-              onChoose(person.id);
-            }}
-          >
-            <PersonAvatar person={person} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate">
-                <ReplayMask>{person.fullName}</ReplayMask>
-              </span>
-              <span className="text-muted-foreground truncate text-xs font-normal">
-                <PersonFact person={person} dateKey={dateKey} />
-              </span>
-            </span>
-            {person.tiredness === undefined ? null : (
-              <TirednessScore tiredness={person.tiredness} />
-            )}
-          </CommandItem>
-        ))}
-        <CommandItem
-          value="Leave open"
-          onSelect={() => {
-            onChoose(null);
-          }}
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center">
-            <UserX aria-hidden />
-          </span>
-          Leave open
-        </CommandItem>
-      </CommandGroup>
-    </CommandList>
-  </Command>
-);
 
 const seatCaption = (hasChoices: boolean): string =>
   hasChoices ? "Left open" : "No one free";
@@ -313,10 +222,7 @@ const useLineupReview = (seats: readonly OpenRosterSeat[], plan: PlanRef) => {
   const queryClient = useQueryClient();
   const { serviceTypeId, planId, dateKey } = plan;
   const query = useQuery({
-    queryKey: queryKeys.lineupCandidates(
-      planId,
-      seats.map(({ key }) => key)
-    ),
+    queryKey: queryKeys.lineupCandidates(seats.map(({ key }) => key)),
     queryFn: async () =>
       await loadScoredCandidates(
         queryClient,
@@ -373,7 +279,6 @@ const LineupReview = ({
   const { query, choices, picks, choose } = useLineupReview(seats, plan);
   const { adding, added, failures, fill } = useFillLineup({
     serviceTypeId: plan.serviceTypeId,
-    planId: plan.planId,
     onFilled: onClose,
   });
   const isAdding = adding !== null;
@@ -465,7 +370,10 @@ export const FillLineupButton = ({
   dateKey: string | null;
 }) => {
   const abilities = useServiceTypeAbilities(serviceTypeId);
-  const openSeats = useMemo(() => openRosterSeats(groups ?? []), [groups]);
+  const openSeats = useMemo(
+    () => openRosterSeats(planId, groups ?? []),
+    [groups, planId]
+  );
   const [open, setOpen] = useState(false);
   /** The seats as they were on opening, so rows stay put while people are added. */
   const [seats, setSeats] = useState<readonly OpenRosterSeat[]>([]);

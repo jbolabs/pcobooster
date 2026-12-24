@@ -23,6 +23,7 @@ export interface SeatFailure {
 }
 
 interface AddedPerson {
+  planId: string;
   personId: string;
   planPersonId: string;
 }
@@ -58,11 +59,9 @@ const inSequence = async <T>(
  */
 export const useFillLineup = ({
   serviceTypeId,
-  planId,
   onFilled,
 }: {
   serviceTypeId: string;
-  planId: string;
   onFilled: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -78,7 +77,7 @@ export const useFillLineup = ({
 
   const undo = async (people: readonly AddedPerson[]) => {
     let failed = 0;
-    await inSequence(people, async ({ personId, planPersonId }) => {
+    await inSequence(people, async ({ planId, personId, planPersonId }) => {
       try {
         await remove({
           planPersonId,
@@ -103,12 +102,16 @@ export const useFillLineup = ({
       setProgress({ adding: seat.key, added: new Set(added), failures });
       try {
         const { data } = await assign({
-          slot: { serviceTypeId, planId, ...seat },
+          slot: { serviceTypeId, ...seat },
           person,
         });
         added.add(seat.key);
         if (isNonEmptyString(data.id)) {
-          people.push({ personId: person.id, planPersonId: data.id });
+          people.push({
+            planId: seat.planId,
+            personId: person.id,
+            planPersonId: data.id,
+          });
         }
       } catch (error) {
         if (error instanceof AlreadyScheduled) {
@@ -147,5 +150,11 @@ export const useFillLineup = ({
     });
   };
 
-  return { ...progress, fill };
+  /** Forgets this lineup's progress, for starting another. */
+  const reset = () => {
+    setProgress(NOT_STARTED);
+    setUndoable([]);
+  };
+
+  return { ...progress, fill, reset };
 };
