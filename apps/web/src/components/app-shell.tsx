@@ -42,7 +42,7 @@ import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
-import { SkipToPage } from "@/components/page-shell";
+import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
@@ -819,6 +819,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <FocusKeeper />
             <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar
