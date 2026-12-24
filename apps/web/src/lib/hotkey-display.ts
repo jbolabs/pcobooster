@@ -11,13 +11,7 @@ export const hotkeyAriaLabel = (binding: RegisterableHotkey): string =>
   });
 
 /**
- * Tokenized labels for composing individual {@link Kbd} keys.
+ * Tokenized labels for composing individual {@link Kbd} keys; a sequence gives every step's keys in order.
  */
-export const hotkeyChordSegments = (binding: RegisterableHotkey): string[] => {
-  const formatted = formatForDisplay(binding);
-  const platform = detectPlatform();
-  if (platform === "mac") {
-    return formatted.split(/\s+/u).filter(Boolean);
-  }
-  return formatted.split("+").filter(Boolean);
-};
+export const hotkeyChordSegments = (binding: RegisterableHotkey): string[] =>
+  [formatForDisplay(binding, { parts: true })].flat().flat();

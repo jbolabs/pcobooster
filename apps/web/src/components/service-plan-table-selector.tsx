@@ -37,8 +37,10 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEarlierPlansIntent } from "@/hooks/use-earlier-plans-intent";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useServicePlanSelection } from "@/hooks/use-service-plan-selection";
 import { currentDate } from "@/lib/clock";
+import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import { cn } from "@/lib/utils";
 
@@ -121,6 +123,7 @@ const PlanAgendaRow = ({
       render={
         <button
           type="button"
+          {...listRowProps}
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
           aria-label={
@@ -368,6 +371,7 @@ export const ServicePlanTableSelector = ({
   isNavigating = false,
   onSelect,
 }: ServicePlanTableSelectorProps) => {
+  useListHotkeys();
   const {
     searchValue,
     setSearchValue,
@@ -524,6 +528,7 @@ export const ServicePlanTableSelector = ({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
+              {...pageSearchProps}
               enterKeyHint="search"
               autoCapitalize="none"
               autoCorrect="off"

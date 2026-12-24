@@ -35,11 +35,13 @@ import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
 import {
   RECENT_SONGS_STORAGE_KEY,
   matchRecentSongs,
@@ -178,6 +180,7 @@ const SongRow = ({
   return (
     <li className="flex items-center">
       <Link
+        {...listRowProps}
         to="/songs/$songId"
         params={{ songId: row.id }}
         className="hover:bg-muted/60 focus-visible:bg-muted/60 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none"
@@ -376,6 +379,7 @@ export const SongsPage = ({
   show: SongLibraryFilter;
   sort: SongLibrarySort;
 }) => {
+  useListHotkeys();
   const navigate = useNavigate({ from: "/songs/" });
   const orgTimeZone = useOrganizationTimeZone();
   // Touch screens would open the keyboard over the list; ask the pointer, not the width.
@@ -452,6 +456,7 @@ export const SongsPage = ({
             <Search />
           </InputGroupAddon>
           <InputGroupInput
+            {...pageSearchProps}
             enterKeyHint="search"
             autoCapitalize="none"
             autoCorrect="off"
