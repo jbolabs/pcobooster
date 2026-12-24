@@ -23,7 +23,7 @@ import type { PlanView } from "@pcobooster/planning-center-models/plan-overview"
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { NoServicesAccess } from "@/components/access/access-notices";
 import {
@@ -66,14 +66,15 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import {
   Sidebar,
   SidebarContent,
@@ -296,7 +297,6 @@ const SidebarAccountPanel = ({
   const { setTheme, theme } = useTheme();
   const currentTheme =
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
-  const themeSelectId = useId();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { openReview, restricted } = useAccessReview();
   const { openWelcome, startPlanTour } = useOnboarding();
@@ -387,37 +387,37 @@ const SidebarAccountPanel = ({
             <DropdownMenuSeparator inset />
 
             <DropdownMenuGroup>
-              <div className="flex items-center gap-2 px-2 py-1">
-                <SidebarNavIcon
-                  icon={currentTheme.icon}
-                  className="text-muted-foreground"
-                />
-                <label
-                  htmlFor={themeSelectId}
-                  className="text-muted-foreground flex-1 text-sm"
-                >
-                  Theme
-                </label>
-                <NativeSelect
-                  id={themeSelectId}
-                  size="sm"
-                  value={currentTheme.value}
-                  onChange={(event) => {
-                    const option = themeOptions.find(
-                      (candidate) => candidate.value === event.target.value
-                    );
-                    if (option) {
-                      setTheme(option.value);
-                    }
-                  }}
-                >
-                  {themeOptions.map((option) => (
-                    <NativeSelectOption key={option.value} value={option.value}>
-                      {option.label}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <SidebarNavIcon
+                    icon={currentTheme.icon}
+                    className="text-muted-foreground"
+                  />
+                  <span className="flex-1">Theme</span>
+                  <span className="text-muted-foreground font-normal">
+                    {currentTheme.label}
+                  </span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={currentTheme.value}
+                    onValueChange={setTheme}
+                  >
+                    {themeOptions.map((option) => (
+                      <DropdownMenuRadioItem
+                        key={option.value}
+                        value={option.value}
+                      >
+                        <SidebarNavIcon
+                          icon={option.icon}
+                          className="text-muted-foreground"
+                        />
+                        {option.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
             </DropdownMenuGroup>
 
             <DropdownMenuSeparator inset />

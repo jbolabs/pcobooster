@@ -226,7 +226,8 @@ export const TeamRoster = ({
 
   return (
     <Panel className="shrink-0">
-      <div className="hidden md:block">
+      {/* The columns need the page's width, not the screen's: a tablet's sidebar takes its share. */}
+      <div className="hidden @3xl:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="[&>th]:h-9">
@@ -352,7 +353,7 @@ export const TeamRoster = ({
           </TableBody>
         </Table>
       </div>
-      <div className="divide-border/60 flex flex-col divide-y md:hidden">
+      <div className="divide-border/60 flex flex-col divide-y @3xl:hidden">
         {isLoading
           ? Array.from({ length: 4 }, (_, index) => (
               <PersonLineSkeleton key={index} index={index} />
