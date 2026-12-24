@@ -36,11 +36,13 @@ import {
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePeopleDashboard } from "@/hooks/use-people-dashboard";
 import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { pageSearchProps } from "@/lib/list-navigation";
 import {
   parsePeopleDashboardScope,
   scopeTeamIds,
@@ -174,6 +176,7 @@ export const PeoplePage = ({
   view: PeopleDashboardView;
   scopeChoice: PeopleDashboardScope | null;
 }) => {
+  useListHotkeys();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const router = useRouter();
@@ -373,6 +376,7 @@ export const PeoplePage = ({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
+              {...pageSearchProps}
               enterKeyHint="search"
               autoCapitalize="none"
               autoCorrect="off"
