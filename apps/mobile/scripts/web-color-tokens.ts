@@ -41,7 +41,7 @@ export const webCounterparts: ReadonlyMap<string, WebCounterpart> = new Map(
     SurfaceMuted: { variable: "muted" },
     SurfaceSecondary: { variable: "secondary" },
     SurfaceHighlight: { variable: "accent" },
-    SurfaceInput: { variable: "input", light: 0.5, dark: 0.5 },
+    SurfaceInput: { variable: "input", light: 0.35, dark: 0.5 },
     Ink: { variable: "foreground" },
     InkSecondary: { variable: "muted-foreground" },
     InkTertiary: { variable: "muted-foreground", light: 0.6, dark: 0.6 },
