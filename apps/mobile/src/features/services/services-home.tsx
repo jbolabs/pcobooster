@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
+import { useSession } from "../../app-shell/session";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { PillButton } from "../../components/pill-button";
@@ -15,6 +16,8 @@ import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
+import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -152,6 +155,8 @@ const agendaPlaceholder = (
 export const ServicesHome = () => {
   const agenda = useServicesAgenda();
   const router = useRouter();
+  const { isDemo } = useSession();
+  const pendingCount = usePendingRequestCount(!isDemo);
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -209,6 +214,14 @@ export const ServicesHome = () => {
         <MyServicesSection
           isLoading={!agenda.isLoaded}
           onOpen={open}
+          onOpenMySchedule={
+            isDemo
+              ? null
+              : () => {
+                  router.push(MY_SCHEDULE_PATH);
+                }
+          }
+          pendingCount={pendingCount}
           rows={myRows({
             upcoming: agenda.upcomingRows,
             window: agenda.window,

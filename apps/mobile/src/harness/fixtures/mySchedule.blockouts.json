@@ -1,0 +1,29 @@
+{
+  "default": {
+    "blockouts": [
+      {
+        "id": "72000001",
+        "startDay": "2026-10-24",
+        "endDay": "2026-10-26",
+        "startsAt": "2026-10-24T07:00:00.000Z",
+        "endsAt": "2026-10-27T06:59:59.000Z",
+        "timeZone": "America/Los_Angeles",
+        "allDay": true,
+        "reason": "Family trip",
+        "repeats": false
+      },
+      {
+        "id": "72000002",
+        "startDay": "2026-09-01",
+        "endDay": "2026-09-01",
+        "startsAt": "2026-09-02T01:00:00.000Z",
+        "endsAt": "2026-09-02T04:00:00.000Z",
+        "timeZone": "America/Los_Angeles",
+        "allDay": false,
+        "reason": "Night class",
+        "repeats": true
+      }
+    ],
+    "nextOffset": null
+  }
+}
