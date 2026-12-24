@@ -23,7 +23,7 @@ import type { Candidate } from "./demo-model";
 import {
   AvatarStatus,
   DemoIcon,
-  FitMeter,
+  TirednessMeter,
   Panel,
   PositionGlyph,
   StatusDot,
@@ -234,8 +234,11 @@ const CandidateRow = ({
           </span>
           <CandidateFacts candidate={candidate} />
         </span>
-        {candidate.score === null ? null : (
-          <FitMeter score={candidate.score} reasons={candidate.reasons} />
+        {state === "blocked" ? null : (
+          <TirednessMeter
+            tiredness={candidate.tiredness}
+            reasons={candidate.reasons}
+          />
         )}
         <span className={styles["candidate-action"]}>
           {isOnSlot ? (

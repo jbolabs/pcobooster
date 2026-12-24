@@ -16,6 +16,9 @@ export const planItemArrangementSchema = Schema.Struct({
   sequence: mutableArray(Schema.String),
   length: Schema.NullOr(finiteNumber),
   name: Schema.String,
+  /** Tempo and time signature; absent from answers saved before they were read. */
+  bpm: Schema.optional(Schema.NullOr(finiteNumber)),
+  meter: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 export const planItemTypeSchema = Schema.Literals([

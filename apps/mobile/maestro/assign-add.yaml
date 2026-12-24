@@ -4,7 +4,7 @@ appId: com.pcobooster.ios
     visible: "Avery Woods"
     timeout: 30000
 - extendedWaitUntil:
-    visible: "100 fit.*"
+    visible: "Tiredness .*"
     timeout: 30000
 - tapOn:
     id: "assign-add-4100111"

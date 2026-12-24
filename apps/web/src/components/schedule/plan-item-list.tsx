@@ -6,6 +6,7 @@ import {
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   ArrangementOption,
   KeyOption,
@@ -162,7 +163,9 @@ const ItemRowContent = ({
       ) : null}
       {item.arrangement ? (
         <span className="text-muted-foreground truncate text-xs max-sm:hidden">
-          {item.arrangement.name}
+          {[item.arrangement.name, tempoLabel(item.arrangement)]
+            .filter((part) => part !== "")
+            .join(" · ")}
         </span>
       ) : null}
       {recentPlayDays === null ? null : (

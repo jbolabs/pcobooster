@@ -5,6 +5,7 @@ import type {
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
+import { clearSavedSongLibrary } from "@/lib/song-library-cache";
 import { clearCachedSongOptionsForSong } from "@/lib/song-options-cache";
 import { clearCachedSongSearch } from "@/lib/song-search-cache";
 
@@ -58,6 +59,7 @@ export const rememberWrittenArrangement = (
 /** Refresh the library and picker even if the saved song's follow-up arrangement failed. */
 export const settleSongCreation = (queryClient: QueryClient) => {
   clearCachedSongSearch();
+  clearSavedSongLibrary();
   void queryClient.invalidateQueries({ queryKey: queryKeys.songLibrary() });
   void queryClient.invalidateQueries({
     queryKey: [queryKeys.songSearch("")[0]],

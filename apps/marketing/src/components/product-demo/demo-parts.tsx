@@ -1,5 +1,3 @@
-// Per-icon imports: the package barrel references Grid*x* files whose on-disk
-// names are Grid*X*, which breaks bundlers on case-sensitive filesystems.
 import Camera01Icon from "@hugeicons/core-free-icons/Camera01Icon";
 import Coffee01Icon from "@hugeicons/core-free-icons/Coffee01Icon";
 import DrumIcon from "@hugeicons/core-free-icons/DrumIcon";
@@ -11,6 +9,12 @@ import MusicNote01Icon from "@hugeicons/core-free-icons/MusicNote01Icon";
 import Speaker01Icon from "@hugeicons/core-free-icons/Speaker01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
+// Per-icon imports: the package barrel references Grid*x* files whose on-disk
+// names are Grid*X*, which breaks bundlers on case-sensitive filesystems.
+import {
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
 import { KeyboardMusic } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
@@ -106,43 +110,35 @@ export const AvatarStatus = ({
   </span>
 );
 
-const scoreTone = (score: number): Tone => {
-  if (score >= 80) {
-    return "confirmed";
-  }
-  if (score >= 50) {
-    return "pending";
-  }
-  return "declined";
-};
-
-export const FitMeter = ({
-  score,
+export const TirednessMeter = ({
+  tiredness,
   reasons,
 }: {
-  score: number;
+  tiredness: number;
   reasons: readonly string[];
 }) => {
-  const barStyle: CSSProperties & { "--score": string } = {
-    "--score": `${Math.max(3, score)}%`,
+  const level = tirednessLevel(tiredness);
+  const label = TIREDNESS_LABELS[level];
+  const barStyle: CSSProperties & { "--tiredness": string } = {
+    "--tiredness": `${tiredness}%`,
   };
   return (
     <DemoButton
       variant="hover-trigger"
-      aria-label={`${score} fit. ${reasons.join(". ")}`}
+      aria-label={`Tiredness ${tiredness}, ${label}. ${reasons.join(". ")}`}
     >
-      <span className={styles.score} data-tone={scoreTone(score)}>
-        <span className={styles["score-value"]}>
-          {score}
-          <small>fit</small>
+      <span className={styles.tiredness} data-level={level}>
+        <span className={styles["tiredness-value"]}>
+          {tiredness}
+          <small>{label}</small>
         </span>
-        <span className={styles["score-track"]}>
-          <span className={styles["score-bar"]} style={barStyle} />
+        <span className={styles["tiredness-track"]}>
+          <span className={styles["tiredness-bar"]} style={barStyle} />
         </span>
         <span className={styles["hover-card"]} aria-hidden>
           <span className={styles["hover-card-head"]}>
-            <strong>Why this ranking</strong>
-            <span>{score} fit</span>
+            <strong>{label}</strong>
+            <span>{tiredness} of 100</span>
           </span>
           {reasons.map((reason) => (
             <span key={reason}>{reason}</span>

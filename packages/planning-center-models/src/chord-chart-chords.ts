@@ -216,6 +216,55 @@ const mapChordTokens = (
     return chord === null ? token : format(chord);
   });
 
+/** Scale degrees by semitones above the major tonic, as number charts write them. */
+const NUMBER_NAMES = [
+  "1",
+  "b2",
+  "2",
+  "b3",
+  "3",
+  "4",
+  "#4",
+  "5",
+  "b6",
+  "6",
+  "b7",
+  "7",
+] as const;
+const SUPERSCRIPT_DIGITS =
+  "\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079";
+
+/** Raises a quality's digits, so `G7` in C reads as a five with a seventh, not fifty-seven. */
+const raiseDigits = (quality: string): string =>
+  quality.replaceAll(
+    /\d/gu,
+    (digit) => SUPERSCRIPT_DIGITS[Number(digit)] ?? ""
+  );
+
+/** The tonic a key's numbers count from. Minor keys count from their relative major. */
+const numberTonic = (key: MusicalKey): number =>
+  key.minor ? mod12(key.pitch + MINOR_THIRD) : key.pitch;
+
+/** The major key whose tonic is 1 in a number chart: C for both C and Am. */
+export const numberKeyName = (key: MusicalKey): string =>
+  keyName(numberTonic(key), false);
+
+/**
+ * Rewrites every chord in `text` as its Nashville number in `key`: `D/F#` in G is `5/7`, and
+ * `Em` is `6m`.
+ */
+export const numberChordText = (text: string, key: MusicalKey): string => {
+  const tonic = numberTonic(key);
+  return mapChordTokens(text, (chord) => {
+    const root = NUMBER_NAMES[mod12(chord.pitch - tonic)];
+    const bass =
+      chord.bassPitch === null
+        ? ""
+        : `/${NUMBER_NAMES[mod12(chord.bassPitch - tonic)]}`;
+    return `${root}${raiseDigits(chord.quality)}${bass}`;
+  });
+};
+
 /** Moves every chord in `text` by `semitones`, spelled for `targetKey`. */
 export const transposeChordText = (
   text: string,
