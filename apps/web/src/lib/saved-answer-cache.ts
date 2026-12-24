@@ -23,7 +23,8 @@ const keysStartingWith = (storage: Storage, prefix: string): string[] =>
     storage.key(index)
   ).flatMap((key) => (key?.startsWith(prefix) === true ? [key] : []));
 
-const removeKeys = (prefix: string): void => {
+/** Removes every stored key that starts with `prefix`. */
+export const removeStoredKeys = (prefix: string): void => {
   const storage = browserStorage();
   if (storage === undefined) {
     return;
@@ -107,12 +108,12 @@ export const createSavedAnswerCache = <Data, Encoded>(
       }
     },
     clear: () => {
-      removeKeys(prefix);
+      removeStoredKeys(prefix);
     },
   };
 };
 
 /** Forgets every answer saved through `createSavedAnswerCache`. */
 export const clearSavedAnswers = (): void => {
-  removeKeys(KEY_PREFIX);
+  removeStoredKeys(KEY_PREFIX);
 };

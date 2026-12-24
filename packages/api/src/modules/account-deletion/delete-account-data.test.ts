@@ -4,6 +4,10 @@ import {
   activityEvents,
   analyticsErasureRequests,
   feedback,
+  oauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
   planningCenterAccountIdentities,
   session,
   user,
@@ -75,6 +79,28 @@ const seed = async (name: string) => {
   });
 };
 
+/** One assistant each person connected. */
+const seedAssistant = async (name: string) => {
+  const grant = {
+    clientId: "https://claude.ai/client.json",
+    userId: `${name}-user`,
+    referenceId: `${name}-account-a`,
+    scopes: "[]",
+  };
+  await database
+    .insert(oauthRefreshToken)
+    .values({ id: `${name}-refresh`, token: `${name}-refresh`, ...grant });
+  await database.insert(oauthAccessToken).values({
+    id: `${name}-access`,
+    token: `${name}-access`,
+    refreshId: `${name}-refresh`,
+    ...grant,
+  });
+  await database
+    .insert(oauthConsent)
+    .values({ id: `${name}-consent`, ...grant });
+};
+
 const ids = (rows: readonly { readonly id: string }[]) =>
   rows.map((row) => row.id);
 
@@ -98,6 +124,15 @@ const remaining = async () => {
   const verifications = await database
     .select({ id: verification.identifier })
     .from(verification);
+  const consents = await database
+    .select({ id: oauthConsent.id })
+    .from(oauthConsent);
+  const accessTokens = await database
+    .select({ id: oauthAccessToken.id })
+    .from(oauthAccessToken);
+  const refreshTokens = await database
+    .select({ id: oauthRefreshToken.id })
+    .from(oauthRefreshToken);
   return {
     users: ids(users),
     sessions: ids(sessions),
@@ -108,13 +143,21 @@ const remaining = async () => {
       (row) => `${row.type}:${row.user ?? row.account ?? "none"}`
     ),
     verification: ids(verifications),
+    assistants: ids([...consents, ...accessTokens, ...refreshTokens]),
   };
 };
 
 describe(deleteAccountData, () => {
   beforeAll(async () => {
+    await database.insert(oauthClient).values({
+      id: "claude",
+      clientId: "https://claude.ai/client.json",
+      redirectUris: "[]",
+    });
     await seed("leaving");
+    await seedAssistant("leaving");
     await seed("staying");
+    await seedAssistant("staying");
     // Rows that belong to nobody in particular.
     await database.insert(activityEvents).values({
       eventType: "auth_sign_in_failed",
@@ -174,6 +217,7 @@ describe(deleteAccountData, () => {
         "auth_sign_in_failed:none",
       ],
       verification: ["native-sign-in:staying-handoff", "oauth-state-1"],
+      assistants: ["staying-consent", "staying-access", "staying-refresh"],
     });
   });
 

@@ -3,7 +3,7 @@ import type { DraftState } from "@pcobooster/planning-center-models/plan-item-dr
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
-import { clearCachedPlanItems } from "@/lib/plan-items-cache";
+import { savedPlanItems } from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
 import { clearCachedSongOptionsForSong } from "@/lib/song-options-cache";
 import { clearCachedSongSearch } from "@/lib/song-search-cache";
@@ -255,7 +255,7 @@ export const settlePlanItemsQuery = (
   const [, serviceTypeId, planId] = queryKey;
   const relatedKeys: QueryKey[] = [];
   if (change.kind !== "rejected") {
-    clearCachedPlanItems();
+    savedPlanItems.clear();
     relatedKeys.push(queryKey);
   }
   if (change.kind === "item") {

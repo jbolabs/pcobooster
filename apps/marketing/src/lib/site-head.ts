@@ -33,6 +33,12 @@ const SOCIAL_PREVIEWS = {
     image: "og-home.png",
     alt: "PCOBooster: the workspace ministry leaders use on top of Planning Center Services",
   },
+  "/support": {
+    title: "Support | PCOBooster",
+    description: "Get help with PCOBooster, and manage or delete your account.",
+    image: "og-home.png",
+    alt: "PCOBooster: the workspace ministry leaders use on top of Planning Center Services",
+  },
   "/terms": {
     title: "Terms of Service | PCOBooster",
     description:

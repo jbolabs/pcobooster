@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { savedPlanDetails } from "@/lib/plan-cache";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -52,16 +53,26 @@ export const usePlanDetails = (
   serviceTypeId: string,
   planId: string,
   enabled: boolean
-) =>
-  useQuery<Plan | null>({
-    queryKey: queryKeys.planDetails(serviceTypeId, planId),
-    queryFn: async (context) =>
-      await callForQuery(context, productClient, (api) =>
+) => {
+  const queryKey = queryKeys.planDetails(serviceTypeId, planId);
+  useHydrateQueryFromCache<Plan | null>(queryKey, () =>
+    savedPlanDetails.read(serviceTypeId, planId)
+  );
+  return useQuery<Plan | null>({
+    queryKey,
+    queryFn: async (context) => {
+      const plan = await callForQuery(context, productClient, (api) =>
         api.catalog.plan({ params: { serviceTypeId, planId } })
-      ),
+      );
+      if (plan !== null) {
+        savedPlanDetails.write(serviceTypeId, planId, plan);
+      }
+      return plan;
+    },
     enabled,
     staleTime: PLAN_DETAILS_STALE_TIME_MS,
   });
+};
 
 /** The nearest plans before or after one plan, nearest first. */
 export const createAdjacentPlansQueryOptions = (

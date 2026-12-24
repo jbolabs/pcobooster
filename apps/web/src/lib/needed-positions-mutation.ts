@@ -5,8 +5,8 @@ import type {
 import { mutationOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
+import { savedTeamPositions } from "@/lib/plan-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import { clearCachedTeamPositions } from "@/lib/team-positions-cache";
 
 interface NeededPositionEdit {
   position: Pick<TeamPosition, "id" | "teamId" | "name">;
@@ -75,7 +75,7 @@ export const neededPositionsMutationOptions = (
       }
     },
     onSettled: async () => {
-      clearCachedTeamPositions();
+      savedTeamPositions.clear();
       if (queryClient.isMutating({ mutationKey }) === 1) {
         await queryClient.invalidateQueries({ queryKey });
       }

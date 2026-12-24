@@ -21,6 +21,7 @@ import { Effect } from "effect";
 
 const log = moduleLog("planning-center/plans");
 const PLANS_RANGE_CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_PLAN_TEMPLATE_PAGES = 5;
 /** Pages of 100 plans `getPlansWithIncludedInDateRange` reads, at most. */
 export const PLAN_RANGE_MAX_PAGES = 3;
 
@@ -302,6 +303,82 @@ export class PlanningCenterPlansService {
     });
   }
 
+  /** One page of all of a service type's plans, latest first. */
+  getPlanHistoryPage(
+    serviceTypeId: string,
+    offset: number
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    return this.core.fetchPage(
+      `/services/v2/service_types/${serviceTypeId}/plans`,
+      { order: "-sort_date", ...planFieldsParams },
+      offset
+    );
+  }
+
+  getPlanTemplates(
+    serviceTypeId: string
+  ): Effect.Effect<PCResource[], PlanningCenterError> {
+    return this.core.fetchAll(
+      `/services/v2/service_types/${serviceTypeId}/plan_templates`,
+      { "fields[PlanTemplate]": "name" },
+      MAX_PLAN_TEMPLATE_PAGES
+    );
+  }
+
+  /**
+   * Adds one plan on `dayKey`, copying the order and notes of `source` when there is one.
+   * Planning Center gives it the times of the service type's other plans, never the source's.
+   * `copy_people` is always false: it would schedule the earlier plan's people without checking
+   * whether they are free.
+   */
+  createPlan(
+    serviceTypeId: string,
+    dayKey: string,
+    source?: { readonly kind: "plan" | "template"; readonly id: string }
+  ): Effect.Effect<PCResource | null, PlanningCenterError> {
+    const copy = source !== undefined;
+    const attributes = {
+      count: 1,
+      base_date: dayKey,
+      copy_items: copy,
+      copy_notes: copy,
+      copy_people: false,
+    };
+    const relationships: JsonObject = {};
+    if (source?.kind === "plan") {
+      relationships.plan = { data: { type: "Plan", id: source.id } };
+    }
+    if (source?.kind === "template") {
+      // Always a list: Planning Center answers 200 to a single template and copies nothing.
+      relationships.template = {
+        data: [{ type: "PlanTemplate", id: source.id }],
+      };
+    }
+    return this.core
+      .fetchCollection(
+        `/services/v2/service_types/${serviceTypeId}/create_plans`,
+        {
+          method: "POST",
+          body: {
+            data: {
+              type: "Plan",
+              attributes,
+              ...(copy ? { relationships } : undefined),
+            },
+          },
+        }
+      )
+      .pipe(
+        Effect.map((response) => response.data[0] ?? null),
+        // A failed answer can still have made the plan, so the ranges are read again either way.
+        Effect.ensuring(
+          Effect.sync(() => {
+            this.invalidatePlanRanges(serviceTypeId);
+          })
+        )
+      );
+  }
+
   getPlan(planId: string): Effect.Effect<PCResource, PlanningCenterError> {
     return Effect.map(
       this.core.fetch(`/services/v2/plans/${planId}`),
@@ -496,20 +573,23 @@ export class PlanningCenterPlansService {
   }
 
   invalidatePlanTimesCache(serviceTypeId: string, planId: string) {
-    const scope = this.core.getCacheScope();
     const planTimesKey = this.buildCacheKey(
       "plan-times",
       serviceTypeId,
       planId
     );
+    this.caches.planTimes.deleteWhere((key) => key === planTimesKey);
+    this.invalidatePlanRanges(serviceTypeId);
+  }
+
+  private invalidatePlanRanges(serviceTypeId: string) {
     const plansRangePrefix = [
-      scope,
+      this.core.getCacheScope(),
       "plans-range",
       encodeURIComponent(serviceTypeId),
       "",
     ].join(":");
 
-    this.caches.planTimes.deleteWhere((key) => key === planTimesKey);
     this.caches.rangePages.deleteWhere((key) =>
       key.startsWith(plansRangePrefix)
     );

@@ -34,6 +34,7 @@ describe(visibleFeatureAccess, () => {
         people: true,
         chordCharts: false,
         practice: false,
+        assistant: false,
       }).map((item) => item.feature)
     ).toStrictEqual(["plans", "scheduling"]);
     expect(
@@ -41,6 +42,7 @@ describe(visibleFeatureAccess, () => {
         people: false,
         chordCharts: true,
         practice: false,
+        assistant: false,
       }).map((item) => item.feature)
     ).toStrictEqual(["plans", "scheduling", "songs"]);
   });
