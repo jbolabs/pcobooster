@@ -8,7 +8,7 @@ import {
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ListMusic, Maximize } from "lucide-react";
 import { useState } from "react";
 
@@ -19,6 +19,7 @@ import { StageView } from "@/components/practice/stage-view";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { PracticeTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Drawer,
   DrawerContent,
@@ -156,7 +157,13 @@ const StepButton = ({
   );
 };
 
-const EmptyPlan = () => (
+const EmptyPlan = ({
+  serviceTypeId,
+  planId,
+}: {
+  serviceTypeId: string;
+  planId: string;
+}) => (
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
@@ -164,6 +171,13 @@ const EmptyPlan = () => (
       </EmptyMedia>
       <EmptyTitle>No songs yet</EmptyTitle>
     </EmptyHeader>
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/$view"
+      params={{ serviceTypeId, planId, view: "plan" }}
+      className={buttonVariants({ variant: "outline" })}
+    >
+      Open Plan
+    </Link>
   </Empty>
 );
 
@@ -233,7 +247,7 @@ export const PracticeTab = ({
     );
   }
   if (current === null) {
-    return <EmptyPlan />;
+    return <EmptyPlan serviceTypeId={serviceTypeId} planId={planId} />;
   }
 
   const position = stepPosition(items, current);
