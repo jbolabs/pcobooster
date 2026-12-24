@@ -18,6 +18,7 @@ import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Centered, LiveScreen } from "@/components/live/live-screen";
 import { LoadErrorPage } from "@/components/load-error";
 import { NotesMenu } from "@/components/schedule/notes-menu";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -244,22 +245,6 @@ const Pace = ({
   );
 };
 
-const Centered = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-1 items-center justify-center p-6">{children}</div>
-);
-
-/** Dark from the first paint, so opening it never lights up a dim room. */
-export const LivePageFallback = () => (
-  <main
-    aria-busy
-    className="dark bg-background text-foreground fixed inset-0 flex"
-  >
-    <Centered>
-      <Spinner aria-label="Loading the service" />
-    </Centered>
-  </main>
-);
-
 const LiveBody = ({
   live,
   category,
@@ -316,7 +301,7 @@ const LiveBody = ({
 
 /**
  * What's happening now, what's next, and one team's cues, readable across a room. It follows
- * Services LIVE and never controls it. Always dark, for a stage or a booth.
+ * Services LIVE and never controls it.
  */
 export const LivePage = ({
   serviceTypeId,
@@ -330,7 +315,7 @@ export const LivePage = ({
   const timeZone = useOrganizationTimeZone();
   const { categories, category, chooseCategory } = useNoteCategory(live.items);
   return (
-    <main className="dark bg-background text-foreground fixed inset-0 flex flex-col overflow-y-auto overscroll-contain">
+    <LiveScreen>
       <header className="pt-safe-3 bg-background sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-x-6 px-4 pb-3 sm:px-8">
         <time className="text-muted-foreground text-lg font-medium tabular-nums sm:text-xl">
           {formatTimeOfDay(live.now, timeZone)}
@@ -363,6 +348,6 @@ export const LivePage = ({
       </header>
       <LiveBody live={live} category={category} timeZone={timeZone} />
       <div className="pb-safe-6 shrink-0" />
-    </main>
+    </LiveScreen>
   );
 };

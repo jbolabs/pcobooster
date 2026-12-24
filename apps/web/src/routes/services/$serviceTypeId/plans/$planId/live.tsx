@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { LivePage, LivePageFallback } from "@/components/live/live-page";
+import { LivePage } from "@/components/live/live-page";
+import { LiveScreenSkeleton } from "@/components/live/live-screen";
 
 const LiveRoute = () => {
   const { serviceTypeId, planId } = Route.useParams();
@@ -14,6 +15,6 @@ export const Route = createFileRoute(
   ssr: "data-only",
   head: () => ({ meta: [{ title: "Live · pcobooster.com" }] }),
   headers: () => ({ "Cache-Control": "private, no-store" }),
-  pendingComponent: LivePageFallback,
+  pendingComponent: LiveScreenSkeleton,
   component: LiveRoute,
 });
