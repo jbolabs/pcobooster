@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
+import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,12 +11,33 @@ import { cn } from "@/lib/utils";
  */
 const pageColumnClassName = "w-full px-(--page-gutter)";
 
+const PAGE_CONTENT_ID = "page-content";
+
+/** The first Tab stop: past the sidebar, straight to the page. Hidden until focused. */
+export const SkipToPage = () => (
+  <a
+    href={`#${PAGE_CONTENT_ID}`}
+    className={cn(
+      buttonVariants({ size: "sm" }),
+      "fixed top-2 left-2 z-50 transition-none not-focus-visible:sr-only"
+    )}
+    onClick={(event) => {
+      // The hash would land in the URL and fight the router's scroll restoration.
+      event.preventDefault();
+      document.querySelector<HTMLElement>(`#${PAGE_CONTENT_ID}`)?.focus();
+    }}
+  >
+    Skip to content
+  </a>
+);
+
 type PageLayout = "scroll" | "fill" | "center";
 
 const pageLayoutClassName: Record<PageLayout, string> = {
   // The column scrolls on desktop; phones scroll the window.
-  scroll: "md:overflow-y-auto md:overscroll-contain",
-  // Fixed chrome at the top; the page scrolls inside one or more `PageScrollArea`s.
+  scroll: "md:overflow-y-auto md:overscroll-contain md:pb-4",
+  // Fixed chrome at the top; the page scrolls inside one or more `PageScrollArea`s, which run
+  // to the inset's bottom edge. Anything pinned beside them brings its own bottom space.
   fill: "",
   // Empty, error, and not-found states.
   center: "items-center justify-center text-center",
@@ -39,14 +61,16 @@ export const PageShell = ({
   layout?: PageLayout;
 }) => (
   <main
-    className="bg-background flex flex-1 flex-col md:h-full md:min-h-0 md:overflow-hidden"
+    id={PAGE_CONTENT_ID}
+    tabIndex={-1}
+    className="bg-background flex flex-1 flex-col outline-none md:h-full md:min-h-0 md:overflow-hidden"
     aria-busy={busy || undefined}
     aria-label={label}
   >
     <div
       className={cn(
         pageColumnClassName,
-        "pb-safe-4 flex flex-1 flex-col gap-3 pt-1 md:min-h-0 md:py-4",
+        "pb-safe-4 flex flex-1 flex-col gap-3 pt-1 md:min-h-0 md:pt-4 md:pb-0",
         pageLayoutClassName[layout]
       )}
     >
@@ -57,8 +81,8 @@ export const PageShell = ({
 
 /**
  * A scrolling region inside a `layout="fill"` page. It stretches out to the inset edges so
- * its scrollbar sits there, and pads its content back into the page column. Desktop scrolls
- * here; phones scroll the window, so sticky headers inside still stick to the phone screen.
+ * its scrollbar sits there, and pads its content back into the page column. The space below
+ * the last row is inside the scroller, so rows run to the bottom edge. Desktop scrolls here; phones scroll the window, so sticky headers inside still stick to the phone screen.
  */
 export const PageScrollArea = ({
   children,
@@ -87,6 +111,7 @@ export const PageScrollArea = ({
   >
     <div
       className={cn(
+        "md:pb-4",
         !contained && "px-(--page-gutter)",
         // Phones stack boards into one column, so only wider screens size to the content.
         axis === "both"

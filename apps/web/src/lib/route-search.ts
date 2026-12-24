@@ -32,6 +32,12 @@ export const authSearchSchema = routeSearch({
   error: optionalParam,
 });
 
+/** `/connect`: the assistant asking to connect and where it takes the person afterwards. */
+export const connectSearchSchema = routeSearch({
+  client_id: optionalParam,
+  redirect_uri: optionalParam,
+});
+
 /** Plan workspace views: the selected team position slot, and the item Practice shows. */
 export const planWorkspaceSearchSchema = routeSearch({
   teamId: optionalParam,
@@ -53,8 +59,13 @@ export const personSearchSchema = routeSearch({
   month: optionalParam,
 });
 
-/** Songs library: which songs it lists and their order; unknown values fall back. */
+/**
+ * Songs: the view (`sets`; the library when absent), which songs the library lists and their
+ * order, and the service type whose sets show. Unknown values fall back.
+ */
 export const songsSearchSchema = routeSearch({
+  view: optionalParam,
+  type: optionalParam,
   show: optionalParam,
   sort: optionalParam,
 });

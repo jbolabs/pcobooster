@@ -9,6 +9,7 @@ import type {
   SelectedPlanSlot,
 } from "@pcobooster/planning-center-models/position-candidates";
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
@@ -21,9 +22,9 @@ import type {
 
 import { clearSavedMySchedule } from "@/lib/agenda-cache";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
+import { savedTeamPositions } from "@/lib/plan-cache";
 import { clearCachedCandidateSchedules } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import { clearCachedTeamPositions } from "@/lib/team-positions-cache";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
 
@@ -306,6 +307,9 @@ export const restoreScheduleCaches = (
               position.neededCount === next.neededCount
                 ? previous.neededCount
                 : position.neededCount,
+            ...(position.declinedPeople === next.declinedPeople
+              ? { declinedPeople: previous.declinedPeople }
+              : undefined),
             filledPeople: restoreChangedRows(
               previous.filledPeople ?? [],
               next.filledPeople ?? [],
@@ -447,7 +451,7 @@ export const settleScheduleMutationQueries = (
   clearSavedMySchedule();
   clearCachedCandidateSchedules();
   clearCachedPeopleDashboards();
-  clearCachedTeamPositions();
+  savedTeamPositions.clear();
   const filtersList = getScheduleMutationQueryFilters(context);
 
   for (const filters of filtersList) {
@@ -509,7 +513,17 @@ const upsertFilledPerson = (
   };
 
   const filledPeople = [...filteredPeople, nextPerson];
-  return recalculateFilledCounts({ ...position, filledPeople });
+  return recalculateFilledCounts({
+    ...position,
+    filledPeople,
+    ...(position.declinedPeople === undefined
+      ? undefined
+      : {
+          declinedPeople: position.declinedPeople.filter(
+            ({ personId }) => personId !== person.id
+          ),
+        }),
+  });
 };
 
 const removeFilledPerson = (
@@ -642,15 +656,36 @@ const updateWindowRosterRows = (
   );
 };
 
-/** Planning Center closes one open slot for each person added to a position. */
+/** Someone back on a position they declined covers their own decline; anyone else, the oldest. */
+const coverOldestDecline = (
+  declines: readonly DeclinedPositionPerson[],
+  coverId: string
+): DeclinedPositionPerson[] =>
+  declines.some(({ personId }) => personId === coverId)
+    ? declines.filter(({ personId }) => personId !== coverId)
+    : declines.slice(1);
+
+/** Each person added to a position closes one open slot and covers its oldest decline. */
 const takeOpenSlot = (
   position: TeamPosition,
   personId: string
 ): TeamPosition =>
-  position.neededCount === undefined ||
   position.filledPeople?.some(({ id }) => id === personId) === true
     ? position
-    : { ...position, neededCount: Math.max(0, position.neededCount - 1) };
+    : {
+        ...position,
+        ...(position.neededCount === undefined
+          ? undefined
+          : { neededCount: Math.max(0, position.neededCount - 1) }),
+        ...(position.declinedPeople === undefined
+          ? undefined
+          : {
+              declinedPeople: coverOldestDecline(
+                position.declinedPeople,
+                personId
+              ),
+            }),
+      };
 
 export const optimisticallySchedulePerson = (
   queryClient: QueryClient,

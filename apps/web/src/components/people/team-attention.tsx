@@ -9,17 +9,9 @@ import {
   PersonAvatar,
   PersonRowButton,
 } from "@/components/people/shared-components";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Meter } from "@/components/ui/metric";
+import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { ReplayMask } from "@/lib/replay-mask";
 import {
@@ -38,12 +30,12 @@ import type {
 const GAP_SCALE_DAYS = 180;
 
 /** Rows each list shows before "Show all". */
-const COLLAPSED_ROWS = 6;
+export const COLLAPSED_ROWS = 6;
 
 /** Whether a list's people have loaded: none yet, some, or all. */
 export type ListProgress = "loading" | "partial" | "complete";
 
-interface PersonListCallbacks {
+export interface PersonListCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
   onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
@@ -55,15 +47,18 @@ interface PersonListProps<Entry> extends PersonListCallbacks {
   personOf: (entry: Entry) => PeopleDashboardRosterPerson;
   renderDetail: (entry: Entry) => ReactNode;
   renderAside?: (entry: Entry) => ReactNode;
+  renderAction?: (entry: Entry) => ReactNode;
 }
 
-const PersonList = <Entry,>({
+/** People who open on click; `renderAction` sits beside the row, outside its button. */
+export const PersonList = <Entry,>({
   entries,
   progress,
   empty,
   personOf,
   renderDetail,
   renderAside,
+  renderAction,
   getPersonIntentProps,
   onOpenPerson,
 }: PersonListProps<Entry>) => {
@@ -73,90 +68,85 @@ const PersonList = <Entry,>({
   }
   if (entries.length === 0) {
     return (
-      <p className="text-muted-foreground px-1.5 py-1 text-sm">
+      <p className="text-muted-foreground px-3.5 py-3 text-sm">
         {progress === "partial" ? "No one so far." : empty}
       </p>
     );
   }
   const shown = expanded ? entries : entries.slice(0, COLLAPSED_ROWS);
   return (
-    <div className="flex flex-col">
+    <div className="divide-border/60 flex flex-col divide-y">
       {shown.map((entry) => {
         const person = personOf(entry);
         return (
-          <PersonRowButton
-            key={person.id}
-            person={person}
-            getPersonIntentProps={getPersonIntentProps}
-            onOpenPerson={onOpenPerson}
-            size="row"
-          >
-            <PersonAvatar person={person} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                <ReplayMask>{person.name}</ReplayMask>
+          <div key={person.id} className="flex items-center">
+            <PersonRowButton
+              className="min-w-0 flex-1"
+              person={person}
+              getPersonIntentProps={getPersonIntentProps}
+              onOpenPerson={onOpenPerson}
+              size="flush"
+            >
+              <PersonAvatar person={person} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  <ReplayMask>{person.name}</ReplayMask>
+                </span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {renderDetail(entry)}
+                </span>
               </span>
-              <span className="text-muted-foreground block truncate text-xs">
-                {renderDetail(entry)}
+              {renderAside ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  {renderAside(entry)}
+                </span>
+              ) : null}
+            </PersonRowButton>
+            {renderAction === undefined ? null : (
+              <span className="shrink-0 pr-3.5 empty:hidden">
+                {renderAction(entry)}
               </span>
-            </span>
-            {renderAside ? (
-              <span className="flex shrink-0 items-center gap-1">
-                {renderAside(entry)}
-              </span>
-            ) : null}
-          </PersonRowButton>
+            )}
+          </div>
         );
       })}
       {entries.length > COLLAPSED_ROWS ? (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="mt-1 self-start"
-          onClick={() => {
-            setExpanded((value) => !value);
-          }}
-        >
-          {expanded ? "Show fewer" : `Show all ${entries.length}`}
-        </Button>
+        <div className="px-1.5 py-1.5">
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              setExpanded((value) => !value);
+            }}
+          >
+            {expanded ? "Show fewer" : `Show all ${entries.length}`}
+          </Button>
+        </div>
       ) : null}
     </div>
   );
 };
 
-const ListCard = ({
+export const ListCard = ({
   icon,
   title,
-  description,
   count,
   children,
 }: {
   icon: ReactNode;
   title: string;
-  description: string;
   /** Shown once the list has loaded anyone. */
   count: number | null;
   children: ReactNode;
 }) => (
-  <Card size="sm">
-    <CardHeader>
-      <CardTitle>
-        <span className="flex items-center gap-2">
-          <span className="text-muted-foreground" aria-hidden>
-            {icon}
-          </span>
-          {title}
-        </span>
-      </CardTitle>
-      <CardDescription>{description}</CardDescription>
-      {count !== null && count > 0 ? (
-        <CardAction>
-          <Badge variant="secondary">{count}</Badge>
-        </CardAction>
-      ) : null}
-    </CardHeader>
-    <CardContent>{children}</CardContent>
-  </Card>
+  <Panel>
+    <PanelHeading
+      icon={icon}
+      title={title}
+      summary={count === null || count === 0 ? undefined : count}
+    />
+    <PanelBody>{children}</PanelBody>
+  </Panel>
 );
 
 interface TeamListProps<Entry> extends PersonListCallbacks {
@@ -173,7 +163,6 @@ export const WaitingOnReplyList = ({
   <ListCard
     icon={<MailQuestionMark className="size-4" />}
     title="Waiting on a reply"
-    description="Unanswered requests in the next 7 days."
     count={progress === "loading" ? null : entries.length}
   >
     <PersonList
@@ -206,7 +195,6 @@ export const TeamCheckIns = ({
   <ListCard
     icon={<HeartHandshake className="size-4" />}
     title="Check in"
-    description="Declining, drifting, or carrying a heavy load."
     count={progress === "loading" ? null : entries.length}
   >
     <PersonList
@@ -222,10 +210,10 @@ export const TeamCheckIns = ({
       renderAside={({ reasons: [primary, ...others] }) =>
         primary === undefined ? null : (
           <>
-            <Badge variant="outline">
+            <span className="flex items-center gap-1.5 text-xs font-medium [&_svg]:size-3.5">
               <PersonSignalIcon signal={primary} />
               {describePersonSignal(primary).label}
-            </Badge>
+            </span>
             {others.length > 0 ? (
               <span className="text-muted-foreground text-xs tabular-nums">
                 +{others.length}
@@ -248,7 +236,6 @@ export const TeamDueList = ({
   <ListCard
     icon={<CalendarClock className="size-4" />}
     title="Due for a slot"
-    description="Nothing scheduled and past their usual gap."
     count={progress === "loading" ? null : entries.length}
   >
     <PersonList

@@ -1,0 +1,149 @@
+import {
+  churchOccasion,
+  datePlans,
+  easterDay,
+  matchesPlanSearch,
+  nextPlanDay,
+  repeatPlanDays,
+  suggestPlanSources,
+} from "@pcobooster/planning-center-models/new-plan";
+import type { Plan } from "@pcobooster/planning-center-models/types";
+import { describe, expect, it } from "vitest";
+
+const plan = (id: string, sortDate: string): Plan => ({
+  id,
+  title: "",
+  createdAt: new Date("2025-01-01T00:00:00Z"),
+  sortDate: new Date(sortDate),
+});
+
+describe(easterDay, () => {
+  it.each([
+    [2024, "2024-03-31"],
+    [2025, "2025-04-20"],
+    [2026, "2026-04-05"],
+    [2027, "2027-03-28"],
+    [2038, "2038-04-25"],
+  ])("finds Easter %i", (year, day) => {
+    expect(easterDay(year)).toBe(day);
+  });
+});
+
+describe(churchOccasion, () => {
+  it.each([
+    ["2027-03-21", "Palm Sunday"],
+    ["2027-03-26", "Good Friday"],
+    ["2027-03-28", "Easter"],
+    ["2027-05-16", "Pentecost"],
+    ["2026-12-24", "Christmas Eve"],
+    ["2027-01-10", null],
+  ])("names %s %s", (day, occasion) => {
+    expect(churchOccasion(day)).toBe(occasion);
+  });
+});
+
+describe(suggestPlanSources, () => {
+  // The evening Good Friday service is already Saturday in UTC.
+  const past = [
+    plan("easter-2025", "2025-04-20T16:00:00Z"),
+    plan("january-2026", "2026-01-11T17:00:00Z"),
+    plan("good-friday-2026", "2026-04-04T02:00:00Z"),
+    plan("easter-2026", "2026-04-05T16:00:00Z"),
+    plan("latest", "2026-12-20T17:00:00Z"),
+  ];
+  const suggested = (day: string) =>
+    suggestPlanSources(datePlans(past, "America/Los_Angeles"), day).map(
+      (suggestion) => [suggestion.plan.id, suggestion.reason]
+    );
+
+  it("offers last Easter for Easter, though the date moved", () => {
+    expect(suggested("2027-03-28")).toStrictEqual([
+      ["easter-2026", "Last Easter"],
+      ["latest", "Most recent"],
+    ]);
+  });
+
+  it("reads each plan's occasion in the organization's zone", () => {
+    expect(suggested("2027-03-26")[0]).toStrictEqual([
+      "good-friday-2026",
+      "Last Good Friday",
+    ]);
+  });
+
+  it("offers the same week a year earlier for an ordinary Sunday", () => {
+    expect(suggested("2027-01-10")).toStrictEqual([
+      ["january-2026", "A year earlier"],
+      ["latest", "Most recent"],
+    ]);
+  });
+});
+
+describe(matchesPlanSearch, () => {
+  const easter = {
+    plan: { ...plan("easter", "2026-04-05T16:00:00Z"), title: "He Is Risen" },
+    day: "2026-04-05",
+  };
+
+  it.each([
+    ["easter 2026", true],
+    ["risen apr", true],
+    ["easter 2025", false],
+  ])("searches titles, dates, and occasions for %s", (search, matches) => {
+    expect(matchesPlanSearch(easter, search)).toBe(matches);
+  });
+});
+
+describe(nextPlanDay, () => {
+  it.each([
+    ["a weekly service", ["2027-01-03", "2027-01-10"], "2027-01-17"],
+    ["a monthly service", ["2027-01-01", "2027-01-29"], "2027-02-26"],
+    [
+      "a first-Sunday service into a month five weeks away",
+      ["2026-11-01", "2026-12-06", "2027-01-03"],
+      "2027-02-07",
+    ],
+    ["services days apart", ["2027-01-06", "2027-01-10"], "2027-01-17"],
+    ["a service last held a while ago", ["2026-12-06"], "2026-12-27"],
+    ["a service with no plans", [], "2026-12-24"],
+    [
+      "the open weeks before an Easter planned early",
+      ["2026-12-13", "2026-12-20", "2026-12-27", "2027-01-03", "2027-03-28"],
+      "2027-01-10",
+    ],
+    [
+      "Sundays after a midweek Christmas Eve",
+      ["2026-12-06", "2026-12-13", "2026-12-20", "2026-12-24"],
+      "2026-12-27",
+    ],
+  ])("continues %s", (_name, days, next) => {
+    expect(nextPlanDay(days, "2026-12-24")).toBe(next);
+  });
+});
+
+describe(repeatPlanDays, () => {
+  it("passes over a week that already has a plan", () => {
+    expect(
+      repeatPlanDays(
+        ["2027-02-21", "2027-02-28", "2027-03-07", "2027-03-28"],
+        "2027-03-14",
+        3
+      )
+    ).toStrictEqual(["2027-03-14", "2027-03-21", "2027-04-04"]);
+  });
+
+  it("stays on the first Sunday of each month", () => {
+    expect(
+      repeatPlanDays(
+        ["2026-11-01", "2026-12-06", "2027-01-03"],
+        "2027-02-07",
+        4
+      )
+    ).toStrictEqual(["2027-02-07", "2027-03-07", "2027-04-04", "2027-05-02"]);
+  });
+
+  it("stays on the last Sunday of each month", () => {
+    expect(
+      repeatPlanDays(["2026-10-25", "2026-11-29"], "2027-01-31", 4)
+    ).toStrictEqual(["2027-01-31", "2027-02-28", "2027-03-28", "2027-04-25"]);
+  });
+});

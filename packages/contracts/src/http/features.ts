@@ -12,6 +12,7 @@ export const enabledFeaturesSchema = Schema.Struct({
   people: Schema.Boolean,
   chordCharts: Schema.Boolean,
   practice: Schema.Boolean,
+  assistant: Schema.Boolean,
 } satisfies Record<FeatureFlagName, typeof Schema.Boolean>);
 
 export const features = plainGroup(

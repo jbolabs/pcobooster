@@ -7,15 +7,15 @@ import { useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
+import { PersonDetailBody } from "@/components/people/detail-body";
 import {
-  PersonDetailBody,
   PersonDetailBodySkeleton,
-} from "@/components/people/detail-body";
+  PersonHeaderSkeleton,
+} from "@/components/people/person-skeletons";
 import { PersonAvatar } from "@/components/people/shared-components";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
   usePeopleDashboardPerson,
@@ -25,26 +25,6 @@ import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { currentDate } from "@/lib/clock";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
-
-const PersonHeaderSkeleton = () => (
-  <div className="flex min-w-0 items-center gap-3">
-    <Skeleton variant="round" className="size-6 shrink-0" />
-    <div className="flex min-w-0 flex-col gap-2">
-      <Skeleton variant="control" className="h-6 w-44 md:h-7" />
-      <Skeleton variant="text" className="h-3.5 w-64 max-w-full" />
-    </div>
-  </div>
-);
-
-export const PersonDetailPageSkeleton = () => (
-  <PageShell label="Loading person" busy>
-    <header className="flex shrink-0 items-center justify-between gap-3">
-      <PersonHeaderSkeleton />
-      <Skeleton variant="control" className="size-8 shrink-0" />
-    </header>
-    <PersonDetailBodySkeleton />
-  </PageShell>
-);
 
 const PlanningCenterPersonLink = ({
   personId,
@@ -88,7 +68,7 @@ const PersonHeading = ({
     .join(" · ");
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <PersonAvatar person={person} />
+      <PersonAvatar person={person} size="lg" />
       <div className="min-w-0">
         <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
           <ReplayMask>{person.name}</ReplayMask>

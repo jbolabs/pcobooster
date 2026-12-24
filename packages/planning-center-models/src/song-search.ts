@@ -10,10 +10,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** A match sung this recently ranks above an equal match that wasn't. */
 const RECENT_DAYS = 180;
 
+/**
+ * Text as a search compares it: "Señor" finds "senor", "What's" finds "whats", and titles in any
+ * alphabet keep their letters.
+ */
 const normalizeSearchText = (value: string): string =>
   value
+    .normalize("NFKD")
+    .replaceAll(/[\p{M}'\u2018\u2019]/gu, "")
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/gu, " ")
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
 /**

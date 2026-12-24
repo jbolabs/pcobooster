@@ -1,5 +1,6 @@
 import {
   chooseForSeat,
+  keepEarlierTeam,
   suggestablePeople,
   suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
@@ -28,6 +29,11 @@ const seatsOf = (seats: Record<string, PersonWithAvailability[]>) =>
   suggestablePeople(
     Object.entries(seats).map(([key, people]) => ({ key, people })),
     "plan-1"
+  );
+
+const earlier = (ids: Record<string, string>) =>
+  new Map(
+    Object.entries(ids).map(([key, id]) => [key, { id, name: `${id} Test` }])
   );
 
 describe(suggestLineup, () => {
@@ -113,6 +119,43 @@ describe(suggestablePeople, () => {
         .get("guitar")
         ?.map(({ id }) => id)
     ).toStrictEqual(["Free"]);
+  });
+});
+
+describe(keepEarlierTeam, () => {
+  it("keeps whoever is free and replaces the blocked with the best person left", () => {
+    // Ana ranks first everywhere, but Ben had guitar and is free.
+    const lineup = keepEarlierTeam(
+      seatsOf({
+        guitar: [person("Ana", 90), person("Ben", 40)],
+        bass: [
+          person("Cy", 95, { availability: "blocked" }),
+          person("Ben", 80),
+          person("Ana", 60),
+        ],
+      }),
+      earlier({ guitar: "Ben", bass: "Cy" })
+    );
+
+    expect([...lineup]).toStrictEqual([
+      ["guitar", "Ben"],
+      ["bass", "Ana"],
+    ]);
+  });
+
+  it("gives someone who had two seats only the first", () => {
+    const lineup = keepEarlierTeam(
+      seatsOf({
+        guitar: [person("Ana", 90)],
+        vocals: [person("Ana", 90), person("Dee", 10)],
+      }),
+      earlier({ guitar: "Ana", vocals: "Ana" })
+    );
+
+    expect([...lineup]).toStrictEqual([
+      ["guitar", "Ana"],
+      ["vocals", "Dee"],
+    ]);
   });
 });
 

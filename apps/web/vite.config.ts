@@ -32,7 +32,7 @@ const runBunScript = async (args: readonly string[]): Promise<void> => {
 };
 
 /**
- * `/`, `/about`, `/privacy`, `/terms`, `/key-transitions`, and its per-change pages serve the prerendered marketing site from `public/marketing`, which Vite
+ * `/`, `/about`, `/privacy`, `/support`, `/terms`, `/key-transitions`, and its per-change pages serve the prerendered marketing site from `public/marketing`, which Vite
  * copies into the uploaded client assets. Turborepo builds marketing before a standalone
  * product build; Alchemy has no pre-build hook, so its builds run the marketing build first.
  */
@@ -96,7 +96,7 @@ export default defineConfig(({ command, isPreview }) => {
       strictPort: true,
       // The marketing dev server owns these pages locally; builds stage them instead.
       proxy: {
-        "^/(?:(?:about|privacy|terms|key-transitions(?:/[a-z0-9-]+)?)/?)?(?:\\?.*)?$":
+        "^/(?:(?:about|privacy|support|terms|key-transitions(?:/[a-z0-9-]+)?)/?)?(?:\\?.*)?$":
           marketingDevOrigin,
         "^/marketing/": marketingDevOrigin,
       },

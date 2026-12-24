@@ -4,6 +4,7 @@ import {
   formatTimeOfDay,
   keyOptionLabelOf,
   keyOptionPartsOf,
+  serviceSlot,
   summarizeOrder,
   summarizeStaffing,
   summarizeTimes,
@@ -217,6 +218,29 @@ describe(summarizeTimes, () => {
     ]);
     expect(schedule.serviceCount).toBe(2);
     expect(schedule.rehearsalCount).toBe(1);
+  });
+});
+
+describe(serviceSlot, () => {
+  it("is the shortest service, whatever else is on the plan", () => {
+    const from = (id: string, start: string, end: string | null) => ({
+      ...planTime(id, "service", start),
+      endsAt: end === null ? null : new Date(end),
+    });
+    expect(
+      serviceSlot([
+        from("early", "2026-09-27T16:00:00Z", "2026-09-27T17:15:00Z"),
+        from("late", "2026-09-27T18:00:00Z", "2026-09-27T19:30:00Z"),
+        from("open", "2026-09-27T21:00:00Z", null),
+        {
+          ...planTime("soundcheck", "rehearsal", "2026-09-27T15:00:00Z"),
+          endsAt: new Date("2026-09-27T15:30:00Z"),
+        },
+      ])
+    ).toBe(4500);
+    expect(
+      serviceSlot([from("open", "2026-09-27T21:00:00Z", null)])
+    ).toBeNull();
   });
 });
 

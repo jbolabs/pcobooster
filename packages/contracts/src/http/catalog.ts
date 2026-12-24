@@ -1,10 +1,11 @@
 /** Service types, plans, and the organization, read from Planning Center. */
-import { read } from "@pcobooster/contracts/http/endpoint";
+import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
   calendarDate,
   mutableArray,
   finiteNumber,
+  nonNegativeInteger,
   requiredId,
 } from "@pcobooster/contracts/http/schema";
 import { Schema, Struct } from "effect";
@@ -44,6 +45,14 @@ export const filledPositionPersonSchema = Schema.Struct({
   notification: Schema.NullOr(planPersonNotificationSchema),
 });
 
+export const declinedPositionPersonSchema = Schema.Struct({
+  planPersonId: Schema.String,
+  personId: Schema.String,
+  name: Schema.String,
+  photoThumbnailUrl: Schema.NullOr(Schema.String),
+  reason: Schema.NullOr(Schema.String),
+});
+
 export const teamPositionSchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -64,6 +73,7 @@ export const teamPositionSchema = Schema.Struct({
   filledPendingCount: Schema.optional(finiteNumber),
   filledConfirmedCount: Schema.optional(finiteNumber),
   filledPeople: Schema.optional(mutableArray(filledPositionPersonSchema)),
+  declinedPeople: Schema.optional(mutableArray(declinedPositionPersonSchema)),
 });
 
 export const teamPositionGroupSchema = Schema.Struct({
@@ -90,7 +100,42 @@ export const teamPositionsInputSchema = Schema.Struct({
   seriesId: Schema.optional(requiredId),
 });
 
+/** One page of all of a service type's plans, upcoming ones included, latest first. */
+export const planHistoryPageSchema = Schema.Struct({
+  plans: mutableArray(planSchema),
+  /** Where the next, earlier page starts; null after the first plan. */
+  nextOffset: Schema.NullOr(nonNegativeInteger),
+});
+
+export const planTemplateSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+
+export const createPlanInputSchema = Schema.Struct({
+  ...plansInputSchema.fields,
+  /** The new plan's day in the organization's zone. */
+  date: calendarDate,
+  /** What the order and notes are copied from; omit for an empty order. */
+  source: Schema.optional(
+    Schema.Struct({
+      kind: Schema.Literals(["plan", "template"]),
+      id: requiredId,
+    })
+  ),
+});
+
+export const createdPlanSchema = Schema.Struct({
+  id: requiredId,
+  /**
+   * False when the service type has no earlier times to repeat: Planning Center then leaves the
+   * plan undated until someone adds a time.
+   */
+  hasTimes: Schema.Boolean,
+});
+
 const PLAN = ["serviceTypeId", "planId"] as const;
+const SERVICE_TYPE = ["serviceTypeId"] as const;
 
 export const catalog = planningCenterGroup(
   "catalog",
@@ -112,6 +157,24 @@ export const catalog = planningCenterGroup(
       days: Schema.optional(Schema.Literals(["14", "30"])),
     },
     success: mutableArray(planSchema),
+  }),
+  read("planHistory", "/service-types/:serviceTypeId/plan-history", {
+    params: plansInputSchema.fields,
+    query: { offset: Schema.optional(nonNegativeInteger) },
+    success: planHistoryPageSchema,
+  }),
+  read("planTemplates", "/service-types/:serviceTypeId/plan-templates", {
+    params: plansInputSchema.fields,
+    success: mutableArray(planTemplateSchema),
+  }),
+  /**
+   * Copies an order and notes into a new plan, at the service type's usual times. Never copies
+   * or schedules people.
+   */
+  write.post("createPlan", "/service-types/:serviceTypeId/plans", {
+    params: Struct.pick(createPlanInputSchema.fields, SERVICE_TYPE),
+    payload: Struct.omit(createPlanInputSchema.fields, SERVICE_TYPE),
+    success: createdPlanSchema,
   }),
   /** Null when the plan doesn't exist. */
   read("plan", "/service-types/:serviceTypeId/plans/:planId", {
@@ -145,6 +208,10 @@ export type FilledPositionPerson = typeof filledPositionPersonSchema.Type;
 export type PlanPersonNotification = typeof planPersonNotificationSchema.Type;
 export type TeamPosition = typeof teamPositionSchema.Type;
 export type TeamPositionGroup = typeof teamPositionGroupSchema.Type;
+export type PlanHistoryPage = typeof planHistoryPageSchema.Type;
+export type PlanTemplate = typeof planTemplateSchema.Type;
+export type CreatedPlan = typeof createdPlanSchema.Type;
+export type CreatePlanInput = typeof createPlanInputSchema.Type;
 export type PlansInput = typeof plansInputSchema.Type;
 export type PlanInput = typeof planInputSchema.Type;
 export type AdjacentPlansInput = typeof adjacentPlansInputSchema.Type;

@@ -14,7 +14,9 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import {
@@ -23,20 +25,21 @@ import {
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { PracticeTracks } from "../practice/practice-tracks";
+import { usePlayedKey } from "../practice/use-played-key";
+import type { PlayedChart } from "../practice/use-played-key";
 import {
   chartTargetId,
   chartTargetLabel,
   chartTargets,
-  hasChart,
-  readChart,
   resolveChartTarget,
 } from "./chart";
-import type { ChartTarget } from "./chart";
 import { ChartLines } from "./chart-lines";
 import {
   CHART_TEXT_SIZE_KEY,
@@ -60,6 +63,7 @@ import { useSongPath } from "./use-song-path";
 const READABLE_WIDTH = 720;
 
 const styles = StyleSheet.create({
+  chart: { flex: 1 },
   center: { flexGrow: 1, justifyContent: "center" },
   content: {
     alignSelf: "center",
@@ -130,6 +134,7 @@ const chartMenu = (
   targetId: string,
   songId: string,
   textSize: TextSize,
+  played: PlayedChart | null,
   select: (arrangementId: string, target: string | null) => void,
   openPdf: () => void,
   openFiles: () => void
@@ -139,6 +144,8 @@ const chartMenu = (
   accessibilityLabel: "Choose the arrangement and key",
   icon: { type: "sfSymbol", name: "key" },
   menu: {
+    // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
+    multiselectable: true,
     items: [
       ...(arrangements.length > 1
         ? [
@@ -170,7 +177,7 @@ const chartMenu = (
           type: "action" as const,
           label: chartTargetLabel(target),
           state:
-            chartTargetId(target) === targetId
+            chartTargetId(target) === targetId && played?.inOtherKey !== true
               ? ("on" as const)
               : ("off" as const),
           onPress: () => {
@@ -178,6 +185,7 @@ const chartMenu = (
           },
         })),
       },
+      ...(played?.menuItems ?? []),
       textSizeItems(textSize),
       {
         type: "submenu" as const,
@@ -287,51 +295,49 @@ const EmptyChart = ({
 const ChartReading = ({
   chart,
   arrangement,
-  target,
+  played: { label, reading },
   textSize,
 }: {
   chart: ChartQuery;
   arrangement: ChordChartArrangement;
-  target: ChartTarget;
+  played: PlayedChart;
   textSize: number;
-}) => {
-  const reading = readChart(arrangement, target);
-  return (
-    <View style={styles.content}>
-      {chart.error === null ? null : (
-        <InfoBanner
-          action={
-            <PillButton
-              kind="outline"
-              onPress={() => {
-                void chart.refetch();
-              }}
-              size="small"
-              title="Retry"
-            />
-          }
-          message={`The chart didn’t refresh, so this is the last one loaded. ${failureMessage(chart.error)}`}
-          tone="destructive"
-        />
-      )}
-      <AppText color={colors.inkSecondary} font="meta" testID="chart-target">
-        {`${arrangement.name} · ${chartTargetLabel(target)}${arrangement.archived ? " · Archived" : ""}`}
-      </AppText>
-      {reading.note === null ? null : <InfoBanner message={reading.note} />}
-      {arrangement.keys.length === 0 ? (
-        <InfoBanner message="This arrangement has no key in Planning Center." />
-      ) : null}
-      <ChartLines lines={reading.lines} scale={textSize} testID="chart-lines" />
-    </View>
-  );
-};
+}) => (
+  <View style={styles.content}>
+    <OfflineNotice inset={false} savedAt={chart.dataUpdatedAt} />
+    {chart.error === null ? null : (
+      <InfoBanner
+        action={
+          <PillButton
+            kind="outline"
+            onPress={() => {
+              void chart.refetch();
+            }}
+            size="small"
+            title="Retry"
+          />
+        }
+        message={`The chart didn’t refresh, so this is the last one loaded. ${failureMessage(chart.error)}`}
+        tone="destructive"
+      />
+    )}
+    <AppText color={colors.inkSecondary} font="meta" testID="chart-target">
+      {`${arrangement.name} · ${label}${arrangement.archived ? " · Archived" : ""}`}
+    </AppText>
+    {reading.note === null ? null : <InfoBanner message={reading.note} />}
+    {arrangement.keys.length === 0 ? (
+      <InfoBanner message="This arrangement has no key in Planning Center." />
+    ) : null}
+    <ChartLines lines={reading.lines} scale={textSize} testID="chart-lines" />
+  </View>
+);
 
 const ChartBody = ({
   chartsEnabled,
   featuresPending,
   chart,
   arrangement,
-  target,
+  played,
   songId,
   textSize,
 }: {
@@ -339,12 +345,16 @@ const ChartBody = ({
   featuresPending: boolean;
   chart: ChartQuery;
   arrangement: ChordChartArrangement | undefined;
-  target: ChartTarget | null;
+  played: PlayedChart | null;
   songId: string;
   textSize: number;
 }) => {
   if (featuresPending) {
-    return <ChartLoading />;
+    return (
+      <LoadingOrOffline>
+        <ChartLoading />
+      </LoadingOrOffline>
+    );
   }
   if (!chartsEnabled) {
     return (
@@ -357,12 +367,14 @@ const ChartBody = ({
   }
   if (chart.data === undefined) {
     return chart.error === null ? (
-      <ChartLoading />
+      <LoadingOrOffline>
+        <ChartLoading />
+      </LoadingOrOffline>
     ) : (
       <ChartFailure chart={chart} />
     );
   }
-  if (arrangement === undefined || target === null) {
+  if (arrangement === undefined) {
     return (
       <EmptyState
         artwork="chordChart"
@@ -371,22 +383,22 @@ const ChartBody = ({
       />
     );
   }
-  return hasChart(arrangement) ? (
+  return played === null ? (
+    <EmptyChart arrangement={arrangement} songId={songId} />
+  ) : (
     <ChartReading
       arrangement={arrangement}
       chart={chart}
-      target={target}
+      played={played}
       textSize={textSize}
     />
-  ) : (
-    <EmptyChart arrangement={arrangement} songId={songId} />
   );
 };
 
 /**
  * An arrangement's chord chart, read only, for reading at a music stand: its saved Lyrics &
  * Chords in one of its keys (transposed from the key it is written in) or as lyrics. The menu
- * switches arrangement and key, and opens Planning Center's own PDF of the same chart and the
+ * switches arrangement, key, and capo, and opens Planning Center's own PDF of the same chart and the
  * arrangement's files. Opened from a plan, it moves through the plan's songs in order. Behind the
  * `chordCharts` flag.
  */
@@ -396,6 +408,8 @@ export const ChordChartScreen = () => {
     arrangement?: string;
     target?: string;
     item?: string;
+    /** A key to try the song in that the arrangement doesn't have. */
+    key?: string;
   }>();
   const { songId } = params;
   const router = useRouter();
@@ -406,7 +420,7 @@ export const ChordChartScreen = () => {
     ...songsReads.chart(context, songId),
     enabled: features.chordCharts,
   });
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(chart.refetch);
   const textSize = useChartTextSize();
   const visible = useReadVisibility();
   const neighbors = useSetNeighbors(songId, params.item);
@@ -420,10 +434,10 @@ export const ChordChartScreen = () => {
     arrangement === undefined
       ? null
       : resolveChartTarget(arrangement, params.target);
-  const showsReading =
-    chart.data !== undefined &&
-    arrangement !== undefined &&
-    hasChart(arrangement);
+  const played = usePlayedKey(arrangement, target, params.key, (key) => {
+    router.setParams({ key });
+  });
+  const showsReading = played !== null;
 
   // A chart on a music stand is read for minutes without a touch.
   useKeepAwakeWhile(visible && showsReading);
@@ -435,6 +449,7 @@ export const ChordChartScreen = () => {
       arrangement: song.arrangementId ?? undefined,
       target: song.target ?? undefined,
       item: song.itemId,
+      key: undefined,
     });
   };
 
@@ -442,6 +457,7 @@ export const ChordChartScreen = () => {
     router.setParams({
       arrangement: arrangementId,
       target: nextTarget ?? undefined,
+      key: undefined,
     });
   };
 
@@ -463,6 +479,7 @@ export const ChordChartScreen = () => {
                     chartTargetId(target),
                     songId,
                     textSize,
+                    played,
                     select,
                     () => {
                       router.push(
@@ -484,42 +501,37 @@ export const ChordChartScreen = () => {
                 ],
         }}
       />
-      <ScrollView
-        contentContainerStyle={[
-          showsReading ? null : styles.center,
-          inSet ? { paddingBottom: SET_BAR_HEIGHT } : null,
-        ]}
-        contentInsetAdjustmentBehavior="automatic"
-        // The next song starts at its first line, not where the last one was left.
-        key={params.item ?? songId}
-        refreshControl={
-          features.chordCharts ? (
-            <RefreshControl
-              onRefresh={() => {
-                setIsRefreshing(true);
-                void (async () => {
-                  await chart.refetch();
-                  setIsRefreshing(false);
-                })();
-              }}
-              refreshing={isRefreshing}
+      <SafeAreaProvider>
+        {/* Its own safe area ends above the recordings, so the song buttons float over the chart. */}
+        <SafeAreaProvider style={styles.chart}>
+          <ScrollView
+            contentContainerStyle={[
+              showsReading ? null : styles.center,
+              inSet ? { paddingBottom: SET_BAR_HEIGHT } : null,
+            ]}
+            contentInsetAdjustmentBehavior="automatic"
+            // The next song starts at its first line, not where the last one was left.
+            key={params.item ?? songId}
+            refreshControl={
+              features.chordCharts ? <RefreshControl {...pull} /> : undefined
+            }
+            style={styles.scroll}
+            testID={`chart-${songId}`}
+          >
+            <ChartBody
+              arrangement={arrangement}
+              chart={chart}
+              chartsEnabled={features.chordCharts}
+              featuresPending={features.isPending}
+              songId={songId}
+              played={played}
+              textSize={textSize.size}
             />
-          ) : undefined
-        }
-        style={styles.scroll}
-        testID={`chart-${songId}`}
-      >
-        <ChartBody
-          arrangement={arrangement}
-          chart={chart}
-          chartsEnabled={features.chordCharts}
-          featuresPending={features.isPending}
-          songId={songId}
-          target={target}
-          textSize={textSize.size}
-        />
-      </ScrollView>
-      <SetBar neighbors={neighbors} onOpen={openSong} />
+          </ScrollView>
+          <SetBar neighbors={neighbors} onOpen={openSong} />
+        </SafeAreaProvider>
+        <PracticeTracks itemId={params.item} songId={songId} />
+      </SafeAreaProvider>
     </>
   );
 };

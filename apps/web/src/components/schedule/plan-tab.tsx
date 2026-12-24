@@ -9,7 +9,6 @@ import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-i
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
-import { setFlow } from "@pcobooster/planning-center-models/set-flow";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -26,7 +25,6 @@ import { PlanFileDialog } from "@/components/schedule/plan-file-dialog";
 import {
   PlanItemList,
   PlanItemListEmpty,
-  PlanItemListSkeleton,
   PlanItemRow,
 } from "@/components/schedule/plan-item-list";
 import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
@@ -34,7 +32,7 @@ import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
-import { SetFlowChart } from "@/components/schedule/set-flow-chart";
+import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,
@@ -139,7 +137,7 @@ const PlanBuilderDragPreview = ({
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
-        <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
+        <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
           <PlanItemRow
             item={item}
             entry={entry}
@@ -237,58 +235,35 @@ const PlanRunSheet = ({
   isLoading,
   revealClassName,
   items,
-  onAddSong,
-  onAddBasic,
-  transitions,
-  selectedItemId,
-  handlers,
+  planId,
+  planDate,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
-  onAddSong: () => void;
-  onAddBasic: (kind: "header" | "item") => void;
+  planId: string | null;
+  planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
   if (items.length === 0) {
-    return (
-      <PlanItemListEmpty
-        onAddSong={onAddSong}
-        onAddHeader={() => {
-          onAddBasic("header");
-        }}
-        onAddItem={() => {
-          onAddBasic("item");
-        }}
-      />
-    );
+    return <PlanItemListEmpty />;
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
-      <SetFlowChart
-        songs={setFlow(items)}
-        transitions={transitions}
-        selectedItemId={selectedItemId}
-        handlers={handlers}
-      />
       <RunSheetSummary
         items={items}
+        serviceTypeId={listProps.serviceTypeId}
+        planId={planId}
+        planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
       />
-      <PlanItemList
-        items={items}
-        noteCategory={category}
-        transitions={transitions}
-        selectedItemId={selectedItemId}
-        handlers={handlers}
-        {...listProps}
-      />
+      <PlanItemList items={items} noteCategory={category} {...listProps} />
     </div>
   );
 };
@@ -663,6 +638,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             >
               <PlanRunSheet
                 isLoading={isLoading}
+                planId={planId}
+                planDate={planDate}
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}
@@ -674,8 +651,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
                 serviceTypeId={serviceTypeId}
                 handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
-                onAddSong={openSongPicker}
-                onAddBasic={addBasicItem}
               />
             </QueryDataBoundary>
           </PageScrollArea>

@@ -1,0 +1,146 @@
+import type { ReactNode } from "react";
+
+import { PageShell } from "@/components/page-shell";
+import { SongPageHeaderSkeleton } from "@/components/songs/song-page-header";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeader,
+} from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
+  <output className="block shrink-0" aria-busy aria-label="Loading songs">
+    <Panel>
+      <PanelHeader>
+        <div className="pl-2">
+          <Skeleton variant="text" className="h-3.5 w-20" />
+        </div>
+      </PanelHeader>
+      <PanelBody>
+        {Array.from({ length: rows }, (_, index) => (
+          <div
+            key={index}
+            className="flex min-h-14 flex-col justify-center gap-2 px-3.5 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <Skeleton variant="text" className="h-3.5 w-48 max-w-full" />
+            <Skeleton variant="text" className="h-3 w-32 max-w-full" />
+            <Skeleton variant="text" className="h-3 w-20 max-sm:hidden" />
+          </div>
+        ))}
+      </PanelBody>
+    </Panel>
+  </output>
+);
+
+/** The page's name, for screen readers: the app header already shows it. */
+export const SongsTitle = () => <h1 className="sr-only">Songs</h1>;
+
+export const SongsPageSkeleton = () => (
+  <PageShell label="Loading songs" busy>
+    <SongsTitle />
+    <div className="flex items-center justify-between gap-2">
+      <Skeleton
+        variant="round"
+        className="h-9 w-48 max-md:h-10 pointer-coarse:h-11"
+      />
+      <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
+    </div>
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_9rem_10rem]">
+      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
+      <div className="grid grid-cols-2 gap-2 md:contents">
+        <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
+        <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
+      </div>
+    </div>
+    <SongRowsSkeleton rows={10} />
+  </PageShell>
+);
+
+/** A person's page layout: the working column, then a rail of facts beside it. */
+export const SongPageLayout = ({
+  main,
+  rail,
+}: {
+  main: ReactNode;
+  rail: ReactNode;
+}) => (
+  <div className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <section className="flex min-w-0 flex-col gap-3">{main}</section>
+    <aside className="flex min-w-0 flex-col gap-3">{rail}</aside>
+  </div>
+);
+
+const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
+
+const CardSkeleton = ({ rows }: { rows: number }) => (
+  <Panel>
+    <PanelHeader>
+      <div className="pl-2">
+        <Skeleton variant="text" className="h-3.5 w-24" />
+      </div>
+    </PanelHeader>
+    <PanelBody>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex min-h-11 items-center px-3.5">
+          <Skeleton variant="text" className="h-3.5 w-full" />
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
+);
+
+/** The arrangement's numbers, files, and schedule, beside its rotation and sequence. */
+export const SongBodySkeleton = () => (
+  <SongPageLayout
+    main={
+      <>
+        <output className="block" aria-busy aria-label="Loading arrangement">
+          <Panel>
+            <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
+              {STAT_SKELETONS.map((stat) => (
+                <li key={stat} className="px-3.5 py-3">
+                  <Skeleton variant="text" className="h-3 w-12" />
+                  <Skeleton variant="text" className="mt-2 h-4 w-16" />
+                </li>
+              ))}
+            </PanelCells>
+          </Panel>
+        </output>
+        <CardSkeleton rows={3} />
+        <CardSkeleton rows={4} />
+      </>
+    }
+    rail={
+      <>
+        <CardSkeleton rows={3} />
+        <CardSkeleton rows={2} />
+      </>
+    }
+  />
+);
+
+export const SongPageSkeleton = () => (
+  <PageShell label="Loading song" busy>
+    <header className="flex shrink-0">
+      <SongPageHeaderSkeleton />
+    </header>
+    <SongBodySkeleton />
+  </PageShell>
+);
+
+export const ChordChartEditorPageSkeleton = () => (
+  <PageShell layout="fill" label="Loading chord chart" busy>
+    <div className="flex shrink-0 items-center gap-3">
+      <Skeleton variant="text" className="h-5 w-48" />
+      <Skeleton variant="control" className="ml-auto h-8 w-20 max-md:hidden" />
+    </div>
+    <div className="flex flex-col items-center">
+      <Skeleton
+        variant="control"
+        className="aspect-[8.5/11] w-full max-w-[52rem]"
+      />
+    </div>
+  </PageShell>
+);

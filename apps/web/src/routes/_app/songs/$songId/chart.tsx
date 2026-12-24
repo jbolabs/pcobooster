@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  ChordChartEditorPage,
-  ChordChartEditorPageSkeleton,
-} from "@/components/songs/chord-chart-editor-page";
+import { ChordChartEditorPage } from "@/components/songs/chord-chart-editor-page";
+import { ChordChartEditorPageSkeleton } from "@/components/songs/songs-skeletons";
 
 const SongChartRoute = () => {
   const { songId } = Route.useParams();

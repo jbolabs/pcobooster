@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
+import { useNewVolunteers } from "@/hooks/use-new-volunteers";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch } from "@/hooks/use-page-prefetch";
 import { usePeopleDashboard } from "@/hooks/use-people-dashboard";
@@ -183,6 +184,18 @@ export const PeoplePage = ({
     () => computeTeamHealth(members, teams, todayKey),
     [members, teams, todayKey]
   );
+  // Every team at once would read each team's positions, so new people need a narrower scope.
+  const scopedTeams = useMemo(() => {
+    const teamIds = scopeTeamIds(scope, ledTeamIds);
+    const scopedIds = new Set(teamIds);
+    return teams.filter((team) => scopedIds.has(team.id));
+  }, [ledTeamIds, scope, teams]);
+  const newVolunteers = useNewVolunteers({
+    teams: scopedTeams,
+    members,
+    todayKey,
+    enabled: view === "health" && !isLoadingSample,
+  });
   // Matches beyond the sample load on demand; they carry signals too.
   const searchMembers = useMemo(
     () => searchRows.flatMap(({ member }) => (member === null ? [] : [member])),
@@ -259,6 +272,7 @@ export const PeoplePage = ({
       return (
         <PeopleHealthView
           health={health}
+          newVolunteers={newVolunteers}
           scopeLabel={scopeLabel}
           coverage={dashboard?.coverage}
           sampleRows={dashboard?.sampleRows ?? []}
@@ -324,24 +338,22 @@ export const PeoplePage = ({
   return (
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 max-md:contents">
-          <PeopleTitle />
+        <PeopleTitle />
+        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_16rem_auto]">
           <Tabs
+            className="md:order-last"
             value={view}
             onValueChange={(value) => {
               showView(parsePeopleDashboardView(String(value)));
             }}
           >
-            <TabsList className="h-8 max-md:h-10 max-md:w-full">
+            <TabsList className="h-9 max-md:h-10 max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>
-        </div>
-
-        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_16rem]">
-          <InputGroup>
+          <InputGroup className="md:max-lg:col-span-2">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>

@@ -21,6 +21,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Schema } from "effect";
 
 import { directoryMapProblems, mapsIn, sha256 } from "../source-maps";
+import { APP_VERSION } from "../version";
 import { verifySmokeEvidence, sourceState } from "./artifact-provenance";
 import {
   ascKeyFromEnv,
@@ -47,7 +48,6 @@ import {
 } from "./signed-export";
 
 const BUNDLE_ID = "com.pcobooster.ios";
-const VERSION = "0.1.0";
 const TEAM_ID = "6C46GY4Z38";
 const MINUTE_MS = 60_000;
 const DEFAULT_PROCESSING_MINUTES = 30;
@@ -189,7 +189,7 @@ const release = async () => {
           out,
           expected: {
             bundleId: BUNDLE_ID,
-            version: VERSION,
+            version: APP_VERSION,
             build,
             teamId: TEAM_ID,
             sourceSha: run.sha,
@@ -247,7 +247,7 @@ const release = async () => {
         console.error(line);
       },
     },
-    { run, bundleId: BUNDLE_ID, version: VERSION }
+    { run, bundleId: BUNDLE_ID, version: APP_VERSION }
   );
   console.log(JSON.stringify(result, null, 2));
 };
@@ -281,7 +281,7 @@ const availability = async (args: readonly string[]) => {
     {
       run,
       bundleId: BUNDLE_ID,
-      version: VERSION,
+      version: APP_VERSION,
       timeoutMs: timeout * MINUTE_MS,
       intervalMs: MINUTE_MS,
     }

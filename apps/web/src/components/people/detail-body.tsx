@@ -35,16 +35,14 @@ import {
 } from "@/components/people/shared-components";
 import { TirednessScore } from "@/components/people/tiredness-score";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Metric } from "@/components/ui/metric";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeading,
+  PanelSection,
+} from "@/components/ui/panel";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
 import {
@@ -54,87 +52,6 @@ import {
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
-
-const SectionTitle = ({
-  icon,
-  children,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-}) => (
-  <CardTitle>
-    <span className="flex items-center gap-2">
-      <span className="text-muted-foreground" aria-hidden>
-        {icon}
-      </span>
-      {children}
-    </span>
-  </CardTitle>
-);
-
-const metricKeys = ["served-30", "served-90", "scheduled-30", "declined"];
-
-const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <div className="flex flex-col gap-2">
-    {Array.from({ length: rows }, (_, index) => (
-      <Skeleton key={index} variant="control" className="h-9" />
-    ))}
-  </div>
-);
-
-export const PersonDetailBodySkeleton = () => (
-  <output
-    className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]"
-    aria-busy
-    aria-label="Loading person"
-  >
-    <section className="flex min-w-0 flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-        {metricKeys.map((key) => (
-          <div
-            key={key}
-            className="border-border/40 rounded-lg border px-3 py-2"
-          >
-            <Skeleton variant="text" className="h-3 w-20" />
-            <Skeleton variant="text" className="mt-2 h-4 w-6" />
-          </div>
-        ))}
-      </div>
-      <Card size="sm">
-        <CardHeader>
-          <Skeleton variant="text" className="h-4 w-36" />
-          <Skeleton variant="text" className="mt-1 h-3.5 w-48 max-w-full" />
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-[15rem_minmax(0,1fr)]">
-            <div className="grid grid-cols-7 gap-0.5">
-              {Array.from({ length: 35 }, (_, index) => (
-                <Skeleton
-                  key={index}
-                  variant="control"
-                  className="aspect-square min-h-7 w-full"
-                />
-              ))}
-            </div>
-            <RowsSkeleton rows={4} />
-          </div>
-        </CardContent>
-      </Card>
-    </section>
-    <aside className="flex flex-col gap-3">
-      {["signals", "blockouts", "rotation"].map((key) => (
-        <Card key={key} size="sm">
-          <CardHeader>
-            <Skeleton variant="text" className="h-4 w-24" />
-          </CardHeader>
-          <CardContent>
-            <RowsSkeleton rows={2} />
-          </CardContent>
-        </Card>
-      ))}
-    </aside>
-  </output>
-);
 
 const countLabel = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
@@ -149,7 +66,7 @@ const describeMonth = (monthDays: readonly PeopleDashboardMonthDay[]) => {
     )
   ).size;
   if (services === 0 && rehearsals === 0) {
-    return "Nothing scheduled.";
+    return "Nothing scheduled";
   }
   const parts = [countLabel(services, "service day", "service days")];
   if (rehearsals > 0) {
@@ -170,17 +87,17 @@ const CommitmentList = ({
 }) => {
   if (monthDays.length === 0) {
     return (
-      <p className="text-muted-foreground px-1.5 text-sm">
+      <p className="text-muted-foreground px-3.5 py-3 text-sm">
         Nothing scheduled in {month.label.split(" ")[0]}.
       </p>
     );
   }
   return (
-    <ol className="flex flex-col">
+    <ol className="divide-border/60 flex flex-col divide-y">
       {monthDays.map((entry) => (
         <li
           key={`${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`}
-          className="has-[a]:active:bg-muted relative flex min-h-9 items-center gap-3 rounded-lg px-1.5 max-sm:items-start max-sm:py-1.5 pointer-coarse:min-h-11"
+          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 max-sm:items-start max-sm:py-2.5"
         >
           <span className="text-muted-foreground w-12 shrink-0 text-xs tabular-nums">
             {formatWeekday(month, entry.day)}{" "}
@@ -239,7 +156,7 @@ const MonthNavigation = ({
           aria-label="Previous month"
         />
       }
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
     >
       <ChevronLeft />
@@ -254,7 +171,7 @@ const MonthNavigation = ({
           aria-label="Next month"
         />
       }
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
     >
       <ChevronRight />
@@ -269,7 +186,7 @@ const RotationRow = ({
   label: string;
   children: ReactNode;
 }) => (
-  <div className="flex min-h-8 items-baseline justify-between gap-3">
+  <div className="flex items-baseline justify-between gap-3 px-3.5 py-2.5">
     <dt className="text-muted-foreground text-sm">{label}</dt>
     <dd className="text-right text-sm tabular-nums">{children}</dd>
   </div>
@@ -284,7 +201,7 @@ const Rotation = ({
   tirednessDays: PeopleDashboardPerson["tirednessDays"];
   todayKey: string;
 }) => (
-  <dl className="flex flex-col">
+  <dl className="divide-border/60 flex flex-col divide-y">
     <RotationRow label="Tiredness">
       <TirednessScore days={tirednessDays} />
     </RotationRow>
@@ -313,7 +230,9 @@ const Rotation = ({
       {rhythm.typicalGapDays === null ? (
         <span className="text-muted-foreground">Not enough history</span>
       ) : (
-        describeCadence(rhythm.typicalGapDays)
+        <span className="block first-letter:uppercase">
+          {describeCadence(rhythm.typicalGapDays)}
+        </span>
       )}
     </RotationRow>
   </dl>
@@ -322,22 +241,30 @@ const Rotation = ({
 /** One-directional counts: served looks back, scheduled looks ahead. */
 const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
   // Sized by the page's own width (the inset is a container), so an open sidebar counts.
-  <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-    <Metric label="Served, last 30 days" value={String(rhythm.servedDays30)} />
-    <Metric label="Served, last 90 days" value={String(rhythm.servedDays90)} />
-    <Metric
-      label="Scheduled, next 30 days"
-      value={String(rhythm.upcomingDays30)}
-    />
-    <Metric
-      label="Declined, last 6 months"
-      value={
-        rhythm.requests180 === 0
-          ? "-"
-          : `${rhythm.declined180} of ${rhythm.requests180}`
-      }
-    />
-  </div>
+  <Panel>
+    <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
+      <Metric
+        label="Served, last 30 days"
+        value={String(rhythm.servedDays30)}
+      />
+      <Metric
+        label="Served, last 90 days"
+        value={String(rhythm.servedDays90)}
+      />
+      <Metric
+        label="Scheduled, next 30 days"
+        value={String(rhythm.upcomingDays30)}
+      />
+      <Metric
+        label="Declined, last 6 months"
+        value={
+          rhythm.requests180 === 0
+            ? "-"
+            : `${rhythm.declined180} of ${rhythm.requests180}`
+        }
+      />
+    </PanelCells>
+  </Panel>
 );
 
 export const PersonDetailBody = ({
@@ -367,23 +294,22 @@ export const PersonDetailBody = ({
     >
       <section className="flex min-w-0 flex-col gap-3">
         <ServingNumbers rhythm={person.rhythm} />
-        <Card size="sm">
-          <CardHeader>
-            <SectionTitle icon={<CalendarDays className="size-4" />}>
-              {month.label}
-            </SectionTitle>
-            <CardDescription>{describeMonth(person.monthDays)}</CardDescription>
-            <CardAction>
+        <Panel>
+          <PanelHeading
+            icon={<CalendarDays />}
+            title={month.label}
+            summary={describeMonth(person.monthDays)}
+            action={
               <MonthNavigation
                 personId={person.id}
                 previousMonth={data.previousMonth}
                 nextMonth={data.nextMonth}
               />
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-[15rem_minmax(0,1fr)]">
-              <div className="flex flex-col gap-3">
+            }
+          />
+          <PanelBody>
+            <div className="divide-border/60 grid grid-cols-1 @max-2xl:divide-y @2xl:grid-cols-[17rem_minmax(0,1fr)] @2xl:divide-x">
+              <div className="flex flex-col gap-3 p-3.5">
                 <PersonMonthCalendar
                   month={month}
                   monthDays={person.monthDays}
@@ -401,69 +327,61 @@ export const PersonDetailBody = ({
                   ) : null}
                 </CommitmentLegend>
               </div>
-              <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 flex-col">
                 <CommitmentList
                   month={month}
                   monthDays={person.monthDays}
                   blockoutsByDay={blockoutsByDay}
                 />
                 {data.requestBudget.unresolvedRehearsalTimes > 0 ? (
-                  <p className="text-muted-foreground px-1.5 text-xs">
+                  <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
                     Planning Center doesn&apos;t list some rehearsal times, so
                     those show on the service date.
                   </p>
                 ) : null}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       </section>
 
       <aside className="flex flex-col gap-3">
-        <Card size="sm">
-          <CardHeader>
-            <SectionTitle icon={<HeartHandshake className="size-4" />}>
-              Signals
-            </SectionTitle>
-          </CardHeader>
-          <CardContent>
-            {signals.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                Nothing needs attention.
-              </p>
-            ) : (
-              <PersonSignalList signals={signals} />
-            )}
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <SectionTitle icon={<CalendarOff className="size-4" />}>
-              Blockouts
-            </SectionTitle>
-          </CardHeader>
-          <CardContent>
-            <PersonBlockouts
-              query={blockouts}
-              orgTimeZone={orgTimeZone}
-              todayKey={todayKey}
-            />
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <SectionTitle icon={<Clock3 className="size-4" />}>
-              Rotation
-            </SectionTitle>
-          </CardHeader>
-          <CardContent>
+        <Panel>
+          <PanelHeading icon={<HeartHandshake />} title="Signals" />
+          <PanelBody>
+            <PanelSection>
+              {signals.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  Nothing needs attention.
+                </p>
+              ) : (
+                <PersonSignalList signals={signals} />
+              )}
+            </PanelSection>{" "}
+          </PanelBody>
+        </Panel>
+        <Panel>
+          <PanelHeading icon={<CalendarOff />} title="Blockouts" />
+          <PanelBody>
+            <PanelSection>
+              <PersonBlockouts
+                query={blockouts}
+                orgTimeZone={orgTimeZone}
+                todayKey={todayKey}
+              />
+            </PanelSection>{" "}
+          </PanelBody>
+        </Panel>
+        <Panel>
+          <PanelHeading icon={<Clock3 />} title="Rotation" />
+          <PanelBody>
             <Rotation
               rhythm={person.rhythm}
               tirednessDays={person.tirednessDays}
               todayKey={todayKey}
             />
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       </aside>
     </div>
   );

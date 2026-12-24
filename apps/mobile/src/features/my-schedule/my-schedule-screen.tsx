@@ -17,7 +17,9 @@ import {
   View,
 } from "react-native";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
@@ -136,7 +138,7 @@ export const MyScheduleScreen = () => {
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(model.refresh);
 
   return (
     <>
@@ -147,21 +149,11 @@ export const MyScheduleScreen = () => {
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            onRefresh={() => {
-              setIsRefreshing(true);
-              void (async () => {
-                await model.refresh();
-                setIsRefreshing(false);
-              })();
-            }}
-            refreshing={isRefreshing}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         style={styles.scroll}
         testID={myScheduleTestIds.screen}
       >
+        {model.isLoaded ? <OfflineNotice inset={false} /> : null}
         {model.scheduleError === null ? null : (
           <Failure
             detail={model.scheduleError}
@@ -216,10 +208,10 @@ export const MyScheduleScreen = () => {
             {model.isLoaded ? (
               <Entries entries={model.confirmed} model={model} />
             ) : (
-              <>
+              <LoadingOrOffline compact>
                 <SkeletonRow detailWidth={180} titleWidth={140} />
                 <SkeletonRow detailWidth={120} titleWidth={100} />
-              </>
+              </LoadingOrOffline>
             )}
             {model.isLoaded && model.confirmed.length === 0 ? (
               <AppText color={colors.inkSecondary} font="rowDetail">

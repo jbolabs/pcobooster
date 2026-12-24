@@ -16,7 +16,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
+import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
 import { queryKeys } from "@/lib/query-keys";
+import { savedSongs } from "@/lib/song-page-cache";
 import {
   rememberWrittenArrangement,
   settleSongCreation,
@@ -25,15 +27,30 @@ import { productClient } from "@/product-client";
 
 export const createChordChartSongQueryOptions = (songId: string) => ({
   queryKey: queryKeys.chordChartSong(songId),
-  queryFn: async (context: QueryFunctionContext) =>
-    await callForQuery(context, productClient, (api) =>
+  queryFn: async (context: QueryFunctionContext) => {
+    const song = await callForQuery(context, productClient, (api) =>
       api.chordCharts.song({ params: { songId } })
-    ),
+    );
+    savedSongs.write(songId, song);
+    return song;
+  },
   staleTime: 30 * 1000,
 });
 
+/** The song as Planning Center has it now, for the chart editor. */
 export const useChordChartSong = (songId: string) =>
   useQuery<ChordChartSongOutput>(createChordChartSongQueryOptions(songId));
+
+/**
+ * The song for screens that only show it: the copy this browser saved last (`isPlaceholderData`)
+ * until the current one arrives. Null reads nothing.
+ */
+export const useShownSong = (songId: string | null) =>
+  useQuery<ChordChartSongOutput>({
+    ...createChordChartSongQueryOptions(songId ?? ""),
+    enabled: songId !== null,
+    placeholderData: useSavedPlaceholder(savedSongs, songId),
+  });
 
 const readCachedSongTitle = (
   queryClient: QueryClient,
@@ -188,30 +205,36 @@ export interface ChordChartPdfTarget {
   readonly updatedAt: string | null;
 }
 
+export const createChordChartPdfQueryOptions = (
+  target: ChordChartPdfTarget
+) => ({
+  queryKey: queryKeys.chordChartPdf(
+    target.arrangementId,
+    target.keyId,
+    target.updatedAt
+  ),
+  queryFn: async (context: QueryFunctionContext) =>
+    await callForQuery(context, productClient, (api) =>
+      api.chordCharts.pdf({
+        params: {
+          songId: target.songId,
+          arrangementId: target.arrangementId,
+        },
+        query: { keyId: target.keyId ?? undefined },
+      })
+    ),
+  staleTime: Number.POSITIVE_INFINITY,
+  retry: false,
+});
+
 /** Planning Center's own PDF of the saved chart; a save changes the key and renders again. */
 export const useChordChartPdf = (
   target: ChordChartPdfTarget,
   { enabled = true }: { readonly enabled?: boolean } = {}
 ) =>
   useQuery<ChordChartPdf>({
+    ...createChordChartPdfQueryOptions(target),
     enabled,
-    queryKey: queryKeys.chordChartPdf(
-      target.arrangementId,
-      target.keyId,
-      target.updatedAt
-    ),
-    queryFn: async (context: QueryFunctionContext) =>
-      await callForQuery(context, productClient, (api) =>
-        api.chordCharts.pdf({
-          params: {
-            songId: target.songId,
-            arrangementId: target.arrangementId,
-          },
-          query: { keyId: target.keyId ?? undefined },
-        })
-      ),
-    staleTime: Number.POSITIVE_INFINITY,
     // The last render stays up while the next save renders.
     placeholderData: (previous) => previous,
-    retry: false,
   });

@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "effect": "4.1.7",
+    "effect": "4.2.2",
     "posthog-js": "^1.438.12"
   },
   "devDependencies": {

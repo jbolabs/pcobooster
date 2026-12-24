@@ -22,6 +22,9 @@ export const phonePlanViews: readonly PlanView[] = planViews.filter(
   (view) => view !== "assign"
 );
 
+/** Opens from a button in the plan's header, so it has no tab among the views. */
+const untabbedPlanViews: readonly PlanView[] = ["brief"];
+
 /** Views still behind a feature flag: they're listed and open only where it's on. */
 export const planViewFeatures: Partial<Record<PlanView, FeatureFlagName>> = {
   practice: "practice",
@@ -47,13 +50,14 @@ const planViewLabels: Record<PlanView, string> = {
   plan: "Plan",
   times: "Times",
   practice: "Practice",
+  brief: "Brief",
 };
 
 export const getPlanViewLabel = (view: PlanView): string =>
   planViewLabels[view];
 
 export const isPlanView = (value: string): value is PlanView =>
-  planViews.some((view) => view === value);
+  [...planViews, ...untabbedPlanViews].some((view) => view === value);
 
 type AssertPlanView = (value: string) => asserts value is PlanView;
 
@@ -127,7 +131,7 @@ export interface SongSubpage {
 }
 
 export interface DetailRoute {
-  parentHref: "/people" | "/songs";
+  parentHref: "/people" | "/services" | "/songs";
   parentLabel: string;
   /** The page's label until something better (such as a person's name) is known. */
   label: string;
@@ -140,6 +144,7 @@ export interface DetailRoute {
 }
 
 const personDetailPattern = /^\/people\/(?<personId>[^/]+)/u;
+const weeksPattern = /^\/services\/[^/]+\/?$/u;
 const songDetailPattern = /^\/songs\/(?<songId>[^/]+)(?<chart>\/chart)?\/?$/u;
 
 /** Detail pages that sit one level under a top-level section. */
@@ -152,6 +157,16 @@ export const parseDetailRoute = (pathname: string): DetailRoute | null => {
       parentLabel: "People",
       label: "Person",
       personId: decodeSegment(encodedPersonId),
+      songId: null,
+      songSubpage: null,
+    };
+  }
+  if (weeksPattern.test(pathname)) {
+    return {
+      parentHref: "/services",
+      parentLabel: "Services",
+      label: "Weeks",
+      personId: null,
       songId: null,
       songSubpage: null,
     };

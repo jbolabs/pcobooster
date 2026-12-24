@@ -45,6 +45,7 @@ export const AppSymbol = {
   // Chrome and feedback
   close: sf("xmark"),
   arrowRight: sf("arrow.right"),
+  offline: sf("wifi.slash"),
   errorFill: sf("exclamationmark.circle.fill"),
   chevronRight: sf("chevron.right"),
   chevronLeft: sf("chevron.left"),
@@ -90,6 +91,9 @@ export const AppSymbol = {
   attachment: sf("paperclip"),
   image: sf("photo"),
   audio: sf("waveform"),
+  play: sf("play.fill"),
+  pause: sf("pause.fill"),
+  loop: sf("repeat"),
   video: sf("film"),
   link: sf("link"),
   readiness: sf("checkmark.circle"),

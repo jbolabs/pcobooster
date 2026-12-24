@@ -259,6 +259,7 @@ describe(getEnabledFeatures, () => {
       people: true,
       chordCharts: false,
       practice: false,
+      assistant: false,
     });
     expect(evaluations).toStrictEqual([
       {
@@ -271,6 +272,10 @@ describe(getEnabledFeatures, () => {
       },
       {
         flag: "practice",
+        subject: { userId: null, planningCenterAccountId: null },
+      },
+      {
+        flag: "assistant",
         subject: { userId: null, planningCenterAccountId: null },
       },
     ]);
@@ -328,6 +333,7 @@ describe(getEnabledFeatures, () => {
       people: false,
       chordCharts: false,
       practice: false,
+      assistant: false,
     });
   });
 });

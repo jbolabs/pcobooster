@@ -1,7 +1,6 @@
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
-import { useState } from "react";
 import {
   Linking,
   RefreshControl,
@@ -10,7 +9,9 @@ import {
   View,
 } from "react-native";
 
+import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
 import { EmptyState } from "../../components/empty-state";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -96,6 +97,86 @@ const headerItems = (
   },
 ];
 
+/** The song's facts, or why they didn't load. */
+const SongDetailBody = ({
+  model,
+  onBack,
+}: {
+  model: SongDetailModel;
+  onBack: () => void;
+}) => {
+  const pull = usePullToRefresh(model.refresh);
+  const online = useIsOnline();
+  const savedAt = Math.max(
+    model.history.dataUpdatedAt,
+    model.chart.dataUpdatedAt,
+    model.options.dataUpdatedAt
+  );
+  if (model.failure !== null) {
+    const copy = songLoadFailureCopy(model.failure);
+    return (
+      <ScrollView
+        contentContainerStyle={styles.failure}
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.scroll}
+        testID="song-failure"
+      >
+        <EmptyState
+          actions={
+            <View style={{ gap: Spacing.sm }}>
+              {copy.canRetry ? (
+                <PillButton
+                  onPress={() => {
+                    model.retryAll();
+                  }}
+                  testID="song-retry"
+                  title="Try again"
+                />
+              ) : null}
+              <PillButton
+                kind="secondary"
+                onPress={onBack}
+                title="Back to Songs"
+              />
+            </View>
+          }
+          artwork="alert"
+          description={copy.message}
+          title={copy.title}
+        />
+      </ScrollView>
+    );
+  }
+  if (!online && savedAt === 0) {
+    return (
+      <ScrollView
+        contentContainerStyle={styles.failure}
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.scroll}
+        testID="song-offline"
+      >
+        <LoadingOrOffline>{null}</LoadingOrOffline>
+      </ScrollView>
+    );
+  }
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      refreshControl={<RefreshControl {...pull} />}
+      style={styles.scroll}
+      testID={`song-detail-${model.songId}`}
+    >
+      <OfflineNotice inset={false} savedAt={savedAt} />
+      <SongHeader model={model} />
+      <SongFactsCard model={model} />
+      <SongChartCard model={model} />
+      <SongArrangementsSection model={model} />
+      <SongHistorySection model={model} />
+    </ScrollView>
+  );
+};
+
 /**
  * One song's facts (Swift `SongDetailView`): writers and themes, when it was last and next
  * sung, how often, its keys, its arrangements, every plan with it over the past year, and with
@@ -103,98 +184,35 @@ const headerItems = (
  * (from a link or the run sheet); chart parts hide when it is off. Pull to refresh.
  */
 export const SongDetailScreen = () => {
-  const params = useLocalSearchParams<{ songId: string }>();
-  const { songId } = params;
+  const { songId } = useLocalSearchParams<{ songId: string }>();
   const model = useSongDetail(songId);
   const router = useRouter();
   const songPath = useSongPath();
   const toasts = useToasts();
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const openChart = () => {
     const [first] = model.chartArrangements;
     router.push(songPath(songChartHref(songId, first?.id)));
   };
-  const screen = (
-    <Stack.Screen
-      options={{
-        title: model.title ?? "Song",
-        headerLargeTitleEnabled: true,
-        headerLargeTitleShadowVisible: false,
-        headerTransparent: true,
-        unstable_headerRightItems: () =>
-          headerItems(model, openChart, () => {
-            toasts.showError("Couldn't copy the song title.");
-          }),
-      }}
-    />
-  );
-  if (model.failure !== null) {
-    const copy = songLoadFailureCopy(model.failure);
-    return (
-      <>
-        {screen}
-        <ScrollView
-          contentContainerStyle={styles.failure}
-          contentInsetAdjustmentBehavior="automatic"
-          style={styles.scroll}
-          testID="song-failure"
-        >
-          <EmptyState
-            actions={
-              <View style={{ gap: Spacing.sm }}>
-                {copy.canRetry ? (
-                  <PillButton
-                    onPress={() => {
-                      model.retryAll();
-                    }}
-                    testID="song-retry"
-                    title="Try again"
-                  />
-                ) : null}
-                <PillButton
-                  kind="secondary"
-                  onPress={() => {
-                    router.dismissTo("/songs");
-                  }}
-                  title="Back to Songs"
-                />
-              </View>
-            }
-            artwork="alert"
-            description={copy.message}
-            title={copy.title}
-          />
-        </ScrollView>
-      </>
-    );
-  }
   return (
     <>
-      {screen}
-      <ScrollView
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        refreshControl={
-          <RefreshControl
-            onRefresh={() => {
-              setIsRefreshing(true);
-              void (async () => {
-                await model.refresh();
-                setIsRefreshing(false);
-              })();
-            }}
-            refreshing={isRefreshing}
-          />
-        }
-        style={styles.scroll}
-        testID={`song-detail-${songId}`}
-      >
-        <SongHeader model={model} />
-        <SongFactsCard model={model} />
-        <SongChartCard model={model} />
-        <SongArrangementsSection model={model} />
-        <SongHistorySection model={model} />
-      </ScrollView>
+      <Stack.Screen
+        options={{
+          title: model.title ?? "Song",
+          headerLargeTitleEnabled: true,
+          headerLargeTitleShadowVisible: false,
+          headerTransparent: true,
+          unstable_headerRightItems: () =>
+            headerItems(model, openChart, () => {
+              toasts.showError("Couldn't copy the song title.");
+            }),
+        }}
+      />
+      <SongDetailBody
+        model={model}
+        onBack={() => {
+          router.dismissTo("/songs");
+        }}
+      />
     </>
   );
 };

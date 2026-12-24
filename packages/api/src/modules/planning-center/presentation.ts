@@ -110,6 +110,9 @@ const maskBlockout = (blockout: Blockout): Blockout => ({
   description: "",
 });
 
+const maskDeclineReason = (reason: string | null): string | null =>
+  reason === null ? null : "Unavailable";
+
 const maskFilledPerson = (
   person: FilledPositionPerson,
   identity: IdentityMapper
@@ -137,10 +140,17 @@ const maskPosition = (
         ),
       }
     : undefined),
+  ...(position.declinedPeople
+    ? {
+        declinedPeople: position.declinedPeople.map((person) => ({
+          ...person,
+          name: identity(person.personId).fullName,
+          photoThumbnailUrl: null,
+          reason: maskDeclineReason(person.reason),
+        })),
+      }
+    : undefined),
 });
-
-const maskDeclineReason = (reason: string | null): string | null =>
-  reason === null ? null : "Unavailable";
 
 export const presentPositionCandidates = (
   result: PositionCandidatesResult,

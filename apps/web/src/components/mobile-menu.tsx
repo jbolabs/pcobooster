@@ -1,5 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import {
+  AiChat02Icon,
   BubbleChatEditIcon,
   HelpCircleIcon,
   LaptopIcon,
@@ -22,6 +23,7 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
 import { useAccessReview } from "@/components/access/access-review";
+import { useCommandPalette } from "@/components/command-palette/command-palette-context";
 import { MobileFeedbackDialog } from "@/components/mobile-feedback-dialog";
 import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
@@ -54,21 +56,23 @@ const themeOptions = [
 
 /** A large menu link, set like the marketing menu. */
 const MenuLink = ({
-  link,
+  render,
   label,
   active,
+  ...props
 }: {
-  /** A router `<Link>`; the entry renders through it. */
-  link: ReactElement;
+  /** A router `<Link>`, or a bare `<button />`; the entry renders through it. */
+  render: ReactElement;
   label: string;
   active: boolean;
-}) =>
+} & Pick<ComponentProps<"button">, "onClick">) =>
   useRender({
-    render: link,
+    render,
     props: {
+      ...props,
       "aria-current": active ? "page" : undefined,
       className: cn(
-        "block py-2.5 text-4xl tracking-tight outline-none select-none focus-visible:underline",
+        "block py-2.5 text-left text-4xl tracking-tight outline-none select-none focus-visible:underline",
         active
           ? "text-foreground"
           : "text-muted-foreground active:text-foreground"
@@ -126,17 +130,32 @@ const useMenuEntries = (): MenuEntry[] => {
   return entries;
 };
 
+/** Search first, as in the sidebar: a plan's phone header has no room for it. */
 const MenuNav = ({
   entries,
   itemCount,
+  onSearch,
 }: {
   entries: MenuEntry[];
   itemCount: number;
+  onSearch: () => void;
 }) => (
   <ul>
+    <MobileMenuItem index={0} count={itemCount}>
+      <MenuLink
+        render={<button type="button" aria-label="Search" />}
+        label="Search"
+        active={false}
+        onClick={onSearch}
+      />
+    </MobileMenuItem>
     {entries.map((entry, index) => (
-      <MobileMenuItem key={entry.key} index={index} count={itemCount}>
-        <MenuLink link={entry.link} label={entry.label} active={entry.active} />
+      <MobileMenuItem key={entry.key} index={index + 1} count={itemCount}>
+        <MenuLink
+          render={entry.link}
+          label={entry.label}
+          active={entry.active}
+        />
       </MobileMenuItem>
     ))}
   </ul>
@@ -161,8 +180,16 @@ const AccountRow = ({
     },
   });
 
-/** Theme, getting started, sign out, and the profile row; feedback, access, and switch account unless demo. */
-const accountItemCount = (demo: boolean): number => (demo ? 4 : 7);
+/**
+ * Theme, getting started, sign out, and the profile row; feedback, access, switch account, and
+ * assistants (behind their flag) unless demo.
+ */
+const accountItemCount = (demo: boolean, assistants: boolean): number => {
+  if (demo) {
+    return 4;
+  }
+  return assistants ? 8 : 7;
+};
 
 const MenuAccount = ({
   panel,
@@ -197,7 +224,9 @@ const MenuAccount = ({
   const guideIndex = startIndex + 1;
   const feedbackIndex = startIndex + 2;
   const accessIndex = startIndex + 3;
-  const signOutIndex = startIndex + (demo ? 2 : 5);
+  const assistantsShown = useFeatureEnabled("assistant") && !demo;
+  const switchIndex = accessIndex + (assistantsShown ? 2 : 1);
+  const signOutIndex = demo ? startIndex + 2 : switchIndex + 1;
   const row = (index: number, children: ReactNode) => (
     <MobileMenuItem as="div" index={index} count={itemCount}>
       {children}
@@ -279,10 +308,19 @@ const MenuAccount = ({
               ) : null}
             </AccountRow>
           )}
+      {assistantsShown
+        ? row(
+            accessIndex + 1,
+            <AccountRow render={<Link to="/connect" />}>
+              <SidebarNavIcon icon={AiChat02Icon} />
+              AI assistants
+            </AccountRow>
+          )
+        : null}
       {demo
         ? null
         : row(
-            accessIndex + 1,
+            switchIndex,
             <AccountRow
               render={<button type="button" aria-label="Switch account" />}
               disabled={isSigningOut}
@@ -382,7 +420,11 @@ export const MobileHeader = ({
   const menu = useMobileMenu();
   const entries = useMenuEntries();
   const accountPanel = useAccountPanel();
-  const itemCount = entries.length + accountItemCount(accountPanel.demo);
+  const assistantEnabled = useFeatureEnabled("assistant");
+  const { openPalette } = useCommandPalette();
+  const navCount = entries.length + 1;
+  const itemCount =
+    navCount + accountItemCount(accountPanel.demo, assistantEnabled);
   const router = useRouter();
   const { handleClose } = menu;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -396,8 +438,10 @@ export const MobileHeader = ({
     <>
       <header
         data-open={menu.open ? "" : undefined}
+        // Over an open menu only the close button takes taps; a plan's hidden tabs would
+        // otherwise cover the first entry.
         className={cn(
-          "group/menu pt-safe sticky top-0 z-30 shrink-0 md:hidden",
+          "group/menu pt-safe sticky top-0 z-30 shrink-0 data-open:pointer-events-none md:hidden",
           className
         )}
       >
@@ -430,7 +474,7 @@ export const MobileHeader = ({
             aria-expanded={menu.open}
             aria-controls={MOBILE_MENU_ID}
             data-tour="mobile-menu"
-            className="-mr-2 shrink-0"
+            className="pointer-events-auto -mr-2 shrink-0"
             onClick={menu.handleToggle}
           >
             <MobileMenuIcon open={menu.open} />
@@ -450,10 +494,17 @@ export const MobileHeader = ({
           aria-label="Mobile navigation"
           className="pb-safe-4 flex h-full flex-col justify-between gap-8 overflow-y-auto overscroll-contain px-4 pt-18"
         >
-          <MenuNav entries={entries} itemCount={itemCount} />
+          <MenuNav
+            entries={entries}
+            itemCount={itemCount}
+            onSearch={() => {
+              menu.handleClose();
+              openPalette();
+            }}
+          />
           <MenuAccount
             panel={accountPanel}
-            startIndex={entries.length}
+            startIndex={navCount}
             itemCount={itemCount}
             onClose={menu.handleClose}
             onOpenFeedback={() => {

@@ -38,7 +38,14 @@ describe(parsePlanRoute, () => {
 
 describe(assertPlanView, () => {
   it("accepts every plan view and renders not-found for unknown views", () => {
-    for (const view of ["overview", "assign", "lineup", "plan", "times"]) {
+    for (const view of [
+      "overview",
+      "assign",
+      "lineup",
+      "plan",
+      "times",
+      "brief",
+    ]) {
       expect(() => {
         assertPlanView(view);
       }).not.toThrow();
@@ -64,7 +71,7 @@ describe("phone plan tabs", () => {
 });
 
 describe(planViewEnabled, () => {
-  const flags = { people: true, chordCharts: true };
+  const flags = { people: true, chordCharts: true, assistant: false };
 
   it("shows Practice only where its flag is on, and hides it until the flags answer", () => {
     expect(

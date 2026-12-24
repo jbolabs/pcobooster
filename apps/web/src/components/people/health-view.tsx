@@ -1,6 +1,9 @@
 import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 
+import { PackedColumns } from "@/components/packed-columns";
+import { NewVolunteerList } from "@/components/people/new-volunteers";
 import {
+  COLLAPSED_ROWS,
   TeamCheckIns,
   TeamDueList,
   WaitingOnReplyList,
@@ -10,6 +13,7 @@ import { TeamHealthSummary } from "@/components/people/team-health-summary";
 import { TeamRoster } from "@/components/people/team-roster";
 import { Button } from "@/components/ui/button";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import type { NewVolunteer } from "@/lib/new-volunteers";
 import type {
   PeopleDashboardCoverage,
   PeopleDashboardRow,
@@ -26,6 +30,7 @@ const peopleCount = (count: number) =>
 
 interface PeopleHealthViewProps extends PersonCallbacks {
   health: TeamHealth;
+  newVolunteers: readonly NewVolunteer[];
   scopeLabel: string;
   coverage: PeopleDashboardCoverage | undefined;
   /** The scope's first people, shown when there is no search. */
@@ -48,6 +53,7 @@ interface PeopleHealthViewProps extends PersonCallbacks {
 /** A leader's view of their team: overall health, who to reach out to, who to schedule. */
 export const PeopleHealthView = ({
   health,
+  newVolunteers,
   scopeLabel,
   coverage,
   sampleRows,
@@ -104,6 +110,14 @@ export const PeopleHealthView = ({
     coverage !== undefined &&
     coverage.samplePeopleCount < coverage.scopePeopleCount;
 
+  // New people are listed on their own, with a date to start on.
+  const newIds = new Set(newVolunteers.map(({ member }) => member.id));
+  const due = health.dueForSlot.filter(({ member }) => !newIds.has(member.id));
+
+  // Lists keep their columns while people are still arriving, then settle once.
+  const listRows = (entries: readonly unknown[]) =>
+    progress === "complete" ? Math.min(entries.length, COLLAPSED_ROWS) : 3;
+
   return (
     <div className="flex shrink-0 flex-col gap-3">
       <TeamHealthSummary
@@ -114,23 +128,50 @@ export const PeopleHealthView = ({
         canLoadMore={canLoadMore}
         onLoadMore={onLoadMore}
       />
-      <div className="grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-        <WaitingOnReplyList
-          entries={health.waitingOnReply}
-          progress={progress}
-          {...callbacks}
-        />
-        <TeamCheckIns
-          entries={health.checkIns}
-          progress={progress}
-          {...callbacks}
-        />
-        <TeamDueList
-          entries={health.dueForSlot}
-          progress={progress}
-          {...callbacks}
-        />
-      </div>
+      <PackedColumns
+        cards={[
+          {
+            key: "waiting",
+            rows: listRows(health.waitingOnReply),
+            card: (
+              <WaitingOnReplyList
+                entries={health.waitingOnReply}
+                progress={progress}
+                {...callbacks}
+              />
+            ),
+          },
+          {
+            key: "check-ins",
+            rows: listRows(health.checkIns),
+            card: (
+              <TeamCheckIns
+                entries={health.checkIns}
+                progress={progress}
+                {...callbacks}
+              />
+            ),
+          },
+          {
+            key: "due",
+            rows: listRows(due),
+            card: (
+              <TeamDueList entries={due} progress={progress} {...callbacks} />
+            ),
+          },
+          ...(newVolunteers.length === 0
+            ? []
+            : [
+                {
+                  key: "new",
+                  rows: listRows(newVolunteers),
+                  card: (
+                    <NewVolunteerList entries={newVolunteers} {...callbacks} />
+                  ),
+                },
+              ]),
+        ]}
+      />
       <TeamRoster
         rows={sampleRows}
         signalsById={health.signalsById}

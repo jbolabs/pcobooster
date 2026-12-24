@@ -40,6 +40,13 @@ export const planFileKind = (file: PlanFile): PlanFileKind => {
   return planFileIsUntyped(file) ? "unknown" : "link";
 };
 
+/** Whether the file is attached to the item, or to its song, arrangement, or key. */
+export const fileBelongsToItem = (file: PlanFile, item: PlanItem): boolean =>
+  (file.ownerType === "Item" && file.ownerId === item.id) ||
+  (file.ownerType === "Song" && file.ownerId === item.song?.id) ||
+  (file.ownerType === "Arrangement" && file.ownerId === item.arrangement?.id) ||
+  (file.ownerType === "Key" && file.ownerId === item.key?.id);
+
 export interface PlanFileGroup {
   readonly id: string;
   readonly title: string;
@@ -63,14 +70,7 @@ export const groupPlanFiles = (
     ])
   );
   for (const file of files) {
-    const item = items.find(
-      (candidate) =>
-        (file.ownerType === "Item" && file.ownerId === candidate.id) ||
-        (file.ownerType === "Song" && file.ownerId === candidate.song?.id) ||
-        (file.ownerType === "Arrangement" &&
-          file.ownerId === candidate.arrangement?.id) ||
-        (file.ownerType === "Key" && file.ownerId === candidate.key?.id)
-    );
+    const item = items.find((candidate) => fileBelongsToItem(file, candidate));
     const group = item === undefined ? plan : (groups.get(item.id) ?? plan);
     group.files.push(file);
   }

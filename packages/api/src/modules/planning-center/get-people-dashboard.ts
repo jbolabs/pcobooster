@@ -522,12 +522,12 @@ const buildDashboardTeams = (
   rosterPersonIds: ReadonlySet<string>
 ): PeopleDashboardTeam[] =>
   teams
-    .flatMap(({ id, name, serviceTypeName, personIds }) => {
+    .flatMap(({ id, name, serviceTypeName, serviceTypeId, personIds }) => {
       const listed = personIds.filter((personId) =>
         rosterPersonIds.has(personId)
       );
       return listed.length > 0
-        ? [{ id, name, serviceTypeName, personIds: listed }]
+        ? [{ id, name, serviceTypeName, serviceTypeId, personIds: listed }]
         : [];
     })
     .toSorted(

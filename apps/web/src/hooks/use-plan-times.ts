@@ -4,6 +4,8 @@ import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
+import { savedPlanTimes } from "@/lib/plan-cache";
+import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
@@ -19,9 +21,11 @@ export const createPlanTimesQueryOptions = (
       return [];
     }
 
-    return await callForQuery(context, productClient, (api) =>
+    const times = await callForQuery(context, productClient, (api) =>
       api.planTimes.list({ params: { serviceTypeId, planId } })
     );
+    savedPlanTimes.write(serviceTypeId, planId, times);
+    return times;
   },
   staleTime: PLAN_TIMES_STALE_TIME_MS,
 });
@@ -29,8 +33,13 @@ export const createPlanTimesQueryOptions = (
 export const usePlanTimes = (
   serviceTypeId: string | null,
   planId: string | null
-) =>
-  useQuery<PlanTime[]>({
-    ...createPlanTimesQueryOptions(serviceTypeId, planId),
+) => {
+  const options = createPlanTimesQueryOptions(serviceTypeId, planId);
+  useHydrateQueryFromCache(options.queryKey, () =>
+    savedPlanTimes.read(serviceTypeId, planId)
+  );
+  return useQuery<PlanTime[]>({
+    ...options,
     enabled: isNonEmptyString(serviceTypeId) && isNonEmptyString(planId),
   });
+};

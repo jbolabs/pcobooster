@@ -1,3 +1,7 @@
+import {
+  ASSISTANT_PATH,
+  isOAuthDiscoveryPath,
+} from "@pcobooster/contracts/assistants";
 import { API_PREFIX } from "@pcobooster/contracts/http/route";
 import {
   assetPath,
@@ -56,7 +60,8 @@ const UPDATE_ASSETS_PREFIX = assetPath("");
  * (session status, feature flags, starting a demo), and the API is the authorization boundary:
  * it answers its own 401 fault, which the client reads, where a redirect here would hand the
  * client a sign-in page it cannot decode. iOS builds check for over-the-air updates without any
- * session, before sign-in.
+ * session, before sign-in. AI assistants send a token instead of a session, and read how to get
+ * one from the discovery documents.
  */
 const isSignedOutPath = (pathname: string): boolean =>
   pathname.startsWith("/api/auth") ||
@@ -64,6 +69,8 @@ const isSignedOutPath = (pathname: string): boolean =>
   pathname.startsWith(`${API_PREFIX}/`) ||
   pathname === UPDATE_CHECK_PATH ||
   pathname.startsWith(UPDATE_ASSETS_PREFIX) ||
+  pathname === ASSISTANT_PATH ||
+  isOAuthDiscoveryPath(pathname) ||
   pathname.startsWith("/ingest/") ||
   pathname === "/auth";
 

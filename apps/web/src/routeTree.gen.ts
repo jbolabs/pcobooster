@@ -13,11 +13,15 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as KeyTransitionsRouteImport } from './routes/key-transitions'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VersionRouteImport } from './routes/version'
+import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppMyScheduleRouteImport } from './routes/_app/my-schedule'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DemoKeyRouteImport } from './routes/demo/$key'
@@ -28,6 +32,7 @@ import { Route as AppPeoplePersonIdRouteImport } from './routes/_app/people/$per
 import { Route as AppServicesIndexRouteImport } from './routes/_app/services/index'
 import { Route as AppSongsIndexRouteImport } from './routes/_app/songs/index'
 import { Route as AppSongsSongIdRouteRouteImport } from './routes/_app/songs/$songId/route'
+import { Route as AppServicesServiceTypeIdIndexRouteImport } from './routes/_app/services/$serviceTypeId/index'
 import { Route as AppSongsSongIdIndexRouteImport } from './routes/_app/songs/$songId/index'
 import { Route as AppSongsSongIdChartRouteImport } from './routes/_app/songs/$songId/chart'
 import { Route as AppServicesServiceTypeIdPlansPlanIdRouteRouteImport } from './routes/_app/services/$serviceTypeId/plans/$planId/route'
@@ -53,9 +58,19 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KeyTransitionsRoute = KeyTransitionsRouteImport.update({
   id: '/key-transitions',
   path: '/key-transitions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -68,6 +83,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -76,6 +96,11 @@ const TermsRoute = TermsRouteImport.update({
 const VersionRoute = VersionRouteImport.update({
   id: '/version',
   path: '/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
+  id: '/.well-known/$',
+  path: '/.well-known/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppMyScheduleRoute = AppMyScheduleRouteImport.update({
@@ -128,6 +153,12 @@ const AppSongsSongIdRouteRoute = AppSongsSongIdRouteRouteImport.update({
   path: '/songs/$songId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppServicesServiceTypeIdIndexRoute =
+  AppServicesServiceTypeIdIndexRouteImport.update({
+    id: '/services/$serviceTypeId/',
+    path: '/services/$serviceTypeId/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSongsSongIdIndexRoute = AppSongsSongIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -161,11 +192,15 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/connect': typeof ConnectRoute
   '/key-transitions': typeof KeyTransitionsRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
@@ -177,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/services/': typeof AppServicesIndexRoute
   '/songs/': typeof AppSongsIndexRoute
   '/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/services/$serviceTypeId/': typeof AppServicesServiceTypeIdIndexRoute
   '/songs/$songId/': typeof AppSongsSongIdIndexRoute
   '/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
   '/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
@@ -186,11 +222,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/connect': typeof ConnectRoute
   '/key-transitions': typeof KeyTransitionsRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
@@ -201,6 +241,7 @@ export interface FileRoutesByTo {
   '/services': typeof AppServicesIndexRoute
   '/songs': typeof AppSongsIndexRoute
   '/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/services/$serviceTypeId': typeof AppServicesServiceTypeIdIndexRoute
   '/songs/$songId': typeof AppSongsSongIdIndexRoute
   '/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
   '/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdIndexRoute
@@ -211,11 +252,15 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/connect': typeof ConnectRoute
   '/key-transitions': typeof KeyTransitionsRoute
+  '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/version': typeof VersionRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/my-schedule': typeof AppMyScheduleRoute
   '/api/$': typeof ApiSplatRoute
   '/demo/$key': typeof DemoKeyRoute
@@ -227,6 +272,7 @@ export interface FileRoutesById {
   '/_app/services/': typeof AppServicesIndexRoute
   '/_app/songs/': typeof AppSongsIndexRoute
   '/_app/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/_app/services/$serviceTypeId/': typeof AppServicesServiceTypeIdIndexRoute
   '/_app/songs/$songId/': typeof AppSongsSongIdIndexRoute
   '/_app/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
   '/_app/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
@@ -238,11 +284,15 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/connect'
     | '/key-transitions'
+    | '/mcp'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
+    | '/.well-known/$'
     | '/my-schedule'
     | '/api/$'
     | '/demo/$key'
@@ -254,6 +304,7 @@ export interface FileRouteTypes {
     | '/services/'
     | '/songs/'
     | '/songs/$songId/chart'
+    | '/services/$serviceTypeId/'
     | '/songs/$songId/'
     | '/services/$serviceTypeId/plans/$planId'
     | '/services/$serviceTypeId/plans/$planId/$view'
@@ -263,11 +314,15 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/connect'
     | '/key-transitions'
+    | '/mcp'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
+    | '/.well-known/$'
     | '/my-schedule'
     | '/api/$'
     | '/demo/$key'
@@ -278,6 +333,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/songs'
     | '/songs/$songId/chart'
+    | '/services/$serviceTypeId'
     | '/songs/$songId'
     | '/services/$serviceTypeId/plans/$planId/$view'
     | '/services/$serviceTypeId/plans/$planId'
@@ -287,11 +343,15 @@ export interface FileRouteTypes {
     | '/_app'
     | '/about'
     | '/auth'
+    | '/connect'
     | '/key-transitions'
+    | '/mcp'
     | '/privacy'
     | '/sitemap.xml'
+    | '/support'
     | '/terms'
     | '/version'
+    | '/.well-known/$'
     | '/_app/my-schedule'
     | '/api/$'
     | '/demo/$key'
@@ -303,6 +363,7 @@ export interface FileRouteTypes {
     | '/_app/services/'
     | '/_app/songs/'
     | '/_app/songs/$songId/chart'
+    | '/_app/services/$serviceTypeId/'
     | '/_app/songs/$songId/'
     | '/_app/services/$serviceTypeId/plans/$planId'
     | '/_app/services/$serviceTypeId/plans/$planId/$view'
@@ -314,11 +375,15 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  ConnectRoute: typeof ConnectRoute
   KeyTransitionsRoute: typeof KeyTransitionsRoute
+  McpRoute: typeof McpRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VersionRoute: typeof VersionRoute
+  DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
   ApiSplatRoute: typeof ApiSplatRoute
   DemoKeyRoute: typeof DemoKeyRoute
   IngestSplatRoute: typeof IngestSplatRoute
@@ -355,11 +420,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/key-transitions': {
       id: '/key-transitions'
       path: '/key-transitions'
       fullPath: '/key-transitions'
       preLoaderRoute: typeof KeyTransitionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -376,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -388,6 +474,13 @@ declare module '@tanstack/react-router' {
       path: '/version'
       fullPath: '/version'
       preLoaderRoute: typeof VersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/$': {
+      id: '/.well-known/$'
+      path: '/.well-known/$'
+      fullPath: '/.well-known/$'
+      preLoaderRoute: typeof DotwellKnownSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/my-schedule': {
@@ -458,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/songs/$songId'
       fullPath: '/songs/$songId'
       preLoaderRoute: typeof AppSongsSongIdRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/services/$serviceTypeId/': {
+      id: '/_app/services/$serviceTypeId/'
+      path: '/services/$serviceTypeId'
+      fullPath: '/services/$serviceTypeId/'
+      preLoaderRoute: typeof AppServicesServiceTypeIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/songs/$songId/': {
@@ -536,6 +636,7 @@ interface AppRouteChildren {
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppSongsIndexRoute: typeof AppSongsIndexRoute
+  AppServicesServiceTypeIdIndexRoute: typeof AppServicesServiceTypeIdIndexRoute
   AppServicesServiceTypeIdPlansPlanIdRouteRoute: typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
 }
 
@@ -546,6 +647,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppSongsIndexRoute: AppSongsIndexRoute,
+  AppServicesServiceTypeIdIndexRoute: AppServicesServiceTypeIdIndexRoute,
   AppServicesServiceTypeIdPlansPlanIdRouteRoute:
     AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren,
 }
@@ -557,11 +659,15 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  ConnectRoute: ConnectRoute,
   KeyTransitionsRoute: KeyTransitionsRoute,
+  McpRoute: McpRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VersionRoute: VersionRoute,
+  DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   ApiSplatRoute: ApiSplatRoute,
   DemoKeyRoute: DemoKeyRoute,
   IngestSplatRoute: IngestSplatRoute,
