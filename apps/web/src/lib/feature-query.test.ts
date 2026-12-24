@@ -31,6 +31,7 @@ describe(requireFeature, () => {
       people: true,
       chordCharts: false,
       practice: false,
+      assistant: false,
     });
     await expect(guard()).resolves.toBe("allowed");
     expect(fetchFeatures).toHaveBeenCalledOnce();
@@ -38,6 +39,7 @@ describe(requireFeature, () => {
       people: true,
       chordCharts: false,
       practice: false,
+      assistant: false,
     });
   });
 
@@ -46,6 +48,7 @@ describe(requireFeature, () => {
       people: false,
       chordCharts: true,
       practice: false,
+      assistant: false,
     });
     await expect(guard()).resolves.toBe("not-found");
   });
@@ -55,11 +58,13 @@ describe(requireFeature, () => {
       people: true,
       chordCharts: true,
       practice: false,
+      assistant: false,
     });
     queryClient.setQueryData(options.queryKey, {
       people: false,
       chordCharts: true,
       practice: false,
+      assistant: false,
     });
     await expect(guard()).resolves.toBe("not-found");
     expect(fetchFeatures).not.toHaveBeenCalled();
@@ -70,10 +75,11 @@ describe(requireFeature, () => {
       people: false,
       chordCharts: false,
       practice: false,
+      assistant: false,
     });
     queryClient.setQueryData(
       options.queryKey,
-      { people: true, chordCharts: false, practice: false },
+      { people: true, chordCharts: false, practice: false, assistant: false },
       { updatedAt: Date.now() - 60 * 60 * 1000 }
     );
     await expect(guard()).resolves.toBe("allowed");
@@ -83,6 +89,7 @@ describe(requireFeature, () => {
         people: false,
         chordCharts: false,
         practice: false,
+        assistant: false,
       });
     });
   });

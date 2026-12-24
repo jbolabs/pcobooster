@@ -50,6 +50,8 @@ Code lives in `src/features/songs`. Routes: `/songs` (library), `/songs/[songId]
 | Moving through a plan's set | New (`set-navigation.ts`, `set-bar.tsx`). A chart opened from a plan shows the previous and next songs at the bottom, in the plan's order, arrangement, and key. The next song's chart loads in the speculative lane. |
 | Reading at a stand | New. Text size steps from the chart menu and stays on the device; chords wrap with their words at any size (`chart-layout.ts`); the screen stays awake while a chart shows. |
 | Keys: each arrangement key, then Lyrics | Ported. Chords move from `chordChartKey` to the chosen key's starting key with the shared transposer. A chart without a written key shows its chords as written and says so. |
+| Any key and capo | New (`features/practice`). The menu also offers the keys the arrangement lacks, for this visit only, so a chart always opens in its plan's key; and a capo, with the shapes each fret plays, kept on the device for each arrangement. |
+| Practicing with a recording | New, behind the `practice` flag. A chart opened from a plan has the song's recordings under it (`practice-tracks.tsx`): play, speed with the pitch kept, and one button that marks a loop's start, then its end. The link is read on the first press of play. Playback follows `applyPlaybackPolicy`. |
 | Arrangement switching, archived marked | Ported in the native header menu. |
 | Empty chart ("No chart yet") with a way to Planning Center | Ported. |
 | Chart failure states and a failed refresh keeping the last chart | Ported. |

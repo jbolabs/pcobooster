@@ -9,6 +9,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { PlanTimeCard } from "@/components/schedule/plan-time-card";
 import { PlanTimeCreateDialog } from "@/components/schedule/plan-time-create-dialog";
+import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -17,7 +18,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
 
@@ -45,30 +45,6 @@ interface TimesTabCardsProps {
   onPersist: ReturnType<typeof useTimesTabController>["persistIfChanged"];
   onDelete: ReturnType<typeof useTimesTabController>["removePlanTime"];
 }
-
-const PlanTimeCardSkeleton = () => (
-  <div className="border-border bg-background flex flex-col gap-4 rounded-xl border p-4 shadow-xs">
-    <div className="flex items-center gap-2">
-      <Skeleton variant="text" className="h-4 w-32" />
-      <Skeleton variant="control" className="ml-auto size-8" />
-    </div>
-    <div className="flex gap-3">
-      <Skeleton variant="control" className="h-9 flex-1" />
-      <Skeleton variant="control" className="h-9 flex-1" />
-    </div>
-    <Skeleton variant="control" className="h-9 w-full" />
-    <Skeleton variant="control" className="h-10 w-full" />
-  </div>
-);
-
-/** Plan time cards before they load. */
-export const TimesTabSkeleton = () => (
-  <div className="pb-safe-4 mx-auto flex w-full max-w-3xl flex-col gap-2.5 md:pb-6">
-    {["a", "b", "c"].map((key) => (
-      <PlanTimeCardSkeleton key={key} />
-    ))}
-  </div>
-);
 
 const TimesTabCards = ({
   planTimes,

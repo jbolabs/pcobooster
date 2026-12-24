@@ -109,6 +109,7 @@ export interface TeamRoster {
   name: string;
   /** The team's primary service type, to tell same-named teams apart. */
   serviceTypeName: string | null;
+  serviceTypeId: string | null;
   personIds: string[];
   leaderPersonIds: string[];
 }
@@ -262,6 +263,7 @@ const toTeamRoster = (team: PCResource, includes: TeamIncludes): TeamRoster => {
       serviceTypeId === undefined
         ? null
         : (includes.serviceTypeNameById.get(serviceTypeId) ?? null),
+    serviceTypeId: serviceTypeId ?? null,
     personIds,
     leaderPersonIds: [...new Set(leaderPersonIds)],
   };

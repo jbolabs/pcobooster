@@ -171,10 +171,22 @@ describe("fixture feature overrides", () => {
   });
 
   it.each([
-    ["all", { people: true, chordCharts: true, practice: true }],
-    ["none", { people: false, chordCharts: false, practice: false }],
-    ["people", { people: true, chordCharts: false, practice: false }],
-    ["songs", { people: false, chordCharts: true, practice: false }],
+    [
+      "all",
+      { people: true, chordCharts: true, practice: true, assistant: false },
+    ],
+    [
+      "none",
+      { people: false, chordCharts: false, practice: false, assistant: false },
+    ],
+    [
+      "people",
+      { people: true, chordCharts: false, practice: false, assistant: false },
+    ],
+    [
+      "songs",
+      { people: false, chordCharts: true, practice: false, assistant: false },
+    ],
   ] as const)(
     "decodes the complete %s feature response",
     async (features, expected) => {

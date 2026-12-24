@@ -146,6 +146,18 @@ describe("the procedures route table", () => {
 /** Procedures added after the cutover, so they are absent from main's list. */
 const addedSinceCutover = [
   {
+    tag: "assistants.disconnect",
+    kind: "write",
+    feature: null,
+    planningCenter: false,
+  },
+  {
+    tag: "assistants.list",
+    kind: "read",
+    feature: null,
+    planningCenter: false,
+  },
+  {
     tag: "mySchedule.answer",
     kind: "write",
     feature: null,
