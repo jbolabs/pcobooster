@@ -8,6 +8,8 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
+  accessibilityElement,
   background,
   listStyle,
   listRowBackground,
@@ -20,9 +22,14 @@ import { View } from "react-native";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { EmptyState } from "../../../components/empty-state";
 import { FloatingGlassBar } from "../../../components/floating-glass-bar";
-import { resolvedTokenColor, useColorVariant } from "../../../design/colors";
+import {
+  resolvedTokenColor,
+  tintedTokenColor,
+  useColorVariant,
+} from "../../../design/colors";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { useContentAccess } from "../content-access";
 import { NativeLabel } from "../native-label";
@@ -91,20 +98,29 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
           {days.map((day) => (
-            <Section
-              key={day.key}
-              header={
-                <HStack>
-                  <NativeLabel font="sectionLabel" color="inkSecondary">
-                    {day.label}
-                  </NativeLabel>
-                  <Spacer />
-                  <NativeLabel font="meta" color="inkSecondary">
-                    {day.relative}
-                  </NativeLabel>
-                </HStack>
-              }
-            >
+            <Section key={day.key}>
+              <HStack
+                modifiers={[
+                  listRowBackground(
+                    tintedTokenColor(
+                      "surfaceMuted",
+                      "surfaceCard",
+                      variant,
+                      CARD_HEADER_TINT
+                    )
+                  ),
+                  accessibilityElement("combine"),
+                  accessibilityAddTraits(["isHeader"]),
+                ]}
+              >
+                <NativeLabel font="subheadline" weight="semibold">
+                  {day.label}
+                </NativeLabel>
+                <Spacer />
+                <NativeLabel font="subheadline" color="inkSecondary">
+                  {day.relative}
+                </NativeLabel>
+              </HStack>
               {day.times.length < 2 ? null : (
                 <VStack
                   modifiers={[

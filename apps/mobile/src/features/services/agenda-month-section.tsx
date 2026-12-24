@@ -5,7 +5,7 @@ import type {
 import { Fragment } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { useDateTileWidth } from "../../components/date-tile";
+import { useDayColumnWidth } from "../../components/day-label";
 import { Hairline } from "../../components/hairline";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
@@ -28,9 +28,9 @@ export const AgendaMonthHeading = ({ title }: { title: string }) => (
   <View style={styles.heading}>
     <AppText
       accessibilityRole="header"
-      color={colors.inkSecondary}
-      font="sectionLabel"
+      font="subheadline"
       numberOfLines={1}
+      weight="semibold"
     >
       {title}
     </AppText>
@@ -51,20 +51,18 @@ export const AgendaMonthCard = ({
   myPlanIds,
   onOpen,
 }: AgendaMonthCardProps) => {
-  const tileWidth = useDateTileWidth();
+  const dayWidth = useDayColumnWidth();
   return (
     <SurfaceCard padding="none" style={styles.card}>
       {month.days.map((day, dayIndex) => (
         <Fragment key={day.dayKey}>
-          {dayIndex > 0 ? (
-            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-          ) : null}
+          {dayIndex > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
           {day.rows.map((row, index) => (
             <Fragment key={row.planId}>
               {index > 0 ? (
                 <Hairline
                   color={colors.hairlineSubtle}
-                  inset={Spacing.lg + tileWidth + Spacing.md}
+                  inset={Spacing.lg + dayWidth + Spacing.lg}
                 />
               ) : null}
               <AgendaPlanRow
@@ -74,7 +72,7 @@ export const AgendaMonthCard = ({
                   onOpen(row);
                 }}
                 row={row}
-                showsTile={index === 0}
+                showsDay={index === 0}
               />
             </Fragment>
           ))}

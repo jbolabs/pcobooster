@@ -5,11 +5,11 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { useFeatures } from "../../app-shell/features";
+import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { PillButton } from "../../components/pill-button";
 import { ProgressCapsule } from "../../components/progress-capsule";
-import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
@@ -23,7 +23,6 @@ import {
   sampleFooter,
   scheduledDays,
   searchFooter,
-  SEPARATOR,
   sortRows,
 } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
@@ -55,8 +54,7 @@ const styles = StyleSheet.create({
   },
   header: { paddingHorizontal: Spacing.lg },
   scroll: { backgroundColor: colors.surfaceCanvas },
-  section: { gap: Spacing.sm },
-  summary: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
+  summary: { gap: Spacing.xs, paddingHorizontal: Spacing.lg + Spacing.xs },
 });
 
 /** Rows inside a card; each row after the first draws its own inset hairline. */
@@ -126,34 +124,26 @@ const MonthDays = ({
   return (
     <>
       {days.map(({ count, people }) => (
-        <View key={count.day} style={styles.section}>
-          <View style={styles.header}>
-            <SectionHeader
-              accessory={
-                <AppText color={colors.inkTertiary} font="meta" tabular>
-                  {describeDayCount(count)}
-                </AppText>
-              }
-              title={formatMonthDay(dashboard.month, count.day)}
-            />
-          </View>
-          <RowStack>
-            {people.flatMap(({ person, entry }, index) => {
-              const row = rowById.get(person.id);
-              return row === undefined
-                ? []
-                : [
-                    <PersonListRow
-                      detail={describeCommitment(entry)}
-                      key={person.id}
-                      row={row}
-                      separated={index > 0}
-                      signals={model.scopeSignals.get(person.id) ?? NO_SIGNALS}
-                    />,
-                  ];
-            })}
-          </RowStack>
-        </View>
+        <RowStack key={count.day}>
+          <CardHeader
+            summary={describeDayCount(count)}
+            title={formatMonthDay(dashboard.month, count.day)}
+          />
+          {people.flatMap(({ person, entry }, index) => {
+            const row = rowById.get(person.id);
+            return row === undefined
+              ? []
+              : [
+                  <PersonListRow
+                    detail={describeCommitment(entry)}
+                    key={person.id}
+                    row={row}
+                    separated={index > 0}
+                    signals={model.scopeSignals.get(person.id) ?? NO_SIGNALS}
+                  />,
+                ];
+          })}
+        </RowStack>
       ))}
     </>
   );
@@ -211,25 +201,26 @@ const ActivityProgress = ({ model }: { model: PeopleDashboardModel }) => {
   );
 };
 
-/** The scope, how many people, and how they are serving, with how much of it has loaded. */
+/** How the scope is serving, with how much of it has loaded; the list's header names the scope. */
 const Summary = ({ model }: { model: PeopleDashboardModel }) => {
   const { dashboard, health } = model;
   if (dashboard === undefined) {
     return null;
   }
   const coverage = describeCoverage(dashboard.coverage, model.isLoadingSample);
+  const hasHealth = health !== undefined && health.memberCount > 0;
+  if (!hasHealth && coverage === null) {
+    return null;
+  }
   return (
     <View accessible style={styles.summary}>
-      <AppText color={colors.ink} font="sectionLabel">
-        {`${model.scopeLabel}${SEPARATOR}${peopleCount(dashboard.coverage.scopePeopleCount)}`}
-      </AppText>
-      {health === undefined || health.memberCount === 0 ? null : (
-        <AppText color={colors.inkSecondary} font="meta">
+      {hasHealth ? (
+        <AppText color={colors.ink} font="rowDetail">
           {describeHealth(health)}
         </AppText>
-      )}
+      ) : null}
       {coverage === null ? null : (
-        <AppText color={colors.inkTertiary} font="meta" tabular>
+        <AppText color={colors.inkSecondary} font="meta" tabular>
           {coverage}
         </AppText>
       )}
@@ -345,6 +336,14 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
   return (
     <>
       <RowStack>
+        <CardHeader
+          summary={
+            model.isSearching
+              ? String(rows.length)
+              : peopleCount(model.dashboard.coverage.scopePeopleCount)
+          }
+          title={model.isSearching ? "Matching people" : model.scopeLabel}
+        />
         {rows.map((row, index) => (
           <PersonListRow
             key={row.person.id}
