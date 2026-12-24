@@ -72,6 +72,52 @@ const PanelTitle = ({
   </h3>
 );
 
+/** A panel's header for a page section: what it is, its one-line state, and a way in. */
+const PanelHeading = ({
+  icon,
+  title,
+  summary,
+  action,
+}: {
+  icon?: React.ReactNode;
+  title: React.ReactNode;
+  summary?: React.ReactNode;
+  action?: React.ReactNode;
+}) => (
+  <PanelHeader>
+    <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+      {icon === undefined ? null : (
+        <span
+          aria-hidden
+          className="text-muted-foreground shrink-0 [&_svg]:size-4"
+        >
+          {icon}
+        </span>
+      )}
+      <h3 className="shrink-0 text-sm font-semibold tracking-tight">{title}</h3>
+      <div className="text-muted-foreground min-w-0 truncate pl-1 text-sm tabular-nums">
+        {summary}
+      </div>
+    </div>
+    {action}
+  </PanelHeader>
+);
+
+/**
+ * Cells side by side in a panel, divided by hairlines. Each cell draws its top and left line
+ * and the panel clips the outer ones, so any number of cells and columns divides cleanly.
+ */
+const PanelCells = ({ className, ...props }: React.ComponentProps<"ul">) => (
+  <ul
+    data-slot="panel-cells"
+    className={cn(
+      "*:border-border/60 grid grid-cols-1 *:-mt-px *:-ml-px *:border-t *:border-l",
+      className
+    )}
+    {...props}
+  />
+);
+
 /** The panel's body under a hairline; each direct child is a group of rows, divided. */
 const PanelBody = ({
   className,
@@ -114,4 +160,12 @@ const PanelRows = ({
     state: { slot: "panel-rows" },
   });
 
-export { Panel, PanelBody, PanelHeader, PanelRows, PanelTitle };
+export {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeader,
+  PanelHeading,
+  PanelRows,
+  PanelTitle,
+};

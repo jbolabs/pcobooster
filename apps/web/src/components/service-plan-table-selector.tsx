@@ -1,5 +1,7 @@
-import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import {
+  formatCalendarDateLabel,
+  formatCalendarDayInTimeZone,
+} from "@pcobooster/planning-center-models/calendar";
 import type {
   PlanDayGroup,
   ServicePlanRow,
@@ -12,7 +14,7 @@ import {
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Search } from "lucide-react";
+import { CalendarCheck, ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -35,7 +37,12 @@ import {
 import { Item } from "@/components/ui/item";
 import { LoadingBar } from "@/components/ui/loading-bar";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
-import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeading,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEarlierPlansIntent } from "@/hooks/use-earlier-plans-intent";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
@@ -56,45 +63,40 @@ interface PlanListProps {
   orgTimeZone: string;
 }
 
-const PlanDateTile = ({
+/** "Sun 27" in two fixed columns, so days line up down the month. */
+const PlanDay = ({
   date,
   orgTimeZone,
-  isToday = false,
-  className,
+  isToday,
 }: {
   date: Date;
   orgTimeZone: string;
-  isToday?: boolean;
-  className?: string;
+  isToday: boolean;
 }) => {
-  const tile = formatPlanDateTile(date, orgTimeZone);
+  const { weekday, day } = formatPlanDateTile(date, orgTimeZone);
   return (
     <span
       aria-hidden
       className={cn(
-        "flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-1.5 leading-none tabular-nums",
-        isToday ? "bg-foreground text-background" : "bg-muted text-foreground",
-        className
+        "flex w-17 shrink-0 items-center gap-2 pl-3.5 text-sm tabular-nums",
+        isToday && "text-status-info"
       )}
     >
-      <span className="text-xs font-semibold tracking-wide uppercase opacity-70">
-        {tile.month}
+      <span className={cn("w-7", !isToday && "text-muted-foreground")}>
+        {weekday}
       </span>
-      <span className="mt-0.5 text-lg font-semibold">{tile.day}</span>
-      <span className="mt-0.5 text-xs font-medium opacity-60">
-        {tile.weekday}
-      </span>
+      <span className="font-semibold">{day}</span>
     </span>
   );
 };
 
-/** A pill on wider screens; just the dot on phones, where titles need the room. */
-const ScheduledBadge = () => (
+/** A dot and words on wider screens; just the dot on phones, where titles need the room. */
+const ScheduledMark = () => (
   <span
     aria-hidden
-    className="text-status-confirmed sm:bg-status-confirmed/12 inline-flex shrink-0 items-center gap-1.5 rounded-full text-xs font-medium sm:px-2 sm:py-0.5"
+    className="text-status-confirmed inline-flex shrink-0 items-center gap-2 text-sm font-medium"
   >
-    <span className="bg-status-confirmed size-2 rounded-full sm:size-1.5" />
+    <span className="bg-status-confirmed size-2 rounded-full" />
     <span className="max-sm:hidden">You&apos;re on</span>
   </span>
 );
@@ -118,9 +120,8 @@ const PlanAgendaRow = ({
   const label = `${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`;
   return (
     <Item
-      size="xs"
+      size="flush"
       variant={isActive ? "muted" : "default"}
-      className="min-h-12"
       render={
         <button
           type="button"
@@ -137,17 +138,17 @@ const PlanAgendaRow = ({
         onSelect(row);
       }}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-sm font-medium">
+      <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-4">
+        <span className="truncate text-sm font-medium md:w-48 md:shrink-0">
           {row.serviceTypeName}
         </span>
         {detail === null ? null : (
-          <span className="text-muted-foreground block min-w-0 text-sm">
+          <span className="text-muted-foreground block min-w-0 flex-1 text-sm">
             <MiddleTruncate text={detail} />
           </span>
         )}
       </span>
-      {isScheduledForCurrentUser ? <ScheduledBadge /> : null}
+      {isScheduledForCurrentUser ? <ScheduledMark /> : null}
       <ChevronRight
         className="text-muted-foreground/60 size-4 shrink-0 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-visible/item:opacity-100"
         aria-hidden
@@ -168,13 +169,13 @@ const PlanAgendaDay = ({
   day: PlanDayGroup;
   todayKey: string;
 }) => (
-  <li className="flex items-center gap-3 py-2 md:gap-4">
-    <PlanDateTile
+  <li className="flex">
+    <PlanDay
       date={day.date}
       orgTimeZone={orgTimeZone}
       isToday={day.dayKey === todayKey}
     />
-    <ul className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
       {day.rows.map((row) => (
         <li key={`${row.serviceTypeId}:${row.planId}`}>
           <PlanAgendaRow
@@ -195,25 +196,29 @@ const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
 
 export const PlanAgendaSkeleton = () => (
   <div className="flex flex-col">
-    <Skeleton variant="text" className="mt-1 mb-2 h-3 w-24" />
-    <div className="divide-border flex flex-col divide-y">
-      {planAgendaSkeletonDays.map((rowCount, dayIndex) => (
-        <div key={dayIndex} className="flex gap-3 py-2 md:gap-4">
-          <Skeleton className="h-16 w-12 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            {Array.from({ length: rowCount }, (_, rowIndex) => (
-              <div
-                key={rowIndex}
-                className="flex min-h-12 flex-col justify-center gap-2 px-3"
-              >
-                <Skeleton variant="text" className="h-3 w-40 max-w-full" />
-                <Skeleton variant="text" className="h-3 w-56 max-w-full" />
-              </div>
-            ))}
+    <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
+    <Panel>
+      <PanelBody>
+        {planAgendaSkeletonDays.map((rowCount, dayIndex) => (
+          <div key={dayIndex} className="flex">
+            <div className="flex w-17 shrink-0 items-center pl-3.5">
+              <Skeleton variant="text" className="h-3.5 w-11" />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              {Array.from({ length: rowCount }, (_, rowIndex) => (
+                <div
+                  key={rowIndex}
+                  className="flex min-h-14 flex-col justify-center gap-2 px-3.5 md:min-h-11 md:flex-row md:items-center md:justify-start"
+                >
+                  <Skeleton variant="text" className="h-3.5 w-36" />
+                  <Skeleton variant="text" className="h-3.5 w-56 max-w-full" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </PanelBody>
+    </Panel>
   </div>
 );
 
@@ -260,25 +265,27 @@ const PlanAgenda = ({
   return groupPlansByMonthAndDay(visibleRows, dayProps.orgTimeZone).map(
     (month) => (
       <section key={month.heading} aria-label={month.heading}>
-        <h3 className="bg-background text-muted-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wide uppercase md:top-0 md:mx-0 md:px-0">
+        <h3 className="bg-background text-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-3 pb-2 text-sm font-medium md:top-0 md:mx-0 md:px-0">
           {month.heading}
         </h3>
-        <ul className="divide-border flex flex-col divide-y">
-          {month.days.map((day) => (
-            <PlanAgendaDay
-              key={day.dayKey}
-              day={day}
-              todayKey={todayKey}
-              {...dayProps}
-            />
-          ))}
-        </ul>
+        <Panel render={<div />}>
+          <PanelBody render={<ul />}>
+            {month.days.map((day) => (
+              <PlanAgendaDay
+                key={day.dayKey}
+                day={day}
+                todayKey={todayKey}
+                {...dayProps}
+              />
+            ))}
+          </PanelBody>
+        </Panel>
       </section>
     )
   );
 };
 
-interface MyScheduledServiceCardsProps {
+interface MyScheduledServicesProps {
   rows: ServicePlanRow[];
   pendingCount: number;
   isLoading: boolean;
@@ -287,90 +294,93 @@ interface MyScheduledServiceCardsProps {
   orgTimeZone: string;
 }
 
-const myScheduledServiceCardClass =
-  "w-[min(18rem,80vw)] shrink-0 snap-start md:w-full";
+const myServiceCellClass = "w-[min(13rem,56vw)] shrink-0 snap-start md:w-auto";
 
-const MyScheduledServiceCards = ({
+const MyScheduledServices = ({
   rows,
   pendingCount,
   isLoading,
   onSelect,
   getPlanIntentProps,
   orgTimeZone,
-}: MyScheduledServiceCardsProps) => {
+}: MyScheduledServicesProps) => {
   if (!isLoading && rows.length === 0) {
     return null;
   }
 
   const now = currentDate();
   return (
-    <section
-      data-tour="your-services"
-      className="flex shrink-0 flex-col gap-2.5"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
-        {pendingCount > 0 ? (
-          <Link
-            to="/my-schedule"
-            className={buttonVariants({ variant: "ghost", size: "xs" })}
-          >
-            {pendingCount} to answer
-          </Link>
-        ) : null}
-      </div>
-      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
-        {isLoading
-          ? Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton
-                key={`my-service-card-skeleton-${index}`}
-                className={cn(myScheduledServiceCardClass, "h-[5.25rem]")}
-              />
-            ))
-          : rows.map((row) => {
-              const relativeDay = formatPlanRelativeDay(
-                row.sortDate,
-                now,
-                orgTimeZone
-              );
-              return (
-                <Item
+    <Panel data-tour="your-services" className="shrink-0">
+      <PanelHeading
+        icon={<CalendarCheck />}
+        title="Your services"
+        action={
+          pendingCount > 0 ? (
+            <Link
+              to="/my-schedule"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              <span className="text-status-scheduled">
+                {pendingCount} to answer
+              </span>
+              <ChevronRight aria-hidden data-icon="inline-end" />
+            </Link>
+          ) : undefined
+        }
+      />
+      <PanelBody>
+        <PanelCells className="no-scrollbar snap-x overflow-x-auto overscroll-x-contain max-md:flex md:grid-cols-2 lg:grid-cols-4">
+          {isLoading
+            ? Array.from({ length: 4 }, (_, index) => (
+                <li key={index} className={cn(myServiceCellClass, "p-3.5")}>
+                  <Skeleton variant="text" className="mb-2 h-3.5 w-20" />
+                  <Skeleton variant="text" className="h-3.5 w-32" />
+                </li>
+              ))
+            : rows.map((row) => (
+                <li
                   key={`${row.serviceTypeId}:${row.planId}`}
-                  variant="outline"
-                  size="sm"
-                  className={myScheduledServiceCardClass}
-                  render={
-                    <button
-                      type="button"
-                      aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
-                    />
-                  }
-                  {...getPlanIntentProps(row)}
-                  onClick={() => {
-                    onSelect(row);
-                  }}
+                  className={myServiceCellClass}
                 >
-                  <PlanDateTile date={row.sortDate} orgTimeZone={orgTimeZone} />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    {relativeDay === null ? null : (
-                      <span className="text-status-confirmed text-xs font-medium">
-                        {relativeDay}
+                  <Item
+                    size="flush"
+                    className="h-full"
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
+                      />
+                    }
+                    {...getPlanIntentProps(row)}
+                    onClick={() => {
+                      onSelect(row);
+                    }}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
+                        {formatCalendarDateLabel(
+                          row.sortDate,
+                          orgTimeZone,
+                          "weekdayMonthDay"
+                        )}
+                        <span className="text-status-confirmed truncate text-xs font-medium">
+                          {formatPlanRelativeDay(
+                            row.sortDate,
+                            now,
+                            orgTimeZone
+                          )}
+                        </span>
                       </span>
-                    )}
-                    <span className="truncate text-sm font-medium">
-                      {row.serviceTypeName}
+                      <span className="truncate text-sm">
+                        {row.serviceTypeName}
+                      </span>
                     </span>
-                    {isNonEmptyString(row.planTitle) ? (
-                      <span className="text-muted-foreground block min-w-0 text-sm">
-                        <MiddleTruncate text={row.planTitle} />
-                      </span>
-                    ) : null}
-                  </span>
-                </Item>
-              );
-            })}
-      </div>
-    </section>
+                  </Item>
+                </li>
+              ))}
+        </PanelCells>
+      </PanelBody>
+    </Panel>
   );
 };
 
@@ -525,7 +535,7 @@ export const ServicePlanTableSelector = ({
           onRetry={retryFailed}
         />
       ) : null}
-      <MyScheduledServiceCards
+      <MyScheduledServices
         rows={myScheduledRows}
         pendingCount={myPendingRequestCount}
         isLoading={isInitialLoading}
