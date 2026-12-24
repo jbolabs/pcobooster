@@ -27,9 +27,17 @@ export const SchedulePlansFallback = () => (
       </div>
     </section>
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid shrink-0 grid-cols-2 gap-2 py-2 md:grid-cols-[minmax(0,1fr)_180px] md:pt-0 md:pb-1">
-        <Skeleton variant="round" className="col-span-2 h-9 md:col-span-1" />
-        <Skeleton variant="round" className="col-span-2 h-9 md:col-span-1" />
+      <div className="flex shrink-0 flex-wrap gap-2 py-2 md:pt-0 md:pb-1 lg:flex-nowrap">
+        <Skeleton
+          variant="round"
+          className="h-9 w-full lg:min-w-0 lg:flex-1 pointer-coarse:h-11"
+        />
+        <Skeleton
+          variant="round"
+          className="h-9 min-w-0 flex-1 lg:w-45 lg:flex-none pointer-coarse:h-11"
+        />
+        <Skeleton variant="round" className="h-9 w-24 pointer-coarse:h-11" />
+        <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         <PlanAgendaSkeleton />
