@@ -67,7 +67,7 @@ import { Item, ItemMedia } from "@/components/ui/item";
 import { Metric } from "@/components/ui/metric";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
-import { useChordChartSong } from "@/hooks/use-chord-chart-song";
+import { useShownSong } from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
   useOpenSongAttachment,
@@ -886,14 +886,16 @@ export const SongPage = ({
   songId: string;
   search: SongPageSearch;
 }) => {
-  const chart = useChordChartSong(songId);
-  // Schedule and Rotation read this once the song shows; starting it here loads both at once.
+  const chart = useShownSong(songId);
+  // The cards read these once the song shows; starting them here loads everything at once.
   useSongHistory(songId);
+  useSongAttachments(songId, search.arrangement ?? null);
   const { selection, show } = useSongSelection(
     songId,
     "/songs/$songId",
     chart.data?.arrangements,
-    search
+    search,
+    { current: !chart.isPlaceholderData }
   );
   // One "now" per visit, so "last" and "next" don't move under the reader.
   const now = useMemo(() => currentDate(), []);
@@ -906,10 +908,10 @@ export const SongPage = ({
     : undefined;
 
   useEffect(() => {
-    if (chart.data !== undefined) {
+    if (chart.data !== undefined && !chart.isPlaceholderData) {
       rememberRecentSong(chart.data.song);
     }
-  }, [chart.data]);
+  }, [chart.data, chart.isPlaceholderData]);
 
   if (chart.data === undefined && chart.error !== null) {
     return (

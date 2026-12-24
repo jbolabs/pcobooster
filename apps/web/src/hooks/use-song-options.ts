@@ -40,7 +40,10 @@ export const useSongOptions = (
 ) => {
   const queryKey = queryKeys.songOptions(songId, serviceTypeId);
   const readCachedOptions = useCallback(
-    () => readCachedSongOptions(songId, serviceTypeId),
+    () =>
+      isNonEmptyString(songId) && isNonEmptyString(serviceTypeId)
+        ? readCachedSongOptions(songId, serviceTypeId)
+        : undefined,
     [serviceTypeId, songId]
   );
   useHydrateQueryFromCache(queryKey, readCachedOptions);
