@@ -8,6 +8,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import {
   assemblePeopleDashboard,
@@ -167,7 +168,10 @@ export const usePeopleDashboard = ({
     [roster, scope]
   );
   // "Load more" belongs to the scope it was asked in.
-  const [extraPeople, setExtraPeople] = useState({ scope, count: 0 });
+  const [extraPeople, setExtraPeople] = useKeptState(
+    "people.loadedMore",
+    () => ({ scope, count: 0 })
+  );
   const samplePeopleCount = Math.min(
     scopePersonIds.length,
     initialScopeLoadCount(scope, scopePersonIds.length) +
@@ -329,7 +333,7 @@ export const usePeopleDashboard = ({
         (current.scope === scope ? current.count : 0) +
         PEOPLE_DASHBOARD_SAMPLE_SIZE,
     }));
-  }, [scope]);
+  }, [scope, setExtraPeople]);
   const retryFailed = useCallback(() => {
     for (const query of failedBatches) {
       void query.refetch();
