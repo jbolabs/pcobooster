@@ -15,6 +15,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import {
+  openBeyondDeclines,
+  openSlotCount,
+} from "@pcobooster/planning-center-models/open-seats";
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
@@ -94,10 +98,6 @@ import {
   reorderLineupColumnIds,
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
-import {
-  openBeyondDeclines,
-  openSlotCount,
-} from "@/lib/schedule/open-positions";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,
