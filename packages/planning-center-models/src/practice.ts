@@ -89,12 +89,18 @@ const songPracticeSchema = Schema.Struct({
 });
 export type SongPractice = typeof songPracticeSchema.Type;
 
+/** By arrangement: a capo and key belong to how a song is played, not to one plan. */
+export const songPracticesSchema = Schema.Record(
+  Schema.String,
+  songPracticeSchema
+);
+export type SongPractices = typeof songPracticesSchema.Type;
+
 /** What a musician last set, kept in this browser: the chart's look, and each song's capo. */
 export const practicePrefsSchema = Schema.Struct({
   textSize: Schema.Literals(CHART_TEXT_SIZES),
   mode: Schema.Literals(CHART_MODES),
-  /** By arrangement: a capo and key belong to how a song is played, not to one plan. */
-  songs: Schema.Record(Schema.String, songPracticeSchema),
+  songs: songPracticesSchema,
 });
 export type PracticePrefs = typeof practicePrefsSchema.Type;
 
@@ -119,16 +125,13 @@ export const stepTextSize = (
 
 /** Saves a song's capo and key, forgetting songs left at the plan's key with no capo. */
 export const withSongPractice = (
-  prefs: PracticePrefs,
+  songs: SongPractices,
   arrangementId: string,
   song: SongPractice
-): PracticePrefs => {
-  const { [arrangementId]: _previous, ...others } = prefs.songs;
+): SongPractices => {
+  const { [arrangementId]: _previous, ...others } = songs;
   const isDefault = song.capo === 0 && song.key === undefined;
-  return {
-    ...prefs,
-    songs: isDefault ? others : { ...others, [arrangementId]: song },
-  };
+  return isDefault ? others : { ...others, [arrangementId]: song };
 };
 
 const SECONDS_PER_MINUTE = 60;
