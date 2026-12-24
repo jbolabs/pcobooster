@@ -86,7 +86,14 @@ const teamRoster = (
     leaderPersonIds = [],
     serviceTypeName = "Sunday",
   }: { leaderPersonIds?: string[]; serviceTypeName?: string | null } = {}
-): TeamRoster => ({ id, name, serviceTypeName, personIds, leaderPersonIds });
+): TeamRoster => ({
+  id,
+  name,
+  serviceTypeName,
+  serviceTypeId: serviceTypeName === null ? null : `${serviceTypeName}-id`,
+  personIds,
+  leaderPersonIds,
+});
 
 const rosterService = (people: PCResource[], teams: TeamRoster[] = []) => ({
   getAllPeopleFromTeams: vi
@@ -250,18 +257,21 @@ describe(getPeopleDashboardRoster, () => {
         id: "band",
         name: "Band",
         serviceTypeName: "Sunday",
+        serviceTypeId: "Sunday-id",
         personIds: ["person-1", "person-2"],
       },
       {
         id: "youth-band",
         name: "Band",
         serviceTypeName: "Youth",
+        serviceTypeId: "Youth-id",
         personIds: ["person-2"],
       },
       {
         id: "hosts",
         name: "Hosts",
         serviceTypeName: "Sunday",
+        serviceTypeId: "Sunday-id",
         personIds: ["person-2"],
       },
     ]);
