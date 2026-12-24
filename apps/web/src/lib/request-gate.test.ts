@@ -87,6 +87,9 @@ describe(decideRequestGate, () => {
     "/api/v1/service-types/1/plans/2/items/order",
     "/api/updates/manifest",
     "/api/updates/assets/47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+    "/mcp",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server",
     "/auth",
     "/auth?next=%2Fpeople",
     "/ingest/i/v0/e/",
@@ -134,6 +137,12 @@ describe(decideRequestGate, () => {
     ["/api/updates/history", "/auth"],
     ["/authors", "/auth?next=%2Fauthors"],
     ["/demo", "/auth?next=%2Fdemo"],
+    [
+      "/connect?client_id=a&sig=b",
+      "/auth?next=%2Fconnect%3Fclient_id%3Da%26sig%3Db",
+    ],
+    ["/mcp/other", "/auth?next=%2Fmcp%2Fother"],
+    ["/.well-known/other", "/auth?next=%2F.well-known%2Fother"],
   ])("sends signed-out visitors from %s to sign-in", (path, location) => {
     expect(
       decideRequestGate(signedOut(`https://pcobooster.com${path}`))
