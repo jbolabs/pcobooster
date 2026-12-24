@@ -136,7 +136,7 @@ const PlanBuilderDragPreview = ({
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
-        <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
+        <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
           <PlanItemRow
             item={item}
             entry={entry}

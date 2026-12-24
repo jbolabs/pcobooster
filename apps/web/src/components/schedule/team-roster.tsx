@@ -26,7 +26,6 @@ import type {
 import {
   CalendarDays,
   ChevronDown,
-  ChevronRight,
   GripVertical,
   Mail,
   Plus,
@@ -36,6 +35,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, SubmitEvent as ReactSubmitEvent } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
+import {
+  DeclinedPersonContent,
+  ReplaceDeclined,
+} from "@/components/schedule/declined-person";
 import {
   collectPlanAssignments,
   otherPlanAssignments,
@@ -91,7 +94,11 @@ import {
   reorderLineupColumnIds,
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
-import { openSlotCount } from "@/lib/schedule/open-positions";
+import {
+  openBeyondDeclines,
+  openSlotCount,
+} from "@/lib/schedule/open-positions";
+import { isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,
   sortableMotion,
@@ -120,6 +127,8 @@ interface RosterContext {
   serviceTypeId: string | null;
   planId: string | null;
   seriesId: string | null;
+  /** The plan's sort instant, while it is still ahead: only then can a decline be covered. */
+  upcomingDateKey: string | null;
   planTimes: PlanTime[];
   selected: SelectedSlot | null;
   /**
@@ -132,8 +141,10 @@ interface RosterContext {
   onAddPosition?: AddPosition;
 }
 
-/** People sit under the position's name, past its icon. */
-const rosterPeopleClassName = "flex min-w-0 flex-col pl-6";
+/** Position on the left, its people beside it, so the names line up down the team. */
+const rosterRowsClassName =
+  "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start";
+const rosterPeopleClassName = "flex min-w-0 flex-col";
 const rosterRowClassName = "min-h-10";
 
 const getStatusDotStatus = (
@@ -273,6 +284,85 @@ const EditablePersonRow = ({
   );
 };
 
+/** Each decline nobody has covered; on `edit` lists, one tap picks a replacement. */
+const DeclinedRows = ({
+  context: { personAction, planId, serviceTypeId, upcomingDateKey },
+  position,
+  selectProps,
+}: {
+  context: RosterContext;
+  position: TeamPosition;
+  selectProps: { onClick: () => void };
+}) => {
+  if (upcomingDateKey === null || serviceTypeId === null || planId === null) {
+    return null;
+  }
+  return position.declinedPeople?.map((person) => (
+    <li key={person.planPersonId}>
+      {personAction === "edit" ? (
+        <ReplaceDeclined
+          person={person}
+          className={rosterRowClassName}
+          seat={{ serviceTypeId, planId, dateKey: upcomingDateKey, position }}
+        />
+      ) : (
+        <Item
+          size="row"
+          className={rosterRowClassName}
+          render={
+            <button
+              type="button"
+              aria-label={`${position.name}, declined. Choose a replacement`}
+              {...selectProps}
+            />
+          }
+        >
+          <DeclinedPersonContent person={person} />
+        </Item>
+      )}
+    </li>
+  ));
+};
+
+const OpenSlotsRow = ({
+  openCount,
+  label,
+  selectProps,
+}: {
+  openCount: number;
+  label: string;
+  selectProps: { onClick: () => void };
+}) => (
+  <Item
+    size="row"
+    className={rosterRowClassName}
+    render={<button type="button" aria-label={label} {...selectProps} />}
+  >
+    <span
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
+        openCount > 0
+          ? "border-status-declined/50 text-status-declined"
+          : "border-muted-foreground/40 text-muted-foreground"
+      )}
+    >
+      <UserPlus className="size-3.5" aria-hidden />
+    </span>
+    <span
+      className={cn(
+        "text-sm tabular-nums",
+        openCount > 0
+          ? "text-status-declined font-medium"
+          : "text-muted-foreground"
+      )}
+    >
+      {openCount > 1 ? `${openCount} open` : null}
+      {openCount === 1 ? "Open" : null}
+      {openCount === 0 ? "No one yet" : null}
+    </span>
+  </Item>
+);
+
 const PositionRows = ({
   context,
   teamId,
@@ -285,7 +375,11 @@ const PositionRows = ({
   position: TeamPosition;
 }) => {
   const people = position.filledPeople ?? [];
-  const openCount = openSlotCount(position);
+  const showsDeclines =
+    context.upcomingDateKey !== null && position.declinedPeople !== undefined;
+  const openCount = showsDeclines
+    ? openBeyondDeclines(position)
+    : openSlotCount(position);
   const isTemporaryPosition =
     !!position.source && position.source !== "team_position";
   const active =
@@ -319,13 +413,13 @@ const PositionRows = ({
 
   return (
     <PanelRows
+      className={rosterRowsClassName}
       render={<li ref={rowRef} />}
       data-active={active || undefined}
       aria-current={active || undefined}
     >
       <Item
         size="row"
-        className="min-h-9"
         render={
           <button type="button" aria-label={selectLabel} {...selectProps} />
         }
@@ -333,16 +427,12 @@ const PositionRows = ({
         <PositionPickerIcon positionName={position.name} teamName={teamName} />
         <span
           className={cn(
-            "min-w-0 flex-1 truncate text-sm font-medium",
+            "line-clamp-2 min-w-0 flex-1 text-sm font-medium",
             isTemporaryPosition && "italic"
           )}
         >
           {position.name}
         </span>
-        <ChevronRight
-          className="text-muted-foreground size-3.5 shrink-0 opacity-0 group-hover/item:opacity-60 group-focus-visible/item:opacity-60"
-          aria-hidden
-        />
       </Item>
       <ul className={rosterPeopleClassName}>
         {people.map((person) => {
@@ -384,46 +474,22 @@ const PositionRows = ({
             </li>
           );
         })}
-        {openCount > 0 || people.length === 0 ? (
+        <DeclinedRows
+          context={context}
+          position={position}
+          selectProps={selectProps}
+        />
+        {openCount > 0 || (people.length === 0 && !showsDeclines) ? (
           <li>
-            <Item
-              size="row"
-              className={rosterRowClassName}
-              render={
-                <button
-                  type="button"
-                  aria-label={
-                    openCount > 0
-                      ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`
-                      : selectLabel
-                  }
-                  {...selectProps}
-                />
+            <OpenSlotsRow
+              openCount={openCount}
+              label={
+                openCount > 0
+                  ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`
+                  : selectLabel
               }
-            >
-              <span
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
-                  openCount > 0
-                    ? "border-status-declined/50 text-status-declined"
-                    : "border-muted-foreground/40 text-muted-foreground"
-                )}
-              >
-                <UserPlus className="size-3.5" aria-hidden />
-              </span>
-              <span
-                className={cn(
-                  "text-sm tabular-nums",
-                  openCount > 0
-                    ? "text-status-declined font-medium"
-                    : "text-muted-foreground"
-                )}
-              >
-                {openCount > 1 ? `${openCount} open` : null}
-                {openCount === 1 ? "Open" : null}
-                {openCount === 0 ? "No one yet" : null}
-              </span>
-            </Item>
+              selectProps={selectProps}
+            />
           </li>
         ) : null}
       </ul>
@@ -708,6 +774,8 @@ interface TeamRosterProps {
   planId: string | null;
   /** Needed to edit people, so only when `personAction` is `edit`. */
   seriesId?: string | null;
+  /** The plan's sort instant as an ISO string. */
+  dateKey: string | null;
   planTimes?: PlanTime[];
   collapsedTeams: Record<string, boolean>;
   onToggleTeam: (teamId: string) => void;
@@ -742,6 +810,7 @@ export const TeamRoster = ({
   serviceTypeId,
   planId,
   seriesId = null,
+  dateKey,
   planTimes = NO_PLAN_TIMES,
   collapsedTeams,
   onToggleTeam,
@@ -818,6 +887,7 @@ export const TeamRoster = ({
     serviceTypeId,
     planId,
     seriesId,
+    upcomingDateKey: dateKey !== null && isUpcoming(dateKey) ? dateKey : null,
     planTimes,
     selected,
     personAction,

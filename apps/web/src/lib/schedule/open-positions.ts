@@ -17,6 +17,10 @@ export interface OpenPositionRef {
 export const openSlotCount = (position: TeamPosition): number =>
   position.neededCount ?? 0;
 
+/** Open slots left to show once each decline still to cover shows its own. */
+export const openBeyondDeclines = (position: TeamPosition): number =>
+  Math.max(0, openSlotCount(position) - (position.declinedPeople?.length ?? 0));
+
 const toRef = (
   group: TeamPositionGroup,
   position: TeamPosition

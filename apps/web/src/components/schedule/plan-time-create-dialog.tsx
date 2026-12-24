@@ -68,9 +68,9 @@ const PlanTimeCreateDialogForm = ({
 
   return (
     <>
-      <ResponsiveDialogHeader className="max-md:text-left">
+      <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>Add time</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>
+        <ResponsiveDialogDescription className="sr-only">
           Set the schedule and assignments for this plan time.
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
@@ -82,9 +82,7 @@ const PlanTimeCreateDialogForm = ({
           valid={valid}
           assignmentGroups={assignmentGroups}
           assignmentsLoading={assignmentsLoading}
-          rangeVariant="inline"
           onEditChange={updateDraft}
-          onCommitEdit={updateDraft}
         />
 
         {saveError !== null && saveError !== "" ? (

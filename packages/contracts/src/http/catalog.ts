@@ -45,6 +45,14 @@ export const filledPositionPersonSchema = Schema.Struct({
   notification: Schema.NullOr(planPersonNotificationSchema),
 });
 
+export const declinedPositionPersonSchema = Schema.Struct({
+  planPersonId: Schema.String,
+  personId: Schema.String,
+  name: Schema.String,
+  photoThumbnailUrl: Schema.NullOr(Schema.String),
+  reason: Schema.NullOr(Schema.String),
+});
+
 export const teamPositionSchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -65,6 +73,7 @@ export const teamPositionSchema = Schema.Struct({
   filledPendingCount: Schema.optional(finiteNumber),
   filledConfirmedCount: Schema.optional(finiteNumber),
   filledPeople: Schema.optional(mutableArray(filledPositionPersonSchema)),
+  declinedPeople: Schema.optional(mutableArray(declinedPositionPersonSchema)),
 });
 
 export const teamPositionGroupSchema = Schema.Struct({

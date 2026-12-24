@@ -148,7 +148,7 @@ export const SongRecordingPlayer = ({
   const controls = (
     <section
       aria-label="Song recordings"
-      className="bg-background flex shrink-0 flex-col gap-2"
+      className="bg-background flex shrink-0 flex-col gap-2 md:pb-4"
     >
       {current.embedUrl === null ? (
         <RecordingPlayer

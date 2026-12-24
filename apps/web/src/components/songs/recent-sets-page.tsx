@@ -13,6 +13,12 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeading,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
@@ -60,7 +66,7 @@ const SetSongs = ({
             </SongLink>
           )}
         </span>
-        <span className="text-muted-foreground shrink-0 text-xs">
+        <span className="shrink-0 text-sm font-medium tabular-nums">
           {keyLabelOf(item.key)}
         </span>
       </li>
@@ -135,33 +141,35 @@ const SetsSection = ({
   pointed: PointedSong;
 }) =>
   plans.length === 0 ? null : (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-muted-foreground text-sm">{title}</h2>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 @xl:grid-cols-2 @4xl:grid-cols-3">
-        {plans.map((plan) => (
-          <article key={plan.id} className="flex min-w-0 flex-col gap-1.5">
-            <h3 className="font-medium">
-              <Link
-                to="/services/$serviceTypeId/plans/$planId/$view"
-                params={{ serviceTypeId, planId: plan.id, view: "plan" }}
-                className="underline-offset-4 hover:underline"
-              >
-                {formatCalendarDateLabel(
-                  plan.sortDate,
-                  timeZone,
-                  "weekdayMonthDay"
-                )}
-              </Link>
-            </h3>
-            <SetBody
-              serviceTypeId={serviceTypeId}
-              planId={plan.id}
-              pointed={pointed}
-            />
-          </article>
-        ))}
-      </div>
-    </section>
+    <Panel>
+      <PanelHeading title={title} />
+      <PanelBody>
+        <PanelCells className="@xl:grid-cols-2 @4xl:grid-cols-3">
+          {plans.map((plan) => (
+            <li key={plan.id} className="flex min-w-0 flex-col gap-1.5 p-3.5">
+              <h3 className="text-sm font-medium">
+                <Link
+                  to="/services/$serviceTypeId/plans/$planId/$view"
+                  params={{ serviceTypeId, planId: plan.id, view: "plan" }}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {formatCalendarDateLabel(
+                    plan.sortDate,
+                    timeZone,
+                    "weekdayMonthDay"
+                  )}
+                </Link>
+              </h3>
+              <SetBody
+                serviceTypeId={serviceTypeId}
+                planId={plan.id}
+                pointed={pointed}
+              />
+            </li>
+          ))}
+        </PanelCells>
+      </PanelBody>
+    </Panel>
   );
 
 /** The sets coming up and the ones just played, side by side, to plan the next one against. */
@@ -183,7 +191,6 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
       <SongsHeader view="sets">
         {serviceTypes.length < 2 ? null : (
           <NativeSelect
-            size="sm"
             aria-label="Service type"
             value={serviceTypeId ?? ""}
             onChange={(event) => {
@@ -202,7 +209,7 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
         )}
       </SongsHeader>
       {serviceTypeId === null ? null : (
-        <div className="flex flex-col gap-10 pt-2">
+        <>
           <SetsSection
             title="Coming up"
             serviceTypeId={serviceTypeId}
@@ -217,7 +224,7 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
             timeZone={timeZone}
             pointed={pointed}
           />
-        </div>
+        </>
       )}
       {error === null ? null : (
         <LoadErrorAlert

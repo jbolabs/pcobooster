@@ -25,12 +25,12 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ItemList } from "@/components/ui/item";
 import { LoadingBar } from "@/components/ui/loading-bar";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useKeptState } from "@/hooks/use-kept-state";
@@ -125,7 +125,7 @@ const SongRow = ({
         {...listRowProps}
         to="/songs/$songId"
         params={{ songId: row.id }}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 outline-none"
+        className="hover:bg-muted/60 focus-visible:bg-muted/60 active:bg-muted flex min-h-11 min-w-0 flex-1 items-center gap-4 px-3.5 py-2 outline-none"
         {...getIntentProps(row.id)}
       >
         <span className="min-w-0 flex-1">
@@ -136,12 +136,17 @@ const SongRow = ({
           <span className="text-muted-foreground block truncate text-xs sm:hidden">
             {joinDetail([dateLabel, never ? row.added : null, row.author])}
           </span>
-          <span className="text-muted-foreground block truncate text-xs max-sm:hidden">
-            {joinDetail([row.author, never ? row.added : null])}
-          </span>
+        </span>
+        <span className="text-muted-foreground w-2/5 truncate text-sm max-sm:hidden">
+          {joinDetail([row.author, never ? row.added : null])}
         </span>
         {dateLabel === null ? null : (
-          <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-sm:hidden">
+          <span
+            className={cn(
+              "w-32 shrink-0 text-right text-sm tabular-nums max-sm:hidden",
+              never ? "text-muted-foreground/70" : "text-muted-foreground"
+            )}
+          >
             {dateLabel}
           </span>
         )}
@@ -175,7 +180,7 @@ const SongRows = ({
   showPlanningCenterLink,
   getIntentProps,
   label,
-  columnLabels = false,
+  heading,
   remaining = 0,
   onShowMore,
 }: {
@@ -183,36 +188,47 @@ const SongRows = ({
   showPlanningCenterLink: boolean;
   getIntentProps: GetIntentPrefetchProps<string>;
   label: string;
-  /** Names the date column above the list. */
-  columnLabels?: boolean;
+  /** What the list holds, in its header; "Last scheduled" names the date column. */
+  heading?: string;
   /** Rows not listed yet. */
   remaining?: number;
   onShowMore?: () => void;
 }) => (
   <>
-    {columnLabels ? (
-      <div
-        aria-hidden
-        className={cn(
-          "text-muted-foreground -mb-1.5 flex justify-between px-3 text-xs max-sm:hidden",
-          // Clears the Planning Center link column.
-          showPlanningCenterLink && "pr-12"
-        )}
-      >
-        <span>Song</span>
-        <span>Last scheduled</span>
-      </div>
-    ) : null}
-    <ItemList className="shrink-0" render={<ul aria-label={label} />}>
-      {rows.map((row) => (
-        <SongRow
-          key={row.id}
-          row={row}
-          showPlanningCenterLink={showPlanningCenterLink}
-          getIntentProps={getIntentProps}
-        />
-      ))}
-    </ItemList>
+    <Panel className="shrink-0">
+      {heading === undefined ? null : (
+        <PanelHeader>
+          <div className="flex min-w-0 flex-1 items-center gap-4 px-2 text-sm">
+            <h2
+              className="min-w-0 flex-1 truncate font-semibold tracking-tight tabular-nums"
+              aria-live="polite"
+            >
+              {heading}
+            </h2>
+            <span
+              aria-hidden
+              className={cn(
+                "text-muted-foreground shrink-0 max-sm:hidden",
+                // Clears the Planning Center link column.
+                showPlanningCenterLink && "mr-9.5"
+              )}
+            >
+              Last scheduled
+            </span>
+          </div>
+        </PanelHeader>
+      )}
+      <PanelBody render={<ul aria-label={label} />}>
+        {rows.map((row) => (
+          <SongRow
+            key={row.id}
+            row={row}
+            showPlanningCenterLink={showPlanningCenterLink}
+            getIntentProps={getIntentProps}
+          />
+        ))}
+      </PanelBody>
+    </Panel>
     {remaining > 0 ? (
       <Button
         variant="ghost"
@@ -240,7 +256,7 @@ const describeView = ({
   cutoffLabel: string | null;
 }): string => {
   if (filter === "never") {
-    return `${songs(listedCount)} ${listedCount === 1 ? "has" : "have"} never been scheduled.`;
+    return `${songs(listedCount)} ${listedCount === 1 ? "has" : "have"} never been scheduled`;
   }
   if (cutoffLabel === null) {
     return songs(libraryCount);
@@ -249,7 +265,7 @@ const describeView = ({
     neverCount > 0
       ? `, including ${countFormat.format(neverCount)} never scheduled`
       : "";
-  return `${countFormat.format(listedCount)} of ${songs(libraryCount)} not used since ${cutoffLabel}${never}.`;
+  return `${countFormat.format(listedCount)} of ${songs(libraryCount)} not used since ${cutoffLabel}${never}`;
 };
 
 const NothingListed = ({
@@ -399,12 +415,11 @@ export const SongsPage = ({
   return (
     <PageShell>
       <SongsHeader view="library">
-        <Button size="sm" onClick={openAdd}>
+        <Button onClick={openAdd}>
           <Plus aria-hidden />
           Add song
         </Button>
       </SongsHeader>
-
       <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <InputGroup>
           <InputGroupAddon>
@@ -425,8 +440,9 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
-        <div className="grid grid-cols-2 gap-2 md:contents">
+        <div className="col-span-full grid grid-cols-2 gap-2 md:contents">
           <NativeSelect
+            className="w-full"
             aria-label="Which songs"
             value={show}
             onChange={(event) => {
@@ -443,6 +459,7 @@ export const SongsPage = ({
             ))}
           </NativeSelect>
           <NativeSelect
+            className="w-full"
             aria-label="Sort songs"
             value={sort}
             disabled={deferredQuery !== ""}
@@ -469,9 +486,7 @@ export const SongsPage = ({
 
       {recentShown.length > 0 ? (
         <section className="flex flex-col gap-1.5" aria-label="Recently opened">
-          <h2 className="text-muted-foreground text-xs font-medium">
-            Recently opened
-          </h2>
+          <h2 className="text-sm font-medium">Recently opened</h2>
           <SongRows
             rows={recentShown.map(recentRow)}
             showPlanningCenterLink={false}
@@ -481,14 +496,12 @@ export const SongsPage = ({
         </section>
       ) : null}
 
-      {summary === null ? null : (
-        <p className="text-muted-foreground text-sm" aria-live="polite">
-          {summary}
-          {tidying
-            ? " Hiding a song in Planning Center keeps its history and takes it out of search."
-            : null}
+      {tidying ? (
+        <p className="text-muted-foreground text-sm">
+          Hiding a song in Planning Center keeps its history and takes it out of
+          search.
         </p>
-      )}
+      ) : null}
       {data?.truncated === true ? (
         <p className="text-muted-foreground text-xs">
           Planning Center sent the first {countFormat.format(data.songs.length)}{" "}
@@ -518,7 +531,7 @@ export const SongsPage = ({
           showPlanningCenterLink={tidying}
           getIntentProps={getIntentProps}
           label={deferredQuery === "" ? "Songs" : "Matching songs"}
-          columnLabels
+          heading={summary ?? songs(rows.length)}
         />
       ) : null}
 

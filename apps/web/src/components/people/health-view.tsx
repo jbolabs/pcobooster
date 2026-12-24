@@ -1,7 +1,9 @@
 import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 
+import { PackedColumns } from "@/components/packed-columns";
 import { NewVolunteerList } from "@/components/people/new-volunteers";
 import {
+  COLLAPSED_ROWS,
   TeamCheckIns,
   TeamDueList,
   WaitingOnReplyList,
@@ -17,7 +19,6 @@ import type {
   PeopleDashboardRow,
 } from "@/lib/people-dashboard";
 import type { PersonSignal, TeamHealth } from "@/lib/team-health";
-import { cn } from "@/lib/utils";
 
 interface PersonCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
@@ -111,6 +112,10 @@ export const PeopleHealthView = ({
   const newIds = new Set(newVolunteers.map(({ member }) => member.id));
   const due = health.dueForSlot.filter(({ member }) => !newIds.has(member.id));
 
+  // Lists keep their columns while people are still arriving, then settle once.
+  const listRows = (entries: readonly unknown[]) =>
+    progress === "complete" ? Math.min(entries.length, COLLAPSED_ROWS) : 3;
+
   return (
     <div className="flex shrink-0 flex-col gap-3">
       <TeamHealthSummary
@@ -121,27 +126,50 @@ export const PeopleHealthView = ({
         canLoadMore={canLoadMore}
         onLoadMore={onLoadMore}
       />
-      <div
-        className={cn(
-          "grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2",
-          newVolunteers.length === 0 && "@5xl:grid-cols-3"
-        )}
-      >
-        <WaitingOnReplyList
-          entries={health.waitingOnReply}
-          progress={progress}
-          {...callbacks}
-        />
-        <TeamCheckIns
-          entries={health.checkIns}
-          progress={progress}
-          {...callbacks}
-        />
-        <TeamDueList entries={due} progress={progress} {...callbacks} />
-        {newVolunteers.length === 0 ? null : (
-          <NewVolunteerList entries={newVolunteers} {...callbacks} />
-        )}
-      </div>
+      <PackedColumns
+        cards={[
+          {
+            key: "waiting",
+            rows: listRows(health.waitingOnReply),
+            card: (
+              <WaitingOnReplyList
+                entries={health.waitingOnReply}
+                progress={progress}
+                {...callbacks}
+              />
+            ),
+          },
+          {
+            key: "check-ins",
+            rows: listRows(health.checkIns),
+            card: (
+              <TeamCheckIns
+                entries={health.checkIns}
+                progress={progress}
+                {...callbacks}
+              />
+            ),
+          },
+          {
+            key: "due",
+            rows: listRows(due),
+            card: (
+              <TeamDueList entries={due} progress={progress} {...callbacks} />
+            ),
+          },
+          ...(newVolunteers.length === 0
+            ? []
+            : [
+                {
+                  key: "new",
+                  rows: listRows(newVolunteers),
+                  card: (
+                    <NewVolunteerList entries={newVolunteers} {...callbacks} />
+                  ),
+                },
+              ]),
+        ]}
+      />
       <TeamRoster
         rows={sampleRows}
         signalsById={health.signalsById}
