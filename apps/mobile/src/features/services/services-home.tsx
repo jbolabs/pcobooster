@@ -27,6 +27,7 @@ import { ServicesAgendaSkeleton } from "./services-agenda-skeleton";
 import { servicesFilterItem } from "./services-filter-menu";
 import { useServicesAgenda } from "./use-services-agenda";
 import type { ServicesAgenda } from "./use-services-agenda";
+import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
   banners: {
@@ -159,6 +160,7 @@ export const ServicesHome = () => {
   const router = useRouter();
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
+  const weekPlanIds = useWeekStaffing(agenda.upcomingRows);
   const pull = usePullToRefresh(agenda.refresh);
 
   const rows = visibleRows({
@@ -254,6 +256,7 @@ export const ServicesHome = () => {
           myPlanIds={agenda.myPlanIds}
           onOpen={open}
           todayKey={todayKey}
+          weekPlanIds={weekPlanIds}
         />
       );
     }
