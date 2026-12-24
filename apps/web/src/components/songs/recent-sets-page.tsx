@@ -10,7 +10,6 @@ import { SongLink } from "@/components/songs/song-link";
 import { SongsHeader } from "@/components/songs/songs-header";
 import {
   RecentSetsSkeleton,
-  SETS_GRID,
   SetSongsSkeleton,
 } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
@@ -18,6 +17,12 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeading,
+} from "@/components/ui/panel";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
 import { useServiceTypes } from "@/hooks/use-service-types";
@@ -64,7 +69,7 @@ const SetSongs = ({
             </SongLink>
           )}
         </span>
-        <span className="text-muted-foreground shrink-0 text-xs">
+        <span className="shrink-0 text-sm font-medium tabular-nums">
           {keyLabelOf(item.key)}
         </span>
       </li>
@@ -128,33 +133,35 @@ const SetsSection = ({
   pointed: PointedSong;
 }) =>
   plans.length === 0 ? null : (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-muted-foreground text-sm">{title}</h2>
-      <div className={SETS_GRID}>
-        {plans.map((plan) => (
-          <article key={plan.id} className="flex min-w-0 flex-col gap-1.5">
-            <h3 className="font-medium">
-              <Link
-                to="/services/$serviceTypeId/plans/$planId/$view"
-                params={{ serviceTypeId, planId: plan.id, view: "plan" }}
-                className="underline-offset-4 hover:underline"
-              >
-                {formatCalendarDateLabel(
-                  plan.sortDate,
-                  timeZone,
-                  "weekdayMonthDay"
-                )}
-              </Link>
-            </h3>
-            <SetBody
-              serviceTypeId={serviceTypeId}
-              planId={plan.id}
-              pointed={pointed}
-            />
-          </article>
-        ))}
-      </div>
-    </section>
+    <Panel>
+      <PanelHeading title={title} />
+      <PanelBody>
+        <PanelCells className="@xl:grid-cols-2 @4xl:grid-cols-3">
+          {plans.map((plan) => (
+            <li key={plan.id} className="flex min-w-0 flex-col gap-1.5 p-3.5">
+              <h3 className="text-sm font-medium">
+                <Link
+                  to="/services/$serviceTypeId/plans/$planId/$view"
+                  params={{ serviceTypeId, planId: plan.id, view: "plan" }}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {formatCalendarDateLabel(
+                    plan.sortDate,
+                    timeZone,
+                    "weekdayMonthDay"
+                  )}
+                </Link>
+              </h3>
+              <SetBody
+                serviceTypeId={serviceTypeId}
+                planId={plan.id}
+                pointed={pointed}
+              />
+            </li>
+          ))}
+        </PanelCells>
+      </PanelBody>
+    </Panel>
   );
 
 /** One service type's sets, or the one thing to say when there are none to show. */
@@ -182,22 +189,20 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   }
   return (
     <>
-      <div className="flex flex-col gap-10 pt-2">
-        <SetsSection
-          title="Coming up"
-          serviceTypeId={serviceTypeId}
-          plans={upcoming}
-          timeZone={timeZone}
-          pointed={pointed}
-        />
-        <SetsSection
-          title="Played"
-          serviceTypeId={serviceTypeId}
-          plans={past}
-          timeZone={timeZone}
-          pointed={pointed}
-        />
-      </div>
+      <SetsSection
+        title="Coming up"
+        serviceTypeId={serviceTypeId}
+        plans={upcoming}
+        timeZone={timeZone}
+        pointed={pointed}
+      />
+      <SetsSection
+        title="Played"
+        serviceTypeId={serviceTypeId}
+        plans={past}
+        timeZone={timeZone}
+        pointed={pointed}
+      />
       {error === null ? null : (
         <LoadErrorAlert
           title="Couldn't load every set"
@@ -242,7 +247,6 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
       <SongsHeader view="sets">
         {serviceTypes.length < 2 ? null : (
           <NativeSelect
-            size="sm"
             aria-label="Service type"
             value={serviceTypeId ?? ""}
             onChange={(event) => {

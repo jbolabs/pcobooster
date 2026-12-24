@@ -108,7 +108,7 @@ describe("plan Overview failed reads", () => {
     expect(markup).toContain("Try again");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No times on this plan yet.");
-    expect(markup).toContain("Readiness could not be fully checked.");
+    expect(markup).toContain("Couldn't check everything");
   });
 
   it("stops the People and Times skeletons when those reads fail", async () => {
@@ -125,7 +125,7 @@ describe("plan Overview failed reads", () => {
     expect(markup).toContain("Couldn't load times");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No songs in the order of service yet.");
-    expect(markup).not.toContain("Everything we can check looks ready.");
+    expect(markup).not.toContain(">Ready<");
   });
 
   it("keeps cached data after a failed refresh, with an incomplete readiness notice", async () => {
@@ -138,7 +138,7 @@ describe("plan Overview failed reads", () => {
     const markup = await renderOverview(client);
     expect(markup).toContain("Couldn't load songs");
     expect(markup).toContain("No songs in the order of service yet.");
-    expect(markup).toContain("Readiness could not be fully checked.");
+    expect(markup).toContain("Couldn't check everything");
     expect(markup).not.toContain('data-slot="skeleton"');
   });
 
@@ -171,7 +171,7 @@ describe("plan Overview failed reads", () => {
     const markup = await renderOverview(client);
     expect(markup).not.toContain("Couldn't load songs");
     expect(markup).not.toMatch(
-      /Readiness could not be fully checked|data-slot="skeleton"/u
+      /Couldn't check everything|data-slot="skeleton"/u
     );
     expect(markup).toContain("No songs in the order of service yet.");
   });

@@ -23,15 +23,15 @@ const itemListVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border/40 bg-card/30 divide-border/25",
+        default: "border-border/50 bg-card divide-border/50 shadow-xs",
         /** Rows people cannot act on right now, such as unavailable candidates. */
-        dimmed: "border-border/30 bg-card/20 divide-border/20 opacity-80",
+        dimmed: "border-border/40 bg-card/50 divide-border/40",
         outline: "border-border/60 bg-background divide-border/60",
       },
       bleed: {
         /** Full width on phones: edge to edge past the page gutter, hairlines only. */
         phone:
-          "max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent",
+          "max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0",
         none: "",
       },
     },
@@ -102,6 +102,9 @@ const itemVariants = cva(
         xs: "gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0 pointer-coarse:min-h-11",
         /** Dense rows inside cards, such as lineup positions and people. */
         row: "min-h-10 gap-2 rounded-lg px-1.5 py-1 pointer-coarse:min-h-11",
+        /** Rows that run edge to edge in a panel, which clips their corners. */
+        flush:
+          "min-h-11 gap-3 rounded-none border-0 px-3.5 py-2 focus-visible:ring-inset",
         /** A compact pill control inside a row, such as a candidate's fit score. Keeps its pill shape in lists. */
         pill: "min-h-10 gap-1 rounded-4xl px-1.5 py-1 in-data-[slot=item-list]:rounded-4xl pointer-coarse:min-h-11",
       },

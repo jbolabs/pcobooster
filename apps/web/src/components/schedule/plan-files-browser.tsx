@@ -19,13 +19,6 @@ import {
 import type { ViewerHeading } from "@/components/schedule/plan-file-viewer";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -45,6 +38,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Item } from "@/components/ui/item";
+import { Panel, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllPlanFiles } from "@/hooks/use-plan-files";
 import {
@@ -577,24 +571,18 @@ export const PlanFilesBrowser = (props: Props) => (
         <Files /> Files
       </DialogTrigger>
     ) : (
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>
-            <span className="flex items-center gap-2">
-              <span className="text-muted-foreground" aria-hidden>
-                <Files className="size-4" />
-              </span>
-              Files
-            </span>
-          </CardTitle>
-          <CardDescription>Charts, documents, and media</CardDescription>
-          <CardAction>
-            <DialogTrigger render={<Button variant="outline" size="sm" />}>
+      <Panel>
+        <PanelHeading
+          icon={<Files />}
+          title="Files"
+          action={
+            <DialogTrigger render={<Button variant="ghost" size="sm" />}>
               Browse
+              <ChevronRight aria-hidden data-icon="inline-end" />
             </DialogTrigger>
-          </CardAction>
-        </CardHeader>
-      </Card>
+          }
+        />
+      </Panel>
     )}
     <DialogContent variant="viewer" showCloseButton={false}>
       {/* Mounted per open, so each visit starts fresh on the first file. */}
