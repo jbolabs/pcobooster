@@ -383,7 +383,7 @@ const MenuAccount = ({
                 )}
               </Avatar>
               <div className="min-w-0">
-                <ReplayMask className="truncate text-sm font-medium">
+                <ReplayMask className="block truncate text-sm font-medium">
                   {data?.session.name ?? summary.avatarName}
                 </ReplayMask>
                 <p className="text-muted-foreground truncate text-xs">

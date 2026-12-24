@@ -105,7 +105,9 @@ const NotInServices = ({ personId }: { personId: string }) => (
   <PageShell layout="center">
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>Not in Services yet</EmptyTitle>
+        <EmptyTitle>
+          <h1>Not in Services yet</h1>
+        </EmptyTitle>
         <EmptyDescription>
           Add them to a team or a plan to see their serving history.
         </EmptyDescription>

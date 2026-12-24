@@ -76,7 +76,9 @@ export const LoadErrorPage = ({
 }) => (
   <Empty role="alert">
     <EmptyHeader>
-      <EmptyTitle>{title}</EmptyTitle>
+      <EmptyTitle>
+        <h2>{title}</h2>
+      </EmptyTitle>
       <EmptyDescription>{describeError(error)}</EmptyDescription>
     </EmptyHeader>
     <EmptyContent>

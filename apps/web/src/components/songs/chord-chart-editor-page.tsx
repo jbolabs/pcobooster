@@ -1715,7 +1715,9 @@ const NoArrangements = ({
     <PageShell layout="center">
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>{song.title} has no arrangements</EmptyTitle>
+          <EmptyTitle>
+            <h1>{song.title} has no arrangements</h1>
+          </EmptyTitle>
           <EmptyDescription>
             Chord charts belong to an arrangement. Create one to start writing.
           </EmptyDescription>
