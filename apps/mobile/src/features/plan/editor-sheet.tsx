@@ -73,6 +73,8 @@ export const EditorSheet = ({
         </Pressable>
       </View>
       <ScrollView
+        // Scrolls the field being typed in above the keyboard.
+        automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}

@@ -52,7 +52,7 @@
           "key": {"id": "550711", "name": "Original", "startingKey": "F", "endingKey": null},
           "layout": {"id": "550701", "name": "Default Layout"}
         },
-        {"song": null, "arrangement": null, "id": "88126083007", "title": "Welcome", "itemType": "item", "sequence": 7, "servicePosition": "during", "length": 240, "description": "Host", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
+        {"song": null, "arrangement": null, "id": "88126083007", "title": "Welcome", "itemType": "item", "sequence": 7, "servicePosition": "during", "length": 240, "description": "Host", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null, "notes": [{"id": "9201", "category": "Sound", "content": "Handheld for the host"}]},
         {"song": null, "arrangement": null, "id": "88126083008", "title": "Announcements", "itemType": "media", "sequence": 8, "servicePosition": "during", "length": 120, "description": "Slides loop", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
         {"song": null, "arrangement": null, "id": "88126083009", "title": "Message", "itemType": "header", "sequence": 9, "servicePosition": "during", "length": null, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
         {"song": null, "arrangement": null, "id": "88126083010", "title": "Sermon", "itemType": "item", "sequence": 10, "servicePosition": "during", "length": 1920, "description": "Pastor Elena Ruiz", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
