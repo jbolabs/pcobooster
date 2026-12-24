@@ -31,15 +31,33 @@ export const TeamNoteFields = ({
 }) => {
   const notes = item.notes ?? [];
   const { data: categories = [] } = useNoteCategories(serviceTypeId);
-  const { mutate: setNote } = useSetItemNote(serviceTypeId, planId);
+  const { mutateAsync: setNote } = useSetItemNote(serviceTypeId, planId);
   const [openedId, setOpenedId] = useState<string | null>(null);
+  // Text Planning Center refused, by team, kept in its field so it can be tried again.
+  const [unsaved, setUnsaved] = useState<
+    Readonly<Record<string, string | undefined>>
+  >({});
 
   const contentOf = ({ name }: NoteCategory) =>
     notes.find((note) => note.category === name)?.content ?? "";
   const isShown = (category: NoteCategory) =>
-    contentOf(category) !== "" || category.id === openedId;
+    contentOf(category) !== "" ||
+    category.id === openedId ||
+    unsaved[category.id] !== undefined;
   const shown = categories.filter(isShown);
   const addable = categories.filter((category) => !isShown(category));
+
+  const save = async (category: NoteCategory, content: string) => {
+    setUnsaved((current) => ({ ...current, [category.id]: undefined }));
+    if (content === contentOf(category)) {
+      return;
+    }
+    try {
+      await setNote({ itemId: item.id, category, content });
+    } catch {
+      setUnsaved((current) => ({ ...current, [category.id]: content }));
+    }
+  };
 
   if (categories.length === 0) {
     return <TeamNotes notes={notes} />;
@@ -49,6 +67,7 @@ export const TeamNoteFields = ({
       {shown.map((category) => {
         const content = contentOf(category);
         const fieldId = `note-${item.id}-${category.id}`;
+        const text = unsaved[category.id] ?? content;
         return (
           <Field key={category.id}>
             <FieldLabel htmlFor={fieldId}>{category.name}</FieldLabel>
@@ -58,16 +77,13 @@ export const TeamNoteFields = ({
               rows={1}
               autoFocus={category.id === openedId && content === ""}
               // Remounts when the note changes elsewhere, so the field shows it.
-              key={content}
-              defaultValue={content}
+              key={text}
+              defaultValue={text}
               onBlur={(event) => {
-                const next = event.currentTarget.value.trim();
                 if (category.id === openedId) {
                   setOpenedId(null);
                 }
-                if (next !== content) {
-                  setNote({ itemId: item.id, category, content: next });
-                }
+                void save(category, event.currentTarget.value.trim());
               }}
             />
           </Field>

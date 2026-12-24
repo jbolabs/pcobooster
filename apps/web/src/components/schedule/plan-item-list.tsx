@@ -168,7 +168,7 @@ const ItemRowContent = ({
             <span className="w-24 shrink-0 @max-3xl/plan-item:hidden">
               {recentPlay}
             </span>
-            <span className="text-muted-foreground w-60 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden">
+            <span className="text-muted-foreground w-64 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden">
               {arrangement}
             </span>
             <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @3xl/plan-item:min-w-24">
