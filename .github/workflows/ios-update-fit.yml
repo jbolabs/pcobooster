@@ -41,7 +41,9 @@ jobs:
           resolve() { (cd "$1/apps/mobile" && bunx expo-updates runtimeversion:resolve --platform ios); }
           resolve . > "$RUNNER_TEMP/head.json"
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
-          (cd "$RUNNER_TEMP/base" && bun install --frozen-lockfile)
+          # Bun names the folders the fingerprint reads, so the base installs with its own pinned Bun.
+          base_bun=$(jq -r .packageManager "$RUNNER_TEMP/base/package.json")
+          (cd "$RUNNER_TEMP/base" && bunx "$base_bun" install --frozen-lockfile)
           resolve "$RUNNER_TEMP/base" > "$RUNNER_TEMP/base.json"
       - name: Compare
         id: fit
