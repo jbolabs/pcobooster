@@ -347,6 +347,11 @@ const NewPlanForm = ({
     router.back();
     const [first] = created;
     if (first !== undefined && created.length === 1) {
+      if (days.length > 1) {
+        toasts.showError("Only the first plan was made.", {
+          detail: "Give it a time, then create the rest.",
+        });
+      }
       // Without earlier times to repeat, Planning Center leaves the plan undated.
       router.push(
         planHref(

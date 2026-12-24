@@ -335,7 +335,11 @@ const NewPlanForm = ({
             return;
           }
           // Without earlier times to repeat, Planning Center leaves the plan undated.
-          toast.info("Add a time to put this plan on the calendar.");
+          toast.info(
+            days.length > 1
+              ? "Only the first plan was made. Give it a time, then create the rest."
+              : "Add a time to put this plan on the calendar."
+          );
           void navigate(
             planSlotLink({
               serviceTypeId,
