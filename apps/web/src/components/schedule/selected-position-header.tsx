@@ -1,3 +1,4 @@
+import type { TeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { ChevronLeft, ChevronsUpDown, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -16,9 +17,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
+/** How many people who serve in this position are tired; nothing when no one is. */
+const TiredCount = ({ tiredness }: { tiredness: TeamTiredness }) =>
+  tiredness.tired === 0 ? null : (
+    <span
+      className={
+        tiredness.wornOut ? "text-status-declined" : "text-muted-foreground"
+      }
+    >
+      {tiredness.tired} of {tiredness.measured} tired
+    </span>
+  );
+
 export const SelectedPositionHeader = ({
   slotControls,
   info,
+  tiredness,
   showHistory,
   onShowHistoryChange,
   onOpenPicker,
@@ -35,6 +49,7 @@ export const SelectedPositionHeader = ({
     positionName: string;
     position: TeamPosition;
   } | null;
+  tiredness: TeamTiredness;
   showHistory: boolean;
   onShowHistoryChange: (next: boolean) => void;
   onOpenPicker: () => void;
@@ -90,6 +105,8 @@ export const SelectedPositionHeader = ({
             {info ? (
               <span className="text-muted-foreground truncate text-xs">
                 {info.teamName}
+                {tiredness.tired === 0 ? null : " · "}
+                <TiredCount tiredness={tiredness} />
               </span>
             ) : null}
           </span>
@@ -115,6 +132,9 @@ export const SelectedPositionHeader = ({
           </p>
         )}
         {slotControls}
+        <span className="ml-auto shrink-0 text-sm tabular-nums">
+          <TiredCount tiredness={tiredness} />
+        </span>
       </div>
 
       <div className="flex items-center gap-3">

@@ -11,7 +11,7 @@ import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { DayBars } from "./day-bars";
-import { fitTone, rankingSymbol } from "./presentation";
+import { rankingSymbol } from "./presentation";
 import type { CandidatePresentation } from "./presentation";
 
 const PREVIEW_WIDTH = 340;
@@ -38,18 +38,16 @@ const StateBadge = ({
   if (presentation.status !== undefined) {
     return <StatusBadge status={presentation.status} />;
   }
-  return presentation.score === undefined ? null : (
-    <StatusBadge
-      title={`${presentation.score} fit`}
-      tone={fitTone(presentation.score)}
-    />
+  const { tiredness } = presentation;
+  return tiredness === undefined ? null : (
+    <StatusBadge title={tiredness.label} tone={tiredness.tone} />
   );
 };
 
 /**
  * The long-press preview of a candidate (Swift `AssignCandidatePreviewCard`): who they are,
  * where they stand on this slot, the facts line in full, their days around the plan, and the
- * top reasons for their ranking.
+ * top reasons for their tiredness and ranking.
  */
 export const CandidatePreview = ({
   person,
@@ -98,7 +96,7 @@ export const CandidatePreview = ({
             days={buildScheduleDays(person.serviceHistory, date, zone)}
           />
         )}
-        {presentation.showsFit && reasons.length > 0 ? (
+        {presentation.showsTiredness && reasons.length > 0 ? (
           <>
             <Hairline />
             {reasons.map((fact) => (
@@ -106,11 +104,7 @@ export const CandidatePreview = ({
                 <Glyph
                   symbol={rankingSymbol[fact.kind]}
                   size={14}
-                  color={
-                    fact.kind === "load"
-                      ? colors.statusPendingText
-                      : colors.inkSecondary
-                  }
+                  color={colors.inkSecondary}
                 />
                 <AppText font="meta" style={{ flex: 1 }}>
                   {fact.text}

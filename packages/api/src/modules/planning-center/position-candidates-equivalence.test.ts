@@ -743,6 +743,7 @@ const wireJson = (people: readonly object[]): string =>
  * removed (commit 78d0fcb), where the same assertions compared both implementations directly.
  * Updated to use only the current roster for selected-slot membership and labels; Gus is
  * now unscheduled and sorted with the unavailable candidates despite his stale history.
+ * Tiredness, ranking, and order were re-recorded when tiredness replaced the relative score.
  */
 const golden = {
   window: wireJson(goldenJson.window),

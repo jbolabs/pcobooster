@@ -5,7 +5,7 @@ appId: com.pcobooster.ios
     timeout: 30000
 - tapOn: "Avery Woods"
 - assertVisible: "Around this plan"
-- assertVisible: "Why this ranking"
+- assertVisible: "Tiredness"
 - assertVisible: "Serving"
 - takeScreenshot: assign-preview
 - tapOn:

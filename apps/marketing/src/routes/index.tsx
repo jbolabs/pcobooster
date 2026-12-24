@@ -290,8 +290,8 @@ const Teams = () => (
         </h3>
         <p className="text-muted-foreground mt-6">
           Look past an open calendar. Each person’s recent and upcoming serving
-          sits beside their fit, so you don’t lean on the same five people or
-          forget the one who hasn’t been asked in a while.
+          sits beside how tired they are, so you don’t lean on the same five
+          people or forget the one who hasn’t been asked in a while.
         </p>
         <Checklist items={teamChecks} />
       </div>

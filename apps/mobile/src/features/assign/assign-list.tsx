@@ -252,6 +252,19 @@ export const AssignList = ({ model }: { model: AssignModel }) => {
           <View>
             <View style={[styles.header, { alignItems: "flex-end" }]}>
               <SectionHeader title="Add someone" count={model.addable.length} />
+              {model.tiredness.tired === 0 ? null : (
+                <AppText
+                  font="meta"
+                  tabular
+                  color={
+                    model.tiredness.wornOut
+                      ? colors.statusDeclinedText
+                      : colors.inkSecondary
+                  }
+                >
+                  {`${model.tiredness.tired} of ${model.tiredness.measured} tired`}
+                </AppText>
+              )}
             </View>
             <SurfaceColorProvider value="surfaceCard">
               <View style={styles.section}>
