@@ -115,8 +115,8 @@ const textSizeItems = (textSize: TextSize) => ({
     type: "action" as const,
     label,
     icon: { type: "sfSymbol" as const, name: icon },
-    disabled: stepChartTextSize(textSize.size, step) === null,
-    // Stays open, so the size can be stepped while the chart shows behind it.
+    // Stays open, so the size can be stepped while the chart shows behind it. Never disabled at
+    // the end of the range: the open menu closed whenever a step switched an item off or on.
     keepsMenuPresented: true,
     onPress: () => {
       textSize.step(step);
