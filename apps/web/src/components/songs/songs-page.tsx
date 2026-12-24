@@ -142,12 +142,7 @@ const SongRow = ({
           </span>
         </span>
         {dateLabel === null ? null : (
-          <span
-            className={cn(
-              "shrink-0 text-xs tabular-nums max-sm:hidden",
-              never ? "text-muted-foreground/70" : "text-muted-foreground"
-            )}
-          >
+          <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-sm:hidden">
             {dateLabel}
           </span>
         )}

@@ -392,7 +392,7 @@ const SidebarAccountPanel = ({
                   htmlFor={themeSelectId}
                   className="text-muted-foreground flex-1 text-sm"
                 >
-                  Appearance
+                  Theme
                 </label>
                 <NativeSelect
                   id={themeSelectId}
