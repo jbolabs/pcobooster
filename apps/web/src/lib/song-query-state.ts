@@ -7,6 +7,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { clearSavedSongLibrary } from "@/lib/song-library-cache";
 import { clearCachedSongOptionsForSong } from "@/lib/song-options-cache";
+import { savedSongs } from "@/lib/song-page-cache";
 import { clearCachedSongSearch } from "@/lib/song-search-cache";
 
 const replaceArrangement = (
@@ -38,10 +39,15 @@ export const rememberWrittenArrangement = (
   songId: string,
   arrangement: ChordChartArrangement
 ) => {
-  queryClient.setQueryData<ChordChartSongOutput>(
+  const song = queryClient.setQueryData<ChordChartSongOutput>(
     queryKeys.chordChartSong(songId),
     (current) => replaceArrangement(current, arrangement)
   );
+  if (song === undefined) {
+    savedSongs.clear();
+  } else {
+    savedSongs.write(songId, song);
+  }
   clearCachedSongOptionsForSong(songId);
   const [songOptionsScope] = queryKeys.songOptions(songId, null);
   void queryClient.invalidateQueries({ queryKey: [songOptionsScope, songId] });

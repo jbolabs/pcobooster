@@ -6,6 +6,7 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { Badge } from "@/components/ui/badge";
 import { Item } from "@/components/ui/item";
+import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { cn } from "@/lib/utils";
 
 /** The key a row shows: the plan's starting key for the song. */
@@ -19,10 +20,13 @@ export const PracticeSetlist = ({
   items,
   currentId,
   onSelect,
+  intentFor,
 }: {
   items: readonly PlanItem[];
   currentId: string | null;
   onSelect: (item: PlanItem) => void;
+  /** Handlers that warm a song while the pointer rests on its row; null for other items. */
+  intentFor: (item: PlanItem) => IntentPrefetchProps | null;
 }) => {
   const groups = practiceSetlist(items);
   const numbers = new Map<string, number>();
@@ -62,6 +66,7 @@ export const PracticeSetlist = ({
                     onClick={() => {
                       onSelect(item);
                     }}
+                    {...intentFor(item)}
                   />
                 }
               >

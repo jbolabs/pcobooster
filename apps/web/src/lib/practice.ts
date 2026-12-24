@@ -3,7 +3,10 @@
  * Center's PDF or as text. The rules shared with the iOS app live in
  * `@pcobooster/planning-center-models/practice`.
  */
-import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
+import type {
+  ChordChartArrangement,
+  ChordChartSongOutput,
+} from "@pcobooster/contracts/http/chord-charts";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import {
@@ -105,6 +108,19 @@ export const chartView = ({
   return match === undefined
     ? { kind: "text", reason: "key" }
     : { kind: "pdf", keyId: match.id };
+};
+
+/** The item's arrangement, when it has Lyrics & Chords text to show. */
+export const arrangementWithChart = (
+  song: ChordChartSongOutput | undefined,
+  item: PlanItem
+): ChordChartArrangement | null => {
+  const arrangement = song?.arrangements.find(
+    (candidate) => candidate.id === item.arrangement?.id
+  );
+  return arrangement === undefined || arrangement.chordChart.trim() === ""
+    ? null
+    : arrangement;
 };
 
 export interface SongChartReading {
