@@ -3,9 +3,19 @@
  * Center's PDF or as text. The rules shared with the iOS app live in
  * `@pcobooster/planning-center-models/practice`.
  */
+import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords";
-import type { ChartMode } from "@pcobooster/planning-center-models/practice";
+import {
+  lyricsOnly,
+  readChart,
+  readNumberChart,
+} from "@pcobooster/planning-center-models/chord-chart-lines";
+import type { ChartLine } from "@pcobooster/planning-center-models/chord-chart-lines";
+import type {
+  ChartMode,
+  SongPractice,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { fileBelongsToItem, sectionPlanFiles } from "@/lib/plan-files";
@@ -95,6 +105,39 @@ export const chartView = ({
   return match === undefined
     ? { kind: "text", reason: "key" }
     : { kind: "pdf", keyId: match.id };
+};
+
+export interface SongChartReading {
+  readonly lines: readonly ChartLine[];
+  /** What the reader should know about the key or capo, when anything. */
+  readonly note: string | null;
+}
+
+/** The song's text chart as the musician reads it: in their key, capo, and mode. */
+export const readSongChart = ({
+  arrangement,
+  item,
+  song,
+  mode,
+}: {
+  readonly arrangement: Pick<
+    ChordChartArrangement,
+    "chordChart" | "chordChartKey"
+  >;
+  readonly item: PlanItem;
+  readonly song: SongPractice;
+  readonly mode: ChartMode;
+}): SongChartReading => {
+  const source = {
+    chordChart: arrangement.chordChart,
+    writtenKey: arrangement.chordChartKey,
+    soundingKey: song.key ?? item.key?.startingKey ?? null,
+  };
+  const { lines, note } =
+    mode === "numbers"
+      ? readNumberChart(source)
+      : readChart({ ...source, capo: song.capo });
+  return { lines: mode === "lyrics" ? lyricsOnly(lines) : lines, note };
 };
 
 /** The audio transport's state, including terminal failures that disable stale controls. */
