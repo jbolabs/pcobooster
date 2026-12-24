@@ -5,7 +5,7 @@ import type {
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import {
@@ -46,6 +46,7 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   buildMonthDays,
@@ -59,7 +60,6 @@ import { cn } from "@/lib/utils";
 
 interface PersonCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 const peopleCount = (count: number) =>
@@ -587,7 +587,7 @@ export const MonthView = ({
 }: MonthViewProps) => {
   const monthDays = useMemo(() => buildMonthDays(people), [people]);
   const days = useMemo(() => serviceDays(monthDays), [monthDays]);
-  const [chosenDay, setChosenDay] = useState<number | null>(null);
+  const [chosenDay, setChosenDay] = useKeptState("people.day", () => null);
   // Until the viewer picks a day: the next service day from today, else the first.
   const selectedDay =
     chosenDay ??
