@@ -67,3 +67,26 @@ export const isOffUsualLength = (
   planned: number | null,
   usual: number
 ): boolean => Math.abs(usual - (planned ?? 0)) >= LENGTH_TOLERANCE_SECONDS;
+
+/** A minute either way is noise over a whole service. */
+const SERVICE_TOLERANCE_SECONDS = 60;
+
+/**
+ * How long the service will likely run: what its items usually take, and the planned length of
+ * those never recorded. Null when that is about what's planned.
+ */
+export const likelyServiceLength = (
+  items: readonly PlanItem[],
+  pastPlans: readonly (readonly PlanItem[])[]
+): number | null => {
+  let planned = 0;
+  let likely = 0;
+  for (const item of items) {
+    if (item.itemType !== "header" && item.servicePosition === "during") {
+      const length = Math.max(0, item.length ?? 0);
+      planned += length;
+      likely += usualLength(item, pastPlans) ?? length;
+    }
+  }
+  return Math.abs(likely - planned) < SERVICE_TOLERANCE_SECONDS ? null : likely;
+};

@@ -1,6 +1,7 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
   isOffUsualLength,
+  likelyServiceLength,
   plansForUsualLength,
   usualLength,
 } from "@pcobooster/planning-center-models/usual-length";
@@ -107,5 +108,39 @@ describe("a planned length against the usual one", () => {
     expect(isOffUsualLength(300, 285)).toBeTruthy();
     expect(isOffUsualLength(300, 310)).toBeFalsy();
     expect(isOffUsualLength(null, 60)).toBeTruthy();
+  });
+});
+
+const sermon = (length: number, liveLengths?: number[]) =>
+  item({ title: "Sermon", length, liveLengths });
+
+describe("how long a service will likely run", () => {
+  it("takes each item's usual length, and the planned one where there is none", () => {
+    const runSheet = [
+      item({ title: "Message", itemType: "header", length: null }),
+      item({ title: "Countdown", servicePosition: "pre", length: 300 }),
+      item({ title: "Prayer", length: 120 }),
+      sermon(1920),
+    ];
+    const past = [
+      [
+        item({
+          title: "Countdown",
+          servicePosition: "pre",
+          liveLengths: [900],
+        }),
+        sermon(1920, [2300, 2360]),
+      ],
+    ];
+    expect(likelyServiceLength(runSheet, past)).toBe(2450);
+  });
+
+  it("says nothing when it's within a minute of the plan", () => {
+    expect(
+      likelyServiceLength([sermon(1920)], [[sermon(1920, [1970])]])
+    ).toBeNull();
+    expect(likelyServiceLength([sermon(1920)], [[sermon(1920, [1860])]])).toBe(
+      1860
+    );
   });
 });
