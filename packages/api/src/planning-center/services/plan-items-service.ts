@@ -3,6 +3,7 @@ import type {
   PlanningCenterCoreClient,
   PlanningCenterError,
 } from "@pcobooster/api/planning-center/core-client";
+import { liveItemTimesParams } from "@pcobooster/api/planning-center/sparse-fields";
 import {
   isNonEmptyString,
   isNumber,
@@ -73,6 +74,24 @@ export class PlanningCenterPlanItemsService {
           })
         )
       );
+  }
+
+  /**
+   * When LIVE ran each item, per plan time. Read from the items because reading the plan's
+   * `live` resource creates records in Planning Center, and following must change nothing.
+   */
+  getLiveItemTimes(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<PCResource[], PlanningCenterError> {
+    return Effect.map(
+      this.core.fetchAllWithIncluded(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items`,
+        { include: "item_times", ...liveItemTimesParams },
+        5
+      ),
+      ({ included }) => included.filter(({ type }) => type === "ItemTime")
+    );
   }
 
   getPlanItem(
