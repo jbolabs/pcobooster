@@ -24,6 +24,7 @@ import type { PlanContentWriter } from "../content-writes";
 import { EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
+import { requestItemRemove } from "./confirm-remove";
 import { editorTitle } from "./formatting";
 import { ItemDraft } from "./item-draft";
 import { songReads } from "./reads";
@@ -103,8 +104,10 @@ export const ItemEditor = ({
     onClose();
   };
   const remove = () => {
-    editor.current?.discard();
-    onRemove();
+    requestItemRemove(item, () => {
+      editor.current?.discard();
+      onRemove();
+    });
   };
   return (
     <EditorSheet

@@ -22,6 +22,7 @@ appId: com.pcobooster.ios
       id: "run-sheet-row-88126100402"
     direction: LEFT
 - tapOn: "Remove"
+- tapOn: "Remove"
 - assertNotVisible:
     id: "run-sheet-row-88126100402"
 - tapOn:
