@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { useNoteCategories, useSetItemNote } from "@/hooks/use-item-notes";
+import { useNoteCategories } from "@/hooks/use-note-categories";
+import { useSetItemNote } from "@/hooks/use-set-item-note";
 
 /**
  * Each team's note on an item, saved when its field is left. Only teams with a note show; the
