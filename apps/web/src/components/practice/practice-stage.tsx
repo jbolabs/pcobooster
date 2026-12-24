@@ -26,6 +26,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
   CapoMenu,
+  ClickButton,
   FilesMenu,
   KeyMenu,
   TextSizeControl,
@@ -46,6 +47,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
+import type { ClickControls } from "@/hooks/use-click";
 import { useSongPractice } from "@/hooks/use-song-practice";
 import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
 import type { ChartView, PracticeFiles } from "@/lib/practice";
@@ -515,6 +517,7 @@ export const PracticeStage = ({
   item,
   files,
   filesLoading,
+  click,
   navigation,
 }: {
   serviceTypeId: string;
@@ -522,6 +525,7 @@ export const PracticeStage = ({
   item: PlanItem;
   files: readonly PlanFile[];
   filesLoading: boolean;
+  click: ClickControls | null;
   /** Previous and next controls and the phone setlist button, beside the title. */
   navigation: ReactNode;
 }) => {
@@ -573,7 +577,9 @@ export const PracticeStage = ({
       <ChartPane
         label="Chart"
         tools={
-          chart.arrangement === null && !hasFiles ? undefined : (
+          chart.arrangement === null &&
+          click === null &&
+          !hasFiles ? undefined : (
             <>
               {chart.arrangement === null ? null : (
                 <TabsList>
@@ -594,6 +600,7 @@ export const PracticeStage = ({
                 />
               ) : null}
               <div className="ml-auto flex min-w-0 items-center gap-1">
+                <ClickButton controls={click} />
                 {resolved?.kind === "text" ? (
                   <TextSizeControl
                     size={prefs.textSize}

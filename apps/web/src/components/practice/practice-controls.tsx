@@ -10,9 +10,16 @@ import {
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { CHART_TEXT_SIZES } from "@pcobooster/planning-center-models/practice";
 import type { ChartTextSize } from "@pcobooster/planning-center-models/practice";
-import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
+import {
+  AArrowDown,
+  AArrowUp,
+  ChevronDown,
+  Metronome,
+  Paperclip,
+} from "lucide-react";
 import { Fragment } from "react";
 
+import { HotkeyChord } from "@/components/hotkey-chord";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +34,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
+import type { ClickControls } from "@/hooks/use-click";
+import { practiceBinding } from "@/lib/app-hotkeys";
 import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;
@@ -190,6 +199,41 @@ export const CapoMenu = ({
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+};
+
+/** The song's tempo, which plays as a click: a count-in, then bar after bar until pressed again. */
+export const ClickButton = ({
+  controls,
+}: {
+  controls: ClickControls | null;
+}) => {
+  if (controls === null) {
+    return null;
+  }
+  const { click, playing, toggle } = controls;
+  const binding = practiceBinding("practice.click");
+  return (
+    <HoverLabel
+      label={
+        <span className="flex items-center gap-2">
+          {playing ? "Stop the click" : "Play a click"}
+          <HotkeyChord binding={binding} id="practice.click" />
+        </span>
+      }
+      trigger={
+        <Button
+          variant={playing ? "default" : "ghost"}
+          size="sm"
+          aria-label={`Click at ${String(click.bpm)} beats per minute`}
+          aria-pressed={playing}
+          onClick={toggle}
+        />
+      }
+    >
+      <Metronome />
+      <span className="tabular-nums">{click.bpm}</span>
+    </HoverLabel>
   );
 };
 

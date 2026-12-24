@@ -16,7 +16,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 
 import { PracticeChart } from "@/components/practice/practice-chart";
-import { TextSizeControl } from "@/components/practice/practice-controls";
+import {
+  ClickButton,
+  TextSizeControl,
+} from "@/components/practice/practice-controls";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,8 +32,8 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
+import type { ClickControls } from "@/hooks/use-click";
 import { useSongPractice } from "@/hooks/use-song-practice";
-import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceFiles, readSongChart } from "@/lib/practice";
 import {
   STAGE_COLUMN_GAP,
@@ -166,6 +169,7 @@ interface StageViewProps {
   item: PlanItem;
   files: readonly PlanFile[];
   filesLoading: boolean;
+  click: ClickControls | null;
   onSelect: (item: PlanItem) => void;
 }
 
@@ -176,9 +180,9 @@ const StageSong = ({
   item,
   files,
   filesLoading,
+  click,
   onSelect,
 }: StageViewProps) => {
-  useWakeLock();
   const { prefs, updatePrefs, song } = useSongPractice(item);
   const { arrangement, loading } = useArrangementChart(item);
   const previous = adjacentStep(items, item, "previous");
@@ -279,6 +283,7 @@ const StageSong = ({
             <span className="tabular-nums">{detail}</span>
           </DialogDescription>
         </div>
+        <ClickButton controls={click} />
         {sections === null ? null : (
           <TextSizeControl
             size={prefs.textSize}
@@ -378,7 +383,7 @@ const StageSong = ({
 /**
  * The whole set, one song at a time, filling the screen for playing from: turn pages with a
  * tap, a swipe, the arrow keys, or a foot pedal, and the last page of a song leads into the
- * next. The screen stays on.
+ * next.
  */
 export const StageView = ({
   open,

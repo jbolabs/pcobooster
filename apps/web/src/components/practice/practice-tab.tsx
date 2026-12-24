@@ -34,8 +34,10 @@ import {
 import { HoverLabel } from "@/components/ui/hover-card";
 import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
 import { createChordChartSongQueryOptions } from "@/hooks/use-chord-chart-song";
+import { useClick } from "@/hooks/use-click";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { isQueryFresh } from "@/lib/intent-prefetch";
 
@@ -138,9 +140,11 @@ export const PracticeTab = ({
   const [setlistOpen, setSetlistOpen] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
   const { getIntentProps } = useStepPrefetch();
+  useWakeLock();
 
   const items = itemsQuery.data ?? [];
   const current = resolvePracticeItem(items, itemId);
+  const click = useClick(current);
   const previous =
     current === null ? null : adjacentStep(items, current, "previous");
   const next = current === null ? null : adjacentStep(items, current, "next");
@@ -204,6 +208,7 @@ export const PracticeTab = ({
           item={current}
           files={files}
           filesLoading={filesLoading}
+          click={click}
           navigation={
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -261,6 +266,7 @@ export const PracticeTab = ({
       </div>
       <StageView
         open={stageOpen}
+        click={click}
         onOpenChange={setStageOpen}
         serviceTypeId={serviceTypeId}
         planId={planId}
