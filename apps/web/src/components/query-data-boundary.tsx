@@ -1,18 +1,13 @@
-import { failureMessage } from "@pcobooster/client/product-client";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { LoadErrorAlert } from "@/components/load-error";
 import { cn } from "@/lib/utils";
 
 export type ReadQueryState<T> = Pick<
   UseQueryResult<T>,
   "data" | "error" | "isFetching" | "refetch"
 >;
-
-const LOAD_FAILED_MESSAGE = "Couldn't load this data. Try again in a moment.";
 
 /** A failed refresh keeps its last data visible; a failed first read never looks empty. */
 export const QueryDataBoundary = ({
@@ -29,27 +24,16 @@ export const QueryDataBoundary = ({
   if (query.error === null) {
     return children;
   }
-  const message = failureMessage(query.error, LOAD_FAILED_MESSAGE);
   return (
     <div className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <Alert>
-        <CircleAlert aria-hidden />
-        <AlertTitle>{title}</AlertTitle>
-        <AlertDescription>
-          <p>{message}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            {query.isFetching ? "Retrying…" : "Retry"}
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadErrorAlert
+        title={title}
+        error={query.error}
+        retrying={query.isFetching}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
       {query.data === undefined ? null : children}
     </div>
   );
