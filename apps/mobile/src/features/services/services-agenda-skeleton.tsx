@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   heading: {
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.md,
   },
   line: {

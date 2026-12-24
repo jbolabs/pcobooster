@@ -14,6 +14,7 @@ import {
   frame,
   listRowBackground,
   listRowSeparator,
+  listRowSeparatorTint,
   listSectionMargins,
   listSectionSpacing,
   listStyle,
@@ -50,7 +51,7 @@ import { TimeRow } from "./time-row";
 import { TimelineTrack } from "./timeline-track";
 
 /** The space between day cards, as between cards on the other tabs. */
-const SECTION_GAP = 20;
+const SECTION_GAP = 16;
 const ADD_BUTTON_CLEARANCE = 44;
 
 type EditorRequest =
@@ -147,6 +148,9 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
                   modifiers={[
                     listRowBackground(
                       resolvedTokenColor("surfaceCard", variant)
+                    ),
+                    listRowSeparatorTint(
+                      resolvedTokenColor("hairlineSubtle", variant)
                     ),
                   ]}
                 >

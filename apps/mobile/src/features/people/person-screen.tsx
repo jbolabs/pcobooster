@@ -21,6 +21,7 @@ import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { CardCell, CardCells } from "../../components/card-cells";
 import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
+import { Glyph } from "../../components/glyph";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline } from "../../components/offline";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -58,6 +59,9 @@ import type { PersonDetail, ServingRhythm } from "./types";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
 
+const capitalized = (text: string): string =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
 const DIMMED_OPACITY = 0.55;
 
 const styles = StyleSheet.create({
@@ -71,17 +75,16 @@ const styles = StyleSheet.create({
   },
   empty: { paddingTop: Spacing.huge },
   fact: {
-    alignItems: "baseline",
+    alignItems: "center",
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: Spacing.md,
-    justifyContent: "space-between",
     minHeight: Metrics.minimumTapTarget,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  factValue: { alignItems: "flex-end", flexShrink: 1 },
+  factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
   groupTitle: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -99,6 +102,8 @@ const styles = StyleSheet.create({
   message: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   monthButtons: { flexDirection: "row", gap: Spacing.xs },
   pressed: { backgroundColor: colors.surfaceHighlight },
+  opens: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
+  opensText: { flex: 1, gap: Spacing.xxs },
   row: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -110,6 +115,16 @@ const styles = StyleSheet.create({
   rowTitle: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
   scroll: { backgroundColor: colors.surfaceCanvas },
 });
+
+const Chevron = () => (
+  <Glyph
+    color={colors.inkTertiary}
+    size={13}
+    symbol="chevronRight"
+    weight="semibold"
+    width={8}
+  />
+);
 
 /** A titled card with an optional trailing accessory. */
 const Card = ({
@@ -152,7 +167,7 @@ const Fact = ({
       </AppText>
       <View style={styles.factValue}>
         <AppText color={colors.ink} font="rowDetail" tabular>
-          {onPress === undefined ? value : `${value} ›`}
+          {value}
         </AppText>
         {detail === undefined ? null : (
           <AppText color={colors.inkSecondary} font="meta">
@@ -160,6 +175,7 @@ const Fact = ({
           </AppText>
         )}
       </View>
+      {onPress === undefined ? null : <Chevron />}
     </>
   );
   const spoken = [label, value, detail]
@@ -260,7 +276,7 @@ const Rotation = ({
         value={
           rhythm.typicalGapDays === null
             ? "Not enough history"
-            : describeCadence(rhythm.typicalGapDays)
+            : capitalized(describeCadence(rhythm.typicalGapDays))
         }
       />
     </Card>
@@ -369,19 +385,23 @@ const Month = ({
                     }}
                     style={({ pressed }) => [
                       styles.row,
+                      styles.opens,
                       pressed ? styles.pressed : null,
                     ]}
                   >
-                    <AppText
-                      color={group.isPast ? colors.inkSecondary : colors.ink}
-                      font="rowTitleEmphasized"
-                      tabular
-                    >
-                      {plan === null ? day : `${day} ›`}
-                    </AppText>
-                    <AppText color={colors.inkSecondary} font="meta">
-                      {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
-                    </AppText>
+                    <View style={styles.opensText}>
+                      <AppText
+                        color={group.isPast ? colors.inkSecondary : colors.ink}
+                        font="rowTitleEmphasized"
+                        tabular
+                      >
+                        {day}
+                      </AppText>
+                      <AppText color={colors.inkSecondary} font="meta">
+                        {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
+                      </AppText>
+                    </View>
+                    {plan === null ? null : <Chevron />}
                   </Pressable>
                 </View>
               );
@@ -511,18 +531,11 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
-const Signals = ({ model }: { model: PersonDetailModel }) => (
-  <Card title="Signals">
-    {model.signals.length === 0 ? (
-      <AppText
-        color={colors.inkSecondary}
-        font="rowDetail"
-        style={styles.message}
-      >
-        Nothing needs attention.
-      </AppText>
-    ) : (
-      model.signals.map((signal) => {
+/** Hidden when nothing needs attention. */
+const Signals = ({ model }: { model: PersonDetailModel }) =>
+  model.signals.length === 0 ? null : (
+    <Card title="Signals">
+      {model.signals.map((signal) => {
         const text = describeSignal(signal);
         return (
           <View accessible key={signal.kind} style={styles.row}>
@@ -534,10 +547,9 @@ const Signals = ({ model }: { model: PersonDetailModel }) => (
             </AppText>
           </View>
         );
-      })
-    )}
-  </Card>
-);
+      })}
+    </Card>
+  );
 
 const Loaded = ({
   model,

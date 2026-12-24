@@ -156,7 +156,7 @@ const CandidateListRow = ({
           </AppText>
         </View>
       )}
-      <Hairline inset={24} trailing={16} />
+      <Hairline inset={16} trailing={16} />
     </>
   );
 };

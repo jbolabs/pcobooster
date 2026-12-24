@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
   heading: {
     backgroundColor: colors.surfaceCanvas,
     paddingBottom: Spacing.sm,
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.md,
   },
 });

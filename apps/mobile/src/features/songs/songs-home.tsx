@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: colors.surfaceCanvas,
     paddingBottom: Spacing.sm,
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
   },
   scroll: { backgroundColor: colors.surfaceCanvas },
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingVertical: Spacing.sm,
   },
 });
@@ -103,7 +103,7 @@ const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
     type: "sfSymbol",
     name: model.isTidying
       ? "line.3.horizontal.decrease.circle.fill"
-      : "line.3.horizontal.decrease.circle",
+      : "line.3.horizontal.decrease",
   },
   menu: {
     items: [
@@ -290,7 +290,7 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
         {model.summary}
       </AppText>
       {model.isTidying ? (
-        <AppText color={colors.inkTertiary} font="meta">
+        <AppText color={colors.inkSecondary} font="meta">
           Hiding a song in Planning Center keeps its history and takes it out of
           search.
         </AppText>

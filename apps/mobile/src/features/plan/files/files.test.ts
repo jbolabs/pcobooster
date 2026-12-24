@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeFixtureFetch } from "../../../harness/fixture-transport";
 import type { PreviewFiles } from "../../songs/previews";
-import { groupPlanFiles, planFileKind } from "./model";
+import { groupPlanFiles, planFileKind, planFileLook } from "./model";
 import { planFileRead, planFilesRead } from "./reads";
 
 const ids = { serviceTypeId: "1101", planId: "881261004" };
@@ -84,6 +84,17 @@ describe("native plan preparation", () => {
       ["first", ["opening-note"]],
       ["second", ["closing-note"]],
     ]);
+  });
+
+  it("names a file's type and shows pictures as pictures", () => {
+    expect(
+      planFileLook(
+        file("1", { filename: "Stage plot.PNG", contentType: "", fileType: "" })
+      )
+    ).toStrictEqual({ symbol: "image", label: "Image" });
+    expect(
+      planFileLook(file("2", { filename: "Team guide.pdf" }))
+    ).toStrictEqual({ symbol: "document", label: "PDF" });
   });
 
   it("recognizes generated charts without a PDF filename", () => {

@@ -20,7 +20,7 @@ import { colors } from "../../../design/colors";
 import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
-import { groupPlanFiles, planFileKind } from "./model";
+import { groupPlanFiles, planFileLook } from "./model";
 import { PlanFilePreview } from "./preview";
 import { usePlanFiles } from "./use-plan-files";
 
@@ -36,7 +36,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
     <>
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 20 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
         refreshControl={
           <RefreshControl
             refreshing={query.isRefetching && !query.isFetchingNextPage}
@@ -93,7 +93,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
                 })}
               >
                 <Glyph
-                  symbol={planFileKind(file) === "audio" ? "audio" : "document"}
+                  symbol={planFileLook(file).symbol}
                   size={22}
                   color={colors.inkSecondary}
                 />
@@ -102,7 +102,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
                     {file.name}
                   </AppText>
                   <AppText font="meta" color={colors.inkSecondary}>
-                    {file.filename || file.fileType || "File"}
+                    {planFileLook(file).label}
                   </AppText>
                 </View>
                 <Glyph

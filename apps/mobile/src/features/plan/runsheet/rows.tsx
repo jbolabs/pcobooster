@@ -176,12 +176,12 @@ const RowContent = (props: RowProps) => {
           {lengthLabel(item.length)}
         </NativeLabel>
         {item.servicePosition === "during" ? null : (
-          <NativeLabel font="caption2" color="inkTertiary">
+          <NativeLabel font="caption2" color="inkSecondary">
             {item.servicePosition === "pre" ? "before" : "after"}
           </NativeLabel>
         )}
         {ran === null ? null : (
-          <NativeLabel font="caption2" color="inkTertiary" tabular>
+          <NativeLabel font="caption2" color="inkSecondary" tabular>
             {`ran ${lengthLabel(ran)}`}
           </NativeLabel>
         )}
@@ -192,6 +192,7 @@ const RowContent = (props: RowProps) => {
         modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
       >
         <HStack spacing={4}>
+          <NativeLabel>{itemTitle(item)}</NativeLabel>
           {item.itemType === "media" ? (
             <Image
               systemName="play.rectangle"
@@ -201,12 +202,11 @@ const RowContent = (props: RowProps) => {
               ]}
             />
           ) : null}
-          <NativeLabel>{itemTitle(item)}</NativeLabel>
         </HStack>
         {facts === "" && recent === null ? null : (
           <HStack spacing={8}>
             {facts === "" ? null : (
-              <NativeLabel font="meta" color="inkTertiary">
+              <NativeLabel font="meta" color="inkSecondary">
                 {facts}
               </NativeLabel>
             )}

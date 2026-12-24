@@ -3,7 +3,6 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -72,6 +71,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingLeft: PERSON_INSET,
   },
+  // Rows hold 6 points around an avatar; this evens the space above and below people.
+  position: { paddingBottom: Spacing.xs + 2 },
   pill: {
     alignItems: "center",
     borderColor: colors.hairline,
@@ -504,7 +505,7 @@ export const TeamSection = ({
             const open = openSlots(position);
             const people = position.filledPeople ?? [];
             return (
-              <Fragment key={position.id}>
+              <View key={position.id} style={styles.position}>
                 <Hairline
                   inset={Spacing.lg + PERSON_INSET}
                   trailing={Spacing.lg}
@@ -538,7 +539,7 @@ export const TeamSection = ({
                     }}
                   />
                 ) : null}
-              </Fragment>
+              </View>
             );
           })}
     </View>

@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
   header: { paddingHorizontal: Spacing.lg },
   scroll: { backgroundColor: colors.surfaceCanvas },
-  summary: { gap: Spacing.xs, paddingHorizontal: Spacing.lg + Spacing.xs },
+  summary: { gap: Spacing.xs, paddingHorizontal: Spacing.xxxl },
 });
 
 /** Rows inside a card; each row after the first draws its own inset hairline. */

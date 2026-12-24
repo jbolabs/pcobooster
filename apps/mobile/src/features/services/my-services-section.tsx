@@ -87,7 +87,6 @@ const MyServiceRow = ({
         {row.planTitle === "" ? null : (
           <AppText
             color={colors.inkSecondary}
-            ellipsizeMode="middle"
             font="rowDetail"
             numberOfLines={lines}
           >
@@ -123,7 +122,9 @@ export const MyServicesSection = ({
   if (!isLoading && rows.length === 0) {
     return null;
   }
-  const shown = showsAll ? rows : rows.slice(0, PREVIEW_COUNT);
+  // "Show all" would take as much room as the one row it hides.
+  const canCollapse = rows.length > PREVIEW_COUNT + 1;
+  const shown = showsAll || !canCollapse ? rows : rows.slice(0, PREVIEW_COUNT);
   return (
     <SurfaceCard padding="none" style={styles.card}>
       <CardHeader
@@ -152,7 +153,7 @@ export const MyServicesSection = ({
               />
             </Fragment>
           ))}
-      {!isLoading && rows.length > PREVIEW_COUNT ? (
+      {!isLoading && canCollapse ? (
         <>
           <Hairline color={colors.hairlineSubtle} />
           <Pressable

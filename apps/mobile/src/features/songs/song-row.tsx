@@ -150,7 +150,7 @@ export const SongRow = ({
       </View>
       {stacked || date === null ? null : (
         <AppText
-          color={neverScheduled(row) ? colors.inkTertiary : colors.inkSecondary}
+          color={colors.inkSecondary}
           font="meta"
           numberOfLines={1}
           tabular

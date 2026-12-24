@@ -70,7 +70,7 @@ export const DayDates = ({
             tabular
             weight={day.offset === 0 ? "semibold" : "regular"}
             color={
-              day.offset === 0 ? colors.statusInfoText : colors.inkTertiary
+              day.offset === 0 ? colors.statusInfoText : colors.inkSecondary
             }
           >
             {dayLabel(day)}

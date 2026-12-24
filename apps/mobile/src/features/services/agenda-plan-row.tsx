@@ -23,9 +23,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + 2,
   },
-  mark: { alignSelf: "center" },
+  name: { flexShrink: 1 },
+  nameLine: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
   stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
-  stackedMark: { alignSelf: "flex-start" },
   stackedText: { flex: 0 },
   text: { flex: 1, gap: Spacing.xxs },
 });
@@ -81,13 +81,19 @@ export const AgendaPlanRow = ({
     >
       <DayLabel date={row.sortDate} hidden={!showsDay} isToday={isToday} />
       <View style={[styles.text, stacked ? styles.stackedText : null]}>
-        <AppText font="rowTitleEmphasized" numberOfLines={lines}>
-          {row.serviceTypeName}
-        </AppText>
+        <View style={styles.nameLine}>
+          <AppText
+            font="rowTitleEmphasized"
+            numberOfLines={lines}
+            style={styles.name}
+          >
+            {row.serviceTypeName}
+          </AppText>
+          {isScheduled ? <StatusDot size={8} tone="confirmed" /> : null}
+        </View>
         {detail === null ? null : (
           <AppText
             color={colors.inkSecondary}
-            ellipsizeMode="middle"
             font="rowDetail"
             numberOfLines={lines}
           >
@@ -106,11 +112,6 @@ export const AgendaPlanRow = ({
           {need.label}
         </AppText>
       )}
-      {isScheduled ? (
-        <View style={stacked ? styles.stackedMark : styles.mark}>
-          <StatusDot size={8} tone="confirmed" />
-        </View>
-      ) : null}
     </Pressable>
   );
 };

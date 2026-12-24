@@ -1,6 +1,5 @@
 import {
   arrangementRows,
-  historyCountLine,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
@@ -63,6 +62,12 @@ const CHART_PREVIEW_LINES = 8;
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
+  keys: {
+    columnGap: Spacing.lg,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: Spacing.xs,
+  },
   factCell: { flexBasis: "30%", flexGrow: 1, gap: Spacing.xs },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.lg },
   inline: {
@@ -438,7 +443,7 @@ const ArrangementRow = ({
           </AppText>
         )}
         {row.keys.length === 0 ? null : (
-          <View style={styles.chips}>
+          <View style={styles.keys}>
             {row.keys.map((key) => (
               <View
                 accessibilityLabel={`Key ${keyOptionLabel(key)}`}
@@ -461,7 +466,7 @@ const ArrangementRow = ({
           </View>
         )}
         {row.sequence.length === 0 ? null : (
-          <AppText color={colors.inkTertiary} font="meta" numberOfLines={2}>
+          <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
             {row.sequence.join(", ")}
           </AppText>
         )}
@@ -657,7 +662,11 @@ export const SongHistorySection = ({ model }: { model: SongDetailModel }) => {
       )}
       <SurfaceCard padding="none">
         <CardHeader
-          summary={historyCountLine(entries, model.now, history.data.truncated)}
+          summary={
+            past.length === 0
+              ? null
+              : `${past.length}${history.data.truncated ? "+" : ""}`
+          }
           title="Past year"
         />
         {past.length === 0 ? (
