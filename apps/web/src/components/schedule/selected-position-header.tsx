@@ -64,7 +64,7 @@ export const SelectedPositionHeader = ({
   const nameLoading = info === null && teamPositionsLoading;
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 px-1 sm:gap-3">
+    <div className="flex shrink-0 flex-col gap-2 px-1 sm:gap-3 xl:flex-row xl:items-center">
       <div className="flex items-center gap-1 lg:hidden">
         <Button
           type="button"
@@ -118,7 +118,7 @@ export const SelectedPositionHeader = ({
         {slotControls}
       </div>
 
-      <div className="flex items-center gap-3 max-lg:hidden">
+      <div className="flex min-w-0 items-center gap-3 max-lg:hidden xl:flex-1">
         {nameLoading ? (
           <Skeleton variant="control" className="h-7 w-40" />
         ) : (
@@ -132,13 +132,13 @@ export const SelectedPositionHeader = ({
           </p>
         )}
         {slotControls}
-        <span className="ml-auto shrink-0 text-sm tabular-nums">
+        <span className="shrink-0 text-sm tabular-nums">
           <TiredCount tiredness={tiredness} />
         </span>
       </div>
 
       <div className="flex items-center gap-3">
-        <InputGroup className="w-full flex-1 sm:max-w-sm">
+        <InputGroup className="w-full flex-1 sm:max-w-sm xl:w-52 xl:flex-none">
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
@@ -174,7 +174,7 @@ export const SelectedPositionHeader = ({
             checked={showHistory}
             onCheckedChange={onShowHistoryChange}
           />
-          Show history
+          History
         </Label>
       </div>
     </div>

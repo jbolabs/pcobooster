@@ -26,7 +26,6 @@ import type {
 import {
   CalendarDays,
   ChevronDown,
-  ChevronRight,
   GripVertical,
   Mail,
   Plus,
@@ -137,8 +136,10 @@ const layoutClassNames = {
   row: "flex flex-col gap-3 pt-1 md:flex-row md:items-start md:*:w-80 md:*:shrink-0",
   stack: "flex flex-col gap-3",
 } satisfies Record<TeamRosterLayout, string>;
-/** People sit under the position's name, past its icon. */
-const rosterPeopleClassName = "flex min-w-0 flex-col pl-6";
+/** Position on the left, its people beside it, so the names line up down the team. */
+const rosterRowsClassName =
+  "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start";
+const rosterPeopleClassName = "flex min-w-0 flex-col";
 const rosterRowClassName = "min-h-10";
 
 const getStatusDotStatus = (
@@ -324,13 +325,13 @@ const PositionRows = ({
 
   return (
     <PanelRows
+      className={rosterRowsClassName}
       render={<li ref={rowRef} />}
       data-active={active || undefined}
       aria-current={active || undefined}
     >
       <Item
         size="row"
-        className="min-h-9"
         render={
           <button type="button" aria-label={selectLabel} {...selectProps} />
         }
@@ -344,10 +345,6 @@ const PositionRows = ({
         >
           {position.name}
         </span>
-        <ChevronRight
-          className="text-muted-foreground size-3.5 shrink-0 opacity-0 group-hover/item:opacity-60 group-focus-visible/item:opacity-60"
-          aria-hidden
-        />
       </Item>
       <ul className={rosterPeopleClassName}>
         {people.map((person) => {
@@ -726,28 +723,33 @@ export const TeamRosterSkeleton = ({
         </PanelHeader>
         <PanelBody>
           {team.positions.map((people, positionIndex) => (
-            <PanelRows key={`${team.key}-${positionIndex}`}>
-              <div className="flex h-9 items-center gap-2 px-1.5">
+            <PanelRows
+              key={`${team.key}-${positionIndex}`}
+              className={rosterRowsClassName}
+            >
+              <div className="flex h-10 items-center gap-2 px-1.5">
                 <Skeleton variant="text" className="size-4" />
                 <Skeleton variant="text" className="h-3 w-20" />
               </div>
-              {Array.from({ length: people }, (_, personIndex) => (
-                <div
-                  key={personIndex}
-                  className="flex h-10 items-center gap-2 pl-7.5"
-                >
-                  <Skeleton variant="round" className="size-8" />
-                  <Skeleton
-                    variant="text"
-                    className="h-3"
-                    width={
-                      skeletonWidths[
-                        (positionIndex + personIndex) % skeletonWidths.length
-                      ]
-                    }
-                  />
-                </div>
-              ))}
+              <div className={rosterPeopleClassName}>
+                {Array.from({ length: people }, (_, personIndex) => (
+                  <div
+                    key={personIndex}
+                    className="flex h-10 items-center gap-2 px-1.5"
+                  >
+                    <Skeleton variant="round" className="size-8" />
+                    <Skeleton
+                      variant="text"
+                      className="h-3"
+                      width={
+                        skeletonWidths[
+                          (positionIndex + personIndex) % skeletonWidths.length
+                        ]
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
             </PanelRows>
           ))}
         </PanelBody>

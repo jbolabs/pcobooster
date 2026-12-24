@@ -23,15 +23,15 @@ const itemListVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border/40 bg-card/30 divide-border/25",
+        default: "border-border/50 bg-card divide-border/50 shadow-xs",
         /** Rows people cannot act on right now, such as unavailable candidates. */
-        dimmed: "border-border/30 bg-card/20 divide-border/20 opacity-80",
+        dimmed: "border-border/40 bg-card/50 divide-border/40",
         outline: "border-border/60 bg-background divide-border/60",
       },
       bleed: {
         /** Full width on phones: edge to edge past the page gutter, hairlines only. */
         phone:
-          "max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent",
+          "max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0",
         none: "",
       },
     },

@@ -23,6 +23,7 @@ import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status-menu";
 import { ScheduleCandidateTile } from "@/components/schedule/schedule-candidate-tile";
+import { ScheduleDayDates } from "@/components/schedule/schedule-day-bars";
 import { CandidateListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
 import { SectionLabel } from "@/components/schedule/section-label";
@@ -122,14 +123,14 @@ const TemporaryFilledPersonRow = ({
     person.status === "confirmed" ? "confirmed" : "scheduled";
 
   return (
-    <article className="group/row hover:bg-muted/30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:py-3">
+    <article className="group/row hover:bg-muted/30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
       <Avatar size="default">
         <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
         <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
       </Avatar>
 
       <div className="min-w-0">
-        <p className="text-foreground truncate text-sm leading-tight font-medium sm:text-base">
+        <p className="text-foreground truncate text-sm leading-tight font-medium">
           <ReplayMask>{person.name}</ReplayMask>
         </p>
       </div>
@@ -154,21 +155,6 @@ const TemporaryFilledPersonRow = ({
     </article>
   );
 };
-
-/** The slot's remaining openings, as one quiet row under the people already on it. */
-const OpenSlotsRow = ({ open }: { open: number }) => (
-  <div className="flex items-center gap-2.5 px-4 py-2.5 sm:gap-4 sm:py-3">
-    <span
-      aria-hidden
-      className="border-muted-foreground/40 size-8 shrink-0 rounded-full border border-dashed"
-    />
-    <p className="text-muted-foreground text-sm sm:text-base">
-      {open === 0
-        ? "No open slots"
-        : `${open} open slot${open === 1 ? "" : "s"}`}
-    </p>
-  </div>
-);
 
 interface SchedulePeopleListProps {
   showHistory: boolean;
@@ -239,6 +225,9 @@ const SchedulePeopleList = ({
   );
   const open = position === null ? 0 : openSlotCount(position);
   const filledCount = onSlot.length + offRosterFilled.length;
+  const dates = showHistory ? (
+    <ScheduleDayDates planReferenceDate={planReferenceDate} />
+  ) : undefined;
   const renderTile = (person: PersonWithAvailability) => (
     <ScheduleCandidateTile
       key={personTileKey(person)}
@@ -262,7 +251,7 @@ const SchedulePeopleList = ({
   return (
     <div
       className={cn(
-        "relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5 sm:pr-2",
+        "@container/people relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5 sm:pr-2",
         revealClassName
       )}
     >
@@ -276,31 +265,41 @@ const SchedulePeopleList = ({
         />
       )}
 
-      <section className="flex flex-col gap-2">
-        <SectionLabel
-          title="Scheduled"
-          count={`${filledCount}/${filledCount + open}`}
-        />
-        <ItemList bleed="phone">
-          {onSlot.map(renderTile)}
-          {offRosterFilled.map((person) => (
-            <TemporaryFilledPersonRow
-              key={`${selectedPosition}:${person.planPersonId}`}
-              person={person}
-              serviceTypeId={selectedServiceTypeId}
-              planId={selectedPlanId}
-              teamId={selectedTeam}
-              positionId={selectedPosition}
-              onSuccess={onScheduleSuccess}
-              onError={onScheduleError}
-            />
-          ))}
-          {open > 0 || filledCount === 0 ? <OpenSlotsRow open={open} /> : null}
-        </ItemList>
-      </section>
+      {filledCount === 0 ? null : (
+        <section className="flex flex-col">
+          <SectionLabel
+            title="Scheduled"
+            count={filledCount}
+            dates={onSlot.length > 0 ? dates : undefined}
+          />
+          <ItemList bleed="phone">
+            {onSlot.map(renderTile)}
+            {offRosterFilled.map((person) => (
+              <TemporaryFilledPersonRow
+                key={`${selectedPosition}:${person.planPersonId}`}
+                person={person}
+                serviceTypeId={selectedServiceTypeId}
+                planId={selectedPlanId}
+                teamId={selectedTeam}
+                positionId={selectedPosition}
+                onSuccess={onScheduleSuccess}
+                onError={onScheduleError}
+              />
+            ))}
+          </ItemList>
+        </section>
+      )}
 
-      <section className="flex flex-col gap-2">
-        <SectionLabel title="Add someone" count={candidates.length} />
+      <section className="flex flex-col">
+        <SectionLabel
+          title="Add someone"
+          count={
+            open > 0 ? (
+              <span className="text-status-declined">{open} open</span>
+            ) : null
+          }
+          dates={dates}
+        />
         <ItemList bleed="phone">
           {candidates.map(renderTile)}
           {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
@@ -322,8 +321,12 @@ const SchedulePeopleList = ({
       </section>
 
       {exceptions.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <SectionLabel title="Unavailable" count={exceptions.length} />
+        <section className="flex flex-col">
+          <SectionLabel
+            title="Unavailable"
+            count={exceptions.length}
+            dates={dates}
+          />
           <ItemList variant="dimmed" bleed="phone">
             {exceptions.map(renderTile)}
           </ItemList>

@@ -11,7 +11,7 @@ const panelVariants = cva(
     variants: {
       variant: {
         /** Dense working panels, such as the lineup's teams. */
-        default: "bg-background shadow-xs",
+        default: "bg-card shadow-xs",
         /** Picked up and following the pointer, such as a team being dragged. */
         lifted: "bg-muted/80 shadow-2xl",
       },
@@ -104,7 +104,7 @@ const PanelRows = ({
     props: mergeProps<"div">(
       {
         className: cn(
-          "data-active:bg-muted flex min-w-0 flex-col px-1.5 py-1.5",
+          "data-active:bg-status-info/10 flex min-w-0 flex-col px-1.5 py-1.5",
           className
         ),
       },

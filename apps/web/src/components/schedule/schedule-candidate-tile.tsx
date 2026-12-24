@@ -11,7 +11,7 @@ import {
 } from "@pcobooster/planning-center-models/tiredness";
 import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
-import { CalendarPlus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
@@ -139,8 +139,7 @@ const ScheduleCandidateAction = ({
 }) => (
   <div
     className={cn(
-      "flex w-10 shrink-0 items-center justify-end gap-2 sm:w-20",
-      isScheduled && "w-auto sm:w-auto"
+      "flex shrink-0 items-center justify-end gap-2 @2xl/people:w-24"
     )}
   >
     {isScheduled && notNotified ? <UnsentNotificationMark /> : null}
@@ -159,9 +158,9 @@ const ScheduleCandidateAction = ({
       />
     ) : (
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
-        className="w-full max-sm:size-10"
+        className="shrink-0 max-sm:h-10"
         aria-label={
           isScheduling ? "Adding person to position" : "Add person to position"
         }
@@ -172,12 +171,12 @@ const ScheduleCandidateAction = ({
         {isScheduling ? (
           <>
             <Spinner className="size-3.5" />
-            <span className="hidden sm:inline">Adding</span>
+            Adding
           </>
         ) : (
           <>
-            <CalendarPlus className="size-3.5 opacity-70" />
-            <span className="hidden sm:inline">Add</span>
+            <Plus aria-hidden />
+            Add
           </>
         )}
       </Button>
@@ -206,8 +205,8 @@ export interface ScheduleCandidateTileProps {
 }
 
 /**
- * One muted line under a name: other positions on this plan, Planning Center preferences
- * this plan goes against, then when they last and next serve.
+ * Under a name: other positions on this plan and Planning Center preferences this plan goes
+ * against on one line, then when they last and next serve.
  */
 const CandidateFacts = ({
   person,
@@ -226,7 +225,7 @@ const CandidateFacts = ({
   if (pending && person.frequency === undefined) {
     return <Skeleton variant="text" className="h-3 w-40" />;
   }
-  const parts = [
+  const notes = [
     ...alsoOn.map((position) => ({
       text: `Also on ${position}`,
       className: "text-status-info",
@@ -234,26 +233,30 @@ const CandidateFacts = ({
     ...preferenceConflicts(person.recommendationReasoning ?? []).map(
       (conflict) => ({ text: conflict, className: "text-status-scheduled" })
     ),
-    ...summarizeCandidateSchedule(
-      person.frequency,
-      planReferenceDate,
-      orgTimeZone,
-      { onThisPlan }
-    ).map((text) => ({ text, className: undefined })),
   ];
-  if (parts.length === 0) {
-    return null;
-  }
+  const served = summarizeCandidateSchedule(
+    person.frequency,
+    planReferenceDate,
+    orgTimeZone,
+    { onThisPlan }
+  );
   return (
     // Sized by the row, not its text, so a long line truncates instead of widening the list.
-    <p className="text-muted-foreground truncate text-xs leading-snug contain-inline-size">
-      {parts.map((part, index) => (
-        <span key={part.text} className={part.className}>
-          {index > 0 ? " · " : null}
-          {part.text}
-        </span>
-      ))}
-    </p>
+    <div className="text-muted-foreground text-xs leading-snug contain-inline-size">
+      {notes.length === 0 ? null : (
+        <p className="truncate">
+          {notes.map((note, index) => (
+            <span key={note.text} className={note.className}>
+              {index > 0 ? " · " : null}
+              {note.text}
+            </span>
+          ))}
+        </p>
+      )}
+      {served.length === 0 ? null : (
+        <p className="truncate">{served.join(" · ")}</p>
+      )}
+    </div>
   );
 };
 
@@ -292,7 +295,7 @@ const CandidateTiredness = ({
     <TirednessPopover tiredness={tiredness} reasoning={reasoning}>
       <Item
         size="pill"
-        className={cn("w-17 shrink-0 flex-col items-end sm:w-22", className)}
+        className={cn("w-17 shrink-0 flex-col items-end sm:w-20", className)}
         render={
           <button
             type="button"
@@ -342,9 +345,13 @@ const CandidateHistory = ({
   planReferenceDate: Date | null;
   pending: boolean;
 }) => (
-  <div className="history-collapse" data-open={show} inert={!show}>
+  <div
+    className="history-collapse basis-full @2xl/people:order-2 @2xl/people:w-2/5 @2xl/people:shrink-0 @2xl/people:basis-auto @2xl/people:self-stretch @2xl/people:data-[open=false]:hidden"
+    data-open={show}
+    inert={!show}
+  >
     <div>
-      <div className="pt-2 sm:pl-12">
+      <div className="h-full pt-1.5 @2xl/people:pt-0">
         <ScheduleDayBars
           history={person.serviceHistory ?? []}
           planReferenceDate={planReferenceDate}
@@ -358,42 +365,28 @@ const CandidateHistory = ({
 
 const ScheduleErrorLine = ({ error }: { error: string | null }) =>
   error === null || error === "" ? null : (
-    <p className="text-destructive mt-2 text-xs sm:pl-12">{error}</p>
+    <p className="text-destructive basis-full pb-2 text-xs">{error}</p>
   );
 
 const ScheduleCandidateIdentity = ({
   fullName,
   isUnavailableForSlot,
-  unavailableSlotLabel,
-  isBlocked,
   summary,
 }: {
   fullName: string;
   isUnavailableForSlot: boolean;
-  unavailableSlotLabel: string | null;
-  isBlocked: boolean;
   summary: ReactNode;
 }) => (
   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
     <div className="flex min-w-0 items-center gap-1">
       <p
         className={cn(
-          "text-foreground min-w-0 truncate text-sm leading-tight font-medium sm:text-base",
+          "text-foreground min-w-0 truncate text-sm leading-tight font-medium",
           isUnavailableForSlot && "text-muted-foreground line-through"
         )}
       >
         <ReplayMask>{fullName}</ReplayMask>
       </p>
-      {unavailableSlotLabel === null ? null : (
-        <span
-          className={cn(
-            "shrink-0 text-xs font-semibold tracking-wide uppercase",
-            isBlocked ? "text-status-scheduled" : "text-status-declined"
-          )}
-        >
-          {unavailableSlotLabel}
-        </span>
-      )}
     </div>
     {summary}
   </div>
@@ -477,8 +470,8 @@ export const ScheduleCandidateTile = ({
     : [];
 
   return (
-    <article className="group/row hover:bg-muted/30 relative flex flex-col px-4 py-3 sm:py-3.5">
-      <div className="flex items-center gap-2.5 sm:gap-4">
+    <article className="group/row hover:bg-muted/30 relative flex flex-wrap items-center px-4 py-2.5 @2xl/people:min-h-15 @2xl/people:flex-nowrap @2xl/people:gap-4 @2xl/people:py-0">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 @2xl/people:order-1 @2xl/people:gap-3 @2xl/people:py-2">
         <ScheduleCandidateAvatar
           person={person}
           statusLabel={statusMeta.label}
@@ -492,8 +485,6 @@ export const ScheduleCandidateTile = ({
         <ScheduleCandidateIdentity
           fullName={person.fullName}
           isUnavailableForSlot={isUnavailableForSlot}
-          unavailableSlotLabel={unavailableSlotLabel}
-          isBlocked={isBlocked}
           summary={
             <CandidateFacts
               person={person}
@@ -504,7 +495,8 @@ export const ScheduleCandidateTile = ({
             />
           }
         />
-
+      </div>
+      <div className="flex shrink-0 items-center gap-1 pl-2 @2xl/people:order-3 @2xl/people:w-46 @2xl/people:justify-end @2xl/people:pl-0">
         {isBlocked ? null : (
           <CandidateTiredness
             tiredness={person.tiredness}
@@ -514,26 +506,36 @@ export const ScheduleCandidateTile = ({
             className={isScheduled ? "max-sm:hidden" : undefined}
           />
         )}
-
-        <ScheduleCandidateAction
-          person={person}
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          teamId={teamId}
-          positionId={positionId}
-          isScheduled={isScheduled}
-          isConfirmed={isConfirmed}
-          isDeclined={isDeclined}
-          isScheduling={isScheduling}
-          canSchedule={canSchedule}
-          disableReason={disableReason}
-          notNotified={notNotified}
-          onSchedule={() => {
-            handleSchedule(person);
-          }}
-          onScheduleSuccess={onScheduleSuccess}
-          onScheduleError={onScheduleError}
-        />
+        {unavailableSlotLabel === null ? (
+          <ScheduleCandidateAction
+            person={person}
+            serviceTypeId={serviceTypeId}
+            planId={planId}
+            teamId={teamId}
+            positionId={positionId}
+            isScheduled={isScheduled}
+            isConfirmed={isConfirmed}
+            isDeclined={isDeclined}
+            isScheduling={isScheduling}
+            canSchedule={canSchedule}
+            disableReason={disableReason}
+            notNotified={notNotified}
+            onSchedule={() => {
+              handleSchedule(person);
+            }}
+            onScheduleSuccess={onScheduleSuccess}
+            onScheduleError={onScheduleError}
+          />
+        ) : (
+          <span
+            className={cn(
+              "shrink-0 px-3 text-sm font-medium",
+              isBlocked ? "text-status-scheduled" : "text-status-declined"
+            )}
+          >
+            {unavailableSlotLabel}
+          </span>
+        )}{" "}
       </div>
 
       <CandidateHistory
