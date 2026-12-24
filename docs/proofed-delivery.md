@@ -50,6 +50,17 @@ For high or critical risk, add `--verifier-verdict PASS|PASS_WITH_NOTES`, `--ver
 
 Fetch the base branch immediately before proving. A bottom PR uses `origin/main`; an upper stack layer uses its preceding remote branch. Publication rejects both stale head proof and proof against an outdated PR base.
 
+## Pictures and recordings
+
+A PR that changes what people see carries pictures of the result, and a recording under 15 seconds when the change is an interaction. Publish them as an artifact named `Proof` in the PR's [Artifacts tab](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts), tied to the PR's head commit, and link it from the PR's Proof section. Publish again when a push changes those screens.
+
+- This repository is public. Show only fictional data, never a real church, person, or credential, and look at every picture before publishing.
+- With `gh pr-artifact publish <pr-url> --name Proof --body-file <report.md> --attach <file>`, attach PNG stills and MP4 (H.264) video.
+- Where file uploads are blocked, as in Claude cloud sessions, `PUT /repos/{owner}/{repo}/pulls/{number}/artifacts/Proof` with `type: "embedded_html"` takes one static HTML page with its images embedded as `data:` URLs. Use an animated WebP for the recording, because video is refused.
+- The tab shows only to signed-in accounts that enabled Pull Request Artifacts under Feature preview.
+
+A `Proof` artifact shows the change; it does not replace a receipt where the risk tier requires one.
+
 ## Merge gates
 
 The Cloudflare merge gates are `ci` and `cloudflare-build` (see [merge gates](ci-cd.md#merge-gates)). These checks establish deterministic correctness and valid Worker bundles; they do not replace product-flow evidence or independent verification. Humans remain the merge authority until the proof workflow has a track record strong enough to justify a separately reviewed policy change.

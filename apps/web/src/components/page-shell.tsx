@@ -124,3 +124,14 @@ export const PageScrollArea = ({
     </div>
   </div>
 );
+
+/**
+ * Content in a `PageScrollArea` that is wider than a phone, such as a grid: it scrolls sideways
+ * on its own there and runs to the screen's right edge. It is `relative` so screen-reader text
+ * inside stays inside instead of widening the page.
+ */
+export const PhoneSideScroll = ({ children }: { children: ReactNode }) => (
+  <div className="relative pt-1 max-md:-mr-(--page-gutter) max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pr-(--page-gutter)">
+    {children}
+  </div>
+);

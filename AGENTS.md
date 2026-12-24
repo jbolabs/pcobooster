@@ -93,7 +93,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - For dependent changes, use GitHub native stacks with the official `gh-stack` extension; follow the workflow in [README.md](README.md#stacked-pull-requests). Validate each layer and merge through the stack after its checks pass.
 - Commit messages: short, imperative, scoped to a change (e.g., `Refactor data flow and harden scheduling foundations`).
 - Prefer small commits for follow-up cleanup instead of amend-heavy history.
-- PRs should include: summary, behavior changes, test coverage notes, and screenshots for UI changes.
+- PRs should include: summary, behavior changes, test coverage notes, and pictures for UI changes, plus a short recording for interactions. Put them in the PR's Artifacts tab and link them from the Proof section; see [docs/proofed-delivery.md](docs/proofed-delivery.md#pictures-and-recordings).
 - For visible or high-risk changes, use the repo-local `proofed-pr` workflow in `docs/proofed-delivery.md`; proof must match the current PR head and base.
 
 ## Request Budget
