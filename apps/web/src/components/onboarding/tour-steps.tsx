@@ -43,7 +43,7 @@ export const appTourSteps: readonly TourStep[] = [
   {
     target: "account-menu",
     title: "Your account",
-    body: "Appearance, your Planning Center access, keyboard shortcuts, and this guide whenever you want it again.",
+    body: "Theme, your Planning Center access, keyboard shortcuts, and this guide whenever you want it again.",
     side: "top",
   },
 ];

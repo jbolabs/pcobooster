@@ -235,8 +235,6 @@ const PlanRunSheet = ({
   isLoading,
   revealClassName,
   items,
-  onAddSong,
-  onAddBasic,
   planId,
   planDate,
   ...listProps
@@ -246,25 +244,13 @@ const PlanRunSheet = ({
   items: PlanItem[];
   planId: string | null;
   planDate: Date | null;
-  onAddSong: () => void;
-  onAddBasic: (kind: "header" | "item") => void;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
   if (items.length === 0) {
-    return (
-      <PlanItemListEmpty
-        onAddSong={onAddSong}
-        onAddHeader={() => {
-          onAddBasic("header");
-        }}
-        onAddItem={() => {
-          onAddBasic("item");
-        }}
-      />
-    );
+    return <PlanItemListEmpty />;
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
@@ -665,8 +651,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
                 serviceTypeId={serviceTypeId}
                 handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
-                onAddSong={openSongPicker}
-                onAddBasic={addBasicItem}
               />
             </QueryDataBoundary>
           </PageScrollArea>

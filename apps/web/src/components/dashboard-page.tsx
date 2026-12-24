@@ -567,7 +567,13 @@ const DashboardPlanHeader = ({
             {/* Long service types and titles truncate; the date always shows. */}
             <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight md:text-2xl">
               <span className="truncate">
-                {serviceTypeName}
+                <Link
+                  to="/services/$serviceTypeId"
+                  params={{ serviceTypeId: neighbors.serviceTypeId }}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {serviceTypeName}
+                </Link>
                 {isNonEmptyString(planSubtitle) ? (
                   <span className="text-muted-foreground font-normal">
                     {" "}

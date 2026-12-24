@@ -59,8 +59,13 @@ export const personSearchSchema = routeSearch({
   month: optionalParam,
 });
 
-/** Songs library: which songs it lists and their order; unknown values fall back. */
+/**
+ * Songs: the view (`sets`; the library when absent), which songs the library lists and their
+ * order, and the service type whose sets show. Unknown values fall back.
+ */
 export const songsSearchSchema = routeSearch({
+  view: optionalParam,
+  type: optionalParam,
   show: optionalParam,
   sort: optionalParam,
 });

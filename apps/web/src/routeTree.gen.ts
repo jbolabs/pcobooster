@@ -32,6 +32,7 @@ import { Route as AppPeoplePersonIdRouteImport } from './routes/_app/people/$per
 import { Route as AppServicesIndexRouteImport } from './routes/_app/services/index'
 import { Route as AppSongsIndexRouteImport } from './routes/_app/songs/index'
 import { Route as AppSongsSongIdRouteRouteImport } from './routes/_app/songs/$songId/route'
+import { Route as AppServicesServiceTypeIdIndexRouteImport } from './routes/_app/services/$serviceTypeId/index'
 import { Route as AppSongsSongIdIndexRouteImport } from './routes/_app/songs/$songId/index'
 import { Route as AppSongsSongIdChartRouteImport } from './routes/_app/songs/$songId/chart'
 import { Route as AppServicesServiceTypeIdPlansPlanIdRouteRouteImport } from './routes/_app/services/$serviceTypeId/plans/$planId/route'
@@ -152,6 +153,12 @@ const AppSongsSongIdRouteRoute = AppSongsSongIdRouteRouteImport.update({
   path: '/songs/$songId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppServicesServiceTypeIdIndexRoute =
+  AppServicesServiceTypeIdIndexRouteImport.update({
+    id: '/services/$serviceTypeId/',
+    path: '/services/$serviceTypeId/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSongsSongIdIndexRoute = AppSongsSongIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -205,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/services/': typeof AppServicesIndexRoute
   '/songs/': typeof AppSongsIndexRoute
   '/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/services/$serviceTypeId/': typeof AppServicesServiceTypeIdIndexRoute
   '/songs/$songId/': typeof AppSongsSongIdIndexRoute
   '/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
   '/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
@@ -233,6 +241,7 @@ export interface FileRoutesByTo {
   '/services': typeof AppServicesIndexRoute
   '/songs': typeof AppSongsIndexRoute
   '/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/services/$serviceTypeId': typeof AppServicesServiceTypeIdIndexRoute
   '/songs/$songId': typeof AppSongsSongIdIndexRoute
   '/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
   '/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdIndexRoute
@@ -263,6 +272,7 @@ export interface FileRoutesById {
   '/_app/services/': typeof AppServicesIndexRoute
   '/_app/songs/': typeof AppSongsIndexRoute
   '/_app/songs/$songId/chart': typeof AppSongsSongIdChartRoute
+  '/_app/services/$serviceTypeId/': typeof AppServicesServiceTypeIdIndexRoute
   '/_app/songs/$songId/': typeof AppSongsSongIdIndexRoute
   '/_app/services/$serviceTypeId/plans/$planId': typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
   '/_app/services/$serviceTypeId/plans/$planId/$view': typeof AppServicesServiceTypeIdPlansPlanIdViewRoute
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/services/'
     | '/songs/'
     | '/songs/$songId/chart'
+    | '/services/$serviceTypeId/'
     | '/songs/$songId/'
     | '/services/$serviceTypeId/plans/$planId'
     | '/services/$serviceTypeId/plans/$planId/$view'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/songs'
     | '/songs/$songId/chart'
+    | '/services/$serviceTypeId'
     | '/songs/$songId'
     | '/services/$serviceTypeId/plans/$planId/$view'
     | '/services/$serviceTypeId/plans/$planId'
@@ -351,6 +363,7 @@ export interface FileRouteTypes {
     | '/_app/services/'
     | '/_app/songs/'
     | '/_app/songs/$songId/chart'
+    | '/_app/services/$serviceTypeId/'
     | '/_app/songs/$songId/'
     | '/_app/services/$serviceTypeId/plans/$planId'
     | '/_app/services/$serviceTypeId/plans/$planId/$view'
@@ -540,6 +553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSongsSongIdRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/services/$serviceTypeId/': {
+      id: '/_app/services/$serviceTypeId/'
+      path: '/services/$serviceTypeId'
+      fullPath: '/services/$serviceTypeId/'
+      preLoaderRoute: typeof AppServicesServiceTypeIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/songs/$songId/': {
       id: '/_app/songs/$songId/'
       path: '/'
@@ -616,6 +636,7 @@ interface AppRouteChildren {
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppSongsIndexRoute: typeof AppSongsIndexRoute
+  AppServicesServiceTypeIdIndexRoute: typeof AppServicesServiceTypeIdIndexRoute
   AppServicesServiceTypeIdPlansPlanIdRouteRoute: typeof AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren
 }
 
@@ -626,6 +647,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppSongsIndexRoute: AppSongsIndexRoute,
+  AppServicesServiceTypeIdIndexRoute: AppServicesServiceTypeIdIndexRoute,
   AppServicesServiceTypeIdPlansPlanIdRouteRoute:
     AppServicesServiceTypeIdPlansPlanIdRouteRouteWithChildren,
 }

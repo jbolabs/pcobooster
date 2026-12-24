@@ -355,7 +355,7 @@ export const PlanTimeRangePopoverEditor = ({
           <Button
             type="button"
             variant="input"
-            className="h-auto min-h-10 w-full justify-start whitespace-normal"
+            className="h-auto min-h-10 w-full justify-start whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
             data-invalid={invalid || undefined}
             aria-label={`Edit time, ${displayLabel}`}
             aria-expanded={open}
