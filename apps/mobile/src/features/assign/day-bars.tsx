@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
+import { toneColors } from "../../design/status";
 import { dayEntries, dayLabel, nearestBusyDay } from "./presentation";
 
 const styles = StyleSheet.create({
@@ -26,8 +27,8 @@ const styles = StyleSheet.create({
 const barFill = (day: ScheduleDay) => {
   if (day.kind === "service") {
     return day.status === "confirmed"
-      ? colors.statusConfirmed
-      : colors.statusPending;
+      ? toneColors.confirmed.color
+      : toneColors.pending.color;
   }
   return day.kind === "rehearsal"
     ? tokenColor("inkSecondary", 0.75)
