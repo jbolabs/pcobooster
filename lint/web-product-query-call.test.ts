@@ -15,6 +15,7 @@ const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-chord-chart-song.ts",
   "apps/web/src/hooks/use-create-plan.ts",
   "apps/web/src/hooks/use-feedback-draft.ts",
+  "apps/web/src/hooks/use-my-schedule-mutations.ts",
   "apps/web/src/hooks/use-plan-tab-controller.ts",
   "apps/web/src/hooks/use-schedule-plan-person.ts",
   "apps/web/src/hooks/use-times-tab-controller.ts",

@@ -328,6 +328,9 @@ export const useServicePlanSelection = ({
     retryFailed,
     visibleRows,
     myScheduledRows,
+    myPendingRequestCount: myScheduledPlansQuery.entries.filter(
+      ({ status }) => status === "pending"
+    ).length,
     myScheduledPlanIdSet,
     handleSelectRow,
     getPlanIntentProps,

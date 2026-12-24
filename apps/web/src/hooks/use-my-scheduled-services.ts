@@ -8,16 +8,14 @@ import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
-const MY_SCHEDULE_QUERY_KEY = [
-  ...queryKeys.myScheduledPlans(),
-  "services",
-] as const;
+export const myScheduledServicesKey = () =>
+  [...queryKeys.myScheduledPlans(), "services"] as const;
 
 /** Read only the signed-in person's upcoming assignments, one provider page per call. */
 export const useMyScheduledServices = () => {
-  useHydrateQueryFromCache(MY_SCHEDULE_QUERY_KEY, readSavedMySchedule);
+  useHydrateQueryFromCache(myScheduledServicesKey(), readSavedMySchedule);
   const query = useInfiniteQuery({
-    queryKey: MY_SCHEDULE_QUERY_KEY,
+    queryKey: myScheduledServicesKey(),
     initialPageParam: 0,
     queryFn: async (context) =>
       await callForQuery(context, productClient, (api) =>
@@ -39,10 +37,6 @@ export const useMyScheduledServices = () => {
       void fetchNextPage();
     }
   }, [hasNextPage, isFetching, isError, fetchNextPage]);
-  return {
-    ...query,
-    rows: personalServiceRows(
-      query.data?.pages.flatMap((page) => page.entries) ?? []
-    ),
-  };
+  const entries = query.data?.pages.flatMap((page) => page.entries) ?? [];
+  return { ...query, entries, rows: personalServiceRows(entries) };
 };
