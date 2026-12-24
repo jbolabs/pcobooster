@@ -34,6 +34,7 @@ import { PracticePlayer } from "@/components/practice/practice-player";
 import { FilePdfReader } from "@/components/schedule/file-pdf-reader";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
 import { ChartPane } from "@/components/songs/chart-pane";
+import { ClickButton } from "@/components/songs/click-button";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -594,6 +595,10 @@ export const PracticeStage = ({
                 />
               ) : null}
               <div className="ml-auto flex min-w-0 items-center gap-1">
+                <ClickButton
+                  bpm={item.arrangement?.bpm}
+                  meter={item.arrangement?.meter}
+                />
                 {resolved?.kind === "text" ? (
                   <TextSizeControl
                     size={prefs.textSize}

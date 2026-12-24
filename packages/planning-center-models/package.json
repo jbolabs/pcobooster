@@ -36,6 +36,7 @@
     "./key-theory": "./src/key-theory.ts",
     "./key-transition-advice": "./src/key-transition-advice.ts",
     "./plan-set-insights": "./src/plan-set-insights.ts",
+    "./click-track": "./src/click-track.ts",
     "./plan-item-cues": "./src/plan-item-cues.ts",
     "./plan-item-draft": "./src/plan-item-draft.ts",
     "./plan-time-edits": "./src/plan-time-edits.ts",
