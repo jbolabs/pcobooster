@@ -3,7 +3,7 @@
  * update (its id, when it was published, and the commit it came from), or a rollback, with whether
  * its signature verifies against the certificate builds embed. Read-only; needs no credentials.
  *
- *   bun run ios:update:status [--runtime-version <fingerprint>]
+ *   bun run ios:update:status [--testers] [--runtime-version <fingerprint>]
  *
  * Without `--runtime-version` it asks for this checkout's, which matches the builds made from it.
  */
@@ -46,6 +46,7 @@ const main = async (): Promise<void> => {
   const answer = await readLiveAnswer({
     origin: PRODUCTION_ORIGIN,
     runtimeVersion,
+    audience: process.argv.includes("--testers") ? "testers" : "everyone",
     verify: verifierFromCertificate(readFileSync(CERTIFICATE_PATH, "utf-8")),
     fetch,
   });
