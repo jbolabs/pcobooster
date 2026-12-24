@@ -1,12 +1,10 @@
-import { speculativeQuery } from "@pcobooster/client/query";
 import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
@@ -35,13 +33,11 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePagePrefetch } from "@/hooks/use-page-prefetch";
 import { usePeopleDashboard } from "@/hooks/use-people-dashboard";
-import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { currentDate } from "@/lib/clock";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { pageSearchProps } from "@/lib/list-navigation";
 import {
   parsePeopleDashboardScope,
@@ -155,9 +151,7 @@ export const PeoplePage = ({
   useListHotkeys();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const router = useRouter();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
   const {
@@ -233,34 +227,11 @@ export const PeoplePage = ({
     [navigate]
   );
 
-  const prefetchPersonDetail = useCallback(
-    async (person: PeopleDashboardRosterPerson) => {
-      void router.preloadRoute({
-        to: "/people/$personId",
-        params: { personId: person.id },
-      });
-      await queryClient.query(
-        speculativeQuery(
-          createPeopleDashboardPersonQueryOptions(person.id, null)
-        )
-      );
-    },
-    [queryClient, router]
-  );
   // A cold person detail can spend a whole call's Planning Center budget (schedules, plan
   // people, and rehearsal times), so hovering or tabbing past a row must not load it.
-  const { getIntentProps: getPersonIntentProps, cancelIntent } =
-    useIntentPrefetch<PeopleDashboardRosterPerson>({
-      keyOf: (person) => person.id,
-      isFresh: (person) => {
-        const options = createPeopleDashboardPersonQueryOptions(
-          person.id,
-          null
-        );
-        return isQueryFresh(queryClient, options.queryKey, options.staleTime);
-      },
-      prefetch: prefetchPersonDetail,
-    });
+  const { getIntentProps, cancelIntent } = usePagePrefetch();
+  const getPersonIntentProps = (person: PeopleDashboardRosterPerson) =>
+    getIntentProps({ page: "person", personId: person.id });
   const openPerson = useCallback(
     (person: PeopleDashboardRosterPerson) => {
       cancelIntent();
