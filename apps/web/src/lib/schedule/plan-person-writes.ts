@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
@@ -29,7 +30,7 @@ export const formatScheduleClientError = (error: Error): string => {
     const { selected, created } = error.details;
     return `Created in "${created.teamPositionName}" instead of "${selected.teamName} - ${selected.positionName}".`;
   }
-  return error.message === "" ? "Failed to schedule" : error.message;
+  return failureMessage(error, "Couldn't schedule them.");
 };
 
 export interface AssignPersonInput {

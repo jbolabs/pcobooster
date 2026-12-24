@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -35,9 +36,9 @@ export const unscheduleWithUndo = (
           .execute(input);
       } catch (error) {
         toast.error(
-          error instanceof Error && error.message !== ""
-            ? error.message
-            : "Failed to unschedule"
+          error instanceof Error
+            ? failureMessage(error, "Couldn't unschedule them.")
+            : "Couldn't unschedule them."
         );
       }
     }

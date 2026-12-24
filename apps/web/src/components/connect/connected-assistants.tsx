@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import type {
   AssistantConnections,
   ConnectedAssistant,
@@ -70,7 +71,9 @@ const AssistantRow = ({
       await onDisconnected();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Couldn’t disconnect."
+        error instanceof Error
+          ? failureMessage(error, "Couldn’t disconnect.")
+          : "Couldn’t disconnect."
       );
     }
     setPending(false);

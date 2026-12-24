@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import {
   buildCreatePlanTimeRequest,
   buildDefaultNewPlanTimeEdit,
@@ -164,7 +165,7 @@ export const useTimesTabController = ({
       clearEdit();
     } catch (error) {
       const failure =
-        error instanceof Error ? error : new Error("Unable to update time");
+        error instanceof Error ? error : new Error("Couldn't save the time.");
       if (!isWorthRetrying(failure)) {
         // Planning Center refused it, so the row goes back to what is saved.
         clearEdit();
@@ -220,7 +221,9 @@ export const useTimesTabController = ({
       return true;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Unable to add time"
+        error instanceof Error
+          ? failureMessage(error, "Couldn't add the time.")
+          : "Couldn't add the time."
       );
       setCreating(false);
       return false;
@@ -256,7 +259,9 @@ export const useTimesTabController = ({
       );
       showAgain(planTime.id);
       toast.error(
-        error instanceof Error ? error.message : "Unable to delete time"
+        error instanceof Error
+          ? failureMessage(error, "Couldn't delete the time.")
+          : "Couldn't delete the time."
       );
     }
   };

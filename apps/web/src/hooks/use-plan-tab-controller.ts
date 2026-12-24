@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
@@ -109,9 +110,6 @@ const toPlanItemServicePosition = (
 
 const savedLengthOf = (length: number | null) =>
   length === null ? null : clampPlanItemLength(length) || null;
-
-const toErrorMessage = (error: Error, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
 
 export const usePlanTabController = ({
   serviceTypeId,
@@ -334,7 +332,7 @@ export const usePlanTabController = ({
     },
     onError: (error, _kind, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      toast.error(failureMessage(error, "Couldn't add that."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -438,7 +436,7 @@ export const usePlanTabController = ({
     },
     onError: (error, _song, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      toast.error(failureMessage(error, "Couldn't add the song."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -478,7 +476,7 @@ export const usePlanTabController = ({
       );
     },
     onError: (error) => {
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      toast.error(failureMessage(error, "Couldn't remove that."));
     },
     onSettled: (_result, _error, item) => {
       setPendingDeleteIds((current) => {
@@ -610,7 +608,7 @@ export const usePlanTabController = ({
                 })
               );
             } catch {
-              toast.error(`Could not remove “${item.title}”.`);
+              toast.error(`Couldn't remove “${item.title}”.`);
               void queryClient.invalidateQueries({ queryKey: itemsKey });
             }
           })();
@@ -656,7 +654,7 @@ export const usePlanTabController = ({
     onError: (error, _nextItems, context) => {
       setChosenOrder(null);
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(toErrorMessage(error, "Something went wrong."));
+      toast.error(failureMessage(error, "Couldn't move that."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);

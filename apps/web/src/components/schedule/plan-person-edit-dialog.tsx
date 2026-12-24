@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { formatWallTimeInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import type {
@@ -283,9 +284,11 @@ const PlanPersonEditDialogBody = ({
       }
       onOpenChange(false);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Unable to save changes";
-      setSaveError(message);
+      setSaveError(
+        error instanceof Error
+          ? failureMessage(error, "Couldn't save the changes.")
+          : "Couldn't save the changes."
+      );
     }
 
     setIsSaving(false);
