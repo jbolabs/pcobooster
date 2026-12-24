@@ -17,7 +17,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
-  ClickButton,
+  PracticeClickButton,
   TextSizeControl,
 } from "@/components/practice/practice-controls";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
@@ -32,7 +32,7 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
-import type { ClickControls } from "@/hooks/use-click";
+import type { ClickControls } from "@/hooks/use-practice-click";
 import { useSongPractice } from "@/hooks/use-song-practice";
 import { practiceFiles, readSongChart } from "@/lib/practice";
 import {
@@ -283,7 +283,7 @@ const StageSong = ({
             <span className="tabular-nums">{detail}</span>
           </DialogDescription>
         </div>
-        <ClickButton controls={click} />
+        <PracticeClickButton controls={click} />
         {sections === null ? null : (
           <TextSizeControl
             size={prefs.textSize}

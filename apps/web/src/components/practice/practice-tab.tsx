@@ -39,9 +39,9 @@ import {
   createChordChartPdfQueryOptions,
   createChordChartSongQueryOptions,
 } from "@/hooks/use-chord-chart-song";
-import { useClick } from "@/hooks/use-click";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePracticeClick } from "@/hooks/use-practice-click";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
@@ -204,11 +204,12 @@ export const PracticeTab = ({
   const [setlistOpen, setSetlistOpen] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
   const { getIntentProps } = useStepPrefetch();
+  // A chart on a music stand is read for minutes without a touch.
   useWakeLock();
 
   const items = itemsQuery.data ?? [];
   const current = resolvePracticeItem(items, itemId);
-  const click = useClick(current);
+  const click = usePracticeClick(current);
   const previous =
     current === null ? null : adjacentStep(items, current, "previous");
   const next = current === null ? null : adjacentStep(items, current, "next");

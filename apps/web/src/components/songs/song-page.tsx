@@ -47,6 +47,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { PageShell } from "@/components/page-shell";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
+import { ClickButton } from "@/components/songs/click-button";
 import {
   ArrangementPicker,
   KeyTabs,
@@ -828,6 +829,10 @@ const SongBody = ({
       />
     );
   }
+  // Beside the pickers where they have room, and beside the chart on phones.
+  const clickButton = (size: "sm" | "default") => (
+    <ClickButton arrangement={arrangement} size={size} />
+  );
   return (
     <>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
@@ -842,14 +847,18 @@ const SongBody = ({
           keyId={chartKey?.id ?? null}
           onShow={show}
         />
+        <div className="max-md:hidden">{clickButton("sm")}</div>
       </div>
-      <ChartLink
-        songId={song.id}
-        arrangementId={arrangement.id}
-        chartKey={chartKey}
-        size="default"
-        className="w-full shrink-0 md:hidden"
-      />
+      <div className="flex shrink-0 items-center gap-2 md:hidden">
+        <ChartLink
+          songId={song.id}
+          arrangementId={arrangement.id}
+          chartKey={chartKey}
+          size="default"
+          className="flex-1"
+        />
+        {clickButton("default")}
+      </div>
       <SongPageLayout
         main={
           <>
