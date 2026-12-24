@@ -43,7 +43,7 @@ const COLLAPSED_ROWS = 6;
 /** Whether a list's people have loaded: none yet, some, or all. */
 export type ListProgress = "loading" | "partial" | "complete";
 
-interface PersonListCallbacks {
+export interface PersonListCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
   onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
@@ -55,15 +55,18 @@ interface PersonListProps<Entry> extends PersonListCallbacks {
   personOf: (entry: Entry) => PeopleDashboardRosterPerson;
   renderDetail: (entry: Entry) => ReactNode;
   renderAside?: (entry: Entry) => ReactNode;
+  renderAction?: (entry: Entry) => ReactNode;
 }
 
-const PersonList = <Entry,>({
+/** People who open on click; `renderAction` sits beside the row, outside its button. */
+export const PersonList = <Entry,>({
   entries,
   progress,
   empty,
   personOf,
   renderDetail,
   renderAside,
+  renderAction,
   getPersonIntentProps,
   onOpenPerson,
 }: PersonListProps<Entry>) => {
@@ -84,28 +87,31 @@ const PersonList = <Entry,>({
       {shown.map((entry) => {
         const person = personOf(entry);
         return (
-          <PersonRowButton
-            key={person.id}
-            person={person}
-            getPersonIntentProps={getPersonIntentProps}
-            onOpenPerson={onOpenPerson}
-            size="row"
-          >
-            <PersonAvatar person={person} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                <ReplayMask>{person.name}</ReplayMask>
+          <div key={person.id} className="flex items-center gap-1">
+            <PersonRowButton
+              className="min-w-0 flex-1"
+              person={person}
+              getPersonIntentProps={getPersonIntentProps}
+              onOpenPerson={onOpenPerson}
+              size="row"
+            >
+              <PersonAvatar person={person} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  <ReplayMask>{person.name}</ReplayMask>
+                </span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {renderDetail(entry)}
+                </span>
               </span>
-              <span className="text-muted-foreground block truncate text-xs">
-                {renderDetail(entry)}
-              </span>
-            </span>
-            {renderAside ? (
-              <span className="flex shrink-0 items-center gap-1">
-                {renderAside(entry)}
-              </span>
-            ) : null}
-          </PersonRowButton>
+              {renderAside ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  {renderAside(entry)}
+                </span>
+              ) : null}
+            </PersonRowButton>
+            {renderAction?.(entry)}
+          </div>
         );
       })}
       {entries.length > COLLAPSED_ROWS ? (
@@ -124,7 +130,7 @@ const PersonList = <Entry,>({
   );
 };
 
-const ListCard = ({
+export const ListCard = ({
   icon,
   title,
   description,

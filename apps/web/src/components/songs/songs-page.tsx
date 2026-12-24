@@ -8,6 +8,10 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
+import {
+  SongRowsSkeleton,
+  SongsTitle,
+} from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -29,7 +33,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
@@ -62,49 +65,6 @@ const countFormat = new Intl.NumberFormat("en-US");
 
 const songs = (count: number) =>
   `${countFormat.format(count)} ${count === 1 ? "song" : "songs"}`;
-
-const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <output className="block shrink-0" aria-busy aria-label="Loading songs">
-    <ItemList>
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-3 px-3 py-2.5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Skeleton variant="text" className="h-3.5 w-48 max-w-full" />
-            <Skeleton variant="text" className="h-3 w-32 max-w-full" />
-          </div>
-          <Skeleton variant="text" className="h-3 w-20 max-sm:hidden" />
-        </div>
-      ))}
-    </ItemList>
-  </output>
-);
-
-const SongsTitle = () => (
-  <div className="max-md:sr-only">
-    <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Songs</h1>
-    <p className="text-muted-foreground text-sm">
-      Your Planning Center library. Open a song to write its chord chart.
-    </p>
-  </div>
-);
-
-export const SongsPageSkeleton = () => (
-  <PageShell label="Loading songs" busy>
-    <header className="flex items-center justify-between gap-3">
-      <SongsTitle />
-      <Skeleton variant="round" className="h-8 w-24 max-md:ml-auto" />
-    </header>
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_10rem]">
-      <Skeleton
-        variant="round"
-        className="h-9 max-md:col-span-2 pointer-coarse:h-11"
-      />
-      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
-      <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
-    </div>
-    <RowsSkeleton rows={10} />
-  </PageShell>
-);
 
 interface SongRowData {
   readonly id: string;
@@ -527,7 +487,7 @@ export const SongsPage = ({
         </p>
       ) : null}
 
-      {isPending ? <RowsSkeleton rows={10} /> : null}
+      {isPending ? <SongRowsSkeleton rows={10} /> : null}
       {isError && data === undefined ? (
         <LoadErrorPage
           title="Couldn't load songs"

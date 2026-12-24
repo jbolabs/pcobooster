@@ -129,6 +129,7 @@ describe("people read contracts", () => {
           id: "team-1",
           name: "Band",
           serviceTypeName: null,
+          serviceTypeId: null,
           personIds: [id],
         },
       ],

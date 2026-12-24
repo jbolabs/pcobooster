@@ -16,6 +16,7 @@ describe("shared read codecs", () => {
           id: "team-1",
           name: "Band",
           serviceTypeName: "Sunday",
+          serviceTypeId: "501",
           personIds: ["person-1"],
           leaderPersonIds: ["person-1"],
         },

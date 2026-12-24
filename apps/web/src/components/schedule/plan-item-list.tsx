@@ -49,42 +49,11 @@ import {
 } from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item } from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { sortableMotion, sortableTransition } from "@/lib/sortable-motion";
 import { cn } from "@/lib/utils";
 
 export type PlanInsertKind = "song" | "header" | "item";
-
-const planItemSkeletonRows = [
-  { key: "a", header: true, title: "9rem" },
-  { key: "b", header: false, title: "11rem" },
-  { key: "c", header: false, title: "8rem" },
-  { key: "d", header: false, title: "10rem" },
-  { key: "e", header: true, title: "7rem" },
-  { key: "f", header: false, title: "9rem" },
-  { key: "g", header: false, title: "6rem" },
-];
-
-export const PlanItemListSkeleton = () => (
-  <div className="flex w-full flex-col pb-4 contain-inline-size">
-    {planItemSkeletonRows.map((row) =>
-      row.header ? (
-        <div
-          key={row.key}
-          className="bg-muted/50 mt-4 flex h-9 items-center rounded-lg pr-3 pl-8 first:mt-0"
-        >
-          <Skeleton variant="text" className="h-3" width={row.title} />
-        </div>
-      ) : (
-        <div key={row.key} className="flex min-h-13 items-center gap-3 pl-8">
-          <Skeleton variant="text" className="h-3 w-8" />
-          <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
-        </div>
-      )
-    )}
-  </div>
-);
 
 /**
  * Row controls stay hidden until the row is hovered, focused, or selected, except on
