@@ -97,6 +97,10 @@ const panelScrollers = new Map([
     "an item's notes above its chart, capped so the chart keeps its room",
   ],
   [
+    "apps/web/src/components/people/schedule-person-button.tsx",
+    "the popover's list of open positions",
+  ],
+  [
     "apps/web/src/components/songs/add-to-plan-button.tsx",
     "the popover's list of upcoming plans",
   ],
