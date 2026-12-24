@@ -12,6 +12,7 @@ import {
   PersonDetailBodySkeleton,
   PersonHeaderSkeleton,
 } from "@/components/people/person-skeletons";
+import { SchedulePersonButton } from "@/components/people/schedule-person-button";
 import { PersonAvatar } from "@/components/people/shared-components";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -215,11 +216,25 @@ export const PersonDetailPage = ({
             // they served on lately.
             teams={rosterPerson?.teams ?? data.person.teams}
           />
-          <PlanningCenterPersonLink
-            personId={personId}
-            name={data.person.name}
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <SchedulePersonButton
+              person={data.person}
+              blockouts={blockouts}
+              className="max-md:hidden"
+            />
+            <PlanningCenterPersonLink
+              personId={personId}
+              name={data.person.name}
+            />
+          </div>
         </div>
+        {/* On its own row on phones, so the name keeps its room. */}
+        <SchedulePersonButton
+          person={data.person}
+          blockouts={blockouts}
+          size="default"
+          className="md:hidden"
+        />
         <LoadingBar
           active={isPlaceholderData && error === null}
           className="-mt-1.5 -mb-1"
