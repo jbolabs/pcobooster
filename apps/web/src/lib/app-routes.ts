@@ -22,6 +22,9 @@ export const phonePlanViews: readonly PlanView[] = planViews.filter(
   (view) => view !== "assign"
 );
 
+/** Opens from a button in the plan's header, so it has no tab among the views. */
+const untabbedPlanViews: readonly PlanView[] = ["brief"];
+
 /** Views still behind a feature flag: they're listed and open only where it's on. */
 export const planViewFeatures: Partial<Record<PlanView, FeatureFlagName>> = {
   practice: "practice",
@@ -47,13 +50,14 @@ const planViewLabels: Record<PlanView, string> = {
   plan: "Plan",
   times: "Times",
   practice: "Practice",
+  brief: "Brief",
 };
 
 export const getPlanViewLabel = (view: PlanView): string =>
   planViewLabels[view];
 
 export const isPlanView = (value: string): value is PlanView =>
-  planViews.some((view) => view === value);
+  [...planViews, ...untabbedPlanViews].some((view) => view === value);
 
 type AssertPlanView = (value: string) => asserts value is PlanView;
 

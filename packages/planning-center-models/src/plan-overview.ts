@@ -13,7 +13,8 @@ export type PlanView =
   | "plan"
   | "times"
   | "assign"
-  | "practice";
+  | "practice"
+  | "brief";
 
 /** A position that still needs people, as a link target into Assign. */
 export interface OpenPosition {
