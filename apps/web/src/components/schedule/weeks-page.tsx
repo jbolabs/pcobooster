@@ -90,7 +90,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const fillable = openWeeks(weeks);
   const canFill =
     fillable.length > 0 &&
-    weeks.every(({ groups }) => groups !== undefined) &&
+    weeks.every(({ current }) => current) &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
