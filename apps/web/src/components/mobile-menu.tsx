@@ -25,6 +25,7 @@ import { useEffect, useId, useState } from "react";
 import { useAccessReview } from "@/components/access/access-review";
 import { useCommandPalette } from "@/components/command-palette/command-palette-context";
 import { MobileFeedbackDialog } from "@/components/mobile-feedback-dialog";
+import { OfflineStatus } from "@/components/offline-status";
 import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { useTheme } from "@/components/theme-provider";
@@ -488,6 +489,7 @@ export const MobileHeader = ({
             {subbar}
           </div>
         )}
+        <OfflineStatus className="relative z-10 block group-data-open/menu:hidden" />
       </header>
       <MobileMenuOverlay id={MOBILE_MENU_ID} open={menu.open} className="z-29">
         <nav
