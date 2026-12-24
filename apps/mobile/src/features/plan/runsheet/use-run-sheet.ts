@@ -25,7 +25,6 @@ import { isPlaceholderId } from "../placeholder-ids";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { usePlanWriter } from "../use-plan-writer";
-import { requestItemRemove } from "./confirm-remove";
 import { isCurrentKey, pickedSong } from "./formatting";
 import { OneAtATime } from "./one-at-a-time";
 import { songReads } from "./reads";
@@ -112,10 +111,8 @@ export const useRunSheet = (ids: PlanIds) => {
     });
   };
   const requestRemove = (item: PlanItem) => {
-    requestItemRemove(item, () => {
-      setSelected(null);
-      removals.request(item);
-    });
+    setSelected(null);
+    removals.request(item);
   };
   const save = (
     item: PlanItem,
