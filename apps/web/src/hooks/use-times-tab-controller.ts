@@ -10,13 +10,19 @@ import {
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { startTransition, useMemo, useRef, useState } from "react";
+import { startTransition, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
 import { useTeamPositions } from "@/hooks/use-team-positions";
+import {
+  dismissFailedSave,
+  isWorthRetrying,
+  showFailedSave,
+} from "@/lib/failed-save-toast";
 import {
   savedPlanDetails,
   savedPlanTimes,
@@ -34,8 +40,6 @@ interface UseTimesTabControllerProps {
 }
 
 const emptyPlanTimes: PlanTime[] = [];
-/** Long enough that a double click on Delete can't also take the time that slides under it. */
-const DOUBLE_CLICK_MS = 500;
 
 export const useTimesTabController = ({
   serviceTypeId,
@@ -48,7 +52,7 @@ export const useTimesTabController = ({
   const teamPositionsQuery = useTeamPositions(serviceTypeId, planId, seriesId);
   // Hidden here rather than in the cache, so a refetch during the undo window can't show them.
   const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(new Set());
-  const removedAt = useRef(Number.NEGATIVE_INFINITY);
+  const isNewPress = useDoubleClickGuard();
   const planTimes = useMemo(
     () =>
       (planTimesQuery.data ?? emptyPlanTimes).filter(
@@ -109,6 +113,8 @@ export const useTimesTabController = ({
     if (!canManageTimes) {
       return;
     }
+    const field = `plan-time:${planTime.id}`;
+    dismissFailedSave(field);
     if (
       !planTimeEditHasChanges(
         planTime,
@@ -120,6 +126,14 @@ export const useTimesTabController = ({
     ) {
       return;
     }
+
+    const clearEdit = () => {
+      setEdits((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([id]) => id !== planTime.id)
+        )
+      );
+    };
 
     setSavingId(planTime.id);
     try {
@@ -147,15 +161,22 @@ export const useTimesTabController = ({
         })
       );
       await invalidatePlanTimeQueries();
-      setEdits((current) =>
-        Object.fromEntries(
-          Object.entries(current).filter(([id]) => id !== planTime.id)
-        )
-      );
+      clearEdit();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to update time"
-      );
+      const failure =
+        error instanceof Error ? error : new Error("Unable to update time");
+      if (!isWorthRetrying(failure)) {
+        // Planning Center refused it, so the row goes back to what is saved.
+        clearEdit();
+      }
+      showFailedSave({
+        field,
+        name: `“${planTime.name || "Untitled time"}”`,
+        error: failure,
+        onRetry: () => {
+          void persistPlanTime(planTime, edit);
+        },
+      });
     }
     setSavingId(null);
   };
@@ -242,11 +263,9 @@ export const useTimesTabController = ({
 
   /** Takes the time off right away; the toast can bring it back. */
   const removePlanTime = (planTime: PlanTime) => {
-    const pressedAt = performance.now();
-    if (!canManageTimes || pressedAt - removedAt.current < DOUBLE_CLICK_MS) {
+    if (!canManageTimes || !isNewPress()) {
       return;
     }
-    removedAt.current = pressedAt;
     setHeldIds((current) => new Set([...current, planTime.id]));
     holdWithUndo(
       `plan-time:${planTime.id}`,
