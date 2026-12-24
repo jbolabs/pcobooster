@@ -1,4 +1,5 @@
 import type {
+  Blockout,
   PeopleDashboardMonth,
   PeopleDashboardMonthDay,
 } from "@pcobooster/contracts/http/people-schemas";
@@ -26,18 +27,21 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
 
 const entryKey = (entry: PeopleDashboardMonthDay) =>
   `${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`;
 
-/** A compact month with each commitment day tinted; hover or tap a day for its details. */
+/** A compact month with each commitment day tinted and blocked days striped; hover or tap a day for its details. */
 export const PersonMonthCalendar = ({
   month,
   monthDays,
+  blockoutsByDay,
 }: {
   month: PeopleDashboardMonth;
   monthDays: readonly PeopleDashboardMonthDay[];
+  blockoutsByDay: ReadonlyMap<number, readonly Blockout[]>;
 }) => {
   // Phones cannot hover, so a tap opens the day as a sheet instead.
   const isMobile = useIsMobile();
@@ -62,6 +66,13 @@ export const PersonMonthCalendar = ({
           const { day } = cell;
           const entries = monthDays.filter((entry) => entry.day === day);
           const marker = pickCalendarMarker(entries);
+          const blockouts = blockoutsByDay.get(day) ?? [];
+          const summary = [
+            ...entries.map((entry) =>
+              engagementLabel(entry.kind, entry.status)
+            ),
+            ...(blockouts.length > 0 ? ["Blocked out"] : []),
+          ];
           const dateLabel = formatWeekdayMonthDay(month, day);
           const button = (
             <MonthGridDay
@@ -72,18 +83,17 @@ export const PersonMonthCalendar = ({
                   ? commitmentCellTone(marker.kind, marker.status)
                   : "empty"
               }
+              blocked={blockouts.length > 0}
               aria-label={
-                marker
-                  ? `${dateLabel}: ${entries
-                      .map((entry) => engagementLabel(entry.kind, entry.status))
-                      .join(", ")}`
+                summary.length > 0
+                  ? `${dateLabel}: ${summary.join(", ")}`
                   : dateLabel
               }
             >
               {day}
             </MonthGridDay>
           );
-          if (!marker) {
+          if (summary.length === 0) {
             return button;
           }
           const details = (
@@ -109,6 +119,24 @@ export const PersonMonthCalendar = ({
                     </span>
                     {" · "}
                     <CommitmentEntryText entry={entry} rowLink />
+                  </p>
+                </div>
+              ))}
+              {blockouts.map((blockout) => (
+                <div key={blockout.id} className="flex items-start gap-2">
+                  <span aria-hidden className="flex h-lh shrink-0 items-center">
+                    <span className="bg-status-declined-bright size-1.5 rounded-full" />
+                  </span>
+                  <p>
+                    <span className="text-foreground font-medium">
+                      Blocked out
+                    </span>
+                    {blockout.reason === "" ? null : (
+                      <>
+                        {" · "}
+                        <ReplayMask>{blockout.reason}</ReplayMask>
+                      </>
+                    )}
                   </p>
                 </div>
               ))}

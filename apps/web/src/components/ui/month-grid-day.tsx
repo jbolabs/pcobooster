@@ -23,10 +23,16 @@ const monthGridDayVariants = cva(
           "border-status-scheduled/35 bg-status-scheduled/15 text-status-scheduled",
         rehearsal: "border-muted-foreground/20 bg-muted text-foreground",
       },
+      /** Diagonal stripes over the tone: they can't serve that day. */
+      blocked: {
+        true: "blocked-stripes",
+        false: "",
+      },
     },
     defaultVariants: {
       size: "default",
       tone: "empty",
+      blocked: false,
     },
   }
 );
@@ -40,6 +46,7 @@ const MonthGridDay = ({
   className,
   size,
   tone,
+  blocked,
   selected = false,
   ...props
 }: React.ComponentProps<"button"> &
@@ -48,7 +55,7 @@ const MonthGridDay = ({
     data-slot="month-grid-day"
     data-selected={selected}
     type="button"
-    className={cn(monthGridDayVariants({ size, tone }), className)}
+    className={cn(monthGridDayVariants({ size, tone, blocked }), className)}
     {...props}
   />
 );
