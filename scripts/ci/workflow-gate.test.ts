@@ -34,3 +34,22 @@ describe("required CI aggregate", () => {
     expect(aggregate).toContain("needs: [quality, tests]");
   });
 });
+
+describe("deploy queue", () => {
+  it.each([
+    ["ci.yml", "cloudflare-staging"],
+    ["ci.yml", "cloudflare-prod"],
+    ["cloudflare-drift.yml", "matrix.concurrency"],
+  ])("%s never cancels a deploy waiting in %s", (file, group) => {
+    const source = readFileSync(
+      new URL(`../../.github/workflows/${file}`, import.meta.url),
+      "utf-8"
+    );
+    const settings = source
+      .split(/^ +group: /mu)
+      .find((section) => section.split("\n")[0]?.includes(group))
+      ?.split("    env:")[0];
+    expect(settings).toContain("queue: max");
+    expect(settings).toContain("cancel-in-progress: false");
+  });
+});

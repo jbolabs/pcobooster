@@ -34,6 +34,8 @@ jobs:
     concurrency:
       # Shares the stage's deploy group, so a check never observes a half-applied deploy.
       group: ${{ matrix.concurrency }}
+      # Matches the deploys: without it, this check would cancel deploys waiting in line.
+      queue: max
       cancel-in-progress: false
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
