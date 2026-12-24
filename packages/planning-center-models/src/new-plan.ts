@@ -153,6 +153,51 @@ const mostCommon = (values: readonly number[]): number | undefined => {
   return [...counts].toSorted(([, left], [, right]) => right - left)[0]?.[0];
 };
 
+/** Gaps of four or five weeks are a monthly service, such as every first Sunday. */
+const MONTHLY_SHORT_GAP = 28;
+const MONTHLY_GAPS: ReadonlySet<number> = new Set([MONTHLY_SHORT_GAP, 35]);
+const LAST_WEEK_START = 28;
+
+/** The same weekday of the next month: first Sunday to first Sunday, last to last. */
+const sameWeekdayNextMonth = (day: string): string => {
+  const next = addCalendarDaysToDayKey(day, MONTHLY_SHORT_GAP);
+  const date = Number(day.slice(8));
+  const nextDate = Number(next.slice(8));
+  const nextIsWeekEarly =
+    date > LAST_WEEK_START
+      ? addCalendarDaysToDayKey(next, DAYS_IN_WEEK).slice(0, 7) ===
+        next.slice(0, 7)
+      : Math.ceil(nextDate / DAYS_IN_WEEK) !== Math.ceil(date / DAYS_IN_WEEK);
+  return nextIsWeekEarly ? addCalendarDaysToDayKey(next, DAYS_IN_WEEK) : next;
+};
+
+interface PlanRhythm {
+  /** The plans on the service's usual weekday, earliest first. */
+  readonly regularDays: readonly string[];
+  /** The day the service would next be held after a given one. */
+  readonly after: (day: string) => string;
+}
+
+const planRhythm = (plannedDays: readonly string[]): PlanRhythm => {
+  const days = [...new Set(plannedDays)].toSorted();
+  const usualWeekday = mostCommon(
+    days.toReversed().map((day) => dayNumber(day) % DAYS_IN_WEEK)
+  );
+  const regularDays = days.filter(
+    (day) => dayNumber(day) % DAYS_IN_WEEK === usualWeekday
+  );
+  const gaps = regularDays
+    .slice(1)
+    .map((day, index) => dayNumber(day) - dayNumber(regularDays[index] ?? day));
+  const step = mostCommon(gaps) ?? DAYS_IN_WEEK;
+  return {
+    regularDays,
+    after: MONTHLY_GAPS.has(step)
+      ? sameWeekdayNextMonth
+      : (day) => addCalendarDaysToDayKey(day, step),
+  };
+};
+
 /**
  * The next open day in the service's own rhythm: its usual weekday, at its usual gap, from
  * today on. One-off days such as Christmas Eve don't shift it, and a plan already made for a
@@ -162,32 +207,41 @@ export const nextPlanDay = (
   plannedDays: readonly string[],
   todayKey: string
 ): string => {
-  const days = [...new Set(plannedDays)].toSorted();
-  const usualWeekday = mostCommon(
-    days.toReversed().map((day) => dayNumber(day) % DAYS_IN_WEEK)
-  );
-  const regular = days.filter(
-    (day) => dayNumber(day) % DAYS_IN_WEEK === usualWeekday
-  );
-  const gaps = regular
-    .slice(1)
-    .map((day, index) => dayNumber(day) - dayNumber(regular[index] ?? day));
-  const step = mostCommon(gaps) ?? DAYS_IN_WEEK;
-  for (const [index, day] of regular.entries()) {
-    const following = regular[index + 1];
+  const { regularDays, after } = planRhythm(plannedDays);
+  for (const [index, day] of regularDays.entries()) {
+    const following = regularDays[index + 1];
     if (following !== undefined && following < todayKey) {
       continue;
     }
-    let next = addCalendarDaysToDayKey(day, step);
+    let next = after(day);
     while (next < todayKey) {
-      next = addCalendarDaysToDayKey(next, step);
+      next = after(next);
     }
-    if (
-      following === undefined ||
-      addCalendarDaysToDayKey(next, step) <= following
-    ) {
+    if (following === undefined || after(next) <= following) {
       return next;
     }
   }
   return todayKey;
+};
+
+/**
+ * `count` days for new plans, from `firstDay` on in the service's own rhythm, passing over days
+ * that already have a plan. The first day is kept even when it has one: the person chose it.
+ */
+export const repeatPlanDays = (
+  plannedDays: readonly string[],
+  firstDay: string,
+  count: number
+): string[] => {
+  const { after } = planRhythm(plannedDays);
+  const planned = new Set(plannedDays);
+  const days = [firstDay];
+  let next = after(firstDay);
+  while (days.length < count) {
+    if (!planned.has(next)) {
+      days.push(next);
+    }
+    next = after(next);
+  }
+  return days;
 };
