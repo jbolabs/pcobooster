@@ -4,6 +4,7 @@ import {
   ranLabel,
   ranLength,
   serviceRanLength,
+  usualLength,
   withNote,
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
@@ -24,6 +25,14 @@ const item = (fields: Partial<PlanItem>): PlanItem => ({
   key: null,
   layout: null,
   ...fields,
+});
+
+const song = (id: string, title: string): PlanItem["song"] => ({
+  id,
+  title,
+  author: null,
+  themes: null,
+  lastScheduledAt: null,
 });
 
 const sound = { id: "n1", category: "Sound", content: "Mute stage" };
@@ -70,6 +79,45 @@ describe("how long things ran", () => {
   it("gives no total when a planned item wasn't recorded", () => {
     expect(
       serviceRanLength([item({ liveLengths: [130] }), item({ length: 300 })])
+    ).toBeNull();
+  });
+});
+
+describe("how long an item usually runs", () => {
+  it("averages every recorded run of the same song, to five seconds", () => {
+    const planned = item({ title: "Lantern", song: song("s1", "Lantern") });
+    expect(
+      usualLength(planned, [
+        [
+          item({
+            title: "Closer",
+            song: planned.song,
+            liveLengths: [331, 340],
+          }),
+        ],
+        [
+          item({
+            title: "Lantern",
+            song: song("s2", "Lantern"),
+            liveLengths: [90],
+          }),
+        ],
+        [item({ title: "Lantern", song: planned.song, liveLengths: [322] })],
+      ])
+    ).toBe(330);
+  });
+
+  it("matches anything else by its title", () => {
+    const past = [
+      item({ title: "sermon ", liveLengths: [2400] }),
+      item({ title: "Sermon", itemType: "header", liveLengths: [5] }),
+    ];
+    expect(usualLength(item({ title: "Sermon" }), [past])).toBe(2400);
+    expect(usualLength(item({ title: "Prayer" }), [past])).toBeNull();
+    expect(
+      usualLength(item({ title: "" }), [
+        [item({ title: "", liveLengths: [9] })],
+      ])
     ).toBeNull();
   });
 });

@@ -10,7 +10,10 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
-import { keyOptionLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  formatDuration,
+  keyOptionLabelOf,
+} from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import {
@@ -64,6 +67,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useSongOptions } from "@/hooks/use-song-options";
+import { useUsualLength } from "@/hooks/use-usual-length";
 import { cn } from "@/lib/utils";
 
 /** History rows shown before "Show all" once the section is open. */
@@ -435,12 +439,54 @@ const SongFields = ({
   );
 };
 
+/** A planned length this close to the usual one isn't worth a mention. */
+const LENGTH_TOLERANCE_SECONDS = 15;
+
+/** What the item really takes, offered while the plan can still change. */
+const UsualLength = ({
+  item,
+  serviceTypeId,
+  onUse,
+}: {
+  item: PlanItem;
+  serviceTypeId: string | null;
+  onUse: (length: number) => void;
+}) => {
+  const usual = useUsualLength(item, serviceTypeId);
+  if (
+    usual === null ||
+    Math.abs(usual - (item.length ?? 0)) < LENGTH_TOLERANCE_SECONDS
+  ) {
+    return null;
+  }
+  return (
+    <div className="col-span-full -mt-1 flex items-center gap-1 text-xs tabular-nums">
+      <span className="text-muted-foreground">
+        Usually runs {formatDuration(usual)}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        aria-label={`Use ${formatDuration(usual) ?? ""} as the length`}
+        onClick={() => {
+          onUse(usual);
+        }}
+      >
+        Use
+      </Button>
+    </div>
+  );
+};
+
 /** Length and when it runs, for songs and items. */
 const TimingFields = ({
   item,
+  serviceTypeId,
   persist,
 }: {
   item: PlanItem;
+  serviceTypeId: string | null;
   persist: (patch: Partial<DraftState>, length?: number | null) => void;
 }) => {
   const [lengthError, setLengthError] = useState<string | null>(null);
@@ -456,6 +502,8 @@ const TimingFields = ({
           autoComplete="off"
           enterKeyHint="done"
           aria-invalid={lengthError === null ? undefined : true}
+          // Remounts when the length changes elsewhere, so the field shows it.
+          key={item.length}
           defaultValue={buildDraft(item).lengthText}
           onBlur={(event) => {
             const parsed = parseLengthText(event.currentTarget.value);
@@ -482,7 +530,16 @@ const TimingFields = ({
           <NativeSelectOption value="post">After</NativeSelectOption>
         </NativeSelect>
       </Field>
-      {ran === null ? null : (
+      {ran === null ? (
+        <UsualLength
+          item={item}
+          serviceTypeId={serviceTypeId}
+          onUse={(length) => {
+            setLengthError(null);
+            persist({}, length);
+          }}
+        />
+      ) : (
         <p className="text-muted-foreground col-span-full -mt-1 text-xs tabular-nums">
           Ran {ran}
         </p>
@@ -613,7 +670,11 @@ export const PlanItemPane = ({
             />
           ) : null}
           {item.itemType === "header" ? null : (
-            <TimingFields item={item} persist={persist} />
+            <TimingFields
+              item={item}
+              serviceTypeId={serviceTypeId}
+              persist={persist}
+            />
           )}
           <Field>
             <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
