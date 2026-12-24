@@ -40,6 +40,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - `bun run dev:auth`: the same with real Planning Center OAuth, on the main ports (the OAuth callback is registered for `127.0.0.1:3001`). Use it only to test sign-in.
 - `bun run build`: build the Vite apps through Turborepo. Alchemy bundles the API Worker itself on `dev`/deploy.
 - `bun run check` (also `lint`): run Ultracite formatting and type-aware lint checks; warnings fail the check. All selected presets in `oxlint.config.ts` remain strict.
+- `bun run lint:effect`: run the Effect team's type-aware checks (`lint/effect.ts`) over every app and package that uses Effect; CI runs it with lint. Run it after changing Effect code: it catches bugs `tsc` cannot, such as an Effect nobody runs or a `Promise.all` inside a fiber.
 - `bun run lint:ci`: same as `lint` with `--format github` for Action annotations (used by CI).
 - `bun run fix` (also `lint:fix`): apply Ultracite fixes and formatting. Review fixes and run validation afterward.
 - `bun run ci`: run the strict local CI gate: check, typecheck, and the complete test suite.
