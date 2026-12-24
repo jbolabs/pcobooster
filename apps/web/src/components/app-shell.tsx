@@ -23,7 +23,7 @@ import type { PlanView } from "@pcobooster/planning-center-models/plan-overview"
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { NoServicesAccess } from "@/components/access/access-notices";
 import {
@@ -35,10 +35,15 @@ import { CommandPaletteProvider } from "@/components/command-palette/command-pal
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { MobileHeader } from "@/components/mobile-menu";
 import {
+  OfflineStatus,
+  WaitingChangesGuard,
+} from "@/components/offline-status";
+import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
 import { SkipToPage } from "@/components/page-shell";
+import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
@@ -66,14 +71,15 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HoverLabel } from "@/components/ui/hover-card";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import {
   Sidebar,
   SidebarContent,
@@ -222,19 +228,22 @@ const AppTopBar = () => {
   const pathname = usePathname();
   const planRoute = usePlanRoute();
   const detail = parseDetailRoute(pathname);
-  const pageLabel = getAppSectionLabel(getAppSection(pathname));
+  const section = getAppSection(pathname);
 
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        <Link to="/services" className={headerTabClass(false)}>
+        <ParentLink to="/services" className={headerTabClass(false)}>
           <ChevronLeft className="size-4" aria-hidden />
           <span>Services</span>
-        </Link>
+        </ParentLink>
         <span aria-hidden className="bg-border mx-1 h-4 w-px shrink-0" />
         <PlanViewTabs />
       </div>
     );
+  }
+  if (section === null) {
+    return null;
   }
 
   return (
@@ -244,7 +253,7 @@ const AppTopBar = () => {
           {detail ? (
             <>
               <BreadcrumbItem>
-                <BreadcrumbLink render={<Link to={detail.parentHref} />}>
+                <BreadcrumbLink render={<ParentLink to={detail.parentHref} />}>
                   {detail.parentLabel}
                 </BreadcrumbLink>
               </BreadcrumbItem>
@@ -279,7 +288,7 @@ const AppTopBar = () => {
             </>
           ) : (
             <BreadcrumbItem>
-              <BreadcrumbPage>{pageLabel}</BreadcrumbPage>
+              <BreadcrumbPage>{getAppSectionLabel(section)}</BreadcrumbPage>
             </BreadcrumbItem>
           )}
         </BreadcrumbList>
@@ -296,7 +305,6 @@ const SidebarAccountPanel = ({
   const { setTheme, theme } = useTheme();
   const currentTheme =
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
-  const themeSelectId = useId();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { openReview, restricted } = useAccessReview();
   const { openWelcome, startPlanTour } = useOnboarding();
@@ -387,37 +395,37 @@ const SidebarAccountPanel = ({
             <DropdownMenuSeparator inset />
 
             <DropdownMenuGroup>
-              <div className="flex items-center gap-2 px-2 py-1">
-                <SidebarNavIcon
-                  icon={currentTheme.icon}
-                  className="text-muted-foreground"
-                />
-                <label
-                  htmlFor={themeSelectId}
-                  className="text-muted-foreground flex-1 text-sm"
-                >
-                  Theme
-                </label>
-                <NativeSelect
-                  id={themeSelectId}
-                  size="sm"
-                  value={currentTheme.value}
-                  onChange={(event) => {
-                    const option = themeOptions.find(
-                      (candidate) => candidate.value === event.target.value
-                    );
-                    if (option) {
-                      setTheme(option.value);
-                    }
-                  }}
-                >
-                  {themeOptions.map((option) => (
-                    <NativeSelectOption key={option.value} value={option.value}>
-                      {option.label}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <SidebarNavIcon
+                    icon={currentTheme.icon}
+                    className="text-muted-foreground"
+                  />
+                  <span className="flex-1">Theme</span>
+                  <span className="text-muted-foreground font-normal">
+                    {currentTheme.label}
+                  </span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={currentTheme.value}
+                    onValueChange={setTheme}
+                  >
+                    {themeOptions.map((option) => (
+                      <DropdownMenuRadioItem
+                        key={option.value}
+                        value={option.value}
+                      >
+                        <SidebarNavIcon
+                          icon={option.icon}
+                          className="text-muted-foreground"
+                        />
+                        {option.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
             </DropdownMenuGroup>
 
             <DropdownMenuSeparator inset />
@@ -741,10 +749,10 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
     );
   }
   return (
-    <Link to={detail.parentHref} className={mobileBackLinkClassName}>
+    <ParentLink to={detail.parentHref} className={mobileBackLinkClassName}>
       <ChevronLeft className="size-5" aria-hidden />
       {detail.parentLabel}
-    </Link>
+    </ParentLink>
   );
 };
 
@@ -809,6 +817,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar
               myScheduleNavEnabled={myScheduleNavEnabled}
@@ -819,6 +828,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
               <AppInsetChromeHeader>
                 <SidebarChromeTrigger when="inset" />
                 <AppTopBar />
+                <OfflineStatus className="ml-auto shrink-0" />
                 <DemoBadge />
                 {presentationMode ? <PresentationModeBadge /> : null}
               </AppInsetChromeHeader>

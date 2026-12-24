@@ -1,3 +1,4 @@
+import { countIn } from "@pcobooster/planning-center-models/click-track";
 import type {
   ClickLevel,
   ClickTrack,
@@ -33,11 +34,14 @@ const playAt = (context: AudioContext, level: ClickLevel, time: number) => {
 const startClick = (track: ClickTrack): (() => void) => {
   const context = new AudioContext();
   const startedAt = context.currentTime + LEAD_IN_SECONDS;
+  const intro = countIn(track);
   let count = 0;
   const refill = () => {
     let time = startedAt + count * track.secondsPerClick;
     while (time < context.currentTime + AHEAD_SECONDS) {
-      playAt(context, track.bar[count % track.bar.length] ?? "beat", time);
+      const level =
+        intro[count] ?? track.bar[(count - intro.length) % track.bar.length];
+      playAt(context, level ?? "beat", time);
       count += 1;
       time = startedAt + count * track.secondsPerClick;
     }
@@ -51,17 +55,27 @@ const startClick = (track: ClickTrack): (() => void) => {
   };
 };
 
-/** A click at a song's tempo; it stops when its button leaves the screen. */
-export const useClickTrack = (track: ClickTrack | null) => {
+/** A count-in, then a click at the song's tempo; another song or leaving the screen stops it. */
+export const useClickTrack = (
+  track: ClickTrack | null,
+  songId: string | null
+) => {
   const [playing, setPlaying] = useState(false);
-  const stopOwn = useRef<(() => void) | null>(null);
-  const stop = useCallback(() => {
-    stopOwn.current?.();
+  const own = useRef<{ songId: string | null; stop: () => void } | null>(null);
+  const stop = useCallback((id: string | null) => {
+    if (own.current?.songId === id) {
+      own.current.stop();
+    }
   }, []);
-  useEffect(() => stop, [stop]);
+  useEffect(
+    () => () => {
+      stop(songId);
+    },
+    [songId, stop]
+  );
   const toggle = () => {
-    if (stopOwn.current !== null) {
-      stop();
+    if (own.current !== null) {
+      own.current.stop();
       return;
     }
     if (track === null) {
@@ -71,11 +85,11 @@ export const useClickTrack = (track: ClickTrack | null) => {
     const silence = startClick(track);
     const stopThis = () => {
       silence();
-      stopOwn.current = null;
+      own.current = null;
       stopPlaying = null;
       setPlaying(false);
     };
-    stopOwn.current = stopThis;
+    own.current = { songId, stop: stopThis };
     stopPlaying = stopThis;
     setPlaying(true);
   };

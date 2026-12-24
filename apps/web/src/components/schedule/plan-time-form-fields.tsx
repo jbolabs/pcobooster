@@ -327,13 +327,11 @@ export const PlanTimeRangePopoverEditor = ({
       >
         <span
           className={cn(
-            "flex min-w-0 gap-3 tabular-nums",
+            "flex min-w-0 gap-3 text-left tabular-nums max-[22rem]:flex-col max-[22rem]:gap-0 max-[22rem]:leading-tight",
             invalid && "text-destructive"
           )}
         >
-          {day === null ? null : (
-            <span className="w-23 shrink-0 text-left">{day}</span>
-          )}
+          {day === null ? null : <span className="w-23 shrink-0">{day}</span>}
           <span
             className={cn(
               "truncate font-normal",

@@ -44,7 +44,7 @@ The operator adds the `operator` identity to the `admin` profile the same way, w
 
 `bun run secrets:dev <command>` (`scripts/secrets/dev-run.ts`) serves scripts that read `process.env` instead of running under Alchemy, such as `pc:check-contracts`. It uses `INFISICAL_TOKEN`, else logs in with `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET` (never printing the token), else the Infisical CLI's own login; runs `infisical run` against `pcobooster-dev`; and passes the values through `secrets:run --host-env cloud`, so the command sees only the `cloud` allowlist and no `INFISICAL_*` variable.
 
-The Keychain `local`, `cloud`, `preview`, and `production` scopes are legacy. `deploy:staging`, `deploy:production`, `infra:plan`, `infra:deploy`, and `alchemy.load.ts` still read `preview`/`production`; keep those values in sync with `pcobooster-prod` until those commands move. The operator-only scopes `apple`, `mobile-updates`, `analytics-erasure`, `recovery`, and `posthog`, and the `sandbox` scope, are unchanged.
+The Keychain `local`, `cloud`, `preview`, and `production` scopes are legacy. `deploy:staging`, `deploy:production`, `infra:plan`, `infra:deploy`, and `alchemy.load.ts` still read `preview`/`production`; keep those values in sync with `pcobooster-prod` until those commands move. The operator-only scopes `apple`, `ios-signing`, `mobile-updates`, `analytics-erasure`, `recovery`, and `posthog`, and the `sandbox` scope, are unchanged.
 
 The old projects `pcobooster-preview`, `pcobooster-production`, and `worshipadmin.com` are recovery copies, read only by the one-time `bun run secrets:migrate` importer. Deleting them is a separate action. See [migration and cutover](secrets-migration.md).
 

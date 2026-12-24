@@ -1,8 +1,8 @@
 import { failureMessage } from "@pcobooster/client/product-client";
-import { Link } from "@tanstack/react-router";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
+import { ParentLink } from "@/components/parent-link";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -14,7 +14,11 @@ import {
 import { chordChartLoadFailure } from "@/hooks/use-chord-chart-song";
 
 export const BackToSongs = () => (
-  <Button variant="outline" nativeButton={false} render={<Link to="/songs" />}>
+  <Button
+    variant="outline"
+    nativeButton={false}
+    render={<ParentLink to="/songs" />}
+  >
     Back to Songs
   </Button>
 );
@@ -49,7 +53,7 @@ export const SongLoadError = ({
       <Empty>
         <EmptyHeader>
           <EmptyTitle>
-            {missing ? "Song not found" : "You can’t open this song"}
+            <h1>{missing ? "Song not found" : "You can’t open this song"}</h1>
           </EmptyTitle>
           <EmptyDescription>
             {missing

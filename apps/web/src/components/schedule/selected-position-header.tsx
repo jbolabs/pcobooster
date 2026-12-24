@@ -122,23 +122,25 @@ export const SelectedPositionHeader = ({
         {nameLoading ? (
           <Skeleton variant="control" className="h-7 w-40" />
         ) : (
-          <p
-            className={cn(
-              "min-w-0 truncate text-2xl leading-tight font-semibold tracking-tight",
-              isTemporaryPosition && "italic"
-            )}
-          >
-            {info?.positionName ?? "Position"}
-          </p>
+          <div className="flex min-w-0 flex-col">
+            <p
+              className={cn(
+                "truncate text-2xl leading-tight font-semibold tracking-tight",
+                isTemporaryPosition && "italic"
+              )}
+            >
+              {info?.positionName ?? "Position"}
+            </p>
+            <span className="truncate text-xs tabular-nums">
+              <TiredCount tiredness={tiredness} />
+            </span>
+          </div>
         )}
         {slotControls}
-        <span className="shrink-0 text-sm tabular-nums">
-          <TiredCount tiredness={tiredness} />
-        </span>
       </div>
 
       <div className="flex items-center gap-3">
-        <InputGroup className="w-full flex-1 sm:max-w-sm xl:w-52 xl:flex-none">
+        <InputGroup className="w-full flex-1 sm:max-w-sm xl:w-44 xl:flex-none">
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>

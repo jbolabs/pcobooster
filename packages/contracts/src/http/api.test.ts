@@ -146,6 +146,12 @@ describe("the procedures route table", () => {
 /** Procedures added after the cutover, so they are absent from main's list. */
 const addedSinceCutover = [
   {
+    tag: "planLive.read",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "assistants.disconnect",
     kind: "write",
     feature: null,
@@ -219,6 +225,18 @@ const addedSinceCutover = [
   },
   {
     tag: "catalog.createPlan",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.noteCategories",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.setNote",
     kind: "write",
     feature: null,
     planningCenter: true,

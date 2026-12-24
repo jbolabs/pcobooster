@@ -442,10 +442,15 @@ const NewPlanForm = ({
           <QueryDataBoundary
             title="Couldn't load earlier plans"
             query={history}
+            className="px-3"
           >
             {null}
           </QueryDataBoundary>
-          <QueryDataBoundary title="Couldn't load templates" query={templates}>
+          <QueryDataBoundary
+            title="Couldn't load templates"
+            query={templates}
+            className="px-3"
+          >
             {null}
           </QueryDataBoundary>
           {loading ? (

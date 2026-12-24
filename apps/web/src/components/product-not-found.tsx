@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 const NotFoundContent = () => (
   <PageShell layout="center">
     <h1 className="text-xl font-semibold">Page not found</h1>
-    <p className="text-muted-foreground text-sm">
+    <p className="text-muted-foreground text-sm text-balance">
       This page doesn’t exist, or it isn’t available to you.
     </p>
     <Link to="/services" className={buttonVariants()}>

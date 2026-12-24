@@ -12,6 +12,8 @@ export const queryKeys = {
   plans: (serviceTypeId: string | null) => ["plans", serviceTypeId] as const,
   planWindow: (serviceTypeId: string, startDay: string, days: "14" | "30") =>
     ["plans", serviceTypeId, "window", startDay, days] as const,
+  noteCategories: (serviceTypeId: string) =>
+    ["note-categories", serviceTypeId] as const,
   planHistory: (serviceTypeId: string) =>
     ["plans", serviceTypeId, "history"] as const,
   planTemplates: (serviceTypeId: string) =>
@@ -64,6 +66,8 @@ export const queryKeys = {
     ["my-blockout-dates", blockoutId] as const,
   planItems: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-items", serviceTypeId, planId] as const,
+  planLive: (serviceTypeId: string, planId: string) =>
+    ["plan-live", serviceTypeId, planId] as const,
   planFiles: (serviceTypeId: string, planId: string) =>
     ["plan-files", serviceTypeId, planId] as const,
   planFileLink: (

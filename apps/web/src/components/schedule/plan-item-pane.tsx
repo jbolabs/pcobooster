@@ -9,8 +9,12 @@ import {
   synchronizeDraftWithSongOptions,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
-import { keyOptionLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  formatDuration,
+  keyOptionLabelOf,
+} from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import {
@@ -23,7 +27,6 @@ import type {
   KeyOption,
   PlanItem,
   PlanItemArrangement,
-  PlanItemKey,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -34,7 +37,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { SongHistory } from "@/components/schedule/song-history";
-import { TeamNotes } from "@/components/schedule/team-notes";
+import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -64,18 +67,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useSongOptions } from "@/hooks/use-song-options";
+import { useUsualLength } from "@/hooks/use-usual-length";
 import { cn } from "@/lib/utils";
 
 /** History rows shown before "Show all" once the section is open. */
 const HISTORY_PREVIEW_ROWS = 6;
-
-export interface PlanItemSaveInput {
-  item: PlanItem;
-  draft: DraftState;
-  length: number | null;
-  optimisticArrangement: PlanItemArrangement | null;
-  optimisticKey: PlanItemKey | null;
-}
 
 type Persist = (patch: Partial<DraftState>) => void;
 
@@ -95,7 +91,7 @@ interface PlanItemPaneProps {
   transition: KeyTransition | null;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
-  onSave: (input: PlanItemSaveInput) => void;
+  onSave: (input: PlanItemEdit) => void;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -377,7 +373,7 @@ const SongFields = ({
           {transition === null ? null : (
             // The icon button is taller than the label text; keep it from
             // pushing this select below the Arrangement one.
-            <span className="-my-1.5 inline-flex">
+            <span className="-my-1.5 inline-flex pointer-coarse:-my-2.5">
               <KeyTransitionPopover
                 transition={transition}
                 serviceTypeId={serviceTypeId}
@@ -435,12 +431,54 @@ const SongFields = ({
   );
 };
 
+/** A planned length this close to the usual one isn't worth a mention. */
+const LENGTH_TOLERANCE_SECONDS = 15;
+
+/** What the item really takes, offered while the plan can still change. */
+const UsualLength = ({
+  item,
+  serviceTypeId,
+  onUse,
+}: {
+  item: PlanItem;
+  serviceTypeId: string | null;
+  onUse: (length: number) => void;
+}) => {
+  const usual = useUsualLength(item, serviceTypeId);
+  if (
+    usual === null ||
+    Math.abs(usual - (item.length ?? 0)) < LENGTH_TOLERANCE_SECONDS
+  ) {
+    return null;
+  }
+  return (
+    <div className="col-span-full -mt-1 flex items-center gap-1 text-xs tabular-nums">
+      <span className="text-muted-foreground">
+        Usually runs {formatDuration(usual)}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        aria-label={`Use ${formatDuration(usual) ?? ""} as the length`}
+        onClick={() => {
+          onUse(usual);
+        }}
+      >
+        Use
+      </Button>
+    </div>
+  );
+};
+
 /** Length and when it runs, for songs and items. */
 const TimingFields = ({
   item,
+  serviceTypeId,
   persist,
 }: {
   item: PlanItem;
+  serviceTypeId: string | null;
   persist: (patch: Partial<DraftState>, length?: number | null) => void;
 }) => {
   const [lengthError, setLengthError] = useState<string | null>(null);
@@ -456,6 +494,8 @@ const TimingFields = ({
           autoComplete="off"
           enterKeyHint="done"
           aria-invalid={lengthError === null ? undefined : true}
+          // Remounts when the length changes elsewhere, so the field shows it.
+          key={item.length}
           defaultValue={buildDraft(item).lengthText}
           onBlur={(event) => {
             const parsed = parseLengthText(event.currentTarget.value);
@@ -482,7 +522,16 @@ const TimingFields = ({
           <NativeSelectOption value="post">After</NativeSelectOption>
         </NativeSelect>
       </Field>
-      {ran === null ? null : (
+      {ran === null ? (
+        <UsualLength
+          item={item}
+          serviceTypeId={serviceTypeId}
+          onUse={(length) => {
+            setLengthError(null);
+            persist({}, length);
+          }}
+        />
+      ) : (
         <p className="text-muted-foreground col-span-full -mt-1 text-xs tabular-nums">
           Ran {ran}
         </p>
@@ -599,7 +648,7 @@ export const PlanItemPane = ({
         inSheet={inSheet}
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 pointer-coarse:pt-2">
           {item.song ? (
             <SongFields
               item={item}
@@ -613,7 +662,11 @@ export const PlanItemPane = ({
             />
           ) : null}
           {item.itemType === "header" ? null : (
-            <TimingFields item={item} persist={persist} />
+            <TimingFields
+              item={item}
+              serviceTypeId={serviceTypeId}
+              persist={persist}
+            />
           )}
           <Field>
             <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
@@ -629,7 +682,13 @@ export const PlanItemPane = ({
               }}
             />
           </Field>
-          <TeamNotes notes={item.notes ?? []} />
+          {serviceTypeId === null || planId === null ? null : (
+            <TeamNoteFields
+              item={item}
+              serviceTypeId={serviceTypeId}
+              planId={planId}
+            />
+          )}
           {serviceTypeId === null ||
           planId === null ||
           item.itemType === "header" ? null : (

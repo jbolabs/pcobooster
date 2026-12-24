@@ -1,18 +1,12 @@
 /**
  * Publishes one prepared iOS update into the application stack's update bucket
- * (`apps/server/src/mobile-update-bucket.ts`). `bun run ios:update` prepares and signs the release,
- * then deploys this stack with the operator's Alchemy login; never run it by hand. It stores every
- * file not already stored, after checking its bytes still hash to what was signed, and then, last,
- * the answer phones of the runtime version get. The API Worker serves that answer as soon as it is
- * written. Redeploying the same release changes nothing.
+ * (`apps/server/src/mobile-update-bucket.ts`), as `store-release.ts` describes. `bun run ios:update`
+ * prepares and signs the release, then deploys this stack with the operator's Alchemy login; never
+ * run it by hand.
  */
 import { readFileSync } from "node:fs";
 
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import {
-  assetKey,
-  publishedUpdateKey,
-} from "@pcobooster/contracts/mobile-updates";
 import * as Alchemy from "alchemy";
 import * as State from "alchemy/State";
 import { Config, Effect, Layer } from "effect";
@@ -22,7 +16,7 @@ import {
   RELEASE_VARIABLE,
 } from "./apps/mobile/scripts/updates/prepared-release";
 import type { PreparedRelease } from "./apps/mobile/scripts/updates/prepared-release";
-import { sha256Base64Url } from "./apps/mobile/scripts/updates/update-manifest";
+import { storeRelease } from "./apps/mobile/scripts/updates/store-release";
 
 const PublishMobileUpdate = Alchemy.Action(
   "PublishMobileUpdate",
@@ -34,36 +28,25 @@ const PublishMobileUpdate = Alchemy.Action(
         stage,
       })
     );
-    return Effect.fn("publishMobileUpdate")(function* publish(
-      release: PreparedRelease
-    ) {
-      for (const upload of release.uploads) {
-        const bytes = readFileSync(upload.path);
-        if (sha256Base64Url(bytes) !== upload.hash) {
-          return yield* Effect.die(
-            new Error(
-              `${upload.path} changed after it was signed; publish again.`
-            )
-          );
-        }
-        const key = assetKey(upload.hash);
-        // Stored assets never change: their key is their hash.
-        if ((yield* bucket.head(key)) === null) {
-          yield* bucket.put(key, bytes, {
-            httpMetadata: { contentType: upload.contentType },
-          });
-        }
-      }
-      yield* bucket.put(
-        publishedUpdateKey(release.runtimeVersion),
-        release.record,
-        { httpMetadata: { contentType: "application/json" } }
-      );
-      return {
-        runtimeVersion: release.runtimeVersion,
-        summary: release.summary,
-      };
-    });
+    return Effect.fn("publishMobileUpdate")((release: PreparedRelease) =>
+      storeRelease(
+        {
+          has: (key) =>
+            bucket.head(key).pipe(Effect.map((object) => object !== null)),
+          readText: (key) =>
+            bucket
+              .get(key)
+              .pipe(
+                Effect.flatMap((object) =>
+                  object === null ? Effect.succeed(null) : object.text()
+                )
+              ),
+          put: (key, body, contentType) =>
+            bucket.put(key, body, { httpMetadata: { contentType } }),
+        },
+        release
+      )
+    );
   }).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal))
 );
 
