@@ -5,9 +5,11 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import { setFlow } from "@pcobooster/planning-center-models/set-flow";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -31,6 +33,8 @@ import type { PlanItemRowHandlers } from "@/components/schedule/plan-item-list";
 import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import type { PlanItemSaveInput } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
+import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
+import { SetFlowChart } from "@/components/schedule/set-flow-chart";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import {
   ResponsiveDialog,
@@ -40,6 +44,7 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
 import { usePlanBuilderHotkeys } from "@/hooks/use-plan-builder-hotkeys";
 import { usePlanFileDialog } from "@/hooks/use-plan-file-dialog";
@@ -117,35 +122,41 @@ const focusRow = (itemId: string) => {
 
 const PlanBuilderDragPreview = ({
   item,
+  items,
   entry,
   insights,
   serviceTypeId,
   handlers,
 }: {
   item: PlanItem | null;
+  items: readonly PlanItem[];
   entry: RunSheetEntry | undefined;
   insights: PlanInsights;
   serviceTypeId: string | null;
   handlers: PlanItemRowHandlers;
-}) => (
-  <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
-    {item ? (
-      <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
-        <PlanItemRow
-          item={item}
-          entry={entry}
-          transition={insights.transitions.get(item.id) ?? null}
-          recentPlayDays={insights.recentPlays.get(item.id) ?? null}
-          selected={false}
-          isBusy={false}
-          isDragged
-          serviceTypeId={serviceTypeId}
-          handlers={handlers}
-        />
-      </div>
-    ) : null}
-  </DragOverlay>
-);
+}) => {
+  const { category } = useNoteCategory(items);
+  return (
+    <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
+      {item ? (
+        <div className="bg-background rotate-[0.2deg] rounded-lg shadow-2xl">
+          <PlanItemRow
+            item={item}
+            entry={entry}
+            transition={insights.transitions.get(item.id) ?? null}
+            recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+            selected={false}
+            isBusy={false}
+            isDragged
+            serviceTypeId={serviceTypeId}
+            noteCategory={category}
+            handlers={handlers}
+          />
+        </div>
+      ) : null}
+    </DragOverlay>
+  );
+};
 
 /** Saves a key or length picked on a row or in the details. */
 const inlineEditHandlers = (
@@ -164,13 +175,7 @@ const inlineEditHandlers = (
           keyId: key.id,
         },
         length: item.length,
-        optimisticArrangement: {
-          id: arrangement.id,
-          name: arrangement.name,
-          sequence: arrangement.sequence,
-          length: arrangement.length,
-          archivedAt: null,
-        },
+        optimisticArrangement: planItemArrangementOf(arrangement),
         optimisticKey: key,
       });
     });
@@ -234,14 +239,18 @@ const PlanRunSheet = ({
   items,
   onAddSong,
   onAddBasic,
+  transitions,
+  selectedItemId,
+  handlers,
   ...listProps
-}: Omit<ComponentProps<typeof PlanItemList>, "items"> & {
+}: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
   onAddSong: () => void;
   onAddBasic: (kind: "header" | "item") => void;
 }) => {
+  const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
@@ -260,7 +269,26 @@ const PlanRunSheet = ({
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
-      <PlanItemList items={items} {...listProps} />
+      <SetFlowChart
+        songs={setFlow(items)}
+        transitions={transitions}
+        selectedItemId={selectedItemId}
+        handlers={handlers}
+      />
+      <RunSheetSummary
+        items={items}
+        categories={categories}
+        category={category}
+        onChooseCategory={chooseCategory}
+      />
+      <PlanItemList
+        items={items}
+        noteCategory={category}
+        transitions={transitions}
+        selectedItemId={selectedItemId}
+        handlers={handlers}
+        {...listProps}
+      />
     </div>
   );
 };
@@ -667,6 +695,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
       </div>
       <PlanBuilderDragPreview
         item={draggedItem}
+        items={items}
         entry={draggedItem ? runSheet.get(draggedItem.id) : undefined}
         insights={insights}
         serviceTypeId={serviceTypeId}

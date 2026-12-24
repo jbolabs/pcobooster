@@ -2,14 +2,16 @@ import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords"
 import {
   capoKeys,
   chartSections,
+  chordsOverWords,
   lyricsOnly,
   parseChartLines,
   readChart,
+  readNumberChart,
   sectionCode,
   sectionName,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 describe(parseChartLines, () => {
   it("reads headings, chord lines, inline chords, comments, and breaks", () => {
@@ -33,6 +35,30 @@ describe(parseChartLines, () => {
       {
         kind: "lyric",
         segments: [{ chord: null, text: "CHORUS notes" }],
+      },
+    ]);
+  });
+
+  it("keeps inline chords on iPhone, where Hermes' matchAll drops named groups", () => {
+    const hermesMatchAll = vi
+      .spyOn(String.prototype, "matchAll")
+      .mockImplementation(function dropNamedGroups(this: string, pattern) {
+        const matches = [...new RegExp(pattern, "gu")[Symbol.matchAll](this)];
+        for (const match of matches) {
+          match.groups = undefined;
+        }
+        return matches.values();
+      });
+    const lines = parseChartLines("[G]Morning [C]light");
+    hermesMatchAll.mockRestore();
+
+    expect(lines).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: "G", text: "Morning " },
+          { chord: "C", text: "light" },
+        ],
       },
     ]);
   });
@@ -71,6 +97,35 @@ describe(lyricsOnly, () => {
     ).toStrictEqual([
       { kind: "heading", text: "CHORUS" },
       { kind: "lyric", segments: [{ chord: null, text: "Rise, my soul" }] },
+    ]);
+  });
+});
+
+describe(chordsOverWords, () => {
+  it("puts each chord over the words that start in its column", () => {
+    expect(
+      chordsOverWords(
+        parseChartLines("   G        D/F#  Em\nMy soul will sing")
+      )
+    ).toStrictEqual([
+      {
+        kind: "lyric",
+        segments: [
+          { chord: null, text: "My " },
+          { chord: "G", text: "soul will" },
+          { chord: "D/F#", text: " sing" },
+          { chord: "Em", text: "" },
+        ],
+      },
+    ]);
+  });
+
+  it("leaves chords with no words under them, and inline chords, as they are", () => {
+    const lines = parseChartLines("G  D  Em\nC  D\n[G]Rise up");
+    expect(chordsOverWords(lines)).toStrictEqual([
+      { kind: "chords", text: "G  D  Em" },
+      { kind: "chords", text: "C  D" },
+      { kind: "lyric", segments: [{ chord: "G", text: "Rise up" }] },
     ]);
   });
 });
@@ -232,5 +287,46 @@ describe(readChart, () => {
     expect(reading.lines).toStrictEqual([
       { kind: "lyric", segments: [{ chord: "G", text: "Rise" }] },
     ]);
+  });
+});
+
+describe(readNumberChart, () => {
+  it("numbers chords over lyrics, inline or on their own line, in any sounding key", () => {
+    const reading = readNumberChart({
+      chordChart: "VERSE 1\nG       D/F#  Em7\nAmazing grace\n[C]How sweet",
+      writtenKey: "G",
+      soundingKey: "A",
+    });
+
+    expect(reading.lines).toStrictEqual([
+      { kind: "heading", text: "VERSE 1" },
+      { kind: "chords", text: "1       5/7   6m\u2077" },
+      { kind: "lyric", segments: [{ chord: null, text: "Amazing grace" }] },
+      { kind: "lyric", segments: [{ chord: "4", text: "How sweet" }] },
+    ]);
+    expect(reading.keys.sounding?.name).toBe("A");
+  });
+
+  it("says which key a minor song counts from", () => {
+    const reading = readNumberChart({
+      chordChart: "[Am]Quiet",
+      writtenKey: "Am",
+      soundingKey: "Em",
+    });
+
+    expect(reading.note).toBe("1 is G, the relative major.");
+  });
+
+  it("leaves the chords as written when the chart has no key", () => {
+    const reading = readNumberChart({
+      chordChart: "[G]Amazing",
+      writtenKey: null,
+      soundingKey: "G",
+    });
+
+    expect(reading.lines).toStrictEqual([
+      { kind: "lyric", segments: [{ chord: "G", text: "Amazing" }] },
+    ]);
+    expect(reading.note).toContain("no key for this chart");
   });
 });

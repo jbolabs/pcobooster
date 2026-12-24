@@ -58,6 +58,13 @@ const fetchRoster = async (
   return roster;
 };
 
+/** Everyone on a team, with the teams they are on. */
+export const peopleDashboardRosterQueryOptions = {
+  queryKey: queryKeys.peopleDashboardRoster(),
+  queryFn: fetchRoster,
+  staleTime: ROSTER_STALE_TIME_MS,
+};
+
 /**
  * Follows `deferredPersonIds` until the batch is complete. Each call is its
  * own Worker invocation, so each stays within the per-call request budget.
@@ -147,13 +154,11 @@ export const usePeopleDashboard = ({
   searchQuery: string;
 }) => {
   const queryClient = useQueryClient();
-  const rosterKey = queryKeys.peopleDashboardRoster();
-  useHydrateQueryFromCache(rosterKey, readCachedPeopleDashboardRoster);
-  const rosterQuery = useQuery({
-    queryKey: rosterKey,
-    queryFn: fetchRoster,
-    staleTime: ROSTER_STALE_TIME_MS,
-  });
+  useHydrateQueryFromCache(
+    peopleDashboardRosterQueryOptions.queryKey,
+    readCachedPeopleDashboardRoster
+  );
+  const rosterQuery = useQuery(peopleDashboardRosterQueryOptions);
   const roster = rosterQuery.data;
   const scope =
     scopeChoice ?? (roster ? defaultPeopleDashboardScope(roster) : "all");

@@ -16,6 +16,7 @@ import type {
   PlanItem,
   PlanItemArrangement,
   PlanItemKey,
+  PlanItemNote,
   PlanItemServicePosition,
   PlanItemSong,
   PlanItemType,
@@ -96,6 +97,11 @@ export const normalizePlanItemSong = (
   };
 };
 
+const toMeter = (value: JsonValue | undefined): string | null => {
+  const meter = toText(value).trim();
+  return meter === "" ? null : meter;
+};
+
 export const normalizePlanItemArrangement = (
   resource: PCResource | undefined
 ): PlanItemArrangement | null => {
@@ -109,6 +115,8 @@ export const normalizePlanItemArrangement = (
     sequence: toStringArray(attributes.sequence),
     length: toNumberOrNull(attributes.length),
     archivedAt: toDate(attributes.archived_at),
+    bpm: toNumberOrNull(attributes.bpm),
+    meter: toMeter(attributes.meter),
   };
 };
 
@@ -136,14 +144,13 @@ export const normalizeArrangementOption = (
     }
   }
 
-  const meter = toText(attributes.meter).trim();
   return {
     id: resource.id,
     name: toText(attributes.name),
     sequence: toStringArray(attributes.sequence),
     length: toNumberOrNull(attributes.length),
     bpm: toNumberOrNull(attributes.bpm),
-    meter: meter === "" ? null : meter,
+    meter: toMeter(attributes.meter),
     archived: isNonEmptyString(attributes.archived_at),
     keys,
   };
@@ -202,6 +209,57 @@ const readServicePosition = (
   return "during";
 };
 
+/** The included resources of a type that point back at the item. */
+const includedForItem = (
+  included: readonly PCResource[],
+  type: string,
+  itemId: string
+): PCResource[] =>
+  included.filter(
+    (resource) =>
+      resource.type === type &&
+      getSingleRelationshipId(resource.relationships?.item) === itemId
+  );
+
+const readItemNotes = (
+  included: readonly PCResource[],
+  itemId: string
+): PlanItemNote[] =>
+  includedForItem(included, "ItemNote", itemId).flatMap(
+    ({ id, attributes }) => {
+      const content = toText(attributes.content).trim();
+      return content === ""
+        ? []
+        : [{ id, category: toText(attributes.category_name).trim(), content }];
+    }
+  );
+
+const MS_PER_SECOND = 1000;
+
+/** How long the item ran at each time LIVE recorded from start to finish. */
+const readLiveLengths = (
+  included: readonly PCResource[],
+  itemId: string
+): number[] =>
+  includedForItem(included, "ItemTime", itemId)
+    .flatMap(({ attributes }) => {
+      const startedAt = toDate(attributes.live_start_at)?.getTime();
+      const endedAt = toDate(attributes.live_end_at)?.getTime();
+      return attributes.exclude === true ||
+        startedAt === undefined ||
+        endedAt === undefined ||
+        endedAt <= startedAt
+        ? []
+        : [
+            {
+              startedAt,
+              seconds: Math.round((endedAt - startedAt) / MS_PER_SECOND),
+            },
+          ];
+    })
+    .toSorted((a, b) => a.startedAt - b.startedAt)
+    .map(({ seconds }) => seconds);
+
 export const normalizePlanItem = (
   resource: PCResource,
   included: PCResource[]
@@ -253,5 +311,7 @@ export const normalizePlanItem = (
     arrangement,
     key,
     layout,
+    notes: readItemNotes(included, resource.id),
+    liveLengths: readLiveLengths(included, resource.id),
   };
 };

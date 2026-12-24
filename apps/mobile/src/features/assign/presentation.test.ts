@@ -17,7 +17,6 @@ import {
   candidatePresentation,
   dayEntries,
   dayLabel,
-  fitTone,
   nearestBusyDay,
   nextOpenSlot,
   preferenceLines,
@@ -66,14 +65,16 @@ describe("Swift Assign presentation rules", () => {
     ).toBeUndefined();
   });
 
-  it("uses the Swift fit tone thresholds", () => {
-    expect([0, 49, 50, 79, 80, 100].map(fitTone)).toStrictEqual([
-      "declined",
-      "declined",
-      "pending",
-      "pending",
-      "confirmed",
-      "confirmed",
+  it("labels and colors how tired someone is", () => {
+    const [slot] = allSlots(groups);
+    const tirednessOf = (tiredness?: number) =>
+      candidatePresentation({ ...person, tiredness }, slot, date, zone)
+        .tiredness;
+    expect([0, 43, 86, undefined].map(tirednessOf)).toStrictEqual([
+      { value: 0, label: "Rested", tone: "confirmed" },
+      { value: 43, label: "Busy", tone: "pending" },
+      { value: 86, label: "Tired", tone: "declined" },
+      undefined,
     ]);
   });
 
@@ -84,7 +85,6 @@ describe("Swift Assign presentation rules", () => {
         ...person,
         isBlockedForDate: true,
         selectedPlanAssignmentLabels: ["Band - Guitar", "Band - Keys"],
-        recommendationScore: 79.5,
       },
       slot,
       date,
@@ -93,13 +93,11 @@ describe("Swift Assign presentation rules", () => {
     expect({
       others: result.others,
       reason: result.disabledReason,
-      fit: result.showsFit,
-      score: result.score,
+      tiredness: result.showsTiredness,
     }).toStrictEqual({
       others: ["Band - Keys"],
       reason: "Blocked out for this date",
-      fit: false,
-      score: 80,
+      tiredness: false,
     });
     expect(
       candidatePresentation(

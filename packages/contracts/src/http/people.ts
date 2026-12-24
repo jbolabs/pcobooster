@@ -12,6 +12,7 @@ import {
   peopleSearchResultSchema,
   planWindowHistoryBatchSchema,
   positionCandidatesSchema,
+  teamPositionsSchema,
   candidateDetailsContinuationSchema,
   MAX_SERVICE_TYPES,
   MAX_WINDOW_CONTINUATION_PLANS,
@@ -163,6 +164,11 @@ export const people = planningCenterGroup(
   read("dashboardActivity", "/people/activity", {
     query: peopleDashboardActivityInputSchema.fields,
     success: peopleDashboardActivityBatchSchema,
+    feature: "people",
+  }),
+  read("teamPositions", "/teams/:teamId/positions", {
+    params: { teamId: requiredId },
+    success: teamPositionsSchema,
     feature: "people",
   }),
   /**

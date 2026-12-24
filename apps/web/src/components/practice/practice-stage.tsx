@@ -4,14 +4,20 @@ import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import {
   chartSections,
-  lyricsOnly,
-  readChart,
   sectionCode,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  isChartMode,
+  playedSequence,
+  stepTextSize,
+} from "@pcobooster/planning-center-models/practice";
+import type {
+  ChartMode,
+  SongPractice,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { useQuery } from "@tanstack/react-query";
 import { FileMusic, NotebookText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,26 +44,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  createChordChartSongQueryOptions,
-  useChordChartPdf,
-} from "@/hooks/use-chord-chart-song";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
-import { usePracticePrefs } from "@/hooks/use-practice-prefs";
-import {
-  NO_SONG_PRACTICE,
-  chartView,
-  playedSequence,
-  practiceFiles,
-  stepTextSize,
-  withSongPractice,
-} from "@/lib/practice";
-import type {
-  ChartMode,
-  ChartView,
-  PracticeFiles,
-  SongPractice,
-} from "@/lib/practice";
+import { useArrangementChart } from "@/hooks/use-arrangement-chart";
+import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
+import { useSongPractice } from "@/hooks/use-song-practice";
+import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
+import type { ChartView, PracticeFiles } from "@/lib/practice";
 
 /** How long a section jumped to stays marked. */
 const JUMP_HIGHLIGHT_MS = 1200;
@@ -66,26 +57,6 @@ const JUMP_HIGHLIGHT_MS = 1200;
 type Source = ChartMode | `file:${string}`;
 
 const fileSource = (file: PlanFile): Source => `file:${file.id}`;
-
-/** The arrangement's Lyrics & Chords text, read through the Songs API, when the song has one. */
-const useArrangementChart = (item: PlanItem) => {
-  const enabled = useFeatureEnabled("chordCharts");
-  const songId = item.song?.id ?? null;
-  const query = useQuery({
-    ...createChordChartSongQueryOptions(songId ?? ""),
-    enabled: enabled && songId !== null,
-  });
-  const arrangement =
-    query.data?.arrangements.find(
-      (candidate) => candidate.id === item.arrangement?.id
-    ) ?? null;
-  const hasChart = arrangement !== null && arrangement.chordChart.trim() !== "";
-  return {
-    arrangement: hasChart ? arrangement : null,
-    // Without access or a flag the stage falls back to the plan's chart files.
-    loading: enabled && songId !== null && query.isPending,
-  };
-};
 
 /** The source to start on: the text chart, else the first chart file, then a video. */
 const defaultSource = (
@@ -231,7 +202,7 @@ const songMeta = (item: PlanItem): string =>
     .join(" · ");
 
 /** Why the chart is drawn as text instead of Planning Center's PDF. */
-type TextReason = "capo" | "key" | "no-lyric-sheet" | "failed";
+type TextReason = "capo" | "key" | "numbers" | "no-lyric-sheet" | "failed";
 
 const RENDER_FAILED_NOTE = "Planning Center couldn’t render this chart.";
 
@@ -253,15 +224,8 @@ const TextChart = ({
   jump: ReturnType<typeof useSectionJump>;
   reason: TextReason;
 }) => {
-  const reading = readChart({
-    chordChart: arrangement.chordChart,
-    writtenKey: arrangement.chordChartKey,
-    soundingKey: song.key ?? item.key?.startingKey ?? null,
-    capo: song.capo,
-  });
-  const sections = chartSections(
-    mode === "lyrics" ? lyricsOnly(reading.lines) : reading.lines
-  );
+  const reading = readSongChart({ arrangement, item, song, mode });
+  const sections = chartSections(reading.lines);
   const sequence = playedSequence(item);
   const note =
     reading.note ?? (reason === "failed" ? RENDER_FAILED_NOTE : null);
@@ -361,11 +325,14 @@ const ChordControls = ({
   item,
   arrangement,
   song,
+  showCapo,
   onSong,
 }: {
   item: PlanItem;
   arrangement: ChordChartArrangement;
   song: SongPractice;
+  /** Numbers read the same with or without a capo. */
+  showCapo: boolean;
   onSong: (song: SongPractice) => void;
 }) => {
   const written = parseKey(arrangement.chordChartKey);
@@ -386,28 +353,17 @@ const ChordControls = ({
           }}
         />
       )}
-      <CapoMenu
-        sounding={written === null ? null : sounding}
-        capo={song.capo}
-        onChoose={(capo) => {
-          onSong({ ...song, capo });
-        }}
-      />
+      {showCapo ? (
+        <CapoMenu
+          sounding={written === null ? null : sounding}
+          capo={song.capo}
+          onChoose={(capo) => {
+            onSong({ ...song, capo });
+          }}
+        />
+      ) : null}
     </>
   );
-};
-
-/** The saved capo and key for the item's arrangement, and how to change them. */
-const useSongPractice = (item: PlanItem) => {
-  const [prefs, updatePrefs] = usePracticePrefs();
-  const arrangementId = item.arrangement?.id ?? null;
-  const saved = arrangementId === null ? undefined : prefs.songs[arrangementId];
-  const setSong = (next: SongPractice) => {
-    if (arrangementId !== null) {
-      updatePrefs((current) => withSongPractice(current, arrangementId, next));
-    }
-  };
-  return { prefs, updatePrefs, song: saved ?? NO_SONG_PRACTICE, setSong };
 };
 
 /** What the stage shows, starting from the text chart or the first file, until one is chosen. */
@@ -428,7 +384,7 @@ const useStageSource = (
       ? (allFiles(files).find((file) => fileSource(file) === source) ?? null)
       : null;
   const textMode: ChartMode | null =
-    hasChart && (source === "chords" || source === "lyrics") ? source : null;
+    hasChart && isChartMode(source) ? source : null;
   return { source, chosen, setChosen, shownFile, textMode };
 };
 
@@ -606,7 +562,7 @@ export const PracticeStage = ({
     <Tabs
       value={stage.source ?? "none"}
       onValueChange={(value: string) => {
-        if (value === "chords" || value === "lyrics") {
+        if (isChartMode(value)) {
           stage.setChosen(value);
           updatePrefs((current) => ({ ...current, mode: value }));
         }
@@ -622,14 +578,18 @@ export const PracticeStage = ({
               {chart.arrangement === null ? null : (
                 <TabsList>
                   <TabsTrigger value="chords">Chords</TabsTrigger>
+                  <TabsTrigger value="numbers">Numbers</TabsTrigger>
                   <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
                 </TabsList>
               )}
-              {stage.textMode === "chords" && chart.arrangement !== null ? (
+              {stage.textMode !== null &&
+              stage.textMode !== "lyrics" &&
+              chart.arrangement !== null ? (
                 <ChordControls
                   item={item}
                   arrangement={chart.arrangement}
                   song={song}
+                  showCapo={stage.textMode === "chords"}
                   onSong={setSong}
                 />
               ) : null}

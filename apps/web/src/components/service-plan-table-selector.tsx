@@ -11,13 +11,15 @@ import {
   formatPlanRelativeDay,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
-import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
   EmptyDescription,
@@ -37,14 +39,15 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEarlierPlansIntent } from "@/hooks/use-earlier-plans-intent";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useServicePlanSelection } from "@/hooks/use-service-plan-selection";
 import { currentDate } from "@/lib/clock";
+import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import { cn } from "@/lib/utils";
 
 interface PlanListProps {
   isInitialLoading: boolean;
-  errorMessage: Error | undefined;
   visibleRows: ServicePlanRow[];
   selectedPlanId: string | null;
   myScheduledPlanIdSet: Set<string>;
@@ -121,6 +124,7 @@ const PlanAgendaRow = ({
       render={
         <button
           type="button"
+          {...listRowProps}
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
           aria-label={
@@ -160,7 +164,7 @@ const PlanAgendaDay = ({
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
-}: Omit<PlanListProps, "isInitialLoading" | "errorMessage" | "visibleRows"> & {
+}: Omit<PlanListProps, "isInitialLoading" | "visibleRows"> & {
   day: PlanDayGroup;
   todayKey: string;
 }) => (
@@ -235,15 +239,11 @@ const PlanListEmpty = ({
 
 const PlanAgenda = ({
   isInitialLoading,
-  errorMessage,
   visibleRows,
   ...dayProps
 }: PlanListProps) => {
   if (isInitialLoading) {
     return <PlanAgendaSkeleton />;
-  }
-  if (errorMessage && visibleRows.length === 0) {
-    return null;
   }
   if (visibleRows.length === 0) {
     return (
@@ -280,6 +280,7 @@ const PlanAgenda = ({
 
 interface MyScheduledServiceCardsProps {
   rows: ServicePlanRow[];
+  pendingCount: number;
   isLoading: boolean;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
@@ -291,6 +292,7 @@ const myScheduledServiceCardClass =
 
 const MyScheduledServiceCards = ({
   rows,
+  pendingCount,
   isLoading,
   onSelect,
   getPlanIntentProps,
@@ -306,7 +308,17 @@ const MyScheduledServiceCards = ({
       data-tour="your-services"
       className="flex shrink-0 flex-col gap-2.5"
     >
-      <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={selectionPickerSectionTitleClass}>Your services</h2>
+        {pendingCount > 0 ? (
+          <Link
+            to="/my-schedule"
+            className={buttonVariants({ variant: "ghost", size: "xs" })}
+          >
+            {pendingCount} to answer
+          </Link>
+        ) : null}
+      </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
         {isLoading
           ? Array.from({ length: 3 }).map((_, index) => (
@@ -368,6 +380,7 @@ export const ServicePlanTableSelector = ({
   isNavigating = false,
   onSelect,
 }: ServicePlanTableSelectorProps) => {
+  useListHotkeys();
   const {
     searchValue,
     setSearchValue,
@@ -380,10 +393,13 @@ export const ServicePlanTableSelector = ({
     latestStartDay,
     isInitialLoading,
     isRefreshing,
-    errorMessage,
-    failedQueries,
+    error,
+    hasPlans,
+    isRetrying,
+    retryFailed,
     visibleRows,
     myScheduledRows,
+    myPendingRequestCount,
     myScheduledPlanIdSet,
     handleSelectRow,
     getPlanIntentProps,
@@ -417,7 +433,7 @@ export const ServicePlanTableSelector = ({
       !isInitialLoading &&
       !isRefreshing &&
       canAutoLoadMore &&
-      !errorMessage &&
+      error === null &&
       latestStartDay !== undefined
     ) {
       observer.observe(target);
@@ -427,7 +443,7 @@ export const ServicePlanTableSelector = ({
     };
   }, [
     canAutoLoadMore,
-    errorMessage,
+    error,
     isInitialLoading,
     isRefreshing,
     loadLaterWeeks,
@@ -494,20 +510,24 @@ export const ServicePlanTableSelector = ({
     enabled:
       !isInitialLoading &&
       !isRefreshing &&
-      !errorMessage &&
+      error === null &&
       effectiveSelectedServiceTypeIds.length > 0 &&
       searchValue.trim() === "",
     onEarlier: showEarlierWeeks,
   });
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
-      {failedQueries.map(({ title, query }) => (
-        <QueryDataBoundary key={title} title={title} query={query}>
-          {null}
-        </QueryDataBoundary>
-      ))}
+      {error !== null && hasPlans ? (
+        <LoadErrorAlert
+          title="Couldn't load some services"
+          error={error}
+          retrying={isRetrying}
+          onRetry={retryFailed}
+        />
+      ) : null}
       <MyScheduledServiceCards
         rows={myScheduledRows}
+        pendingCount={myPendingRequestCount}
         isLoading={isInitialLoading}
         onSelect={handleSelectRow}
         getPlanIntentProps={getPlanIntentProps}
@@ -524,6 +544,7 @@ export const ServicePlanTableSelector = ({
               <Search />
             </InputGroupAddon>
             <InputGroupInput
+              {...pageSearchProps}
               enterKeyHint="search"
               autoCapitalize="none"
               autoCorrect="off"
@@ -553,26 +574,32 @@ export const ServicePlanTableSelector = ({
 
         <PageScrollArea ref={scrollRef}>
           <div className="[overflow-anchor:none]">
-            <PlanAgenda
-              isInitialLoading={isInitialLoading}
-              errorMessage={errorMessage}
-              visibleRows={visibleRows}
-              selectedPlanId={selectedPlanId}
-              myScheduledPlanIdSet={myScheduledPlanIdSet}
-              handleSelectRow={handleSelectRow}
-              getPlanIntentProps={getPlanIntentProps}
-              orgTimeZone={orgTimeZone}
-            />
-            {isInitialLoading ? null : (
+            {error !== null && !hasPlans && !isInitialLoading ? (
+              <LoadErrorPage
+                title="Couldn't load services"
+                error={error}
+                retrying={isRetrying}
+                onRetry={retryFailed}
+              />
+            ) : (
+              <PlanAgenda
+                isInitialLoading={isInitialLoading}
+                visibleRows={visibleRows}
+                selectedPlanId={selectedPlanId}
+                myScheduledPlanIdSet={myScheduledPlanIdSet}
+                handleSelectRow={handleSelectRow}
+                getPlanIntentProps={getPlanIntentProps}
+                orgTimeZone={orgTimeZone}
+              />
+            )}
+            {isInitialLoading || error !== null ? null : (
               <div ref={laterRef} className="flex justify-center py-4">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   disabled={
-                    isRefreshing ||
-                    effectiveSelectedServiceTypeIds.length === 0 ||
-                    !!errorMessage
+                    isRefreshing || effectiveSelectedServiceTypeIds.length === 0
                   }
                   onClick={loadLaterWeeks}
                 >

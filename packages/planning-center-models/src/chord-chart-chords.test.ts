@@ -1,5 +1,7 @@
 import {
   isChord,
+  numberChordText,
+  numberKeyName,
   parseKey,
   semitonesBetween,
   transposeChordText,
@@ -91,5 +93,24 @@ describe(semitonesBetween, () => {
   it("chooses the shorter direction", () => {
     expect(semitonesBetween(key("G"), key("A"))).toBe(2);
     expect(semitonesBetween(key("C"), key("A"))).toBe(-3);
+  });
+});
+
+describe(numberChordText, () => {
+  it.each([
+    ["G", "1"],
+    ["Em", "6m"],
+    ["D/F#", "5/7"],
+    ["Dsus4", "5sus\u2074"],
+    ["D7", "5\u2077"],
+    ["F", "b7"],
+    ["C#m7b5", "#4m\u2077b\u2075"],
+  ])("writes %s in G as %s", (chord, number) => {
+    expect(numberChordText(chord, key("G"))).toBe(number);
+  });
+
+  it("counts a minor key from its relative major", () => {
+    expect(numberChordText("Am F C G", key("Am"))).toBe("6m 4 1 5");
+    expect(numberKeyName(key("Am"))).toBe("C");
   });
 });

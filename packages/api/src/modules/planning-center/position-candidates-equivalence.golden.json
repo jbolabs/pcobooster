@@ -106,14 +106,62 @@
       "scheduledPlanPersonId": "pp-ana-sel",
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 0,
+      "recommendationScore": 56,
       "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)",
-        "Upcoming: 5 days after on Fri, Oct 2, 2026",
-        "Ranked lower: scheduled 5 days after",
-        "Ranked lower: on the schedule 5 distinct days in the 4 weeks before this plan",
-        "Light penalty: rehearsed 2 days in the 4 weeks before this plan"
-      ]
+        "Served 2 days in the 4 weeks before",
+        "Rehearsed 1 other day in the 4 weeks before",
+        "Serving 1 day in the 4 weeks after"
+      ],
+      "tiredness": 44
+    },
+    {
+      "id": "p-hal",
+      "firstName": "Hal",
+      "lastName": "Hill",
+      "fullName": "Hal Hill",
+      "photoUrl": "https://example.test/p-hal.jpg",
+      "photoThumbnailUrl": "https://example.test/p-hal-thumb.jpg",
+      "archived": false,
+      "positions": [],
+      "isScheduledForSelectedPlanPosition": true,
+      "isConfirmedForSelectedPlanPosition": false,
+      "isDeclinedForSelectedPlanPosition": false,
+      "selectedPlanAssignmentLabels": ["Band - Electric Guitar"],
+      "schedulingPreferences": null,
+      "frequency": {
+        "recentServedDays": 1,
+        "last60Days": 1,
+        "last90Days": 1,
+        "totalServed": 1,
+        "upcomingServices": 0,
+        "recentRehearsalOnlyDays": 0,
+        "rehearsalLast60Days": 0,
+        "rehearsalLast90Days": 0,
+        "totalRehearsals": 0,
+        "upcomingRehearsals": 0,
+        "lastServedDate": "2026-09-27T17:00:00.000Z"
+      },
+      "serviceHistory": [
+        {
+          "id": "pp-hal-sel",
+          "sourceScheduleId": "pp-hal-sel",
+          "planId": "plan-sel",
+          "date": "2026-09-27T17:00:00.000Z",
+          "teamPositionName": "Electric Guitar",
+          "serviceTypeName": "Sunday",
+          "planTitle": "Plan plan-sel",
+          "status": "U",
+          "timeType": "service"
+        }
+      ],
+      "scheduledPlanPersonId": "pp-hal-sel",
+      "isBlockedForDate": true,
+      "availability": "blocked",
+      "recommendationScore": 100,
+      "recommendationReasoning": [
+        "Nothing scheduled in the 4 weeks before or after"
+      ],
+      "tiredness": 0
     },
     {
       "id": "p-cy",
@@ -165,12 +213,9 @@
       "scheduledPlanPersonId": "pp-cy-sel",
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 100,
-      "recommendationReasoning": [
-        "No past services scheduled",
-        "Upcoming: 14 days after on Sun, Oct 11, 2026",
-        "Ranked slightly lower: scheduled 14 days after"
-      ]
+      "recommendationScore": 90,
+      "recommendationReasoning": ["Serving 1 day in the 4 weeks after"],
+      "tiredness": 10
     },
     {
       "id": "p-ben",
@@ -233,58 +278,9 @@
       "scheduledPlanPersonId": "pp-ben-sel",
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 81.93,
-      "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)"
-      ]
-    },
-    {
-      "id": "p-hal",
-      "firstName": "Hal",
-      "lastName": "Hill",
-      "fullName": "Hal Hill",
-      "photoUrl": "https://example.test/p-hal.jpg",
-      "photoThumbnailUrl": "https://example.test/p-hal-thumb.jpg",
-      "archived": false,
-      "positions": [],
-      "isScheduledForSelectedPlanPosition": true,
-      "isConfirmedForSelectedPlanPosition": false,
-      "isDeclinedForSelectedPlanPosition": false,
-      "selectedPlanAssignmentLabels": ["Band - Electric Guitar"],
-      "schedulingPreferences": null,
-      "frequency": {
-        "recentServedDays": 1,
-        "last60Days": 1,
-        "last90Days": 1,
-        "totalServed": 1,
-        "upcomingServices": 0,
-        "recentRehearsalOnlyDays": 0,
-        "rehearsalLast60Days": 0,
-        "rehearsalLast90Days": 0,
-        "totalRehearsals": 0,
-        "upcomingRehearsals": 0,
-        "lastServedDate": "2026-09-27T17:00:00.000Z"
-      },
-      "serviceHistory": [
-        {
-          "id": "pp-hal-sel",
-          "sourceScheduleId": "pp-hal-sel",
-          "planId": "plan-sel",
-          "date": "2026-09-27T17:00:00.000Z",
-          "teamPositionName": "Electric Guitar",
-          "serviceTypeName": "Sunday",
-          "planTitle": "Plan plan-sel",
-          "status": "U",
-          "timeType": "service"
-        }
-      ],
-      "scheduledPlanPersonId": "pp-hal-sel",
-      "isBlockedForDate": true,
-      "availability": "blocked",
-      "recommendationScore": 90,
-      "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)"
-      ]
+      "recommendationScore": 76,
+      "recommendationReasoning": ["Served 1 day in the 4 weeks before"],
+      "tiredness": 24
     },
     {
       "id": "p-eve",
@@ -334,10 +330,9 @@
       ],
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 96.39,
-      "recommendationReasoning": [
-        "Last served 2 days before on Fri, Sep 25, 2026"
-      ]
+      "recommendationScore": 76,
+      "recommendationReasoning": ["Served 1 day in the 4 weeks before"],
+      "tiredness": 24
     },
     {
       "id": "p-dee",
@@ -399,10 +394,9 @@
       ],
       "isBlockedForDate": true,
       "availability": "blocked",
-      "recommendationScore": 86,
-      "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)"
-      ]
+      "recommendationScore": 96,
+      "recommendationReasoning": ["Rehearsed 1 day in the 4 weeks before"],
+      "tiredness": 4
     },
     {
       "id": "p-gus",
@@ -476,12 +470,12 @@
       ],
       "isBlockedForDate": true,
       "availability": "blocked",
-      "recommendationScore": 45,
+      "recommendationScore": 81,
       "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)",
-        "Upcoming: 14 days after on Sun, Oct 11, 2026",
-        "Ranked slightly lower: scheduled 14 days after"
-      ]
+        "Served 1 day in the 4 weeks before",
+        "Serving 1 day in the 4 weeks after"
+      ],
+      "tiredness": 19
     }
   ],
   "emptyWindow": [
@@ -560,11 +554,12 @@
       "scheduledPlanPersonId": "pp-ana-sel",
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 0,
+      "recommendationScore": 77,
       "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)",
-        "Ranked lower: on the schedule 3 distinct days in the 4 weeks before this plan"
-      ]
+        "Served 1 day in the 4 weeks before",
+        "Rehearsed 1 other day in the 4 weeks before"
+      ],
+      "tiredness": 23
     },
     {
       "id": "p-ben",
@@ -603,7 +598,46 @@
       "isBlockedForDate": false,
       "availability": "available",
       "recommendationScore": 100,
-      "recommendationReasoning": ["No past services scheduled"]
+      "recommendationReasoning": [
+        "Nothing scheduled in the 4 weeks before or after"
+      ],
+      "tiredness": 0
+    },
+    {
+      "id": "p-hal",
+      "firstName": "Hal",
+      "lastName": "Hill",
+      "fullName": "Hal Hill",
+      "photoUrl": "https://example.test/p-hal.jpg",
+      "photoThumbnailUrl": "https://example.test/p-hal-thumb.jpg",
+      "archived": false,
+      "positions": [],
+      "isScheduledForSelectedPlanPosition": true,
+      "isConfirmedForSelectedPlanPosition": false,
+      "isDeclinedForSelectedPlanPosition": false,
+      "selectedPlanAssignmentLabels": ["Band - Electric Guitar"],
+      "schedulingPreferences": null,
+      "frequency": {
+        "recentServedDays": 0,
+        "last60Days": 0,
+        "last90Days": 0,
+        "totalServed": 0,
+        "upcomingServices": 0,
+        "recentRehearsalOnlyDays": 0,
+        "rehearsalLast60Days": 0,
+        "rehearsalLast90Days": 0,
+        "totalRehearsals": 0,
+        "upcomingRehearsals": 0
+      },
+      "serviceHistory": [],
+      "scheduledPlanPersonId": "pp-hal-sel",
+      "isBlockedForDate": true,
+      "availability": "blocked",
+      "recommendationScore": 100,
+      "recommendationReasoning": [
+        "Nothing scheduled in the 4 weeks before or after"
+      ],
+      "tiredness": 0
     },
     {
       "id": "p-cy",
@@ -654,45 +688,9 @@
       "scheduledPlanPersonId": "pp-cy-sel",
       "isBlockedForDate": false,
       "availability": "available",
-      "recommendationScore": 35.19,
-      "recommendationReasoning": [
-        "No past services scheduled",
-        "Upcoming: 14 days after on Sun, Oct 11, 2026",
-        "Ranked slightly lower: scheduled 14 days after"
-      ]
-    },
-    {
-      "id": "p-hal",
-      "firstName": "Hal",
-      "lastName": "Hill",
-      "fullName": "Hal Hill",
-      "photoUrl": "https://example.test/p-hal.jpg",
-      "photoThumbnailUrl": "https://example.test/p-hal-thumb.jpg",
-      "archived": false,
-      "positions": [],
-      "isScheduledForSelectedPlanPosition": true,
-      "isConfirmedForSelectedPlanPosition": false,
-      "isDeclinedForSelectedPlanPosition": false,
-      "selectedPlanAssignmentLabels": ["Band - Electric Guitar"],
-      "schedulingPreferences": null,
-      "frequency": {
-        "recentServedDays": 0,
-        "last60Days": 0,
-        "last90Days": 0,
-        "totalServed": 0,
-        "upcomingServices": 0,
-        "recentRehearsalOnlyDays": 0,
-        "rehearsalLast60Days": 0,
-        "rehearsalLast90Days": 0,
-        "totalRehearsals": 0,
-        "upcomingRehearsals": 0
-      },
-      "serviceHistory": [],
-      "scheduledPlanPersonId": "pp-hal-sel",
-      "isBlockedForDate": true,
-      "availability": "blocked",
-      "recommendationScore": 130,
-      "recommendationReasoning": ["No past services scheduled"]
+      "recommendationScore": 90,
+      "recommendationReasoning": ["Serving 1 day in the 4 weeks after"],
+      "tiredness": 10
     },
     {
       "id": "p-eve",
@@ -730,7 +728,64 @@
       "isBlockedForDate": false,
       "availability": "available",
       "recommendationScore": 100,
-      "recommendationReasoning": ["No past services scheduled"]
+      "recommendationReasoning": [
+        "Nothing scheduled in the 4 weeks before or after"
+      ],
+      "tiredness": 0
+    },
+    {
+      "id": "p-gus",
+      "firstName": "Gus",
+      "lastName": "Gray",
+      "fullName": "Gus Gray",
+      "photoUrl": "https://example.test/p-gus.jpg",
+      "photoThumbnailUrl": "https://example.test/p-gus-thumb.jpg",
+      "archived": false,
+      "positions": [],
+      "isScheduledForSelectedPlanPosition": false,
+      "isConfirmedForSelectedPlanPosition": false,
+      "isDeclinedForSelectedPlanPosition": false,
+      "selectedPlanAssignmentLabels": [],
+      "schedulingPreferences": {
+        "schedulePreference": null,
+        "preferredWeeks": [],
+        "timePreferenceOptionIds": [],
+        "maxPlansPerDay": null,
+        "maxPlansPerMonth": null
+      },
+      "frequency": {
+        "recentServedDays": 1,
+        "last60Days": 1,
+        "last90Days": 1,
+        "totalServed": 1,
+        "upcomingServices": 0,
+        "recentRehearsalOnlyDays": 0,
+        "rehearsalLast60Days": 0,
+        "rehearsalLast90Days": 0,
+        "totalRehearsals": 0,
+        "upcomingRehearsals": 0,
+        "lastServedDate": "2026-09-27T17:00:00.000Z"
+      },
+      "serviceHistory": [
+        {
+          "id": "s-gus-sel",
+          "sourceScheduleId": "s-gus-sel",
+          "planId": "plan-sel",
+          "date": "2026-09-27T17:00:00.000Z",
+          "teamPositionName": "Electric Guitar",
+          "teamName": "Band",
+          "serviceTypeName": "Sunday",
+          "planTitle": "Plan plan-sel",
+          "status": "U"
+        }
+      ],
+      "isBlockedForDate": true,
+      "availability": "blocked",
+      "recommendationScore": 100,
+      "recommendationReasoning": [
+        "Nothing scheduled in the 4 weeks before or after"
+      ],
+      "tiredness": 0
     },
     {
       "id": "p-dee",
@@ -781,61 +836,9 @@
       ],
       "isBlockedForDate": true,
       "availability": "blocked",
-      "recommendationScore": 126,
-      "recommendationReasoning": ["No past services scheduled"]
-    },
-    {
-      "id": "p-gus",
-      "firstName": "Gus",
-      "lastName": "Gray",
-      "fullName": "Gus Gray",
-      "photoUrl": "https://example.test/p-gus.jpg",
-      "photoThumbnailUrl": "https://example.test/p-gus-thumb.jpg",
-      "archived": false,
-      "positions": [],
-      "isScheduledForSelectedPlanPosition": false,
-      "isConfirmedForSelectedPlanPosition": false,
-      "isDeclinedForSelectedPlanPosition": false,
-      "selectedPlanAssignmentLabels": [],
-      "schedulingPreferences": {
-        "schedulePreference": null,
-        "preferredWeeks": [],
-        "timePreferenceOptionIds": [],
-        "maxPlansPerDay": null,
-        "maxPlansPerMonth": null
-      },
-      "frequency": {
-        "recentServedDays": 1,
-        "last60Days": 1,
-        "last90Days": 1,
-        "totalServed": 1,
-        "upcomingServices": 0,
-        "recentRehearsalOnlyDays": 0,
-        "rehearsalLast60Days": 0,
-        "rehearsalLast90Days": 0,
-        "totalRehearsals": 0,
-        "upcomingRehearsals": 0,
-        "lastServedDate": "2026-09-27T17:00:00.000Z"
-      },
-      "serviceHistory": [
-        {
-          "id": "s-gus-sel",
-          "sourceScheduleId": "s-gus-sel",
-          "planId": "plan-sel",
-          "date": "2026-09-27T17:00:00.000Z",
-          "teamPositionName": "Electric Guitar",
-          "teamName": "Band",
-          "serviceTypeName": "Sunday",
-          "planTitle": "Plan plan-sel",
-          "status": "U"
-        }
-      ],
-      "isBlockedForDate": true,
-      "availability": "blocked",
-      "recommendationScore": 90,
-      "recommendationReasoning": [
-        "Last served on the same date (Sun, Sep 27, 2026)"
-      ]
+      "recommendationScore": 96,
+      "recommendationReasoning": ["Rehearsed 1 day in the 4 weeks before"],
+      "tiredness": 4
     }
   ]
 }

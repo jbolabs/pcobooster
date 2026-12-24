@@ -99,7 +99,7 @@ const SectionRetry = ({
   <div className="text-muted-foreground flex items-center gap-3 text-sm">
     <span>{message}</span>
     <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
-      Retry
+      Try again
     </Button>
   </div>
 );
@@ -449,7 +449,7 @@ const FilesCard = ({
     if (files.isError) {
       body = (
         <SectionRetry
-          message="Files didn’t load."
+          message="Couldn’t load files."
           busy={files.isFetching}
           onRetry={() => {
             void files.refetch();
@@ -698,7 +698,7 @@ const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
     if (history.isError) {
       body = (
         <SectionRetry
-          message="History didn’t load."
+          message="Couldn’t load history."
           busy={history.isFetching}
           onRetry={() => {
             void history.refetch();
@@ -809,19 +809,52 @@ const SongPageLayout = ({
 
 const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
 
-const MainColumnSkeleton = () => (
-  <div
-    className="grid grid-cols-2 gap-2 @3xl:grid-cols-4"
-    aria-busy
-    aria-label="Loading arrangement"
-  >
-    {STAT_SKELETONS.map((stat) => (
-      <div key={stat} className="border-border/40 rounded-lg border px-3 py-2">
-        <Skeleton variant="text" className="h-3 w-12" />
-        <Skeleton variant="text" className="mt-2 h-4 w-16" />
+const CardSkeleton = ({ rows }: { rows: number }) => (
+  <Card size="sm">
+    <CardHeader>
+      <Skeleton variant="text" className="h-4 w-24" />
+    </CardHeader>
+    <CardContent>
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: rows }, (_, row) => (
+          <Skeleton key={row} variant="text" className="h-3.5 w-full" />
+        ))}
       </div>
-    ))}
-  </div>
+    </CardContent>
+  </Card>
+);
+
+/** The arrangement's numbers, files, and schedule, beside its rotation and sequence. */
+const SongBodySkeleton = () => (
+  <SongPageLayout
+    main={
+      <>
+        <div
+          className="grid grid-cols-2 gap-2 @3xl:grid-cols-4"
+          aria-busy
+          aria-label="Loading arrangement"
+        >
+          {STAT_SKELETONS.map((stat) => (
+            <div
+              key={stat}
+              className="border-border/40 rounded-lg border px-3 py-2"
+            >
+              <Skeleton variant="text" className="h-3 w-12" />
+              <Skeleton variant="text" className="mt-2 h-4 w-16" />
+            </div>
+          ))}
+        </div>
+        <CardSkeleton rows={3} />
+        <CardSkeleton rows={4} />
+      </>
+    }
+    rail={
+      <>
+        <CardSkeleton rows={3} />
+        <CardSkeleton rows={2} />
+      </>
+    }
+  />
 );
 
 export const SongPageSkeleton = () => (
@@ -829,7 +862,7 @@ export const SongPageSkeleton = () => (
     <header className="flex shrink-0">
       <SongPageHeaderSkeleton />
     </header>
-    <SongPageLayout main={<MainColumnSkeleton />} rail={null} />
+    <SongBodySkeleton />
   </PageShell>
 );
 
@@ -954,6 +987,7 @@ export const SongPage = ({
     return (
       <SongLoadError
         error={chart.error}
+        retrying={chart.isFetching}
         onRetry={() => {
           void chart.refetch();
         }}
@@ -982,7 +1016,7 @@ export const SongPage = ({
         }
       />
       {song === null || selection === null ? (
-        <SongPageLayout main={<MainColumnSkeleton />} rail={null} />
+        <SongBodySkeleton />
       ) : (
         <SongBody
           song={song}

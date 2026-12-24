@@ -1,5 +1,6 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
+import { ranLabel } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   buildDraft,
   NONE_VALUE,
@@ -8,6 +9,7 @@ import {
   synchronizeDraftWithSongOptions,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
+import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { keyOptionLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
@@ -32,6 +34,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { SongHistory } from "@/components/schedule/song-history";
+import { TeamNotes } from "@/components/schedule/team-notes";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -79,15 +82,7 @@ type Persist = (patch: Partial<DraftState>) => void;
 const optimisticArrangementOf = (
   arrangement: ArrangementOption | undefined
 ): PlanItemArrangement | null =>
-  arrangement === undefined
-    ? null
-    : {
-        id: arrangement.id,
-        name: arrangement.name,
-        sequence: arrangement.sequence,
-        length: arrangement.length,
-        archivedAt: null,
-      };
+  arrangement === undefined ? null : planItemArrangementOf(arrangement);
 
 interface PlanItemPaneProps {
   item: PlanItem;
@@ -449,6 +444,7 @@ const TimingFields = ({
   persist: (patch: Partial<DraftState>, length?: number | null) => void;
 }) => {
   const [lengthError, setLengthError] = useState<string | null>(null);
+  const ran = ranLabel(item);
   return (
     <div className="grid grid-cols-2 gap-3">
       <Field data-invalid={lengthError === null ? undefined : true}>
@@ -486,6 +482,11 @@ const TimingFields = ({
           <NativeSelectOption value="post">After</NativeSelectOption>
         </NativeSelect>
       </Field>
+      {ran === null ? null : (
+        <p className="text-muted-foreground col-span-full -mt-1 text-xs tabular-nums">
+          Ran {ran}
+        </p>
+      )}
     </div>
   );
 };
@@ -628,6 +629,7 @@ export const PlanItemPane = ({
               }}
             />
           </Field>
+          <TeamNotes notes={item.notes ?? []} />
           {serviceTypeId === null ||
           planId === null ||
           item.itemType === "header" ? null : (

@@ -1,3 +1,5 @@
+import { tirednessLevel } from "@pcobooster/planning-center-models/tiredness";
+import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
@@ -27,8 +29,6 @@ import type { FontName } from "../../design/typography";
 import { galleryStyles } from "./gallery-styles";
 
 const PERCENT = 100;
-const FIT_CONFIRMED = 80;
-const FIT_PENDING = 50;
 
 const swatchGroups: readonly {
   title: string;
@@ -290,18 +290,17 @@ export const StatusSection = () => (
 );
 
 const candidates = [
-  { name: "Taylor Lane", fit: 100, alsoScheduled: false },
-  { name: "Hayden Collins", fit: 94, alsoScheduled: false },
-  { name: "Drew Scott", fit: 80, alsoScheduled: true },
-  { name: "Avery Woods", fit: 62, alsoScheduled: true },
-  { name: "Rowan Scott", fit: 6, alsoScheduled: false },
+  { name: "Taylor Lane", tiredness: 0, alsoScheduled: false },
+  { name: "Hayden Collins", tiredness: 24, alsoScheduled: false },
+  { name: "Drew Scott", tiredness: 38, alsoScheduled: true },
+  { name: "Avery Woods", tiredness: 57, alsoScheduled: true },
+  { name: "Rowan Scott", tiredness: 86, alsoScheduled: false },
 ] as const;
 
-const fitTone = (fit: number): StatusTone => {
-  if (fit >= FIT_CONFIRMED) {
-    return "confirmed";
-  }
-  return fit >= FIT_PENDING ? "pending" : "declined";
+const tirednessTone: Record<TirednessLevel, StatusTone> = {
+  rested: "confirmed",
+  busy: "pending",
+  tired: "declined",
 };
 
 const planItems = [
@@ -320,7 +319,7 @@ export const RowsSection = ({ onRetry }: { onRetry: () => void }) => (
       <SectionHeader count={candidates.length} title="Alto, AM" />
       <SampleCard>
         {candidates.map((candidate, index) => {
-          const tone = fitTone(candidate.fit);
+          const tone = tirednessTone[tirednessLevel(candidate.tiredness)];
           return (
             <Fragment key={candidate.name}>
               {index > 0 ? (
@@ -340,11 +339,11 @@ export const RowsSection = ({ onRetry }: { onRetry: () => void }) => (
                 </AppText>
                 <View style={{ alignItems: "flex-end", gap: 5, width: 64 }}>
                   <AppText font="subheadline" tabular weight="semibold">
-                    {`${candidate.fit}%`}
+                    {candidate.tiredness}
                   </AppText>
                   <ProgressCapsule
                     tone={tone}
-                    value={candidate.fit / PERCENT}
+                    value={candidate.tiredness / PERCENT}
                   />
                 </View>
                 <PillButton

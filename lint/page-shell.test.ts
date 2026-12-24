@@ -27,6 +27,10 @@ const outsideInset = new Map([
 /** Vertical scrollers that are not the page: overlays and boxed panels scroll inside themselves. */
 const panelScrollers = new Map([
   [
+    "apps/web/src/components/my-schedule/block-days-dialog.tsx",
+    "a dialog body on phones",
+  ],
+  [
     "apps/web/src/components/schedule/plan-files-browser.tsx",
     "the plan file dialog list",
   ],
@@ -86,6 +90,10 @@ const panelScrollers = new Map([
   [
     "apps/web/src/components/songs/chord-chart-editor-page.tsx",
     "the boxed PDF preview pane beside the chart editor",
+  ],
+  [
+    "apps/web/src/components/command-palette/shortcuts-dialog.tsx",
+    "a dialog body",
   ],
   [
     "apps/web/src/components/onboarding/welcome-dialog.tsx",
@@ -164,6 +172,19 @@ describe("page shell", () => {
         new Map([[appShellPath, "sets the gutter for the inset"]]),
         `use PageShell or PageScrollArea from ${pageShellPath} instead of --page-gutter`
       )
+    ).toStrictEqual([]);
+  });
+
+  it("gives every browser-rendered page a skeleton for the server to send", () => {
+    // Without one, `ssr: "data-only"` sends an empty page until its code has loaded.
+    expect(
+      productFiles
+        .filter(
+          ({ contents }) =>
+            /\bssr: "data-only"/u.test(contents) &&
+            !/\bpendingComponent:/u.test(contents)
+        )
+        .map(({ path }) => path)
     ).toStrictEqual([]);
   });
 });

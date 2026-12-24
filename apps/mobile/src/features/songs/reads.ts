@@ -125,7 +125,9 @@ export const songHref = (songId: string): string =>
 export const songChartHref = (
   songId: string,
   arrangementId?: string | null,
-  target?: string | null
+  target?: string | null,
+  /** The plan item the chart opens for, when a plan sings the song twice. */
+  itemId?: string
 ): string => {
   const query = new URLSearchParams();
   if (arrangementId !== undefined && arrangementId !== null) {
@@ -133,6 +135,9 @@ export const songChartHref = (
   }
   if (target !== undefined && target !== null) {
     query.set("target", target);
+  }
+  if (itemId !== undefined) {
+    query.set("item", itemId);
   }
   const encoded = query.toString();
   return `${songHref(songId)}/chart${encoded === "" ? "" : `?${encoded}`}`;

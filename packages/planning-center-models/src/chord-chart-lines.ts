@@ -8,9 +8,12 @@ import {
   PAGE_BREAK,
   isChordLine,
   isSectionHeading,
+  mapChordLine,
   transposeChordChartBy,
 } from "@pcobooster/planning-center-models/chord-chart";
 import {
+  numberChordText,
+  numberKeyName,
   parseKey,
   semitonesBetween,
   transposeKey,
@@ -47,7 +50,8 @@ const lyricSegments = (line: string): ChartSegment[] => {
     if (chord !== null || text !== "") {
       segments.push({ chord, text });
     }
-    chord = match.groups?.chord ?? "";
+    // By position: Hermes, the iOS app's engine, leaves `groups` empty on `matchAll` results.
+    chord = match[1] ?? "";
     start = match.index + match[0].length;
   }
   const rest = line.slice(start);
@@ -96,6 +100,48 @@ export const parseChartLines = (text: string): ChartLine[] =>
             lines[index - 1]?.kind === "break")
         )
     );
+
+const CHORD_TOKEN = /\S+/gu;
+
+/** The words of a lyric line that carries no inline chords; null for any other line. */
+const plainWords = (line: ChartLine | undefined): string | null =>
+  line?.kind === "lyric" &&
+  line.segments.every((segment) => segment.chord === null)
+    ? line.segments.map((segment) => segment.text).join("")
+    : null;
+
+/** Each chord over the words that start in its column, up to the next chord. */
+const joinChordsToWords = (chords: string, words: string): ChartSegment[] => {
+  const starts = Array.from(chords.matchAll(CHORD_TOKEN), (match) => ({
+    chord: match[0],
+    column: match.index,
+  }));
+  const lead = words.slice(0, starts[0]?.column ?? words.length);
+  return [
+    ...(lead === "" ? [] : [{ chord: null, text: lead }]),
+    ...starts.map(({ chord, column }, index) => ({
+      chord,
+      text: words.slice(column, starts[index + 1]?.column),
+    })),
+  ];
+};
+
+/**
+ * Ties each chord line to the lyric line under it, so the pair wraps together on a narrow
+ * screen instead of depending on a fixed-width column.
+ */
+export const chordsOverWords = (lines: readonly ChartLine[]): ChartLine[] =>
+  lines.flatMap((line, index): ChartLine[] => {
+    if (line.kind === "chords") {
+      const words = plainWords(lines[index + 1]);
+      return words === null
+        ? [line]
+        : [{ kind: "lyric", segments: joinChordsToWords(line.text, words) }];
+    }
+    const isJoined =
+      lines[index - 1]?.kind === "chords" && plainWords(line) !== null;
+    return isJoined ? [] : [line];
+  });
 
 /** Lyrics only: the chart without its chord lines and inline chords. */
 export const lyricsOnly = (lines: readonly ChartLine[]): ChartLine[] =>
@@ -307,6 +353,62 @@ export interface ChartReading {
   /** Why the chords show as written instead of in the chosen key, if they do. */
   readonly note: string | null;
 }
+
+/** The chart's chords as Nashville numbers in `key`, the key they are written in. */
+const numberedLines = (
+  lines: readonly ChartLine[],
+  key: MusicalKey
+): ChartLine[] =>
+  lines.map((line): ChartLine => {
+    if (line.kind === "chords") {
+      return {
+        kind: "chords",
+        text: mapChordLine(line.text, (token) => numberChordText(token, key)),
+      };
+    }
+    if (line.kind === "lyric") {
+      return {
+        kind: "lyric",
+        segments: line.segments.map((segment) => ({
+          ...segment,
+          chord:
+            segment.chord === null ? null : numberChordText(segment.chord, key),
+        })),
+      };
+    }
+    return line;
+  });
+
+/**
+ * The chart in Nashville numbers, which read the same in every key. Numbers count from the
+ * written key, so a chart without one shows its chords as written and says so.
+ */
+export const readNumberChart = ({
+  chordChart,
+  writtenKey,
+  soundingKey,
+}: Pick<
+  ChartReadingInput,
+  "chordChart" | "writtenKey" | "soundingKey"
+>): ChartReading => {
+  const written = parseKey(writtenKey);
+  const lines = parseChartLines(chordChart);
+  if (written === null) {
+    return {
+      lines,
+      keys: { sounding: null, fingered: null },
+      note: "Planning Center has no key for this chart, so its chords show as written.",
+    };
+  }
+  const sounding = parseKey(soundingKey) ?? written;
+  return {
+    lines: numberedLines(lines, written),
+    keys: capoKeys(sounding, 0),
+    note: sounding.minor
+      ? `1 is ${numberKeyName(sounding)}, the relative major.`
+      : null,
+  };
+};
 
 /**
  * The chart in the key to play it in, fingered for the capo. Without a written key

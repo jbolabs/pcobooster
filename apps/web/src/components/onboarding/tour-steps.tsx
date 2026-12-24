@@ -59,7 +59,7 @@ export const planTourSteps: readonly TourStep[] = [
   {
     target: "plan-view-assign",
     title: "Assign",
-    body: "Pick an open position to see who’s available, rested, and a good fit, then schedule them in one click.",
+    body: "Pick an open position to see who’s available and who’s tired, then schedule them in one click.",
     side: "bottom",
   },
   {

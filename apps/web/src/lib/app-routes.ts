@@ -96,9 +96,12 @@ export const parsePlanRoute = (pathname: string): PlanRoute | null => {
   return { serviceTypeId, planId, view };
 };
 
-export type AppSection = "services" | "people" | "songs";
+export type AppSection = "services" | "my-schedule" | "people" | "songs";
 
 export const getAppSection = (pathname: string): AppSection => {
+  if (pathname.startsWith("/my-schedule")) {
+    return "my-schedule";
+  }
   if (pathname.startsWith("/people")) {
     return "people";
   }
@@ -110,6 +113,7 @@ export const getAppSection = (pathname: string): AppSection => {
 
 const appSectionLabels: Record<AppSection, string> = {
   services: "Services",
+  "my-schedule": "My schedule",
   people: "People",
   songs: "Songs",
 };

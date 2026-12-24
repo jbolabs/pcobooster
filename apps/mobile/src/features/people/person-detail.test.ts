@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { assembleDashboard } from "./dashboard";
 import {
-  blockedDays,
   cachedDashboard,
   commitmentGroups,
   commitmentPlan,
-  describeBlockoutDates,
-  describeBlockoutLength,
   describeCommitment,
   describeMonth,
-  isAwayNow,
   nextServingPlan,
   parseMonthParam,
   placeholderDetail,
@@ -22,15 +18,8 @@ import {
   isListSignal,
   personSignals,
 } from "./team-health";
-import type {
-  Blockout,
-  DashboardMonth,
-  MonthDay,
-  Roster,
-  ServingRhythm,
-} from "./types";
+import type { DashboardMonth, MonthDay, Roster, ServingRhythm } from "./types";
 
-const LOS_ANGELES = "America/Los_Angeles";
 const october: DashboardMonth = {
   year: 2026,
   monthIndex: 9,
@@ -38,17 +27,6 @@ const october: DashboardMonth = {
   daysInMonth: 31,
   startsOnWeekday: 4,
 };
-
-const blockout = (overrides: Partial<Blockout>): Blockout => ({
-  id: "b",
-  reason: "Vacation",
-  startsAt: new Date("2026-10-30T07:00:00.000Z"),
-  endsAt: new Date("2026-11-03T07:59:00.000Z"),
-  description: "",
-  share: true,
-  timeZone: LOS_ANGELES,
-  ...overrides,
-});
 
 const rhythm = (overrides: Partial<ServingRhythm> = {}): ServingRhythm => ({
   lastServedOn: null,
@@ -63,52 +41,6 @@ const rhythm = (overrides: Partial<ServingRhythm> = {}): ServingRhythm => ({
   pendingUpcoming: 0,
   nextPendingOn: null,
   ...overrides,
-});
-
-describe("Blockouts on their own calendar", () => {
-  // 00:00 Oct 30 Pacific (07:00 UTC) to 23:59 Nov 2 Pacific, after DST ends (07:59 UTC Nov 3).
-  const allDay = blockout({});
-
-  it("reads an all-day range as entered, not shifted by UTC", () => {
-    expect(describeBlockoutDates(allDay, "UTC", "2026-10-01")).toBe(
-      "Fri, Oct 30 to Mon, Nov 2"
-    );
-    expect(describeBlockoutLength(allDay, "UTC")).toBe("4 days");
-  });
-
-  it("falls back to the organization zone when the blockout has none or an invalid one", () => {
-    const evening = blockout({
-      startsAt: new Date("2026-10-04T01:00:00.000Z"),
-      endsAt: new Date("2026-10-04T03:00:00.000Z"),
-      timeZone: "Not/AZone",
-    });
-    expect(describeBlockoutDates(evening, LOS_ANGELES, "2026-10-01")).toBe(
-      "Sat, Oct 3, 6:00 PM to 8:00 PM"
-    );
-    expect(describeBlockoutLength(evening, LOS_ANGELES)).toBeNull();
-  });
-
-  it("shows the year only outside the current year", () => {
-    const later = blockout({
-      startsAt: new Date("2027-01-02T08:00:00.000Z"),
-      endsAt: new Date("2027-01-03T07:59:00.000Z"),
-    });
-    expect(describeBlockoutDates(later, LOS_ANGELES, "2026-10-01")).toBe(
-      "Sat, Jan 2, 2027"
-    );
-  });
-
-  it("marks the month's blocked days on the blockout's calendar", () => {
-    expect([...blockedDays(october, [allDay], "UTC")]).toStrictEqual([30, 31]);
-    expect([...blockedDays(october, [], LOS_ANGELES)]).toStrictEqual([]);
-  });
-
-  it("knows when someone is away right now", () => {
-    expect(
-      isAwayNow(allDay, new Date("2026-10-31T12:00:00.000Z"))
-    ).toBeTruthy();
-    expect(isAwayNow(allDay, new Date("2026-10-29T12:00:00.000Z"))).toBeFalsy();
-  });
 });
 
 describe("The person's month", () => {
@@ -195,7 +127,14 @@ describe("The person's month", () => {
       ledTeamIds: [],
     };
     const dashboard = cachedDashboard(roster, [
-      { id: "p", rhythm: rhythm(), roles: ["Keys"], monthDays: entries },
+      {
+        id: "p",
+        rhythm: rhythm(),
+        roles: ["Keys"],
+        servedPositions: [],
+        tirednessDays: [],
+        monthDays: entries,
+      },
     ]);
     expect(placeholderDetail(dashboard, "p", null)).toMatchObject({
       person: { name: "Pat Lee" },
@@ -284,18 +223,24 @@ describe("Signals on the organization's day", () => {
           id: "a",
           rhythm: rhythm({ servedDays90: 9, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
         {
           id: "b",
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
         {
           id: "c",
           rhythm: rhythm({ servedDays90: 1, nextServingOn: "2026-10-11" }),
           roles: [],
+          servedPositions: [],
+          tirednessDays: [],
           monthDays: [],
         },
       ],

@@ -1,29 +1,31 @@
-import { scoreAndNormalizePeople } from "@pcobooster/planning-center-models/candidate-scoring";
+import {
+  scoreCandidates,
+  sortPeopleForSelection,
+} from "@pcobooster/planning-center-models/candidate-scoring";
 import type {
   PersonWithAvailability,
-  ScheduleFrequency,
+  ServiceHistoryItem,
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-const baseFrequency = (
-  partial: Partial<ScheduleFrequency>
-): ScheduleFrequency => ({
-  recentServedDays: 0,
-  last60Days: 0,
-  last90Days: 0,
-  totalServed: 0,
-  upcomingServices: 0,
-  recentRehearsalOnlyDays: 0,
-  rehearsalLast60Days: 0,
-  rehearsalLast90Days: 0,
-  totalRehearsals: 0,
-  upcomingRehearsals: 0,
-  ...partial,
+/** Sunday September 27, 2026, 10:00 AM in Los Angeles. */
+const PLAN_DATE = new Date("2026-09-27T17:00:00.000Z");
+const ORG_TIME_ZONE = "America/Los_Angeles";
+
+const service = (isoDate: string): ServiceHistoryItem => ({
+  id: isoDate,
+  sourceScheduleId: isoDate,
+  planId: `plan-${isoDate}`,
+  date: new Date(isoDate),
+  teamPositionName: "Electric Guitar",
+  status: "C",
+  timeType: "service",
 });
 
 const person = (
   id: string,
-  frequency: ScheduleFrequency
+  serviceHistory: ServiceHistoryItem[],
+  overrides: Partial<PersonWithAvailability> = {}
 ): PersonWithAvailability => ({
   id,
   firstName: id,
@@ -33,151 +35,54 @@ const person = (
   photoThumbnailUrl: null,
   archived: false,
   positions: [],
-  frequency,
   isBlockedForDate: false,
+  serviceHistory,
+  ...overrides,
 });
 
-const personWithoutFrequency = (id: string): PersonWithAvailability => ({
-  id,
-  firstName: id,
-  lastName: "Test",
-  fullName: `${id} Test`,
-  photoUrl: null,
-  photoThumbnailUrl: null,
-  archived: false,
-  positions: [],
-  isBlockedForDate: false,
-});
+const rank = (people: PersonWithAvailability[]) => {
+  scoreCandidates(people, PLAN_DATE, ORG_TIME_ZONE, { planId: "plan-sel" });
+  sortPeopleForSelection(people);
+  return people.map(({ id, tiredness }) => [id, tiredness]);
+};
 
-describe(scoreAndNormalizePeople, () => {
-  it("penalizes upcoming rehearsals less than upcoming services and explains rehearsal impact", () => {
-    const referenceDate = new Date("2026-02-22T00:00:00Z");
-    const nextDate = new Date("2026-02-25T00:00:00Z");
+describe(scoreCandidates, () => {
+  it("puts the least tired first", () => {
+    const lastWeek = service("2026-09-20T17:00:00Z");
+    const monthAgo = service("2026-08-30T17:00:00Z");
 
-    const rehearsalHeavy = person(
-      "rehearsal",
-      baseFrequency({
-        totalServed: 3,
-        lastServedDate: new Date("2026-01-01T00:00:00Z"),
-        upcomingRehearsals: 1,
-        nextRehearsalDate: nextDate,
-        recentRehearsalOnlyDays: 1,
-        totalRehearsals: 1,
-      })
-    );
-
-    const serviceHeavy = person(
-      "service",
-      baseFrequency({
-        totalServed: 3,
-        lastServedDate: new Date("2026-01-01T00:00:00Z"),
-        upcomingServices: 1,
-        nextUpcomingDate: nextDate,
-      })
-    );
-
-    const people = [rehearsalHeavy, serviceHeavy];
-    scoreAndNormalizePeople(people, referenceDate, "UTC");
-
-    expect(rehearsalHeavy.recommendationScore ?? 0).toBeGreaterThan(
-      serviceHeavy.recommendationScore ?? 0
-    );
-    expect(rehearsalHeavy.recommendationReasoning?.join(" ")).toContain(
-      "Rehearsal"
-    );
+    expect(
+      rank([
+        person("Both", [lastWeek, monthAgo]),
+        person("Recent", [lastWeek]),
+        person("Rested", [monthAgo]),
+        person("New", []),
+      ])
+    ).toStrictEqual([
+      ["New", 0],
+      ["Rested", 10],
+      ["Recent", 24],
+      ["Both", 33],
+    ]);
   });
 
-  it("does not rank missing frequency data below a clean candidate by default", () => {
-    const referenceDate = new Date("2026-02-22T00:00:00Z");
+  it("gives someone the same tiredness whoever else is on the list", () => {
+    const history = [service("2026-09-20T17:00:00Z")];
+    const alone = [person("Avery", history)];
+    const together = [person("Avery", history), person("New", [])];
 
-    const missingFrequency = personWithoutFrequency("missing");
-    const cleanFrequency = person("clean", baseFrequency({}));
-
-    const people = [missingFrequency, cleanFrequency];
-    scoreAndNormalizePeople(people, referenceDate, "UTC");
-
-    expect(missingFrequency.recommendationScore).toBe(
-      cleanFrequency.recommendationScore
-    );
-    expect(missingFrequency.recommendationReasoning?.join(" ")).toContain(
-      "No service history available"
-    );
-  });
-
-  it("explains recent schedule load using the plan-history week window", () => {
-    const referenceDate = new Date("2026-02-22T00:00:00Z");
-    const busy = person(
-      "busy",
-      baseFrequency({
-        recentServedDays: 3,
-        totalServed: 5,
-        lastServedDate: new Date("2026-02-01T00:00:00Z"),
-      })
-    );
-
-    scoreAndNormalizePeople([busy], referenceDate, "UTC");
-
-    expect(busy.recommendationReasoning?.join(" ")).toContain(
-      "Ranked lower: on the schedule 3 distinct days in the 4 weeks before this plan"
-    );
-  });
-
-  it("names late-evening services by their org calendar day, not the host's", () => {
-    /** Sunday September 27, 2026, 10:00 AM in Los Angeles. */
-    const referenceDate = new Date("2026-09-27T17:00:00.000Z");
-    const eveningServer = person(
-      "evening",
-      baseFrequency({
-        totalServed: 1,
-        upcomingServices: 1,
-        upcomingRehearsals: 1,
-        /** Friday September 25, 7:00 PM Pacific; Saturday in UTC. */
-        lastServedDate: new Date("2026-09-26T02:00:00.000Z"),
-        /** Friday October 2, 7:30 PM Pacific; Saturday in UTC. */
-        nextUpcomingDate: new Date("2026-10-03T02:30:00.000Z"),
-        /** Wednesday September 30, 8:00 PM Pacific; Thursday in UTC. */
-        nextRehearsalDate: new Date("2026-10-01T03:00:00.000Z"),
-      })
-    );
-
-    scoreAndNormalizePeople(
-      [eveningServer],
-      referenceDate,
-      "America/Los_Angeles"
-    );
-
-    expect(eveningServer.recommendationReasoning).toStrictEqual([
-      "Last served 2 days before on Fri, Sep 25, 2026",
-      "Upcoming: 5 days after on Fri, Oct 2, 2026",
-      "Ranked lower: scheduled 5 days after",
-      "Rehearsal upcoming: 3 days after on Wed, Sep 30, 2026",
-      "Slight rehearsal penalty: rehearsal 3 days after",
+    expect([rank(alone), rank(together)]).toStrictEqual([
+      [["Avery", 24]],
+      [
+        ["New", 0],
+        ["Avery", 24],
+      ],
     ]);
   });
 
   it("ranks people lower when the plan goes against their Planning Center preferences", () => {
-    /** Sunday September 27, 2026, 10:00 AM in Los Angeles. */
-    const referenceDate = new Date("2026-09-27T17:00:00.000Z");
-    const lastServedDate = new Date("2026-09-13T17:00:00.000Z");
-    const history = [
-      {
-        id: "pp-sep13",
-        sourceScheduleId: "pp-sep13",
-        planId: "plan-sep13",
-        date: lastServedDate,
-        teamPositionName: "Electric Guitar",
-        status: "C",
-        timeType: "service" as const,
-      },
-    ];
-    const frequency = baseFrequency({
-      recentServedDays: 1,
-      totalServed: 1,
-      lastServedDate,
-    });
-    const monthly: PersonWithAvailability = {
-      ...person("monthly", frequency),
-      serviceHistory: history,
+    const history = [service("2026-09-13T17:00:00Z")];
+    const monthly = person("Avery", history, {
       schedulingPreferences: {
         schedulePreference: "Once a month",
         preferredWeeks: [],
@@ -185,21 +90,15 @@ describe(scoreAndNormalizePeople, () => {
         maxPlansPerDay: null,
         maxPlansPerMonth: null,
       },
-    };
-    const anytime = {
-      ...person("anytime", frequency),
-      serviceHistory: history,
-    };
-    const people = [monthly, anytime];
-
-    scoreAndNormalizePeople(people, referenceDate, "America/Los_Angeles", {
-      planId: "plan-sel",
     });
+    const anytime = person("Quinn", history);
 
-    expect(anytime.recommendationScore).toBe(100);
-    expect(monthly.recommendationScore).toBe(0);
+    expect(rank([monthly, anytime])).toStrictEqual([
+      ["Quinn", 19],
+      ["Avery", 19],
+    ]);
     expect(monthly.recommendationReasoning).toStrictEqual([
-      "Last served 14 days before on Sun, Sep 13, 2026",
+      "Served 1 day in the 4 weeks before",
       "Prefers to serve once a month",
       "Ranked lower: already serving 1 other day in September 2026",
     ]);
