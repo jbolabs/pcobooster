@@ -1,3 +1,9 @@
+import {
+  describeTiredness,
+  measureTiredness,
+} from "@pcobooster/planning-center-models/tiredness";
+import type { TirednessDay } from "@pcobooster/planning-center-models/tiredness";
+
 import { PLAN_DAY_UTC, initialAssignments, people, teams } from "./fixtures";
 import type {
   DemoAssignment,
@@ -8,16 +14,6 @@ import type {
 } from "./fixtures";
 import { createStore } from "./store";
 
-// A simplified, illustrative stand-in for the product's recommendation score:
-// rested people who haven't served often rank highest, and the best candidate
-// for a position reads 100, as in the product.
-const RECENT_WINDOW_WEEKS = 8;
-const FULL_REST_WEEKS = 4;
-const HEAVY_LOAD_SERVICES = 4;
-const REST_WEIGHT = 60;
-const LOAD_WEIGHT = 40;
-const ALSO_ON_PLAN_PENALTY = 25;
-const BEST_SCORE = 100;
 const DAYS_PER_WEEK = 7;
 const REHEARSAL_DAYS_BEFORE_SUNDAY = 3;
 /** Days of history shown on each side of the plan, as in the product. */
@@ -38,7 +34,7 @@ export type CandidateState =
 export interface Candidate {
   readonly person: DemoPerson;
   readonly state: CandidateState;
-  readonly score: number | null;
+  readonly tiredness: number;
   readonly reasons: readonly string[];
   readonly alsoOnPlan: readonly string[];
 }
@@ -209,57 +205,14 @@ export const scheduleFacts = (entry: DemoPerson): string[] => {
   return facts;
 };
 
-export const weeksAgoLabel = (weeksAgo: number): string => {
-  if (weeksAgo === 1) {
-    return "Last week";
-  }
-  return `${weeksAgo} weeks ago`;
-};
-
-const lastServedWeeksAgo = (entry: DemoPerson): number | null => {
-  const services = entry.served.filter((item) => item.rehearsal !== true);
-  if (services.length === 0) {
-    return null;
-  }
-  return Math.min(...services.map((item) => item.weeksAgo));
-};
-
-const recentServiceCount = (entry: DemoPerson): number => {
-  const recentWeeks = new Set<number>();
-  for (const item of entry.served) {
-    if (item.rehearsal !== true && item.weeksAgo <= RECENT_WINDOW_WEEKS) {
-      recentWeeks.add(item.weeksAgo);
-    }
-  }
-  return recentWeeks.size;
-};
-
-const rawScoreFor = (entry: DemoPerson, alsoOnPlan: boolean): number => {
-  const last = lastServedWeeksAgo(entry);
-  const rest =
-    last === null ? 1 : Math.min(last - 1, FULL_REST_WEEKS) / FULL_REST_WEEKS;
-  const load = Math.max(0, 1 - recentServiceCount(entry) / HEAVY_LOAD_SERVICES);
-  const score = Math.round(REST_WEIGHT * rest + LOAD_WEIGHT * load);
-  return alsoOnPlan ? Math.max(0, score - ALSO_ON_PLAN_PENALTY) : score;
-};
-
-const reasonsFor = (
+/** The days around the plan the product measures tiredness from, leaving the plan's own out. */
+const tirednessDays = (
   entry: DemoPerson,
-  alsoOnPlan: readonly string[]
-): string[] => {
-  const last = lastServedWeeksAgo(entry);
-  const recent = recentServiceCount(entry);
-  const reasons = [
-    last === null
-      ? "No serving in the last few months"
-      : `Last served ${weeksAgoLabel(last).toLowerCase()}`,
-    `Served ${recent} of the last ${RECENT_WINDOW_WEEKS} weeks`,
-  ];
-  if (alsoOnPlan.length > 0) {
-    reasons.push(`Already on this plan for ${alsoOnPlan.join(", ")}`);
-  }
-  return reasons;
-};
+  assignments: Assignments
+): TirednessDay[] =>
+  historyDays(entry, assignments).flatMap(({ offset, kind }) =>
+    kind === "free" || offset === 0 ? [] : [{ offset, kind }]
+  );
 
 const assignedPositionNames = (
   assignments: Assignments,
@@ -314,33 +267,21 @@ export const candidatesFor = (
       slots.find((slot) => slot.personId === entry.id)
     );
     const alsoOnPlan = assignedPositionNames(assignments, entry.id, positionId);
+    const days = tirednessDays(entry, assignments);
     return [
       {
         person: entry,
         state,
-        raw: rawScoreFor(entry, alsoOnPlan.length > 0),
-        reasons: reasonsFor(entry, alsoOnPlan),
+        tiredness: measureTiredness(days),
+        reasons: describeTiredness(days),
         alsoOnPlan,
       },
     ];
   });
-  const rankable = rows.filter(
-    (row) => row.state === "available" || row.state === "declined"
+  return rows.toSorted(
+    (a, b) =>
+      stateRank[a.state] - stateRank[b.state] || a.tiredness - b.tiredness
   );
-  const best = Math.max(1, ...rankable.map((row) => row.raw));
-  return rows
-    .map(({ raw, ...row }) => ({
-      ...row,
-      // Only people who could still be added are ranked against each other.
-      score: rankable.some((item) => item.person.id === row.person.id)
-        ? Math.round((raw / best) * BEST_SCORE)
-        : null,
-    }))
-    .toSorted(
-      (a, b) =>
-        stateRank[a.state] - stateRank[b.state] ||
-        (b.score ?? -1) - (a.score ?? -1)
-    );
 };
 
 export interface SlotSummary {

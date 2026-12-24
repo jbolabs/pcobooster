@@ -73,8 +73,10 @@ const HAYDEN_ROW: Target = {
   selector: '[aria-label="Add Hayden Collins to this position"]',
   closest: "li",
 };
-/** Hayden's fit, the only 100 on the list while the spot is open. */
-const HAYDEN_FIT = css('[aria-label^="100 fit."]');
+/** How tired Hayden is, the lowest on the list while the spot is open. */
+const HAYDEN_TIREDNESS = css(
+  'li:has([aria-label="Add Hayden Collins to this position"]) [aria-label^="Tiredness"]'
+);
 const EMERSON_ROW: Target = {
   selector: '[aria-label="Add Emerson Diaz to this position"]',
   closest: "li",
@@ -84,7 +86,7 @@ const TOP_TWO: Target = {
   ...HAYDEN_ROW,
   with: EMERSON_ROW,
 };
-/** Everyone who could take the spot, each with a fit and their month. */
+/** Everyone who could take the spot, each with how tired they are and their month. */
 const EVERYONE: Target = {
   selector: '[aria-label="Add Hayden Collins to this position"]',
   closest: `.${styles["candidate-section"]}`,
@@ -117,7 +119,7 @@ const YOUR_SERVICES_AND_SUNDAY: Target = {
 /**
  * Filling a spot, start to finish: Services lists every plan, Sunday's roster shows what's open, the open Acoustic
  * Guitar spot lists everyone who could play with their month around it, Frankie's
- * rehearsal and Sunday show what's on each day, Hayden's fit says why the most rested
+ * rehearsal and Sunday show what's on each day, Hayden's tiredness says why the most rested
  * ranks first, and one click asks Hayden and saves it.
  */
 export const FillSundayScene = ({ duration }: { duration: number }) => {
@@ -138,7 +140,7 @@ export const FillSundayScene = ({ duration }: { duration: number }) => {
     { at: openAt, apply: showView("assign") },
     { at: rehearsalAt + 3, focus: [FRANKIE_REHEARSAL] },
     { at: sundayAt + 3, focus: [FRANKIE_SUNDAY] },
-    { at: rankedAt + 3, focus: [HAYDEN_FIT] },
+    { at: rankedAt + 3, focus: [HAYDEN_TIREDNESS] },
     { at: addAt + 3, apply: addHayden },
   ];
   return (
@@ -245,7 +247,7 @@ export const FillSundayScene = ({ duration }: { duration: number }) => {
         },
         {
           at: rankedAt,
-          target: HAYDEN_FIT,
+          target: HAYDEN_TIREDNESS,
           click: true,
           travel: 24,
           beat: 3,

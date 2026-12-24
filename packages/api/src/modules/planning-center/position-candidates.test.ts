@@ -804,11 +804,11 @@ describe("position candidate list", () => {
     const unused = result.find((row) => row.id === unusedPersonId);
     expect(recent?.frequency?.recentServedDays).toBe(1);
     expect(unused?.frequency?.recentServedDays ?? 0).toBe(0);
-    // Served last week ranks lowest, never served ranks highest: neither collapses to 50.
+    // Served one of the last four weeks, against nothing at all.
     expect([
       recent?.recommendationScore,
       unused?.recommendationScore,
-    ]).toStrictEqual([0, 100]);
+    ]).toStrictEqual([76, 100]);
   });
 
   it("includes adjacent history from other service types in the shared plan window", async () => {
@@ -1048,7 +1048,7 @@ describe("position candidate list", () => {
         maxPlansPerMonth: 2,
       },
       recommendationReasoning: [
-        "No past services scheduled",
+        "Nothing scheduled in the 4 weeks before or after",
         "Prefers weeks 1 and 3 of the month",
         "Ranked lower: this plan is in week 2",
         "At most 2 plans a month; this plan fits",

@@ -8,6 +8,7 @@ import type {
   SchedulingNotificationState,
   SlotRef,
 } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
   PersonWithAvailability,
@@ -410,6 +411,10 @@ const ScheduleViewContent = ({
     [people, settled]
   );
 
+  const teamTiredness = useMemo(
+    () => summarizeTeamTiredness(people ?? []),
+    [people]
+  );
   const filteredCandidates = useNameFilter(candidates, deferredFilter);
   const filteredExceptions = useNameFilter(exceptions, deferredFilter);
 
@@ -467,6 +472,7 @@ const ScheduleViewContent = ({
                 ) : null
               }
               info={selectedSlotInfo}
+              tiredness={teamTiredness}
               showHistory={showHistory}
               onShowHistoryChange={setShowHistory}
               onOpenPicker={() => {
