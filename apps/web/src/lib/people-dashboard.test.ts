@@ -48,12 +48,14 @@ const roster = (
       id: "band",
       name: "Band",
       serviceTypeName: "Sunday",
+      serviceTypeId: "501",
       personIds: Array.from({ length: count }, (_, index) => `person-${index}`),
     },
     {
       id: "vocals",
       name: "Vocals",
       serviceTypeName: "Sunday",
+      serviceTypeId: "501",
       personIds: Array.from({ length: count }, (_, index) => index)
         .filter((index) => index % 2 === 0)
         .map((index) => `person-${index}`),

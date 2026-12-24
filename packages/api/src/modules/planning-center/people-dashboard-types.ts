@@ -72,6 +72,7 @@ export interface PeopleDashboardTeam {
   id: string;
   name: string;
   serviceTypeName: string | null;
+  serviceTypeId: string | null;
   personIds: string[];
 }
 
