@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const statusLabel: Record<TeamHealthStatus, string> = {
   steady: "Steady",
+  tired: "Tired",
   stretched: "Stretched",
   thin: "Thin",
 };
@@ -23,6 +24,7 @@ const statusLabel: Record<TeamHealthStatus, string> = {
 const statusTone: Record<TeamHealthStatus, string> = {
   steady: "bg-status-confirmed/12 text-status-confirmed",
   stretched: "bg-status-scheduled/15 text-status-scheduled",
+  tired: "bg-status-declined/12 text-status-declined",
   thin: "bg-status-declined/12 text-status-declined",
 };
 
@@ -65,6 +67,9 @@ const describeHealth = (health: TeamHealth): string => {
   const served = `${health.activeCount} of ${health.memberCount} ${people(health.memberCount)} served in the last 90 days`;
   if (health.status === "thin") {
     return `Only ${served}. Consider who could step back in.`;
+  }
+  if (health.status === "tired") {
+    return `${served}, and ${health.tiredness.tired} ${health.tiredness.tired === 1 ? "is" : "are"} tired right now. Consider giving some of them a week off.`;
   }
   if (health.status === "stretched" && health.topShare !== null) {
     return `${served}, but the busiest ${health.topCount} ${people(health.topCount)} covered ${percent(health.topShare)} of serving days.`;
@@ -152,6 +157,12 @@ export const TeamHealthSummary = ({
           ) : (
             <>
               <Metric
+                label="Tired right now"
+                value={`${health.tiredness.tired} of ${health.tiredness.measured}`}
+                meter={share(health.tiredness.tired, health.tiredness.measured)}
+                tone={health.tiredness.wornOut ? "negative" : "attention"}
+              />
+              <Metric
                 label="Served in 90 days"
                 value={`${health.activeCount} of ${health.memberCount}`}
                 meter={share(health.activeCount, health.memberCount)}
@@ -172,10 +183,6 @@ export const TeamHealthSummary = ({
                   tone="negative"
                 />
               )}
-              <Metric
-                label="Unanswered requests"
-                value={String(health.pendingCount)}
-              />
             </>
           )}
         </div>
