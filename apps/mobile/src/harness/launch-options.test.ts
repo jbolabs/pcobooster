@@ -17,6 +17,7 @@ describe(parseLaunchOptions, () => {
         PCOBFixedNow: "YES",
         PCOBRoute: "/account",
         PCOBTab: "people",
+        PCOBOfflineAfter: "5",
         PCOBGallery: "NO",
       })
     ).toStrictEqual({
@@ -28,6 +29,7 @@ describe(parseLaunchOptions, () => {
       route: "/account",
       serviceTypeId: null,
       tab: "people",
+      offlineAfterSeconds: 5,
       showsGallery: false,
     });
   });

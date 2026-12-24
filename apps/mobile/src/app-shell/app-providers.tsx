@@ -107,6 +107,7 @@ const LAUNCH_AWAY_MS = 450;
 /** The account sheet slides away before a switch rebuilds the app (Swift `dismissDelay`). */
 export const SHEET_DISMISS_MS = 380;
 const PERSIST_THROTTLE_MS = 1000;
+const MS_PER_SECOND = 1000;
 const DEFAULT_STALE_MS = 30_000;
 
 const delay = async (ms: number) => {
@@ -207,6 +208,12 @@ if (!runtime.isFixtureMode) {
       setOnline(state.isConnected !== false);
     })
   );
+}
+
+if (runtime.isFixtureMode && launchOptions.offlineAfterSeconds !== null) {
+  setTimeout(() => {
+    onlineManager.setOnline(false);
+  }, launchOptions.offlineAfterSeconds * MS_PER_SECOND);
 }
 
 const reportApiFailure = makeApiFailureReporter(deviceDiagnostics);

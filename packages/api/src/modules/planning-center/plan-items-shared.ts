@@ -24,7 +24,7 @@ import type {
   SongCatalogEntry,
 } from "@pcobooster/planning-center-models/types";
 
-const toDate = (value: JsonValue | undefined): Date | null => {
+export const toDate = (value: JsonValue | undefined): Date | null => {
   if (!isString(value) || !value) {
     return null;
   }
@@ -221,18 +221,23 @@ const includedForItem = (
       getSingleRelationshipId(resource.relationships?.item) === itemId
   );
 
+export const normalizeItemNote = ({
+  id,
+  attributes,
+}: PCResource): PlanItemNote => ({
+  id,
+  category: toText(attributes.category_name).trim(),
+  content: toText(attributes.content).trim(),
+});
+
 const readItemNotes = (
   included: readonly PCResource[],
   itemId: string
 ): PlanItemNote[] =>
-  includedForItem(included, "ItemNote", itemId).flatMap(
-    ({ id, attributes }) => {
-      const content = toText(attributes.content).trim();
-      return content === ""
-        ? []
-        : [{ id, category: toText(attributes.category_name).trim(), content }];
-    }
-  );
+  includedForItem(included, "ItemNote", itemId).flatMap((resource) => {
+    const note = normalizeItemNote(resource);
+    return note.content === "" ? [] : [note];
+  });
 
 const MS_PER_SECOND = 1000;
 

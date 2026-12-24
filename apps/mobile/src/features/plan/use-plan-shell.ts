@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionSheetIOS, AppState, Linking, Settings } from "react-native";
 
+import { refreshWhileOnline } from "../../app-shell/connection";
 import {
   failureMessage,
   sharedReads,
@@ -182,33 +183,35 @@ export const usePlanShell = () => {
     setRefreshing(true);
     void (async () => {
       try {
-        await refreshPlanReads([
-          async () => await plan.refetch(),
-          async () => {
-            await cache.invalidateQueries(
-              {
-                queryKey: planReads.groups(context, ids).queryKey,
-              },
-              { throwOnError: true }
-            );
-          },
-          async () => {
-            await cache.invalidateQueries(
-              {
-                queryKey: planReads.items(context, ids).queryKey,
-              },
-              { throwOnError: true }
-            );
-          },
-          async () => {
-            await cache.invalidateQueries(
-              {
-                queryKey: planReads.times(context, ids).queryKey,
-              },
-              { throwOnError: true }
-            );
-          },
-        ]);
+        await refreshWhileOnline(async () => {
+          await refreshPlanReads([
+            async () => await plan.refetch(),
+            async () => {
+              await cache.invalidateQueries(
+                {
+                  queryKey: planReads.groups(context, ids).queryKey,
+                },
+                { throwOnError: true }
+              );
+            },
+            async () => {
+              await cache.invalidateQueries(
+                {
+                  queryKey: planReads.items(context, ids).queryKey,
+                },
+                { throwOnError: true }
+              );
+            },
+            async () => {
+              await cache.invalidateQueries(
+                {
+                  queryKey: planReads.times(context, ids).queryKey,
+                },
+                { throwOnError: true }
+              );
+            },
+          ]);
+        });
       } catch (error) {
         toasts.showError("Couldn't refresh this plan.", {
           detail:

@@ -1,7 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 
 import { MobileHeader } from "@/components/mobile-menu";
+import { ParentLink } from "@/components/parent-link";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanHeaderSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,13 @@ export const MobilePlanBack = ({ onBack }: { onBack: (() => void) | null }) =>
       <ChevronLeft className="size-6" aria-hidden />
     </Button>
   ) : (
-    <Link
+    <ParentLink
       to="/services"
       aria-label="Back to services"
       className={servicesBackClassName}
     >
       <ChevronLeft className="size-6" aria-hidden />
-    </Link>
+    </ParentLink>
   );
 
 /** The plan header before the plan is known; phones already get Back, the menu, and the views. */

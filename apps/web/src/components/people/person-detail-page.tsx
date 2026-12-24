@@ -3,7 +3,7 @@ import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-sc
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { planningCenterPersonUrl } from "@pcobooster/planning-center-models/planning-center-person-url";
 import { ExternalLink } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
@@ -23,6 +23,7 @@ import {
 } from "@/hooks/use-people-dashboard-person";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { currentDate } from "@/lib/clock";
+import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
 
@@ -68,7 +69,7 @@ const PersonHeading = ({
     .join(" · ");
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <PersonAvatar person={person} />
+      <PersonAvatar person={person} size="lg" />
       <div className="min-w-0">
         <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
           <ReplayMask>{person.name}</ReplayMask>
@@ -152,6 +153,13 @@ export const PersonDetailPage = ({
     () => (rhythm === null ? [] : personSignals(rhythm, todayKey, teamPace)),
     [rhythm, teamPace, todayKey]
   );
+
+  const found = data !== undefined;
+  useEffect(() => {
+    if (found) {
+      rememberRecentPerson(personId);
+    }
+  }, [found, personId]);
 
   const retry = () => {
     void refetch();

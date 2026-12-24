@@ -1,0 +1,62 @@
+import { getInitials } from "@pcobooster/planning-center-models/initials";
+import type { DeclinedPositionPerson } from "@pcobooster/planning-center-models/types";
+import { UserPlus } from "lucide-react";
+
+import { AvatarStatus } from "@/components/schedule/avatar-status";
+import { SeatPicker } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ReplayMask } from "@/lib/replay-mask";
+
+type RowSize = "default" | "sm";
+
+/** Someone who said no: still named, crossed out, with room for someone else. */
+export const DeclinedPersonContent = ({
+  person,
+  size = "default",
+}: {
+  person: DeclinedPositionPerson;
+  size?: RowSize;
+}) => (
+  <>
+    <AvatarStatus status="declined" size={size}>
+      <Avatar size={size}>
+        <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
+        <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+      </Avatar>
+    </AvatarStatus>
+    <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm line-through">
+      <ReplayMask>{person.name}</ReplayMask>
+    </span>
+    <UserPlus aria-hidden className="text-status-declined size-4 shrink-0" />
+  </>
+);
+
+/** A declined person's row. It opens the people who could cover, best first; one tap adds them. */
+export const ReplaceDeclined = ({
+  person,
+  seat,
+  size,
+  className,
+}: {
+  person: DeclinedPositionPerson;
+  seat: PickerSeat;
+  size?: RowSize;
+  className?: string;
+}) => (
+  <SeatPicker
+    seat={seat}
+    title={`Replace on ${seat.position.name}`}
+    label={`${seat.position.name}, declined. Choose a replacement`}
+    note={
+      person.reason === null ? null : (
+        <p className="text-muted-foreground px-3 pb-2 text-sm md:pt-3">
+          <ReplayMask>{person.reason}</ReplayMask>
+        </p>
+      )
+    }
+    className={className}
+  >
+    <DeclinedPersonContent person={person} size={size} />
+  </SeatPicker>
+);

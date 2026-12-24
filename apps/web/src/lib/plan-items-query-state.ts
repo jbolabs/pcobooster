@@ -128,6 +128,8 @@ export const applyPlanItemsOptimisticUpdate = (
   queryKey: PlanItemsQueryKey,
   update: (items: PlanItem[]) => PlanItem[]
 ): PlanItemsOptimisticSnapshot => {
+  // A tab closed before the write answers must not reopen on the plan as it was.
+  savedPlanItems.clear();
   const previousItems = queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
   const nextItems =
     queryClient.setQueryData<PlanItem[]>(queryKey, update(previousItems)) ?? [];
@@ -167,6 +169,7 @@ const restorePlanItemFields = (
     arrangement: field("arrangement"),
     key: field("key"),
     layout: field("layout"),
+    notes: field("notes"),
   };
 };
 

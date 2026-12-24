@@ -11,7 +11,7 @@ const panelVariants = cva(
     variants: {
       variant: {
         /** Dense working panels, such as the lineup's teams. */
-        default: "bg-background shadow-xs",
+        default: "bg-card shadow-xs",
         /** Picked up and following the pointer, such as a team being dragged. */
         lifted: "bg-muted/80 shadow-2xl",
       },
@@ -72,6 +72,58 @@ const PanelTitle = ({
   </h3>
 );
 
+/** A panel's header for a page section: what it is, its one-line state, and a way in. */
+const PanelHeading = ({
+  icon,
+  title,
+  summary,
+  action,
+}: {
+  icon?: React.ReactNode;
+  title: React.ReactNode;
+  summary?: React.ReactNode;
+  action?: React.ReactNode;
+}) => (
+  <PanelHeader>
+    <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+      {icon === undefined ? null : (
+        <span
+          aria-hidden
+          className="text-muted-foreground shrink-0 [&_svg]:size-4"
+        >
+          {icon}
+        </span>
+      )}
+      {/* A summary that doesn't fit beside the title moves under it instead of being cut off. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        {summary === undefined ? null : (
+          <div className="text-muted-foreground max-w-full min-w-0 truncate text-sm tabular-nums">
+            {summary}
+          </div>
+        )}
+      </div>
+    </div>
+    {action}
+  </PanelHeader>
+);
+
+/**
+ * Cells side by side in a panel, divided by hairlines. Each cell draws its bottom and right line
+ * and the panel clips the outer ones, so any number of cells and columns divides cleanly, also
+ * when the last row isn't full.
+ */
+const PanelCells = ({ className, ...props }: React.ComponentProps<"ul">) => (
+  <ul
+    data-slot="panel-cells"
+    className={cn(
+      "*:border-border/60 -mr-px -mb-px grid grid-cols-1 *:border-r *:border-b",
+      className
+    )}
+    {...props}
+  />
+);
+
 /** The panel's body under a hairline; each direct child is a group of rows, divided. */
 const PanelBody = ({
   className,
@@ -93,6 +145,15 @@ const PanelBody = ({
     state: { slot: "panel-body" },
   });
 
+/** A padded block in a panel's body, for anything that isn't a row. */
+const PanelSection = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    data-slot="panel-section"
+    className={cn("min-w-0 px-3.5 py-3 text-sm", className)}
+    {...props}
+  />
+);
+
 /** Rows inset from the panel's edge, so a hovered or selected row shows its own corners. */
 const PanelRows = ({
   className,
@@ -104,7 +165,7 @@ const PanelRows = ({
     props: mergeProps<"div">(
       {
         className: cn(
-          "data-active:bg-muted flex min-w-0 flex-col px-1.5 py-1.5",
+          "data-active:bg-status-info/10 flex min-w-0 flex-col px-1.5 py-1.5",
           className
         ),
       },
@@ -114,4 +175,13 @@ const PanelRows = ({
     state: { slot: "panel-rows" },
   });
 
-export { Panel, PanelBody, PanelHeader, PanelRows, PanelTitle };
+export {
+  Panel,
+  PanelBody,
+  PanelCells,
+  PanelHeader,
+  PanelHeading,
+  PanelRows,
+  PanelSection,
+  PanelTitle,
+};

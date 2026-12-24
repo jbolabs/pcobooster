@@ -28,6 +28,7 @@ import {
   CapoMenu,
   FilesMenu,
   KeyMenu,
+  PracticeClickButton,
   TextSizeControl,
 } from "@/components/practice/practice-controls";
 import { PracticePlayer } from "@/components/practice/practice-player";
@@ -46,6 +47,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
+import type { ClickControls } from "@/hooks/use-practice-click";
 import { useSongPractice } from "@/hooks/use-song-practice";
 import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
 import type { ChartView, PracticeFiles } from "@/lib/practice";
@@ -471,7 +473,7 @@ const StageBody = ({
   ) {
     return (
       <PageScrollArea contained>
-        <div className="p-4">
+        <div className="p-4 md:pb-0">
           <TextChart
             arrangement={chart.arrangement}
             item={item}
@@ -515,6 +517,7 @@ export const PracticeStage = ({
   item,
   files,
   filesLoading,
+  click,
   navigation,
 }: {
   serviceTypeId: string;
@@ -522,6 +525,7 @@ export const PracticeStage = ({
   item: PlanItem;
   files: readonly PlanFile[];
   filesLoading: boolean;
+  click: ClickControls | null;
   /** Previous and next controls and the phone setlist button, beside the title. */
   navigation: ReactNode;
 }) => {
@@ -567,13 +571,16 @@ export const PracticeStage = ({
           updatePrefs((current) => ({ ...current, mode: value }));
         }
       }}
-      className="min-h-0 flex-1"
+      className="group/panes min-h-0 flex-1"
+      data-to-edge={itemFiles.tracks.length === 0 || undefined}
     >
       <StageTitle item={item} navigation={navigation} />
       <ChartPane
         label="Chart"
         tools={
-          chart.arrangement === null && !hasFiles ? undefined : (
+          chart.arrangement === null &&
+          click === null &&
+          !hasFiles ? undefined : (
             <>
               {chart.arrangement === null ? null : (
                 <TabsList>
@@ -594,6 +601,7 @@ export const PracticeStage = ({
                 />
               ) : null}
               <div className="ml-auto flex min-w-0 items-center gap-1">
+                <PracticeClickButton controls={click} />
                 {resolved?.kind === "text" ? (
                   <TextSizeControl
                     size={prefs.textSize}
@@ -637,12 +645,14 @@ export const PracticeStage = ({
         </TabsContent>
       </ChartPane>
       {itemFiles.tracks.length > 0 ? (
-        <PracticePlayer
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          songTitle={item.title}
-          tracks={itemFiles.tracks}
-        />
+        <div className="shrink-0 md:pb-4">
+          <PracticePlayer
+            serviceTypeId={serviceTypeId}
+            planId={planId}
+            songTitle={item.title}
+            tracks={itemFiles.tracks}
+          />
+        </div>
       ) : null}
     </Tabs>
   );

@@ -89,6 +89,7 @@ Total: about 8 to 12 cold. Not a problem on its own. `myScheduledPlans` pages th
 | `catalog.teamPositions` | `get-team-positions.ts:541-574`: `team_positions?include=team` (single page, `catalog-service.ts:106`), `needed_positions?include=team` (`:136`), `team_members?include=person,team,plan` (`people-service.ts:442`) | 3 (5 on the series fallback, `:346-392`) | 0 within 30 s. Then 1 to 2, because `team_members` is 30 s and `needed_positions` 60 s |
 | `planTimes.list` | `plan-times.ts:256` to `plans-service.ts:210` | 1 | 0 (5 min) |
 | `planItems.list` | `get-plan-items.ts:15` to `plan-items-service.ts:53` (`include=song,arrangement,key,item_notes,item_times`) | 1 | 0 (30 s) |
+| `planLive.read` (live view, every 5 s around a service, else every minute) | `get-plan-live.ts` to `plan-items-service.ts` (`include=item_times`, sparse) | 1 | 0 (not cached) |
 
 Opening a plan cold costs about 6 to 8 requests. Not a problem. `team_positions` reads one page of 100 with no pagination, so a service type with more than 100 positions is silently cut off. That is a correctness issue, not a rate issue.
 

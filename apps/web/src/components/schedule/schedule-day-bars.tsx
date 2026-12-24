@@ -104,12 +104,12 @@ const entryTone = (entry: DayEntry) => {
   }
   return entry.confirmed
     ? {
-        dot: "bg-status-confirmed",
+        dot: "bg-status-confirmed-bright",
         text: "text-status-confirmed",
         label: "Confirmed",
       }
     : {
-        dot: "bg-status-scheduled",
+        dot: "bg-status-scheduled-bright",
         text: "text-status-scheduled",
         label: "Pending",
       };
@@ -181,12 +181,12 @@ const DayPanel = ({ day }: { day: ScheduleDay }) => (
 const barClassName = (day: ScheduleDay): string => {
   if (day.kind === "service") {
     return day.status === "confirmed"
-      ? "bg-status-confirmed h-6"
-      : "bg-status-scheduled h-6";
+      ? "bg-status-confirmed-bright h-7 w-1.5"
+      : "bg-status-scheduled-bright h-7 w-1.5";
   }
   return day.kind === "rehearsal"
-    ? "bg-muted-foreground/75 h-4"
-    : "bg-muted h-4";
+    ? "bg-muted-foreground/70 h-4 w-1.5"
+    : "bg-foreground/10 h-2 w-0.5";
 };
 
 const DayBar = ({ day }: { day: ScheduleDay }) => {
@@ -196,30 +196,18 @@ const DayBar = ({ day }: { day: ScheduleDay }) => {
   };
   const bar = (
     <span
-      data-day-bar={day.offset === 0 ? undefined : ""}
-      className={cn("block w-1 rounded-full", barClassName(day))}
-      style={day.offset === 0 ? undefined : wave}
+      data-day-bar=""
+      className={cn("block rounded-full", barClassName(day))}
+      style={wave}
     />
   );
-  const content =
-    day.offset === 0 ? (
-      <span
-        data-day-bar=""
-        className="border-status-info/80 flex h-8 w-3 items-end justify-center rounded-sm border border-dashed pb-0.5"
-        style={wave}
-      >
-        {day.kind === "free" ? null : bar}
-      </span>
-    ) : (
-      bar
-    );
   if (day.kind === "free") {
     return (
       <span
         aria-hidden
         className="flex min-w-0 flex-1 items-end justify-center"
       >
-        {content}
+        {day.offset === 0 && day.kind === "free" ? null : bar}
       </span>
     );
   }
@@ -230,7 +218,7 @@ const DayBar = ({ day }: { day: ScheduleDay }) => {
           <span className="flex min-w-0 flex-1 items-end justify-center" />
         }
       >
-        {content}
+        {bar}
       </HoverCardTrigger>
       <HoverCardContent variant="panel" side="top" className="w-80">
         <DayPanel day={day} />
@@ -239,7 +227,7 @@ const DayBar = ({ day }: { day: ScheduleDay }) => {
   );
 };
 
-/** A date under the bars, centered on its day; the ends align inward to stay in the row. */
+/** A date centered on its day; the ends align inward to stay in the row. */
 const WeekDateLabel = ({
   day,
   index,
@@ -254,16 +242,18 @@ const WeekDateLabel = ({
   };
   return (
     <span
-      aria-hidden
       className={cn(
-        "absolute bottom-0 left-(--label-left) -translate-x-1/2 text-xs whitespace-nowrap tabular-nums",
+        "absolute left-(--label-left) -translate-x-1/2 text-xs whitespace-nowrap tabular-nums",
         day.offset === 0
-          ? "text-status-info font-medium"
+          ? "text-status-info font-semibold"
           : "text-muted-foreground",
         index === 0 && "translate-x-0",
         index === count - 1 && "-translate-x-full",
-        // Phones only have room for a date every other week.
-        day.offset % (DAYS_PER_WEEK * 2) !== 0 && "max-sm:hidden"
+        // There is only room for a date every other week.
+        day.offset % (DAYS_PER_WEEK * 2) !== 0 && "hidden",
+        // Narrow columns keep the plan's day and the two ends.
+        Math.abs(day.offset) === DAYS_PER_WEEK * 2 &&
+          "@2xl/people:@max-3xl/people:hidden"
       )}
       style={position}
     >
@@ -272,11 +262,38 @@ const WeekDateLabel = ({
   );
 };
 
+/** The dates every row's day bars share, shown once above the rows. */
+export const ScheduleDayDates = ({
+  planReferenceDate,
+}: {
+  planReferenceDate: Date | null;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  if (planReferenceDate === null) {
+    return null;
+  }
+  const days = buildScheduleDays([], planReferenceDate, orgTimeZone);
+  return (
+    <div aria-hidden className="relative h-4 w-full">
+      {days.map((day, index) =>
+        day.offset % DAYS_PER_WEEK === 0 ? (
+          <WeekDateLabel
+            key={day.dayKey}
+            day={day}
+            index={index}
+            count={days.length}
+          />
+        ) : null
+      )}
+    </div>
+  );
+};
+
 /**
  * Someone's days around this plan as thin bars sharing the row's width: a tall colored bar
- * for a service (green confirmed, amber pending), a short darker gray bar for a rehearsal
- * only, a short gray bar for a free day. The plan's day sits in the middle in a dashed
- * frame, with dates every week either side. Hovering a busy day names what's on it.
+ * for a service (green confirmed, amber pending), a shorter gray bar for a rehearsal only,
+ * a faint tick for a free day. The plan's day is a tinted column that lines up from row to
+ * row under the list's dates (`ScheduleDayDates`). Hovering a busy day names what's on it.
  */
 export const ScheduleDayBars = ({
   history,
@@ -293,12 +310,16 @@ export const ScheduleDayBars = ({
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   if (planReferenceDate === null || (pending && history.length === 0)) {
-    return <Skeleton variant="text" className="h-12 w-full" />;
+    return <Skeleton variant="text" className="h-7 w-full" />;
   }
   const days = buildScheduleDays(history, planReferenceDate, orgTimeZone);
   const busy = days.filter((day) => day.kind !== "free");
   return (
-    <div className="relative w-full pb-5">
+    <div className="relative flex h-full min-h-8 w-full flex-col justify-center">
+      <span
+        aria-hidden
+        className="bg-status-info/12 absolute inset-y-0 left-1/2 w-3.5 -translate-x-1/2"
+      />
       <p className="sr-only">
         {busy.length === 0
           ? "Nothing scheduled in the 4 weeks either side of this plan."
@@ -309,21 +330,16 @@ export const ScheduleDayBars = ({
               )
               .join(". ")}
       </p>
-      <div className={cn("flex h-8 items-end", reveal && "day-bars-reveal")}>
+      <div
+        className={cn(
+          "relative flex h-7 items-end",
+          reveal && "day-bars-reveal"
+        )}
+      >
         {days.map((day) => (
           <DayBar key={day.dayKey} day={day} />
         ))}
       </div>
-      {days.map((day, index) =>
-        day.offset % DAYS_PER_WEEK === 0 ? (
-          <WeekDateLabel
-            key={day.dayKey}
-            day={day}
-            index={index}
-            count={days.length}
-          />
-        ) : null
-      )}
     </div>
   );
 };

@@ -45,7 +45,7 @@ describe(summarizeCandidateSchedule, () => {
       PLAN_DATE,
       ORG_TIME_ZONE
     );
-    expect(facts).toStrictEqual(["Last served Oct 4"]);
+    expect(facts).toStrictEqual(["Last Oct 4"]);
   });
 
   it("adds the next service after the plan", () => {
@@ -59,7 +59,7 @@ describe(summarizeCandidateSchedule, () => {
       PLAN_DATE,
       ORG_TIME_ZONE
     );
-    expect(facts).toStrictEqual(["Last served Oct 11", "Next on Oct 25"]);
+    expect(facts).toStrictEqual(["Last Oct 11", "Next Oct 25"]);
   });
 
   it("calls a service on the plan's own congregation day serving that day", () => {

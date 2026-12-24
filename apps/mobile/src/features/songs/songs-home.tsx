@@ -1,6 +1,5 @@
 import type { NativeStackHeaderItem } from "expo-router";
 import { Stack } from "expo-router";
-import { useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -10,10 +9,12 @@ import {
 } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
+import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
@@ -133,7 +134,11 @@ const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
 const libraryPlaceholder = (model: SongLibraryModel) => {
   const { features, library, listing } = model;
   if (features.isPending) {
-    return <LibrarySkeleton />;
+    return (
+      <LoadingOrOffline>
+        <LibrarySkeleton />
+      </LoadingOrOffline>
+    );
   }
   if (!features.chordCharts) {
     return (
@@ -146,7 +151,11 @@ const libraryPlaceholder = (model: SongLibraryModel) => {
   }
   if (listing === null) {
     if (library.error === null) {
-      return <LibrarySkeleton />;
+      return (
+        <LoadingOrOffline>
+          <LibrarySkeleton />
+        </LoadingOrOffline>
+      );
     }
     const failure = songLoadFailure(library.error);
     const copy = songLoadFailureCopy(failure);
@@ -325,20 +334,9 @@ const TruncatedNote = ({ model }: { model: SongLibraryModel }) => {
  */
 export const SongsHome = () => {
   const model = useSongLibrary();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(model.refresh);
   const placeholder = libraryPlaceholder(model);
-  const refreshControl = (
-    <RefreshControl
-      onRefresh={() => {
-        setIsRefreshing(true);
-        void (async () => {
-          await model.refresh();
-          setIsRefreshing(false);
-        })();
-      }}
-      refreshing={isRefreshing}
-    />
-  );
+  const refreshControl = <RefreshControl {...pull} />;
   const showsControls = model.features.chordCharts;
   return (
     <>
@@ -367,6 +365,7 @@ export const SongsHome = () => {
           ListFooterComponent={<TruncatedNote model={model} />}
           ListHeaderComponent={
             <>
+              <OfflineNotice savedAt={model.library.dataUpdatedAt} />
               <RefreshFailure model={model} />
               <Summary model={model} />
             </>

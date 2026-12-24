@@ -385,7 +385,7 @@ const main = async () => {
     const problems =
       label === "current"
         ? passingProbeProblems(result, expected)
-        : regressionProbeProblems(result);
+        : regressionProbeProblems(result, expected);
     console.log(
       problems.length === 0
         ? `PASS ${label} ${expectation}`

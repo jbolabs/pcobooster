@@ -73,28 +73,33 @@ export const TeamRosterSkeleton = ({
         </PanelHeader>
         <PanelBody>
           {team.positions.map((people, positionIndex) => (
-            <PanelRows key={`${team.key}-${positionIndex}`}>
-              <div className="flex h-9 items-center gap-2 px-1.5">
+            <PanelRows
+              key={`${team.key}-${positionIndex}`}
+              className="grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start"
+            >
+              <div className="flex h-10 items-center gap-2 px-1.5">
                 <Skeleton variant="text" className="size-4" />
                 <Skeleton variant="text" className="h-3 w-20" />
               </div>
-              {Array.from({ length: people }, (_, personIndex) => (
-                <div
-                  key={personIndex}
-                  className="flex h-10 items-center gap-2 pl-7.5"
-                >
-                  <Skeleton variant="round" className="size-8" />
-                  <Skeleton
-                    variant="text"
-                    className="h-3"
-                    width={
-                      skeletonWidths[
-                        (positionIndex + personIndex) % skeletonWidths.length
-                      ]
-                    }
-                  />
-                </div>
-              ))}
+              <div className="flex min-w-0 flex-col">
+                {Array.from({ length: people }, (_, personIndex) => (
+                  <div
+                    key={personIndex}
+                    className="flex h-10 items-center gap-2 px-1.5"
+                  >
+                    <Skeleton variant="round" className="size-8" />
+                    <Skeleton
+                      variant="text"
+                      className="h-3"
+                      width={
+                        skeletonWidths[
+                          (positionIndex + personIndex) % skeletonWidths.length
+                        ]
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
             </PanelRows>
           ))}
         </PanelBody>
@@ -121,47 +126,72 @@ const planItemSkeletonRows = [
 ];
 
 export const PlanItemListSkeleton = () => (
-  <div className="flex w-full flex-col pb-4 contain-inline-size">
-    {planItemSkeletonRows.map((row) =>
-      row.header ? (
-        <div
-          key={row.key}
-          className="bg-muted/50 mt-4 flex h-9 items-center rounded-lg pr-3 pl-8 first:mt-0"
-        >
-          <Skeleton variant="text" className="h-3" width={row.title} />
+  <Panel className="mb-4 contain-inline-size">
+    <PanelBody>
+      {planItemSkeletonRows.map((row) =>
+        row.header ? (
+          <div
+            key={row.key}
+            className="bg-muted/50 flex h-10 items-center pl-8"
+          >
+            <Skeleton variant="text" className="h-3" width={row.title} />
+          </div>
+        ) : (
+          <div key={row.key} className="flex min-h-12 items-center gap-3 pl-8">
+            <Skeleton variant="text" className="ml-2.5 h-3 w-8" />
+            <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
+          </div>
+        )
+      )}
+    </PanelBody>
+  </Panel>
+);
+
+/** A plan's times before they load. */
+const BriefPanelSkeleton = ({ rows }: { rows: number }) => (
+  <Panel>
+    <PanelHeader>
+      <Skeleton variant="text" className="mx-2 h-3.5 w-20" />
+    </PanelHeader>
+    <PanelBody>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex min-h-11 items-center px-3.5">
+          <Skeleton variant="text" className="h-3.5 w-40" />
         </div>
-      ) : (
-        <div key={row.key} className="flex min-h-13 items-center gap-3 pl-8">
-          <Skeleton variant="text" className="h-3 w-8" />
-          <Skeleton variant="text" className="ml-4 h-3.5" width={row.title} />
+      ))}
+    </PanelBody>
+  </Panel>
+);
+
+/** The brief: the order, with the times and the team beside it when there's room. */
+export const PlanBriefSkeleton = () => (
+  <div className="@container">
+    <div className="grid grid-cols-1 items-start gap-3 pt-1 @3xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-3 @3xl:order-last">
+        <BriefPanelSkeleton rows={3} />
+        <div className="@max-3xl:hidden">
+          <BriefPanelSkeleton rows={6} />
         </div>
-      )
-    )}
+      </div>
+      <BriefPanelSkeleton rows={9} />
+    </div>
   </div>
 );
 
-const PlanTimeCardSkeleton = () => (
-  <div className="border-border bg-background flex flex-col gap-4 rounded-xl border p-4 shadow-xs">
-    <div className="flex items-center gap-2">
-      <Skeleton variant="text" className="h-4 w-32" />
-      <Skeleton variant="control" className="ml-auto size-8" />
-    </div>
-    <div className="flex gap-3">
-      <Skeleton variant="control" className="h-9 flex-1" />
-      <Skeleton variant="control" className="h-9 flex-1" />
-    </div>
-    <Skeleton variant="control" className="h-9 w-full" />
-    <Skeleton variant="control" className="h-10 w-full" />
-  </div>
-);
-
-/** Plan time cards before they load. */
 export const TimesTabSkeleton = () => (
-  <div className="pb-safe-4 mx-auto flex w-full max-w-3xl flex-col gap-2.5 md:pb-6">
-    {["a", "b", "c"].map((key) => (
-      <PlanTimeCardSkeleton key={key} />
-    ))}
-  </div>
+  <Panel className="mx-px mt-1">
+    <PanelHeader>
+      <Skeleton variant="text" className="mx-2 h-3.5 w-20" />
+    </PanelHeader>
+    <PanelBody>
+      {["7rem", "6rem", "8rem"].map((width) => (
+        <div key={width} className="flex min-h-12 items-center gap-6 px-3.5">
+          <Skeleton variant="text" className="h-3.5 w-52" />
+          <Skeleton variant="text" className="h-3.5" width={width} />
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
 );
 
 export const PracticeTabSkeleton = () => (
@@ -171,7 +201,10 @@ export const PracticeTabSkeleton = () => (
         <Skeleton key={row} variant="text" className="h-4 w-full" />
       ))}
     </div>
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
+    <div
+      className="group/panes flex min-w-0 flex-1 flex-col gap-3"
+      data-to-edge
+    >
       <div className="flex min-h-8 items-center">
         <Skeleton variant="text" className="h-5 w-56" />
       </div>
@@ -190,24 +223,28 @@ const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
 
 export const PlanAgendaSkeleton = () => (
   <div className="flex flex-col">
-    <Skeleton variant="text" className="mt-1 mb-2 h-3 w-24" />
-    <div className="divide-border flex flex-col divide-y">
-      {planAgendaSkeletonDays.map((rowCount, dayIndex) => (
-        <div key={dayIndex} className="flex gap-3 py-2 md:gap-4">
-          <Skeleton className="h-16 w-12 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            {Array.from({ length: rowCount }, (_, rowIndex) => (
-              <div
-                key={rowIndex}
-                className="flex min-h-12 flex-col justify-center gap-2 px-3"
-              >
-                <Skeleton variant="text" className="h-3 w-40 max-w-full" />
-                <Skeleton variant="text" className="h-3 w-56 max-w-full" />
-              </div>
-            ))}
+    <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
+    <Panel>
+      <PanelBody>
+        {planAgendaSkeletonDays.map((rowCount, dayIndex) => (
+          <div key={dayIndex} className="flex">
+            <div className="flex w-17 shrink-0 items-center pl-3.5">
+              <Skeleton variant="text" className="h-3.5 w-11" />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              {Array.from({ length: rowCount }, (_, rowIndex) => (
+                <div
+                  key={rowIndex}
+                  className="flex min-h-14 flex-col justify-center gap-2 px-3.5 md:min-h-11 md:flex-row md:items-center md:justify-start"
+                >
+                  <Skeleton variant="text" className="h-3.5 w-36" />
+                  <Skeleton variant="text" className="h-3.5 w-56 max-w-full" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </PanelBody>
+    </Panel>
   </div>
 );

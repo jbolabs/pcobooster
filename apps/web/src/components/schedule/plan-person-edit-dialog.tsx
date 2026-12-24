@@ -305,7 +305,7 @@ const PlanPersonEditDialogBody = ({
 
   return (
     <ResponsiveDialogContent className="sm:max-w-md">
-      <ResponsiveDialogHeader className="max-md:text-left">
+      <ResponsiveDialogHeader>
         <div className="flex items-center gap-2.5 md:pr-8">
           <Avatar className="max-md:size-10" size="sm">
             <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />

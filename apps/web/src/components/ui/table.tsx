@@ -20,7 +20,7 @@ const TableHeader = ({
 }: React.ComponentProps<"thead">) => (
   <thead
     data-slot="table-header"
-    className={cn("[&_tr]:border-b", className)}
+    className={cn("bg-muted/40 [&_tr]:border-b", className)}
     {...props}
   />
 );
@@ -51,7 +51,7 @@ const TableRow = ({ className, ...props }: React.ComponentProps<"tr">) => (
   <tr
     data-slot="table-row"
     className={cn(
-      "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted border-b",
+      "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted border-border/60 border-b",
       className
     )}
     {...props}
@@ -62,7 +62,7 @@ const TableHead = ({ className, ...props }: React.ComponentProps<"th">) => (
   <th
     data-slot="table-head"
     className={cn(
-      "text-foreground h-12 px-3 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+      "text-foreground h-12 px-3 text-left align-middle font-medium whitespace-nowrap first:pl-3.5 last:pr-3.5 [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -73,7 +73,7 @@ const TableCell = ({ className, ...props }: React.ComponentProps<"td">) => (
   <td
     data-slot="table-cell"
     className={cn(
-      "p-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+      "p-3 align-middle whitespace-nowrap first:pl-3.5 last:pr-3.5 [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
