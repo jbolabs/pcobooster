@@ -25,6 +25,7 @@ import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status-menu";
 import { ScheduleCandidateTile } from "@/components/schedule/schedule-candidate-tile";
+import { ScheduleDayDates } from "@/components/schedule/schedule-day-bars";
 import { CandidateListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
 import { SectionLabel } from "@/components/schedule/section-label";
@@ -126,14 +127,14 @@ const TemporaryFilledPersonRow = ({
     person.status === "confirmed" ? "confirmed" : "scheduled";
 
   return (
-    <article className="group/row hover:bg-muted/30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:py-3">
+    <article className="group/row hover:bg-muted/30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
       <Avatar size="default">
         <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
         <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
       </Avatar>
 
       <div className="min-w-0">
-        <p className="text-foreground truncate text-sm leading-tight font-medium sm:text-base">
+        <p className="text-foreground truncate text-sm leading-tight font-medium">
           <ReplayMask>{person.name}</ReplayMask>
         </p>
       </div>
@@ -158,21 +159,6 @@ const TemporaryFilledPersonRow = ({
     </article>
   );
 };
-
-/** The slot's remaining openings, as one quiet row under the people already on it. */
-const OpenSlotsRow = ({ open }: { open: number }) => (
-  <div className="flex items-center gap-2.5 px-4 py-2.5 sm:gap-4 sm:py-3">
-    <span
-      aria-hidden
-      className="border-muted-foreground/40 size-8 shrink-0 rounded-full border border-dashed"
-    />
-    <p className="text-muted-foreground text-sm sm:text-base">
-      {open === 0
-        ? "No open slots"
-        : `${open} open slot${open === 1 ? "" : "s"}`}
-    </p>
-  </div>
-);
 
 interface SchedulePeopleListProps {
   showHistory: boolean;
@@ -243,6 +229,9 @@ const SchedulePeopleList = ({
   );
   const open = position === null ? 0 : openSlotCount(position);
   const filledCount = onSlot.length + offRosterFilled.length;
+  const dates = showHistory ? (
+    <ScheduleDayDates planReferenceDate={planReferenceDate} />
+  ) : undefined;
   const renderTile = (person: PersonWithAvailability) => (
     <ScheduleCandidateTile
       key={personTileKey(person)}
@@ -266,7 +255,7 @@ const SchedulePeopleList = ({
   return (
     <div
       className={cn(
-        "relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5 sm:pr-2",
+        "@container/people relative flex min-h-0 flex-col gap-4 pb-4 sm:gap-5",
         revealClassName
       )}
     >
@@ -280,31 +269,41 @@ const SchedulePeopleList = ({
         />
       )}
 
-      <section className="flex flex-col gap-2">
-        <SectionLabel
-          title="Scheduled"
-          count={`${filledCount}/${filledCount + open}`}
-        />
-        <ItemList bleed="phone">
-          {onSlot.map(renderTile)}
-          {offRosterFilled.map((person) => (
-            <TemporaryFilledPersonRow
-              key={`${selectedPosition}:${person.planPersonId}`}
-              person={person}
-              serviceTypeId={selectedServiceTypeId}
-              planId={selectedPlanId}
-              teamId={selectedTeam}
-              positionId={selectedPosition}
-              onSuccess={onScheduleSuccess}
-              onError={onScheduleError}
-            />
-          ))}
-          {open > 0 || filledCount === 0 ? <OpenSlotsRow open={open} /> : null}
-        </ItemList>
-      </section>
+      {filledCount === 0 ? null : (
+        <section className="flex flex-col">
+          <SectionLabel
+            title="Scheduled"
+            count={filledCount}
+            dates={onSlot.length > 0 ? dates : undefined}
+          />
+          <ItemList bleed="phone">
+            {onSlot.map(renderTile)}
+            {offRosterFilled.map((person) => (
+              <TemporaryFilledPersonRow
+                key={`${selectedPosition}:${person.planPersonId}`}
+                person={person}
+                serviceTypeId={selectedServiceTypeId}
+                planId={selectedPlanId}
+                teamId={selectedTeam}
+                positionId={selectedPosition}
+                onSuccess={onScheduleSuccess}
+                onError={onScheduleError}
+              />
+            ))}
+          </ItemList>
+        </section>
+      )}
 
-      <section className="flex flex-col gap-2">
-        <SectionLabel title="Add someone" count={candidates.length} />
+      <section className="flex flex-col">
+        <SectionLabel
+          title="Add someone"
+          count={
+            open > 0 ? (
+              <span className="text-status-declined">{open} open</span>
+            ) : null
+          }
+          dates={dates}
+        />
         <ItemList bleed="phone">
           {candidates.map(renderTile)}
           {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
@@ -326,8 +325,12 @@ const SchedulePeopleList = ({
       </section>
 
       {exceptions.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <SectionLabel title="Unavailable" count={exceptions.length} />
+        <section className="flex flex-col">
+          <SectionLabel
+            title="Unavailable"
+            count={exceptions.length}
+            dates={dates}
+          />
           <ItemList variant="dimmed" bleed="phone">
             {exceptions.map(renderTile)}
           </ItemList>
@@ -423,21 +426,9 @@ const ScheduleViewContent = ({
   const filteredCandidates = useNameFilter(candidates, deferredFilter);
   const filteredExceptions = useNameFilter(exceptions, deferredFilter);
 
-  const positionList = ({
-    reorderable = false,
-    clearSafeArea = false,
-  }: {
-    reorderable?: boolean;
-    /** Pad the end so the last rows scroll clear of the floating phone tab bar. */
-    clearSafeArea?: boolean;
-  } = {}) => (
+  const positionList = ({ reorderable }: { reorderable: boolean }) => (
     <ScrollArea className="min-h-0 flex-1">
-      <div
-        className={cn(
-          "flex flex-col gap-3 p-px pb-1",
-          clearSafeArea && "pb-safe-4 md:pb-1"
-        )}
-      >
+      <div className="flex flex-col gap-3 p-px md:pb-4">
         {rosterAction}
         <TeamRoster
           layout="stack"
@@ -462,7 +453,7 @@ const ScheduleViewContent = ({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3 sm:gap-4 lg:h-full lg:flex-row">
       <aside
-        className="hidden min-h-0 w-[min(22rem,34vw)] shrink-0 flex-col lg:flex lg:h-full lg:max-h-full lg:self-stretch"
+        className="-ml-px hidden min-h-0 w-[min(22rem,34vw)] shrink-0 flex-col lg:flex lg:h-full lg:max-h-full lg:self-stretch"
         aria-label="Positions"
       >
         {positionList({ reorderable: true })}
@@ -498,29 +489,25 @@ const ScheduleViewContent = ({
             />
 
             <PageScrollArea besidePane>
-              <div className="pb-safe-4 md:pb-0">
-                <SchedulePeopleList
-                  showHistory={showHistory}
-                  candidateList={candidateList}
-                  selectedSlotUsesCustomPosition={
-                    selectedSlotUsesCustomPosition
-                  }
-                  position={selectedSlotInfo?.position ?? null}
-                  notificationStates={notificationStates}
-                  onSlot={onSlot}
-                  candidates={filteredCandidates}
-                  exceptions={filteredExceptions}
-                  selectedServiceTypeId={selectedServiceTypeId}
-                  selectedPlanId={selectedPlanId}
-                  planReferenceDate={planReferenceDate}
-                  selectedTeam={selectedTeam}
-                  selectedPosition={selectedPosition}
-                  teamName={selectedSlotInfo?.teamName}
-                  positionName={selectedSlotInfo?.positionName}
-                  onScheduleSuccess={onScheduleSuccess}
-                  onScheduleError={onScheduleError}
-                />
-              </div>
+              <SchedulePeopleList
+                showHistory={showHistory}
+                candidateList={candidateList}
+                selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
+                position={selectedSlotInfo?.position ?? null}
+                notificationStates={notificationStates}
+                onSlot={onSlot}
+                candidates={filteredCandidates}
+                exceptions={filteredExceptions}
+                selectedServiceTypeId={selectedServiceTypeId}
+                selectedPlanId={selectedPlanId}
+                planReferenceDate={planReferenceDate}
+                selectedTeam={selectedTeam}
+                selectedPosition={selectedPosition}
+                teamName={selectedSlotInfo?.teamName}
+                positionName={selectedSlotInfo?.positionName}
+                onScheduleSuccess={onScheduleSuccess}
+                onScheduleError={onScheduleError}
+              />
             </PageScrollArea>
           </>
         ) : (
@@ -529,7 +516,7 @@ const ScheduleViewContent = ({
               aria-label="Positions"
               className="flex min-h-0 flex-1 flex-col lg:hidden"
             >
-              {positionList({ clearSafeArea: true })}
+              {positionList({ reorderable: false })}
             </section>
             {/* Wide layouts open the first position as soon as positions load. */}
             <div className="max-lg:hidden">
@@ -545,14 +532,14 @@ const ScheduleViewContent = ({
         showSwipeHandle
       >
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
-          <DrawerHeader className="text-left">
-            <DrawerTitle className="text-left">Positions</DrawerTitle>
+          <DrawerHeader>
+            <DrawerTitle>Positions</DrawerTitle>
             <DrawerDescription className="sr-only">
               Choose a team position for this plan.
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex min-h-0 flex-1 flex-col px-4">
-            {positionList()}
+            {positionList({ reorderable: false })}
           </div>
         </DrawerContent>
       </Drawer>

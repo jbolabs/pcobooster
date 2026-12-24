@@ -46,6 +46,8 @@ interface TimeAssignmentSelectorProps {
   value: TimeAssignmentValue;
   onChange: (value: TimeAssignmentValue) => void;
   disabled?: boolean;
+  /** `quiet` sits in a table row, `default` in a form. */
+  variant?: "default" | "quiet";
 }
 
 interface PositionOption {
@@ -146,6 +148,7 @@ export const TimeAssignmentSelector = ({
   value,
   onChange,
   disabled = false,
+  variant = "default",
 }: TimeAssignmentSelectorProps) => {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -195,7 +198,7 @@ export const TimeAssignmentSelector = ({
         render={
           <Button
             type="button"
-            variant="input"
+            variant={variant === "quiet" ? "ghost" : "input"}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={listId}

@@ -10,6 +10,7 @@ import type {
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 
@@ -24,6 +25,12 @@ import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { Button } from "@/components/ui/button";
+import {
+  Panel,
+  PanelBody,
+  PanelHeading,
+  PanelSection,
+} from "@/components/ui/panel";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useRemoveBlockout } from "@/hooks/use-my-schedule-mutations";
@@ -31,16 +38,24 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { currentDate } from "@/lib/clock";
 
 const Section = ({
+  icon,
   title,
+  count,
   children,
 }: {
+  icon: ReactNode;
   title: string;
+  count?: number;
   children: ReactNode;
 }) => (
-  <section className="flex min-w-0 flex-col gap-1">
-    <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+  <Panel>
+    <PanelHeading
+      icon={icon}
+      title={title}
+      summary={count === undefined || count === 0 ? undefined : count}
+    />
     {children}
-  </section>
+  </Panel>
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
@@ -57,7 +72,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
     .filter((part) => part !== "")
     .join(" · ");
   return (
-    <li className="flex min-h-11 items-center gap-4 py-2 text-sm">
+    <li className="flex min-h-11 items-center gap-4 px-3.5 py-2 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{days}</span>
         {detail === "" ? null : (
@@ -158,7 +173,7 @@ export const MySchedulePage = () => {
   }
 
   const rows = (listed: readonly MyScheduleEntry[]) => (
-    <ul className="flex flex-col">
+    <PanelBody render={<ul />}>
       {listed.map((entry) => (
         <ScheduleEntryRow
           key={entry.id}
@@ -174,7 +189,7 @@ export const MySchedulePage = () => {
           }}
         />
       ))}
-    </ul>
+    </PanelBody>
   );
 
   return (
@@ -182,10 +197,16 @@ export const MySchedulePage = () => {
       <h1 className="sr-only">My schedule</h1>
       <div className={PAGE_GRID}>
         {pending.length > 0 ? (
-          <Section title="Waiting for your answer">{rows(pending)}</Section>
+          <Section
+            icon={<MailQuestionMark />}
+            title="Waiting for your answer"
+            count={pending.length}
+          >
+            {rows(pending)}
+          </Section>
         ) : null}
 
-        <div className="flex w-full max-w-sm flex-col gap-4 @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="w-full max-w-sm @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}
@@ -196,33 +217,33 @@ export const MySchedulePage = () => {
             picked={picked}
             disabled={!loaded}
             onPick={setPicked}
-          />
-          <Button
-            variant="secondary"
-            disabled={!loaded}
-            onClick={() => {
+            onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
-          >
-            Block days
-          </Button>
+          />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-3">
           <QueryDataBoundary
             title="Couldn't load your schedule"
             query={scheduleQuery}
           >
-            <Section title="Coming up">
+            <Section
+              icon={<CalendarCheck />}
+              title="Coming up"
+              count={confirmed.length}
+            >
               {scheduleQuery.data === undefined ? (
                 <ScheduleRowsSkeleton rows={4} />
               ) : (
                 rows(confirmed)
               )}
               {loaded && confirmed.length === 0 ? (
-                <p className="text-muted-foreground py-2 text-sm">
-                  Nothing scheduled.
-                </p>
+                <PanelSection>
+                  <span className="text-muted-foreground">
+                    Nothing scheduled.
+                  </span>
+                </PanelSection>
               ) : null}
             </Section>
           </QueryDataBoundary>
@@ -231,12 +252,16 @@ export const MySchedulePage = () => {
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (
-              <Section title="Blocked">
-                <ul className="flex flex-col">
+              <Section
+                icon={<CalendarOff />}
+                title="Blocked"
+                count={blockouts.length}
+              >
+                <PanelBody render={<ul />}>
                   {blockouts.map((blockout) => (
                     <BlockoutRow key={blockout.id} blockout={blockout} />
                   ))}
-                </ul>
+                </PanelBody>
               </Section>
             ) : null}
           </QueryDataBoundary>

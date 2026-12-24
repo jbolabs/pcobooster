@@ -285,10 +285,10 @@ export const SomeoneElseRow = ({
           />
         }
       >
-        <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full sm:size-9">
+        <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
           <UserPlus className="size-4" aria-hidden />
         </span>
-        <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
+        <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
           Someone else...
         </span>
       </ResponsivePopoverTrigger>

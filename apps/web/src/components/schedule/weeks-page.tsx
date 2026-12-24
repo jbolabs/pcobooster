@@ -29,7 +29,7 @@ import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
 
-const stickyColumnClassName = `${positionColumnWidth} bg-background sticky left-0 z-10 pr-3 text-left align-top`;
+const stickyColumnClassName = `${positionColumnWidth} sticky left-0 z-10 px-3.5 text-left align-top`;
 const weekColumnClassName = `${weekColumnWidth} px-1 align-top`;
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
@@ -179,7 +179,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         />
       )}
       <PageScrollArea axis="both">
-        <div className="pb-safe-4 max-md:overflow-x-auto max-md:overscroll-x-contain">
+        <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
             <Empty>
@@ -190,74 +190,80 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
           ) : null}
           {weeks.length === 0 ? null : (
             <PersonHighlightProvider>
-              <table className="border-separate border-spacing-0">
-                <thead>
-                  <tr>
-                    <th
-                      scope="col"
-                      className={`${stickyColumnClassName} top-0 z-20`}
-                    >
-                      <span className="sr-only">Position</span>
-                    </th>
-                    {weeks.map((week) => (
+              {/* `clip` rounds the corners without a scroll box, so the headings still stick. */}
+              <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
+                <table className="border-separate border-spacing-0">
+                  <thead>
+                    <tr>
                       <th
-                        key={week.plan.id}
                         scope="col"
-                        className={`${weekColumnClassName} bg-background top-0 z-[15] pb-2 text-left md:sticky`}
+                        className={`${stickyColumnClassName} bg-card top-0 z-20`}
                       >
-                        <WeekHeading
-                          serviceTypeId={serviceTypeId}
-                          week={week}
-                        />
+                        <span className="sr-only">Position</span>
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
-                  (team) => (
-                    <tbody key={team.teamId}>
-                      <tr>
+                      {weeks.map((week) => (
                         <th
-                          scope="rowgroup"
-                          className={`${stickyColumnClassName} pt-4 pb-1 text-sm font-semibold`}
+                          key={week.plan.id}
+                          scope="col"
+                          className={`${weekColumnClassName} bg-card top-0 z-[15] py-2 text-left md:sticky`}
                         >
-                          {team.teamName}
+                          <WeekHeading
+                            serviceTypeId={serviceTypeId}
+                            week={week}
+                          />
                         </th>
-                      </tr>
-                      {team.rows.map((row) => (
-                        <tr key={row.key}>
-                          <th
-                            scope="row"
-                            className={`${stickyColumnClassName} text-muted-foreground border-border/50 border-t py-3.5 text-sm font-normal`}
-                          >
-                            {row.positionName}
-                          </th>
-                          {weeks.map((week, index) => (
-                            <td
-                              key={week.plan.id}
-                              className={`${weekColumnClassName} border-border/50 border-t py-1`}
-                            >
-                              <WeekCell
-                                serviceTypeId={serviceTypeId}
-                                week={week}
-                                position={row.cells[index] ?? null}
-                                seats={seatsFor(
-                                  week.plan.id,
-                                  row.cells[index] ?? null
-                                )}
-                                review={review}
-                                added={added}
-                                failures={failures}
-                                adding={adding}
-                              />
-                            </td>
-                          ))}
-                        </tr>
                       ))}
-                    </tbody>
-                  )
-                )}
-              </table>
+                    </tr>
+                  </thead>
+                  {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
+                    (team) => (
+                      <tbody key={team.teamId}>
+                        <tr>
+                          <th
+                            scope="rowgroup"
+                            colSpan={weeks.length + 1}
+                            className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
+                          >
+                            <span className="sticky left-0 inline-block px-3.5">
+                              {team.teamName}
+                            </span>
+                          </th>
+                        </tr>
+                        {team.rows.map((row) => (
+                          <tr key={row.key}>
+                            <th
+                              scope="row"
+                              className={`${stickyColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+                            >
+                              {row.positionName}
+                            </th>
+                            {weeks.map((week, index) => (
+                              <td
+                                key={week.plan.id}
+                                className={`${weekColumnClassName} border-border/60 border-t py-1`}
+                              >
+                                <WeekCell
+                                  serviceTypeId={serviceTypeId}
+                                  week={week}
+                                  position={row.cells[index] ?? null}
+                                  seats={seatsFor(
+                                    week.plan.id,
+                                    row.cells[index] ?? null
+                                  )}
+                                  review={review}
+                                  added={added}
+                                  failures={failures}
+                                  adding={adding}
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    )
+                  )}
+                </table>
+              </div>
             </PersonHighlightProvider>
           )}
         </div>
