@@ -30,6 +30,7 @@ import { ItemDraft } from "./item-draft";
 import { songReads } from "./reads";
 import { SongFields } from "./song-fields";
 import { SongHistory, usePlanDate } from "./song-history";
+import { TeamNoteFields } from "./team-note-fields";
 
 /** History rows the item's details show before "Show All". */
 const DETAIL_HISTORY_ROWS = 6;
@@ -285,6 +286,7 @@ export const ItemEditor = ({
           }}
         />
       </EditorSection>
+      <TeamNoteFields item={item} ids={ids} writer={writer} canEdit={canEdit} />
       {item.song === null ? null : (
         <>
           <PillButton
