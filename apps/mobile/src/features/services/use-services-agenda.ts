@@ -286,7 +286,12 @@ export const useServicesAgenda = () => {
     serviceTypes,
   ]);
 
+  /** When the oldest list on screen was read, for the offline notice. */
+  const readTimes = planQueries.flatMap((query) =>
+    query.data === undefined ? [] : [query.dataUpdatedAt]
+  );
   return {
+    savedAt: readTimes.length === 0 ? undefined : Math.min(...readTimes),
     window,
     setWindow,
     searchText,

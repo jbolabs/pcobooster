@@ -41,6 +41,8 @@ const rosterEntry = (
     assignedTimeIds: [],
     serviceTimeIds: [],
     notification: null,
+    createdAt: null,
+    statusUpdatedAt: null,
     ...rest,
   };
 };
