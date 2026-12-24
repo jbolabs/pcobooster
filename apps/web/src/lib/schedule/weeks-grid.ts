@@ -1,9 +1,8 @@
+import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-
-import { openSlotCount } from "@/lib/schedule/open-positions";
 
 export interface WeeksGridRow {
   key: string;

@@ -1,11 +1,11 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 import {
   assignPersonMutationOptions,
   formatScheduleClientError,

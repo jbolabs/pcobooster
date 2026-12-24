@@ -4,12 +4,12 @@ import type {
   PositionCandidates,
 } from "@pcobooster/contracts/http/people-schemas";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { coverOldestDecline } from "@pcobooster/planning-center-models/open-seats";
 import type {
   PositionCandidate,
   SelectedPlanSlot,
 } from "@pcobooster/planning-center-models/position-candidates";
 import type {
-  DeclinedPositionPerson,
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
@@ -655,15 +655,6 @@ const updateWindowRosterRows = (
       }))
   );
 };
-
-/** Someone back on a position they declined covers their own decline; anyone else, the oldest. */
-const coverOldestDecline = (
-  declines: readonly DeclinedPositionPerson[],
-  coverId: string
-): DeclinedPositionPerson[] =>
-  declines.some(({ personId }) => personId === coverId)
-    ? declines.filter(({ personId }) => personId !== coverId)
-    : declines.slice(1);
 
 /** Each person added to a position closes one open slot and covers its oldest decline. */
 const takeOpenSlot = (
