@@ -1,7 +1,6 @@
 import { ACCOUNT_PANEL_CACHE_KEY } from "@/lib/account-panel-cache";
 import { readBrowserStorage, writeBrowserStorage } from "@/lib/browser-storage";
 import { clearChordChartDrafts } from "@/lib/chord-chart-draft";
-import { clearCachedMyScheduledPlans } from "@/lib/my-scheduled-plans-cache";
 import { clearCachedOrganizationTimeZone } from "@/lib/organization-time-zone-cache";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
 import { clearCachedPeopleSearch } from "@/lib/people-search-cache";
@@ -9,6 +8,7 @@ import { clearCachedPlanItems } from "@/lib/plan-items-cache";
 import { clearCachedPlanningCenterAccess } from "@/lib/planning-center-access-cache";
 import { clearCachedPositionCandidates } from "@/lib/position-candidates-cache";
 import { clearRecentSongs } from "@/lib/recent-songs";
+import { clearSavedAnswers } from "@/lib/saved-answer-cache";
 import { clearCachedScheduleCatalog } from "@/lib/schedule-catalog-cache";
 import { clearCachedSongOptions } from "@/lib/song-options-cache";
 import { clearCachedSongSearch } from "@/lib/song-search-cache";
@@ -20,7 +20,7 @@ const clearCachedApiAnswers = (): void => {
   clearCachedPositionCandidates();
   clearCachedPeopleDashboards();
   clearCachedPeopleSearch();
-  clearCachedMyScheduledPlans();
+  clearSavedAnswers();
   clearCachedOrganizationTimeZone();
   clearCachedPlanItems();
   clearCachedPlanningCenterAccess();
