@@ -1,5 +1,13 @@
-import { clickTrack } from "@pcobooster/planning-center-models/click-track";
+import {
+  clickTrack,
+  countIn,
+} from "@pcobooster/planning-center-models/click-track";
 import { describe, expect, it } from "vitest";
+
+const counted = (bpm: number, meter: string) => {
+  const track = clickTrack(bpm, meter);
+  return track === null ? [] : countIn(track);
+};
 
 describe(clickTrack, () => {
   it("clicks each beat, louder on the first", () => {
@@ -20,5 +28,18 @@ describe(clickTrack, () => {
     expect(clickTrack(60, null)?.bar).toHaveLength(4);
     expect(clickTrack(null, "4/4")).toBeNull();
     expect(clickTrack(0, "4/4")).toBeNull();
+    expect(clickTrack(7000, "4/4")).toBeNull();
+  });
+});
+
+describe(countIn, () => {
+  it("counts one bar with every beat loud", () => {
+    expect(counted(120, "4/4")).toStrictEqual(["bar", "bar", "bar", "bar"]);
+    expect(counted(120, "3/4")).toStrictEqual(["bar", "bar", "bar"]);
+  });
+
+  it("counts a two-beat bar twice", () => {
+    const bar = ["bar", "between", "between", "bar", "between", "between"];
+    expect(counted(60, "6/8")).toStrictEqual([...bar, ...bar]);
   });
 });
