@@ -26,7 +26,8 @@ export const isAssetHash = (value: string): boolean => ASSET_HASH.test(value);
  * Who an answer is for. TestFlight phones ask as testers and get the testers' answer when there is
  * one, so an update can be tried before everyone gets it.
  */
-export type UpdateAudience = "everyone" | "testers";
+export const updateAudienceSchema = Schema.Literals(["everyone", "testers"]);
+export type UpdateAudience = typeof updateAudienceSchema.Type;
 
 /** The `Expo-Extra-Params` entry a TestFlight phone names itself with. */
 export const AUDIENCE_PARAM = "audience";

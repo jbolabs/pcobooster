@@ -3,7 +3,9 @@
  * rolls them back to the JavaScript they shipped with. Run from this Mac; see
  * docs/ci-cd.md#ios-updates-over-the-air.
  *
- *   bun run ios:update [--stage prod|local] [--rollback [--runtime-version <fingerprint>]] [--yes]
+ *   bun run ios:update [--stage prod|local] [--testers]
+ *     [--rollback [--runtime-version <fingerprint>]] [--yes]
+ *   bun run ios:update --promote <update-id> --runtime-version <fingerprint>
  *
  * Production (`--stage prod`, the default):
  * 1. Refuses automation, an analytics key other than the committed one, and a signing key the
@@ -18,6 +20,9 @@
  *    committed certificate, and asks for the update id's first 8 characters (unless --yes).
  * 5. Deploys `alchemy.mobile-updates.ts` with the operator's Alchemy login: files first, the answer
  *    last. Then asks the live route as a phone would and verifies every signature and asset hash.
+ *
+ * `--testers` publishes, or rolls back, for TestFlight phones alone. `--promote` then gives everyone
+ * the update testers have, as it was signed for them; it exports and signs nothing.
  *
  * `--rollback` signs a "roll back to embedded" answer instead of exporting anything; phones of the
  * runtime version return to their build's own JavaScript on their next launch. It needs no
@@ -41,7 +46,10 @@ import {
   encodePublishedUpdate,
   isRuntimeVersion,
 } from "@pcobooster/contracts/mobile-updates";
-import type { PublishedUpdate } from "@pcobooster/contracts/mobile-updates";
+import type {
+  PublishedUpdate,
+  UpdateAudience,
+} from "@pcobooster/contracts/mobile-updates";
 import { Schema } from "effect";
 
 import { readVersion } from "../../../../scripts/cloudflare/verify-deployment";
@@ -141,7 +149,8 @@ export interface PublishDependencies {
   /** What the update route tells a runtime version's phones now. */
   readonly liveAnswer: (
     origin: string,
-    runtimeVersion: string
+    runtimeVersion: string,
+    audience: UpdateAudience
   ) => Promise<LiveAnswer>;
   /** The export's `metadata.json` and the files it names, from `apps/mobile/<directory>`. */
   readonly readExport: (directory: string) => {
@@ -149,11 +158,12 @@ export interface PublishDependencies {
     readonly files: (relative: string) => Uint8Array;
   };
   /** Saves the prepared release; returns the file the publishing stack reads. */
-  readonly saveRelease: (release: PreparedRelease) => string;
+  readonly saveRelease: (release: PreparedRelease, revision: string) => string;
   readonly confirm: (summary: string, code: string) => Promise<boolean>;
   readonly checkLive: (
     origin: string,
     runtimeVersion: string,
+    audience: UpdateAudience,
     expected: ExpectedAnswer
   ) => Promise<LiveCheckReport>;
   readonly now: () => Date;
@@ -163,6 +173,8 @@ export interface PublishDependencies {
 export interface PublishOptions {
   readonly env: Env;
   readonly stage: UpdateStage;
+  /** Testers alone, or everyone, testers included. */
+  readonly audience: UpdateAudience;
   readonly rollback: boolean;
   /** For a rollback, the runtime version to roll back; this checkout's by default. */
   readonly runtimeVersion?: string;
@@ -346,11 +358,12 @@ const expectedAnswer = (published: PublishedUpdate): ExpectedAnswer =>
  */
 const assertUpdatePublished = async (
   deps: PublishDependencies,
-  stage: UpdateStage,
+  options: PublishOptions,
   origin: string,
   runtimeVersion: string
 ): Promise<void> => {
-  const live = await deps.liveAnswer(origin, runtimeVersion);
+  const { stage, audience } = options;
+  const live = await deps.liveAnswer(origin, runtimeVersion, audience);
   if (live.kind !== "update") {
     throw new Error(
       `${stage} has no update for runtime version ${runtimeVersion} to roll back. Pass the --runtime-version of the builds running it; \`bun run ios:update:status --runtime-version <fingerprint>\` shows what each is told.`
@@ -365,12 +378,94 @@ const assertUpdatePublished = async (
 const reachNote = async (
   deps: PublishDependencies,
   origin: string,
-  runtimeVersion: string
+  runtimeVersion: string,
+  audience: UpdateAudience
 ): Promise<string> => {
-  const live = await deps.liveAnswer(origin, runtimeVersion);
+  const live = await deps.liveAnswer(origin, runtimeVersion, audience);
   return live.kind === "nothing"
     ? " Nothing is published for this runtime version yet: it reaches only builds whose `build/release/runtime-version` matches."
     : "";
+};
+
+const deployRelease = (
+  deps: PublishDependencies,
+  options: Pick<PublishOptions, "env" | "stage">,
+  releasePath: string
+): void => {
+  deps.log(`==> Publishing to ${options.stage}`);
+  const env = {
+    ...withoutCredentials(options.env),
+    [RELEASE_VARIABLE]: releasePath,
+  };
+  deps.run(
+    "bun",
+    [
+      "alchemy",
+      "deploy",
+      "alchemy.mobile-updates.ts",
+      "--stage",
+      options.stage,
+      "--yes",
+    ],
+    options.stage === "prod" ? { ...env, CLOUDFLARE_ACCOUNT_ID } : env,
+    "."
+  );
+};
+
+export interface PromoteOptions {
+  readonly env: Env;
+  readonly stage: UpdateStage;
+  readonly localOrigin: string;
+  readonly runtimeVersion: string;
+  /** The update testers tried. */
+  readonly updateId: string;
+}
+
+/** Gives everyone the update testers have, once it is confirmed to be the one that was tried. */
+export const runUpdatePromotion = async (
+  deps: PublishDependencies,
+  options: PromoteOptions
+): Promise<PublishResult> => {
+  assertLocalRun(options.env);
+  const { stage, runtimeVersion, updateId } = options;
+  if (!isRuntimeVersion(runtimeVersion)) {
+    throw new Error(`${runtimeVersion} is not a runtime version fingerprint.`);
+  }
+  const origin = stage === "prod" ? PRODUCTION_ORIGIN : options.localOrigin;
+  const tried = await deps.liveAnswer(origin, runtimeVersion, "testers");
+  if (
+    tried.kind !== "update" ||
+    tried.updateId !== updateId ||
+    !tried.signatureVerifies
+  ) {
+    throw new Error(
+      `Testers do not have update ${updateId} for runtime version ${runtimeVersion}. Nothing was published.`
+    );
+  }
+  const releasePath = deps.saveRelease(
+    { _tag: "Promote", stage, runtimeVersion, updateId },
+    tried.revision
+  );
+  if (
+    !(await deps.confirm(
+      `Give everyone on ${stage} update ${updateId}, from ${tried.revision}, for runtime version ${runtimeVersion}.`,
+      updateId.slice(0, 8)
+    ))
+  ) {
+    throw new Error("Not confirmed. Nothing was published.");
+  }
+  deployRelease(deps, options, releasePath);
+  deps.log("==> Checking what phones now get");
+  const now = await deps.liveAnswer(origin, runtimeVersion, "everyone");
+  if (now.kind !== "update" || now.updateId !== updateId) {
+    throw new Error(`Everyone does not get update ${updateId} yet.`);
+  }
+  return {
+    stage,
+    runtimeVersion,
+    revision: tried.revision,
+    summary: `update ${updateId} to everyone`,
+  };
 };
 
 export const runUpdatePublish = async (
@@ -446,7 +541,7 @@ export const runUpdatePublish = async (
   let summary: string;
   let code: string;
   if (options.rollback) {
-    await assertUpdatePublished(deps, options.stage, origin, runtimeVersion);
+    await assertUpdatePublished(deps, options, origin, runtimeVersion);
     published = verified(
       publishedRollBack(deps.now(), options.sign),
       options.verify
@@ -466,42 +561,35 @@ export const runUpdatePublish = async (
   }
 
   const release: PreparedRelease = {
+    _tag: "Publish",
     stage: options.stage,
+    audience: options.audience,
     runtimeVersion,
     revision: before.head,
     summary,
     record: encodePublishedUpdate(published),
     uploads,
   };
-  const releasePath = deps.saveRelease(release);
+  const releasePath = deps.saveRelease(release, before.head);
   const reach = options.rollback
     ? ""
-    : await reachNote(deps, origin, runtimeVersion);
+    : await reachNote(deps, origin, runtimeVersion, options.audience);
   if (
     !(await deps.confirm(
-      `Publish to ${options.stage} for runtime version ${runtimeVersion}: ${summary}, from ${before.head}.${reach}`,
+      `Publish to ${options.audience === "testers" ? "TestFlight testers" : "everyone"} on ${options.stage} for runtime version ${runtimeVersion}: ${summary}, from ${before.head}.${reach}`,
       code
     ))
   ) {
     throw new Error("Not confirmed. Nothing was published.");
   }
-  deps.log(`==> Publishing to ${options.stage}`);
-  const deployEnv = { ...plain, [RELEASE_VARIABLE]: releasePath };
-  deps.run(
-    "bun",
-    [
-      "alchemy",
-      "deploy",
-      "alchemy.mobile-updates.ts",
-      "--stage",
-      options.stage,
-      "--yes",
-    ],
-    production ? { ...deployEnv, CLOUDFLARE_ACCOUNT_ID } : deployEnv,
-    "."
-  );
+  deployRelease(deps, options, releasePath);
   deps.log("==> Checking what phones now get");
-  await deps.checkLive(origin, runtimeVersion, expectedAnswer(published));
+  await deps.checkLive(
+    origin,
+    runtimeVersion,
+    options.audience,
+    expectedAnswer(published)
+  );
   return {
     stage: options.stage,
     runtimeVersion,
@@ -600,81 +688,100 @@ const main = async (): Promise<void> => {
   if (stageArgument !== "prod" && stageArgument !== "local") {
     throw new Error("--stage is prod or local.");
   }
-  const sign = signerFromEnvironment(process.env);
   const verify = verifierFromCertificate(
     readFileSync(CERTIFICATE_PATH, "utf-8")
   );
-  const result = await runUpdatePublish(
-    {
-      checkout: () => {
-        git(["fetch", "--quiet", "origin", "main"]);
-        const source = sourceState(repo);
-        return {
-          head: source.revision,
-          originMain: git(["rev-parse", "origin/main"]),
-          dirty: source.dirty,
-        };
-      },
-      run: (command, args, env, directory) => {
-        spawnStep(command, args, env, directory, false);
-      },
-      output: (command, args, env, directory) =>
-        spawnStep(command, args, env, directory, true),
-      productionApiRevision: async () => await readVersion(PRODUCTION_ORIGIN),
-      liveAnswer: async (origin, runtimeVersion) =>
-        await readLiveAnswer({ origin, runtimeVersion, verify, fetch }),
-      readExport: (directory) => {
-        const root = path.join(mobile, directory);
-        return {
-          metadata: readFileSync(path.join(root, "metadata.json"), "utf-8"),
-          files: (relative) => readFileSync(path.join(root, relative)),
-        };
-      },
-      saveRelease: (release) => {
-        const directory = path.join(mobile, "build/updates", release.revision);
-        mkdirSync(directory, { recursive: true });
-        const file = path.join(directory, `release-${release.stage}.json`);
-        writeFileSync(
-          file,
-          encodePreparedRelease({
-            ...release,
-            uploads: release.uploads.map((upload) => ({
-              ...upload,
-              path: path.join(mobile, upload.path),
-            })),
-          })
-        );
-        return file;
-      },
-      confirm: confirmOnTerminal,
-      checkLive: async (origin, runtimeVersion, expected) => {
-        const report = await checkLiveUpdate({
-          origin,
-          runtimeVersion,
-          expected,
-          verify,
-          fetch,
-        });
-        console.error(
-          `Verified: ${report.answers.join("; ")}; ${report.assets} assets match their hashes.`
-        );
-        return report;
-      },
-      now: () => new Date(),
-      log: (line) => {
-        console.error(line);
-      },
+  const deps: PublishDependencies = {
+    checkout: () => {
+      git(["fetch", "--quiet", "origin", "main"]);
+      const source = sourceState(repo);
+      return {
+        head: source.revision,
+        originMain: git(["rev-parse", "origin/main"]),
+        dirty: source.dirty,
+      };
     },
-    {
-      env: process.env,
-      stage: stageArgument,
-      rollback: process.argv.includes("--rollback"),
-      runtimeVersion: argument("--runtime-version"),
-      localOrigin: localOrigin(process.env),
-      sign,
-      verify,
-    }
-  );
+    run: (command, args, env, directory) => {
+      spawnStep(command, args, env, directory, false);
+    },
+    output: (command, args, env, directory) =>
+      spawnStep(command, args, env, directory, true),
+    productionApiRevision: async () => await readVersion(PRODUCTION_ORIGIN),
+    liveAnswer: async (origin, runtimeVersion, audience) =>
+      await readLiveAnswer({
+        origin,
+        runtimeVersion,
+        audience,
+        verify,
+        fetch,
+      }),
+    readExport: (directory) => {
+      const root = path.join(mobile, directory);
+      return {
+        metadata: readFileSync(path.join(root, "metadata.json"), "utf-8"),
+        files: (relative) => readFileSync(path.join(root, relative)),
+      };
+    },
+    saveRelease: (release, revision) => {
+      const directory = path.join(mobile, "build/updates", revision);
+      mkdirSync(directory, { recursive: true });
+      const file = path.join(directory, `release-${release.stage}.json`);
+      writeFileSync(
+        file,
+        encodePreparedRelease(
+          release._tag === "Promote"
+            ? release
+            : {
+                ...release,
+                uploads: release.uploads.map((upload) => ({
+                  ...upload,
+                  path: path.join(mobile, upload.path),
+                })),
+              }
+        )
+      );
+      return file;
+    },
+    confirm: confirmOnTerminal,
+    checkLive: async (origin, runtimeVersion, audience, expected) => {
+      const report = await checkLiveUpdate({
+        origin,
+        runtimeVersion,
+        audience,
+        expected,
+        verify,
+        fetch,
+      });
+      console.error(
+        `Verified: ${report.answers.join("; ")}; ${report.assets} assets match their hashes.`
+      );
+      return report;
+    },
+    now: () => new Date(),
+    log: (line) => {
+      console.error(line);
+    },
+  };
+  const target = {
+    env: process.env,
+    stage: stageArgument,
+    localOrigin: localOrigin(process.env),
+  } as const;
+  const runtimeVersion = argument("--runtime-version");
+  const result = process.argv.includes("--promote")
+    ? await runUpdatePromotion(deps, {
+        ...target,
+        runtimeVersion: runtimeVersion ?? "",
+        updateId: argument("--promote") ?? "",
+      })
+    : await runUpdatePublish(deps, {
+        ...target,
+        audience: process.argv.includes("--testers") ? "testers" : "everyone",
+        rollback: process.argv.includes("--rollback"),
+        runtimeVersion,
+        sign: signerFromEnvironment(process.env),
+        verify,
+      });
   console.log(JSON.stringify(result, null, 2));
 };
 

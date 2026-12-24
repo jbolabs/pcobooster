@@ -252,7 +252,14 @@ On a pull request that touches `apps/mobile`, `patches`, `package.json`, or `bun
 
 ### Testers
 
-TestFlight phones can get an update before everyone else. On each launch the app asks StoreKit where it was installed from (`apps/mobile/src/app-shell/update-audience.ts`) and, on TestFlight, sends `audience="testers"` in `Expo-Extra-Params` with later update checks. The server then answers from `ios/<runtime>/testers.json`, or from `current.json` when testers have nothing of their own. An App Review phone also counts as a tester. `ios:update` publishes to both; publishing to testers alone is not built yet.
+TestFlight phones can get an update before everyone else. On each launch the app asks StoreKit where it was installed from (`apps/mobile/src/app-shell/update-audience.ts`) and, on TestFlight, sends `audience="testers"` in `Expo-Extra-Params` with later update checks. The server then answers from `ios/<runtime>/testers.json`, or from `current.json` when testers have nothing of their own. An App Review phone also counts as a tester. `ios:update` publishes to both.
+
+```bash
+bun run ios:update --testers
+bun run ios:update --promote <update-id> --runtime-version <fingerprint>
+```
+
+`--testers` publishes, or with `--rollback` rolls back, for testers alone. `--promote` copies the testers' signed answer to everyone and refuses if testers have since been given another update, so everyone gets exactly what was tried. `ios:update:status --testers` shows what testers are told.
 
 ### Publishing
 

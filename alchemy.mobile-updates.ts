@@ -11,11 +11,12 @@ import { readFileSync } from "node:fs";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import {
   assetKey,
+  decodePublishedUpdate,
   publishedUpdateKey,
 } from "@pcobooster/contracts/mobile-updates";
 import * as Alchemy from "alchemy";
 import * as State from "alchemy/State";
-import { Config, Effect, Layer } from "effect";
+import { Config, Effect, Layer, Result } from "effect";
 
 import {
   decodePreparedRelease,
@@ -37,6 +38,36 @@ const PublishMobileUpdate = Alchemy.Action(
     return Effect.fn("publishMobileUpdate")(function* publish(
       release: PreparedRelease
     ) {
+      const json = { httpMetadata: { contentType: "application/json" } };
+      if (release._tag === "Promote") {
+        const tried = yield* bucket.get(
+          publishedUpdateKey(release.runtimeVersion, "testers")
+        );
+        const record = tried === null ? null : yield* tried.text();
+        const answer = record === null ? null : decodePublishedUpdate(record);
+        if (
+          record === null ||
+          answer === null ||
+          Result.isFailure(answer) ||
+          answer.success._tag !== "Update" ||
+          answer.success.updateId !== release.updateId
+        ) {
+          return yield* Effect.die(
+            new Error(
+              `Testers no longer have update ${release.updateId}. Nothing was changed.`
+            )
+          );
+        }
+        yield* bucket.put(
+          publishedUpdateKey(release.runtimeVersion),
+          record,
+          json
+        );
+        return {
+          runtimeVersion: release.runtimeVersion,
+          summary: `update ${release.updateId} to everyone`,
+        };
+      }
       for (const upload of release.uploads) {
         const bytes = readFileSync(upload.path);
         if (sha256Base64Url(bytes) !== upload.hash) {
@@ -55,11 +86,15 @@ const PublishMobileUpdate = Alchemy.Action(
         }
       }
       // Testers first, so an older testers' answer never outlives one for everyone.
-      for (const audience of ["testers", "everyone"] as const) {
+      const audiences =
+        release.audience === "testers"
+          ? (["testers"] as const)
+          : (["testers", "everyone"] as const);
+      for (const audience of audiences) {
         yield* bucket.put(
           publishedUpdateKey(release.runtimeVersion, audience),
           release.record,
-          { httpMetadata: { contentType: "application/json" } }
+          json
         );
       }
       return {
