@@ -171,7 +171,8 @@ const renderReadinessDescription = (
   if (incomplete) {
     return "Couldn't check everything";
   }
-  if (checks.length === 0 && isLoading) {
+  // "Ready" and the count wait for every check, or one early answer would call the plan ready.
+  if (isLoading) {
     return <SummarySkeleton />;
   }
   return describeReadiness(checks);

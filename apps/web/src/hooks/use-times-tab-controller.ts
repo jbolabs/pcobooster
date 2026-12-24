@@ -18,6 +18,11 @@ import { usePlanTimes } from "@/hooks/use-plan-times";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
 import { useTeamPositions } from "@/hooks/use-team-positions";
 import {
+  dismissFailedSave,
+  isWorthRetrying,
+  showFailedSave,
+} from "@/lib/failed-save-toast";
+import {
   savedPlanDetails,
   savedPlanTimes,
   savedTeamPositions,
@@ -109,6 +114,8 @@ export const useTimesTabController = ({
     if (!canManageTimes) {
       return;
     }
+    const field = `plan-time:${planTime.id}`;
+    dismissFailedSave(field);
     if (
       !planTimeEditHasChanges(
         planTime,
@@ -120,6 +127,14 @@ export const useTimesTabController = ({
     ) {
       return;
     }
+
+    const clearEdit = () => {
+      setEdits((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([id]) => id !== planTime.id)
+        )
+      );
+    };
 
     setSavingId(planTime.id);
     try {
@@ -147,15 +162,22 @@ export const useTimesTabController = ({
         })
       );
       await invalidatePlanTimeQueries();
-      setEdits((current) =>
-        Object.fromEntries(
-          Object.entries(current).filter(([id]) => id !== planTime.id)
-        )
-      );
+      clearEdit();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to update time"
-      );
+      const failure =
+        error instanceof Error ? error : new Error("Unable to update time");
+      if (!isWorthRetrying(failure)) {
+        // Planning Center refused it, so the row goes back to what is saved.
+        clearEdit();
+      }
+      showFailedSave({
+        field,
+        name: `“${planTime.name || "Untitled time"}”`,
+        error: failure,
+        onRetry: () => {
+          void persistPlanTime(planTime, edit);
+        },
+      });
     }
     setSavingId(null);
   };
