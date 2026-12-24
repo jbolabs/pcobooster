@@ -111,7 +111,7 @@ Rolling back the Worker removes the trigger; queued requests wait in D1 and resu
 The production API Worker opens [public issues for feedback](analytics.md#public-issues) every 15 minutes. Its deploy references four secrets that must be stored first, or it fails at plan time like the erasure cron's:
 
 - `FEEDBACK_GITHUB_TOKEN`: a fine-grained GitHub token owned by `jbolabs`, limited to this repository, with only **Issues: read and write**. It expires within a year; after that, runs report `FEEDBACK_ISSUE_REFUSED` until it is replaced.
-- `FEEDBACK_ASC_KEY_ID`, `FEEDBACK_ASC_ISSUER_ID`, `FEEDBACK_ASC_KEY_P8_BASE64`: an App Store Connect team key with the **Developer** role, the least that reads TestFlight feedback. The last one is the `.p8` file in base64.
+- `FEEDBACK_ASC_KEY_ID`, `FEEDBACK_ASC_ISSUER_ID`, `FEEDBACK_ASC_KEY_P8`: an App Store Connect team key with the **Developer** role, the least that reads TestFlight feedback. The last one is the text of the `.p8` file.
 
 Add them to Infisical `pcobooster-prod` env `prod`, then run `bun run secrets:plan:production` and, after Jake approves, `bun run secrets:deploy:production`. The next deploy from `main` carries the cron.
 

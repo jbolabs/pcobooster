@@ -213,9 +213,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
         githubToken: yield* readRuntimeSecret("FEEDBACK_GITHUB_TOKEN"),
         ascKeyId: yield* readRuntimeSecret("FEEDBACK_ASC_KEY_ID"),
         ascIssuerId: yield* readRuntimeSecret("FEEDBACK_ASC_ISSUER_ID"),
-        ascPrivateKeyBase64: yield* readRuntimeSecret(
-          "FEEDBACK_ASC_KEY_P8_BASE64"
-        ),
+        ascPrivateKey: yield* readRuntimeSecret("FEEDBACK_ASC_KEY_P8"),
       };
       yield* Cloudflare.Workers.cron(FEEDBACK_ISSUES_CRON, (controller) =>
         Effect.gen(function* openIssuesForFeedback() {

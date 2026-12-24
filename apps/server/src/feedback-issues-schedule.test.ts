@@ -23,9 +23,7 @@ const secrets: FeedbackIssueSecrets = {
   githubToken: "github-token",
   ascKeyId: "KEY123",
   ascIssuerId: "issuer",
-  ascPrivateKeyBase64: Buffer.from(
-    privateKey.export({ type: "pkcs8", format: "pem" })
-  ).toString("base64"),
+  ascPrivateKey: privateKey.export({ type: "pkcs8", format: "pem" }),
 };
 
 const decodeIssue = Schema.decodeUnknownSync(

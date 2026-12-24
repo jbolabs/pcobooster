@@ -19,8 +19,8 @@ const PEM_LINES = /-----[^-]+-----|\s/gu;
 export interface AppStoreConnectKey {
   readonly keyId: string;
   readonly issuerId: string;
-  /** The `.p8` file, base64-encoded. */
-  readonly privateKeyBase64: string;
+  /** The `.p8` file's text. */
+  readonly privateKey: string;
 }
 
 const optionalText = Schema.optional(Schema.NullOr(Schema.String));
@@ -66,11 +66,10 @@ const createToken = async (
   key: AppStoreConnectKey,
   now: Date
 ): Promise<string> => {
-  const pem = Buffer.from(key.privateKeyBase64, "base64").toString("utf-8");
   const algorithm = { name: "ECDSA", namedCurve: "P-256" };
-  const privateKey = await crypto.subtle.importKey(
+  const signingKey = await crypto.subtle.importKey(
     "pkcs8",
-    Buffer.from(pem.replaceAll(PEM_LINES, ""), "base64"),
+    Buffer.from(key.privateKey.replaceAll(PEM_LINES, ""), "base64"),
     algorithm,
     false,
     ["sign"]
@@ -86,7 +85,7 @@ const createToken = async (
   const unsigned = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(claims))}`;
   const signature = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
-    privateKey,
+    signingKey,
     Buffer.from(unsigned)
   );
   return `${unsigned}.${Buffer.from(signature).toString("base64url")}`;

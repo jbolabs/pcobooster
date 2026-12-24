@@ -38,7 +38,7 @@ export const runtimeSecretKeys = [
   "FEEDBACK_GITHUB_TOKEN",
   "FEEDBACK_ASC_KEY_ID",
   "FEEDBACK_ASC_ISSUER_ID",
-  "FEEDBACK_ASC_KEY_P8_BASE64",
+  "FEEDBACK_ASC_KEY_P8",
 ] as const;
 export type RuntimeSecretKey = (typeof runtimeSecretKeys)[number];
 

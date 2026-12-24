@@ -23,7 +23,7 @@ export interface FeedbackIssueSecrets {
   readonly githubToken: string;
   readonly ascKeyId: string;
   readonly ascIssuerId: string;
-  readonly ascPrivateKeyBase64: string;
+  readonly ascPrivateKey: string;
 }
 
 export interface ScheduledFeedbackIssues {
@@ -70,7 +70,7 @@ const runOnce = async ({
         key: {
           keyId: secrets.ascKeyId,
           issuerId: secrets.ascIssuerId,
-          privateKeyBase64: secrets.ascPrivateKeyBase64,
+          privateKey: secrets.ascPrivateKey,
         },
         fetch,
         now,
