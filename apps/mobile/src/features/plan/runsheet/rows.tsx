@@ -21,7 +21,6 @@ import {
   onAppear,
   onTapGesture,
   padding,
-  textCase,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
@@ -37,7 +36,12 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { Linking } from "react-native";
 
-import { resolvedTokenColor, useColorVariant } from "../../../design/colors";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
+import {
+  resolvedTokenColor,
+  tintedTokenColor,
+  useColorVariant,
+} from "../../../design/colors";
 import { useToasts } from "../../../lib/toasts";
 import { NativeLabel } from "../native-label";
 import {
@@ -113,24 +117,20 @@ const RowContent = (props: RowProps) => {
       <HStack
         spacing={8}
         modifiers={[
-          padding({ top: 16, bottom: 2 }),
           onTapGesture(() => {
             actions.open(item);
           }),
         ]}
       >
         <VStack
-          modifiers={[
-            frame({ maxWidth: Infinity, alignment: "leading" }),
-            textCase("uppercase"),
-          ]}
+          modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
         >
-          <NativeLabel font="footnote" weight="semibold" color="inkSecondary">
+          <NativeLabel font="subheadline" weight="semibold">
             {itemTitle(item)}
           </NativeLabel>
         </VStack>
         {props.sectionLength === null ? null : (
-          <NativeLabel font="meta" color="inkTertiary" tabular>
+          <NativeLabel font="meta" color="inkSecondary" tabular>
             {lengthLabel(props.sectionLength)}
           </NativeLabel>
         )}
@@ -229,7 +229,7 @@ const RowContent = (props: RowProps) => {
         ))}
       </VStack>
       {item.song === null ? null : (
-        <NativeLabel font="meta" color="inkSecondary">
+        <NativeLabel font="rowDetail" weight="medium">
           {item.key?.startingKey ?? item.key?.name ?? "No key"}
         </NativeLabel>
       )}
@@ -377,7 +377,16 @@ export const RunSheetRow = (props: RowProps) => {
   return (
     <SwipeActions
       modifiers={[
-        listRowBackground(resolvedTokenColor("surfaceCanvas", variant)),
+        listRowBackground(
+          header
+            ? tintedTokenColor(
+                "surfaceMuted",
+                "surfaceCard",
+                variant,
+                CARD_HEADER_TINT
+              )
+            : resolvedTokenColor("surfaceCard", variant)
+        ),
         listRowInsets({
           top: header ? 4 : 8,
           leading: 16,
@@ -390,7 +399,7 @@ export const RunSheetRow = (props: RowProps) => {
           header || props.nextIsHeader ? "hidden" : "visible",
           "bottom"
         ),
-        listRowSeparatorTint(resolvedTokenColor("hairline", variant)),
+        listRowSeparatorTint(resolvedTokenColor("hairlineSubtle", variant)),
         moveDisabled(!props.canMove),
       ]}
     >

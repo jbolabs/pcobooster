@@ -20,12 +20,14 @@ import { ScrollView, View } from "react-native";
 
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
   resolvedTokenColor,
+  tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
@@ -135,7 +137,7 @@ export const PlanRunSheet = ({
       <Host style={{ flex: 1 }}>
         <List
           modifiers={[
-            listStyle("plain"),
+            listStyle("insetGrouped"),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             environment("editMode", reordering ? "active" : "inactive"),
@@ -150,16 +152,23 @@ export const PlanRunSheet = ({
           )}
           <HStack
             modifiers={[
-              listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 0 }),
+              listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 8 }),
               listRowSeparator("hidden"),
-              listRowBackground(resolvedTokenColor("surfaceCanvas", variant)),
+              listRowBackground(
+                tintedTokenColor(
+                  "surfaceMuted",
+                  "surfaceCard",
+                  variant,
+                  CARD_HEADER_TINT
+                )
+              ),
             ]}
           >
-            <NativeLabel font="meta" color="inkSecondary">
+            <NativeLabel font="subheadline" weight="semibold">
               {summaryCounts(order.songs.length, order.itemCount)}
             </NativeLabel>
             <Spacer />
-            <NativeLabel font="meta" color="inkSecondary" tabular>
+            <NativeLabel font="subheadline" color="inkSecondary" tabular>
               {lengthLabel(order.serviceLength)}
             </NativeLabel>
           </HStack>

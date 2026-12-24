@@ -18,6 +18,7 @@ import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
+import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -39,14 +40,19 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
   header: {
     backgroundColor: colors.surfaceCanvas,
-    paddingBottom: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingTop: Spacing.lg,
   },
   scroll: { backgroundColor: colors.surfaceCanvas },
+  separator: {
+    backgroundColor: colors.surfaceCard,
+    marginHorizontal: Spacing.lg,
+  },
+  skeleton: { marginHorizontal: Spacing.lg },
   summary: {
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.lg + Spacing.xs,
     paddingVertical: Spacing.sm,
   },
 });
@@ -65,22 +71,28 @@ const SKELETON_WIDTHS = [
 /** Placeholder rows while the library loads for the first time. */
 const LibrarySkeleton = () => (
   <View accessibilityLabel="Loading songs" accessible testID="songs-skeleton">
-    {SKELETON_WIDTHS.map(([title, detail]) => (
-      <View
-        key={`${title}-${detail}`}
-        style={{ paddingHorizontal: Spacing.lg }}
-      >
-        <SkeletonRow
-          detailWidth={detail}
-          showsAvatar={false}
-          titleWidth={title}
-        />
-      </View>
-    ))}
+    <SurfaceCard padding="none" style={styles.skeleton}>
+      {SKELETON_WIDTHS.map(([title, detail]) => (
+        <View
+          key={`${title}-${detail}`}
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
+          <SkeletonRow
+            detailWidth={detail}
+            showsAvatar={false}
+            titleWidth={title}
+          />
+        </View>
+      ))}
+    </SurfaceCard>
   </View>
 );
 
-const RowSeparator = () => <Hairline inset={Spacing.lg} />;
+const RowSeparator = () => (
+  <View style={styles.separator}>
+    <Hairline color={colors.hairlineSubtle} />
+  </View>
+);
 
 /** The filter and sort menu (Swift `filterMenu`): sorting is by relevance while searching. */
 const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
@@ -376,8 +388,10 @@ export const SongsHome = () => {
           keyExtractor={(row, index) => `${row.id}-${index}`}
           keyboardDismissMode="on-drag"
           refreshControl={refreshControl}
-          renderItem={({ item }) => (
+          renderItem={({ item, index, section }) => (
             <SongRow
+              isFirst={index === 0}
+              isLast={index === section.data.length - 1}
               now={model.now}
               onActions={() => {
                 model.showActions(item);

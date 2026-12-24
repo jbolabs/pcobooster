@@ -65,6 +65,11 @@ export const CandidatePreview = ({
   const reasons = groupRankingReasons(
     person.recommendationReasoning ?? []
   ).slice(0, PREVIEW_REASONS);
+  const facts = [
+    ...presentation.alsoOn,
+    ...presentation.conflicts,
+    ...presentation.served,
+  ];
   return (
     <SurfaceColorProvider value="surfaceCard">
       <View style={styles.card}>
@@ -86,9 +91,9 @@ export const CandidatePreview = ({
           </View>
           <StateBadge presentation={presentation} />
         </View>
-        {presentation.facts.length === 0 ? null : (
+        {facts.length === 0 ? null : (
           <AppText font="rowDetail" color={colors.inkSecondary}>
-            {presentation.facts.join(" · ")}
+            {facts.join(" · ")}
           </AppText>
         )}
         {person.serviceHistory === undefined ? null : (

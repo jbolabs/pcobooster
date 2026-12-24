@@ -16,7 +16,6 @@ const PLACEHOLDER_DAYS = [
   { id: "fifth", rows: ["a", "b"] },
   { id: "sixth", rows: ["a"] },
 ] as const;
-const TILE_HEIGHT = 60;
 const TITLE_WIDTHS = [140, 120] as const;
 const DETAIL_WIDTHS = [190, 160] as const;
 
@@ -25,7 +24,7 @@ const styles = StyleSheet.create({
   day: {
     alignItems: "flex-start",
     flexDirection: "row",
-    gap: Spacing.md,
+    gap: Spacing.lg,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
@@ -35,8 +34,6 @@ const styles = StyleSheet.create({
   },
   line: {
     gap: Spacing.sm,
-    justifyContent: "center",
-    minHeight: Metrics.minimumTapTarget,
   },
   lines: { flex: 1, gap: Spacing.lg },
   root: { gap: Spacing.sm },
@@ -56,14 +53,12 @@ export const ServicesAgendaSkeleton = () => (
     <SurfaceCard padding="none" style={styles.card}>
       {PLACEHOLDER_DAYS.map((day, dayIndex) => (
         <Fragment key={day.id}>
-          {dayIndex > 0 ? (
-            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-          ) : null}
+          {dayIndex > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
           <View style={styles.day}>
             <Skeleton
-              height={TILE_HEIGHT}
-              variant="block"
-              width={Metrics.dateTileWidth}
+              height={14}
+              variant="text"
+              width={Metrics.dayColumnWidth}
             />
             <View style={styles.lines}>
               {day.rows.map((row, rowIndex) => (

@@ -20,13 +20,13 @@ import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
+import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
@@ -72,7 +72,6 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: Spacing.xxs },
   scroll: { backgroundColor: colors.surfaceCanvas },
-  section: { gap: Spacing.sm },
 });
 
 /** Opens a file: links in the browser sheet, everything else in its preview screen. */
@@ -273,21 +272,22 @@ const FilesList = ({
     <>
       {notes}
       {groups.map((group) => (
-        <View key={group.id} style={styles.section}>
-          <SectionHeader count={group.attachments.length} title={group.title} />
-          <SurfaceCard padding="none">
-            {group.attachments.map((attachment, index) => (
-              <View key={`${attachment.keyId ?? ""}-${attachment.id}`}>
-                {index > 0 ? <Hairline inset={Spacing.lg} /> : null}
-                <AttachmentRow
-                  attachment={attachment}
-                  open={open}
-                  planningCenterUrl={planningCenterUrl}
-                />
-              </View>
-            ))}
-          </SurfaceCard>
-        </View>
+        <SurfaceCard key={group.id} padding="none">
+          <CardHeader
+            summary={String(group.attachments.length)}
+            title={group.title}
+          />
+          {group.attachments.map((attachment, index) => (
+            <View key={`${attachment.keyId ?? ""}-${attachment.id}`}>
+              {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+              <AttachmentRow
+                attachment={attachment}
+                open={open}
+                planningCenterUrl={planningCenterUrl}
+              />
+            </View>
+          ))}
+        </SurfaceCard>
       ))}
     </>
   );
