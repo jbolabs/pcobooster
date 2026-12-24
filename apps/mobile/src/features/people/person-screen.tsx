@@ -7,7 +7,6 @@ import {
 } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -17,11 +16,13 @@ import {
   View,
 } from "react-native";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { CardCell, CardCells } from "../../components/card-cells";
 import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline } from "../../components/offline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
@@ -635,11 +636,13 @@ const Body = ({ model }: { model: PersonDetailModel }) => {
     );
   }
   return (
-    <SurfaceCard padding="none" style={styles.card}>
-      <SkeletonRow detailWidth={180} titleWidth={140} />
-      <SkeletonRow detailWidth={120} titleWidth={100} />
-      <SkeletonRow detailWidth={160} titleWidth={120} />
-    </SurfaceCard>
+    <LoadingOrOffline>
+      <SurfaceCard padding="none" style={styles.card}>
+        <SkeletonRow detailWidth={180} titleWidth={140} />
+        <SkeletonRow detailWidth={120} titleWidth={100} />
+        <SkeletonRow detailWidth={160} titleWidth={120} />
+      </SurfaceCard>
+    </LoadingOrOffline>
   );
 };
 
@@ -656,7 +659,7 @@ export const PersonScreen = () => {
   const personId = params["person-id"] ?? "";
   const model = usePersonDetail(personId, parseMonthParam(params.month));
   const openPlanningCenter = useOpenPlanningCenterPerson();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(model.refresh);
   const title = model.name ?? "";
   return (
     <>
@@ -692,18 +695,7 @@ export const PersonScreen = () => {
         <ScrollView
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
-          refreshControl={
-            <RefreshControl
-              onRefresh={() => {
-                setIsRefreshing(true);
-                void (async () => {
-                  await model.refresh();
-                  setIsRefreshing(false);
-                })();
-              }}
-              refreshing={isRefreshing}
-            />
-          }
+          refreshControl={<RefreshControl {...pull} />}
           style={styles.scroll}
           testID={peopleTestIds.person(personId)}
         >

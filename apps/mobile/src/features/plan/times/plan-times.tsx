@@ -20,6 +20,7 @@ import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
 import { CARD_HEADER_TINT } from "../../../components/card-header";
@@ -90,7 +91,10 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             refreshable(async () => {
-              await Promise.all([times.refetch(), groups.refetch()]);
+              await refreshWhileOnline(
+                async () =>
+                  await Promise.all([times.refetch(), groups.refetch()])
+              );
             }),
           ]}
         >

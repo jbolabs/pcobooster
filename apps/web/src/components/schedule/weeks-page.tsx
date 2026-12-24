@@ -6,8 +6,13 @@ import { useState } from "react";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
-import { WeeksGridSkeleton } from "@/components/schedule/weeks-skeletons";
+import {
+  positionColumnWidth,
+  weekColumnWidth,
+  WeeksGridSkeleton,
+} from "@/components/schedule/weeks-skeletons";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -23,9 +28,8 @@ import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
 
-const stickyColumnClassName =
-  "sticky left-0 z-10 w-28 min-w-28 px-3.5 text-left align-top md:w-48 md:min-w-48";
-const weekColumnClassName = "w-44 min-w-44 px-1 align-top md:w-52 md:min-w-52";
+const stickyColumnClassName = `${positionColumnWidth} sticky left-0 z-10 px-3.5 text-left align-top`;
+const weekColumnClassName = `${weekColumnWidth} px-1 align-top`;
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const navigate = useNavigate();
@@ -98,14 +102,17 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
 
   if (plansQuery.error !== null && weeks.length === 0) {
     return (
-      <LoadErrorPage
-        title="Couldn't load plans"
-        error={plansQuery.error}
-        retrying={plansQuery.isFetching}
-        onRetry={() => {
-          void plansQuery.refetch();
-        }}
-      />
+      <PageShell layout="center">
+        <h1 className="sr-only">Weeks</h1>{" "}
+        <LoadErrorPage
+          title="Couldn't load plans"
+          error={plansQuery.error}
+          retrying={plansQuery.isFetching}
+          onRetry={() => {
+            void plansQuery.refetch();
+          }}
+        />
+      </PageShell>
     );
   }
 
@@ -174,9 +181,11 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
         <div className="pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain">
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
-            <p className="text-muted-foreground py-10 text-center text-sm">
-              No upcoming plans
-            </p>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No upcoming plans</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : null}
           {weeks.length === 0 ? null : (
             // `clip` rounds the corners without a scroll box, so the headings still stick.

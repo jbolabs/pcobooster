@@ -41,6 +41,7 @@ interface AgendaMonthCardProps {
   readonly month: PlanMonthGroup;
   readonly todayKey: string;
   readonly myPlanIds: ReadonlySet<string>;
+  readonly weekPlanIds: ReadonlySet<string>;
   readonly onOpen: (row: ServicePlanRow) => void;
 }
 
@@ -49,6 +50,7 @@ export const AgendaMonthCard = ({
   month,
   todayKey,
   myPlanIds,
+  weekPlanIds,
   onOpen,
 }: AgendaMonthCardProps) => {
   const dayWidth = useDayColumnWidth();
@@ -73,6 +75,7 @@ export const AgendaMonthCard = ({
                 }}
                 row={row}
                 showsDay={index === 0}
+                showsNeed={weekPlanIds.has(row.planId)}
               />
             </Fragment>
           ))}

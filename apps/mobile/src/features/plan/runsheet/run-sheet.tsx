@@ -18,8 +18,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { ScrollView, View } from "react-native";
 
+import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { CARD_HEADER_TINT } from "../../../components/card-header";
+import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
 import { AppText } from "../../../design/app-text";
 import {
@@ -101,7 +103,9 @@ export const PlanRunSheet = ({
   } = useRunSheet(ids);
   if (query.data === undefined) {
     return query.error === null ? (
-      <RunSheetSkeleton />
+      <LoadingOrOffline>
+        <RunSheetSkeleton />
+      </LoadingOrOffline>
     ) : (
       <View style={{ padding: 16 }}>
         <ReadStatus
@@ -139,7 +143,7 @@ export const PlanRunSheet = ({
             environment("editMode", reordering ? "active" : "inactive"),
             accessibilityIdentifier("run-sheet-list"),
             refreshable(async () => {
-              await query.refetch();
+              await refreshWhileOnline(query.refetch);
             }),
           ]}
         >

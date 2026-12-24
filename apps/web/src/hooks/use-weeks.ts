@@ -122,8 +122,9 @@ const loadWeeksSeats = async (
     {
       planId,
       date: new Date(dateKey),
-      seats: seats.map(({ key, timePreferenceOptionId }, index) => ({
+      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
         key,
+        teamId,
         people: people[index] ?? [],
         slotTimePreferenceOptionId: timePreferenceOptionId,
       })),

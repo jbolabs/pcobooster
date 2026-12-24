@@ -29,6 +29,7 @@ import { CardHeader } from "../../components/card-header";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { KeyBadge } from "../../components/key-badge";
+import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { StatusBadge } from "../../components/status-badge";
@@ -71,6 +72,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: Spacing.lg,
   },
+  lines: { gap: Spacing.sm },
   row: {
     alignItems: "center",
     flexDirection: "row",
@@ -129,10 +131,14 @@ const InlineFailure = ({
 );
 
 const LoadingLines = ({ label }: { label: string }) => (
-  <View accessibilityLabel={label} accessible style={styles.stack}>
-    <Skeleton height={14} variant="text" width={160} />
-    <Skeleton height={10} variant="text" width={110} />
-    <Skeleton height={10} variant="text" width={220} />
+  <View style={styles.stack}>
+    <LoadingOrOffline compact>
+      <View accessibilityLabel={label} accessible style={styles.lines}>
+        <Skeleton height={14} variant="text" width={160} />
+        <Skeleton height={10} variant="text" width={110} />
+        <Skeleton height={10} variant="text" width={220} />
+      </View>
+    </LoadingOrOffline>
   </View>
 );
 
@@ -195,18 +201,20 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
     return (
       <SurfaceCard padding={history.error === null ? "regular" : "none"}>
         {history.error === null ? (
-          <View
-            accessibilityLabel="Loading history"
-            accessible
-            style={styles.facts}
-          >
-            {[0, 1, 2].map((cell) => (
-              <View key={cell} style={styles.factCell}>
-                <Skeleton height={10} variant="text" width={64} />
-                <Skeleton height={18} variant="text" width={96} />
-              </View>
-            ))}
-          </View>
+          <LoadingOrOffline compact>
+            <View
+              accessibilityLabel="Loading history"
+              accessible
+              style={styles.facts}
+            >
+              {[0, 1, 2].map((cell) => (
+                <View key={cell} style={styles.factCell}>
+                  <Skeleton height={10} variant="text" width={64} />
+                  <Skeleton height={18} variant="text" width={96} />
+                </View>
+              ))}
+            </View>
+          </LoadingOrOffline>
         ) : (
           <InlineFailure
             message={`History didn’t load. ${failureMessage(history.error)}`}

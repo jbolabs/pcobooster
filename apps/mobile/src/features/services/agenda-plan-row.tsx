@@ -10,7 +10,9 @@ import { StatusDot } from "../../components/status-dot";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { toneColors } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
+import { useStaffingNeed } from "./use-week-staffing";
 
 /** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
 const ACCESSIBILITY_FONT_SCALE = 1.6;
@@ -33,6 +35,8 @@ interface AgendaPlanRowProps {
   readonly showsDay: boolean;
   readonly isToday: boolean;
   readonly isScheduled: boolean;
+  /** A plan this week, whose open spots and missing answers show once they are read. */
+  readonly showsNeed: boolean;
   readonly onOpen: () => void;
 }
 
@@ -45,9 +49,11 @@ export const AgendaPlanRow = ({
   showsDay,
   isToday,
   isScheduled,
+  showsNeed,
   onOpen,
 }: AgendaPlanRowProps) => {
   const timeZone = useOrgTimeZone();
+  const need = useStaffingNeed(row, showsNeed);
   const isAccessibilitySize =
     useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
   const lines = isAccessibilitySize ? 3 : 1;
@@ -56,6 +62,7 @@ export const AgendaPlanRow = ({
     row.serviceTypeName,
     formatPlanDate(row.sortDate, timeZone),
     detail,
+    need?.label ?? null,
     isScheduled ? "you're scheduled" : null,
   ]
     .filter((part) => part !== null)
@@ -87,6 +94,17 @@ export const AgendaPlanRow = ({
           </AppText>
         )}
       </View>
+      {need === null ? null : (
+        <AppText
+          color={toneColors[need.tone].text}
+          font="rowDetail"
+          numberOfLines={1}
+          tabular
+          weight="medium"
+        >
+          {need.label}
+        </AppText>
+      )}
       {isScheduled ? (
         <View style={styles.mark}>
           <StatusDot size={8} tone="confirmed" />

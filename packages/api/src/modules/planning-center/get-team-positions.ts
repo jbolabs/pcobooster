@@ -5,6 +5,7 @@ import {
   isDeclinedRosterStatus,
 } from "@pcobooster/api/modules/planning-center/plan-scheduling-context";
 import type { PlanRosterEntry } from "@pcobooster/api/modules/planning-center/plan-scheduling-context";
+import { unreplacedDeclines } from "@pcobooster/api/modules/planning-center/unreplaced-declines";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import {
   describePlanningCenterCause,
@@ -60,7 +61,7 @@ const addFilledPositionsToGroups = (
   for (const slot of positionsByTeamAndName.values()) {
     const filledCount =
       (slot.filledConfirmedCount ?? 0) + (slot.filledPendingCount ?? 0);
-    if (filledCount === 0) {
+    if (filledCount === 0 && slot.declinedPeople === undefined) {
       continue;
     }
     if (!slot.teamId || !isNonEmptyString(slot.teamName)) {
@@ -203,6 +204,40 @@ const applyPlanTeamMemberSummary = (
       }
       return a.name.localeCompare(b.name);
     });
+  }
+};
+
+/** Only positions with a roster: nobody can be suggested for the others. */
+const applyUnreplacedDeclines = (
+  rosterBySlotKey: ReadonlyMap<string, PlanRosterEntry[]>,
+  positionsByTeamAndName: Map<string, TeamPosition>
+) => {
+  for (const [key, entries] of rosterBySlotKey) {
+    const slot = positionsByTeamAndName.get(key);
+    if (slot?.source !== "team_position") {
+      continue;
+    }
+    const declinedPeople = unreplacedDeclines(
+      entries.map((entry) => ({
+        ...entry,
+        declined: isDeclinedRosterStatus(entry.status),
+      }))
+    ).flatMap(({ planPersonId, personId, person, declineReason }) =>
+      personId === null || person === undefined
+        ? []
+        : [
+            {
+              planPersonId,
+              personId,
+              name: person.name,
+              photoThumbnailUrl: person.photoThumbnailUrl,
+              reason: declineReason ?? null,
+            },
+          ]
+    );
+    if (declinedPeople.length > 0) {
+      slot.declinedPeople = declinedPeople;
+    }
   }
 };
 
@@ -605,6 +640,10 @@ const groupNeededTeamPositions = (
 
   applyPlanTeamMemberSummary(
     planSchedulingContext.rosterEntries,
+    positionsByTeamAndName
+  );
+  applyUnreplacedDeclines(
+    planSchedulingContext.rosterBySlotKey,
     positionsByTeamAndName
   );
   addPlanMemberOnlyPositions(

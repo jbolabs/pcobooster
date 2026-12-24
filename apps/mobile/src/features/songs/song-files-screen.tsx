@@ -6,7 +6,6 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
 import {
   ActionSheetIOS,
   Linking,
@@ -17,6 +16,7 @@ import {
   View,
 } from "react-native";
 
+import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
@@ -25,6 +25,7 @@ import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
+import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
@@ -201,7 +202,11 @@ const FilesList = ({
   const planningCenterUrl = planningCenterArrangementUrl(songId, arrangementId);
   if (files.data === undefined) {
     if (files.error === null) {
-      return <FilesLoading />;
+      return (
+        <LoadingOrOffline>
+          <FilesLoading />
+        </LoadingOrOffline>
+      );
     }
     const copy = songLoadFailureCopy(songLoadFailure(files.error));
     return (
@@ -337,9 +342,15 @@ export const SongFilesScreen = () => {
     ...attachmentReads.list(context, songId, arrangementId ?? ""),
     enabled: features.chordCharts && arrangementId !== null,
   });
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const pull = usePullToRefresh(
+    async () => await Promise.all([files.refetch(), chart.refetch()])
+  );
 
-  let body = <FilesLoading />;
+  let body = (
+    <LoadingOrOffline>
+      <FilesLoading />
+    </LoadingOrOffline>
+  );
   if (!(features.isPending || features.chordCharts)) {
     body = (
       <EmptyState
@@ -397,18 +408,7 @@ export const SongFilesScreen = () => {
         }
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
-          features.chordCharts ? (
-            <RefreshControl
-              onRefresh={() => {
-                setIsRefreshing(true);
-                void (async () => {
-                  await Promise.all([files.refetch(), chart.refetch()]);
-                  setIsRefreshing(false);
-                })();
-              }}
-              refreshing={isRefreshing}
-            />
-          ) : undefined
+          features.chordCharts ? <RefreshControl {...pull} /> : undefined
         }
         style={styles.scroll}
         testID={`song-files-${songId}`}
