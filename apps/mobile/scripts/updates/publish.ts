@@ -52,9 +52,11 @@ import type {
 } from "@pcobooster/contracts/mobile-updates";
 import { Schema } from "effect";
 
+import rootPackage from "../../../../package.json" with { type: "json" };
 import { readVersion } from "../../../../scripts/cloudflare/verify-deployment";
 import { sourceState } from "../release/artifact-provenance";
 import {
+  assertPinnedBun,
   automationMarker,
   releaseAnalyticsKey,
 } from "../release/release-rules";
@@ -684,6 +686,7 @@ const localOrigin = (env: Env): string => {
 };
 
 const main = async (): Promise<void> => {
+  assertPinnedBun(process.versions.bun ?? "", rootPackage.packageManager);
   const stageArgument = argument("--stage") ?? "prod";
   if (stageArgument !== "prod" && stageArgument !== "local") {
     throw new Error("--stage is prod or local.");
