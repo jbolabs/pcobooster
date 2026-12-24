@@ -4,7 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /** The grid's column widths, shared so the loading grid lines up with the loaded one. */
 export const positionColumnWidth = "w-28 min-w-28 md:w-44 md:min-w-44";
-export const weekColumnWidth = "w-44 min-w-44 md:w-52 md:min-w-52";
+export const weekColumnWidth =
+  "w-44 max-w-44 min-w-44 md:w-52 md:max-w-52 md:min-w-52";
 
 export const CellSkeleton = () => (
   <span className="flex min-h-10 items-center gap-2 px-1.5">
