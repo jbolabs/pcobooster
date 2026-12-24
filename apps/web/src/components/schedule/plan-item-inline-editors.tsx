@@ -75,7 +75,7 @@ export const SongKeyPicker = ({
 
   return (
     <span className="flex items-center gap-1">
-      {/* A hard change is spelled out above the title instead. */}
+      {/* A hard change is spelled out under the title instead. */}
       {transition?.level === "smooth" ? (
         <KeyTransitionPopover
           transition={transition}
