@@ -12,8 +12,10 @@ import type {
   PersonWithAvailability,
   ServiceHistoryItem,
 } from "@pcobooster/planning-center-models/types";
+import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 
 export interface PlanOpenSeat extends OpenSeat {
+  teamId: string;
   /** The service time the seat is needed for, when Planning Center says. */
   slotTimePreferenceOptionId: string | null;
 }
@@ -125,7 +127,8 @@ const sameLineup = (a: SuggestedLineup, b: SuggestedLineup): boolean =>
 
 /**
  * Fills several plans together. Each week a person is suggested for makes them more tired in
- * the others, so the work spreads across everyone who can do it.
+ * the others, so the work spreads across everyone who can do it, and teammates who keep serving
+ * together are split up where it costs no one much rest.
  */
 export const suggestWeeks = (
   plans: readonly PlanSeats[],
@@ -135,8 +138,11 @@ export const suggestWeeks = (
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     const next = new Map(lineup);
     for (const plan of plans) {
-      const suggested = suggestLineup(
-        choicesForPlan(plans, plan, next, orgTimeZone)
+      const choices = choicesForPlan(plans, plan, next, orgTimeZone);
+      const suggested = varyPairings(
+        suggestLineup(choices),
+        choices,
+        new Map(plan.seats.map(({ key, teamId }) => [key, teamId]))
       );
       for (const [key, personId] of suggested) {
         next.set(key, personId);

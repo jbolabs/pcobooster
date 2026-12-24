@@ -10,6 +10,7 @@
     "./calendar-day": "./src/calendar-day.ts",
     "./candidate-frequency": "./src/candidate-frequency.ts",
     "./lineup-suggestions": "./src/lineup-suggestions.ts",
+    "./varied-pairings": "./src/varied-pairings.ts",
     "./weeks-lineup": "./src/weeks-lineup.ts",
     "./tiredness": "./src/tiredness.ts",
     "./candidate-scoring": "./src/candidate-scoring.ts",

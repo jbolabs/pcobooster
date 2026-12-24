@@ -42,6 +42,7 @@ import { ItemList } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
@@ -441,6 +442,7 @@ const ScheduleViewContent = ({
         <TeamRoster
           layout="stack"
           personAction="select"
+          dateKey={toPlanDateKey(planReferenceDate)}
           groups={teamPositionGroups ?? []}
           isLoading={teamPositionsLoading}
           serviceTypeId={selectedServiceTypeId}

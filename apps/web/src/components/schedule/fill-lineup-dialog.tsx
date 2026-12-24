@@ -12,6 +12,7 @@ import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -213,6 +214,10 @@ const SeatRow = ({
             onChoose(personId);
             setOpen(false);
           }}
+          onLeaveOpen={() => {
+            onChoose(null);
+            setOpen(false);
+          }}
         />
       </ResponsivePopoverContent>
     </ResponsivePopover>
@@ -287,9 +292,13 @@ const useLineupReview = (
   const suggested = useMemo(
     () =>
       earlierTeam === undefined
-        ? suggestLineup(choices)
+        ? varyPairings(
+            suggestLineup(choices),
+            choices,
+            new Map(seats.map(({ key, teamId }) => [key, teamId]))
+          )
         : keepEarlierTeam(choices, earlierTeam),
-    [choices, earlierTeam]
+    [choices, earlierTeam, seats]
   );
   const [edited, setEdited] = useState<SuggestedLineup | null>(null);
   const lineup = edited ?? suggested;
