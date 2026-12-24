@@ -473,7 +473,7 @@ const StageBody = ({
   ) {
     return (
       <PageScrollArea contained>
-        <div className="p-4">
+        <div className="p-4 md:pb-0">
           <TextChart
             arrangement={chart.arrangement}
             item={item}
@@ -571,7 +571,8 @@ export const PracticeStage = ({
           updatePrefs((current) => ({ ...current, mode: value }));
         }
       }}
-      className="min-h-0 flex-1"
+      className="group/panes min-h-0 flex-1"
+      data-to-edge={itemFiles.tracks.length === 0 || undefined}
     >
       <StageTitle item={item} navigation={navigation} />
       <ChartPane
@@ -644,12 +645,14 @@ export const PracticeStage = ({
         </TabsContent>
       </ChartPane>
       {itemFiles.tracks.length > 0 ? (
-        <PracticePlayer
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          songTitle={item.title}
-          tracks={itemFiles.tracks}
-        />
+        <div className="shrink-0 md:pb-4">
+          <PracticePlayer
+            serviceTypeId={serviceTypeId}
+            planId={planId}
+            songTitle={item.title}
+            tracks={itemFiles.tracks}
+          />
+        </div>
       ) : null}
     </Tabs>
   );

@@ -1,11 +1,17 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, FileMusic } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
 import { renderPdfPages } from "@/lib/pdf-pages";
@@ -178,7 +184,7 @@ export const usePlanningCenterPdf = ({
 
 /**
  * The PDF's pages, with a letter-shaped placeholder until they are drawn. A chart Planning
- * Center hasn't rendered says so in one line (`missing`), with `missingAction` beside it.
+ * Center hasn't rendered says so (`missing`), with `missingAction` under it.
  */
 export const PlanningCenterPdfPages = ({
   pdf,
@@ -198,10 +204,15 @@ export const PlanningCenterPdfPages = ({
   return (
     <>
       {pdf.missing ? (
-        <div className="flex flex-wrap items-center gap-3 py-2">
-          <p className="text-muted-foreground text-sm">{missingLabel}</p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FileMusic />
+            </EmptyMedia>
+            <EmptyTitle>{missingLabel}</EmptyTitle>
+          </EmptyHeader>
           {missingAction}
-        </div>
+        </Empty>
       ) : null}
       {pdf.error === null && !pdf.failed ? null : (
         <div className="flex flex-wrap items-center gap-3 py-2">
