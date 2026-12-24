@@ -27,6 +27,7 @@ const rhythm = {
   declined180: 1,
   pendingUpcoming: 0,
   nextPendingOn: null,
+  declinedAhead: [],
 };
 
 const dashboardPerson = {

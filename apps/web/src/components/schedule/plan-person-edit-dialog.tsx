@@ -99,7 +99,7 @@ const PlanPersonStatusPicker = ({
   onChange: (value: PlanPersonStatusValue) => void;
 }) => (
   <section className="flex flex-col gap-2.5">
-    <h3 className={selectionPickerSectionTitleClass}>Confirmation status</h3>
+    <h3 className={selectionPickerSectionTitleClass}>Status</h3>
     <SelectionPickerShell layout="segment">
       {STATUS_ITEMS.map(({ value: itemValue, label, status }) => {
         const selected = value === itemValue;
@@ -142,7 +142,7 @@ const PlanPersonTimesPicker = ({
 
   return (
     <section className="flex flex-col gap-2.5">
-      <h3 className={selectionPickerSectionTitleClass}>Plan times</h3>
+      <h3 className={selectionPickerSectionTitleClass}>Times</h3>
       <SelectionPickerShell>
         {planTimes.map((planTime) => {
           const selected = selectedTimeIdSet.has(planTime.id);
@@ -332,18 +332,16 @@ const PlanPersonEditDialogBody = ({
             <SchedulingNotificationNote notification={person.notification} />
           </div>
           {planTimes.length > 0 ? (
-            <div className="border-border border-t pt-4">
-              <PlanPersonTimesPicker
-                planTimes={planTimes}
-                selectedTimeIds={draftTimeIds}
-                canEdit={canEditTimes}
-                disabled={isBusy}
-                timeZone={timeZone}
-                onToggle={(planTimeId) => {
-                  setDraftTimeIds((current) => toggleId(current, planTimeId));
-                }}
-              />
-            </div>
+            <PlanPersonTimesPicker
+              planTimes={planTimes}
+              selectedTimeIds={draftTimeIds}
+              canEdit={canEditTimes}
+              disabled={isBusy}
+              timeZone={timeZone}
+              onToggle={(planTimeId) => {
+                setDraftTimeIds((current) => toggleId(current, planTimeId));
+              }}
+            />
           ) : null}
         </div>
 
