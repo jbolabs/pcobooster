@@ -5,6 +5,7 @@ import catalogAdjacentPlans from "./fixtures/catalog.adjacentPlans.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
+import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
@@ -91,6 +92,7 @@ export const fixtureFiles = {
   "catalog.adjacentPlans": catalogAdjacentPlans,
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
+  "catalog.planWindow": catalogPlanWindow,
   "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,

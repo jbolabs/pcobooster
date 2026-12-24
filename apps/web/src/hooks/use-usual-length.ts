@@ -2,19 +2,19 @@ import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
-import { usualLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import {
+  plansForUsualLength,
+  USUAL_LENGTH_DAYS,
+  usualLength,
+} from "@pcobooster/planning-center-models/usual-length";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { planWindowQueryOptions } from "@/hooks/use-recent-sets";
 import { currentDate } from "@/lib/clock";
-import { splitSets } from "@/lib/recent-sets";
 
-const PAST_DAYS = 30;
-/** Enough services for a fair average, few enough to read when an item opens. */
-const PAST_PLANS = 4;
 const PAST_ITEMS_STALE_TIME_MS = 60 * 60 * 1000;
 
 /**
@@ -30,14 +30,14 @@ export const useUsualLength = (
   const isRecorded = (item.liveLengths ?? []).length > 0;
   const plans = useQuery({
     ...planWindowQueryOptions(serviceTypeId ?? "", {
-      startDay: addCalendarDaysToDayKey(todayKey, -PAST_DAYS),
+      startDay: addCalendarDaysToDayKey(todayKey, -USUAL_LENGTH_DAYS),
       days: "30",
     }),
     enabled: serviceTypeId !== null && !isRecorded,
   });
   const past = isRecorded
     ? []
-    : splitSets(plans.data ?? [], todayKey, timeZone).past.slice(0, PAST_PLANS);
+    : plansForUsualLength(plans.data ?? [], todayKey, timeZone);
   return useQueries({
     queries: past.map((plan) => ({
       ...createPlanItemsQueryOptions(serviceTypeId, plan.id),

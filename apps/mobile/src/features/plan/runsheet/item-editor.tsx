@@ -31,6 +31,7 @@ import { songReads } from "./reads";
 import { SongFields } from "./song-fields";
 import { SongHistory, usePlanDate } from "./song-history";
 import { TeamNoteFields } from "./team-note-fields";
+import { UsualLength } from "./usual-length";
 
 /** History rows the item's details show before "Show All". */
 const DETAIL_HISTORY_ROWS = 6;
@@ -245,6 +246,16 @@ export const ItemEditor = ({
               {error}
             </AppText>
           )}
+          <UsualLength
+            item={item}
+            serviceTypeId={ids.serviceTypeId}
+            canEdit={canEdit}
+            onUse={(lengthText) => {
+              change({ lengthText });
+              playHaptic("selection");
+              void persist();
+            }}
+          />
           <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
             <Picker
               selection={
