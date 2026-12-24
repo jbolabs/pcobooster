@@ -1,0 +1,45 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture: reviews a suggested lineup for one plan and the next six, adds the plan's,
+# then declines someone, who stays on their position until someone else covers it.
+- extendedWaitUntil:
+    visible:
+      id: "fill-lineup"
+    timeout: 60000
+- assertVisible: "Fill 4 open positions"
+- takeScreenshot: lineup-before
+- tapOn:
+    id: "fill-lineup"
+- extendedWaitUntil:
+    visible: "Add [1-4]"
+    timeout: 30000
+- takeScreenshot: lineup-suggested
+- tapOn: "Acoustic Guitar, .*"
+- assertVisible: "Leave open"
+- takeScreenshot: lineup-choices
+- tapOn: "Leave open"
+- assertVisible: "Add [0-3]"
+- tapOn: "Next 6 plans"
+- extendedWaitUntil:
+    visible: "Add [0-9][0-9]"
+    timeout: 60000
+- takeScreenshot: lineup-weeks
+- tapOn: "This plan"
+- extendedWaitUntil:
+    visible: "Add [1-4]"
+    timeout: 30000
+- tapOn:
+    id: "fill-lineup-add"
+- extendedWaitUntil:
+    notVisible: "Suggested lineup"
+    timeout: 30000
+- assertNotVisible:
+    id: "fill-lineup"
+- takeScreenshot: lineup-added
+- tapOn: "Frankie Turner, Status: Confirmed"
+- tapOn: "Declined"
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Frankie Turner, declined. Choose a replacement"
+    timeout: 10000
+- takeScreenshot: lineup-declined
