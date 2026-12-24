@@ -99,7 +99,11 @@ const PaletteRow = ({
       {entry.binding === undefined ? (
         entry.meta
       ) : (
-        <HotkeyChord id={`palette-${entry.id}`} binding={entry.binding} />
+        <HotkeyChord
+          id={`palette-${entry.id}`}
+          binding={entry.binding}
+          className="pointer-coarse:hidden"
+        />
       )}
     </span>
   </CommandItem>

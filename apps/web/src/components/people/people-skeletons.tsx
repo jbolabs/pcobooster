@@ -3,6 +3,7 @@ import { useSearch } from "@tanstack/react-router";
 import { PageShell } from "@/components/page-shell";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { parsePeopleDashboardView } from "@/lib/people-dashboard";
 
 const nameWidths = ["8rem", "6rem", "9rem", "7rem", "10rem", "5rem"];
 const detailWidths = ["11rem", "9rem", "12rem", "8rem", "10rem", "7rem"];
@@ -143,12 +144,59 @@ const HealthViewSkeleton = () => (
   </div>
 );
 
+const positionPeopleWidths = ["18rem", "24rem", "12rem", "20rem"];
+
+/** A team's positions: each name with its count, then the people on it. */
+export const PositionRowsSkeleton = () => (
+  <output className="flex flex-col" aria-busy aria-label="Loading positions">
+    {positionPeopleWidths.map((width, index) => (
+      <div
+        key={width}
+        className="flex flex-col gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 @2xl:flex-row"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 @2xl:w-64">
+          <Skeleton
+            variant="text"
+            className="h-3.5"
+            width={nameWidths[index % nameWidths.length]}
+          />
+          <Skeleton variant="text" className="h-3 w-14" />
+        </div>
+        <Skeleton variant="text" className="h-3.5 max-w-full" width={width} />
+      </div>
+    ))}
+  </output>
+);
+
+/** Coverage's shape: a card of positions for each team. */
+export const CoverageViewSkeleton = () => (
+  <div className="flex shrink-0 flex-col gap-3">
+    {["first", "second"].map((team) => (
+      <Card key={team} size="sm">
+        <CardHeader>
+          <Skeleton variant="text" className="h-4 w-44" />
+        </CardHeader>
+        <CardContent>
+          <PositionRowsSkeleton />
+        </CardContent>
+      </Card>
+    ))}
+  </div>
+);
+
+const viewSkeletons = {
+  health: HealthViewSkeleton,
+  coverage: CoverageViewSkeleton,
+  month: MonthViewSkeleton,
+};
+
 /** Route fallback while the People page's code loads, in the shape of the view it opens. */
 export const PeoplePageSkeleton = () => {
-  const month = useSearch({
+  const view = useSearch({
     strict: false,
-    select: ({ view }) => view === "month",
+    select: (search) => parsePeopleDashboardView(search.view),
   });
+  const ViewSkeleton = viewSkeletons[view];
   return (
     <PageShell label="Loading people" busy>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
@@ -162,7 +210,7 @@ export const PeoplePageSkeleton = () => {
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
       </div>
-      {month ? <MonthViewSkeleton /> : <HealthViewSkeleton />}
+      <ViewSkeleton />
     </PageShell>
   );
 };

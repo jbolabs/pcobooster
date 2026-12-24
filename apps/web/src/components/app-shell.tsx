@@ -38,6 +38,7 @@ import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
+import { SkipToPage } from "@/components/page-shell";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
@@ -391,7 +392,7 @@ const SidebarAccountPanel = ({
                   htmlFor={themeSelectId}
                   className="text-muted-foreground flex-1 text-sm"
                 >
-                  Appearance
+                  Theme
                 </label>
                 <NativeSelect
                   id={themeSelectId}
@@ -803,6 +804,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
       >
         <OnboardingProvider>
           <CommandPaletteProvider>
+            <SkipToPage />
             <SidebarToggleHotkey />
             <AppSidebar
               myScheduleNavEnabled={myScheduleNavEnabled}

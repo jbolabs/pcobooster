@@ -82,28 +82,30 @@ export const ShortcutsDialog = ({
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
         </DialogHeader>
-        <div className="-mx-6 -mb-6 max-h-[calc(100dvh-8rem)] gap-12 overflow-y-auto overscroll-contain px-6 sm:columns-2">
-          <ShortcutGroup
-            heading="Anywhere"
-            shortcuts={[...APP_SHORTCUTS, ...sections]}
-          />
-          <ShortcutGroup heading="This plan" shortcuts={views} />
-          <ShortcutGroup
-            heading="Services, People, and Songs"
-            shortcuts={Object.values(LIST_SHORTCUTS)}
-          />
-          <ShortcutGroup
-            heading="Plan builder"
-            shortcuts={PLAN_BUILDER_SHORTCUTS}
-          />
-          <ShortcutGroup
-            heading="Song files"
-            shortcuts={FILE_DIALOG_SHORTCUTS}
-          />
-          <ShortcutGroup
-            heading="Practice"
-            shortcuts={practiceEnabled ? PRACTICE_SHORTCUTS : []}
-          />
+        <div className="-mx-6 -mb-6 max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain px-6">
+          <div className="gap-12 sm:columns-2">
+            <ShortcutGroup
+              heading="Anywhere"
+              shortcuts={[...APP_SHORTCUTS, ...sections]}
+            />
+            <ShortcutGroup heading="This plan" shortcuts={views} />
+            <ShortcutGroup
+              heading="Services, People, and Songs"
+              shortcuts={Object.values(LIST_SHORTCUTS)}
+            />
+            <ShortcutGroup
+              heading="Plan builder"
+              shortcuts={PLAN_BUILDER_SHORTCUTS}
+            />
+            <ShortcutGroup
+              heading="Song files"
+              shortcuts={FILE_DIALOG_SHORTCUTS}
+            />
+            <ShortcutGroup
+              heading="Practice"
+              shortcuts={practiceEnabled ? PRACTICE_SHORTCUTS : []}
+            />
+          </div>
         </div>
       </DialogContent>
     </Dialog>
