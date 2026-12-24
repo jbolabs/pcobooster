@@ -81,6 +81,7 @@ const activity = (
     nextPendingOn: null,
   },
   roles: ["Keys"],
+  servedPositions: [],
   monthDays: [{ day: 31, kind: "service", status: "C" }],
   ...overrides,
 });

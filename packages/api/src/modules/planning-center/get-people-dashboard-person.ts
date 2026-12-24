@@ -3,6 +3,7 @@ import {
   buildRhythmFromSchedules,
   getMonthInfo,
   getMostCommonRoles,
+  getServedPositions,
   itemsInMonth,
   PLAN_TIME_WINDOW_DAYS,
   scheduleItemsUnlessDeclined,
@@ -72,7 +73,7 @@ const MISSING_PLAN_TIMES_CONCURRENCY = 4;
  */
 const DIRECT_PLAN_TIME_READS_RESERVE = 5;
 const PEOPLE_DASHBOARD_PERSON_CACHE_TTL_MS = 2 * 60 * 1000;
-const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v11";
+const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v12";
 
 type PeopleDashboardPersonReader = Pick<
   PlanningCenterPeopleService,
@@ -627,6 +628,7 @@ const buildDashboardPersonDetail = (
       orgTimeZone
     ),
     roles: getMostCommonRoles(items),
+    servedPositions: getServedPositions(items, now, orgTimeZone),
     monthDays: buildPersonMonthDays(
       itemsInMonth(items, monthKey, orgTimeZone),
       orgTimeZone

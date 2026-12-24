@@ -21,6 +21,7 @@ const decodeReadOperation = Schema.decodeUnknownOption(
     "people-dashboard-roster",
     "people-dashboard-activity",
     "people-dashboard-person",
+    "team-position-people",
     "blockouts",
     "my-scheduled-plans",
     "plan-items",
