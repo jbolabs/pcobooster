@@ -1,16 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import {
-  cancelScheduleMutationQueries,
-  isMissingPlanPersonError,
-  isSavedPlanPersonId,
-  optimisticallyUnschedulePlanPerson,
-  restoreScheduleCaches,
-  settleScheduleMutationQueries,
-} from "@/hooks/use-schedule-cache-optimism";
+import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import type { ScheduleMutationInvalidateContext } from "@/hooks/use-schedule-cache-optimism";
-import { scheduleMutationKey } from "@/lib/query-keys";
-import { productClient } from "@/product-client";
+import { removePlanPersonMutationOptions } from "@/lib/schedule/plan-person-writes";
 
 /** The fault's message (written for people), or the failure's own; never blank. */
 const formatUnscheduleError = (error: Error): string =>
@@ -25,54 +17,26 @@ export const useUnschedulePlanPerson = ({
 } = {}) => {
   const queryClient = useQueryClient();
 
-  const unscheduleMutation = useMutation({
-    mutationKey: scheduleMutationKey,
-    mutationFn: async ({
-      planPersonId,
-      context,
-    }: {
-      planPersonId: string;
-      context?: ScheduleMutationInvalidateContext & {
-        personId?: string | null;
-      };
-    }) =>
-      await productClient.run((api) =>
-        api.schedule.remove({
-          params: { planPersonId },
-          query: {
-            serviceTypeId: context?.serviceTypeId ?? undefined,
-            personId: context?.personId ?? undefined,
-            planId: context?.planId ?? undefined,
-          },
-        })
-      ),
-    onMutate: async ({ planPersonId, context }) => {
-      await cancelScheduleMutationQueries(queryClient, context ?? {});
-      return {
-        snapshot: optimisticallyUnschedulePlanPerson(queryClient, planPersonId),
-      };
-    },
-    onSuccess: (_result, variables) => {
-      settleScheduleMutationQueries(queryClient, variables.context ?? {});
-      onSuccess?.();
-    },
-    onError: (error, variables, context) => {
-      restoreScheduleCaches(queryClient, context?.snapshot);
-      if (isMissingPlanPersonError(error)) {
-        settleScheduleMutationQueries(queryClient, variables.context ?? {});
-      }
-      onError?.(formatUnscheduleError(error));
-    },
-  });
+  const unscheduleMutation = useMutation(
+    removePlanPersonMutationOptions(queryClient)
+  );
 
   const handleUnschedule = (
     planPersonId: string | null | undefined,
-    context?: ScheduleMutationInvalidateContext & { personId?: string | null }
+    context?: ScheduleMutationInvalidateContext
   ) => {
     if (!isSavedPlanPersonId(planPersonId) || unscheduleMutation.isPending) {
       return;
     }
-    unscheduleMutation.mutate({ planPersonId, context });
+    unscheduleMutation.mutate(
+      { planPersonId, context },
+      {
+        onSuccess,
+        onError: (error) => {
+          onError?.(formatUnscheduleError(error));
+        },
+      }
+    );
   };
 
   return { isUnscheduling: unscheduleMutation.isPending, handleUnschedule };

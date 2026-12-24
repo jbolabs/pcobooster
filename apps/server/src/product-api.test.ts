@@ -61,6 +61,15 @@ const planningCenter = () => {
   const httpClient = httpClientFor(async (input) => {
     const url = new URL(new Request(input).url);
     requests.push(url.pathname);
+    if (url.pathname === "/services/v2") {
+      return Response.json({
+        data: {
+          type: "Organization",
+          id: "1",
+          attributes: { time_zone: "America/Los_Angeles" },
+        },
+      });
+    }
     const planId = PLAN_PATH.exec(url.pathname)?.groups?.planId ?? "missing";
     return await Promise.resolve(
       Response.json({
@@ -542,7 +551,8 @@ describe("what each call runs with", () => {
       { priority: "speculative" }
     );
 
-    expect(requests).toHaveLength(2);
+    // Each call reads its plan, then the organization's zone to date it.
+    expect(requests).toHaveLength(4);
     expect(
       outcomeLines(route).map(({ fields }) => ({
         priority: fields.priority,
@@ -554,14 +564,14 @@ describe("what each call runs with", () => {
     ).toStrictEqual([
       {
         priority: "interactive",
-        planningCenterRequests: 1,
+        planningCenterRequests: 2,
         rateLimitPauses: 0,
         rateLimitRejections: 0,
         requestBudget: 40,
       },
       {
         priority: "speculative",
-        planningCenterRequests: 1,
+        planningCenterRequests: 2,
         rateLimitPauses: 0,
         rateLimitRejections: 0,
         requestBudget: 40,

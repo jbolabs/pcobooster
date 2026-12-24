@@ -1,0 +1,144 @@
+import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
+import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { mutationOptions } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+
+import {
+  cancelScheduleMutationQueries,
+  createOptimisticPlanPersonId,
+  isMissingPlanPersonError,
+  optimisticallySchedulePerson,
+  optimisticallyUnschedulePlanPerson,
+  reconcileOptimisticPlanPersonId,
+  restoreScheduleCaches,
+  settleScheduleMutationQueries,
+} from "@/hooks/use-schedule-cache-optimism";
+import type {
+  OptimisticSchedulePerson,
+  OptimisticScheduleSlot,
+  ScheduleMutationInvalidateContext,
+} from "@/hooks/use-schedule-cache-optimism";
+import { scheduleMutationKey } from "@/lib/query-keys";
+import { productClient } from "@/product-client";
+
+/** Why someone couldn't be added, in words for the person who tried. */
+export const formatScheduleClientError = (error: Error): string => {
+  if (error instanceof PositionMismatch) {
+    const { selected, created } = error.details;
+    return `Created in "${created.teamPositionName}" instead of "${selected.teamName} - ${selected.positionName}".`;
+  }
+  return error.message === "" ? "Failed to schedule" : error.message;
+};
+
+export interface AssignPersonInput {
+  slot: OptimisticScheduleSlot & {
+    teamName?: string | null;
+    positionName?: string | null;
+  };
+  person: OptimisticSchedulePerson;
+  /** Someone who isn't on the position's roster. */
+  oneOff?: boolean;
+}
+
+/**
+ * Adds someone to a position. They show on it in every cached list at once, and come off again
+ * if Planning Center refuses. `onApplied` runs as soon as they show.
+ */
+export const assignPersonMutationOptions = (
+  queryClient: QueryClient,
+  { onApplied }: { onApplied?: () => void } = {}
+) =>
+  mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async ({ slot, person, oneOff = false }: AssignPersonInput) =>
+      await productClient.run((api) =>
+        api.schedule.assign({
+          params: { serviceTypeId: slot.serviceTypeId, planId: slot.planId },
+          payload: {
+            personId: person.id,
+            teamId: slot.teamId,
+            positionId: slot.positionId,
+            teamName: slot.teamName ?? undefined,
+            positionName: slot.positionName ?? undefined,
+            oneOff,
+          },
+        })
+      ),
+    onMutate: async ({ slot, person }) => {
+      const optimisticPlanPersonId = createOptimisticPlanPersonId(
+        slot,
+        person.id
+      );
+      await cancelScheduleMutationQueries(queryClient, slot);
+      const snapshot = optimisticallySchedulePerson(
+        queryClient,
+        slot,
+        person,
+        optimisticPlanPersonId
+      );
+      onApplied?.();
+      return { optimisticPlanPersonId, snapshot };
+    },
+    onSuccess: (result, { slot }, { optimisticPlanPersonId }) => {
+      if (isNonEmptyString(result.data.id)) {
+        reconcileOptimisticPlanPersonId(
+          queryClient,
+          optimisticPlanPersonId,
+          result.data.id
+        );
+      }
+      settleScheduleMutationQueries(queryClient, slot);
+    },
+    onError: (error, { slot }, context) => {
+      // They are on the position after all, so what is on screen is right.
+      if (error instanceof AlreadyScheduled) {
+        settleScheduleMutationQueries(queryClient, slot);
+        return;
+      }
+      restoreScheduleCaches(queryClient, context?.snapshot);
+      if (error instanceof PositionMismatch) {
+        settleScheduleMutationQueries(queryClient, {
+          serviceTypeId: slot.serviceTypeId,
+          planId: slot.planId,
+        });
+      }
+    },
+  });
+
+export interface RemovePlanPersonInput {
+  planPersonId: string;
+  context?: ScheduleMutationInvalidateContext;
+}
+
+/** Takes someone off a plan at once, and puts them back if Planning Center refuses. */
+export const removePlanPersonMutationOptions = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async ({ planPersonId, context }: RemovePlanPersonInput) =>
+      await productClient.run((api) =>
+        api.schedule.remove({
+          params: { planPersonId },
+          query: {
+            serviceTypeId: context?.serviceTypeId ?? undefined,
+            personId: context?.personId ?? undefined,
+            planId: context?.planId ?? undefined,
+          },
+        })
+      ),
+    onMutate: async ({ planPersonId, context }) => {
+      await cancelScheduleMutationQueries(queryClient, context ?? {});
+      return {
+        snapshot: optimisticallyUnschedulePlanPerson(queryClient, planPersonId),
+      };
+    },
+    onSuccess: (_result, { context }) => {
+      settleScheduleMutationQueries(queryClient, context ?? {});
+    },
+    onError: (error, variables, context) => {
+      restoreScheduleCaches(queryClient, context?.snapshot);
+      if (isMissingPlanPersonError(error)) {
+        settleScheduleMutationQueries(queryClient, variables.context ?? {});
+      }
+    },
+  });

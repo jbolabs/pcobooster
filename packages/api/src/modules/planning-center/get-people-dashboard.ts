@@ -46,6 +46,7 @@ import {
   isNonEmptyString,
   isString,
 } from "@pcobooster/planning-center-models/json";
+import { tirednessDaysAround } from "@pcobooster/planning-center-models/tiredness";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
@@ -446,6 +447,10 @@ const buildPersonActivity = (
     rhythm: buildServingRhythm(rhythmSchedules, now, orgTimeZone),
     roles: getMostCommonRoles(items),
     servedPositions: getServedPositions(items, now, orgTimeZone),
+    tirednessDays: tirednessDaysAround(items, {
+      referenceDate: now,
+      orgTimeZone,
+    }),
     monthDays: buildPersonMonthDays(
       itemsInMonth(items, monthKey, orgTimeZone),
       orgTimeZone

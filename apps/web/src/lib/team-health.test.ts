@@ -45,6 +45,7 @@ const member = (
   teams: ["Band"],
   roles: ["Vocals"],
   servedPositions: [],
+  tirednessDays: [],
   monthDays: [],
   rhythm: rhythm(overrides),
 });
@@ -311,7 +312,6 @@ describe(computeTeamHealth, () => {
       health.waitingOnReply.map(({ member: { name } }) => name)
     ).toStrictEqual(["Soon", "Later"]);
     expect(health.checkIns).toStrictEqual([]);
-    expect(health.pendingCount).toBe(6);
   });
 
   it("calls a team stretched when a few people carry most of the serving", () => {
@@ -329,7 +329,6 @@ describe(computeTeamHealth, () => {
       memberCount: 5,
       activeCount: 5,
       topShare: 0.75,
-      teamPace: 1,
       status: "stretched",
     });
     expect(health.checkIns.map(({ member: { name } }) => name)).toStrictEqual([
@@ -338,6 +337,34 @@ describe(computeTeamHealth, () => {
     expect(health.signalsById.get("ana")).toStrictEqual([
       { kind: "overloaded", basis: "team-pace", days: 12, teamPace: 1 },
     ]);
+  });
+
+  it("calls a team tired once half of it is tired", () => {
+    // Every week for four weeks back and ahead is a score of 100; one service last week is 24.
+    const everyWeek = [-28, -21, -14, -7, 7, 14, 21, 28].map((offset) => ({
+      offset,
+      kind: "service" as const,
+    }));
+    const members = [
+      { ...member("Ana"), tirednessDays: everyWeek },
+      {
+        ...member("Ben"),
+        tirednessDays: [{ offset: -7, kind: "service" as const }],
+      },
+      { ...member("Cam"), tirednessDays: everyWeek },
+    ];
+
+    expect(computeTeamHealth(members, teamOf(members), TODAY)).toMatchObject({
+      status: "tired",
+      tiredness: { measured: 3, tired: 2 },
+    });
+    expect(
+      computeTeamHealth(
+        members.map((person) => ({ ...person, tirednessDays: [] })),
+        teamOf(members),
+        TODAY
+      ).status
+    ).toBe("steady");
   });
 
   it("calls a team thin when fewer than half served in 90 days", () => {

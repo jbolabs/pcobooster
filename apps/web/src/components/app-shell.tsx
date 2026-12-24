@@ -318,6 +318,7 @@ const SidebarAccountPanel = ({
             {summary === null ? (
               <>
                 <Skeleton variant="round" className="size-6 shrink-0" />
+                <span className="sr-only">Account</span>
                 <Skeleton variant="text" className="h-4 flex-1" />
               </>
             ) : (

@@ -44,8 +44,15 @@ export const fetchAccounts = async ({
   return response;
 };
 
+/** Every page reads the account; opening one shouldn't ask again. Signing out clears it. */
+const ACCOUNTS_STALE_TIME_MS = 5 * 60 * 1000;
+
 export const useAccountsQuery = () =>
-  useQuery({ queryKey: queryKeys.accounts(), queryFn: fetchAccounts });
+  useQuery({
+    queryKey: queryKeys.accounts(),
+    queryFn: fetchAccounts,
+    staleTime: ACCOUNTS_STALE_TIME_MS,
+  });
 
 const signOutSession = async () => {
   const result = await authClient.signOut();

@@ -1104,7 +1104,8 @@ test(
           priority: "speculative",
           kind: "read",
           client: "expo;api=2",
-          planningCenterRequests: 1,
+          // The plan, and the organization's zone to date it.
+          planningCenterRequests: 2,
         },
       ]
     );

@@ -66,7 +66,6 @@ export const PeopleHealthView = ({
       <TeamRoster
         rows={search.rows}
         signalsById={search.signalsById}
-        teamPace={health.teamPace}
         isLoading={isRosterLoading}
         empty="No people match this search."
         footer={
@@ -135,7 +134,6 @@ export const PeopleHealthView = ({
       <TeamRoster
         rows={sampleRows}
         signalsById={health.signalsById}
-        teamPace={health.teamPace}
         isLoading={isRosterLoading}
         empty="No one is on these teams."
         footer={

@@ -7,6 +7,11 @@ import {
   formatCalendarDateLabel,
   orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
+import {
+  measureTiredness,
+  summarizeTeamTiredness,
+} from "@pcobooster/planning-center-models/tiredness";
+import type { TeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 
 /** Nobody is "due" sooner than this, however often they usually serve. */
 export const DUE_FLOOR_DAYS = 42;
@@ -82,7 +87,7 @@ export type WaitingOnReply = { member: PeopleDashboardPerson } & WaitingReply;
 
 export type DueForSlot = { member: PeopleDashboardPerson } & DueSlot;
 
-export type TeamHealthStatus = "steady" | "stretched" | "thin";
+export type TeamHealthStatus = "steady" | "stretched" | "thin" | "tired";
 
 export interface TeamHealth {
   memberCount: number;
@@ -92,13 +97,11 @@ export interface TeamHealth {
   scheduledAheadCount: number;
   declined: number;
   requests: number;
-  pendingCount: number;
+  tiredness: TeamTiredness;
   /** The busiest fifth of the team, at least one person. */
   topCount: number;
   /** Share of 90-day serving days the busiest `topCount` covered; null without serving. */
   topShare: number | null;
-  /** Median 90-day serving days among active people in scope; null with too few. */
-  teamPace: number | null;
   /** Null for teams too small to judge. */
   status: TeamHealthStatus | null;
   waitingOnReply: WaitingOnReply[];
@@ -347,17 +350,22 @@ const healthStatus = ({
   activeCount,
   topShare,
   servedDays,
+  wornOut,
 }: {
   memberCount: number;
   activeCount: number;
   topShare: number | null;
   servedDays: number;
+  wornOut: boolean;
 }): TeamHealthStatus | null => {
   if (memberCount < MIN_MEMBERS_FOR_HEALTH) {
     return null;
   }
   if (activeCount / memberCount < THIN_ACTIVE_RATE) {
     return "thin";
+  }
+  if (wornOut) {
+    return "tired";
   }
   if (
     topShare !== null &&
@@ -419,6 +427,11 @@ export const computeTeamHealth = (
   ).length;
   const topCount = Math.max(1, Math.ceil(members.length * TOP_SHARE_FRACTION));
   const topShare = topServingShare(members, topCount);
+  const tiredness = summarizeTeamTiredness(
+    members.map(({ tirednessDays }) => ({
+      tiredness: measureTiredness(tirednessDays),
+    }))
+  );
   const sum = (pick: (rhythm: ServingRhythm) => number) =>
     members.reduce((total, member) => total + pick(member.rhythm), 0);
 
@@ -430,15 +443,15 @@ export const computeTeamHealth = (
     ).length,
     declined: sum((rhythm) => rhythm.declined180),
     requests: sum((rhythm) => rhythm.requests180),
-    pendingCount: sum((rhythm) => rhythm.pendingUpcoming),
+    tiredness,
     topCount,
     topShare,
-    teamPace: computeTeamPace(members),
     status: healthStatus({
       memberCount: members.length,
       activeCount,
       topShare,
       servedDays: sum((rhythm) => rhythm.servedDays90),
+      wornOut: tiredness.wornOut,
     }),
     waitingOnReply: waitingOnReply.toSorted(
       (a, b) =>

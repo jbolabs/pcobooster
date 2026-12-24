@@ -241,12 +241,16 @@ export const PlanTimeDetailsFields = ({
   return (
     <>
       <section className="flex flex-col gap-2">
-        <h3 className={selectionPickerSectionTitleClass}>Name</h3>
+        <label
+          htmlFor={`${idPrefix}-name`}
+          className={selectionPickerSectionTitleClass}
+        >
+          Name
+        </label>
         <Input
           id={`${idPrefix}-name`}
           value={edit.name}
           placeholder="Untitled time"
-          aria-label="Time name"
           enterKeyHint="done"
           aria-invalid={!valid || undefined}
           onChange={(event) => {

@@ -34,12 +34,18 @@ const CardHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
   />
 );
 
-const CardTitle = ({ className, ...props }: React.ComponentProps<"div">) => (
-  <div
+const CardTitle = ({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"h2">) => (
+  <h2
     data-slot="card-title"
     className={cn("font-heading text-base font-medium", className)}
     {...props}
-  />
+  >
+    {children}
+  </h2>
 );
 
 const CardDescription = ({

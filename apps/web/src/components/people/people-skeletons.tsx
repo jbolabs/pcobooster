@@ -74,7 +74,7 @@ export const PeopleTitle = () => (
 
 /** Before any activity loads: the month's shape with placeholders. */
 export const MonthViewSkeleton = () => (
-  <div
+  <output
     className="grid shrink-0 grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]"
     aria-busy
     aria-label="Loading month view"
@@ -106,7 +106,7 @@ export const MonthViewSkeleton = () => (
         <PersonLineSkeletonList rows={5} />
       </CardContent>
     </Card>
-  </div>
+  </output>
 );
 
 const attentionLists = ["waiting", "check-in", "due"];

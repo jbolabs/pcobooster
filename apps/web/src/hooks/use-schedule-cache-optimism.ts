@@ -301,6 +301,11 @@ export const restoreScheduleCaches = (
           }
           return recalculateFilledCounts({
             ...position,
+            // A later add or open-slot edit wins; its own refetch brings the true count.
+            neededCount:
+              position.neededCount === next.neededCount
+                ? previous.neededCount
+                : position.neededCount,
             filledPeople: restoreChangedRows(
               previous.filledPeople ?? [],
               next.filledPeople ?? [],
@@ -504,7 +509,6 @@ const upsertFilledPerson = (
   };
 
   const filledPeople = [...filteredPeople, nextPerson];
-
   return recalculateFilledCounts({ ...position, filledPeople });
 };
 
@@ -638,6 +642,16 @@ const updateWindowRosterRows = (
   );
 };
 
+/** Planning Center closes one open slot for each person added to a position. */
+const takeOpenSlot = (
+  position: TeamPosition,
+  personId: string
+): TeamPosition =>
+  position.neededCount === undefined ||
+  position.filledPeople?.some(({ id }) => id === personId) === true
+    ? position
+    : { ...position, neededCount: Math.max(0, position.neededCount - 1) };
+
 export const optimisticallySchedulePerson = (
   queryClient: QueryClient,
   slot: OptimisticScheduleSlot,
@@ -689,7 +703,12 @@ export const optimisticallySchedulePerson = (
               ...group,
               positions: group.positions.map((position) =>
                 position.id === slot.positionId
-                  ? upsertFilledPerson(position, person, planPersonId, "U")
+                  ? upsertFilledPerson(
+                      takeOpenSlot(position, person.id),
+                      person,
+                      planPersonId,
+                      "U"
+                    )
                   : position
               ),
             }

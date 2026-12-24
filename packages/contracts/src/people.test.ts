@@ -38,6 +38,7 @@ const dashboardPerson = {
   rhythm,
   roles: ["Keys"],
   servedPositions: [],
+  tirednessDays: [],
   monthDays: [
     {
       day: 20,

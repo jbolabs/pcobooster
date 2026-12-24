@@ -7,6 +7,10 @@ import type { PlanningCenterRateLimitInfo } from "@pcobooster/api/planning-cente
 import { PlanningCenterNetworkError } from "@pcobooster/api/planning-center/network-error";
 import { PlanningCenterPacing } from "@pcobooster/api/planning-center/pacing";
 import { PlanningCenterPaginationError } from "@pcobooster/api/planning-center/pagination-error";
+import {
+  convertPlanDates,
+  hasPlanDate,
+} from "@pcobooster/api/planning-center/plan-date";
 import { PlanningCenterRateLimitError } from "@pcobooster/api/planning-center/rate-limit-error";
 import {
   DEFAULT_MAX_RATE_LIMIT_WAIT_MS,
@@ -791,6 +795,11 @@ export interface PlanningCenterCoreClientOptions {
   readonly httpClient: HttpClient.HttpClient;
   /** Rejects every non-read request before it reaches Planning Center. */
   readonly readOnly?: boolean;
+  /**
+   * The organization's zone. When given, plan dates in responses become true instants (see
+   * `plan-date.ts`); it is read only for a response that has one.
+   */
+  readonly planDateTimeZone?: Effect.Effect<string, PlanningCenterError>;
 }
 
 export interface PlanningCenterRequestOptions {
@@ -818,11 +827,15 @@ export class PlanningCenterCoreClient {
   private readonly cacheScope: string;
   private readonly httpClient: HttpClient.HttpClient;
   private readonly readOnly: boolean;
+  private readonly auth: PlanningCenterAuthentication;
+  private readonly options: PlanningCenterCoreClientOptions;
 
   constructor(
     auth: PlanningCenterAuthentication,
     options: PlanningCenterCoreClientOptions
   ) {
+    this.auth = auth;
+    this.options = options;
     if (auth.kind === "bearer" && !isNonEmptyString(auth.accessToken.trim())) {
       throw new Error(
         "Planning Center bearer authentication requires a non-empty access token"
@@ -863,6 +876,37 @@ export class PlanningCenterCoreClient {
 
   getCacheScope(): string {
     return this.cacheScope;
+  }
+
+  /** This client, with plan dates read as wall times in `planDateTimeZone`. */
+  withPlanDateTimeZone(
+    planDateTimeZone: Effect.Effect<string, PlanningCenterError>
+  ): PlanningCenterCoreClient {
+    return new PlanningCenterCoreClient(this.auth, {
+      ...this.options,
+      planDateTimeZone,
+    });
+  }
+
+  private readPlanDates<Data extends PCResource | PCResource[]>(
+    response: PCApiResponse<Data>
+  ): Effect.Effect<PCApiResponse<Data>, PlanningCenterError> {
+    const { planDateTimeZone } = this.options;
+    const resources = [response.data, response.included ?? []].flat();
+    if (
+      planDateTimeZone === undefined ||
+      !resources.some((resource) => hasPlanDate(resource))
+    ) {
+      return Effect.succeed(response);
+    }
+    return planDateTimeZone.pipe(
+      Effect.map((timeZone) => {
+        for (const resource of resources) {
+          convertPlanDates(resource, timeZone);
+        }
+        return response;
+      })
+    );
   }
 
   private attempt(
@@ -1077,14 +1121,18 @@ export class PlanningCenterCoreClient {
     endpoint: string,
     options: PlanningCenterRequestOptions = {}
   ): Effect.Effect<PCApiResponse<PCResource>, PlanningCenterError> {
-    return this.fetchJson(endpoint, options, decodeResourceResponse);
+    return this.fetchJson(endpoint, options, decodeResourceResponse).pipe(
+      Effect.flatMap((response) => this.readPlanDates(response))
+    );
   }
 
   fetchCollection(
     endpoint: string,
     options: PlanningCenterRequestOptions = {}
   ): Effect.Effect<PCApiResponse<PCResource[]>, PlanningCenterError> {
-    return this.fetchJson(endpoint, options, decodeCollectionResponse);
+    return this.fetchJson(endpoint, options, decodeCollectionResponse).pipe(
+      Effect.flatMap((response) => this.readPlanDates(response))
+    );
   }
 
   /** Every page of a collection; fails rather than return part of it past `maxPages`. */

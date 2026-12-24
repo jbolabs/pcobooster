@@ -124,8 +124,11 @@ const countDays = (count: number, other = false): string =>
 const before = (offset: number): boolean => offset < 0;
 const after = (offset: number): boolean => offset > 0;
 
-/** The days behind a tiredness score, as short sentences. */
-export const describeTiredness = (days: readonly TirednessDay[]): string[] => {
+/** The days behind a tiredness score, as short sentences; `sameDay` says they're on that date. */
+export const describeTiredness = (
+  days: readonly TirednessDay[],
+  sameDay = "On another plan that day"
+): string[] => {
   const count = (
     kind: TirednessDay["kind"],
     matches: (offset: number) => boolean
@@ -148,7 +151,7 @@ export const describeTiredness = (days: readonly TirednessDay[]): string[] => {
     );
   }
   if (days.some(({ offset }) => offset === 0)) {
-    lines.push("On another plan that day");
+    lines.push(sameDay);
   }
   if (serving > 0) {
     lines.push(`Serving ${countDays(serving)} in the ${range} after`);

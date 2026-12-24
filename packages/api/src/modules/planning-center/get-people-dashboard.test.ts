@@ -483,7 +483,7 @@ describe(getPeopleDashboardActivity, () => {
     ]);
   });
 
-  it("reports the last org calendar day each team position was served", async () => {
+  it("reports the days behind tiredness and the last org day each position was served", async () => {
     vi.useFakeTimers({ now: new Date("2026-09-15T19:00:00.000Z") });
     const { dependencies } = activityDependencies({
       orgTimeZone: "America/Los_Angeles",
@@ -528,6 +528,12 @@ describe(getPeopleDashboardActivity, () => {
         positionName: "Keys",
         lastServedOn: "2026-08-23",
       },
+    ]);
+    // Declined days cost nothing; August 23 is 23 days back, August 2 is past four weeks.
+    expect(batch.people[0]?.tirednessDays).toStrictEqual([
+      { offset: -6, kind: "service" },
+      { offset: -23, kind: "service" },
+      { offset: 5, kind: "service" },
     ]);
   });
 
