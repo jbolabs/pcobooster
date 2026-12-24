@@ -1,10 +1,10 @@
+import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   ArrangementOption,
   KeyOption,
   PlanItem,
-  PlanItemArrangement,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
 
@@ -16,14 +16,6 @@ export const lengthLabel = (seconds: number | null): string =>
   seconds === null ? "-:--" : (formatDuration(seconds) ?? "-:--");
 export const songUrl = (songId: string): string =>
   `https://services.planningcenteronline.com/songs/${songId}`;
-/** A picked arrangement as the item shows it (a pickable arrangement isn't archived). */
-const chosenArrangement = (option: ArrangementOption): PlanItemArrangement => ({
-  id: option.id,
-  name: option.name,
-  sequence: option.sequence,
-  length: option.length,
-  archivedAt: null,
-});
 /** A song's arrangement and key after a pick: undefined keeps the current one, null clears it. */
 export const pickedSong = (
   item: PlanItem,
@@ -34,7 +26,7 @@ export const pickedSong = (
   if (arrangement === null) {
     chosen = null;
   } else if (arrangement !== undefined) {
-    chosen = chosenArrangement(arrangement);
+    chosen = planItemArrangementOf(arrangement);
   }
   return { arrangement: chosen, key: key === undefined ? item.key : key };
 };

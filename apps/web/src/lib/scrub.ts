@@ -1,5 +1,8 @@
-import { LOOP_STEP } from "@/lib/practice";
-import type { LoopEdge, LoopRegion } from "@/lib/practice";
+import { LOOP_STEP } from "@pcobooster/planning-center-models/practice";
+import type {
+  LoopEdge,
+  LoopRegion,
+} from "@pcobooster/planning-center-models/practice";
 
 /**
  * Timeline scrubbing: a drag moves the playhead (or a loop handle) by how far the pointer

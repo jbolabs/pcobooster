@@ -1,9 +1,15 @@
+import {
+  LOOP_STEP,
+  formatPlaybackTime,
+} from "@pcobooster/planning-center-models/practice";
+import type {
+  LoopEdge,
+  LoopRegion,
+} from "@pcobooster/planning-center-models/practice";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useRef, useState } from "react";
 
 import { Slider } from "@/components/ui/slider";
-import { LOOP_STEP, formatPlaybackTime } from "@/lib/practice";
-import type { LoopEdge, LoopRegion } from "@/lib/practice";
 import {
   edgeAtPoint,
   placeEdge,
