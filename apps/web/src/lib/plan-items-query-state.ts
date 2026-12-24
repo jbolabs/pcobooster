@@ -169,6 +169,7 @@ const restorePlanItemFields = (
     arrangement: field("arrangement"),
     key: field("key"),
     layout: field("layout"),
+    notes: field("notes"),
   };
 };
 
