@@ -425,6 +425,7 @@ const DashboardPlanHeader = ({
                 <Link
                   to="/services/$serviceTypeId"
                   params={{ serviceTypeId: neighbors.serviceTypeId }}
+                  activeOptions={{ exact: true }}
                   className="underline-offset-4 hover:underline"
                 >
                   {serviceTypeName}

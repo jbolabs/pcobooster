@@ -18,6 +18,7 @@ import { CalendarCheck, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { PageScrollArea } from "@/components/page-shell";
 import { NewPlanButton } from "@/components/schedule/new-plan-button";
 import { PlanAgendaSkeleton } from "@/components/schedule/schedule-skeletons";
@@ -211,6 +212,7 @@ const PlanListEmpty = ({ title }: { title: string }) => (
           <Search />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
+        <NoResultsNotice />
       </EmptyHeader>
     </Empty>
   </div>
