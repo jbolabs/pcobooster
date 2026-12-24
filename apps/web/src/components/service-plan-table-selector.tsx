@@ -574,7 +574,7 @@ export const ServicePlanTableSelector = ({
             />
           </InputGroup>
 
-          <div className="min-w-0 flex-1 lg:w-45 lg:flex-none">
+          <div className="min-w-28 flex-1 lg:w-45 lg:flex-none">
             <ServiceTypeMultiSelect
               options={serviceTypes ?? []}
               selectedIds={effectiveSelectedServiceTypeIds}
