@@ -103,7 +103,7 @@ const useChartTextSize = (): TextSize => {
 
 const textSizeItems = (textSize: TextSize) => ({
   type: "submenu" as const,
-  label: "Text size",
+  label: "",
   inline: true,
   // One row of two icons, so the menu fits without scrolling.
   layout: "palette" as const,
@@ -150,6 +150,8 @@ const chartMenu = (
     // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
     multiselectable: true,
     items: [
+      // First, so it is in reach however many keys follow.
+      textSizeItems(textSize),
       ...(arrangements.length > 1
         ? [
             {
@@ -173,7 +175,7 @@ const chartMenu = (
         : []),
       {
         type: "submenu" as const,
-        label: "Show",
+        label: "",
         inline: true,
         items: chartTargets(arrangement).map((target) => ({
           type: "action" as const,
@@ -188,15 +190,14 @@ const chartMenu = (
         })),
       },
       ...(played?.menuItems ?? []),
-      textSizeItems(textSize),
       {
         type: "submenu" as const,
-        label: "",
-        inline: true,
+        label: "Planning Center",
+        icon: { type: "sfSymbol" as const, name: "doc.text" as const },
         items: [
           {
             type: "action" as const,
-            label: "Planning Center PDF",
+            label: "Chart PDF",
             icon: { type: "sfSymbol" as const, name: "doc.text" as const },
             onPress: openPdf,
           },
@@ -324,7 +325,12 @@ const ChartReading = ({
       />
     )}
     <AppText color={colors.inkSecondary} font="meta" testID="chart-target">
-      {`${arrangement.name} · ${label}${arrangement.archived ? " · Archived" : ""}`}
+      {[
+        arrangement.name,
+        label,
+        ...(arrangement.bpm === null ? [] : [`${arrangement.bpm} bpm`]),
+        ...(arrangement.archived ? ["Archived"] : []),
+      ].join(" · ")}
     </AppText>
     {reading.note === null ? null : <InfoBanner message={reading.note} />}
     {arrangement.keys.length === 0 ? (

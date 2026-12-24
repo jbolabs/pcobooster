@@ -55,13 +55,13 @@ export interface ClickControls {
   /** The click sounding now; null when it is off. */
   readonly playing: ClickTrack | null;
   readonly stop: () => void;
-  /** The chart's header button: the tempo, which plays when pressed. */
+  /** The chart's header button. */
   readonly headerItems: readonly ReturnType<typeof clickButton>[];
 }
 
 const clickButton = (bpm: number, playing: boolean, onPress: () => void) => ({
   type: "button" as const,
-  label: String(bpm),
+  label: "Click",
   icon: { type: "sfSymbol" as const, name: "metronome" as const },
   accessibilityLabel: `Click at ${bpm} beats per minute`,
   accessibilityHint: playing ? "Stops the click" : "Counts in, then clicks",
@@ -78,6 +78,10 @@ export const useClick = (
   const stop = useCallback(() => {
     setPlayingId(null);
   }, []);
+  if (playingId !== null && playingId !== arrangement?.id) {
+    // Another song ends it, so coming back to this one doesn't start it again.
+    setPlayingId(null);
+  }
   const bpm = arrangement?.bpm ?? null;
   const meter = arrangement?.meter ?? null;
   // One object for each tempo: the player starts over when its click changes.
