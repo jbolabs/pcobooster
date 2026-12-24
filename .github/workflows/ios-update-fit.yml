@@ -1,0 +1,58 @@
+name: iOS update fit
+
+# Only these can change the native layer; everything else always goes over the air.
+on:
+  pull_request:
+    paths:
+      - apps/mobile/**
+      - patches/**
+      - bun.lock
+      - package.json
+      - .github/workflows/ios-update-fit.yml
+      - scripts/ci/ios-update-fit.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-update-fit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Compare the native layer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      title: ${{ steps.fit.outputs.title }}
+    steps:
+      - name: Checkout the merge commit and its base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Setup toolchain
+        uses: ./.github/actions/setup
+      - name: Resolve both runtime versions
+        env:
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-package-cache
+          LEFTHOOK: "0"
+        run: |
+          resolve() { (cd "$1/apps/mobile" && bunx expo-updates runtimeversion:resolve --platform ios); }
+          resolve . > "$RUNNER_TEMP/head.json"
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          (cd "$RUNNER_TEMP/base" && bun install --frozen-lockfile)
+          resolve "$RUNNER_TEMP/base" > "$RUNNER_TEMP/base.json"
+      - name: Compare
+        id: fit
+        run: bun scripts/ci/ios-update-fit.ts "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json"
+
+  # Its name carries the answer, so the pull request's list of checks shows it.
+  answer:
+    name: ${{ needs.compare.outputs.title || 'iPhone update fit' }}
+    needs: compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Point to the comparison
+        run: echo "See this run's summary for what changed."
