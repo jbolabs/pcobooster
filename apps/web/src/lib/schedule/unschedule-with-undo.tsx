@@ -3,10 +3,7 @@ import { toast } from "sonner";
 
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { ReplayMask } from "@/lib/replay-mask";
-import {
-  holdRemoval,
-  REMOVAL_UNDO_WINDOW_MS,
-} from "@/lib/schedule/held-removals";
+import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { removePlanPersonMutationOptions } from "@/lib/schedule/plan-person-writes";
 import type { RemovePlanPersonInput } from "@/lib/schedule/plan-person-writes";
 
@@ -22,45 +19,27 @@ export const unscheduleWithUndo = (
   if (!isSavedPlanPersonId(input.planPersonId)) {
     return;
   }
-  const toastId = `unschedule:${input.planPersonId}`;
-  const end = holdRemoval(input.planPersonId, async (undone) => {
-    const closeUndo = async () => {
-      await undone;
-      toast.dismiss(toastId);
-    };
-    void closeUndo();
-    try {
-      await queryClient
-        .getMutationCache()
-        .build(
-          queryClient,
-          removePlanPersonMutationOptions(queryClient, undone)
-        )
-        .execute(input);
-    } catch (error) {
-      toast.error(
-        error instanceof Error && error.message !== ""
-          ? error.message
-          : "Failed to unschedule"
-      );
-    }
-  });
-  if (end === null) {
-    return;
-  }
-  toast(
+  holdWithUndo(
+    `plan-person:${input.planPersonId}`,
     <>
       Unscheduled <ReplayMask>{name}</ReplayMask>
     </>,
-    {
-      id: toastId,
-      duration: REMOVAL_UNDO_WINDOW_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          end(true);
-        },
-      },
+    async (undone) => {
+      try {
+        await queryClient
+          .getMutationCache()
+          .build(
+            queryClient,
+            removePlanPersonMutationOptions(queryClient, undone)
+          )
+          .execute(input);
+      } catch (error) {
+        toast.error(
+          error instanceof Error && error.message !== ""
+            ? error.message
+            : "Failed to unschedule"
+        );
+      }
     }
   );
 };
