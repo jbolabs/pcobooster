@@ -4,8 +4,8 @@ import {
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import { Badge } from "@/components/ui/badge";
 import { Item } from "@/components/ui/item";
+import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 /** The key a row shows: the plan's starting key for the song. */
@@ -32,14 +32,14 @@ export const PracticeSetlist = ({
     }
   }
   return (
-    <nav aria-label="Setlist" className="flex flex-col gap-3">
+    <Panel render={<nav aria-label="Setlist" />}>
       {groups.map((group) => (
         <section
           key={group.header?.id ?? "before-first-header"}
-          className="flex flex-col gap-0.5"
+          className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t"
         >
           {group.header === null ? null : (
-            <h2 className="text-muted-foreground flex min-h-8 items-center truncate px-1.5 text-xs font-semibold tracking-wide uppercase">
+            <h2 className="bg-muted/50 flex min-h-10 items-center truncate px-3.5 text-sm font-semibold">
               {group.header.title}
             </h2>
           )}
@@ -50,7 +50,7 @@ export const PracticeSetlist = ({
             return (
               <Item
                 key={item.id}
-                size="row"
+                size="flush"
                 variant={current ? "selected" : "default"}
                 aria-current={current ? "true" : undefined}
                 render={
@@ -78,12 +78,16 @@ export const PracticeSetlist = ({
                 >
                   {item.title}
                 </span>
-                {key === null ? null : <Badge variant="outline">{key}</Badge>}
+                {key === null ? null : (
+                  <span className="text-sm font-medium tabular-nums">
+                    {key}
+                  </span>
+                )}
               </Item>
             );
           })}
         </section>
       ))}
-    </nav>
+    </Panel>
   );
 };

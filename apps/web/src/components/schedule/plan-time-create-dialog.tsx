@@ -82,9 +82,7 @@ const PlanTimeCreateDialogForm = ({
           valid={valid}
           assignmentGroups={assignmentGroups}
           assignmentsLoading={assignmentsLoading}
-          rangeVariant="inline"
           onEditChange={updateDraft}
-          onCommitEdit={updateDraft}
         />
 
         {saveError !== null && saveError !== "" ? (

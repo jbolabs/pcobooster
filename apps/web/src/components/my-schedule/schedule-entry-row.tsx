@@ -116,7 +116,7 @@ export const ScheduleEntryRow = ({
     formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
   return (
     <li
-      className="group/entry flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+      className="group/entry flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5"
       onPointerEnter={() => {
         onPoint(true);
       }}

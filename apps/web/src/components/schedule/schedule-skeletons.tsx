@@ -147,38 +147,34 @@ export const PlanItemListSkeleton = () => (
   </Panel>
 );
 
-const PlanTimeCardSkeleton = () => (
-  <div className="border-border bg-background flex flex-col gap-4 rounded-xl border p-4 shadow-xs">
-    <div className="flex items-center gap-2">
-      <Skeleton variant="text" className="h-4 w-32" />
-      <Skeleton variant="control" className="ml-auto size-8" />
-    </div>
-    <div className="flex gap-3">
-      <Skeleton variant="control" className="h-9 flex-1" />
-      <Skeleton variant="control" className="h-9 flex-1" />
-    </div>
-    <Skeleton variant="control" className="h-9 w-full" />
-    <Skeleton variant="control" className="h-10 w-full" />
-  </div>
-);
-
-/** Plan time cards before they load. */
+/** A plan's times before they load. */
 export const TimesTabSkeleton = () => (
-  <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5">
-    {["a", "b", "c"].map((key) => (
-      <PlanTimeCardSkeleton key={key} />
-    ))}
-  </div>
+  <Panel className="mx-px mt-1">
+    <PanelHeader>
+      <Skeleton variant="text" className="mx-2 h-3.5 w-20" />
+    </PanelHeader>
+    <PanelBody>
+      {["7rem", "6rem", "8rem"].map((width) => (
+        <div key={width} className="flex min-h-12 items-center gap-6 px-3.5">
+          <Skeleton variant="text" className="h-3.5 w-52" />
+          <Skeleton variant="text" className="h-3.5" width={width} />
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
 );
 
 export const PracticeTabSkeleton = () => (
-  <div className="flex min-h-0 flex-1 gap-3 md:pb-4" aria-hidden>
+  <div className="flex min-h-0 flex-1 gap-3" aria-hidden>
     <div className="flex w-60 shrink-0 flex-col gap-4 px-1.5 pt-2.5 max-lg:hidden">
       {["a", "b", "c", "d", "e", "f"].map((row) => (
         <Skeleton key={row} variant="text" className="h-4 w-full" />
       ))}
     </div>
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
+    <div
+      className="group/panes flex min-w-0 flex-1 flex-col gap-3"
+      data-to-edge
+    >
       <div className="flex min-h-8 items-center">
         <Skeleton variant="text" className="h-5 w-56" />
       </div>

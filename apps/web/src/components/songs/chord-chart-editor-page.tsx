@@ -1574,7 +1574,10 @@ const ChartEditor = ({
       >
         {(video, controls) => (
           <>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-2 md:pb-4">
+            <div
+              className="group/panes flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-2"
+              data-to-edge={controls === null || undefined}
+            >
               <EditorPane
                 workspace={workspace}
                 arrangement={arrangement}

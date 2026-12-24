@@ -192,11 +192,11 @@ export const PracticeTab = ({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3 md:pb-4">
-      <aside className="flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain max-lg:hidden">
+    <div className="flex min-h-0 flex-1 gap-3">
+      <aside className="flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain px-px pt-1 pb-4 max-lg:hidden">
         {setlist}
       </aside>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-px">
         <PracticeStage
           key={current.id}
           serviceTypeId={serviceTypeId}
