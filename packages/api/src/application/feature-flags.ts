@@ -39,6 +39,10 @@ const featureNotFound: Readonly<
     message: "The Practice view is not enabled.",
     resource: "practice",
   },
+  assistant: {
+    message: "Connecting an assistant is not enabled.",
+    resource: "assistant",
+  },
 };
 
 /** Fails with `NotFound` unless the flag is on for this caller. */
