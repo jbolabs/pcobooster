@@ -1,8 +1,10 @@
 /** Signup sheets: the open spots Planning Center lets a person put themselves on. */
-import { moduleLog } from "@pcobooster/api/logging";
 import { relatedId } from "@pcobooster/api/modules/planning-center/get-my-schedule";
-import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
-import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
+import type {
+  PlanningCenterError,
+  PlanningCenterPage,
+} from "@pcobooster/api/planning-center/core-client";
+import { recoverPlanningCenterFailure } from "@pcobooster/api/planning-center/recover-failure";
 import { isJsonObject } from "@pcobooster/api/planning-center/resource-schemas";
 import type { PlanningCenterCatalogService } from "@pcobooster/api/planning-center/services/catalog-service";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
@@ -18,12 +20,6 @@ import type { JsonValue } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
-const log = moduleLog("planning-center/my-signups");
-
-const FORBIDDEN_STATUS = 403;
-
-const noSignups: MySignupsPage = { signups: [], nextOffset: null };
-
 /**
  * The person's signup sheets in this organization. Planning Center also lists those of the
  * person's linked churches, whose plans this account cannot open.
@@ -37,7 +33,19 @@ export const getMySignupsPage = (
   }
 ): Effect.Effect<MySignupsPage, PlanningCenterError> =>
   Effect.gen(function* readSignups() {
-    const page = yield* services.people.getPersonSignupsPage(personId, offset);
+    const page = yield* services.people
+      .getPersonSignupsPage(personId, offset)
+      .pipe(
+        recoverPlanningCenterFailure({
+          kinds: ["permission-denied"],
+          reason: "Planning Center refused this person's signup sheets",
+          fallback: (): PlanningCenterPage => ({
+            data: [],
+            included: [],
+            nextOffset: null,
+          }),
+        })
+      );
     if (page.data.length === 0) {
       return { signups: [], nextOffset: page.nextOffset };
     }
@@ -59,19 +67,7 @@ export const getMySignupsPage = (
         : [];
     });
     return { signups, nextOffset: page.nextOffset };
-  }).pipe(
-    // Planning Center refuses this list for some people. They have no spots to take here.
-    Effect.catchIf(
-      (failure) =>
-        failure instanceof PlanningCenterApiError &&
-        failure.status === FORBIDDEN_STATUS,
-      () =>
-        Effect.as(
-          log.info("Planning Center refused this person's signup sheets"),
-          noSignups
-        )
-    )
-  );
+  });
 
 /** Whether a conflicts hash names anything; an empty list in it is no conflict. */
 const namesAnything = (value: JsonValue | undefined): boolean => {
