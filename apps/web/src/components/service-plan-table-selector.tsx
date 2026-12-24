@@ -147,7 +147,7 @@ const PlanAgendaRow = ({
       }}
     >
       <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-4">
-        <span className="truncate text-sm font-medium md:w-48 md:shrink-0">
+        <span className="truncate text-sm font-medium md:w-48 md:shrink-0 xl:w-64">
           {row.serviceTypeName}
         </span>
         {detail === null ? null : (

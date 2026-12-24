@@ -20,7 +20,9 @@ export const PageCrash = () => (
   <PageShell layout="center">
     <Empty role="alert">
       <EmptyHeader>
-        <EmptyTitle>Something went wrong</EmptyTitle>
+        <EmptyTitle>
+          <h1>Something went wrong</h1>
+        </EmptyTitle>
         <EmptyDescription>Reload the page to try again.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
