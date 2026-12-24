@@ -61,6 +61,7 @@ import {
 } from "@/components/songs/song-arrangement-controls";
 import { SongLoadError } from "@/components/songs/song-load-error";
 import { SongRecordingPlayer } from "@/components/songs/song-recording-player";
+import { ChordChartEditorPageSkeleton } from "@/components/songs/songs-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
@@ -106,7 +107,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   useChordChartEditAccess,
@@ -1677,21 +1677,6 @@ const ChartEditor = ({
     </PageShell>
   );
 };
-
-export const ChordChartEditorPageSkeleton = () => (
-  <PageShell layout="fill" label="Loading chord chart" busy>
-    <div className="flex shrink-0 items-center gap-3">
-      <Skeleton variant="text" className="h-5 w-48" />
-      <Skeleton variant="control" className="ml-auto h-8 w-20 max-md:hidden" />
-    </div>
-    <div className="flex flex-col items-center">
-      <Skeleton
-        variant="control"
-        className="aspect-[8.5/11] w-full max-w-[52rem]"
-      />
-    </div>
-  </PageShell>
-);
 
 /**
  * A song without arrangements: editors can create one to write in; everyone else gets one

@@ -68,10 +68,25 @@ export const isLocalOrigin = (origin: string): boolean =>
   LOCAL_ORIGIN.test(origin);
 
 const featureOverrides = {
-  all: { people: true, chordCharts: true, practice: true },
-  none: { people: false, chordCharts: false, practice: false },
-  people: { people: true, chordCharts: false, practice: false },
-  songs: { people: false, chordCharts: true, practice: false },
+  all: { people: true, chordCharts: true, practice: true, assistant: false },
+  none: {
+    people: false,
+    chordCharts: false,
+    practice: false,
+    assistant: false,
+  },
+  people: {
+    people: true,
+    chordCharts: false,
+    practice: false,
+    assistant: false,
+  },
+  songs: {
+    people: false,
+    chordCharts: true,
+    practice: false,
+    assistant: false,
+  },
 } satisfies Record<FeatureOverride, typeof enabledFeaturesSchema.Type>;
 
 export interface AppRuntime {

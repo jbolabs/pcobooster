@@ -21,6 +21,7 @@ const storedAllTeamPeopleSchema = Schema.Struct({
         id: Schema.String,
         name: Schema.String,
         serviceTypeName: Schema.NullOr(Schema.String),
+        serviceTypeId: Schema.NullOr(Schema.String),
         personIds: Schema.mutable(Schema.Array(Schema.String)),
         leaderPersonIds: Schema.mutable(Schema.Array(Schema.String)),
       })

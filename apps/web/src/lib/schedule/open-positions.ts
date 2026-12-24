@@ -1,3 +1,5 @@
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type { EarlierPerson } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type {
   TeamPosition,
   TeamPositionGroup,
@@ -82,20 +84,46 @@ export interface OpenRosterSeat {
   timePreferenceOptionId: string | null;
 }
 
+const usesRoster = ({ source }: TeamPosition): boolean =>
+  source === undefined || source === "team_position";
+
+const toSeat = (
+  { teamId, teamName }: TeamPositionGroup,
+  position: TeamPosition,
+  index: number
+): OpenRosterSeat => ({
+  key: `${teamId}:${position.id}:${index}`,
+  teamId,
+  teamName,
+  positionId: position.id,
+  positionName: position.name,
+  timePreferenceOptionId: position.timePreferenceOptionId ?? null,
+});
+
 /** Every open slot in list order, once per person still needed. */
 export const openRosterSeats = (
   groups: readonly TeamPositionGroup[]
 ): OpenRosterSeat[] =>
-  groups.flatMap(({ teamId, teamName, positions }) =>
-    positions.flatMap((position) =>
-      position.source === undefined || position.source === "team_position"
-        ? Array.from({ length: openSlotCount(position) }, (_, index) => ({
-            key: `${teamId}:${position.id}:${index}`,
-            teamId,
-            teamName,
-            positionId: position.id,
-            positionName: position.name,
-            timePreferenceOptionId: position.timePreferenceOptionId ?? null,
+  groups.flatMap((group) =>
+    group.positions.flatMap((position) =>
+      usesRoster(position)
+        ? Array.from({ length: openSlotCount(position) }, (_, index) =>
+            toSeat(group, position, index)
+          )
+        : []
+    )
+  );
+
+/** One seat for each person on a plan's team, declined people left out, and who had it. */
+export const filledRosterSeats = (
+  groups: readonly TeamPositionGroup[]
+): { seat: OpenRosterSeat; person: EarlierPerson | null }[] =>
+  groups.flatMap((group) =>
+    group.positions.flatMap((position) =>
+      usesRoster(position)
+        ? (position.filledPeople ?? []).map(({ personId, name }, index) => ({
+            seat: toSeat(group, position, index),
+            person: isNonEmptyString(personId) ? { id: personId, name } : null,
           }))
         : []
     )

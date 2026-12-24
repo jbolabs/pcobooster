@@ -146,20 +146,14 @@ describe(stepTextSize, () => {
 });
 
 describe(withSongPractice, () => {
-  const prefs = {
-    textSize: "base",
-    mode: "chords",
-    songs: { a1: { capo: 3 } },
-  } as const;
+  const songs = { a1: { capo: 3 } } as const;
 
   it("saves a song's capo and key, and forgets one set back to the defaults", () => {
-    expect(
-      withSongPractice(prefs, "a2", { capo: 2, key: "A" }).songs
-    ).toStrictEqual({
+    expect(withSongPractice(songs, "a2", { capo: 2, key: "A" })).toStrictEqual({
       a1: { capo: 3 },
       a2: { capo: 2, key: "A" },
     });
-    expect(withSongPractice(prefs, "a1", { capo: 0 }).songs).toStrictEqual({});
+    expect(withSongPractice(songs, "a1", { capo: 0 })).toStrictEqual({});
   });
 });
 

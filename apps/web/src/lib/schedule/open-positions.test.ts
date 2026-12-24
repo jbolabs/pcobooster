@@ -2,6 +2,7 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { describe, expect, it } from "vitest";
 
 import {
+  filledRosterSeats,
   findFirstPosition,
   findNextOpenPosition,
   openRosterSeats,
@@ -114,6 +115,42 @@ describe(openRosterSeats, () => {
       ["av:cam1:0", "Camera 1"],
       ["band:drums:0", "Drums"],
       ["band:drums:1", "Drums"],
+    ]);
+  });
+});
+
+const filled = (personId: string | null, name: string) => ({
+  id: `pp-${name}`,
+  planPersonId: `pp-${name}`,
+  personId,
+  name,
+  status: "confirmed" as const,
+  rawStatus: "C",
+  notification: null,
+});
+
+describe(filledRosterSeats, () => {
+  it("lists a seat for each person on the team, with who had it", () => {
+    const seats = filledRosterSeats([
+      {
+        teamId: "band",
+        teamName: "Band",
+        positions: [
+          {
+            id: "vocals",
+            name: "Vocals",
+            teamId: "band",
+            neededCount: 3,
+            filledPeople: [filled("1", "Ana"), filled(null, "Guest")],
+          },
+          { id: "drums", name: "Drums", teamId: "band" },
+        ],
+      },
+    ]);
+
+    expect(seats.map(({ seat, person }) => [seat.key, person])).toStrictEqual([
+      ["band:vocals:0", { id: "1", name: "Ana" }],
+      ["band:vocals:1", null],
     ]);
   });
 });

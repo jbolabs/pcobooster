@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  MySchedulePage,
-  MySchedulePageSkeleton,
-} from "@/components/my-schedule/my-schedule-page";
+import { MySchedulePage } from "@/components/my-schedule/my-schedule-page";
+import { MySchedulePageSkeleton } from "@/components/my-schedule/my-schedule-skeletons";
 
 export const Route = createFileRoute("/_app/my-schedule")({
   // Route checks run on the server; the page renders from browser caches.

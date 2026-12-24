@@ -367,6 +367,7 @@ export const peopleDashboardTeamSchema = Schema.Struct({
   name: Schema.String,
   /** The team's service type, to tell same-named teams apart. */
   serviceTypeName: Schema.NullOr(Schema.String),
+  serviceTypeId: Schema.NullOr(Schema.String),
   personIds: mutableArray(Schema.String),
 });
 

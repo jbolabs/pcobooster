@@ -61,6 +61,7 @@ const team = (
   id,
   name: `Team ${id}`,
   serviceTypeName,
+  serviceTypeId: null,
   personIds,
 });
 

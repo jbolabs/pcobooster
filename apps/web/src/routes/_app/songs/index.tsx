@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SongsPage, SongsPageSkeleton } from "@/components/songs/songs-page";
+import { SongsPage } from "@/components/songs/songs-page";
+import { SongsPageSkeleton } from "@/components/songs/songs-skeletons";
 import { featureGuard } from "@/lib/features";
 import { songsSearchSchema } from "@/lib/route-search";
 import {

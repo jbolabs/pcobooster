@@ -15,6 +15,10 @@ const columnExceptions = new Map([
     "apps/web/src/components/schedule/times-tab.tsx",
     "the plan's Times tab is a short form inside the plan workspace, not a page",
   ],
+  [
+    "apps/web/src/components/schedule/schedule-skeletons.tsx",
+    "the Times tab's skeleton matches its form",
+  ],
 ]);
 
 const classStringPattern = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/gu;

@@ -24,7 +24,8 @@ export interface SongOptionsReader {
   getSongLastScheduledItem: PlanningCenterSongsService["getSongLastScheduledItem"];
 }
 
-const normalizeArrangements = (
+/** A song's arrangements, each with its own keys. */
+export const normalizeArrangements = (
   response: Effect.Success<
     ReturnType<SongOptionsReader["getSongArrangementsWithKeys"]>
   >

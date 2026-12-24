@@ -6,7 +6,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import {
@@ -681,14 +682,17 @@ export const DashboardPage = ({
     return <WorkspaceUnavailable />;
   }
 
+  const lineupPlan = {
+    groups: teamPositionGroups,
+    serviceTypeId: routeServiceTypeId,
+    planId: routePlanId,
+    dateKey: toPlanDateKey(planReferenceDate),
+  };
   const fillLineup = (
-    <FillLineupButton
-      key={routePlanId}
-      groups={teamPositionGroups}
-      serviceTypeId={routeServiceTypeId}
-      planId={routePlanId}
-      dateKey={toPlanDateKey(planReferenceDate)}
-    />
+    <Fragment key={routePlanId}>
+      <FillLineupButton {...lineupPlan} />
+      <EarlierTeamButton {...lineupPlan} />
+    </Fragment>
   );
 
   return (

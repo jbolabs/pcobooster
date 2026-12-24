@@ -8,6 +8,7 @@
  */
 import { access } from "@pcobooster/contracts/http/access";
 import { accounts } from "@pcobooster/contracts/http/accounts";
+import { assistants } from "@pcobooster/contracts/http/assistants";
 import { catalog } from "@pcobooster/contracts/http/catalog";
 import { chordCharts } from "@pcobooster/contracts/http/chord-charts";
 import { demo } from "@pcobooster/contracts/http/demo";
@@ -34,6 +35,7 @@ const groups = [
   health,
   session,
   accounts,
+  assistants,
   user,
   features,
   demo,
