@@ -5,66 +5,10 @@ import {
   summarizeOrder,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronDown } from "lucide-react";
 
+import { NotesMenu } from "@/components/schedule/notes-menu";
 import { PrintSetButton } from "@/components/schedule/print-set";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { usePlanTimes } from "@/hooks/use-plan-times";
-
-const ALL_NOTES = "";
-
-const NotesMenu = ({
-  categories,
-  category,
-  onChoose,
-}: {
-  categories: readonly string[];
-  category: string | null;
-  onChoose: (category: string | null) => void;
-}) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger
-      render={
-        <Button
-          variant={category === null ? "ghost" : "secondary"}
-          size="sm"
-          aria-label={
-            category === null
-              ? "Showing all notes. Show one team's"
-              : `Showing ${category} notes. Change`
-          }
-        />
-      }
-    >
-      {category === null ? "All notes" : `${category} notes`}
-      <ChevronDown data-icon="inline-end" />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="max-h-96 w-48">
-      <DropdownMenuRadioGroup
-        value={category ?? ALL_NOTES}
-        onValueChange={(value: string) => {
-          onChoose(value === ALL_NOTES ? null : value);
-        }}
-      >
-        <DropdownMenuRadioItem closeOnClick value={ALL_NOTES}>
-          All notes
-        </DropdownMenuRadioItem>
-        {categories.map((name) => (
-          <DropdownMenuRadioItem key={name} closeOnClick value={name}>
-            {name}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
 
 /**
  * The planned length against the time the service has, with what doesn't fit called out while
@@ -120,8 +64,8 @@ export const RunSheetSummary = ({
     return null;
   }
   return (
-    <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-8">
-      <p className="text-muted-foreground text-xs tabular-nums">
+    <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
+      <p className="text-muted-foreground text-sm tabular-nums">
         {planned === 0 ? null : (
           <PlannedLength
             planned={planned}

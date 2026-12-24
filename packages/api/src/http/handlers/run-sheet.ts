@@ -13,6 +13,7 @@ import {
   listPlanTimes,
   prepareRunSheetItemCreate,
   prepareRunSheetItemUpdate,
+  readPlanLive,
   reorderRunSheetItems,
   updateRunSheetPersonTimes,
   updateRunSheetTime,
@@ -63,6 +64,9 @@ export const RunSheetHandlers = Layer.mergeAll(
         updateRunSheetTime({ ...params, ...payload })
       )
       .handle("delete", ({ params }) => deleteRunSheetTime(params))
+  ),
+  HttpApiBuilder.group(ProductApi, "planLive", (handlers) =>
+    handlers.handle("read", ({ params }) => readPlanLive(params))
   ),
   HttpApiBuilder.group(ProductApi, "planPeople", (handlers) =>
     handlers.handle("updateTimes", ({ params, payload }) =>

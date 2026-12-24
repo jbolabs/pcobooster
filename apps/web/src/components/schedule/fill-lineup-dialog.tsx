@@ -8,10 +8,13 @@ import type {
   EarlierPerson,
   SuggestedLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
+import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -45,8 +48,6 @@ import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
-import { openRosterSeats } from "@/lib/schedule/open-positions";
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
@@ -213,6 +214,10 @@ const SeatRow = ({
             onChoose(personId);
             setOpen(false);
           }}
+          onLeaveOpen={() => {
+            onChoose(null);
+            setOpen(false);
+          }}
         />
       </ResponsivePopoverContent>
     </ResponsivePopover>
@@ -287,9 +292,13 @@ const useLineupReview = (
   const suggested = useMemo(
     () =>
       earlierTeam === undefined
-        ? suggestLineup(choices)
+        ? varyPairings(
+            suggestLineup(choices),
+            choices,
+            new Map(seats.map(({ key, teamId }) => [key, teamId]))
+          )
         : keepEarlierTeam(choices, earlierTeam),
-    [choices, earlierTeam]
+    [choices, earlierTeam, seats]
   );
   const [edited, setEdited] = useState<SuggestedLineup | null>(null);
   const lineup = edited ?? suggested;
@@ -347,7 +356,7 @@ export const LineupReview = ({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pt-3 md:-mx-1.5 md:max-h-[60dvh] md:px-0 md:pt-0">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pt-3 max-md:pb-3 md:-mx-1.5 md:max-h-[60dvh] md:px-0 md:pt-0">
         <QueryDataBoundary query={query} title="Couldn't suggest a lineup">
           <div className="flex flex-col gap-4">
             {groupSeatsByTeam(seats).map((team) => (

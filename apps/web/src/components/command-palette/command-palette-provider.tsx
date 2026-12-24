@@ -1,6 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 
 import { useAccessReview } from "@/components/access/access-review";
 import { CommandPalette } from "@/components/command-palette/command-palette";
@@ -13,6 +13,11 @@ import {
 } from "@/lib/app-hotkeys";
 import { overlayIsOpen } from "@/lib/overlay-open";
 
+// Few visits add a plan from here, so its form stays out of the first download.
+const PaletteNewPlan = lazy(
+  async () => await import("@/components/command-palette/palette-new-plan")
+);
+
 export const CommandPaletteProvider = ({
   children,
 }: {
@@ -21,15 +26,19 @@ export const CommandPaletteProvider = ({
   const { noServicesAccess } = useAccessReview();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [newPlan, setNewPlan] = useState({ mounted: false, open: false });
   const openPalette = useCallback(() => {
     setPaletteOpen(true);
   }, []);
   const openShortcuts = useCallback(() => {
     setShortcutsOpen(true);
   }, []);
+  const openNewPlan = useCallback(() => {
+    setNewPlan({ mounted: true, open: true });
+  }, []);
   const value = useMemo(
-    () => ({ openPalette, openShortcuts }),
-    [openPalette, openShortcuts]
+    () => ({ openPalette, openShortcuts, openNewPlan }),
+    [openPalette, openShortcuts, openNewPlan]
   );
 
   useHotkey(
@@ -51,6 +60,16 @@ export const CommandPaletteProvider = ({
       {noServicesAccess ? null : <NavigationHotkeys />}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      {newPlan.mounted ? (
+        <Suspense>
+          <PaletteNewPlan
+            open={newPlan.open}
+            onOpenChange={(open) => {
+              setNewPlan({ mounted: true, open });
+            }}
+          />
+        </Suspense>
+      ) : null}
     </CommandPaletteContext>
   );
 };

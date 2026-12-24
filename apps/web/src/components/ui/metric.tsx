@@ -54,6 +54,7 @@ export const Meter = ({
   );
 };
 
+/** One number in a `PanelCells` row: its label, value, and share of a whole. */
 export const Metric = ({
   label,
   value,
@@ -66,11 +67,11 @@ export const Metric = ({
   meter?: number;
   tone?: MeterTone;
 }) => (
-  <div className="border-border/40 rounded-lg border px-3 py-2">
+  <li className="min-w-0 px-3.5 py-3">
     <p className="text-muted-foreground text-xs text-pretty">{label}</p>
-    <p className="mt-1 text-sm font-semibold tabular-nums">{value}</p>
+    <p className="mt-0.5 text-base font-semibold tabular-nums">{value}</p>
     {meter === undefined ? null : (
       <Meter value={meter} tone={tone} className="mt-2" />
     )}
-  </div>
+  </li>
 );

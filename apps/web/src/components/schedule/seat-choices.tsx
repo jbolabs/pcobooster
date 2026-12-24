@@ -14,6 +14,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { ReplayMask } from "@/lib/replay-mask";
 
@@ -51,16 +52,36 @@ export const PersonFact = ({
   return fact ?? null;
 };
 
+const skeletonRows = ["a", "b", "c", "d"];
+
+export const SeatChoicesSkeleton = () => (
+  <div
+    className="flex flex-col gap-3 p-3"
+    aria-busy
+    aria-label="Loading people"
+  >
+    {skeletonRows.map((row) => (
+      <div key={row} className="flex items-center gap-2">
+        <Skeleton variant="round" className="size-8 shrink-0" />
+        <Skeleton variant="text" className="h-3.5 w-32" />
+      </div>
+    ))}
+  </div>
+);
+
 export const SeatChoices = ({
   choices,
   chosenId,
   dateKey,
   onChoose,
+  onLeaveOpen,
 }: {
   chosenId: string | null;
   choices: readonly PersonWithAvailability[];
   dateKey: string;
-  onChoose: (personId: string | null) => void;
+  onChoose: (personId: string) => void;
+  /** Offers to leave the seat open. */
+  onLeaveOpen?: () => void;
 }) => (
   <Command>
     <CommandInput placeholder="Search people" />
@@ -90,17 +111,14 @@ export const SeatChoices = ({
             )}
           </CommandItem>
         ))}
-        <CommandItem
-          value="Leave open"
-          onSelect={() => {
-            onChoose(null);
-          }}
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center">
-            <UserX aria-hidden />
-          </span>
-          Leave open
-        </CommandItem>
+        {onLeaveOpen === undefined ? null : (
+          <CommandItem value="Leave open" onSelect={onLeaveOpen}>
+            <span className="flex size-8 shrink-0 items-center justify-center">
+              <UserX aria-hidden />
+            </span>
+            Leave open
+          </CommandItem>
+        )}
       </CommandGroup>
     </CommandList>
   </Command>

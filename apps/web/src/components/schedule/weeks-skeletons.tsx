@@ -1,9 +1,11 @@
 import { PageShell } from "@/components/page-shell";
+import { Panel, PanelBody } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The grid's column widths, shared so the loading grid lines up with the loaded one. */
 export const positionColumnWidth = "w-28 min-w-28 md:w-44 md:min-w-44";
-export const weekColumnWidth = "w-44 min-w-44 md:w-52 md:min-w-52";
+export const weekColumnWidth =
+  "w-44 max-w-44 min-w-44 md:w-52 md:max-w-52 md:min-w-52";
 
 export const CellSkeleton = () => (
   <span className="flex min-h-10 items-center gap-2 px-1.5">
@@ -16,12 +18,8 @@ const skeletonWeeks = ["first", "second", "third"];
 const skeletonRows = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 export const WeeksGridSkeleton = () => (
-  <output
-    className="block overflow-hidden"
-    aria-busy
-    aria-label="Loading weeks"
-  >
-    <div className="flex pb-6">
+  <Panel aria-busy aria-label="Loading weeks">
+    <div className="flex py-2">
       <span className={positionColumnWidth} />
       {skeletonWeeks.map((week) => (
         <div
@@ -34,19 +32,21 @@ export const WeeksGridSkeleton = () => (
         </div>
       ))}
     </div>
-    {skeletonRows.map((row) => (
-      <div key={row} className="border-border/50 flex border-t py-1">
-        <div className={`${positionColumnWidth} pt-3`}>
-          <Skeleton variant="text" className="h-3.5 w-20" />
-        </div>
-        {skeletonWeeks.map((week) => (
-          <div key={week} className={`${weekColumnWidth} px-1`}>
-            <CellSkeleton />
+    <PanelBody>
+      {skeletonRows.map((row) => (
+        <div key={row} className="flex py-1">
+          <div className={`${positionColumnWidth} px-3.5 pt-3`}>
+            <Skeleton variant="text" className="h-3.5 w-20" />
           </div>
-        ))}
-      </div>
-    ))}
-  </output>
+          {skeletonWeeks.map((week) => (
+            <div key={week} className={`${weekColumnWidth} px-1`}>
+              <CellSkeleton />
+            </div>
+          ))}
+        </div>
+      ))}
+    </PanelBody>
+  </Panel>
 );
 
 export const WeeksPageSkeleton = () => (

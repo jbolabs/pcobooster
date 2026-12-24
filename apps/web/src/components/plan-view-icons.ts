@@ -1,6 +1,7 @@
 import {
   Clock01Icon,
   DashboardSquare01Icon,
+  File01Icon,
   HeadphonesIcon,
   Layout3ColumnIcon,
   ListMusicIcon,
@@ -16,4 +17,5 @@ export const planViewIcons: Record<PlanView, IconSvgElement> = {
   plan: ListMusicIcon,
   times: Clock01Icon,
   practice: HeadphonesIcon,
+  brief: File01Icon,
 };

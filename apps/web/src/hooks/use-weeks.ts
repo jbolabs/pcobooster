@@ -1,5 +1,6 @@
 import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   Plan,
   TeamPositionGroup,
@@ -22,8 +23,9 @@ import {
 } from "@/hooks/use-position-candidates";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { currentDate } from "@/lib/clock";
+import { savedTeamPositions } from "@/lib/plan-cache";
+import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 
 /** Enough to schedule a month ahead without reading more rosters than one screen shows. */
 const WEEKS_SHOWN = 6;
@@ -34,10 +36,13 @@ export interface WeekPlan {
   dateKey: string;
   /** Undefined until its positions load. */
   groups: TeamPositionGroup[] | undefined;
+  /** False while `groups` is this browser's saved copy, which may show filled seats as open. */
+  current: boolean;
 }
 
 /** A service type's next plans with a date, each with its positions as they load. */
 export const useWeeks = (serviceTypeId: string) => {
+  const queryClient = useQueryClient();
   const plansQuery = usePlans(serviceTypeId);
   // Fixed for the visit, so a plan starting now does not drop out from under a review.
   const openedAt = useMemo(() => currentDate(), []);
@@ -55,17 +60,23 @@ export const useWeeks = (serviceTypeId: string) => {
     [openedAt, plansQuery.data]
   );
   const positionQueries = useQueries({
-    queries: upcoming.map(({ plan }) =>
-      createTeamPositionsQueryOptions(
+    queries: upcoming.map(({ plan }) => {
+      const options = createTeamPositionsQueryOptions(
         serviceTypeId,
         plan.id,
         plan.seriesId ?? null
-      )
-    ),
+      );
+      hydrateQueryFromCache(queryClient, options.queryKey, () =>
+        savedTeamPositions.read(serviceTypeId, plan.id)
+      );
+      return options;
+    }),
   });
   const weeks = upcoming.map((week, index): WeekPlan => ({
     ...week,
     groups: positionQueries[index]?.data,
+    // A saved roster reads as last updated at time zero.
+    current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
   }));
   const failed = positionQueries.find(({ isError }) => isError);
   return {
@@ -122,8 +133,9 @@ const loadWeeksSeats = async (
     {
       planId,
       date: new Date(dateKey),
-      seats: seats.map(({ key, timePreferenceOptionId }, index) => ({
+      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
         key,
+        teamId,
         people: people[index] ?? [],
         slotTimePreferenceOptionId: timePreferenceOptionId,
       })),

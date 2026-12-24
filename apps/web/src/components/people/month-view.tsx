@@ -5,7 +5,7 @@ import type {
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import {
@@ -29,25 +29,24 @@ import {
 } from "@/components/people/shared-components";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { MonthGridDay } from "@/components/ui/month-grid-day";
 import {
+  Panel,
+  PanelBody,
+  PanelHeading,
+  PanelSection,
+} from "@/components/ui/panel";
+import {
   ResponsivePopover,
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   buildMonthDays,
@@ -61,7 +60,6 @@ import { cn } from "@/lib/utils";
 
 interface PersonCallbacks {
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 const peopleCount = (count: number) =>
@@ -83,7 +81,7 @@ const describeDay = (day: PeopleDashboardDay | undefined) => {
     day === undefined ||
     (day.serviceCount === 0 && day.rehearsalCount === 0)
   ) {
-    return "No one is scheduled.";
+    return "No one is scheduled";
   }
   const parts: string[] = [];
   if (day.serviceCount > 0) {
@@ -114,7 +112,7 @@ const DayPeople = ({
   });
   if (scheduled.length === 0) {
     return (
-      <p className="text-muted-foreground px-1.5 py-1 text-sm">
+      <p className="text-muted-foreground px-3.5 py-3 text-sm">
         No one is scheduled on this day.
       </p>
     );
@@ -125,34 +123,31 @@ const DayPeople = ({
       Number(b.marker.kind === "rehearsal")
   );
   return (
-    <div className="flex flex-col">
+    <ul className="divide-border/60 flex flex-col divide-y">
       {ordered.map(({ person, marker }) => (
-        <PersonRowButton
-          key={person.id}
-          person={person}
-          size="row"
-          {...callbacks}
-        >
-          <PersonAvatar person={person} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">
-              <ReplayMask>{person.name}</ReplayMask>
+        <li key={person.id}>
+          <PersonRowButton person={person} size="flush" {...callbacks}>
+            <PersonAvatar person={person} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                <ReplayMask>{person.name}</ReplayMask>
+              </span>
+              <span className="text-muted-foreground block truncate text-xs">
+                {marker.kind === "rehearsal"
+                  ? `Rehearsal · ${marker.positionName ?? "Scheduled"}`
+                  : (marker.positionName ?? "Scheduled")}
+              </span>
             </span>
-            <span className="text-muted-foreground block truncate text-xs">
+            <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
+              <Dot entry={marker} />
               {marker.kind === "rehearsal"
-                ? `Rehearsal · ${marker.positionName ?? "Scheduled"}`
-                : (marker.positionName ?? "Scheduled")}
+                ? null
+                : commitmentStatusLabel(marker.status)}
             </span>
-          </span>
-          <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
-            <Dot entry={marker} />
-            {marker.kind === "rehearsal"
-              ? null
-              : commitmentStatusLabel(marker.status)}
-          </span>
-        </PersonRowButton>
+          </PersonRowButton>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };
 
@@ -243,7 +238,7 @@ const HeatmapCell = ({
           description={describeDay(monthDay)}
           showTitle
         >
-          <div className="px-2 pb-4">
+          <div className="pb-4">
             <DayPeople people={people} day={day} {...callbacks} />
           </div>
         </ResponsivePopoverContent>
@@ -287,50 +282,45 @@ const MonthHeatmap = ({
     month.daysInMonth
   );
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>
-          <span className="flex items-center gap-2">
-            <CalendarDays
-              className="text-muted-foreground size-4"
-              aria-hidden
-            />
-            {month.label}
-          </span>
-        </CardTitle>
-        <CardDescription>
-          How many people serve each day. {coverageNote}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="text-muted-foreground grid grid-cols-7 gap-1.5 pb-2 text-center text-xs">
-          {weekDayNames.map((dayName) => (
-            <div key={dayName}>{dayName}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1.5">
-          {calendarCells.map((cell) => (
-            <HeatmapCell
-              key={cell.key}
-              cell={cell}
-              month={month}
-              monthDay={cell.day === null ? undefined : monthDays[cell.day - 1]}
-              people={people}
-              selectedDay={selectedDay}
-              onSelectDay={onSelectDay}
-              {...callbacks}
-            />
-          ))}
-        </div>
-        <CommitmentLegend
-          dots={["pending", "rehearsal"]}
-          labels={heatmapLegendLabels}
-          className="mt-3"
-        >
-          <span>Numbers count people serving.</span>
-        </CommitmentLegend>
-      </CardContent>
-    </Card>
+    <Panel>
+      <PanelHeading
+        icon={<CalendarDays />}
+        title={month.label}
+        summary={coverageNote}
+      />
+      <PanelBody>
+        <PanelSection>
+          <div className="text-muted-foreground grid grid-cols-7 gap-1.5 pb-2 text-center text-xs">
+            {weekDayNames.map((dayName) => (
+              <div key={dayName}>{dayName}</div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {calendarCells.map((cell) => (
+              <HeatmapCell
+                key={cell.key}
+                cell={cell}
+                month={month}
+                monthDay={
+                  cell.day === null ? undefined : monthDays[cell.day - 1]
+                }
+                people={people}
+                selectedDay={selectedDay}
+                onSelectDay={onSelectDay}
+                {...callbacks}
+              />
+            ))}
+          </div>
+          <CommitmentLegend
+            dots={["pending", "rehearsal"]}
+            labels={heatmapLegendLabels}
+            className="mt-3"
+          >
+            <span>Numbers count people serving.</span>
+          </CommitmentLegend>
+        </PanelSection>
+      </PanelBody>
+    </Panel>
   );
 };
 
@@ -429,19 +419,19 @@ const PeopleMonthMatrix = ({
   const columns: MatrixStyle = { "--matrix-days": pageDays.length };
 
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>Who serves when</CardTitle>
-        <CardDescription>
-          {days.length <= MATRIX_DAY_COUNT
-            ? `${days.length} service ${days.length === 1 ? "day" : "days"} this month.`
-            : `Service days ${start + 1} to ${start + pageDays.length} of ${days.length}.`}
-        </CardDescription>
-        {days.length > MATRIX_DAY_COUNT ? (
-          <CardAction>
+    <Panel>
+      <PanelHeading
+        title="Who serves when"
+        summary={
+          days.length <= MATRIX_DAY_COUNT
+            ? `${days.length} service ${days.length === 1 ? "day" : "days"}`
+            : `Service days ${start + 1} to ${start + pageDays.length} of ${days.length}`
+        }
+        action={
+          days.length > MATRIX_DAY_COUNT ? (
             <div className="flex items-center gap-1">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon-sm"
                 aria-label="Earlier service days"
                 disabled={previousDay === undefined}
@@ -454,7 +444,7 @@ const PeopleMonthMatrix = ({
                 <ChevronLeft />
               </Button>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon-sm"
                 aria-label="Later service days"
                 disabled={nextDay === undefined}
@@ -467,12 +457,12 @@ const PeopleMonthMatrix = ({
                 <ChevronRight />
               </Button>
             </div>
-          </CardAction>
-        ) : null}
-      </CardHeader>
-      <CardContent>
+          ) : null
+        }
+      />
+      <PanelBody>
         {pageDays.length === 0 || scheduled.length === 0 ? (
-          <p className="text-muted-foreground px-1.5 py-1 text-sm">
+          <p className="text-muted-foreground px-3.5 py-3 text-sm">
             No one is scheduled this month.
           </p>
         ) : (
@@ -485,10 +475,10 @@ const PeopleMonthMatrix = ({
               <div
                 className={cn(
                   matrixGridClassName,
-                  "border-border/40 text-muted-foreground border-b text-xs font-medium"
+                  "border-border/60 text-muted-foreground border-b text-xs font-medium"
                 )}
               >
-                <div className="bg-card border-border/40 sticky left-0 z-[1] px-3 py-2 max-md:border-r md:static">
+                <div className="bg-card border-border/40 sticky left-0 z-[1] px-3.5 py-2 max-md:border-r md:static">
                   Person
                 </div>
                 {pageDays.map((day) => (
@@ -503,7 +493,7 @@ const PeopleMonthMatrix = ({
                   </div>
                 ))}
               </div>
-              <div className="divide-border/30 divide-y">
+              <div className="divide-border/60 divide-y">
                 {scheduled.map((person) => (
                   <div
                     key={person.id}
@@ -539,16 +529,18 @@ const PeopleMonthMatrix = ({
             </div>
           </div>
         )}
-        <CommitmentLegend className="mt-3">
-          {unscheduledCount > 0 ? (
-            <span>
-              Not shown: {peopleCount(unscheduledCount)} with nothing this
-              month.
-            </span>
-          ) : null}
-        </CommitmentLegend>
-      </CardContent>
-    </Card>
+        <PanelSection>
+          <CommitmentLegend>
+            {unscheduledCount > 0 ? (
+              <span>
+                Not shown: {peopleCount(unscheduledCount)} with nothing this
+                month.
+              </span>
+            ) : null}
+          </CommitmentLegend>
+        </PanelSection>
+      </PanelBody>
+    </Panel>
   );
 };
 
@@ -564,15 +556,15 @@ const SelectedDayPanel = ({
   monthDay: PeopleDashboardDay | undefined;
   people: readonly PeopleDashboardPerson[];
 }) => (
-  <Card size="sm" className="max-md:hidden">
-    <CardHeader>
-      <CardTitle>{formatWeekdayMonthDay(month, day)}</CardTitle>
-      <CardDescription>{describeDay(monthDay)}</CardDescription>
-    </CardHeader>
-    <CardContent>
+  <Panel className="max-md:hidden">
+    <PanelHeading
+      title={formatWeekdayMonthDay(month, day)}
+      summary={describeDay(monthDay)}
+    />
+    <PanelBody>
       <DayPeople people={people} day={day} {...callbacks} />
-    </CardContent>
-  </Card>
+    </PanelBody>
+  </Panel>
 );
 
 interface MonthViewProps extends PersonCallbacks {
@@ -595,7 +587,7 @@ export const MonthView = ({
 }: MonthViewProps) => {
   const monthDays = useMemo(() => buildMonthDays(people), [people]);
   const days = useMemo(() => serviceDays(monthDays), [monthDays]);
-  const [chosenDay, setChosenDay] = useState<number | null>(null);
+  const [chosenDay, setChosenDay] = useKeptState("people.day", () => null);
   // Until the viewer picks a day: the next service day from today, else the first.
   const selectedDay =
     chosenDay ??

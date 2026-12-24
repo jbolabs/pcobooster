@@ -49,7 +49,14 @@ const drumWeeks = (
     return {
       planId: day,
       date,
-      seats: [{ key: day, people: roster, slotTimePreferenceOptionId: null }],
+      seats: [
+        {
+          key: day,
+          teamId: "band",
+          people: roster,
+          slotTimePreferenceOptionId: null,
+        },
+      ],
     };
   });
 

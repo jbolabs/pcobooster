@@ -41,7 +41,9 @@ import {
 } from "@/hooks/use-chord-chart-song";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePracticeClick } from "@/hooks/use-practice-click";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { isQueryFresh } from "@/lib/intent-prefetch";
 import { arrangementWithChart, chartView } from "@/lib/practice";
@@ -134,7 +136,7 @@ const StepButton = ({
           <HotkeyChord binding={binding} id={shortcut} />
         </span>
       }
-      side="bottom"
+      side="top"
       trigger={
         <Button
           variant="ghost"
@@ -202,9 +204,12 @@ export const PracticeTab = ({
   const [setlistOpen, setSetlistOpen] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
   const { getIntentProps } = useStepPrefetch();
+  // A chart on a music stand is read for minutes without a touch.
+  useWakeLock();
 
   const items = itemsQuery.data ?? [];
   const current = resolvePracticeItem(items, itemId);
+  const click = usePracticeClick(current);
   const previous =
     current === null ? null : adjacentStep(items, current, "previous");
   const next = current === null ? null : adjacentStep(items, current, "next");
@@ -262,7 +267,7 @@ export const PracticeTab = ({
 
   return (
     <div className="flex min-h-0 flex-1 gap-3">
-      <aside className="flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain max-lg:hidden">
+      <aside className="-ml-px flex w-60 shrink-0 flex-col overflow-y-auto overscroll-contain px-px pt-1 pb-4 max-lg:hidden">
         {setlist}
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -273,6 +278,7 @@ export const PracticeTab = ({
           item={current}
           files={files}
           filesLoading={filesLoading}
+          click={click}
           navigation={
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -310,7 +316,7 @@ export const PracticeTab = ({
               />
               <HoverLabel
                 label="Stage view"
-                side="bottom"
+                side="top"
                 trigger={
                   <Button
                     variant="ghost"
@@ -330,6 +336,7 @@ export const PracticeTab = ({
       </div>
       <StageView
         open={stageOpen}
+        click={click}
         onOpenChange={setStageOpen}
         serviceTypeId={serviceTypeId}
         planId={planId}
@@ -341,8 +348,8 @@ export const PracticeTab = ({
       />
       <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
-          <DrawerHeader className="text-left">
-            <DrawerTitle className="text-left">Setlist</DrawerTitle>
+          <DrawerHeader>
+            <DrawerTitle>Setlist</DrawerTitle>
             <DrawerDescription className="sr-only">
               Choose a song or item to practice.
             </DrawerDescription>

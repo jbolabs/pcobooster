@@ -8,7 +8,7 @@ import {
 } from "@pcobooster/planning-center-models/tiredness";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -26,6 +26,7 @@ import {
 import { TirednessScore } from "@/components/people/tiredness-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -36,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { listRowProps } from "@/lib/list-navigation";
 import type { PeopleDashboardRow } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -45,8 +47,9 @@ import {
   isRosterSignal,
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
+import type { KeptState } from "@/lib/visit-trail";
 
-type RosterSort = "name" | "lastServed" | "tiredness";
+type RosterSort = KeptState["people.sort"];
 
 const sortLabels: Record<RosterSort, string> = {
   name: "Person",
@@ -119,7 +122,7 @@ const SortHeader = ({
       <Button
         variant="ghost"
         size="sm"
-        className="-ml-3"
+        className="-ml-3.25"
         onClick={() => {
           onSort(sort);
         }}
@@ -138,7 +141,7 @@ const SortHeader = ({
 
 const SignalBadges = ({ signals }: { signals: readonly PersonSignal[] }) => {
   if (signals.length === 0) {
-    return <span className="text-muted-foreground">-</span>;
+    return null;
   }
   return (
     <span className="flex flex-wrap gap-1">
@@ -160,7 +163,7 @@ const responsesLabel = ({ rhythm }: PeopleDashboardPerson) => {
   if (rhythm.pendingUpcoming > 0) {
     parts.push(`${rhythm.pendingUpcoming} pending`);
   }
-  return parts.length > 0 ? parts.join(" · ") : "-";
+  return parts.join(" · ");
 };
 
 /** What a cell shows before someone's activity arrives: a placeholder, or a dash if it won't. */
@@ -200,7 +203,6 @@ interface TeamRosterProps {
   /** Below the rows, such as how many people are shown and a way to load more. */
   footer?: ReactNode;
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 /** Everyone in scope with how they have been serving and responding. */
@@ -211,9 +213,8 @@ export const TeamRoster = ({
   empty,
   footer,
   getPersonIntentProps,
-  onOpenPerson,
 }: TeamRosterProps) => {
-  const [sort, setSort] = useState<RosterSort>("name");
+  const [sort, setSort] = useKeptState("people.sort", () => "name");
   const sorted = useMemo(
     () =>
       rows
@@ -224,8 +225,9 @@ export const TeamRoster = ({
   );
 
   return (
-    <div className="border-border/40 shrink-0 overflow-hidden rounded-2xl border md:rounded-lg">
-      <div className="hidden md:block">
+    <Panel className="shrink-0">
+      {/* The columns need the page's width, not the screen's: a tablet's sidebar takes its share. */}
+      <div className="hidden @3xl:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="[&>th]:h-9">
@@ -279,11 +281,8 @@ export const TeamRoster = ({
               : sorted.map(({ person, member, loading }) => (
                   <TableRow
                     key={person.id}
-                    className="cursor-pointer"
+                    className="relative"
                     {...getPersonIntentProps(person)}
-                    onClick={() => {
-                      onOpenPerson(person);
-                    }}
                   >
                     <TableCell>
                       <div className="flex min-w-0 items-center gap-3">
@@ -293,10 +292,7 @@ export const TeamRoster = ({
                             {...listRowProps}
                             to="/people/$personId"
                             params={{ personId: person.id }}
-                            className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                            }}
+                            className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             <ReplayMask>{person.name}</ReplayMask>
                           </Link>
@@ -351,7 +347,7 @@ export const TeamRoster = ({
           </TableBody>
         </Table>
       </div>
-      <div className="divide-border/35 flex flex-col divide-y p-1 md:hidden">
+      <div className="divide-border/60 flex flex-col divide-y @3xl:hidden">
         {isLoading
           ? Array.from({ length: 4 }, (_, index) => (
               <PersonLineSkeleton key={index} index={index} />
@@ -366,55 +362,58 @@ export const TeamRoster = ({
               const [firstSignal] =
                 member === null ? [] : rosterSignals(signalsById, person.id);
               return (
-                <PersonRowButton
-                  key={person.id}
-                  person={person}
-                  getPersonIntentProps={getPersonIntentProps}
-                  onOpenPerson={onOpenPerson}
-                >
-                  <PersonAvatar person={person} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">
-                      <ReplayMask>{person.name}</ReplayMask>
+                <div key={person.id}>
+                  <PersonRowButton
+                    person={person}
+                    getPersonIntentProps={getPersonIntentProps}
+                    size="flush"
+                  >
+                    <PersonAvatar person={person} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        <ReplayMask>{person.name}</ReplayMask>
+                      </span>
+                      {member === null ? (
+                        // Teams come with the roster; dates follow once activity loads.
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {person.teams.join(", ")}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {isTired(member) ? (
+                            <>
+                              <span className="text-status-declined">
+                                Tired
+                              </span>
+                              {" · "}
+                            </>
+                          ) : null}
+                          {member.rhythm.lastServedOn === null
+                            ? "No serving in 6 months"
+                            : `Last ${formatDayKey(member.rhythm.lastServedOn)}`}
+                          {" · "}
+                          {member.rhythm.nextServingOn === null
+                            ? "Not scheduled"
+                            : `Next ${formatDayKey(member.rhythm.nextServingOn)}`}
+                        </span>
+                      )}
                     </span>
-                    {member === null ? (
-                      // Teams come with the roster; dates follow once activity loads.
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {person.teams.join(", ")}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {isTired(member) ? (
-                          <>
-                            <span className="text-status-declined">Tired</span>
-                            {" · "}
-                          </>
-                        ) : null}
-                        {member.rhythm.lastServedOn === null
-                          ? "No serving in 6 months"
-                          : `Last ${formatDayKey(member.rhythm.lastServedOn)}`}
-                        {" · "}
-                        {member.rhythm.nextServingOn === null
-                          ? "Not scheduled"
-                          : `Next ${formatDayKey(member.rhythm.nextServingOn)}`}
-                      </span>
+                    {firstSignal === undefined ? null : (
+                      <Badge variant="outline" className="shrink-0">
+                        <PersonSignalIcon signal={firstSignal} />
+                        {describePersonSignal(firstSignal).label}
+                      </Badge>
                     )}
-                  </span>
-                  {firstSignal === undefined ? null : (
-                    <Badge variant="outline" className="shrink-0">
-                      <PersonSignalIcon signal={firstSignal} />
-                      {describePersonSignal(firstSignal).label}
-                    </Badge>
-                  )}
-                </PersonRowButton>
+                  </PersonRowButton>
+                </div>
               );
             })}
       </div>
       {footer === undefined ? null : (
-        <div className="border-border/40 text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3 py-1.5 text-xs">
+        <div className="border-border/60 text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3.5 py-2 text-xs">
           {footer}
         </div>
       )}
-    </div>
+    </Panel>
   );
 };

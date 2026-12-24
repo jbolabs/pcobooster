@@ -4,6 +4,7 @@ import type {
   PositionCandidates,
 } from "@pcobooster/contracts/http/people-schemas";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { coverOldestDecline } from "@pcobooster/planning-center-models/open-seats";
 import type {
   PositionCandidate,
   SelectedPlanSlot,
@@ -306,6 +307,9 @@ export const restoreScheduleCaches = (
               position.neededCount === next.neededCount
                 ? previous.neededCount
                 : position.neededCount,
+            ...(position.declinedPeople === next.declinedPeople
+              ? { declinedPeople: previous.declinedPeople }
+              : undefined),
             filledPeople: restoreChangedRows(
               previous.filledPeople ?? [],
               next.filledPeople ?? [],
@@ -509,7 +513,17 @@ const upsertFilledPerson = (
   };
 
   const filledPeople = [...filteredPeople, nextPerson];
-  return recalculateFilledCounts({ ...position, filledPeople });
+  return recalculateFilledCounts({
+    ...position,
+    filledPeople,
+    ...(position.declinedPeople === undefined
+      ? undefined
+      : {
+          declinedPeople: position.declinedPeople.filter(
+            ({ personId }) => personId !== person.id
+          ),
+        }),
+  });
 };
 
 const removeFilledPerson = (
@@ -642,15 +656,27 @@ const updateWindowRosterRows = (
   );
 };
 
-/** Planning Center closes one open slot for each person added to a position. */
+/** Each person added to a position closes one open slot and covers its oldest decline. */
 const takeOpenSlot = (
   position: TeamPosition,
   personId: string
 ): TeamPosition =>
-  position.neededCount === undefined ||
   position.filledPeople?.some(({ id }) => id === personId) === true
     ? position
-    : { ...position, neededCount: Math.max(0, position.neededCount - 1) };
+    : {
+        ...position,
+        ...(position.neededCount === undefined
+          ? undefined
+          : { neededCount: Math.max(0, position.neededCount - 1) }),
+        ...(position.declinedPeople === undefined
+          ? undefined
+          : {
+              declinedPeople: coverOldestDecline(
+                position.declinedPeople,
+                personId
+              ),
+            }),
+      };
 
 export const optimisticallySchedulePerson = (
   queryClient: QueryClient,

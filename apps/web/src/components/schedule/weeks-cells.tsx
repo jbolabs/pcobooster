@@ -1,6 +1,11 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import {
+  openBeyondDeclines,
+  usesRoster,
+} from "@pcobooster/planning-center-models/open-seats";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   FilledPositionPerson,
   PersonWithAvailability,
@@ -11,8 +16,11 @@ import { CircleAlert, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
+import { ReplaceDeclined } from "@/components/schedule/declined-person";
+import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
+import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { CellSkeleton } from "@/components/schedule/weeks-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,8 +35,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import { openSlotCount } from "@/lib/schedule/open-positions";
-import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 import { countWeek } from "@/lib/schedule/weeks-grid";
 
 const FilledPerson = ({
@@ -41,70 +47,102 @@ const FilledPerson = ({
   planId: string;
   position: TeamPosition;
   person: FilledPositionPerson;
-}) => (
-  <Item
-    size="row"
-    render={
-      <Link
-        {...planSlotLink({
-          serviceTypeId,
-          planId,
-          view: "assign",
-          teamId: position.teamId,
-          positionId: position.id,
-        })}
-      />
-    }
-  >
-    <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
-      <Avatar size="sm">
-        <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
-        <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
-      </Avatar>
-    </AvatarStatus>
-    <span className="min-w-0 truncate text-sm">
-      <ReplayMask>{person.name}</ReplayMask>
-    </span>
-  </Item>
-);
+}) => {
+  const { isHighlighted, highlightProps } = usePersonHighlight(
+    person.personId ?? null
+  );
+  return (
+    <Item
+      size="row"
+      variant={isHighlighted ? "selected" : "default"}
+      {...highlightProps}
+      render={
+        <Link
+          {...planSlotLink({
+            serviceTypeId,
+            planId,
+            view: "assign",
+            teamId: position.teamId,
+            positionId: position.id,
+          })}
+        />
+      }
+    >
+      <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
+        <Avatar size="sm">
+          <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
+          <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+        </Avatar>
+      </AvatarStatus>
+      <span className="min-w-0 truncate text-sm">
+        <ReplayMask>{person.name}</ReplayMask>
+      </span>
+    </Item>
+  );
+};
 
 const OpenSlots = ({
   serviceTypeId,
-  planId,
+  week,
   position,
   open,
 }: {
   serviceTypeId: string;
-  planId: string;
+  week: WeekPlan;
   position: TeamPosition;
   open: number;
-}) => (
-  <Item
-    size="row"
-    render={
-      <Link
-        {...planSlotLink({
-          serviceTypeId,
-          planId,
-          view: "assign",
-          teamId: position.teamId,
-          positionId: position.id,
-        })}
-        aria-label={`${position.name}, ${open} open. Choose someone`}
-      />
-    }
-  >
-    <span
-      aria-hidden
-      className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
+}) => {
+  const label = `${position.name}, ${open} open. Choose someone`;
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
+      >
+        <UserPlus className="size-3" />
+      </span>
+      <span className="text-status-declined text-sm">
+        {open === 1 ? "Open" : `${open} open`}
+      </span>
+    </>
+  );
+  // A position made for one plan has no roster to choose from, so Assign searches everyone.
+  if (!usesRoster(position)) {
+    return (
+      <Item
+        size="row"
+        render={
+          <Link
+            {...planSlotLink({
+              serviceTypeId,
+              planId: week.plan.id,
+              view: "assign",
+              teamId: position.teamId,
+              positionId: position.id,
+            })}
+            aria-label={label}
+          />
+        }
+      >
+        {content}
+      </Item>
+    );
+  }
+  return (
+    <SeatPicker
+      seat={{
+        serviceTypeId,
+        planId: week.plan.id,
+        dateKey: week.dateKey,
+        position,
+      }}
+      title={position.name}
+      label={label}
     >
-      <UserPlus className="size-3" />
-    </span>
-    <span className="text-status-declined text-sm">
-      {open === 1 ? "Open" : `${open} open`}
-    </span>
-  </Item>
-);
+      {content}
+    </SeatPicker>
+  );
+};
 
 type WeeksReview = ReturnType<typeof useWeeksReview>;
 
@@ -126,6 +164,9 @@ const SuggestedSeat = ({
   onChoose: (personId: string | null) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const { isHighlighted, highlightProps } = usePersonHighlight(
+    person?.id ?? null
+  );
   if (choices.length === 0) {
     return (
       <span className="text-muted-foreground flex min-h-10 items-center px-1.5 text-sm">
@@ -140,7 +181,8 @@ const SuggestedSeat = ({
         render={
           <Item
             size="row"
-            variant="muted"
+            variant={isHighlighted ? "selected" : "muted"}
+            {...highlightProps}
             render={
               <button
                 type="button"
@@ -185,6 +227,10 @@ const SuggestedSeat = ({
           dateKey={dateKey}
           onChoose={(personId) => {
             onChoose(personId);
+            setOpen(false);
+          }}
+          onLeaveOpen={() => {
+            onChoose(null);
             setOpen(false);
           }}
         />
@@ -272,7 +318,7 @@ export const WeekCell = ({
   if (position === null) {
     return null;
   }
-  const open = openSlotCount(position);
+  const open = openBeyondDeclines(position);
   return (
     <div className="flex flex-col gap-0.5">
       {position.filledPeople?.map((person) => (
@@ -284,10 +330,25 @@ export const WeekCell = ({
           person={person}
         />
       ))}
+      {seats.length === 0
+        ? position.declinedPeople?.map((person) => (
+            <ReplaceDeclined
+              key={person.planPersonId}
+              person={person}
+              size="sm"
+              seat={{
+                serviceTypeId,
+                planId: week.plan.id,
+                dateKey: week.dateKey,
+                position,
+              }}
+            />
+          ))
+        : null}
       {seats.length === 0 && open > 0 ? (
         <OpenSlots
           serviceTypeId={serviceTypeId}
-          planId={week.plan.id}
+          week={week}
           position={position}
           open={open}
         />

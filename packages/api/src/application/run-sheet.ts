@@ -17,6 +17,7 @@ import {
 import type { PreparedCreatePlanItem } from "@pcobooster/api/modules/planning-center/create-plan-item";
 import { deletePlanItem } from "@pcobooster/api/modules/planning-center/delete-plan-item";
 import { getPlanItems } from "@pcobooster/api/modules/planning-center/get-plan-items";
+import { getPlanLive } from "@pcobooster/api/modules/planning-center/get-plan-live";
 import { getSongOptions } from "@pcobooster/api/modules/planning-center/get-song-options";
 import type { LoadSongOptions } from "@pcobooster/api/modules/planning-center/plan-item-payload";
 import { updatePlanPersonTimes } from "@pcobooster/api/modules/planning-center/plan-person-times";
@@ -49,6 +50,10 @@ import type {
   PlanItemsReorderInput,
   PlanItemsUpdateInput,
 } from "@pcobooster/contracts/http/plan-items";
+import type {
+  PlanLive,
+  PlanLiveReadInput,
+} from "@pcobooster/contracts/http/plan-live";
 import type { PlanPeopleUpdateTimesInput } from "@pcobooster/contracts/http/plan-people";
 import type {
   PlanTimesCreateInput,
@@ -99,6 +104,19 @@ export const listPlanItems = (
   Effect.gen(function* listItems() {
     const planItemsService = yield* PlanningCenterPlanItems;
     return yield* getPlanItems(
+      input.serviceTypeId,
+      input.planId,
+      planItemsService
+    );
+  }).pipe(withPlanningCenterFaults);
+
+/** Where LIVE has got to; one Planning Center request, never cached. */
+export const readPlanLive = (
+  input: PlanLiveReadInput
+): Effect.Effect<PlanLive, ApplicationFault, PlanningCenterPlanItems> =>
+  Effect.gen(function* readLive() {
+    const planItemsService = yield* PlanningCenterPlanItems;
+    return yield* getPlanLive(
       input.serviceTypeId,
       input.planId,
       planItemsService

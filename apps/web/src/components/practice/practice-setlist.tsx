@@ -4,8 +4,8 @@ import {
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import { Badge } from "@/components/ui/badge";
 import { Item } from "@/components/ui/item";
+import { Panel } from "@/components/ui/panel";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { cn } from "@/lib/utils";
 
@@ -36,59 +36,68 @@ export const PracticeSetlist = ({
     }
   }
   return (
-    <nav aria-label="Setlist" className="flex flex-col gap-3">
+    <Panel render={<nav aria-label="Setlist" />}>
       {groups.map((group) => (
         <section
           key={group.header?.id ?? "before-first-header"}
-          className="flex flex-col gap-0.5"
+          className="not-first:border-border/60 flex flex-col not-first:border-t"
         >
           {group.header === null ? null : (
-            <h2 className="text-muted-foreground flex min-h-8 items-center truncate px-1.5 text-xs font-semibold tracking-wide uppercase">
+            <h2 className="bg-muted/40 flex min-h-10 items-center truncate px-3.5 text-sm font-semibold">
               {group.header.title}
             </h2>
           )}
-          {group.items.map((item) => {
-            const number = numbers.get(item.id);
-            const key = rowKey(item);
-            const current = item.id === currentId;
-            return (
-              <Item
-                key={item.id}
-                size="row"
-                variant={current ? "selected" : "default"}
-                aria-current={current ? "true" : undefined}
-                render={
-                  <button
-                    type="button"
-                    aria-label={
-                      key === null ? item.title : `${item.title}, key ${key}`
+          <ul className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t">
+            {group.items.map((item) => {
+              const number = numbers.get(item.id);
+              const key = rowKey(item);
+              const current = item.id === currentId;
+              return (
+                <li key={item.id}>
+                  <Item
+                    size="flush"
+                    variant={current ? "selected" : "default"}
+                    aria-current={current ? "true" : undefined}
+                    render={
+                      <button
+                        type="button"
+                        aria-label={
+                          key === null
+                            ? item.title
+                            : `${item.title}, key ${key}`
+                        }
+                        onClick={() => {
+                          onSelect(item);
+                        }}
+                        {...intentFor(item)}
+                      />
                     }
-                    onClick={() => {
-                      onSelect(item);
-                    }}
-                    {...intentFor(item)}
-                  />
-                }
-              >
-                <span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
-                  {number ?? ""}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate",
-                    number === undefined
-                      ? "text-muted-foreground"
-                      : "font-medium"
-                  )}
-                >
-                  {item.title}
-                </span>
-                {key === null ? null : <Badge variant="outline">{key}</Badge>}
-              </Item>
-            );
-          })}
+                  >
+                    <span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
+                      {number ?? ""}
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        number === undefined
+                          ? "text-muted-foreground"
+                          : "font-medium"
+                      )}
+                    >
+                      {item.title}
+                    </span>
+                    {key === null ? null : (
+                      <span className="text-sm font-medium tabular-nums">
+                        {key}
+                      </span>
+                    )}
+                  </Item>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ))}
-    </nav>
+    </Panel>
   );
 };

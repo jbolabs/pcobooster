@@ -37,7 +37,7 @@ export const MobileFeedbackDialog = ({
             void send();
           }}
         >
-          <ResponsiveDialogHeader className="text-left">
+          <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Send feedback</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               Found a bug or something confusing? Tell us what happened.
