@@ -16,7 +16,7 @@ export const SongsHeader = ({
 }) => {
   const navigate = useNavigate({ from: "/songs/" });
   return (
-    <header className="flex items-center justify-between gap-2">
+    <header className="flex flex-wrap items-center justify-between gap-2">
       <SongsTitle />
       <Tabs
         value={view}
