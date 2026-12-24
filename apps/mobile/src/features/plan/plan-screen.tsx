@@ -1,22 +1,51 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { controlSize, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 
+import { useProductClient } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
+import { OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
 import { PlanFiles } from "./files/plan-files";
 import { PlanLineup } from "./lineup";
 import { PlanToolbar } from "./plan-toolbar";
 import { ReadStatus } from "./read-status";
-import { segments, segmentLabels } from "./reads";
-import type { PlanSegment } from "./reads";
+import { planReads, segments, segmentLabels } from "./reads";
+import type { PlanIds, PlanSegment } from "./reads";
 import { PlanRunSheet } from "./runsheet/run-sheet";
 import { PlanTimes } from "./times/plan-times";
 import { usePlanShell } from "./use-plan-shell";
+
+/** Offline, when the open tab's part of the plan was last read. */
+const PlanOfflineNotice = ({
+  ids,
+  segment,
+}: {
+  ids: PlanIds;
+  segment: PlanSegment;
+}) => {
+  const context = useProductClient();
+  const cache = useQueryClient();
+  const keys = {
+    Plan: planReads.items(context, ids).queryKey,
+    Lineup: planReads.groups(context, ids).queryKey,
+    Times: planReads.times(context, ids).queryKey,
+    Files: null,
+  } satisfies Record<PlanSegment, readonly unknown[] | null>;
+  const key = keys[segment];
+  return (
+    <OfflineNotice
+      savedAt={
+        key === null ? undefined : cache.getQueryState(key)?.dataUpdatedAt
+      }
+    />
+  );
+};
 
 const PlanContent = () => {
   const shell = usePlanShell();
@@ -129,6 +158,9 @@ const PlanContent = () => {
           </Picker>
         </Host>
       </View>
+      {shell.plan.data === undefined ? null : (
+        <PlanOfflineNotice ids={shell.ids} segment={shell.segment} />
+      )}
       {content()}
     </View>
   );
