@@ -3,6 +3,7 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import type { ReactNode } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
 import {
@@ -12,6 +13,8 @@ import {
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 
 interface LineupTabProps {
+  /** Shown above the teams, such as the button that suggests a lineup. */
+  action?: ReactNode;
   groups: TeamPositionGroup[];
   isLoading: boolean;
   serviceTypeId: string | null;
@@ -36,9 +39,10 @@ export const LineupTabSkeleton = () => (
 );
 
 /** Every team's roster at once, side by side in one row that scrolls sideways. */
-export const LineupTab = (props: LineupTabProps) => (
+export const LineupTab = ({ action, ...props }: LineupTabProps) => (
   <PageScrollArea axis="both">
-    <div className="pb-safe-4">
+    <div className="pb-safe-4 flex flex-col gap-3">
+      {action}
       <TeamRoster layout="row" personAction="edit" {...props} />
     </div>
   </PageScrollArea>

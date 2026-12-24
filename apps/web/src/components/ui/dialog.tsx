@@ -47,6 +47,9 @@ const dialogContentVariants = cva(
         /** Documents and media need the full phone viewport and a roomy desktop workspace; panes own their padding and safe areas. */
         viewer:
           "flex h-dvh max-h-dvh max-w-full flex-col overflow-hidden rounded-none sm:h-[90dvh] sm:max-h-[900px] sm:max-w-6xl sm:rounded-2xl",
+        /** The whole screen at any size, on the page's own background: a chart to play from. */
+        stage:
+          "bg-background flex h-dvh max-h-dvh max-w-full flex-col overflow-hidden rounded-none",
       },
     },
     defaultVariants: { variant: "default" },
@@ -61,7 +64,7 @@ const DialogContent = ({
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
-  variant?: "default" | "viewer";
+  variant?: "default" | "viewer" | "stage";
 }) => (
   <DialogPortal>
     <DialogOverlay />

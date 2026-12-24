@@ -1,6 +1,7 @@
 import {
   ArrowDown01Icon,
   Calendar04Icon,
+  CalendarUserIcon,
   HelpCircleIcon,
   ListMusicIcon,
   KeyboardIcon,
@@ -317,6 +318,7 @@ const SidebarAccountPanel = ({
             {summary === null ? (
               <>
                 <Skeleton variant="round" className="size-6 shrink-0" />
+                <span className="sr-only">Account</span>
                 <Skeleton variant="text" className="h-4 flex-1" />
               </>
             ) : (
@@ -564,14 +566,18 @@ const ServicesSidebarMenuItem = () => {
 };
 
 const useNavFeatures = () => ({
+  // A demo visitor is not a person in the demo church, so they have no schedule.
+  myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
   peopleNavEnabled: useFeatureEnabled("people"),
   songsNavEnabled: useFeatureEnabled("chordCharts"),
 });
 
 const AppSidebar = ({
+  myScheduleNavEnabled,
   peopleNavEnabled,
   songsNavEnabled,
 }: {
+  myScheduleNavEnabled: boolean;
   peopleNavEnabled: boolean;
   songsNavEnabled: boolean;
 }) => {
@@ -607,6 +613,18 @@ const AppSidebar = ({
               <SidebarMenuItem data-tour="nav-services">
                 <ServicesSidebarMenuItem />
               </SidebarMenuItem>
+              {myScheduleNavEnabled ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    render={<Link to="/my-schedule" />}
+                    isActive={pathname.startsWith("/my-schedule")}
+                    tooltip="My schedule"
+                  >
+                    <SidebarNavIcon icon={CalendarUserIcon} />
+                    <span>My schedule</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
               {peopleNavEnabled ? (
                 <SidebarMenuItem data-tour="nav-people">
                   <SidebarMenuButton
@@ -762,7 +780,8 @@ const rootRoute = getRouteApi("__root__");
 /** Navigation chrome around every signed-in product page. */
 export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
   const { sidebarDefaultOpen } = rootRoute.useLoaderData();
-  const { peopleNavEnabled, songsNavEnabled } = useNavFeatures();
+  const { myScheduleNavEnabled, peopleNavEnabled, songsNavEnabled } =
+    useNavFeatures();
 
   return (
     <AccessReviewProvider>
@@ -774,6 +793,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
           <CommandPaletteProvider>
             <SidebarToggleHotkey />
             <AppSidebar
+              myScheduleNavEnabled={myScheduleNavEnabled}
               peopleNavEnabled={peopleNavEnabled}
               songsNavEnabled={songsNavEnabled}
             />

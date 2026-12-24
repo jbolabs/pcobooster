@@ -5,12 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { savedTeamPositions } from "@/lib/plan-cache";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  readCachedTeamPositions,
-  writeCachedTeamPositions,
-} from "@/lib/team-positions-cache";
 import { productClient } from "@/product-client";
 
 const TEAM_POSITIONS_STALE_TIME_MS = 10 * 60 * 1000;
@@ -31,7 +28,7 @@ export const createTeamPositionsQueryOptions = (
         query: { seriesId: seriesId ?? undefined },
       })
     );
-    writeCachedTeamPositions(serviceTypeId, planId, seriesId, groups);
+    savedTeamPositions.write(serviceTypeId, planId, groups);
     return groups;
   },
   staleTime: TEAM_POSITIONS_STALE_TIME_MS,
@@ -44,8 +41,8 @@ export const useTeamPositions = (
 ) => {
   const queryKey = queryKeys.teamPositions(serviceTypeId, planId, seriesId);
   const readCachedGroups = useCallback(
-    () => readCachedTeamPositions(serviceTypeId, planId, seriesId),
-    [planId, seriesId, serviceTypeId]
+    () => savedTeamPositions.read(serviceTypeId, planId),
+    [planId, serviceTypeId]
   );
   useHydrateQueryFromCache(queryKey, readCachedGroups);
 

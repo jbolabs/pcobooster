@@ -105,7 +105,7 @@ describe("plan Overview failed reads", () => {
     );
     const markup = await renderOverview(client);
     expect(markup).toContain("Couldn't load songs");
-    expect(markup).toContain("Retry");
+    expect(markup).toContain("Try again");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No times on this plan yet.");
     expect(markup).toContain("Readiness could not be fully checked.");

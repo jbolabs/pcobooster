@@ -1,4 +1,5 @@
 import type { PlanTimesProgress } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
+import type { TirednessDay } from "@pcobooster/planning-center-models/tiredness";
 
 export type PeopleDashboardDayKind = "service" | "rehearsal";
 
@@ -46,11 +47,21 @@ export interface PeopleDashboardMonthDay {
   planUrl?: string;
 }
 
+/** A team position someone served in the last 180 days. */
+export interface ServedPosition {
+  teamId: string;
+  positionName: string;
+  lastServedOn: string;
+}
+
 export interface PeopleDashboardActivity {
   id: string;
   rhythm: ServingRhythm;
   /** Their most common positions, most common first; empty without schedules. */
   roles: string[];
+  servedPositions: ServedPosition[];
+  /** Service and rehearsal days in the four weeks before and after today. */
+  tirednessDays: TirednessDay[];
   monthDays: PeopleDashboardMonthDay[];
 }
 

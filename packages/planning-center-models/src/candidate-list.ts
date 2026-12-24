@@ -83,18 +83,23 @@ export const prefetchCandidateDetailBatches = async (
 
 export type CandidateDetail = CandidateDetailsBatch["people"][number];
 
-/** Candidate IDs in list order, cut into detail batches. */
-export const planCandidateDetailsBatches = (
-  candidates: PositionCandidates | undefined,
+export const chunkPersonIds = (
+  ids: readonly string[],
   batchSize: number
 ): string[][] => {
-  const ids = candidates?.candidates.map(({ id }) => id) ?? [];
   const batches: string[][] = [];
   for (let start = 0; start < ids.length; start += batchSize) {
     batches.push(ids.slice(start, start + batchSize));
   }
   return batches;
 };
+
+/** Candidate IDs in list order, cut into detail batches. */
+export const planCandidateDetailsBatches = (
+  candidates: PositionCandidates | undefined,
+  batchSize: number
+): string[][] =>
+  chunkPersonIds(candidates?.candidates.map(({ id }) => id) ?? [], batchSize);
 
 /**
  * The window had no plans to take history from, so every candidate's history comes from their

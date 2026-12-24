@@ -1,4 +1,4 @@
-import { callForQuery, speculativeQuery } from "@pcobooster/client/query";
+import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
@@ -8,25 +8,22 @@ import {
 } from "@pcobooster/planning-center-models/service-plans";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
-import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
-import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
+import {
+  createPlanOverviewQueryOptions,
+  usePagePrefetch,
+} from "@/hooks/use-page-prefetch";
 import { useServiceTypes } from "@/hooks/use-service-types";
-import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import {
   readSavedAgendaWindow,
   writeSavedAgendaWindow,
 } from "@/lib/agenda-cache";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
-import { planWorkspaceLink } from "@/lib/schedule-navigation";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
   readStoredServiceTypeIds,
@@ -35,23 +32,11 @@ import {
 } from "@/lib/service-plan-selection";
 import { productClient } from "@/product-client";
 
-/** The positions, items, and times a plan's Overview is built from. */
-const overviewQueryOptions = (row: ServicePlanRow) => ({
-  teamPositions: createTeamPositionsQueryOptions(
-    row.serviceTypeId,
-    row.planId,
-    row.seriesId
-  ),
-  planItems: createPlanItemsQueryOptions(row.serviceTypeId, row.planId),
-  planTimes: createPlanTimesQueryOptions(row.serviceTypeId, row.planId),
-});
-
 export const useServicePlanSelection = ({
   selectedServiceTypeId,
   onSelect,
 }: ServicePlanTableSelectorProps) => {
   const queryClient = useQueryClient();
-  const router = useRouter();
   const orgTimeZone = useOrganizationTimeZone();
   const serviceTypesQuery = useServiceTypes();
   const { data: serviceTypes, isLoading: serviceTypesLoading } =
@@ -195,14 +180,17 @@ export const useServicePlanSelection = ({
 
   const plansLoading = planQueries.some((query) => query.isLoading);
   const failedQueries = [
-    { title: "Couldn't load service types", query: serviceTypesQuery },
-    { title: "Couldn't load your services", query: myScheduledPlansQuery },
-    ...planQueries.map((query, index) => ({
-      title: `Couldn't load ${selectedTypes[index % selectedTypes.length]?.name ?? "service"} plans for ${startDays[Math.floor(index / selectedTypes.length)]}`,
-      query,
-    })),
-  ].filter(({ query }) => query.error !== null);
-  const errorMessage = failedQueries[0]?.query.error ?? undefined;
+    serviceTypesQuery,
+    myScheduledPlansQuery,
+    ...planQueries,
+  ].filter((query) => query.error !== null);
+  const error = failedQueries[0]?.error ?? null;
+  const isRetrying = failedQueries.some((query) => query.isFetching);
+  const retryFailed = () => {
+    for (const query of failedQueries) {
+      void query.refetch();
+    }
+  };
   // Service types answer at different times, and each one's plans interleave by date, so
   // showing rows as they arrive reshuffles the list under the pointer. The page stays on its
   // skeleton until every selected service type and the "Your services" lookup have answered,
@@ -239,35 +227,11 @@ export const useServicePlanSelection = ({
     return haystack.includes(normalizedSearch);
   });
 
-  /** On hover: the positions, items, and times a plan opens with. */
-  const prefetchPlanData = useCallback(
-    async (row: ServicePlanRow) => {
-      // Warm the route too, so its code is ready before the click.
-      void router.preloadRoute(
-        planWorkspaceLink(row.serviceTypeId, row.planId)
-      );
-      const { teamPositions, planItems, planTimes } = overviewQueryOptions(row);
-      await Promise.allSettled([
-        queryClient.query(speculativeQuery(teamPositions)),
-        queryClient.query(speculativeQuery(planItems)),
-        queryClient.query(speculativeQuery(planTimes)),
-      ]);
-    },
-    [queryClient, router]
+  const { getIntentProps, cancelIntent } = usePagePrefetch();
+  const getPlanIntentProps = useCallback(
+    (row: ServicePlanRow) => getIntentProps({ page: "plan", ...row }),
+    [getIntentProps]
   );
-  const isPlanDataFresh = useCallback(
-    (row: ServicePlanRow) =>
-      Object.values(overviewQueryOptions(row)).every((options) =>
-        isQueryFresh(queryClient, options.queryKey, options.staleTime)
-      ),
-    [queryClient]
-  );
-  const { getIntentProps: getPlanIntentProps, cancelIntent } =
-    useIntentPrefetch<ServicePlanRow>({
-      keyOf: (row) => `${row.serviceTypeId}:${row.planId}`,
-      isFresh: isPlanDataFresh,
-      prefetch: prefetchPlanData,
-    });
   /**
    * Opening a plan lands on its Plan items, so its data starts loading at the click, ahead of
    * the route's code. The workspace warms the other views in the speculative lane once it has
@@ -276,7 +240,8 @@ export const useServicePlanSelection = ({
   const loadOpenedPlan = useCallback(
     async (row: ServicePlanRow) => {
       // The workspace's own queries own any visible loading error.
-      const { teamPositions, planItems, planTimes } = overviewQueryOptions(row);
+      const { teamPositions, planItems, planTimes } =
+        createPlanOverviewQueryOptions(row);
       await Promise.allSettled([
         queryClient.query(teamPositions),
         queryClient.query(planItems),
@@ -319,10 +284,15 @@ export const useServicePlanSelection = ({
     latestStartDay: startDays.at(-1),
     isInitialLoading,
     isRefreshing,
-    errorMessage,
-    failedQueries,
+    error,
+    hasPlans: rows.length > 0,
+    isRetrying,
+    retryFailed,
     visibleRows,
     myScheduledRows,
+    myPendingRequestCount: myScheduledPlansQuery.entries.filter(
+      ({ status }) => status === "pending"
+    ).length,
     myScheduledPlanIdSet,
     handleSelectRow,
     getPlanIntentProps,

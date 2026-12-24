@@ -1,16 +1,16 @@
-import { speculativeQuery } from "@pcobooster/client/query";
 import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CircleAlert, Search } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
+import { PeopleCoverageView } from "@/components/people/coverage-view";
 import {
   CoverageNote,
   PeopleDashboardProgress,
@@ -21,8 +21,6 @@ import {
   MonthViewSkeleton,
   PeopleTitle,
 } from "@/components/people/people-skeletons";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -35,16 +33,15 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePagePrefetch } from "@/hooks/use-page-prefetch";
 import { usePeopleDashboard } from "@/hooks/use-people-dashboard";
-import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { currentDate } from "@/lib/clock";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { pageSearchProps } from "@/lib/list-navigation";
 import {
   parsePeopleDashboardScope,
+  parsePeopleDashboardView,
   scopeTeamIds,
   teamScope,
 } from "@/lib/people-dashboard";
@@ -143,31 +140,6 @@ const ScopeSelect = ({
   );
 };
 
-const RosterError = ({
-  isRetrying,
-  onRetry,
-}: {
-  isRetrying: boolean;
-  onRetry: () => void;
-}) => (
-  <Alert>
-    <CircleAlert aria-hidden />
-    <AlertTitle>Couldn&apos;t load your teams</AlertTitle>
-    <AlertDescription>
-      <p>Planning Center didn&apos;t answer. Try again in a moment.</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isRetrying}
-        onClick={onRetry}
-      >
-        {isRetrying ? "Retrying…" : "Retry"}
-      </Button>
-    </AlertDescription>
-  </Alert>
-);
-
 /** Team health and the month for the teams a leader chooses; view and teams live in the URL. */
 export const PeoplePage = ({
   view,
@@ -179,9 +151,7 @@ export const PeoplePage = ({
   useListHotkeys();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const router = useRouter();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
   const {
@@ -239,7 +209,7 @@ export const PeoplePage = ({
         to: "/people",
         search: (previous) => ({
           ...previous,
-          view: next === "month" ? "month" : undefined,
+          view: next === "health" ? undefined : next,
         }),
         replace: true,
       });
@@ -257,34 +227,11 @@ export const PeoplePage = ({
     [navigate]
   );
 
-  const prefetchPersonDetail = useCallback(
-    async (person: PeopleDashboardRosterPerson) => {
-      void router.preloadRoute({
-        to: "/people/$personId",
-        params: { personId: person.id },
-      });
-      await queryClient.query(
-        speculativeQuery(
-          createPeopleDashboardPersonQueryOptions(person.id, null)
-        )
-      );
-    },
-    [queryClient, router]
-  );
   // A cold person detail can spend a whole call's Planning Center budget (schedules, plan
   // people, and rehearsal times), so hovering or tabbing past a row must not load it.
-  const { getIntentProps: getPersonIntentProps, cancelIntent } =
-    useIntentPrefetch<PeopleDashboardRosterPerson>({
-      keyOf: (person) => person.id,
-      isFresh: (person) => {
-        const options = createPeopleDashboardPersonQueryOptions(
-          person.id,
-          null
-        );
-        return isQueryFresh(queryClient, options.queryKey, options.staleTime);
-      },
-      prefetch: prefetchPersonDetail,
-    });
+  const { getIntentProps, cancelIntent } = usePagePrefetch();
+  const getPersonIntentProps = (person: PeopleDashboardRosterPerson) =>
+    getIntentProps({ page: "person", personId: person.id });
   const openPerson = useCallback(
     (person: PeopleDashboardRosterPerson) => {
       cancelIntent();
@@ -300,7 +247,12 @@ export const PeoplePage = ({
   const renderContent = () => {
     if (isRosterError) {
       return (
-        <RosterError isRetrying={isRetryingRoster} onRetry={retryRoster} />
+        <LoadErrorPage
+          title="Couldn't load your teams"
+          error={null}
+          retrying={isRetryingRoster}
+          onRetry={retryRoster}
+        />
       );
     }
     if (view === "health") {
@@ -320,6 +272,23 @@ export const PeoplePage = ({
             signalsById: searchSignals,
             unrequestedMatchCount,
             onLoadMoreMatches: loadMoreMatches,
+          }}
+          {...callbacks}
+        />
+      );
+    }
+    if (view === "coverage") {
+      return (
+        <PeopleCoverageView
+          dashboard={dashboard}
+          teamIds={scopeTeamIds(scope, ledTeamIds)}
+          query={searching ? deferredQuery : ""}
+          todayKey={todayKey}
+          canLoadMore={canLoadMore}
+          isLoadingSample={isLoadingSample}
+          onLoadMore={loadMore}
+          onChooseTeam={(teamId) => {
+            showScope(teamScope(teamId));
           }}
           {...callbacks}
         />
@@ -360,11 +329,12 @@ export const PeoplePage = ({
           <Tabs
             value={view}
             onValueChange={(value) => {
-              showView(value === "month" ? "month" : "health");
+              showView(parsePeopleDashboardView(String(value)));
             }}
           >
             <TabsList className="h-8 max-md:h-10 max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
+              <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>

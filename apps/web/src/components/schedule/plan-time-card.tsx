@@ -46,6 +46,7 @@ export const PlanTimeCard = ({
       aria-busy={saving}
       className="border-border bg-background group/plan-time flex flex-col gap-4 rounded-xl border p-4 shadow-xs"
     >
+      <h2 className="sr-only">{edit.name || "Untitled time"}</h2>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <PlanTimeRangePopoverEditor

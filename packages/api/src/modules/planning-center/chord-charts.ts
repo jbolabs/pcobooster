@@ -41,7 +41,7 @@ import type {
   KeyOption,
   PCResource,
 } from "@pcobooster/planning-center-models/types";
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 
 export type ChordChartSongsService = Pick<
   PlanningCenterSongsService,
@@ -389,28 +389,24 @@ export const readPdfBytes = (
     if (body === null) {
       return new Uint8Array();
     }
-    const chunks = yield* Effect.tryPromise({
-      try: async () => {
-        const received: Uint8Array[] = [];
-        let total = 0;
-        for await (const chunk of body) {
-          total += chunk.byteLength;
-          if (total > CHORD_CHART_PDF_MAX_BYTES) {
-            // Leaving the loop cancels the rest of the download.
-            return null;
-          }
-          received.push(chunk);
-        }
-        return received;
-      },
-      catch: (cause) => pdfFailure("The chart's PDF could not be read.", cause),
-    });
-    if (chunks === null) {
+    let total = 0;
+    // The stream cancels the download when it stops early: past the limit, or interrupted
+    // because the caller left.
+    const chunks = yield* Stream.fromReadableStream({
+      evaluate: () => body,
+      onError: (cause) =>
+        pdfFailure("The chart's PDF could not be read.", cause),
+    }).pipe(
+      Stream.takeWhile((chunk) => {
+        total += chunk.byteLength;
+        return total <= CHORD_CHART_PDF_MAX_BYTES;
+      }),
+      Stream.runCollect
+    );
+    if (total > CHORD_CHART_PDF_MAX_BYTES) {
       return null;
     }
-    const bytes = new Uint8Array(
-      chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0)
-    );
+    const bytes = new Uint8Array(total);
     let offset = 0;
     for (const chunk of chunks) {
       bytes.set(chunk, offset);

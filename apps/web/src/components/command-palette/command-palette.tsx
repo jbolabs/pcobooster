@@ -32,6 +32,7 @@ import {
   useSongResults,
 } from "@/hooks/use-command-results";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePrefetchPage } from "@/hooks/use-page-prefetch";
 import {
   usePlanViewActions,
   useSectionActions,
@@ -41,6 +42,8 @@ import type { PaletteAction } from "@/hooks/use-palette-actions";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { currentDate } from "@/lib/clock";
 import { rankCommands } from "@/lib/command-search";
+import { highlightedPage } from "@/lib/page-target";
+import type { PageTarget } from "@/lib/page-target";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
@@ -57,6 +60,8 @@ interface PaletteEntry {
   /** At the end of the row: when a plan is. */
   readonly meta?: string;
   readonly binding?: RegisterableHotkey;
+  /** The page it opens, loaded early once someone rests on it. */
+  readonly target?: PageTarget;
   readonly run: () => void;
 }
 
@@ -149,6 +154,12 @@ const usePaletteGroups = (query: string) => {
                   ? "weekdayMonthDay"
                   : "weekdayMonthDayYear"
               ),
+              target: {
+                page: "plan" as const,
+                serviceTypeId: item.serviceTypeId,
+                planId: item.planId,
+                seriesId: item.seriesId,
+              },
               run: () => {
                 const link = planWorkspaceLink(item.serviceTypeId, item.planId);
                 // From another plan, stay on the view being compared.
@@ -173,6 +184,7 @@ const usePaletteGroups = (query: string) => {
       icon: MusicNote03Icon,
       label: item.title,
       detail: item.author,
+      target: { page: "song", songId: item.id },
       run: () => {
         void navigate({ to: "/songs/$songId", params: { songId: item.id } });
       },
@@ -186,6 +198,7 @@ const usePaletteGroups = (query: string) => {
       icon: UserIcon,
       label: <ReplayMask>{item.name}</ReplayMask>,
       detail: item.teams,
+      target: { page: "person", personId: item.id },
       run: () => {
         void navigate({
           to: "/people/$personId",
@@ -222,9 +235,11 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
   const [highlighted, setHighlighted] = useState("");
   const deferredQuery = useDeferredValue(query).trim();
   const { groups, loading } = usePaletteGroups(deferredQuery);
-  const ids = groups.flatMap((group) => group.entries.map(({ id }) => id));
+  const entries = groups.flatMap((group) => group.entries);
+  const ids = entries.map(({ id }) => id);
   // Results change under the highlight; Enter always opens something on screen.
   const active = ids.includes(highlighted) ? highlighted : (ids[0] ?? "");
+  usePrefetchPage(highlightedPage(entries, active, deferredQuery !== ""));
 
   return (
     <Command

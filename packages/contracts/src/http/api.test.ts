@@ -146,6 +146,42 @@ describe("the procedures route table", () => {
 /** Procedures added after the cutover, so they are absent from main's list. */
 const addedSinceCutover = [
   {
+    tag: "mySchedule.answer",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.blockouts",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.blockoutDates",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.addBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.removeBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "people.teamPositions",
+    kind: "read",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
     tag: "people.mySchedule",
     kind: "read",
     feature: null,
@@ -154,6 +190,24 @@ const addedSinceCutover = [
   {
     tag: "catalog.planWindow",
     kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "catalog.planHistory",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "catalog.planTemplates",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "catalog.createPlan",
+    kind: "write",
     feature: null,
     planningCenter: true,
   },

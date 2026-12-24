@@ -6,15 +6,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PlanAccessNotice } from "@/components/access/access-notices";
+import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { PageShell } from "@/components/page-shell";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import {
   MobilePlanBack,
@@ -39,11 +42,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
 import {
   ADJACENT_PLANS_LIMIT,
   createAdjacentPlansQueryOptions,
 } from "@/hooks/use-plans";
+import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
+import type { PageTarget } from "@/lib/page-target";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardView } from "@/lib/schedule-navigation";
 
@@ -119,8 +125,21 @@ const handleScheduleError = (message: string) => {
   toast.error(message);
 };
 
+/** A plan that can't be shown. Phones keep Back, the menu, and the views to leave by. */
+const PlanMessage = ({ children }: { children: ReactNode }) => (
+  <PageShell layout="fill">
+    <MobileHeader className="-mx-4" subbar={<MobilePlanViewTabs />}>
+      <MobilePlanBack onBack={null} />
+      <span className="text-lg font-semibold tracking-tight">Plan</span>
+    </MobileHeader>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      {children}
+    </div>
+  </PageShell>
+);
+
 const WorkspaceUnavailable = () => (
-  <PageShell layout="center">
+  <PlanMessage>
     <h1 className="text-xl font-semibold">Plan unavailable</h1>
     <p className="text-muted-foreground text-sm">
       This plan could not be loaded. Choose a plan from Services.
@@ -128,7 +147,7 @@ const WorkspaceUnavailable = () => (
     <Link to="/services" className={buttonVariants()}>
       Go to Services
     </Link>
-  </PageShell>
+  </PlanMessage>
 );
 
 const PlanningCenterLink = ({ href }: { href: string }) => (
@@ -173,6 +192,13 @@ const PLAN_STEP_LABELS = {
   next: "Next plan",
 } as const;
 
+const planTarget = (serviceTypeId: string, plan: Plan): PageTarget => ({
+  page: "plan",
+  serviceTypeId,
+  planId: plan.id,
+  seriesId: plan.seriesId ?? null,
+});
+
 const listedPlansOn = (neighbors: PlanNeighbors, direction: PlanDirection) =>
   direction === "previous" ? neighbors.previousPlans : neighbors.nextPlans;
 
@@ -204,7 +230,16 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
     });
   };
 
+  // Someone stepping through plans keeps going the same way, so the one after loads early.
+  const [lastStep, setLastStep] = useState<PlanDirection | null>(null);
+  const following =
+    lastStep === null ? undefined : listedPlansOn(neighbors, lastStep)[0];
+  usePrefetchPage(
+    following === undefined ? null : planTarget(serviceTypeId, following)
+  );
+
   const step = async (direction: PlanDirection) => {
+    setLastStep(direction);
     const [nearest] = listedPlansOn(neighbors, direction);
     if (nearest !== undefined) {
       openPlan(nearest);
@@ -247,6 +282,11 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
     pending,
     onRequest,
     seedPlanDetails,
+    /** The step button is a link; its navigation happens on its own. */
+    onOpenListed: (direction: PlanDirection, plan: Plan) => {
+      setLastStep(direction);
+      seedPlanDetails(plan);
+    },
   };
 };
 
@@ -271,6 +311,7 @@ const PlanNeighborList = ({
   onOpenPlan: (plan: Plan) => void;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
+  const { getIntentProps } = usePagePrefetch();
   const listed = listedPlansOn(neighbors, direction);
   const needsLookup = listed.length < ADJACENT_PLANS_LIMIT;
   const lookup = useQuery({
@@ -307,6 +348,7 @@ const PlanNeighborList = ({
                   planId: plan.id,
                   view: neighbors.view,
                 }}
+                {...getIntentProps(planTarget(neighbors.serviceTypeId, plan))}
                 onClick={() => {
                   onOpenPlan(plan);
                 }}
@@ -355,6 +397,7 @@ const PlanStepButton = ({
   stepper: PlanStepper;
 }) => {
   const [open, setOpen] = useState(false);
+  const { getIntentProps } = usePagePrefetch();
   const orgTimeZone = useOrganizationTimeZone();
   const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
   const label = PLAN_STEP_LABELS[direction];
@@ -381,6 +424,10 @@ const PlanStepButton = ({
         }}
         aria-label={`${label}, ${formatHeaderPlanDate(nearest.sortDate, orgTimeZone)}`}
         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        {...getIntentProps(planTarget(neighbors.serviceTypeId, nearest))}
+        onClick={() => {
+          stepper.onOpenListed(direction, nearest);
+        }}
       />
     );
 
@@ -549,7 +596,7 @@ export const DashboardPage = ({
 }) => {
   const {
     workspaceUnavailable,
-    workspaceFailedQuery,
+    workspaceFailure,
     hasPlanUrlSelection,
     hasSelectedPlanMetadata,
     selectedServiceType,
@@ -576,21 +623,31 @@ export const DashboardPage = ({
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const planReferenceDate = selectedPlan?.sortDate ?? null;
-  if (workspaceFailedQuery !== undefined) {
+  if (workspaceFailure !== null) {
     return (
-      <PageShell layout="center">
-        <QueryDataBoundary
-          query={workspaceFailedQuery}
+      <PlanMessage>
+        <LoadErrorPage
           title="Couldn't load this plan"
-        >
-          {null}
-        </QueryDataBoundary>
-      </PageShell>
+          error={workspaceFailure.error}
+          retrying={workspaceFailure.isRetrying}
+          onRetry={workspaceFailure.handleRetry}
+        />
+      </PlanMessage>
     );
   }
   if (workspaceUnavailable) {
     return <WorkspaceUnavailable />;
   }
+
+  const fillLineup = (
+    <FillLineupButton
+      key={routePlanId}
+      groups={teamPositionGroups}
+      serviceTypeId={routeServiceTypeId}
+      planId={routePlanId}
+      dateKey={toPlanDateKey(planReferenceDate)}
+    />
+  );
 
   return (
     <PageShell layout="fill">
@@ -645,6 +702,7 @@ export const DashboardPage = ({
               className="min-h-0 flex-1"
             >
               <ScheduleViewTab
+                rosterAction={fillLineup}
                 teamPositionsLoading={teamPositionsLoading}
                 teamPositionGroups={teamPositionGroups}
                 collapsedTeams={collapsedTeams}
@@ -676,6 +734,7 @@ export const DashboardPage = ({
               className="min-h-0 flex-1"
             >
               <LineupTab
+                action={fillLineup}
                 groups={teamPositionGroups ?? []}
                 isLoading={teamPositionsLoading}
                 serviceTypeId={routeServiceTypeId}

@@ -19,7 +19,7 @@ import {
 } from "./scripts/planning-center-sandbox/roster";
 
 /** A fixed anchor keeps subsequent plans reproducible. Advance deliberately as the fixtures age. */
-const firstSunday = "2026-08-23";
+const firstSunday = "2026-11-08";
 const time = (day: string, wallTime: string) =>
   zonedWallTimeToUtcIso(day, wallTime, sandboxOrganization.timeZone);
 
@@ -103,8 +103,8 @@ export default Alchemy.Stack(
       }
     }
     for (const [personId, reason, day] of [
-      [sandboxPeople.avery, "Sandbox vacation", "2026-10-25"],
-      [sandboxPeople.riley, "Sandbox unavailable", "2026-11-01"],
+      [sandboxPeople.avery, "Sandbox vacation", "2027-01-10"],
+      [sandboxPeople.riley, "Sandbox unavailable", "2027-01-17"],
     ]) {
       yield* SandboxRecord(`Blockout${personId}`, {
         collection: `/services/v2/people/${personId}/blockouts`,

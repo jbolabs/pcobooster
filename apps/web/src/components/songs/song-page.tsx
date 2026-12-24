@@ -99,7 +99,7 @@ const SectionRetry = ({
   <div className="text-muted-foreground flex items-center gap-3 text-sm">
     <span>{message}</span>
     <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
-      Retry
+      Try again
     </Button>
   </div>
 );
@@ -157,11 +157,11 @@ const SectionCard = ({
 const ROW_SKELETONS = ["first", "second", "third"];
 
 const RowsSkeleton = ({ label }: { label: string }) => (
-  <div className="flex flex-col gap-3 py-1.5" aria-busy aria-label={label}>
+  <output className="flex flex-col gap-3 py-1.5" aria-busy aria-label={label}>
     {ROW_SKELETONS.map((row) => (
       <Skeleton key={row} variant="text" className="h-3.5 w-48 max-w-full" />
     ))}
-  </div>
+  </output>
 );
 
 /** Key, tempo, meter, and length, always all four, so arrangements read the same way. */
@@ -449,7 +449,7 @@ const FilesCard = ({
     if (files.isError) {
       body = (
         <SectionRetry
-          message="Files didn’t load."
+          message="Couldn’t load files."
           busy={files.isFetching}
           onRetry={() => {
             void files.refetch();
@@ -698,7 +698,7 @@ const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
     if (history.isError) {
       body = (
         <SectionRetry
-          message="History didn’t load."
+          message="Couldn’t load history."
           busy={history.isFetching}
           onRetry={() => {
             void history.refetch();
@@ -829,7 +829,7 @@ const SongBodySkeleton = () => (
   <SongPageLayout
     main={
       <>
-        <div
+        <output
           className="grid grid-cols-2 gap-2 @3xl:grid-cols-4"
           aria-busy
           aria-label="Loading arrangement"
@@ -843,7 +843,7 @@ const SongBodySkeleton = () => (
               <Skeleton variant="text" className="mt-2 h-4 w-16" />
             </div>
           ))}
-        </div>
+        </output>
         <CardSkeleton rows={3} />
         <CardSkeleton rows={4} />
       </>
@@ -987,6 +987,7 @@ export const SongPage = ({
     return (
       <SongLoadError
         error={chart.error}
+        retrying={chart.isFetching}
         onRetry={() => {
           void chart.refetch();
         }}

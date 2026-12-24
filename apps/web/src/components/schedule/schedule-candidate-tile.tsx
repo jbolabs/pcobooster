@@ -21,6 +21,7 @@ import { ScheduleCandidateAvatar } from "@/components/schedule/schedule-candidat
 import type { CandidateStatus } from "@/components/schedule/schedule-candidate-details";
 import { ScheduleDayBars } from "@/components/schedule/schedule-day-bars";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -257,12 +258,6 @@ const CandidateFacts = ({
   );
 };
 
-const tirednessText: Record<TirednessLevel, string> = {
-  rested: "text-foreground",
-  busy: "text-status-scheduled",
-  tired: "text-status-declined",
-};
-
 const tirednessFill: Record<TirednessLevel, string> = {
   rested: "bg-status-confirmed-bright",
   busy: "bg-status-scheduled-bright",
@@ -300,19 +295,7 @@ const CandidateTiredness = ({
           />
         }
       >
-        <span className="flex items-baseline gap-1">
-          <span
-            className={cn(
-              "text-base leading-none font-semibold tabular-nums",
-              tirednessText[level]
-            )}
-          >
-            {tiredness}
-          </span>
-          <span className="text-muted-foreground text-xs">
-            {TIREDNESS_LABELS[level]}
-          </span>
-        </span>
+        <TirednessScore tiredness={tiredness} />
         <span className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
           <span
             className={cn(

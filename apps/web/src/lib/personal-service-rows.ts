@@ -3,7 +3,10 @@ import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-
 
 /** Keep one plan across pages, while keeping every assigned team searchable. */
 export const personalServiceRows = (
-  entries: MySchedulePage["entries"]
+  entries: readonly Pick<
+    MySchedulePage["entries"][number],
+    "planId" | "serviceTypeId" | "serviceTypeName" | "sortDate" | "assignment"
+  >[]
 ): ServicePlanRow[] => {
   const plans = new Map<
     string,
@@ -17,7 +20,10 @@ export const personalServiceRows = (
     }
     plans.set(entry.planId, {
       row: {
-        ...entry,
+        planId: entry.planId,
+        serviceTypeId: entry.serviceTypeId,
+        serviceTypeName: entry.serviceTypeName,
+        sortDate: entry.sortDate,
         planTitle: "",
         seriesId: null,
         seriesTitle: null,
