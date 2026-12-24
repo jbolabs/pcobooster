@@ -235,37 +235,30 @@ const PlanRunSheet = ({
   isLoading,
   revealClassName,
   items,
-  onAddSong,
-  onAddBasic,
+  planId,
+  planDate,
   ...listProps
 }: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
-  onAddSong: () => void;
-  onAddBasic: (kind: "header" | "item") => void;
+  planId: string | null;
+  planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
   if (items.length === 0) {
-    return (
-      <PlanItemListEmpty
-        onAddSong={onAddSong}
-        onAddHeader={() => {
-          onAddBasic("header");
-        }}
-        onAddItem={() => {
-          onAddBasic("item");
-        }}
-      />
-    );
+    return <PlanItemListEmpty />;
   }
   return (
     <div className={cn("relative pb-20", revealClassName)}>
       <RunSheetSummary
         items={items}
+        serviceTypeId={listProps.serviceTypeId}
+        planId={planId}
+        planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
@@ -645,6 +638,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             >
               <PlanRunSheet
                 isLoading={isLoading}
+                planId={planId}
+                planDate={planDate}
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}
@@ -656,8 +651,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
                 serviceTypeId={serviceTypeId}
                 handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
-                onAddSong={openSongPicker}
-                onAddBasic={addBasicItem}
               />
             </QueryDataBoundary>
           </PageScrollArea>

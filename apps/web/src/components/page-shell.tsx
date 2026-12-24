@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
+import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
 /**
@@ -9,6 +10,26 @@ import { cn } from "@/lib/utils";
  * `lint/page-width.test.ts` rejects `mx-auto` with a `max-w-*` container width anywhere else.
  */
 const pageColumnClassName = "w-full px-(--page-gutter)";
+
+const PAGE_CONTENT_ID = "page-content";
+
+/** The first Tab stop: past the sidebar, straight to the page. Hidden until focused. */
+export const SkipToPage = () => (
+  <a
+    href={`#${PAGE_CONTENT_ID}`}
+    className={cn(
+      buttonVariants({ size: "sm" }),
+      "fixed top-2 left-2 z-50 transition-none not-focus-visible:sr-only"
+    )}
+    onClick={(event) => {
+      // The hash would land in the URL and fight the router's scroll restoration.
+      event.preventDefault();
+      document.querySelector<HTMLElement>(`#${PAGE_CONTENT_ID}`)?.focus();
+    }}
+  >
+    Skip to content
+  </a>
+);
 
 type PageLayout = "scroll" | "fill" | "center";
 
@@ -39,7 +60,9 @@ export const PageShell = ({
   layout?: PageLayout;
 }) => (
   <main
-    className="bg-background flex flex-1 flex-col md:h-full md:min-h-0 md:overflow-hidden"
+    id={PAGE_CONTENT_ID}
+    tabIndex={-1}
+    className="bg-background flex flex-1 flex-col outline-none md:h-full md:min-h-0 md:overflow-hidden"
     aria-busy={busy || undefined}
     aria-label={label}
   >

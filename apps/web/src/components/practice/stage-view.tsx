@@ -18,6 +18,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import { TextSizeControl } from "@/components/practice/practice-controls";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
+import { ClickButton } from "@/components/songs/click-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -279,6 +280,11 @@ const StageSong = ({
             <span className="tabular-nums">{detail}</span>
           </DialogDescription>
         </div>
+        <ClickButton
+          key={item.id}
+          bpm={item.arrangement?.bpm}
+          meter={item.arrangement?.meter}
+        />
         {sections === null ? null : (
           <TextSizeControl
             size={prefs.textSize}

@@ -127,7 +127,7 @@ export interface SongSubpage {
 }
 
 export interface DetailRoute {
-  parentHref: "/people" | "/songs";
+  parentHref: "/people" | "/services" | "/songs";
   parentLabel: string;
   /** The page's label until something better (such as a person's name) is known. */
   label: string;
@@ -140,6 +140,7 @@ export interface DetailRoute {
 }
 
 const personDetailPattern = /^\/people\/(?<personId>[^/]+)/u;
+const weeksPattern = /^\/services\/[^/]+\/?$/u;
 const songDetailPattern = /^\/songs\/(?<songId>[^/]+)(?<chart>\/chart)?\/?$/u;
 
 /** Detail pages that sit one level under a top-level section. */
@@ -152,6 +153,16 @@ export const parseDetailRoute = (pathname: string): DetailRoute | null => {
       parentLabel: "People",
       label: "Person",
       personId: decodeSegment(encodedPersonId),
+      songId: null,
+      songSubpage: null,
+    };
+  }
+  if (weeksPattern.test(pathname)) {
+    return {
+      parentHref: "/services",
+      parentLabel: "Services",
+      label: "Weeks",
+      personId: null,
       songId: null,
       songSubpage: null,
     };
