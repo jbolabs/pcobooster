@@ -7,9 +7,10 @@ import type {
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CircleAlert, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
 import {
   CoverageNote,
@@ -21,8 +22,6 @@ import {
   MonthViewSkeleton,
   PeopleTitle,
 } from "@/components/people/people-skeletons";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -140,31 +139,6 @@ const ScopeSelect = ({
     </NativeSelect>
   );
 };
-
-const RosterError = ({
-  isRetrying,
-  onRetry,
-}: {
-  isRetrying: boolean;
-  onRetry: () => void;
-}) => (
-  <Alert>
-    <CircleAlert aria-hidden />
-    <AlertTitle>Couldn&apos;t load your teams</AlertTitle>
-    <AlertDescription>
-      <p>Planning Center didn&apos;t answer. Try again in a moment.</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isRetrying}
-        onClick={onRetry}
-      >
-        {isRetrying ? "Retrying…" : "Retry"}
-      </Button>
-    </AlertDescription>
-  </Alert>
-);
 
 /** Team health and the month for the teams a leader chooses; view and teams live in the URL. */
 export const PeoplePage = ({
@@ -297,7 +271,12 @@ export const PeoplePage = ({
   const renderContent = () => {
     if (isRosterError) {
       return (
-        <RosterError isRetrying={isRetryingRoster} onRetry={retryRoster} />
+        <LoadErrorPage
+          title="Couldn't load your teams"
+          error={null}
+          retrying={isRetryingRoster}
+          onRetry={retryRoster}
+        />
       );
     }
     if (view === "health") {

@@ -1820,7 +1820,7 @@ export const ChordChartEditorPage = ({
   songId: string;
   search: SongPageSearch;
 }) => {
-  const { data, error, refetch } = useChordChartSong(songId);
+  const { data, error, isFetching, refetch } = useChordChartSong(songId);
   const access = useChordChartEditAccess();
   const canEdit = access === "editor";
   const { selection, show } = useSongSelection(
@@ -1845,6 +1845,7 @@ export const ChordChartEditorPage = ({
     ) : (
       <SongLoadError
         error={error}
+        retrying={isFetching}
         onRetry={() => {
           void refetch();
         }}
