@@ -1,10 +1,16 @@
 import { Stack } from "expo-router";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
+import {
+  NothingSelected,
+  TwoPane,
+  useTwoPanes,
+} from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
@@ -31,6 +37,8 @@ import type { PeopleRow } from "./dashboard";
 import { peopleMenuItem } from "./people-menu";
 import { PersonListRow } from "./people-row";
 import { describeCommitment, formatMonthDay } from "./person-detail";
+import { PersonPane } from "./person-screen";
+import { PersonSelection } from "./person-selection";
 import { peopleTestIds } from "./routes";
 import { describeHealth, needsAttention } from "./team-health";
 import type { PersonSignal } from "./team-health";
@@ -372,6 +380,12 @@ export const PeopleHome = () => {
   const features = useFeatures();
   const model = usePeopleDashboard();
   const pull = usePullToRefresh(model.refresh);
+  const beside = useTwoPanes();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selection = useMemo(
+    () => (beside ? { selectedId, select: setSelectedId } : null),
+    [beside, selectedId]
+  );
   if (!features.isPending && !features.people) {
     return (
       <View style={styles.empty}>
@@ -403,19 +417,34 @@ export const PeopleHome = () => {
           ],
         }}
       />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="on-drag"
-        refreshControl={<RefreshControl {...pull} />}
-        style={styles.scroll}
-        testID={peopleTestIds.list}
-      >
-        {model.dashboard === undefined ? null : <OfflineNotice />}
-        {model.rosterErrorMessage === null ? <Summary model={model} /> : null}
-        <ActivityProgress model={model} />
-        <Content model={model} />
-      </ScrollView>
+      <PersonSelection value={selection}>
+        <TwoPane
+          detail={
+            selectedId === null ? (
+              <NothingSelected artwork="people" title="No one selected" />
+            ) : (
+              <PersonPane key={selectedId} personId={selectedId} />
+            )
+          }
+          list={
+            <ScrollView
+              contentContainerStyle={styles.content}
+              contentInsetAdjustmentBehavior="automatic"
+              keyboardDismissMode="on-drag"
+              refreshControl={<RefreshControl {...pull} />}
+              style={styles.scroll}
+              testID={peopleTestIds.list}
+            >
+              {model.dashboard === undefined ? null : <OfflineNotice />}
+              {model.rosterErrorMessage === null ? (
+                <Summary model={model} />
+              ) : null}
+              <ActivityProgress model={model} />
+              <Content model={model} />
+            </ScrollView>
+          }
+        />
+      </PersonSelection>
     </>
   );
 };
