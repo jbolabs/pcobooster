@@ -7,7 +7,6 @@ import type {
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { startTransition, useState } from "react";
-import { toast } from "sonner";
 
 import {
   getPlanPersonStatusValue,
@@ -20,7 +19,6 @@ import { SchedulingNotificationNote } from "@/components/schedule/scheduling-not
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import {
   ResponsiveDialog,
@@ -40,11 +38,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
 import type { ScheduleMutationInvalidateContext } from "@/hooks/use-schedule-cache-optimism";
-import { useUnschedulePlanPerson } from "@/hooks/use-unschedule-plan-person";
 import { useUpdatePlanPersonStatus } from "@/hooks/use-update-plan-person-status";
 import { savedPlanTimes, savedTeamPositions } from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
+import { unscheduleWithUndo } from "@/lib/schedule/unschedule-with-undo";
 import { productClient } from "@/product-client";
 
 interface PlanPersonEditDialogProps {
@@ -99,7 +97,7 @@ const PlanPersonStatusPicker = ({
   onChange: (value: PlanPersonStatusValue) => void;
 }) => (
   <section className="flex flex-col gap-2.5">
-    <h3 className={selectionPickerSectionTitleClass}>Confirmation status</h3>
+    <h3 className={selectionPickerSectionTitleClass}>Status</h3>
     <SelectionPickerShell layout="segment">
       {STATUS_ITEMS.map(({ value: itemValue, label, status }) => {
         const selected = value === itemValue;
@@ -142,7 +140,7 @@ const PlanPersonTimesPicker = ({
 
   return (
     <section className="flex flex-col gap-2.5">
-      <h3 className={selectionPickerSectionTitleClass}>Plan times</h3>
+      <h3 className={selectionPickerSectionTitleClass}>Times</h3>
       <SelectionPickerShell>
         {planTimes.map((planTime) => {
           const selected = selectedTimeIdSet.has(planTime.id);
@@ -199,7 +197,6 @@ const PlanPersonEditDialogBody = ({
   const [draftTimeIds, setDraftTimeIds] = useState(initialTimeIds);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [confirmUnscheduleOpen, setConfirmUnscheduleOpen] = useState(false);
 
   const mutationContext: ScheduleMutationInvalidateContext & {
     personId?: string | null;
@@ -229,16 +226,7 @@ const PlanPersonEditDialogBody = ({
     },
   });
 
-  const { handleUnschedule, isUnscheduling } = useUnschedulePlanPerson({
-    onSuccess: () => {
-      onOpenChange(false);
-    },
-    onError: (message) => {
-      toast.error(message);
-    },
-  });
-
-  const isBusy = isSaving || isUpdating || isUnscheduling;
+  const isBusy = isSaving || isUpdating;
   const statusChanged = draftStatus !== initialStatus;
   const timesChanged = !haveSameIds(draftTimeIds, initialTimeIds);
   const hasChanges = statusChanged || timesChanged;
@@ -332,18 +320,16 @@ const PlanPersonEditDialogBody = ({
             <SchedulingNotificationNote notification={person.notification} />
           </div>
           {planTimes.length > 0 ? (
-            <div className="border-border border-t pt-4">
-              <PlanPersonTimesPicker
-                planTimes={planTimes}
-                selectedTimeIds={draftTimeIds}
-                canEdit={canEditTimes}
-                disabled={isBusy}
-                timeZone={timeZone}
-                onToggle={(planTimeId) => {
-                  setDraftTimeIds((current) => toggleId(current, planTimeId));
-                }}
-              />
-            </div>
+            <PlanPersonTimesPicker
+              planTimes={planTimes}
+              selectedTimeIds={draftTimeIds}
+              canEdit={canEditTimes}
+              disabled={isBusy}
+              timeZone={timeZone}
+              onToggle={(planTimeId) => {
+                setDraftTimeIds((current) => toggleId(current, planTimeId));
+              }}
+            />
           ) : null}
         </div>
 
@@ -371,14 +357,15 @@ const PlanPersonEditDialogBody = ({
           className="sm:order-first sm:mr-auto"
           disabled={isBusy}
           onClick={() => {
-            setConfirmUnscheduleOpen(true);
+            onOpenChange(false);
+            unscheduleWithUndo(
+              queryClient,
+              { planPersonId: person.planPersonId, context: mutationContext },
+              person.name
+            );
           }}
         >
-          {isUnscheduling ? (
-            <Spinner />
-          ) : (
-            <Trash2 className="size-4" aria-hidden />
-          )}
+          <Trash2 className="size-4" aria-hidden />
           Unschedule
         </Button>
         <Button
@@ -393,17 +380,6 @@ const PlanPersonEditDialogBody = ({
           Save
         </Button>
       </ResponsiveDialogFooter>
-      <DeleteConfirmationDialog
-        open={confirmUnscheduleOpen}
-        onOpenChange={setConfirmUnscheduleOpen}
-        onConfirm={() => {
-          setConfirmUnscheduleOpen(false);
-          handleUnschedule(person.planPersonId, mutationContext);
-        }}
-        title="Unschedule this person?"
-        description="They come off this position in Planning Center."
-        confirmLabel="Unschedule"
-      />
     </ResponsiveDialogContent>
   );
 };

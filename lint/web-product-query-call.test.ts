@@ -11,6 +11,7 @@ const ignoredDirectories = new Set(["dist", "node_modules"]);
 /** Hooks that only mutate or manage accounts; reads use Better Auth or non-PC APIs. */
 const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-account-panel.ts",
+  "apps/web/src/hooks/use-add-song-to-plan.ts",
   "apps/web/src/hooks/use-adjust-needed-positions.ts",
   "apps/web/src/hooks/use-chord-chart-song.ts",
   "apps/web/src/hooks/use-create-plans.ts",
@@ -18,8 +19,8 @@ const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-my-schedule-mutations.ts",
   "apps/web/src/hooks/use-plan-tab-controller.ts",
   "apps/web/src/hooks/use-schedule-plan-person.ts",
+  "apps/web/src/hooks/use-set-item-note.ts",
   "apps/web/src/hooks/use-times-tab-controller.ts",
-  "apps/web/src/hooks/use-unschedule-plan-person.ts",
   "apps/web/src/hooks/use-update-plan-person-status.ts",
 ]);
 

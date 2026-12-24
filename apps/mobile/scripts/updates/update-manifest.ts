@@ -45,29 +45,31 @@ export interface ExportedFile {
 }
 
 /** A manifest asset (protocol "Asset"). */
-export interface ManifestAsset {
+const manifestAssetSchema = Schema.Struct({
   /** Base64URL SHA-256 of the bytes; phones check it, and the bucket stores the file under it. */
-  readonly hash: string;
+  hash: Schema.String,
   /** MD5 hex of the bytes, the key Expo gives the same file in a build's embedded update. */
-  readonly key: string;
-  readonly contentType: string;
-  readonly fileExtension?: string;
-  readonly url: string;
-}
+  key: Schema.String,
+  contentType: Schema.String,
+  fileExtension: Schema.optionalKey(Schema.String),
+  url: Schema.String,
+});
+export type ManifestAsset = typeof manifestAssetSchema.Type;
 
-export interface UpdateManifest {
-  readonly id: string;
-  readonly createdAt: string;
-  readonly runtimeVersion: string;
-  readonly launchAsset: ManifestAsset;
-  readonly assets: readonly ManifestAsset[];
-  readonly metadata: Readonly<Record<string, string>>;
-  readonly extra: {
-    readonly expoClient: PublicAppConfig;
+export const updateManifestSchema = Schema.Struct({
+  id: Schema.String,
+  createdAt: Schema.String,
+  runtimeVersion: Schema.String,
+  launchAsset: manifestAssetSchema,
+  assets: Schema.Array(manifestAssetSchema),
+  metadata: Schema.Record(Schema.String, Schema.String),
+  extra: Schema.Struct({
+    expoClient: publicAppConfigSchema,
     /** The commit the update was exported from. */
-    readonly revision: string;
-  };
-}
+    revision: Schema.String,
+  }),
+});
+export type UpdateManifest = typeof updateManifestSchema.Type;
 
 /** A file to store in the bucket under its hash. */
 export interface Upload {

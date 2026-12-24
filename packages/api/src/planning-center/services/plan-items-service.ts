@@ -3,6 +3,7 @@ import type {
   PlanningCenterCoreClient,
   PlanningCenterError,
 } from "@pcobooster/api/planning-center/core-client";
+import { liveItemTimesParams } from "@pcobooster/api/planning-center/sparse-fields";
 import {
   isNonEmptyString,
   isNumber,
@@ -23,6 +24,12 @@ interface PlanItemsResponse {
 interface PlanItemResponse {
   data: PCResource;
   included: PCResource[];
+}
+
+export interface PlanItemAddress {
+  readonly serviceTypeId: string;
+  readonly planId: string;
+  readonly itemId: string;
 }
 
 /** A plan-item update must explicitly preserve or clear its duration. */
@@ -75,6 +82,24 @@ export class PlanningCenterPlanItemsService {
       );
   }
 
+  /**
+   * When LIVE ran each item, per plan time. Read from the items because reading the plan's
+   * `live` resource creates records in Planning Center, and following must change nothing.
+   */
+  getLiveItemTimes(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<PCResource[], PlanningCenterError> {
+    return Effect.map(
+      this.core.fetchAllWithIncluded(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items`,
+        { include: "item_times", ...liveItemTimesParams },
+        5
+      ),
+      ({ included }) => included.filter(({ type }) => type === "ItemTime")
+    );
+  }
+
   getPlanItem(
     serviceTypeId: string,
     planId: string,
@@ -117,7 +142,7 @@ export class PlanningCenterPlanItemsService {
   ): Effect.Effect<PlanItemResponse, PlanningCenterError> {
     return this.core
       .fetch(
-        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}?include=song,arrangement,key`,
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}?include=${PLAN_ITEM_INCLUDES}`,
         { method: "PATCH", body: buildItemPayload(attributes, itemId) }
       )
       .pipe(
@@ -158,6 +183,71 @@ export class PlanningCenterPlanItemsService {
             },
           },
         }
+      )
+      .pipe(Effect.asVoid);
+  }
+
+  /** The service type's item note categories, deleted ones left out. */
+  getNoteCategories(
+    serviceTypeId: string
+  ): Effect.Effect<PCResource[], PlanningCenterError> {
+    return this.core.fetchAll(
+      `/services/v2/service_types/${serviceTypeId}/item_note_categories`,
+      {},
+      1
+    );
+  }
+
+  /** Planning Center takes a note's category only when the note is made. */
+  createItemNote(
+    { serviceTypeId, planId, itemId }: PlanItemAddress,
+    categoryId: string,
+    content: string
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return Effect.map(
+      this.core.fetch(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_notes`,
+        {
+          method: "POST",
+          body: {
+            data: {
+              type: "ItemNote",
+              attributes: { content, item_note_category_id: categoryId },
+            },
+          },
+        }
+      ),
+      ({ data }) => data
+    );
+  }
+
+  updateItemNote(
+    { serviceTypeId, planId, itemId }: PlanItemAddress,
+    noteId: string,
+    content: string
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return Effect.map(
+      this.core.fetch(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_notes/${noteId}`,
+        {
+          method: "PATCH",
+          body: {
+            data: { type: "ItemNote", id: noteId, attributes: { content } },
+          },
+        }
+      ),
+      ({ data }) => data
+    );
+  }
+
+  deleteItemNote(
+    { serviceTypeId, planId, itemId }: PlanItemAddress,
+    noteId: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_notes/${noteId}`,
+        { method: "DELETE" }
       )
       .pipe(Effect.asVoid);
   }

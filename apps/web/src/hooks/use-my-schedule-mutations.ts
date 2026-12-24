@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { myScheduledServicesKey } from "@/hooks/use-my-scheduled-services";
 import { settleScheduleMutationQueries } from "@/hooks/use-schedule-cache-optimism";
+import { dismissFailedSave, showFailedSave } from "@/lib/failed-save-toast";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
@@ -40,20 +41,20 @@ const updateEntries = (
   );
 };
 
+interface RequestAnswer {
+  readonly entry: MyScheduleEntry;
+  readonly answer: "accept" | "decline";
+  readonly reason?: string;
+}
+
+const answerField = (entry: MyScheduleEntry) => `answer:${entry.id}`;
+
 /** Shows an answer at once, and rereads the schedule if Planning Center refuses it. */
 export const useAnswerRequest = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: scheduleMutationKey,
-    mutationFn: async ({
-      entry,
-      answer,
-      reason,
-    }: {
-      entry: MyScheduleEntry;
-      answer: "accept" | "decline";
-      reason?: string;
-    }) =>
+    mutationFn: async ({ entry, answer, reason }: RequestAnswer) =>
       await productClient.run((api) =>
         api.mySchedule.answer({
           params: { scheduleId: entry.id },
@@ -66,6 +67,7 @@ export const useAnswerRequest = () => {
         })
       ),
     onMutate: async ({ entry, answer }) => {
+      dismissFailedSave(answerField(entry));
       await queryClient.cancelQueries({ queryKey: myScheduledServicesKey() });
       updateEntries(queryClient, (entries) =>
         entries.flatMap((candidate) => {
@@ -84,13 +86,21 @@ export const useAnswerRequest = () => {
         planId: entry.planId,
       });
     },
-    onError: (error) => {
-      reportFailure(error);
+    onError: (error, request) => {
+      showFailedSave({
+        field: answerField(request.entry),
+        name: `your answer for ${request.entry.serviceTypeName}`,
+        error,
+        onRetry: () => {
+          mutation.mutate(request);
+        },
+      });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.myScheduledPlans(),
       });
     },
   });
+  return mutation;
 };
 
 export const useAddBlockout = (orgTimeZone: string) => {

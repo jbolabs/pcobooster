@@ -15,6 +15,7 @@ import { useDeferredValue, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { DatePickerField } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
@@ -214,6 +215,7 @@ const SourceList = ({
       {searching && shownTemplates.length + shownPlans.length === 0 ? (
         <p className="text-muted-foreground px-3 py-6 text-center">
           No matches
+          <NoResultsNotice />
         </p>
       ) : null}
     </>
@@ -442,10 +444,15 @@ const NewPlanForm = ({
           <QueryDataBoundary
             title="Couldn't load earlier plans"
             query={history}
+            className="px-3"
           >
             {null}
           </QueryDataBoundary>
-          <QueryDataBoundary title="Couldn't load templates" query={templates}>
+          <QueryDataBoundary
+            title="Couldn't load templates"
+            query={templates}
+            className="px-3"
+          >
             {null}
           </QueryDataBoundary>
           {loading ? (

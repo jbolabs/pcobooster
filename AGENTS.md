@@ -67,7 +67,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Never add prod values to `pcobooster-dev`, never give a PR job the `production` environment, and never read secrets via `process.env` in stacks (use `Config`).
 - pcobooster: only stage `local` (`alchemy.run.ts`) and `alchemy.secrets.ts` declare Infisical. The secrets stack's `preview` tier (and `staging`) map to `pcobooster-prod` env `preview`; the operator runs `secrets:plan:*`/`secrets:deploy:*`, which pass `--profile admin`.
 - `bun run secrets:dev <cmd>` serves non-Alchemy scripts (`pc:check-contracts`): it loads `pcobooster-dev` with the Infisical CLI and gives `<cmd>` only the `cloud` allowlist, never an `INFISICAL_*` variable. The dev PAT is a deliberate grant (the Agape church token, used by `dev:church`).
-- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
+- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `ios-signing`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
 
 ## Coding Style & Naming Conventions
 
@@ -93,7 +93,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - For dependent changes, use GitHub native stacks with the official `gh-stack` extension; follow the workflow in [README.md](README.md#stacked-pull-requests). Validate each layer and merge through the stack after its checks pass.
 - Commit messages: short, imperative, scoped to a change (e.g., `Refactor data flow and harden scheduling foundations`).
 - Prefer small commits for follow-up cleanup instead of amend-heavy history.
-- PRs should include: summary, behavior changes, test coverage notes, and screenshots for UI changes.
+- PRs should include: summary, behavior changes, test coverage notes, and pictures for UI changes, plus a short recording for interactions. Put them in the PR's Artifacts tab and link them from the Proof section; see [docs/proofed-delivery.md](docs/proofed-delivery.md#pictures-and-recordings).
 - For visible or high-risk changes, use the repo-local `proofed-pr` workflow in `docs/proofed-delivery.md`; proof must match the current PR head and base.
 
 ## Request Budget

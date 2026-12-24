@@ -8,7 +8,7 @@ import {
 } from "@pcobooster/planning-center-models/tiredness";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -37,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { listRowProps } from "@/lib/list-navigation";
 import type { PeopleDashboardRow } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -46,8 +47,9 @@ import {
   isRosterSignal,
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
+import type { KeptState } from "@/lib/visit-trail";
 
-type RosterSort = "name" | "lastServed" | "tiredness";
+type RosterSort = KeptState["people.sort"];
 
 const sortLabels: Record<RosterSort, string> = {
   name: "Person",
@@ -201,7 +203,6 @@ interface TeamRosterProps {
   /** Below the rows, such as how many people are shown and a way to load more. */
   footer?: ReactNode;
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
-  onOpenPerson: (person: PeopleDashboardRosterPerson) => void;
 }
 
 /** Everyone in scope with how they have been serving and responding. */
@@ -212,9 +213,8 @@ export const TeamRoster = ({
   empty,
   footer,
   getPersonIntentProps,
-  onOpenPerson,
 }: TeamRosterProps) => {
-  const [sort, setSort] = useState<RosterSort>("name");
+  const [sort, setSort] = useKeptState("people.sort", () => "name");
   const sorted = useMemo(
     () =>
       rows
@@ -226,7 +226,8 @@ export const TeamRoster = ({
 
   return (
     <Panel className="shrink-0">
-      <div className="hidden md:block">
+      {/* The columns need the page's width, not the screen's: a tablet's sidebar takes its share. */}
+      <div className="hidden @3xl:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="[&>th]:h-9">
@@ -280,11 +281,8 @@ export const TeamRoster = ({
               : sorted.map(({ person, member, loading }) => (
                   <TableRow
                     key={person.id}
-                    className="cursor-pointer"
+                    className="relative"
                     {...getPersonIntentProps(person)}
-                    onClick={() => {
-                      onOpenPerson(person);
-                    }}
                   >
                     <TableCell>
                       <div className="flex min-w-0 items-center gap-3">
@@ -294,10 +292,7 @@ export const TeamRoster = ({
                             {...listRowProps}
                             to="/people/$personId"
                             params={{ personId: person.id }}
-                            className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                            }}
+                            className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             <ReplayMask>{person.name}</ReplayMask>
                           </Link>
@@ -352,7 +347,7 @@ export const TeamRoster = ({
           </TableBody>
         </Table>
       </div>
-      <div className="divide-border/60 flex flex-col divide-y md:hidden">
+      <div className="divide-border/60 flex flex-col divide-y @3xl:hidden">
         {isLoading
           ? Array.from({ length: 4 }, (_, index) => (
               <PersonLineSkeleton key={index} index={index} />
@@ -371,7 +366,6 @@ export const TeamRoster = ({
                   <PersonRowButton
                     person={person}
                     getPersonIntentProps={getPersonIntentProps}
-                    onOpenPerson={onOpenPerson}
                     size="flush"
                   >
                     <PersonAvatar person={person} />

@@ -32,6 +32,19 @@ export const automationMarker = (
     return value !== undefined && !FALSE_FORMS.has(value.trim().toLowerCase());
   }) ?? null;
 
+/**
+ * Refuses a Bun other than the one package.json pins. Bun's version changes the folders it
+ * installs into, which the update runtime version reads: with another Bun, an update is published
+ * for a runtime version no phone has, and a build is one no update reaches.
+ */
+export const assertPinnedBun = (running: string, pinned: string): void => {
+  if (`bun@${running}` !== pinned) {
+    throw new Error(
+      `This is bun@${running}, but package.json pins ${pinned}. Install the pinned version, run \`bun install\`, and start again.`
+    );
+  }
+};
+
 export type SigningMode = "api-key" | "xcode-account";
 
 export interface SigningInput {

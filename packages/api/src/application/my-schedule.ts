@@ -2,6 +2,7 @@
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import { currentUserPersonId } from "@pcobooster/api/application/people";
 import {
+  explainPlanningCenterMissing,
   PlanningCenterAccess,
   withPlanningCenterFaults,
 } from "@pcobooster/api/application/planning-center-access";
@@ -13,11 +14,8 @@ import {
   getMyBlockoutDatesPage,
   getMyBlockoutsPage,
 } from "@pcobooster/api/modules/planning-center/my-blockouts";
-import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
-import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
-import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
   MyBlockoutDatesPage,
   MyBlockoutInput,
@@ -25,8 +23,6 @@ import type {
   MyScheduleAnswerInput,
 } from "@pcobooster/contracts/http/my-schedule";
 import { Effect } from "effect";
-
-const NOT_FOUND_STATUS = 404;
 
 const success = { success: true as const };
 
@@ -48,18 +44,6 @@ const requireMyPersonId = Effect.gen(function* requirePersonId() {
   return personId;
 });
 
-const reportMissing =
-  (message: string, resource: string) =>
-  <Value, Requirements>(
-    effect: Effect.Effect<Value, PlanningCenterError, Requirements>
-  ): Effect.Effect<Value, PlanningCenterError | NotFound, Requirements> =>
-    Effect.mapError(effect, (failure) =>
-      failure instanceof PlanningCenterApiError &&
-      failure.status === NOT_FOUND_STATUS
-        ? new NotFound({ message, resource })
-        : failure
-    );
-
 export const answerMySchedule = (input: MyScheduleAnswerInput) =>
   Effect.gen(function* answerRequest() {
     const peopleService = yield* PlanningCenterPeople;
@@ -75,7 +59,7 @@ export const answerMySchedule = (input: MyScheduleAnswerInput) =>
         { personId, serviceTypeId, planId }
       )
       .pipe(
-        reportMissing(
+        explainPlanningCenterMissing(
           "This request is no longer on your schedule. Refresh to see what is.",
           "schedule"
         )
@@ -146,6 +130,11 @@ export const removeMyBlockout = (blockoutId: string) =>
     yield* ensureRequestIsOpen;
     yield* peopleService
       .deletePersonBlockout(personId, blockoutId)
-      .pipe(reportMissing("This blockout was already removed.", "blockout"));
+      .pipe(
+        explainPlanningCenterMissing(
+          "This blockout was already removed.",
+          "blockout"
+        )
+      );
     return success;
   }).pipe(withPlanningCenterFaults);

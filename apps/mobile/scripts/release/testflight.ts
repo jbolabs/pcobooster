@@ -27,6 +27,7 @@ import process from "node:process";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import rootPackage from "../../../../package.json" with { type: "json" };
 import { APP_VERSION } from "../version";
 import { sourceState } from "./artifact-provenance";
 import {
@@ -41,6 +42,7 @@ import { makeAltoolUploader } from "./ci-adapters";
 import type { ArtifactIdentity, UploadReceipt } from "./ci-ledger";
 import {
   PREBUILT_FRAMEWORKS_WITHOUT_DSYMS,
+  assertPinnedBun,
   automationMarker,
   parseBuildNumber,
   processingOutcome,
@@ -281,6 +283,7 @@ const confirmOnTerminal = async (
 };
 
 const main = async (): Promise<void> => {
+  assertPinnedBun(process.versions.bun ?? "", rootPackage.packageManager);
   // Refuse before reading anything from App Store Connect.
   assertLocalRun(process.env);
   const key = ascKeyFromEnv(process.env);

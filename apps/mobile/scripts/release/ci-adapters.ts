@@ -90,7 +90,14 @@ export const withPrivateKeyFile = <T>(
 
 const DELIVERY_ID =
   /delivery[\s_-]*(?:uuid|id)["'\s:=]+(?<id>[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})/iu;
-const UPLOAD_ERROR = /"product-errors"|\bERROR:/u;
+const PRODUCT_ERRORS = /"product-errors"/u;
+const LOGGED_ERROR = /\bERROR:/u;
+/** altool logs `ERROR:` lines for harmless things too, such as having no earlier upload to resume. */
+const UPLOAD_SUCCEEDED = /UPLOAD SUCCEEDED with no errors/u;
+
+const reportsUploadError = (output: string): boolean =>
+  PRODUCT_ERRORS.test(output) ||
+  (LOGGED_ERROR.test(output) && !UPLOAD_SUCCEEDED.test(output));
 
 /** The delivery UUID altool printed, if any. */
 export const deliveryId = (output: string): string | null =>
@@ -142,7 +149,7 @@ export const makeAltoolUploader =
     );
     const output = `${result.stdout}\n${result.stderr}`;
     writeFileSync(path.join(out, "upload-output.txt"), output);
-    if (result.status !== 0 || UPLOAD_ERROR.test(output)) {
+    if (result.status !== 0 || reportsUploadError(output)) {
       throw new Error(
         `altool exited ${result.status}; see upload-output.txt (sha256 ${sha256(output)}).`
       );

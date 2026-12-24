@@ -17,6 +17,7 @@ import {
 } from "../apps/mobile/scripts/release/asc";
 import type { Fetch } from "../apps/mobile/scripts/release/asc";
 import {
+  assertPinnedBun,
   automationMarker,
   chooseBuildNumber,
   exportOptionsPlist,
@@ -65,6 +66,25 @@ describe("automation", () => {
       "JENKINS_URL"
     );
     expect(automationMarker({})).toBeNull();
+  });
+});
+
+/** What a run with this Bun is told when 1.4.2 is pinned. */
+const withBun = (running: string): string => {
+  try {
+    assertPinnedBun(running, "bun@1.4.2");
+    return "accepted";
+  } catch (error) {
+    return error instanceof Error ? error.message : "failed";
+  }
+};
+
+describe(assertPinnedBun, () => {
+  it("accepts only the Bun that package.json pins", () => {
+    expect([withBun("1.4.2"), withBun("1.4.5")]).toStrictEqual([
+      "accepted",
+      "This is bun@1.4.5, but package.json pins bun@1.4.2. Install the pinned version, run `bun install`, and start again.",
+    ]);
   });
 });
 

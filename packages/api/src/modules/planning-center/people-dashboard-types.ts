@@ -35,6 +35,8 @@ export interface ServingRhythm {
   /** Upcoming schedules still unconfirmed. */
   pendingUpcoming: number;
   nextPendingOn: string | null;
+  /** Upcoming org days they said no to, soonest first. */
+  declinedAhead: string[];
 }
 
 /** A service or rehearsal day in a person's month, one per position, service type, and status. */

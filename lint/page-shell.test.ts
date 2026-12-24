@@ -26,10 +26,18 @@ const outsideInset = new Map([
     "apps/web/src/routes/connect.tsx",
     "the screen an AI assistant sends people to",
   ],
+  [
+    "apps/web/src/components/live/live-screen.tsx",
+    "the full-screen view that follows a service",
+  ],
 ]);
 
 /** Vertical scrollers that are not the page: overlays and boxed panels scroll inside themselves. */
 const panelScrollers = new Map([
+  [
+    "apps/web/src/components/live/live-screen.tsx",
+    "the full-screen live view, outside the inset",
+  ],
   [
     "apps/web/src/components/my-schedule/block-days-dialog.tsx",
     "a dialog body on phones",
@@ -87,6 +95,10 @@ const panelScrollers = new Map([
   [
     "apps/web/src/components/practice/practice-stage.tsx",
     "an item's notes above its chart, capped so the chart keeps its room",
+  ],
+  [
+    "apps/web/src/components/songs/add-to-plan-button.tsx",
+    "the popover's list of upcoming plans",
   ],
   [
     "apps/web/src/components/songs/chord-chart-import-dialog.tsx",

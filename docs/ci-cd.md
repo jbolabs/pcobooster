@@ -219,6 +219,10 @@ dSYMs stay in the archive and the IPA carries `Symbols/`; the source-map workstr
 
 `ios:release` runs the gate before archiving and again after, parsing the entire archived `main.jsbundle` with the matching `hermesc -b -dump-bytecode` reader and recording its SHA-256. A header/version match alone cannot pass. The archive app tree is separately stamped and verified against source before/after the build; the host probe still does not execute the React Native archive bundle or establish native/device startup. Evidence (`evidence.json`, probe output, bytecode hashes) lands in ignored `apps/mobile/build/hermes-gate/runs/<revision>`, labeled `host-hermes-probe`: it covers module load and client construction, not React Native, UIKit, native modules, routing, or a device. The gate is not part of `bun run ci`; run it when a change touches `packages/contracts`, `packages/client`, `packages/planning-center-models`, or app startup, and always before a release.
 
+### Unsigned build on pull requests
+
+The `iOS build` workflow (`.github/workflows/ios-build.yml`) runs `ios:release --prepare` on GitHub's `xcode-27` runner when a pull request changes the app's native inputs. It has no credentials, so it cannot sign, upload, or publish; its build number is a placeholder.
+
 ### Release smoke check
 
 `bun run --cwd apps/mobile ios:release-smoke --build` builds a Release simulator app (Hermes bytecode, no Metro) with `EXPO_PUBLIC_PCOB_RELEASE_SMOKE=1`, selects the first Shutdown shared simulator (`agent-sim-1`, `agent-sim-2`, `agent-sim-3`, then `agent-sim-ipad`; `--simulator` may select one explicitly), uninstalls only this app to clear its container and trigger its own first-install Keychain cleanup, and cold-launches five paths with Maestro: fresh install signed out, signed out offline, fixture sign-in saved to the Keychain, restored session, and restored session offline. The simulator is never erased; exit cleanup shuts down only the simulator this invocation booted. A path passes when its first screen appears, the process is still running, `device.log` has no fatal JS or native error, and no crash report appeared. The smoke flag routes every request to the fixtures, or fails it as a lost connection, while the Keychain, app storage, query-cache restoration, native modules, and router stay real; no Planning Center or production API request is made. `release-ios.sh` refuses to archive with the flag set, and builds without it never read `-PCOBSmoke`. Before/after source fingerprints and full native app/bundle hashes bind the build stamp. Without `--build`, reuse requires the same source state and every app file to match; a dirty stamp cannot be promoted to clean evidence after reverting edits. A sealed evidence tree and manifest validator check all five paths, app/source identity, logs, and screenshots. Revalidate retained evidence with `bun run --cwd apps/mobile scripts/release/artifact-cli.ts verify-evidence <capture-directory> <app-directory>`; the sibling `<capture-directory>.sha256` is an integrity checksum, not a signature against a malicious operator. Evidence lands in `apps/mobile/.captures/release-smoke/<revision>/manifest.json` with each path's log, screenshots, and Maestro output, labeled `simulator-release-smoke`.
@@ -235,16 +239,43 @@ Release builds check `https://pcobooster.com/api/updates/manifest` at every cold
 
 ### Which builds an update reaches
 
-Each build's runtime version is Expo's fingerprint of its native layer (`runtimeVersion: { policy: "fingerprint" }`), and an update reaches only builds with the runtime version it was published for. `apps/mobile/fingerprint.config.cjs` keeps the fingerprint identical on every Mac: it leaves out the version and build number, package.json scripts, and whether the Mac has ccache, and adds `app.config.ts` itself (its config plugin), the asset catalog that plugin copies, the update certificate, and `patches/`. Under bun's isolated install, Expo identifies third-party native modules by package name, version, and store path rather than their files, so their native code changes the runtime version through a version bump or a patch. Any patch counts, server-only ones included; that errs toward needing a new build. The publish warns when nothing is published yet for its runtime version, since a first update reaches only builds whose `build/release/runtime-version` matches. A native change therefore makes a new runtime version, and builds without that change keep the last update published for theirs. Every build's runtime version is in its `EXUpdates.bundle/fingerprint`; `release-ios.sh` refuses an archive without one and records it beside the archive (`build/release/runtime-version`).
+Each build's runtime version is Expo's fingerprint of its native layer (`runtimeVersion: { policy: "fingerprint" }`), and an update reaches only builds with the runtime version it was published for. `apps/mobile/fingerprint.config.cjs` keeps the fingerprint identical on every Mac: it leaves out the version and build number, package.json scripts, and whether the Mac has ccache, and adds `app.config.ts` itself (its config plugin), the asset catalog that plugin copies, the update certificate, and `patches/`. Under bun's isolated install, Expo identifies third-party native modules by package name, version, and store path rather than their files, so their native code changes the runtime version through a version bump or a patch. Any patch counts, server-only ones included; that errs toward needing a new build. The store path also depends on the Bun version: Bun 1.4.5 gave build 386's revision a runtime version its phones would never match, where the pinned 1.4.2 matched. Compute it only with the Bun that `package.json` pins; changing that pin needs a new build. The publish warns when nothing is published yet for its runtime version, since a first update reaches only builds whose `build/release/runtime-version` matches. A native change therefore makes a new runtime version, and builds without that change keep the last update published for theirs. Every build's runtime version is in its `EXUpdates.bundle/fingerprint`; `release-ios.sh` refuses an archive without one and records it beside the archive (`build/release/runtime-version`).
+
+On a pull request that touches `apps/mobile`, `patches`, `package.json`, or `bun.lock`, the `iOS update fit` workflow compares its runtime version with its base's. The check it adds is named with the answer, `iPhone: over the air` or `iPhone: needs a new build`, and its summary lists the native changes. It informs and never blocks a merge: after a native change merges, nothing on main can reach installed apps over the air until a build is released.
 
 ### How it is served
 
 - One R2 bucket per stage (`apps/server/src/mobile-update-bucket.ts`), kept for production and staging. Assets are stored under their SHA-256 and never change; each runtime version has one stored answer, `ios/<runtime>/current.json` (`@pcobooster/contracts/mobile-updates`).
 - The API Worker reads the bucket through a read-only binding and serves `GET /api/updates/manifest` and `GET /api/updates/assets/:hash` (`packages/api/src/http/mobile-updates.ts`). It answers 204 when nothing is published for a runtime version, "no update available" to a phone already running the update, and the stored manifest or rollback otherwise. Every check logs `update check` with the runtime version, the phone's current update id, and the outcome, so Workers Logs show which builds check in and what they are told.
-- Everything a phone receives is signed on the operator's Mac before upload, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
+- Everything a phone receives is signed before upload, on the operator's Mac or in a GitHub job Jake approved, and builds embed the certificate (`apps/mobile/certs/updates-certificate.pem`, keyid `main`, `rsa-v1_5-sha256`). A phone refuses any manifest or directive the certificate does not verify, and checks every asset against the manifest's hash. The Worker holds no signing key, so neither it nor anyone who can write the bucket can make phones run code the key did not sign. Someone who can write the bucket (deploy tokens and the operator) could still re-serve an older signed answer: a superseded update to phones that have not moved past it, or a rollback to another runtime version, since directives do not name one.
 - `expo-updates` falls back to the previous update by itself when a new one crashes before it finishes launching.
 
-### Publishing
+### Testers
+
+TestFlight phones can get an update before everyone else. On each launch the app asks StoreKit where it was installed from (`apps/mobile/src/app-shell/update-audience.ts`) and, on TestFlight, sends `audience="testers"` in `Expo-Extra-Params` with later update checks. The server then answers from `ios/<runtime>/testers.json`, or from `current.json` when testers have nothing of their own. An App Review phone also counts as a tester. `ios:update` publishes to both.
+
+```bash
+bun run ios:update --testers
+bun run ios:update --promote <update-id> --runtime-version <fingerprint>
+```
+
+`--testers` publishes, or with `--rollback` rolls back, for testers alone. `--promote` copies the testers' signed answer to everyone and refuses if testers have since been given another update, so everyone gets exactly what was tried. `ios:update:status --testers` shows what testers are told.
+
+### Publishing from GitHub
+
+Run the **iPhone update** workflow (`.github/workflows/ios-update.yml`) on `main`. Each step runs `scripts/ios/update-release.ts`:
+
+1. **Prepare** has no credentials. It requires production to serve this commit, which means its checks passed, and refuses when no build in `apps/mobile/released-builds.json` has this commit's runtime version or when nothing changed in the app. It exports the JavaScript, runs the [release Hermes gate](#release-hermes-gate), and lists which builds the update reaches and what is new in the run's summary.
+2. **Testers** waits for Jake's approval (`ios-testers`), signs that export, gives it to TestFlight phones, and checks what they get.
+3. **Everyone** waits for a second approval (`ios-everyone`) and copies the testers' signed answer, so everyone gets exactly what was tried.
+
+Starting a newer update cancels one still waiting. This route skips the [release smoke check](#release-smoke-check) that the Mac route runs: trying the update on a TestFlight phone before approving **Everyone** takes its place.
+
+Add each build to `apps/mobile/released-builds.json` when it reaches TestFlight, with the runtime version its release printed. An update that fits no listed build is refused, because it would reach no phone.
+
+The jobs work once `infra:deploy` has created both environments and `bun run ios:release-keys` has stored their keys ([token scope](#deployment-credentials-and-token-scope)).
+
+### Publishing from a Mac
 
 ```bash
 bun run ios:update
@@ -262,6 +293,8 @@ From a clean checkout at `origin/main`, after main's deploy finished, with the K
 Source maps from the export stay in `apps/mobile/build/updates/<revision>/export`; they are not uploaded.
 
 ### Rolling back
+
+From GitHub, run the **iPhone rollback** workflow (`.github/workflows/ios-rollback.yml`) on `main` and approve it once. Choose everyone or testers, and a build number unless it is the newest. It never waits behind an update: an update still waiting for its **Everyone** approval then refuses, because testers no longer have it. From a Mac:
 
 ```bash
 bun run ios:update --rollback [--runtime-version <fingerprint>]
@@ -291,11 +324,7 @@ bun run ios:update --stage local --yes
 
 ### Signing key
 
-The key was generated with `npx expo-updates codesigning:generate` (RSA 2048, certificate valid to 2036-10-09) and lives only in the operator's Keychain; keep a backup (for example in a password manager). Losing it does not break installed builds, but no update can reach them until a TestFlight build ships a new certificate. To rotate: generate a new pair, commit the new certificate, save the key with `bun run secrets:set mobile-updates UPDATES_SIGNING_KEY_PEM_BASE64 --stdin`, and ship a TestFlight build. The certificate is part of the fingerprint, so the new build has a new runtime version and old builds keep the last update signed with the old key.
-
-### Not yet automated
-
-Publishing runs from a person's Mac, like TestFlight uploads. A CI executor would need the signing key in a protected GitHub environment with a required reviewer, and its own approval.
+The key was generated with `npx expo-updates codesigning:generate` (RSA 2048, certificate valid to 2036-10-09) and lives in the operator's Keychain and, for the GitHub workflows, in the `ios-testers` and `ios-everyone` environments; keep a backup (for example in a password manager). Losing it does not break installed builds, but no update can reach them until a TestFlight build ships a new certificate. To rotate: generate a new pair, commit the new certificate, save the key with `bun run secrets:set mobile-updates UPDATES_SIGNING_KEY_PEM_BASE64 --stdin`, run `bun run ios:release-keys`, and ship a TestFlight build. The certificate is part of the fingerprint, so the new build has a new runtime version and old builds keep the last update signed with the old key.
 
 ## Deployment credentials and token scope
 
@@ -305,7 +334,10 @@ Publishing runs from a person's Mac, like TestFlight uploads. A CI executor woul
 - Production token: only `production`, restricted to `main`.
 - `production` is the one jbolabs environment for production secrets. It also carries `INFISICAL_IDENTITY_ID` (`ci-prod`) and `INFISICAL_OIDC_AUDIENCE`, the only subject `ci-prod` trusts (`repo:jbolabs@305914027/*:environment:production`). A job that reads `pcobooster-prod` declares `environment: production` and `id-token: write`; no job does yet. It replaced `cloudflare-production`, which Alchemy retains untouched: delete it by hand after the rename merges. `scripts/infra/environments.test.ts` fails if `production` admits any branch other than `main`.
 - Access check credentials: only preview and staging environments. Their service-token ID is a variable.
-- Optional PostHog annotation key: only production. Signing/release credentials are separate and the release executor stays blocked.
+- Optional PostHog annotation key: only production.
+- iOS release environments: `ios-testers` and `ios-everyone`, `main` only. Every job in them waits until Jake approves it on GitHub. Alchemy gives each a token that can only read and write production's update bucket, as S3 credentials (`UPDATES_BUCKET_ACCESS_KEY_ID`, `UPDATES_BUCKET_SECRET_ACCESS_KEY`), because R2 accepts bucket-scoped tokens only through its S3 API.
+
+The signing and Apple keys for those environments never pass through Alchemy, which would keep a readable copy in the shared state store that preview deploys can reach. `bun run ios:release-keys` copies them from the operator's Keychain straight to GitHub, and refuses unless GitHub already holds both environments for an approval: the update signing key (`mobile-updates`) to both, and the App Store Connect key (`apple`) and distribution certificate and profile (`ios-signing`) to `ios-testers` only.
 
 The preview token permits account-level Workers Scripts, KV, D1, R2, Secrets Store, Flagship, and Access writes. Production adds the existing zone-specific DNS, redirects, WAF, and bot permissions; neither can administer tokens. These grants can affect other resources in the same account. Namespaces and GitHub environments do not enforce per-secret Cloudflare isolation: a preview deployer with Workers and Secrets Store Edit can bind another account secret to code it controls. Keep preview approval strict. Separate Cloudflare accounts are required if previews must be unable to consume production secrets under the current account-level permission model.
 

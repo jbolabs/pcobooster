@@ -28,7 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
 import {
@@ -45,8 +45,6 @@ import { cn } from "@/lib/utils";
 const PREVIEW_SETTLE_MS = 250;
 /** History rows the preview shows before "Show all". */
 const PREVIEW_HISTORY_ROWS = 8;
-/** Wide enough for the preview beside the list; narrower screens preview on tap. */
-const SIDE_PREVIEW_QUERY = "(min-width: 768px)";
 
 const Property = ({
   label,
@@ -324,7 +322,8 @@ export const AddSongPalette = ({
   const [query, setQuery] = useState("");
   const [highlightedSongId, setHighlightedSongId] = useState("");
   const [tappedSong, setTappedSong] = useState<SongCatalogEntry | null>(null);
-  const sidePreview = useMediaQuery(SIDE_PREVIEW_QUERY);
+  // Phones preview on tap; wider screens show the preview beside the list.
+  const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
   const search = useSongSearch(deferredQuery);
   const suggestions = useSongSuggestions();

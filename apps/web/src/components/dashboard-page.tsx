@@ -1,13 +1,13 @@
+import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type {
   Plan,
   ServiceType,
 } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -30,6 +30,10 @@ import {
   MobilePlanBack,
   PlanHeaderFallback,
 } from "@/components/schedule/plan-header-fallback";
+import {
+  PlanNeighborList,
+  PlanSwitcher,
+} from "@/components/schedule/plan-neighbors";
 import { PlanOverviewTab } from "@/components/schedule/plan-overview-tab";
 import { PlanTab } from "@/components/schedule/plan-tab";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
@@ -43,91 +47,23 @@ import {
   HoverCardTrigger,
   HoverLabel,
 } from "@/components/ui/hover-card";
-import { Item } from "@/components/ui/item";
-import { MiddleTruncate } from "@/components/ui/middle-truncate";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
-import {
-  ADJACENT_PLANS_LIMIT,
-  createAdjacentPlansQueryOptions,
-} from "@/hooks/use-plans";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { createAdjacentPlansQueryOptions } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
-import type { PageTarget } from "@/lib/page-target";
+import { getPlanViewLabel } from "@/lib/app-routes";
+import { currentDate } from "@/lib/clock";
+import { buildPlanSubtitle, formatHeaderPlanDate } from "@/lib/plan-heading";
+import { listedPlansOn, planTarget } from "@/lib/plan-neighbors";
+import type { PlanDirection, PlanNeighbors } from "@/lib/plan-neighbors";
 import { queryKeys } from "@/lib/query-keys";
 import type { DashboardView } from "@/lib/schedule-navigation";
-
-const formatHeaderPlanDate = (
-  date: Date | string | undefined,
-  orgTimeZone: string
-) => {
-  if (date === undefined || date === "") {
-    return "No date";
-  }
-  const dateObj = date instanceof Date ? date : new Date(date);
-  if (Number.isNaN(dateObj.getTime())) {
-    return "Invalid date";
-  }
-
-  return formatPlanDate(dateObj, orgTimeZone);
-};
-
-const escapeRegExp = (value: string): string =>
-  value.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-
-const buildPlanSubtitle = (
-  serviceTypeName: string,
-  planTitle: string | undefined,
-  seriesTitle: string | undefined
-): string | null => {
-  const rawSubtitle = (seriesTitle ?? planTitle ?? "").trim();
-  if (!rawSubtitle) {
-    return null;
-  }
-
-  const normalizedServiceTypeName = serviceTypeName.trim();
-  if (!normalizedServiceTypeName) {
-    return rawSubtitle;
-  }
-
-  if (
-    rawSubtitle.localeCompare(normalizedServiceTypeName, undefined, {
-      sensitivity: "accent",
-    }) === 0
-  ) {
-    return null;
-  }
-
-  const serviceTypePrefixPattern = new RegExp(
-    `^${escapeRegExp(normalizedServiceTypeName)}\\s*[-:|]\\s*`,
-    "iu"
-  );
-
-  const withoutServiceTypePrefix = rawSubtitle
-    .replace(serviceTypePrefixPattern, "")
-    .trim();
-  if (!withoutServiceTypePrefix) {
-    return null;
-  }
-
-  if (
-    withoutServiceTypePrefix.localeCompare(
-      normalizedServiceTypeName,
-      undefined,
-      {
-        sensitivity: "accent",
-      }
-    ) === 0
-  ) {
-    return null;
-  }
-
-  return withoutServiceTypePrefix;
-};
 
 const briefHeadingOf = (
   serviceType: ServiceType | null,
@@ -149,6 +85,21 @@ const briefHeadingOf = (
     : { title: subtitle, detail: `${serviceTypeName} · ${date}` };
 };
 
+/** Leads with the date, so two plans open in two tabs can be told apart. */
+const planTitleOf = (
+  serviceType: ServiceType | null,
+  plan: Plan | null,
+  view: DashboardView,
+  orgTimeZone: string
+): string | null =>
+  serviceType === null || plan === null
+    ? null
+    : [
+        formatHeaderPlanDate(plan.sortDate, orgTimeZone),
+        getPlanViewLabel(view),
+        serviceType.name,
+      ].join(" · ");
+
 const handleScheduleError = (message: string) => {
   toast.error(message);
 };
@@ -168,9 +119,9 @@ const PlanMessage = ({ children }: { children: ReactNode }) => (
 
 const WorkspaceUnavailable = () => (
   <PlanMessage>
-    <h1 className="text-xl font-semibold">Plan unavailable</h1>
-    <p className="text-muted-foreground text-sm">
-      This plan could not be loaded. Choose a plan from Services.
+    <h1 className="text-xl font-semibold">Plan not found</h1>
+    <p className="text-muted-foreground text-sm text-balance">
+      It may have been deleted, or your account can’t see it.
     </p>
     <Link to="/services" className={buttonVariants()}>
       Go to Services
@@ -203,6 +154,38 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
   </HoverLabel>
 );
 
+/** On the day of the plan, the way into the full-screen view that follows the service. */
+const FollowLiveLink = ({
+  serviceTypeId,
+  planId,
+  sortDate,
+}: {
+  serviceTypeId: string;
+  planId: string;
+  sortDate: Date | string | undefined;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const isToday =
+    sortDate !== undefined &&
+    sortDate !== "" &&
+    orgCalendarDaysBetween(currentDate(), new Date(sortDate), orgTimeZone) ===
+      0;
+  return isToday ? (
+    <Link
+      to="/services/$serviceTypeId/plans/$planId/live"
+      params={{ serviceTypeId, planId }}
+      aria-label="Follow live"
+      className={buttonVariants({
+        size: "sm",
+        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
+      })}
+    >
+      <Radio className="size-4 md:hidden" aria-hidden />
+      <span className="max-md:hidden">Live</span>
+    </Link>
+  ) : null;
+};
+
 /** One page for someone stepping in to lead: the order, the team, and the times. */
 const BriefLink = ({
   serviceTypeId,
@@ -228,32 +211,10 @@ const BriefLink = ({
   );
 };
 
-type PlanDirection = "previous" | "next";
-
-interface PlanNeighbors {
-  serviceTypeId: string;
-  serviceTypeName: string;
-  planId: string;
-  view: DashboardView;
-  /** Listed plans on each side, nearest first; short where the loaded list ends. */
-  previousPlans: readonly Plan[];
-  nextPlans: readonly Plan[];
-}
-
 const PLAN_STEP_LABELS = {
   previous: "Previous plan",
   next: "Next plan",
 } as const;
-
-const planTarget = (serviceTypeId: string, plan: Plan): PageTarget => ({
-  page: "plan",
-  serviceTypeId,
-  planId: plan.id,
-  seriesId: plan.seriesId ?? null,
-});
-
-const listedPlansOn = (neighbors: PlanNeighbors, direction: PlanDirection) =>
-  direction === "previous" ? neighbors.previousPlans : neighbors.nextPlans;
 
 /**
  * Steps to the plan before or after this one on the same view. Listed neighbors are
@@ -345,100 +306,6 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
 
 type PlanStepper = ReturnType<typeof usePlanStepper>;
 
-const planListSkeletonKeys = ["a", "b", "c", "d"];
-
-/**
- * The plans on one side of the open plan. The loaded list covers the upcoming weeks; where
- * it runs out on that side, the rest are looked up once the list opens.
- */
-const PlanNeighborList = ({
-  direction,
-  neighbors,
-  open,
-  onOpenPlan,
-}: {
-  direction: PlanDirection;
-  neighbors: PlanNeighbors;
-  /** False while the list animates out, when the next plan may already be open. */
-  open: boolean;
-  onOpenPlan: (plan: Plan) => void;
-}) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  const { getIntentProps } = usePagePrefetch();
-  const listed = listedPlansOn(neighbors, direction);
-  const needsLookup = listed.length < ADJACENT_PLANS_LIMIT;
-  const lookup = useQuery({
-    ...createAdjacentPlansQueryOptions(
-      neighbors.serviceTypeId,
-      neighbors.planId,
-      direction
-    ),
-    enabled: needsLookup && open,
-  });
-  const plans = needsLookup ? (lookup.data ?? listed) : listed;
-  const loadingCount =
-    needsLookup && lookup.isPending ? ADJACENT_PLANS_LIMIT - listed.length : 0;
-  const side = direction === "previous" ? "earlier" : "later";
-
-  return (
-    // Rows bring their own padding, so the list reaches into the panel's.
-    <div className="-m-1.5 flex flex-col gap-0.5">
-      {plans.map((plan) => {
-        const subtitle = buildPlanSubtitle(
-          neighbors.serviceTypeName,
-          plan.title,
-          plan.seriesTitle
-        );
-        return (
-          <Item
-            key={plan.id}
-            size="row"
-            render={
-              <Link
-                to="/services/$serviceTypeId/plans/$planId/$view"
-                params={{
-                  serviceTypeId: neighbors.serviceTypeId,
-                  planId: plan.id,
-                  view: neighbors.view,
-                }}
-                {...getIntentProps(planTarget(neighbors.serviceTypeId, plan))}
-                onClick={() => {
-                  onOpenPlan(plan);
-                }}
-              />
-            }
-          >
-            <span className="flex w-full min-w-0 flex-col items-start">
-              <span className="text-sm font-medium tabular-nums">
-                {formatHeaderPlanDate(plan.sortDate, orgTimeZone)}
-              </span>
-              {isNonEmptyString(subtitle) ? (
-                <span className="text-muted-foreground w-full truncate text-xs">
-                  {subtitle}
-                </span>
-              ) : null}
-            </span>
-          </Item>
-        );
-      })}
-      {planListSkeletonKeys.slice(0, loadingCount).map((key) => (
-        <div
-          key={key}
-          className="flex min-h-10 flex-col justify-center gap-1.5 px-1.5"
-        >
-          <Skeleton variant="text" className="h-3.5 w-32" />
-          <Skeleton variant="text" className="h-3 w-24" />
-        </div>
-      ))}
-      {plans.length === 0 && loadingCount === 0 ? (
-        <p className="text-muted-foreground px-1.5 py-2 text-sm">
-          {lookup.isError ? "Couldn't load plans." : `No ${side} plans`}
-        </p>
-      ) : null}
-    </div>
-  );
-};
-
 /** Clicking steps one plan; hovering or right-clicking lists the next few on that side. */
 const PlanStepButton = ({
   direction,
@@ -506,15 +373,18 @@ const PlanStepButton = ({
         sideOffset={8}
         className="w-64"
       >
-        <PlanNeighborList
-          direction={direction}
-          neighbors={neighbors}
-          open={open}
-          onOpenPlan={(plan) => {
-            stepper.seedPlanDetails(plan);
-            setOpen(false);
-          }}
-        />
+        {/* Rows bring their own padding, so the list reaches into the panel's. */}
+        <div className="-m-1.5">
+          <PlanNeighborList
+            direction={direction}
+            neighbors={neighbors}
+            open={open}
+            onOpenPlan={(plan) => {
+              stepper.seedPlanDetails(plan);
+              setOpen(false);
+            }}
+          />
+        </div>
       </HoverCardContent>
     </HoverCard>
   );
@@ -543,19 +413,22 @@ const DashboardPlanHeader = ({
     <>
       <MobileHeader className="-mx-4" subbar={<MobilePlanViewTabs />}>
         <MobilePlanBack onBack={onBack} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="min-w-0 text-base leading-tight font-semibold tracking-tight">
-            <MiddleTruncate
-              text={
-                isNonEmptyString(planSubtitle) ? planSubtitle : serviceTypeName
-              }
-            />
-          </h1>
-          <p className="text-muted-foreground truncate text-xs tabular-nums">
-            {planDate}
-            {isNonEmptyString(planSubtitle) ? ` · ${serviceTypeName}` : null}
-          </p>
-        </div>
+        {/* The title lines up with the page; only its press color reaches past it. */}
+        <h1 className="-mx-1.5 min-w-0 flex-1">
+          <PlanSwitcher
+            neighbors={neighbors}
+            sortDate={sortDate}
+            subtitle={planSubtitle}
+            onOpenPlan={(direction, plan) => {
+              stepper.onOpenListed(direction, plan);
+            }}
+          />
+        </h1>
+        <FollowLiveLink
+          serviceTypeId={neighbors.serviceTypeId}
+          planId={neighbors.planId}
+          sortDate={sortDate}
+        />
         <BriefLink {...neighbors} />
         {isNonEmptyString(planningCenterUrl) ? (
           <PlanningCenterLink href={planningCenterUrl} />
@@ -564,12 +437,13 @@ const DashboardPlanHeader = ({
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            {/* Long service types and titles truncate; the date always shows. */}
-            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight @3xl:text-2xl">
+            {/* Long service types and titles truncate; the date always shows, below them when narrow. */}
+            <h1 className="flex min-w-0 flex-col text-xl leading-tight font-semibold tracking-tight @3xl:flex-row @3xl:text-2xl">
               <span className="truncate">
                 <Link
                   to="/services/$serviceTypeId"
                   params={{ serviceTypeId: neighbors.serviceTypeId }}
+                  activeOptions={{ exact: true }}
                   className="underline-offset-4 hover:underline"
                 >
                   {serviceTypeName}
@@ -581,9 +455,11 @@ const DashboardPlanHeader = ({
                   </span>
                 ) : null}
               </span>
-              <span className="text-muted-foreground shrink-0 font-light whitespace-pre tabular-nums">
-                {" "}
-                / {planDate}
+              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @3xl:text-2xl @3xl:font-light @3xl:tracking-tight">
+                <span aria-hidden className="hidden @3xl:inline">
+                  {" / "}
+                </span>
+                {planDate}
               </span>
             </h1>
             <div
@@ -603,6 +479,11 @@ const DashboardPlanHeader = ({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <FollowLiveLink
+              serviceTypeId={neighbors.serviceTypeId}
+              planId={neighbors.planId}
+              sortDate={sortDate}
+            />
             <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />
@@ -657,6 +538,7 @@ export const DashboardPage = ({
   planId: string;
   view: DashboardView;
 }) => {
+  useSendHeldRemovals();
   const {
     workspaceUnavailable,
     workspaceFailure,
@@ -686,6 +568,9 @@ export const DashboardPage = ({
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const orgTimeZone = useOrganizationTimeZone();
+  usePageTitle(
+    planTitleOf(selectedServiceType, selectedPlan, view, orgTimeZone)
+  );
   const planReferenceDate = selectedPlan?.sortDate ?? null;
   if (workspaceFailure !== null) {
     return (

@@ -43,8 +43,8 @@ export const PracticeSetlist = ({
           className="not-first:border-border/60 flex flex-col not-first:border-t"
         >
           {group.header === null ? null : (
-            <h2 className="bg-muted/40 flex min-h-10 items-center truncate px-3.5 text-sm font-semibold">
-              {group.header.title}
+            <h2 className="bg-muted/40 flex min-h-10 items-center px-3.5 text-sm font-semibold">
+              <span className="truncate">{group.header.title}</span>
             </h2>
           )}
           <ul className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t">

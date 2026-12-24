@@ -81,6 +81,7 @@ const activity = (
     declined180: 0,
     pendingUpcoming: 0,
     nextPendingOn: null,
+    declinedAhead: [],
   },
   roles: ["Keys"],
   servedPositions: [],

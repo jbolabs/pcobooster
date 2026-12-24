@@ -343,6 +343,7 @@ describe(getPeopleDashboardPerson, () => {
         declined180: 0,
         pendingUpcoming: 0,
         nextPendingOn: null,
+        declinedAhead: [],
       },
     });
     expect(summary.monthDays).toStrictEqual([
