@@ -8,7 +8,6 @@ import {
   hbcVersion,
   hermesVersionFromPodfileLock,
   hermesVersionFromProperties,
-  OLD_ROUTE_PARSER_FATAL,
   parseHermescVersion,
   passingProbeProblems,
   regressionProbeProblems,
@@ -74,23 +73,53 @@ describe("the build 371 route parser regression", () => {
     );
   });
 
-  it("requires the original fatal, not just any failure", () => {
+  it.each([
+    "/service-types/:serviceTypeId/plans names params [] but declares [serviceTypeId]",
+    "/assistants/:assistantId names params [] but declares [assistantId]",
+    "/plans/:planId/items/:itemId names params [, ] but declares [itemId, planId]",
+  ])(
+    "accepts the original fatal on whichever route loads first: %s",
+    (fatal) => {
+      const routes = [
+        route,
+        {
+          tag: "assistants.disconnect",
+          method: "DELETE",
+          path: "/api/v1/assistants/:assistantId",
+          params: ["assistantId"],
+        },
+        {
+          tag: "plans.item",
+          method: "PATCH",
+          path: "/api/v1/plans/:planId/items/:itemId",
+          params: ["planId", "itemId"],
+        },
+      ];
+      expect(
+        regressionProbeProblems(
+          { exitCode: 1, stdout: "", stderr: `${fatal}\n\nError: ${fatal}` },
+          { routes }
+        )
+      ).toStrictEqual([]);
+    }
+  );
+
+  it.each([
+    "ReferenceError: x",
+    "Error: /unknown/:id names params [] but declares [id]",
+    "Error: /service-types/:serviceTypeId/plans names params [serviceTypeId] but declares []",
+  ])("rejects any other failure: %s", (stderr) => {
     expect(
-      regressionProbeProblems({
-        exitCode: 1,
-        stdout: "",
-        stderr: `${OLD_ROUTE_PARSER_FATAL}\n\nError: ${OLD_ROUTE_PARSER_FATAL}`,
-      })
-    ).toStrictEqual([]);
+      regressionProbeProblems({ exitCode: 1, stdout: "", stderr }, expected)
+    ).toStrictEqual([`failed differently from build 371: ${stderr}`]);
+  });
+
+  it("rejects an old parser that no longer fails", () => {
     expect(
-      regressionProbeProblems({
-        exitCode: 1,
-        stdout: "",
-        stderr: "ReferenceError: x",
-      })
-    ).toStrictEqual(["failed differently from build 371: ReferenceError: x"]);
-    expect(
-      regressionProbeProblems({ exitCode: 0, stdout: report(), stderr: "" })
+      regressionProbeProblems(
+        { exitCode: 0, stdout: report(), stderr: "" },
+        expected
+      )
     ).toHaveLength(1);
   });
 });

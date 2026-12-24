@@ -363,7 +363,7 @@ const NewPlanForm = ({
         submit();
       }}
     >
-      <ResponsiveDialogHeader className="text-left">
+      <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>New plan</ResponsiveDialogTitle>
         <ResponsiveDialogDescription>
           Copies the order and notes. No one is scheduled.

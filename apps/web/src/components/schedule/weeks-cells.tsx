@@ -11,6 +11,7 @@ import { CircleAlert, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
+import { ReplaceDeclined } from "@/components/schedule/declined-person";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
@@ -27,7 +28,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import { openSlotCount } from "@/lib/schedule/open-positions";
+import { openBeyondDeclines } from "@/lib/schedule/open-positions";
 import type { OpenRosterSeat } from "@/lib/schedule/open-positions";
 import { countWeek } from "@/lib/schedule/weeks-grid";
 
@@ -187,6 +188,10 @@ const SuggestedSeat = ({
             onChoose(personId);
             setOpen(false);
           }}
+          onLeaveOpen={() => {
+            onChoose(null);
+            setOpen(false);
+          }}
         />
       </ResponsivePopoverContent>
     </ResponsivePopover>
@@ -272,7 +277,7 @@ export const WeekCell = ({
   if (position === null) {
     return null;
   }
-  const open = openSlotCount(position);
+  const open = openBeyondDeclines(position);
   return (
     <div className="flex flex-col gap-0.5">
       {position.filledPeople?.map((person) => (
@@ -284,6 +289,21 @@ export const WeekCell = ({
           person={person}
         />
       ))}
+      {seats.length === 0
+        ? position.declinedPeople?.map((person) => (
+            <ReplaceDeclined
+              key={person.planPersonId}
+              person={person}
+              size="sm"
+              seat={{
+                serviceTypeId,
+                planId: week.plan.id,
+                dateKey: week.dateKey,
+                position,
+              }}
+            />
+          ))
+        : null}
       {seats.length === 0 && open > 0 ? (
         <OpenSlots
           serviceTypeId={serviceTypeId}

@@ -68,7 +68,7 @@ const PersonHeading = ({
     .join(" · ");
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <PersonAvatar person={person} />
+      <PersonAvatar person={person} size="lg" />
       <div className="min-w-0">
         <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
           <ReplayMask>{person.name}</ReplayMask>

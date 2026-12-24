@@ -38,6 +38,9 @@ export interface PlanRosterEntry {
   serviceTimeIds: string[];
   /** Services `plan_person.decline_reason` when present. */
   declineReason?: string | null;
+  /** When they were put on the plan, and when they last answered. */
+  createdAt: string | null;
+  statusUpdatedAt: string | null;
   /** Null when Planning Center omitted `prepare_notification`, so the state is unknown. */
   notification: PlanPersonNotification | null;
 }
@@ -290,6 +293,12 @@ const normalizeRosterEntry = (
       member.relationships?.service_times?.data
     ),
     declineReason: normalizeDeclineReason(member.attributes.decline_reason),
+    createdAt: isString(member.attributes.created_at)
+      ? member.attributes.created_at
+      : null,
+    statusUpdatedAt: isString(member.attributes.status_updated_at)
+      ? member.attributes.status_updated_at
+      : null,
     notification: readPlanPersonNotification(member.attributes),
   };
 };

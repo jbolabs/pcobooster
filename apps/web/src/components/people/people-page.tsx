@@ -338,24 +338,22 @@ export const PeoplePage = ({
   return (
     <PageShell>
       <header className="flex shrink-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 max-md:contents">
-          <PeopleTitle />
+        <PeopleTitle />
+        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_16rem_auto]">
           <Tabs
+            className="md:order-last"
             value={view}
             onValueChange={(value) => {
               showView(parsePeopleDashboardView(String(value)));
             }}
           >
-            <TabsList className="h-8 max-md:h-10 max-md:w-full">
+            <TabsList className="h-9 max-md:h-10 max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>
-        </div>
-
-        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_16rem]">
-          <InputGroup>
+          <InputGroup className="md:max-lg:col-span-2">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
