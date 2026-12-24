@@ -21,7 +21,6 @@ import {
   weekDayNames,
 } from "@/components/people/calendar";
 import type { CalendarCell } from "@/components/people/calendar";
-import { PersonLineSkeletonList } from "@/components/people/people-skeletons";
 import {
   CommitmentEntryText,
   CommitmentLegend,
@@ -48,7 +47,6 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -575,43 +573,6 @@ const SelectedDayPanel = ({
       <DayPeople people={people} day={day} {...callbacks} />
     </CardContent>
   </Card>
-);
-
-/** Before any activity loads: the month's shape with placeholders. */
-export const MonthViewSkeleton = () => (
-  <div
-    className="grid shrink-0 grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]"
-    aria-busy
-    aria-label="Loading month view"
-  >
-    <div className="flex flex-col gap-3">
-      <Card size="sm">
-        <CardHeader>
-          <Skeleton variant="text" className="h-4 w-36" />
-          <Skeleton variant="text" className="mt-1 h-3.5 w-56 max-w-full" />
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-7 gap-1.5">
-            {Array.from({ length: 35 }, (_, index) => (
-              <Skeleton
-                key={index}
-                variant="control"
-                className="aspect-square min-h-10 w-full sm:min-h-16"
-              />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-    <Card size="sm" className="max-md:hidden">
-      <CardHeader>
-        <Skeleton variant="text" className="h-4 w-28" />
-      </CardHeader>
-      <CardContent>
-        <PersonLineSkeletonList rows={5} />
-      </CardContent>
-    </Card>
-  </div>
 );
 
 interface MonthViewProps extends PersonCallbacks {

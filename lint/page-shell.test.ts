@@ -166,4 +166,17 @@ describe("page shell", () => {
       )
     ).toStrictEqual([]);
   });
+
+  it("gives every browser-rendered page a skeleton for the server to send", () => {
+    // Without one, `ssr: "data-only"` sends an empty page until its code has loaded.
+    expect(
+      productFiles
+        .filter(
+          ({ contents }) =>
+            /\bssr: "data-only"/u.test(contents) &&
+            !/\bpendingComponent:/u.test(contents)
+        )
+        .map(({ path }) => path)
+    ).toStrictEqual([]);
+  });
 });
