@@ -13,7 +13,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import { ReplaceDeclined } from "@/components/schedule/declined-person";
@@ -164,6 +164,7 @@ const SuggestedSeat = ({
   onChoose: (personId: string | null) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const labelId = useId();
   const { isHighlighted, highlightProps } = usePersonHighlight(
     person?.id ?? null
   );
@@ -183,34 +184,32 @@ const SuggestedSeat = ({
             size="row"
             variant={isHighlighted ? "selected" : "muted"}
             {...highlightProps}
-            render={
-              <button
-                type="button"
-                aria-label={`${seat.positionName}, ${person === null ? "left open" : "change person"}`}
-              />
-            }
+            render={<button type="button" aria-labelledby={labelId} />}
           />
         }
       >
-        {person === null ? (
-          <span className="text-muted-foreground text-sm">Left open</span>
-        ) : (
-          <>
-            <PersonAvatar person={person} size="sm" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-              <ReplayMask>{person.fullName}</ReplayMask>
-            </span>
-            {failure === null ? null : (
-              <CircleAlert
-                className="text-destructive size-4 shrink-0"
-                aria-label={failure}
-              />
-            )}
-            {failure !== null || person.tiredness === undefined ? null : (
-              <TirednessScore tiredness={person.tiredness} variant="number" />
-            )}
-          </>
-        )}
+        <span id={labelId} className="contents">
+          <span className="sr-only">{`${seat.positionName}: `}</span>
+          {person === null ? (
+            <span className="text-muted-foreground text-sm">Left open</span>
+          ) : (
+            <>
+              <PersonAvatar person={person} size="sm" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                <ReplayMask>{person.fullName}</ReplayMask>
+              </span>
+              {failure === null ? null : (
+                <CircleAlert
+                  className="text-destructive size-4 shrink-0"
+                  aria-label={failure}
+                />
+              )}
+              {failure !== null || person.tiredness === undefined ? null : (
+                <TirednessScore tiredness={person.tiredness} variant="number" />
+              )}
+            </>
+          )}
+        </span>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={seat.positionName}
