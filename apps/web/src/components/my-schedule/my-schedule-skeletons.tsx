@@ -22,7 +22,7 @@ export const MySchedulePageSkeleton = () => (
   <PageShell label="Loading my schedule" busy>
     <div className={PAGE_GRID}>
       <ScheduleRowsSkeleton rows={5} />
-      <Skeleton className="aspect-square w-full @4xl:row-span-2" />
+      <Skeleton className="aspect-square w-full max-w-sm @4xl:row-span-2" />
     </div>
   </PageShell>
 );

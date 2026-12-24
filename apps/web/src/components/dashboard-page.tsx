@@ -512,7 +512,7 @@ const DashboardPlanHeader = ({
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
             {/* Long service types and titles truncate; the date always shows. */}
-            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight md:text-2xl">
+            <h1 className="flex min-w-0 text-xl leading-tight font-semibold tracking-tight @3xl:text-2xl">
               <span className="truncate">
                 <Link
                   to="/services/$serviceTypeId"

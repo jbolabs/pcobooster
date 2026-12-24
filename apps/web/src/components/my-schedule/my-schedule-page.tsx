@@ -185,7 +185,7 @@ export const MySchedulePage = () => {
           <Section title="Waiting for your answer">{rows(pending)}</Section>
         ) : null}
 
-        <div className="flex flex-col gap-4 @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="flex w-full max-w-sm flex-col gap-4 @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}
