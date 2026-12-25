@@ -55,6 +55,7 @@ import {
   parseMonthParam,
 } from "./person-detail";
 import { peopleTestIds } from "./routes";
+import { SchedulePersonButton } from "./schedule-person";
 import {
   describeCadence,
   describeDaysAgo,
@@ -683,6 +684,9 @@ const Loaded = ({
           )}
           <SignalChips signals={model.signals} />
         </View>
+      </View>
+      <View style={styles.heading}>
+        <SchedulePersonButton detail={detail} model={model} name={name} />
       </View>
       {model.detailErrorMessage === null ? null : (
         <View style={styles.card}>

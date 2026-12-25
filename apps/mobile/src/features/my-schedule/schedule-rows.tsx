@@ -22,6 +22,7 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { useRehearsals } from "./use-rehearsals";
 
 const styles = StyleSheet.create({
   actions: {
@@ -56,12 +57,15 @@ const styles = StyleSheet.create({
 export const ScheduleEntryRow = ({
   service: entry,
   positions,
+  isOnScreen,
   note,
   onOpen,
   onAccept,
   onDecline,
   onSeparate,
 }: MyScheduleService<MyScheduleEntry> & {
+  /** Its rehearsals are read once it is, one request for each plan. */
+  isOnScreen: boolean;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
   onOpen: () => void;
@@ -98,7 +102,8 @@ export const ScheduleEntryRow = ({
   const more =
     positions.length === 1 ? null : (
       <PillButton
-        iconOnly
+        // The round button keeps its size as text grows, so large text gets a word.
+        iconOnly={!isAccessibilitySize}
         kind="secondary"
         onPress={() => {
           showActionSheet(
@@ -117,11 +122,14 @@ export const ScheduleEntryRow = ({
           );
         }}
         size={isPending ? "regular" : "small"}
-        symbol="more"
+        symbol={isAccessibilitySize ? undefined : "more"}
         testID={myScheduleTestIds.more(entry.id)}
-        title={`More for ${entry.serviceTypeName}`}
+        title={
+          isAccessibilitySize ? "More" : `More for ${entry.serviceTypeName}`
+        }
       />
     );
+  const rehearsals = useRehearsals({ service: entry, positions }, isOnScreen);
   const times = entry.serviceTimes
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
@@ -144,6 +152,7 @@ export const ScheduleEntryRow = ({
             formatPlanDate(entry.sortDate, timeZone),
             times,
             ...assignments,
+            ...rehearsals.map(({ text }) => text),
             note,
           ]
             .filter((part) => part !== null && part !== "")
@@ -174,6 +183,17 @@ export const ScheduleEntryRow = ({
                 {when}
               </AppText>
             )}
+            {rehearsals.map(({ id, text }) => (
+              // A space holds the line, so the row keeps its height as the time arrives.
+              <AppText
+                color={colors.inkSecondary}
+                font="rowDetail"
+                key={id}
+                tabular
+              >
+                {text ?? " "}
+              </AppText>
+            ))}
             {note === null ? null : (
               <AppText color={colors.statusPendingText} font="rowDetail">
                 {note}

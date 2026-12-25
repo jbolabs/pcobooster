@@ -227,6 +227,7 @@ describe(summarizeOrder, () => {
         id: "a",
         songId: "song-a",
         arrangementId: null,
+        keyId: null,
         title: "Song a",
         keyLabel: null,
         length: 300,
@@ -235,6 +236,7 @@ describe(summarizeOrder, () => {
         id: "b",
         songId: "song-b",
         arrangementId: null,
+        keyId: "k2",
         title: "Song b",
         keyLabel: "G to A",
         length: null,
@@ -387,6 +389,31 @@ describe(buildReadinessChecks, () => {
       ["positions", "No one is scheduled yet"],
       ["songs", "No songs yet"],
     ]);
+  });
+});
+
+const lengthLabels = (tooLong: { service: string | null; seconds: number }[]) =>
+  buildReadinessChecks({
+    staffing: null,
+    order: null,
+    schedule: null,
+    tooLong,
+  }).map(({ state, label, view }) => [state, label, view]);
+
+describe("services that are too long", () => {
+  it("says by how much, naming the service when the order holds several", () => {
+    expect(lengthLabels([{ service: null, seconds: 600 }])).toStrictEqual([
+      ["todo", "The service is 10:00 too long", "plan"],
+    ]);
+    expect(
+      lengthLabels([
+        { service: "9:00 AM", seconds: 60 },
+        { service: "6:00 PM", seconds: 600 },
+      ])
+    ).toStrictEqual([["todo", "2 services are too long", "plan"]]);
+    expect(lengthLabels([{ service: "6:00 PM", seconds: 600 }])[0]?.[1]).toBe(
+      "The 6:00 PM service is 10:00 too long"
+    );
   });
 });
 

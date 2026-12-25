@@ -1,3 +1,4 @@
+import type { PlanTimeType } from "@pcobooster/planning-center-models/types";
 import { Effect, Schema, SchemaGetter } from "effect";
 
 /**
@@ -86,6 +87,8 @@ export type ServicesAccess =
       readonly canViewAllPeople: boolean;
       /** Teams the person leads; Schedulers can schedule only these. */
       readonly ledTeamCount: number;
+      /** The teams the person leads; left out by servers and caches from before it existed. */
+      readonly ledTeamIds?: string[];
       readonly serviceTypes: ServiceTypeAccess[];
     };
 
@@ -396,6 +399,45 @@ export const serviceTypeAbilities = (
       editor ||
       (hasServicesLevel(level, "Scheduler") && services.ledTeamCount > 0),
     editPlans: editor,
+  };
+};
+
+/** What the person can change on one plan, down to the team and the kind of time. */
+export interface PlanControls {
+  readonly editPlan: boolean;
+  /** Can schedule at least one team. */
+  readonly schedule: boolean;
+  readonly canScheduleTeam: (teamId: string) => boolean;
+  /** Schedulers change rehearsals and other times; service times need an editor. */
+  readonly canChangeTime: (timeType: PlanTimeType) => boolean;
+}
+
+/** Nothing is held back, for when the person's access isn't known. */
+export const ALL_PLAN_CONTROLS: PlanControls = {
+  editPlan: true,
+  schedule: true,
+  canScheduleTeam: () => true,
+  canChangeTime: () => true,
+};
+
+export const planControls = (
+  snapshot: PlanningCenterAccessSnapshot,
+  serviceTypeId: string
+): PlanControls => {
+  const { editPlans, scheduleAllTeams, scheduleLedTeams } =
+    serviceTypeAbilities(snapshot, serviceTypeId);
+  const ledTeamIds =
+    snapshot.services.status === "granted"
+      ? snapshot.services.ledTeamIds
+      : undefined;
+  return {
+    editPlan: editPlans,
+    schedule: scheduleLedTeams,
+    canScheduleTeam: (teamId) =>
+      scheduleAllTeams ||
+      (scheduleLedTeams && ledTeamIds?.includes(teamId) !== false),
+    canChangeTime: (timeType) =>
+      editPlans || (scheduleLedTeams && timeType !== "service"),
   };
 };
 

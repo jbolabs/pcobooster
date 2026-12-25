@@ -3,17 +3,16 @@ import {
   chordsOverWords,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import { NO_SONG_PRACTICE } from "@pcobooster/planning-center-models/practice";
+import {
+  INSTRUMENT_NAMES,
+  NO_SONG_PRACTICE,
+} from "@pcobooster/planning-center-models/practice";
 import type { TransposingInstrument } from "@pcobooster/planning-center-models/practice";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 
 import { PracticeChart } from "@/components/practice/practice-chart";
 import type { SetChart } from "@/hooks/use-set-charts";
-import {
-  INSTRUMENT_NAMES,
-  instrumentKeyLabel,
-  readSongChart,
-} from "@/lib/practice";
+import { instrumentKeyLabel, readSongChart } from "@/lib/practice";
 
 /** Nothing on paper is jumped to. */
 const noSectionRef = () => null;

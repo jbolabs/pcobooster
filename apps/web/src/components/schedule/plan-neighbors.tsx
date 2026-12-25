@@ -6,6 +6,7 @@ import { ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
+import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import {
   PlanTitlesEditor,
   usePlanTitlesEditor,
@@ -152,8 +153,8 @@ export const PlanNeighborList = ({
 };
 
 /**
- * A phone's plan title: opens the plans around this one, on the same view. Wider screens
- * have the step buttons beside the title.
+ * A phone's plan title: opens the plans around this one, on the same view, and the way to
+ * Planning Center, so the title keeps the room. Wider screens have these beside the title.
  */
 export const PlanSwitcher = ({
   neighbors,
@@ -246,6 +247,27 @@ export const PlanSwitcher = ({
             </div>
             {list("next")}
           </div>
+          {isNonEmptyString(openPlan.planningCenterUrl) ? (
+            <div className="border-border/60 border-t p-1.5">
+              <Item
+                size="row"
+                render={
+                  <a
+                    href={openPlan.planningCenterUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Open in Planning Center"
+                    onClick={() => {
+                      setOpen(false);
+                    }}
+                  />
+                }
+              >
+                <PlanningCenterServicesIcon className="size-4 shrink-0" />
+                Open in Planning Center
+              </Item>
+            </div>
+          ) : null}
         </ResponsivePopoverContent>
       </ResponsivePopover>
       <PlanTitlesEditor editor={editor} />

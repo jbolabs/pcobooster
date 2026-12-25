@@ -1,4 +1,5 @@
 import type { FilledPositionPerson } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Glyph } from "../../components/glyph";
@@ -10,7 +11,6 @@ import {
   canAddSlot,
   canRemoveSlot,
   filled,
-  openSlots,
   personStatus,
 } from "../plan/roster";
 import type { PlanWriter } from "../plan/writes";
@@ -71,7 +71,7 @@ export const SlotStepper = ({
       weight="semibold"
       tabular
       numberOfLines={1}
-    >{`${filled(slot.position)}/${filled(slot.position) + openSlots(slot.position)}`}</AppText>
+    >{`${filled(slot.position)}/${filled(slot.position) + allOpenSlots(slot.position)}`}</AppText>
     <Pressable
       accessibilityLabel="Add open slot"
       accessibilityRole="button"

@@ -47,6 +47,7 @@ const page = (planId: string, nextOffset: number | null) => ({
       status: "pending" as const,
       canAnswerByTime: false,
       serviceTimes: [],
+      otherTimeIds: [],
       planId,
       serviceTypeId: "st-1",
       serviceTypeName: "Sunday",

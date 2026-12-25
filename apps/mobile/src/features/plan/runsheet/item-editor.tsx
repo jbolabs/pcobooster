@@ -292,7 +292,13 @@ export const ItemEditor = ({
           }}
         />
       </EditorSection>
-      <TeamNoteFields item={item} ids={ids} writer={writer} canEdit={canEdit} />
+      <TeamNoteFields
+        item={item}
+        ids={ids}
+        planDate={planDate}
+        writer={writer}
+        canEdit={canEdit}
+      />
       {item.song === null ? null : (
         <>
           <PillButton

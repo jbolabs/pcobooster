@@ -126,9 +126,10 @@ const Upcoming = ({
   if (next === undefined) {
     return null;
   }
-  const timeOf = ({ startsAt }: UpcomingItem) =>
+  const timeOf = ({ startsAt, isAbout }: UpcomingItem) =>
     startsAt === null ? null : (
       <span className="text-muted-foreground shrink-0 font-normal tabular-nums">
+        {isAbout ? "~" : ""}
         {formatTimeOfDay(startsAt, timeZone)}
       </span>
     );
@@ -234,11 +235,12 @@ const Pace = ({
           service.behind >= LATE_AFTER_SECONDS && "text-status-scheduled"
         )}
       >
-        {paceLabel(service.behind)}
+        {paceLabel(service.behind, service.isBehindAbout)}
       </span>
       {service.endsAt === null ? null : (
         <span className="text-muted-foreground">
-          Ends {formatTimeOfDay(service.endsAt, timeZone)}
+          Ends {service.isEndAbout ? "~" : ""}
+          {formatTimeOfDay(service.endsAt, timeZone)}
         </span>
       )}
     </p>

@@ -205,6 +205,156 @@ describe(followLiveService, () => {
     ).toStrictEqual(["closing"]);
   });
 
+  it("plans no time for backup songs, until one is played", () => {
+    const withBackup = [
+      ...items,
+      item("backup", 6, 0, { title: "Backup", itemType: "header" }),
+      item("spare", 7, 240),
+    ];
+    const at = (records: readonly LiveRecord[], now: string) =>
+      followLiveService({
+        items: withBackup,
+        times,
+        records,
+        now: new Date(now),
+      });
+
+    expect(
+      at(
+        [record("message", "first", "2026-12-27T09:02:00Z")],
+        "2026-12-27T09:03:00Z"
+      )
+    ).toMatchObject({
+      behind: 0,
+      endsAt: new Date("2026-12-27T09:08:00Z"),
+      upcoming: [
+        {
+          item: { id: "closing" },
+          startsAt: new Date("2026-12-27T09:07:00Z"),
+        },
+        { item: { id: "spare" }, startsAt: null },
+      ],
+    });
+    expect(
+      at(
+        [record("spare", "first", "2026-12-27T09:08:00Z")],
+        "2026-12-27T09:09:00Z"
+      )
+    ).toMatchObject({
+      behind: 240,
+      endsAt: new Date("2026-12-27T09:12:00Z"),
+    });
+  });
+
+  it("follows each service of an order that holds two at its own time", () => {
+    const morningAndEvening = [
+      item("morning", 1, 0, { title: "Morning Service", itemType: "header" }),
+      item("welcome", 2, 300),
+      item("sermon", 3, 1800),
+      item("evening", 4, 0, { title: "Evening Service", itemType: "header" }),
+      item("prayer", 5, 600),
+      item("teaching", 6, 2400),
+    ];
+    const evening = [
+      time("first", "2026-12-27T09:00:00Z"),
+      time("second", "2026-12-27T18:00:00Z"),
+    ];
+    const at = (records: readonly LiveRecord[], now: string) =>
+      followLiveService({
+        items: morningAndEvening,
+        times: evening,
+        records,
+        now: new Date(now),
+      });
+    const sermon = record("sermon", "first", "2026-12-27T09:05:00Z");
+
+    expect(at([sermon], "2026-12-27T09:10:00Z")).toMatchObject({
+      behind: 0,
+      endsAt: new Date("2026-12-27T09:35:00Z"),
+      upcoming: [],
+    });
+    const waiting = at(
+      [{ ...sermon, endedAt: new Date("2026-12-27T09:35:00Z") }],
+      "2026-12-27T12:00:00Z"
+    );
+    expect(waiting).toMatchObject({
+      phase: "waiting",
+      startsAt: new Date("2026-12-27T18:00:00Z"),
+      upcoming: [
+        {
+          item: { id: "prayer" },
+          startsAt: new Date("2026-12-27T18:00:00Z"),
+        },
+        {
+          item: { id: "teaching" },
+          startsAt: new Date("2026-12-27T18:10:00Z"),
+        },
+      ],
+    });
+    // LIVE went on into the evening without moving to its time.
+    expect(
+      at(
+        [record("prayer", "first", "2026-12-27T18:00:00Z")],
+        "2026-12-27T18:05:00Z"
+      )
+    ).toMatchObject({
+      current: { id: "prayer" },
+      behind: null,
+      endsAt: new Date("2026-12-27T18:50:00Z"),
+    });
+  });
+
+  it("guesses a missing song length, and says that it did", () => {
+    const service = followLiveService({
+      items: [
+        item("first song", 1, 240, { itemType: "song" }),
+        item("second song", 2, 0, { itemType: "song" }),
+        item("message", 3, 600),
+      ],
+      times,
+      records: [record("first song", "first", "2026-12-27T09:00:00Z")],
+      now: new Date("2026-12-27T09:01:00Z"),
+    });
+
+    expect(service).toMatchObject({
+      behind: 0,
+      isBehindAbout: false,
+      endsAt: new Date("2026-12-27T09:18:00Z"),
+      isEndAbout: true,
+      upcoming: [
+        { startsAt: new Date("2026-12-27T09:04:00Z"), isAbout: false },
+        { startsAt: new Date("2026-12-27T09:08:00Z"), isAbout: true },
+      ],
+    });
+  });
+
+  it("starts the service on time after a warm-up", () => {
+    const withWarmUp = [
+      item("warm-up", 0, 0, { itemType: "song" }),
+      ...items.slice(1),
+    ];
+    const at = (records: readonly LiveRecord[]) =>
+      followLiveService({
+        items: withWarmUp,
+        times,
+        records,
+        now: new Date("2026-12-27T08:40:00Z"),
+      });
+
+    expect(titles(at([]))).toStrictEqual(["song", "message", "closing"]);
+    expect(
+      at([record("warm-up", "first", "2026-12-27T08:30:00Z")])
+    ).toMatchObject({
+      current: { id: "warm-up" },
+      behind: 0,
+      upcoming: [
+        { startsAt: new Date("2026-12-27T09:00:00Z") },
+        { startsAt: new Date("2026-12-27T09:02:00Z") },
+        { startsAt: new Date("2026-12-27T09:07:00Z") },
+      ],
+    });
+  });
+
   it("claims no pace for a plan without lengths", () => {
     expect(
       followLiveService({
@@ -242,12 +392,10 @@ describe("the live clock", () => {
   });
 
   it("names the pace in whole minutes", () => {
-    expect([40, -59, 185, -130].map(paceLabel)).toStrictEqual([
-      "On time",
-      "On time",
-      "3 min behind",
-      "2 min ahead",
-    ]);
+    expect(
+      [40, -59, 185, -130].map((behind) => paceLabel(behind, false))
+    ).toStrictEqual(["On time", "On time", "3 min behind", "2 min ahead"]);
+    expect(paceLabel(185, true)).toBe("~3 min behind");
   });
 });
 

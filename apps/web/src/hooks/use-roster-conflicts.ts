@@ -16,6 +16,7 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import type { ReadQueryState } from "@/components/query-data-boundary";
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
@@ -23,6 +24,8 @@ import {
   useServiceTypeAbilities,
 } from "@/hooks/use-planning-center-access";
 import { useSameTimePlans } from "@/hooks/use-same-time-plans";
+import { readFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -31,6 +34,8 @@ export interface RosterConflicts {
   byPersonId: ReadonlyMap<string, RosterConflict>;
   /** Only `checked` means that nobody else has a conflict. */
   status: "checking" | "checked" | "failed";
+  /** The way to try a failed check again. */
+  failure: LoadFailure | null;
 }
 
 const NO_GROUPS: TeamPositionGroup[] = [];
@@ -40,6 +45,7 @@ const NOBODY_BLOCKED: ReadonlyMap<string, readonly BlockedTime[]> = new Map();
 const NO_CONFLICTS: RosterConflicts = {
   byPersonId: new Map(),
   status: "checked",
+  failure: null,
 };
 
 /**
@@ -52,7 +58,7 @@ export const useRosterConflicts = ({
   planId,
   dateKey,
   groups = NO_GROUPS,
-  times,
+  timesQuery,
 }: {
   /** Only Overview and Lineup show conflicts. */
   view: PlanView;
@@ -61,9 +67,10 @@ export const useRosterConflicts = ({
   /** The plan's sort instant as an ISO string. */
   dateKey: string | null;
   groups: TeamPositionGroup[] | undefined;
-  times: PlanTime[] | undefined;
+  timesQuery: ReadQueryState<PlanTime[]>;
 }): RosterConflicts => {
   const queryClient = useQueryClient();
+  const times = timesQuery.data;
   const orgTimeZone = useOrganizationTimeZone();
   const access = usePlanningCenterAccess();
   const abilities = useServiceTypeAbilities(serviceTypeId);
@@ -116,8 +123,10 @@ export const useRosterConflicts = ({
     return NO_CONFLICTS;
   }
   const parts = [blockouts, sameTime];
-  if (parts.some(({ isError }) => isError)) {
-    return { byPersonId, status: "failed" };
+  // Both parts wait for the plan's times, so without those neither is ever checked.
+  const failure = readFailureOf([timesQuery, ...parts]);
+  if (failure !== null || parts.some(({ isError }) => isError)) {
+    return { byPersonId, status: "failed", failure };
   }
   return {
     byPersonId,
@@ -126,5 +135,6 @@ export const useRosterConflicts = ({
     )
       ? "checking"
       : "checked",
+    failure: null,
   };
 };

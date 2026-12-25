@@ -30,7 +30,7 @@ import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { Skeleton, SkeletonRow } from "../../components/skeleton";
+import { SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -48,14 +48,16 @@ import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
 import { useSongsToLearn } from "./use-songs-to-learn";
 
-/** About the month card's height at the default text size. */
-const MONTH_SKELETON_HEIGHT = 360;
+/** Lets the last blocked days scroll clear of the Undo bar over the tab bar. */
+const UNDO_BAR_CLEARANCE = 92;
+/** At least the rows a screen shows before it is scrolled. */
+const FIRST_ROWS = 6;
 
 const styles = StyleSheet.create({
   belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
   content: {
     gap: Spacing.md,
-    paddingBottom: Spacing.xxxl,
+    paddingBottom: UNDO_BAR_CLEARANCE,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
   },
@@ -100,10 +102,13 @@ const Failure = ({
 const Entries = ({
   services,
   model,
+  onScreen,
   onSeparate,
 }: {
   services: readonly MyScheduleService<MyScheduleEntry>[];
   model: MyScheduleModel;
+  /** How many of the rows are on screen, or have been. */
+  onScreen: number;
   onSeparate: (planId: string) => void;
 }) => {
   const router = useRouter();
@@ -123,6 +128,7 @@ const Entries = ({
       <ScheduleEntryRow
         service={entry}
         positions={positions}
+        isOnScreen={index < onScreen}
         note={
           entry.status === "pending"
             ? requestNote(
@@ -175,6 +181,8 @@ export const MyScheduleScreen = () => {
   const separatePlan = (planId: string) => {
     setSeparate(new Set([...separate, planId]));
   };
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const firstRows = hasScrolled ? Number.POSITIVE_INFINITY : FIRST_ROWS;
   const requests = joinPositions(model.pending, separate);
   const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
@@ -198,7 +206,8 @@ export const MyScheduleScreen = () => {
     });
   };
 
-  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  // Requests go above the calendar and can be any height, so the calendar waits for them: drawn
+  // now, it would jump down once they arrive.
   if (!model.isLoaded && model.scheduleError === null) {
     return (
       <>
@@ -210,10 +219,17 @@ export const MyScheduleScreen = () => {
         >
           <LoadingOrOffline>
             <SurfaceCard>
-              <SkeletonRow detailWidth={180} titleWidth={140} />
-              <SkeletonRow detailWidth={120} titleWidth={100} />
+              <SkeletonRow
+                detailWidth={180}
+                showsAvatar={false}
+                titleWidth={140}
+              />
+              <SkeletonRow
+                detailWidth={120}
+                showsAvatar={false}
+                titleWidth={100}
+              />
             </SurfaceCard>
-            <Skeleton height={MONTH_SKELETON_HEIGHT} />
           </LoadingOrOffline>
         </ScrollView>
       </>
@@ -234,6 +250,9 @@ export const MyScheduleScreen = () => {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl {...pull} />}
+        onScrollBeginDrag={() => {
+          setHasScrolled(true);
+        }}
         style={styles.scroll}
         testID={myScheduleTestIds.screen}
       >
@@ -252,6 +271,7 @@ export const MyScheduleScreen = () => {
             <Entries
               services={requests}
               model={model}
+              onScreen={firstRows}
               onSeparate={separatePlan}
             />
           </Section>
@@ -304,6 +324,7 @@ export const MyScheduleScreen = () => {
             <Entries
               services={upcoming}
               model={model}
+              onScreen={firstRows - requests.length}
               onSeparate={separatePlan}
             />
             {model.confirmed.length === 0 ? (

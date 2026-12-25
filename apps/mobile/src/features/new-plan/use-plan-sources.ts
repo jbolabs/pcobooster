@@ -16,11 +16,10 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { newPlanReads } from "./reads";
 
 /**
- * What a service type's new plan can start from, and the day it is for (the next open one until
- * one is chosen). Earlier plans keep loading until last year's service for that day would be
- * among them.
+ * A service type's plans, for something on `chosenDay` (the next open one until one is chosen).
+ * Earlier plans keep loading until last year's service for that day would be among them.
  */
-export const usePlanSources = (serviceTypeId: string, chosenDay?: string) => {
+export const useEarlierPlans = (serviceTypeId: string, chosenDay?: string) => {
   const context = useProductClient();
   const visible = useReadVisibility();
   const timeZone = useOrgTimeZone();
@@ -30,7 +29,6 @@ export const usePlanSources = (serviceTypeId: string, chosenDay?: string) => {
     enabled: visible,
     subscribed: visible,
   });
-  const templates = useQuery(newPlanReads.templates(context, serviceTypeId));
 
   const plans = datePlans(
     history.data?.pages.flatMap((page) => page.plans) ?? [],
@@ -50,13 +48,19 @@ export const usePlanSources = (serviceTypeId: string, chosenDay?: string) => {
 
   return {
     history,
-    templates,
     plans,
     pastPlans: plans.filter((dated) => dated.day <= today),
     plannedDays,
     day,
     reachingBack: lastYearMissing,
   };
+};
+
+/** What a service type's new plan can start from, and the day it is for. */
+export const usePlanSources = (serviceTypeId: string, chosenDay?: string) => {
+  const context = useProductClient();
+  const templates = useQuery(newPlanReads.templates(context, serviceTypeId));
+  return { ...useEarlierPlans(serviceTypeId, chosenDay), templates };
 };
 
 export type PlanSources = ReturnType<typeof usePlanSources>;

@@ -161,6 +161,7 @@ const RotationTable = ({
                   <SongLink
                     songId={row.songId}
                     arrangementId={row.arrangementId}
+                    keyId={row.keyId}
                     wholeRow
                   >
                     {row.title}

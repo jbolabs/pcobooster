@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeControlledFixture } from "../../harness/testing/controlled-fixture";
 import { loadLineupWeeks, loadWeeksCandidates } from "./lineup-weeks";
+import { staffing } from "./roster";
 
 const ids = { serviceTypeId: "1101", planId: "881261011" };
 
@@ -41,6 +42,25 @@ describe(loadLineupWeeks, () => {
       "Coffee",
       "Livestream",
     ]);
+  });
+});
+
+describe("spots a church usually leaves open", () => {
+  it("are left out of the lineup, and the plan's own positions stay whole", async () => {
+    const { context, cache } = setup();
+    const [week] = await loadLineupWeeks(
+      context,
+      cache,
+      ids,
+      new Date("2026-10-11T16:00:00.000Z"),
+      [{ key: "2204:coffee", filled: 1, asked: 2 }]
+    );
+
+    expect(week?.seats.map((seat) => seat.positionName)).toStrictEqual([
+      "Keys",
+      "Livestream",
+    ]);
+    expect(staffing(week?.groups ?? []).open).toBe(3);
   });
 });
 

@@ -361,6 +361,19 @@ describe(readNumberChart, () => {
     expect(reading.keys.sounding?.name).toBe("A");
   });
 
+  it("names a heading's key where the band plays it", () => {
+    const reading = readNumberChart({
+      chordChart: "CHORUS (KEY OF A)\n[A]Amazing",
+      writtenKey: "G",
+      soundingKey: "A",
+    });
+
+    expect(reading.lines[0]).toStrictEqual({
+      kind: "heading",
+      text: "CHORUS (KEY OF B)",
+    });
+  });
+
   it("says which key a minor song counts from", () => {
     const reading = readNumberChart({
       chordChart: "[Am]Quiet",

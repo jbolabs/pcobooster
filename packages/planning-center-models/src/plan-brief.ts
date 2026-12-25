@@ -2,6 +2,11 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
+  planClockOf,
+  secondsOf,
+  startsOf,
+} from "@pcobooster/planning-center-models/plan-clock";
+import {
   formatTimeOfDay,
   keyLabelOf,
   summarizeTimes,
@@ -23,7 +28,6 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 export interface BriefTime {
   id: string;
@@ -38,6 +42,12 @@ export interface BriefItem {
   id: string;
   kind: "header" | "song" | "item";
   title: string;
+  /** The library song and the arrangement and key it is played in; null when it isn't one. */
+  song: {
+    id: string;
+    arrangementId: string | null;
+    keyId: string | null;
+  } | null;
   /** When it starts, in the first service that has it; null when that can't be worked out. */
   startsAt: Date | null;
   /** Whether that is a guess, because a song before it has no length. */
@@ -75,6 +85,12 @@ export interface BriefTeam {
   positions: BriefPosition[];
 }
 
+interface BriefStart {
+  readonly at: Date;
+  /** A length before it had to be guessed. */
+  readonly isAbout: boolean;
+}
+
 const SECOND_MS = 1000;
 
 const timeTypeNames: Record<PlanTime["timeType"], string> = {
@@ -83,108 +99,33 @@ const timeTypeNames: Record<PlanTime["timeType"], string> = {
   other: "Other",
 };
 
-const secondsOf = (item: PlanItem): number =>
-  item.itemType === "header" ? 0 : Math.max(0, item.length ?? 0);
-
-interface Start {
-  readonly at: Date;
-  /** A length before it had to be guessed. */
-  readonly isAbout: boolean;
-}
-
-/** Seconds a song without a length will take, by item id; null when too few songs have one to go by. */
-const guessLengths = (
-  ordered: readonly PlanItem[]
-): ReadonlyMap<string, number> | null => {
-  const warmUpId = warmUpIdOf(ordered);
-  const songs = ordered.filter(
-    ({ id, itemType }) => itemType === "song" && id !== warmUpId
-  );
-  const known = songs.flatMap((song) => secondsOf(song) || []);
-  if (known.length * 2 < songs.length) {
-    return null;
-  }
-  const average =
-    known.reduce((sum, seconds) => sum + seconds, 0) / known.length;
-  const guesses = new Map<string, number>();
-  for (const song of songs) {
-    if (secondsOf(song) === 0) {
-      const usual = song.arrangement?.length ?? 0;
-      guesses.set(song.id, usual > 0 ? usual : average);
-    }
-  }
-  return guesses;
-};
-
-/**
- * When each item starts, counting on from the service's start and, for items before the service,
- * back from it. Headers and a warm-up have no time of their own. A song without a
- * length takes a guessed one, and without a guess the clock stops there, because a song always
- * takes time.
- */
-const startTimes = (
-  ordered: readonly PlanItem[],
-  serviceStart: Date,
-  guesses: ReadonlyMap<string, number> | null,
-  warmUpId: string | null
-): [string, Start][] => {
-  const starts: [string, Start][] = [];
-  const isUnknown = (item: PlanItem): boolean =>
-    item.itemType === "song" && secondsOf(item) === 0 && item.id !== warmUpId;
-  const before = ordered.filter((item) => item.servicePosition === "pre");
-  let clock = serviceStart.getTime();
-  let isAbout = false;
-  for (const item of before.toReversed()) {
-    if (isUnknown(item)) {
-      if (guesses === null) {
-        break;
-      }
-      isAbout = true;
-    }
-    clock -= (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
-    if (item.itemType !== "header" && item.id !== warmUpId) {
-      starts.push([item.id, { at: new Date(clock), isAbout }]);
-    }
-  }
-  clock = serviceStart.getTime();
-  isAbout = false;
-  const during = ordered.filter((item) => item.servicePosition === "during");
-  const after = ordered.filter((item) => item.servicePosition === "post");
-  for (const item of [...during, ...after]) {
-    if (item.itemType !== "header" && item.id !== warmUpId) {
-      starts.push([item.id, { at: new Date(clock), isAbout }]);
-    }
-    if (isUnknown(item)) {
-      if (guesses === null) {
-        break;
-      }
-      isAbout = true;
-    }
-    clock += (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
-  }
-  return starts;
-};
-
 /** The clock runs from the first service, or afresh in each one the order holds. */
 const clockOf = (
   ordered: readonly PlanItem[],
   times: readonly PlanTime[]
-): ReadonlyMap<string, Start> => {
+): ReadonlyMap<string, BriefStart> => {
   const firstService = summarizeTimes(times).times.find(
     ({ timeType }) => timeType === "service"
   );
   if (firstService === undefined) {
     return new Map();
   }
-  const guesses = guessLengths(ordered);
-  const warmUpId = warmUpIdOf(ordered);
+  const clock = planClockOf(ordered);
   const parts = servicePartsOf(ordered, times) ?? [
     { time: firstService, items: ordered },
   ];
   return new Map(
-    parts.flatMap(({ time, items }) =>
-      startTimes(items, time.startsAt, guesses, warmUpId)
-    )
+    parts.flatMap(({ time, items }) => {
+      const starts = startsOf(items, clock);
+      return items.flatMap((item): [string, BriefStart][] => {
+        const start = starts.get(item.id);
+        if (start === undefined || !clock.hasTime(item)) {
+          return [];
+        }
+        const at = time.startsAt.getTime() + start.offset * SECOND_MS;
+        return [[item.id, { at: new Date(at), isAbout: start.isAbout }]];
+      });
+    })
   );
 };
 
@@ -226,6 +167,14 @@ export const briefOrder = (
     id: item.id,
     kind: kindOf(item),
     title: titleOf(item),
+    song:
+      item.song === null
+        ? null
+        : {
+            id: item.song.id,
+            arrangementId: item.arrangement?.id ?? null,
+            keyId: item.key?.id ?? null,
+          },
     startsAt: starts.get(item.id)?.at ?? null,
     isStartAbout: starts.get(item.id)?.isAbout ?? false,
     length: secondsOf(item) || null,

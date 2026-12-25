@@ -1,5 +1,9 @@
 import { weekConflicts } from "@pcobooster/client/team-away";
 import type { AwayMember } from "@pcobooster/client/team-away";
+import {
+  openingsFor,
+  positionIdsOf,
+} from "@pcobooster/planning-center-models/person-openings";
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
@@ -35,7 +39,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
-import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 import { ReplayMask } from "@/lib/replay-mask";
 
 const NO_MEMBERS: readonly WeekPerson[] = [];

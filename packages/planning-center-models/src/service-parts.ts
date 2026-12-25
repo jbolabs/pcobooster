@@ -85,7 +85,10 @@ export interface ServiceLength {
   readonly planned: number;
   /** How long the service has; null when that can't be told. */
   readonly slot: number | null;
-  /** Every song has a length. Without one, time looks spare that the song will take. */
+  /**
+   * Every song has a length and the order fills at least half its time. Short of that, time looks
+   * spare that something not planned yet will take.
+   */
   readonly isComplete: boolean;
 }
 
@@ -95,12 +98,13 @@ const lengthOf = (
   times: readonly PlanTime[]
 ): ServiceLength => {
   const { serviceLength, songsWithoutLength } = summarizeOrder(items);
+  const slot = serviceSlot(times, serviceLength);
   return {
     time,
     items,
     planned: serviceLength,
-    slot: serviceSlot(times, serviceLength),
-    isComplete: songsWithoutLength === 0,
+    slot,
+    isComplete: songsWithoutLength === 0 && serviceLength * 2 >= (slot ?? 0),
   };
 };
 

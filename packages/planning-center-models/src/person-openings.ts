@@ -1,4 +1,6 @@
-import type { TeamPositions } from "@pcobooster/contracts/http/people-schemas";
+/** The open positions someone could be put in, and which of their teams may be scheduled. */
+import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
+import type { PlanningCenterAccessSnapshot } from "@pcobooster/planning-center-models/access";
 import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import type {
   TeamPosition,
@@ -6,9 +8,41 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 
+interface MemberTeam {
+  readonly id: string;
+  readonly serviceTypeId: string | null;
+  readonly personIds: readonly string[];
+}
+
+interface RosterPosition {
+  readonly id: string;
+  readonly people: readonly { readonly personId: string }[];
+}
+
+/** Someone's teams that the signed-in person may schedule. */
+export const teamsToSchedule = <Team extends MemberTeam>(
+  teams: readonly Team[],
+  personId: string,
+  snapshot: PlanningCenterAccessSnapshot,
+  ledTeamIds: ReadonlySet<string>
+): (Team & { serviceTypeId: string })[] =>
+  teams.flatMap((team) => {
+    const { serviceTypeId } = team;
+    if (serviceTypeId === null || !team.personIds.includes(personId)) {
+      return [];
+    }
+    const { scheduleAllTeams, scheduleLedTeams } = serviceTypeAbilities(
+      snapshot,
+      serviceTypeId
+    );
+    return scheduleAllTeams || (scheduleLedTeams && ledTeamIds.has(team.id))
+      ? [{ ...team, serviceTypeId }]
+      : [];
+  });
+
 /** The ids of the positions someone is on the roster for. */
 export const positionIdsOf = (
-  positions: TeamPositions["positions"],
+  positions: readonly RosterPosition[],
   personId: string
 ): string[] =>
   positions.flatMap(({ id, people }) =>
