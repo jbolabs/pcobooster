@@ -100,7 +100,7 @@ export const PlanFilePreview = ({
               try {
                 await WebBrowser.openBrowserAsync(uri);
               } catch {
-                toasts.showError("Couldn't open the file.");
+                toasts.showError("Couldn’t open the file.");
               }
             })();
           }}

@@ -291,7 +291,7 @@ const PositionRow = ({
         </AppText>
       ))}
       {position.openCount === 0 ? null : (
-        <AppText color={colors.statusPendingText} font="rowDetail">
+        <AppText color={colors.statusDeclinedText} font="rowDetail">
           {openLabel(position.openCount)}
         </AppText>
       )}

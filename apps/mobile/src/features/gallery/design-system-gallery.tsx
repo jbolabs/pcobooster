@@ -92,7 +92,7 @@ const Filmstrip = ({
   </View>
 );
 
-const SAMPLE_ERROR = "Couldn't save the key";
+const SAMPLE_ERROR = "Couldn’t save the key";
 const SAMPLE_DETAIL = "Planning Center is busy. Try again in a moment.";
 
 /**
@@ -110,7 +110,7 @@ export const DesignSystemGallery = () => {
   };
   const addSample = () => {
     setIsAdding(false);
-    toasts.showError("Couldn't add the song", { detail: SAMPLE_DETAIL });
+    toasts.showError("Couldn’t add the song", { detail: SAMPLE_DETAIL });
   };
   return (
     <>
@@ -218,7 +218,7 @@ export const DesignSystemGallery = () => {
             <EmptyState
               artwork="rocket-mark"
               description="Every position is filled and confirmed."
-              title="You're all set"
+              title="You’re all set"
             />
           </SurfaceCard>
         </Section>

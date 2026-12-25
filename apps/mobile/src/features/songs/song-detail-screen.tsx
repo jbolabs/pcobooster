@@ -230,7 +230,7 @@ export const SongDetailScreen = () => {
           headerTransparent: true,
           unstable_headerRightItems: () =>
             headerItems(model, openChart, () => {
-              toasts.showError("Couldn't copy the song title.");
+              toasts.showError("Couldn’t copy the song title.");
             }),
         }}
       />

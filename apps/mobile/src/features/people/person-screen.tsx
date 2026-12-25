@@ -24,6 +24,7 @@ import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
 import { InfoBanner } from "../../components/info-banner";
+import { MonthButtons } from "../../components/month-buttons";
 import { LoadingOrOffline } from "../../components/offline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
@@ -135,10 +136,15 @@ const styles = StyleSheet.create({
   heading: { paddingHorizontal: Spacing.lg },
   headerText: { flex: 1, gap: Spacing.sm },
   message: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
-  monthButtons: { flexDirection: "row", gap: Spacing.xs },
   pressed: { backgroundColor: colors.surfaceHighlight },
   opens: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
   opensText: { flex: 1, gap: Spacing.xxs },
+  /** Reads as part of the fact above it. */
+  reasons: {
+    marginTop: -Spacing.sm,
+    paddingBottom: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+  },
   row: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -253,10 +259,12 @@ const ServingNumbers = ({
 }: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => (
   <Card title="Serving">
     <Fact
-      detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
       label="Tiredness today"
       value={describePersonTiredness(tirednessDays)}
     />
+    <AppText color={colors.inkSecondary} font="meta" style={styles.reasons}>
+      {describeTiredness(tirednessDays, "On a plan today").join("\n")}
+    </AppText>
     <CardCells>
       <CardCell
         label="Served, last 30 days"
@@ -434,30 +442,16 @@ const Month = ({
   return (
     <Card
       accessory={
-        <View style={styles.monthButtons}>
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              model.showPreviousMonth();
-            }}
-            iconOnly
-            size="small"
-            symbol="chevronLeft"
-            testID={peopleTestIds.monthPrevious}
-            title="Previous month"
-          />
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              model.showNextMonth();
-            }}
-            iconOnly
-            size="small"
-            symbol="chevronRight"
-            testID={peopleTestIds.monthNext}
-            title="Next month"
-          />
-        </View>
+        <MonthButtons
+          nextTestID={peopleTestIds.monthNext}
+          onNext={() => {
+            model.showNextMonth();
+          }}
+          onPrevious={() => {
+            model.showPreviousMonth();
+          }}
+          previousTestID={peopleTestIds.monthPrevious}
+        />
       }
       subtitle={describeMonth(detail.person.monthDays)}
       title={detail.month.label}
@@ -523,7 +517,7 @@ const Month = ({
             font="meta"
             style={styles.message}
           >
-            Some rehearsal times couldn&apos;t be loaded, so those show on the
+            Some rehearsal times couldn’t be loaded, so those show on the
             service date.
           </AppText>
         ) : null}
@@ -703,7 +697,7 @@ const Loaded = ({
                 title="Retry"
               />
             }
-            message={`Couldn't load this month. ${model.detailErrorMessage}`}
+            message={`Couldn’t load this month. ${model.detailErrorMessage}`}
             tone="destructive"
           />
         </View>
@@ -855,7 +849,7 @@ export const PersonScreen = () => {
         <View style={styles.empty}>
           <EmptyState
             artwork="people"
-            description="People isn't turned on for this account."
+            description="People isn’t turned on for this account."
             title="People"
           />
         </View>

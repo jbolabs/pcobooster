@@ -104,7 +104,7 @@ const agendaFailures = ({
   if (myPlans.isError) {
     failures.push({
       id: "mine",
-      title: "Couldn't load your services",
+      title: "Couldn’t load your services",
       retry: retrying(myPlans),
     });
   }
@@ -118,7 +118,7 @@ const agendaFailures = ({
     ) {
       failures.push({
         id: serviceType.id,
-        title: `Couldn't load ${serviceType.name} plans`,
+        title: `Couldn’t load ${serviceType.name} plans`,
         retry: retrying(plans),
       });
     }
@@ -129,7 +129,7 @@ const agendaFailures = ({
     ) {
       failures.push({
         id: `recent-${serviceType.id}`,
-        title: `Couldn't load recent ${serviceType.name} plans`,
+        title: `Couldn’t load recent ${serviceType.name} plans`,
         retry: retrying(recent),
       });
     }

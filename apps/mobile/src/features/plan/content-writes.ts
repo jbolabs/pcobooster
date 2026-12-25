@@ -252,7 +252,7 @@ export class PlanContentWriter {
           followUpFailed(
             error instanceof Error
               ? error
-              : new Error("Couldn't save this change.")
+              : new Error("Couldn’t save this change.")
           );
           return insertPlanItem(items, saved);
         }
@@ -482,7 +482,7 @@ export class PlanContentWriter {
             followUpFailed(
               error instanceof Error
                 ? error
-                : new Error("Couldn't save this change.")
+                : new Error("Couldn’t save this change.")
             );
             return [...times, saved];
           }

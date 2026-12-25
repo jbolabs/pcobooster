@@ -337,7 +337,7 @@ export const AssignList = ({
         </>
       ) : (
         <EmptyState
-          title="Couldn't load people"
+          title="Couldn’t load people"
           artwork="alert"
           description={failureMessage(candidates.candidatesError)}
           actions={

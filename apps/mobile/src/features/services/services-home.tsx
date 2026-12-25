@@ -119,7 +119,7 @@ const agendaPlaceholder = (
         }
         artwork="alert"
         description={serviceTypes.errorMessage}
-        title="Couldn't load service types"
+        title="Couldn’t load service types"
       />
     );
   }

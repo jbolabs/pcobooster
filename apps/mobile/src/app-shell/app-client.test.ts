@@ -153,7 +153,7 @@ describe("cached reads on disk", () => {
     });
     expect(deserializeQueryCache(text).clientState.queries).toHaveLength(0);
     expect(() => deserializeQueryCache("[]")).toThrow(
-      "The cached reads are not in this build's format"
+      "The cached reads are not in this build’s format"
     );
   });
 

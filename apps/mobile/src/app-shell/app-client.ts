@@ -131,5 +131,5 @@ export const makeAppClient = (
 /** A demo link that did not start a demo (the server answered, but with no demo token). */
 export class DemoLinkFailureError extends Error {
   override readonly name = "DemoLinkFailureError";
-  override readonly message = "That demo link isn't valid anymore.";
+  override readonly message = "That demo link isn’t valid anymore.";
 }

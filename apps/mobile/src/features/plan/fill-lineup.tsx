@@ -76,6 +76,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 32,
   },
+  /** Starts where the text inside the cards does. */
+  weekLabel: { paddingHorizontal: Spacing.lg },
 });
 
 type LineupScope = "plan" | "weeks";
@@ -434,7 +436,7 @@ const useOfferLineupUndo = () => {
         });
       }
     } catch {
-      toasts.showError("Couldn't check that the open spots came back.", {
+      toasts.showError("Couldn’t check that the open spots came back.", {
         detail: "Look at the plan in Planning Center.",
       });
     }
@@ -542,13 +544,15 @@ const FillLineupSheet = ({
       {weeks.map((week) => (
         <View key={week.ids.planId} style={{ gap: Spacing.sm }}>
           {scope === "plan" ? null : (
-            <SectionHeader
-              title={formatCalendarDateLabel(
-                week.date,
-                timeZone,
-                "weekdayMonthDay"
-              )}
-            />
+            <View style={styles.weekLabel}>
+              <SectionHeader
+                title={formatCalendarDateLabel(
+                  week.date,
+                  timeZone,
+                  "weekdayMonthDay"
+                )}
+              />
+            </View>
           )}
           <SurfaceCard padding="none">
             {week.seats.map((seat, index) => (

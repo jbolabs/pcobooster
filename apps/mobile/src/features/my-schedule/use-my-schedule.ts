@@ -104,7 +104,7 @@ export const useMySchedule = () => {
   /** Runs a write whose result is already on screen; a refusal rereads what Planning Center has. */
   const save = async (
     write: () => Promise<void>,
-    failure = () => "Couldn't save this change."
+    failure = () => "Couldn’t save this change."
   ): Promise<boolean> => {
     reconciler.hold(lists);
     let saved = false;
@@ -163,10 +163,10 @@ export const useMySchedule = () => {
       },
       () =>
         refused.length < positions.length
-          ? `Couldn't save your answer for ${refused
+          ? `Couldn’t save your answer for ${refused
               .map(({ assignment }) => assignment)
               .join(" and ")}.`
-          : "Couldn't save your answer."
+          : "Couldn’t save your answer."
     );
   };
 

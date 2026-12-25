@@ -115,7 +115,7 @@ const IdentityCard = () => {
         <View style={styles.identityText}>
           <AppText font="cardTitle">Read-only demo</AppText>
           <AppText color={colors.inkSecondary} font="rowDetail">
-            Explore freely. Changes aren&apos;t saved.
+            Explore freely. Changes aren’t saved.
           </AppText>
         </View>
       </SurfaceCard>
@@ -307,7 +307,7 @@ const DeviceAccounts = () => {
               confirmDestructive({
                 title: `Remove ${accountDisplayName(account)} from this device?`,
                 message:
-                  "You'll need to sign in with Planning Center to use this account here again.",
+                  "You’ll need to sign in with Planning Center to use this account here again.",
                 action: "Remove",
                 onConfirm: () => {
                   void session.forget(account);
@@ -397,9 +397,9 @@ const DeleteAccountSection = () => {
         visible={confirming}
         title="Delete your pcobooster.com account?"
         message={[
-          "This permanently deletes your pcobooster.com account on every device: your profile, your linked Planning Center organizations and the sign-in tokens we stored for them, your sessions, the feedback you sent, and your activity history. It can't be undone.",
-          "Nothing in Planning Center changes. Your church's people, plans, songs, and schedules stay exactly as they are.",
-          "Deleting also requests erasure of the usage analytics, error reports, and session recordings sent to PostHog, our analytics provider. That erasure is processed separately and can take up to a few weeks to finish; you don't need to contact us. You can sign in with Planning Center again later as a new account.",
+          "This permanently deletes your pcobooster.com account on every device: your profile, your linked Planning Center organizations and the sign-in tokens we stored for them, your sessions, the feedback you sent, and your activity history. It can’t be undone.",
+          "Nothing in Planning Center changes. Your church’s people, plans, songs, and schedules stay exactly as they are.",
+          "Deleting also requests erasure of the usage analytics, error reports, and session recordings sent to PostHog, our analytics provider. That erasure is processed separately and can take up to a few weeks to finish; you don’t need to contact us. You can sign in with Planning Center again later as a new account.",
         ].join("\n\n")}
         action="Delete account"
         onCancel={() => {
@@ -429,7 +429,7 @@ export const AccountSheet = () => {
     "This device forgets this account. You can sign in again with Planning Center anytime.";
   if (isDemo) {
     signOutMessage =
-      "You'll go back to the sign-in screen, or to the account you were using.";
+      "You’ll go back to the sign-in screen, or to the account you were using.";
   } else if (session.accounts.length > 1) {
     signOutMessage =
       "This device forgets this account. Other remembered accounts stay signed in.";

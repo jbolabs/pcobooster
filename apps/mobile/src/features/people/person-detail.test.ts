@@ -167,7 +167,7 @@ describe("Signals on the organization's day", () => {
       { kind: "waiting", nextPendingOn: "2026-10-08", pending: 2 },
     ]);
     expect(waiting.map(describeSignal)).toStrictEqual([
-      { label: "No reply", detail: "Hasn't answered for Thu, Oct 8 (2 open)." },
+      { label: "No reply", detail: "Hasn’t answered for Thu, Oct 8 (2 open)." },
     ]);
     const notServing = personSignals(rhythm(), "2026-10-04", null);
     expect(notServing).toStrictEqual([

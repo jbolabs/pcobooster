@@ -63,7 +63,7 @@ export const AgendaPlanRow = ({
     formatPlanDate(row.sortDate, timeZone),
     detail,
     need?.label ?? null,
-    isScheduled ? "you're scheduled" : null,
+    isScheduled ? "you’re scheduled" : null,
   ]
     .filter((part) => part !== null)
     .join(", ");
