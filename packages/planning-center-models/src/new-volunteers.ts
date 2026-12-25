@@ -158,7 +158,7 @@ export const describeNewVolunteer = ({
   servedDays,
 }: Pick<NewVolunteer<unknown>, "position" | "servedDays">): string => {
   if (servedDays === 0) {
-    return `${position.name} · Hasn't served yet`;
+    return `${position.name} · Hasn’t served yet`;
   }
   return `${position.name} · Served ${servedDays === 1 ? "once" : "twice"}`;
 };

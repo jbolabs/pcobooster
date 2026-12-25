@@ -438,7 +438,7 @@ describe("schedule.updateStatus (an audited write)", () => {
     [403, Forbidden, "FORBIDDEN"],
     [422, InvalidInput, "BAD_REQUEST"],
   ] as const)(
-    "answers Planning Center's %i as its fault, audited",
+    "answers Planning Center’s %i as its fault, audited",
     async (providerStatus, Fault, code) => {
       const { client, updateStatus, recordActivity } = setup();
       updateStatus.mockReturnValue(
@@ -636,7 +636,7 @@ describe("demo sessions", () => {
     await expect(answer).rejects.toBeInstanceOf(Forbidden);
     await expect(answer).rejects.toMatchObject({
       message:
-        "This Planning Center connection is read-only, so changes aren't saved.",
+        "This Planning Center connection is read-only, so changes aren’t saved.",
     });
   });
 });

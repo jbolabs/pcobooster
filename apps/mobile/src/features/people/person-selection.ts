@@ -3,23 +3,28 @@ import { createContext, use } from "react";
 
 import { peopleDestinations } from "./routes";
 
-/** The person shown beside the list, or null when the window has no room for one. */
+/** The person last opened from the list, and whether the window has room to show them beside it. */
 export const PersonSelection = createContext<{
-  readonly selectedId: string | null;
+  readonly beside: boolean;
+  readonly personId: string | null;
   readonly select: (personId: string) => void;
 } | null>(null);
 
-/** Shows someone beside the list where there is room, otherwise opens their page. */
+/**
+ * Shows someone beside the list where there is room, otherwise opens their page. The list
+ * remembers them either way, so widening the window shows the person last opened.
+ */
 export const useOpenPerson = () => {
   const router = useRouter();
   const selection = use(PersonSelection);
+  const beside = selection?.beside ?? false;
   return {
-    selectedId: selection?.selectedId ?? null,
+    /** The person shown beside the list, or null when they aren't. */
+    selectedId: beside ? (selection?.personId ?? null) : null,
     open: (personId: string) => {
-      if (selection === null) {
+      selection?.select(personId);
+      if (!beside) {
         router.push(peopleDestinations.person(personId));
-      } else {
-        selection.select(personId);
       }
     },
   };

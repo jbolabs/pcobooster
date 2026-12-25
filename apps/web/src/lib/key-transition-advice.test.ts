@@ -67,7 +67,7 @@ describe(rateKeyChange, () => {
 describe(transitionSuggestions, () => {
   it("leads with a chord both keys share", () => {
     expect(advice("Am", "E")[0]).toBe(
-      "End A on E (it's already a chord in Am), then start B right there."
+      "End A on E (it’s already a chord in Am), then start B right there."
     );
     expect(advice("D", "C")[0]).toBe(
       "End A on G (already a chord in D), make it G7, then start B in C."
@@ -76,10 +76,10 @@ describe(transitionSuggestions, () => {
 
   it("holds a note from the last chord into the next song's opening chord", () => {
     expect(advice("F", "D")[0]).toBe(
-      "End A on F, but hold the A (its third). It becomes the fifth of B's opening D chord."
+      "End A on F, but hold the A (its third). It becomes the fifth of B’s opening D chord."
     );
     expect(advice("C", "Eb")).toStrictEqual([
-      "End A on C, but hold the G (its fifth). It becomes the third of B's opening Eb chord.",
+      "End A on C, but hold the G (its fifth). It becomes the third of B’s opening Eb chord.",
       "End A on Fm (borrowed from Cm; the ii of Eb), then Bb7 into B.",
       "After A, play Bb7 into B in Eb.",
       "Put a short prayer or reading before B, with a pad moving to Eb.",
@@ -88,7 +88,7 @@ describe(transitionSuggestions, () => {
 
   it("names a held note as the band plays it, then as the new key writes it", () => {
     expect(advice("Ab", "E")[0]).toBe(
-      "End A on Ab, but hold the Ab (its root). As G#, it becomes the third of B's opening E chord."
+      "End A on Ab, but hold the Ab (its root). As G#, it becomes the third of B’s opening E chord."
     );
   });
 
@@ -130,7 +130,7 @@ describe(transitionSuggestions, () => {
 
   it("offers ideas for other smooth changes too", () => {
     expect(advice("G", "D")[0]).toBe(
-      "End A on D (it's already a chord in G), then start B right there."
+      "End A on D (it’s already a chord in G), then start B right there."
     );
     expect(advice("C", "C")).toStrictEqual([
       "Stay in C and go straight from A into B, or play G7 to lead back to the top.",

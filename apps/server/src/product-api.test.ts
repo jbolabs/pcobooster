@@ -205,7 +205,7 @@ describe("faults", () => {
       body: {
         _tag: "InvalidInput",
         message:
-          "We couldn't save this change. Please try again. If it keeps failing, contact support.",
+          "We couldn’t save this change. Please try again. If it keeps failing, contact support.",
         planningCenterValidation: {
           code: null,
           detail: "can not be longer than 24 hours",
@@ -295,7 +295,7 @@ describe("faults", () => {
     }).toStrictEqual({ statuses: [400, 400], errors: [] });
     await expect(read.json()).resolves.toMatchObject({
       _tag: "InvalidInput",
-      message: "Planning Center didn't accept that change: invalid filter",
+      message: "Planning Center didn’t accept that change: invalid filter",
     });
     expect(reports).toStrictEqual([]);
   });
@@ -333,7 +333,7 @@ describe("faults", () => {
     });
     await expect(response.json()).resolves.toStrictEqual({
       _tag: "InvalidInput",
-      message: "Planning Center didn't accept that change: is invalid",
+      message: "Planning Center didn’t accept that change: is invalid",
       planningCenterValidation: null,
     });
     expect(reports).toStrictEqual([]);

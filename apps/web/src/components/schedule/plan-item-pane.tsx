@@ -72,6 +72,7 @@ import type { RefusedText } from "@/hooks/use-refused-text";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
+import { isWaiting } from "@/lib/is-waiting";
 import { runQuietly } from "@/lib/run-quietly";
 import { cn } from "@/lib/utils";
 
@@ -671,7 +672,7 @@ export const PlanItemPane = ({
             <SongFields
               item={item}
               songOptions={songOptions.data ?? undefined}
-              isLoading={songOptions.isLoading}
+              isLoading={isWaiting(songOptions)}
               serviceTypeId={serviceTypeId}
               previousSong={previousSong}
               transition={transition}

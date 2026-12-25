@@ -36,6 +36,9 @@ import {
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
+import { offlineLabel } from "../../practice/offline-label";
+import { useSavedSet } from "../../practice/use-saved-set";
+import type { SavedSetControls } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
@@ -78,7 +81,13 @@ const CachedRow = ({
 };
 
 /** What the order holds and how long it runs, as the card's first row. */
-const SummaryRow = ({ items }: { items: readonly PlanItem[] }) => {
+const SummaryRow = ({
+  items,
+  savedSet,
+}: {
+  items: readonly PlanItem[];
+  savedSet: SavedSetControls | null;
+}) => {
   const variant = useColorVariant();
   const order = summarizeOrder(items);
   return (
@@ -100,7 +109,10 @@ const SummaryRow = ({ items }: { items: readonly PlanItem[] }) => {
       ]}
     >
       <NativeLabel font="subheadline" weight="semibold">
-        {summaryCounts(order.songs.length, order.itemCount)}
+        {[
+          summaryCounts(order.songs.length, order.itemCount),
+          ...offlineLabel(savedSet),
+        ].join(" · ")}
       </NativeLabel>
       <Spacer />
       <NativeLabel font="subheadline" color="inkSecondary" tabular>
@@ -140,6 +152,7 @@ export const PlanRunSheet = ({
     actions,
     save,
   } = useRunSheet(ids);
+  const savedSet = useSavedSet(ids, items);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -167,6 +180,7 @@ export const PlanRunSheet = ({
         canReorder={access.canEdit && items.length > 1}
         canAdd={access.canEdit && !reordering && !creating}
         onAdd={insert}
+        savedSet={savedSet}
         reordering={reordering}
         onReorder={() => {
           setReordering(!reordering);
@@ -191,7 +205,7 @@ export const PlanRunSheet = ({
           <Section
             modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
           >
-            <SummaryRow items={items} />
+            <SummaryRow items={items} savedSet={savedSet} />
             <List.ForEach
               data={items}
               keyExtractor={(item) => item.id}

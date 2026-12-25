@@ -34,6 +34,7 @@ import {
 import type { CandidateSlot } from "@/hooks/use-position-candidates";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useTeamPositions } from "@/hooks/use-team-positions";
+import { isWaiting } from "@/lib/is-waiting";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
 import type {
@@ -173,8 +174,8 @@ const usePlanWorkspaceData = (
 ) => {
   const opensFirstPosition = useOpensFirstPosition(routeIds.view);
   const serviceTypesQuery = useServiceTypes();
-  const { data: serviceTypes, isLoading: serviceTypesLoading } =
-    serviceTypesQuery;
+  const { data: serviceTypes } = serviceTypesQuery;
+  const serviceTypesLoading = isWaiting(serviceTypesQuery);
   const routeServiceTypeId = serviceTypeId;
   const routePlanId = planId;
   const selectedServiceType =
@@ -183,7 +184,8 @@ const usePlanWorkspaceData = (
     ) ?? null;
 
   const plansQuery = usePlans(routeServiceTypeId);
-  const { data: plans, isLoading: plansLoading } = plansQuery;
+  const { data: plans } = plansQuery;
+  const plansLoading = isWaiting(plansQuery);
   const selectedPlanIndex =
     plans?.findIndex((plan) => plan.id === routePlanId) ?? -1;
   const listedPlan = plans?.[selectedPlanIndex] ?? null;
@@ -204,8 +206,8 @@ const usePlanWorkspaceData = (
     routePlanId,
     selectedPlan?.seriesId ?? null
   );
-  const { data: teamPositionGroups, isLoading: teamPositionsLoading } =
-    teamPositionsQuery;
+  const { data: teamPositionGroups } = teamPositionsQuery;
+  const teamPositionsLoading = isWaiting(teamPositionsQuery);
   const planTimesQuery = usePlanTimes(routeServiceTypeId, routePlanId);
   const { data: planTimes } = planTimesQuery;
 

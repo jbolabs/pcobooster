@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/empty";
 
 const LOAD_FAILED_MESSAGE =
-  "Planning Center didn't answer. Try again in a moment.";
+  "Planning Center didn’t answer. Try again in a moment.";
 
 interface LoadErrorProps {
   /** What is missing, such as "Couldn't load songs". */

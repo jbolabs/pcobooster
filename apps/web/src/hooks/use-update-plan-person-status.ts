@@ -67,7 +67,7 @@ export const useUpdatePlanPersonStatus = ({
       if (isMissingPlanPersonError(err)) {
         settleScheduleMutationQueries(queryClient, variables.context ?? {});
       }
-      const message = failureMessage(err, "Couldn't change the status.");
+      const message = failureMessage(err, "Couldn’t change the status.");
       setUpdateError(message);
       onError?.(message);
     },

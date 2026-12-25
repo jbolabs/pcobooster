@@ -2,6 +2,7 @@ import { callForQuery } from "@pcobooster/client/query";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
+import { savedFileUri } from "../../practice/saved-files";
 import { MAX_PREVIEW_BYTES } from "../../songs/attachments";
 import {
   isPdfBase64,
@@ -38,6 +39,10 @@ export const planFilesRead = (
     staleTime: 60_000,
   });
 
+/** Only recordings and PDFs are saved for offline use. */
+const savedKind = (kind: ReturnType<typeof planFileKind>) =>
+  kind === "audio" ? ("audio" as const) : ("pdf" as const);
+
 export const planFileRead = (
   { client, scope }: PlanReadContext,
   files: PreviewFiles,
@@ -45,6 +50,7 @@ export const planFileRead = (
   file: PlanFile
 ) => {
   const kind = planFileKind(file);
+  const savedUri = savedFileUri(files, scope, ids, file);
   return queryOptions({
     queryKey: [
       scope,
@@ -55,7 +61,12 @@ export const planFileRead = (
       file.filename,
       file.size,
     ] as const,
+    // A file saved for offline use opens without a connection.
+    networkMode: savedUri === null ? ("online" as const) : ("always" as const),
     queryFn: async (context) => {
+      if (savedUri !== null) {
+        return { kind: savedKind(kind), uri: savedUri, name: file.name };
+      }
       const writer = files.begin(scope, context.signal);
       if (
         (kind === "pdf" || kind === "document") &&

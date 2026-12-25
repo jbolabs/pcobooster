@@ -88,7 +88,7 @@ export const useAddSongToPlan = ({
       });
     },
     onError: (error) => {
-      toast.error(failureMessage(error, "Couldn't add the song."));
+      toast.error(failureMessage(error, "Couldn’t add the song."));
     },
     onSettled: (_item, error, { serviceTypeId, planId }) => {
       const added = {

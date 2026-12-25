@@ -37,6 +37,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadServiceTypes } from "@/hooks/use-service-types";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
 import {
   readCachedCandidateAvailability,
   readCachedPlanWindowHistory,
@@ -547,7 +548,7 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     people: list?.people,
     complete,
     progress: list?.progress,
-    isLoading: candidatesQuery.isLoading || isHoldingForScores,
+    isLoading: isWaiting(candidatesQuery) || isHoldingForScores,
     isEnriching,
     isFetching:
       candidatesQuery.isFetching ||

@@ -147,7 +147,7 @@ const Openings = ({
       toast.error(
         error instanceof Error
           ? formatScheduleClientError(error)
-          : "Couldn't schedule them."
+          : "Couldn’t schedule them."
       );
     }
   };

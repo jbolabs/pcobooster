@@ -243,7 +243,7 @@ export const PracticeTab = ({
   }
   if (itemsQuery.isError && items.length === 0) {
     return (
-      <QueryDataBoundary query={itemsQuery} title="Couldn't load the plan">
+      <QueryDataBoundary query={itemsQuery} title="Couldn’t load the plan">
         {null}
       </QueryDataBoundary>
     );

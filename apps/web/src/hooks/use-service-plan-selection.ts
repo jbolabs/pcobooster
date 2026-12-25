@@ -21,6 +21,7 @@ import {
   readSavedAgendaWindow,
   writeSavedAgendaWindow,
 } from "@/lib/agenda-cache";
+import { isWaiting } from "@/lib/is-waiting";
 import { matchesPlanSearch } from "@/lib/past-plans";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
@@ -41,8 +42,8 @@ export const useServicePlanSelection = ({
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const serviceTypesQuery = useServiceTypes();
-  const { data: serviceTypes, isLoading: serviceTypesLoading } =
-    serviceTypesQuery;
+  const { data: serviceTypes } = serviceTypesQuery;
+  const serviceTypesLoading = isWaiting(serviceTypesQuery);
   // Personal cards read their own assignments; the main agenda keeps its bounded windows.
   const myScheduledPlansQuery = useMyScheduledServices();
   const { rows: scheduledRows, isLoading: myScheduledPlansLoading } =
@@ -207,7 +208,7 @@ export const useServicePlanSelection = ({
     [scheduledRows]
   );
 
-  const plansLoading = planQueries.some((query) => query.isLoading);
+  const plansLoading = planQueries.some(isWaiting);
   const failedQueries = [
     serviceTypesQuery,
     myScheduledPlansQuery,

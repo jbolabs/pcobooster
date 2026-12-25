@@ -1508,6 +1508,51 @@ const isSmallFieldText = (base) => {
   return size < MIN_FIELD_TEXT_PX;
 };
 
+/** Between letters, digits, or a filled-in value, as in "don't", "today's", and `${name}'s`. */
+const STRAIGHT_APOSTROPHE = /(?<=^|[\p{L}\p{N}])'(?=(?:d|ll|m|re|s|t|ve)\b)/gu;
+
+/** Copy uses typographic apostrophes, so a sentence reads the same wherever it is written. */
+const noStraightApostropheRule = {
+  meta: {
+    type: "suggestion",
+    fixable: "code",
+    docs: {
+      description: "Require curly apostrophes in product copy.",
+    },
+    messages: {
+      straight: "Write this apostrophe as \u2019, like the rest of the copy.",
+    },
+    schema: [],
+  },
+  create(context) {
+    /** @param {any} node */
+    const check = (node) => {
+      const [start, end] = node.range;
+      // Skips the quote or backtick that opens the text, which is not part of the copy.
+      const opening = node.type === "JSXText" ? 0 : 1;
+      const text = context.sourceCode.text.slice(start + opening, end);
+      for (const match of text.matchAll(STRAIGHT_APOSTROPHE)) {
+        const at = start + opening + match.index;
+        context.report({
+          node,
+          messageId: "straight",
+          fix: (/** @type {any} */ fixer) =>
+            fixer.replaceTextRange([at, at + 1], "\u2019"),
+        });
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") {
+          check(node);
+        }
+      },
+      TemplateElement: check,
+      JSXText: check,
+    };
+  },
+};
+
 /**
  * iOS Safari zooms the page into a focused field whose text is under 16px and never zooms
  * back out. Fields keep 16px (`text-base`) on touch screens; a smaller desktop size goes
@@ -2446,6 +2491,7 @@ export default {
     "no-animate-spin": noAnimateSpinRule,
     "menu-label-inside-group": menuLabelInsideGroupRule,
     "prefer-shared-controls": preferSharedControlsRule,
+    "no-straight-apostrophe": noStraightApostropheRule,
     "no-small-field-text": noSmallFieldTextRule,
     "scroll-container-overscroll": scrollContainerOverscrollRule,
     "field-keyboard-hints": fieldKeyboardHintsRule,
@@ -2469,6 +2515,7 @@ export {
   noAnimateSpinRule,
   preferSharedControlsRule,
   noSmallFieldTextRule,
+  noStraightApostropheRule,
   scrollContainerOverscrollRule,
   fieldKeyboardHintsRule,
   concentricRadiusRule,

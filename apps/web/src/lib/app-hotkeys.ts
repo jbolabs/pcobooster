@@ -80,7 +80,7 @@ export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.moveUp", label: "Move row up", binding: "Alt+ArrowUp" },
   {
     id: "plan.details",
-    label: "Edit the row's details",
+    label: "Edit the row’s details",
     binding: "Enter",
   },
   { id: "plan.addSong", label: "Add a song", binding: "/" },

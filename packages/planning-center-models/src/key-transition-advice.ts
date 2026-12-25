@@ -232,12 +232,12 @@ const commonChordSuggestion = ({
   if (homeChordIsIn(fromKey, toKey)) {
     return {
       id: "common-chord",
-      title: "End on the next song's home chord",
+      title: "End on the next song’s home chord",
       segments: [
         text(`End ${fromTitle} on `),
         chord(keyName(toKey)),
         text(
-          ` (it's already a chord in ${keyName(fromKey)}), then start ${toTitle} right there.`
+          ` (it’s already a chord in ${keyName(fromKey)}), then start ${toTitle} right there.`
         ),
       ],
     };
@@ -257,7 +257,7 @@ const commonChordSuggestion = ({
     segments: [
       text(`End ${fromTitle} on `),
       chord(chordName(shared)),
-      text(` (it's the ${shared.numeral} of ${keyName(toKey)}), then `),
+      text(` (it’s the ${shared.numeral} of ${keyName(toKey)}), then `),
       chord(chordName(dominantSeventhOf(toKey))),
       text(` into ${toTitle}.`),
     ],
@@ -288,7 +288,7 @@ const commonToneSuggestion = (
       ];
   const opening: AdviceSegment[] = isHome(shared.to)
     ? [
-        text(`${toTitle}'s opening `),
+        text(`${toTitle}’s opening `),
         chord(chordName(shared.to)),
         text(" chord."),
       ]

@@ -18,7 +18,7 @@ import { productClient } from "@/product-client";
 
 const reportFailure = (error: Error) => {
   toast.error(
-    failureMessage(error, "Planning Center didn't save that. Try again.")
+    failureMessage(error, "Planning Center didn’t save that. Try again.")
   );
 };
 

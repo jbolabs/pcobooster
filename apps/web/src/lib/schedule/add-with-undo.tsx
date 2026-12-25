@@ -36,7 +36,7 @@ const announceAdded = (
         .build(queryClient, removePlanPersonMutationOptions(queryClient))
         .execute({ planPersonId, context: { ...slot, personId: person.id } });
     } catch {
-      toast.error("Couldn't undo. They are still on the plan.");
+      toast.error("Couldn’t undo. They are still on the plan.");
       return;
     }
     if (before !== undefined) {
@@ -93,7 +93,7 @@ export const addWithUndo = async (
     toast.error(
       error instanceof Error
         ? formatScheduleClientError(error)
-        : "Couldn't schedule them."
+        : "Couldn’t schedule them."
     );
   }
 };

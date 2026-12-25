@@ -1,16 +1,10 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 
 import { LoadErrorPage } from "@/components/load-error";
+import { NotFoundMessage } from "@/components/not-found-message";
 import { PageShell } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { chordChartLoadFailure } from "@/hooks/use-chord-chart-song";
 
 export const BackToSongs = () => (
@@ -38,7 +32,7 @@ export const SongLoadError = ({
     return (
       <PageShell layout="center">
         <LoadErrorPage
-          title="Couldn't load this song"
+          title="Couldn’t load this song"
           error={error}
           retrying={retrying}
           onRetry={onRetry}
@@ -47,27 +41,20 @@ export const SongLoadError = ({
       </PageShell>
     );
   }
-  const missing = failure === "not-found";
   return (
     <PageShell layout="center">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>
-            <h1>{missing ? "Song not found" : "You can’t open this song"}</h1>
-          </EmptyTitle>
-          <EmptyDescription>
-            {missing
-              ? "Planning Center has no song at this link. It may have been deleted, or it belongs to another organization."
-              : failureMessage(
-                  error,
-                  "Your Planning Center account can’t view songs in Services."
-                )}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <BackToSongs />
-        </EmptyContent>
-      </Empty>
+      {failure === "not-found" ? (
+        <NotFoundMessage title="Song not found" action={<BackToSongs />} />
+      ) : (
+        <NotFoundMessage
+          title="You can’t open this song"
+          description={failureMessage(
+            error,
+            "Your Planning Center account can’t view songs in Services."
+          )}
+          action={<BackToSongs />}
+        />
+      )}
     </PageShell>
   );
 };

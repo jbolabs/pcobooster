@@ -42,6 +42,7 @@ import { useSongSearch } from "@/hooks/use-song-search";
 import { useSongSuggestions } from "@/hooks/use-song-suggestions";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
 import { cn } from "@/lib/utils";
 
 /** How long a highlighted song must stay highlighted before its preview loads. */
@@ -102,7 +103,7 @@ const SongPreview = ({
     previousSong,
     planDate,
   });
-  const optionsPending = options.isLoading && options.data === undefined;
+  const optionsPending = isWaiting(options);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
@@ -231,7 +232,7 @@ const usePaletteSongs = (query: string) => {
   return {
     browsing: false,
     songs: search.data ?? [],
-    loading: search.isLoading && search.data === undefined,
+    loading: isWaiting(search),
   };
 };
 

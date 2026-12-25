@@ -90,7 +90,7 @@ export const submitUserFeedback = (
     if (author.kind === "demo") {
       return yield* Effect.fail(
         new Forbidden({
-          message: "Feedback isn't available in the read-only demo.",
+          message: "Feedback isn’t available in the read-only demo.",
         })
       );
     }

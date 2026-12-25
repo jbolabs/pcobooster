@@ -28,7 +28,7 @@ export const useAdjustNeededPositions = (
           })
         ),
       () => {
-        toast.error("Couldn't update open slots.");
+        toast.error("Couldn’t update open slots.");
       }
     )
   );
