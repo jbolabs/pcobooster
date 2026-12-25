@@ -835,9 +835,7 @@ const SongBody = ({
     );
   }
   // Beside the pickers where they have room, and beside the chart on phones.
-  const clickButton = (size: "sm" | "default") => (
-    <ClickButton arrangement={arrangement} size={size} />
-  );
+  const clickButton = <ClickButton arrangement={arrangement} size="default" />;
   return (
     <>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
@@ -852,7 +850,7 @@ const SongBody = ({
           keyId={chartKey?.id ?? null}
           onShow={show}
         />
-        <div className="max-md:hidden">{clickButton("sm")}</div>
+        <div className="max-md:hidden">{clickButton}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2 md:hidden">
         <ChartLink
@@ -862,7 +860,7 @@ const SongBody = ({
           size="default"
           className="flex-1"
         />
-        {clickButton("default")}
+        {clickButton}
       </div>
       <SongPageLayout
         main={

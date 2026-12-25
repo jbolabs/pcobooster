@@ -157,7 +157,6 @@ export const ArrangementPicker = ({
         render={
           <Button
             variant="input"
-            size="sm"
             className="max-w-full min-w-0"
             aria-label={`Arrangement: ${name}`}
           />
