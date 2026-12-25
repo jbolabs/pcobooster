@@ -1,0 +1,86 @@
+import {
+  briefClockLabel,
+  briefOrder,
+  briefTeams,
+  briefTimes,
+} from "@pcobooster/planning-center-models/plan-brief";
+import { useLocalSearchParams } from "expo-router";
+
+import { usePullToRefresh } from "../../../app-shell/connection";
+import { useProductClient } from "../../../app-shell/queries";
+import { useVisibleQuery } from "../../../app-shell/visible-queries";
+import { useClock, useOrgTimeZone } from "../../../lib/environment";
+import { planHeader } from "../header";
+import { planReads } from "../reads";
+import type { Brief } from "./brief-page";
+
+/** The plan's own reads, shared with its tabs, and the brief made from them once all are in. */
+export const useBrief = () => {
+  const params = useLocalSearchParams<{
+    "service-type-id": string;
+    "plan-id": string;
+  }>();
+  const planIds = {
+    serviceTypeId: params["service-type-id"],
+    planId: params["plan-id"],
+  };
+  const context = useProductClient();
+  const timeZone = useOrgTimeZone();
+  const now = useClock().now();
+  const plan = useVisibleQuery(planReads.plan(context, planIds));
+  const types = useVisibleQuery(planReads.serviceTypes(context));
+  const times = useVisibleQuery(planReads.times(context, planIds));
+  const items = useVisibleQuery(planReads.items(context, planIds));
+  const groups = useVisibleQuery({
+    ...planReads.groups(context, {
+      ...planIds,
+      seriesId: plan.data?.seriesId ?? undefined,
+    }),
+    // The team read is keyed by the plan's series, so it waits for the plan.
+    enabled: plan.data !== undefined && plan.data !== null,
+  });
+  const header = planHeader(
+    plan.data,
+    types.data?.find((type) => type.id === planIds.serviceTypeId)?.name ?? "",
+    timeZone,
+    now
+  );
+  const isReady =
+    plan.data !== undefined &&
+    plan.data !== null &&
+    types.data !== undefined &&
+    times.data !== undefined &&
+    items.data !== undefined &&
+    groups.data !== undefined;
+  const brief: Brief | null = isReady
+    ? {
+        title: header.title,
+        detail: header.subtitle,
+        clock: briefClockLabel(times.data, timeZone),
+        times: briefTimes(times.data, groups.data),
+        order: briefOrder(items.data, times.data),
+        teams: briefTeams(groups.data),
+      }
+    : null;
+  const refresh = usePullToRefresh(
+    async () =>
+      await Promise.all([
+        plan.refetch(),
+        types.refetch(),
+        times.refetch(),
+        items.refetch(),
+        groups.refetch(),
+      ])
+  );
+  return {
+    scope: context.scope,
+    timeZone,
+    header,
+    plan,
+    times,
+    items,
+    groups,
+    brief,
+    ...refresh,
+  };
+};

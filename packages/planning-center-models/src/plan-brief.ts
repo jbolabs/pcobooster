@@ -1,4 +1,5 @@
 import {
+  formatTimeOfDay,
   keyLabelOf,
   summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
@@ -221,4 +222,17 @@ export const briefTimes = (
           ),
     };
   });
+};
+
+/** "9:00 AM service": which service the order's clock follows, when the plan has more than one. */
+export const briefClockLabel = (
+  times: readonly PlanTime[],
+  timeZone: string
+): string | null => {
+  const [first, second] = summarizeTimes(times).times.filter(
+    ({ timeType }) => timeType === "service"
+  );
+  return first === undefined || second === undefined
+    ? null
+    : `${formatTimeOfDay(first.startsAt, timeZone)} service`;
 };
