@@ -206,6 +206,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.myPastYear",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "catalog.planWindow",
     kind: "read",
     feature: null,

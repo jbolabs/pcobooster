@@ -5,6 +5,7 @@ import {
   blockedTimesBatchSchema,
   blockoutSchema,
   candidateDetailsBatchSchema,
+  myPastYearPageSchema,
   myScheduledPlansDataSchema,
   mySchedulePageSchema,
   peopleDashboardActivityBatchSchema,
@@ -197,6 +198,10 @@ export const people = planningCenterGroup(
   read("mySchedule", "/me/schedule", {
     query: { offset: Schema.optional(nonNegativeInteger) },
     success: mySchedulePageSchema,
+  }),
+  read("myPastYear", "/me/past-year", {
+    query: { offset: Schema.optional(nonNegativeInteger) },
+    success: myPastYearPageSchema,
   }),
   read("myScheduledPlans", "/me/scheduled-plans", {
     success: myScheduledPlansDataSchema,

@@ -5,6 +5,7 @@ import {
   itemsToLearn,
   listsEverySong,
   nextPlans,
+  ownSongNote,
   songAgainNote,
   songsToLearn,
   wasPlayedBefore,
@@ -269,5 +270,77 @@ describe("songs to learn", () => {
       onlyComing: wasPlayedBefore(coming, "2026-01-04", ZONE),
       lastYear: wasPlayedBefore([...coming, lastYear], "2026-01-04", ZONE),
     }).toStrictEqual({ onlyComing: false, lastYear: true });
+  });
+});
+
+const past = (planId: string | null, day: string, startingKey = "G") => ({
+  planId,
+  sortDate: new Date(`${day}T18:00:00Z`),
+  startingKey,
+});
+const on = (
+  planId: string,
+  teamName = "Band",
+  status: "confirmed" | "pending" = "confirmed"
+) => ({ planId, teamName, status });
+
+describe("what a song is to the person", () => {
+  const TODAY = "2026-01-02";
+  const noteOf = (
+    keys: string[],
+    entries: ReturnType<typeof past>[],
+    plans: ReturnType<typeof on>[],
+    truncated = false
+  ) =>
+    ownSongNote(
+      { keys },
+      { entries, truncated },
+      { plans: [on("next"), ...plans], aheadPlanIds: new Set(["next"]) },
+      TODAY,
+      ZONE,
+      (date) => date.toISOString().slice(5, 10)
+    );
+  const NEW = "Your first time in a year";
+
+  it("says a song is new to someone who wasn’t on when the church played it", () => {
+    expect(noteOf(["A"], [past("oct", "2025-10-05")], [on("may")])).toBe(NEW);
+  });
+
+  it("says the key they last did it in when that differs", () => {
+    expect([
+      noteOf(
+        ["A"],
+        [past("may", "2025-05-04", "E"), past("oct", "2025-10-05", "G")],
+        [on("oct"), on("may")]
+      ),
+      noteOf(["Bb"], [past("oct", "2025-10-05", "A#")], [on("oct")]),
+      noteOf(["G to A"], [past("oct", "2025-10-05", "G")], [on("oct")]),
+    ]).toStrictEqual(["You last did this in G, 10-05", null, null]);
+  });
+
+  it("takes only a yes, on a team they are on now, as having done it", () => {
+    const history = [past("oct", "2025-10-05")];
+    expect([
+      noteOf(["A"], history, [on("oct", "Sound")]),
+      noteOf(["A"], history, [on("oct", "Band", "pending")]),
+      noteOf(["A"], history, [on("oct", "Sound"), on("oct")]),
+    ]).toStrictEqual([null, null, "You last did this in G, 10-05"]);
+  });
+
+  it("says nothing it can’t know", () => {
+    const october = past("oct", "2025-10-05");
+    expect({
+      neverServed: noteOf(["A"], [october], []),
+      moreHistoryUnread: noteOf(["A"], [october], [on("may")], true),
+      planUnknown: noteOf(["A"], [past(null, "2025-10-05")], [on("may")]),
+      onlyAhead: noteOf(["A"], [past("jan", "2026-01-04")], [on("may")]),
+      known: noteOf(["A"], [october], [on("may")]),
+    }).toStrictEqual({
+      neverServed: null,
+      moreHistoryUnread: null,
+      planUnknown: null,
+      onlyAhead: null,
+      known: NEW,
+    });
   });
 });

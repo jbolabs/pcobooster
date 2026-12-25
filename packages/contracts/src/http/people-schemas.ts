@@ -531,3 +531,17 @@ export const mySchedulePageSchema = Schema.Struct({
   nextOffset: Schema.NullOr(nonNegativeInteger),
 });
 export type MySchedulePage = typeof mySchedulePageSchema.Type;
+
+/** One provider page of the plans the person was or is on, from a year ago, newest first. */
+export const myPastYearPageSchema = Schema.Struct({
+  /** One for each position, so a plan can be listed twice. Never one they declined. */
+  entries: mutableArray(
+    Schema.Struct({
+      planId: requiredId,
+      teamName: Schema.String,
+      status: Schema.Literals(["confirmed", "pending"]),
+    })
+  ),
+  nextOffset: Schema.NullOr(nonNegativeInteger),
+});
+export type MyPastYearPage = typeof myPastYearPageSchema.Type;
