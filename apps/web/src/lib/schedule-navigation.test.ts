@@ -3,10 +3,18 @@ import { describe, expect, it } from "vitest";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
 
 describe(planWorkspaceLink, () => {
-  it("opens a plan on its plan items", () => {
+  it("opens a plan on its overview", () => {
     expect(planWorkspaceLink("78", "90")).toStrictEqual({
       to: "/services/$serviceTypeId/plans/$planId/$view",
-      params: { serviceTypeId: "78", planId: "90", view: "plan" },
+      params: { serviceTypeId: "78", planId: "90", view: "overview" },
+    });
+  });
+
+  it("opens a volunteer's plan on the brief", () => {
+    expect(planWorkspaceLink("78", "90", "brief").params).toStrictEqual({
+      serviceTypeId: "78",
+      planId: "90",
+      view: "brief",
     });
   });
 });
