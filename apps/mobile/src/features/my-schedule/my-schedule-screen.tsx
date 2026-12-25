@@ -26,7 +26,7 @@ import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SkeletonRow } from "../../components/skeleton";
+import { Skeleton, SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -39,8 +39,13 @@ import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import { ScheduleMonth } from "./schedule-month";
 import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
+import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { useSongsToLearn } from "./use-songs-to-learn";
+
+/** About the month card's height at the default text size. */
+const MONTH_SKELETON_HEIGHT = 360;
 
 const styles = StyleSheet.create({
   content: {
@@ -141,14 +146,17 @@ const Entries = ({
   ));
 };
 
-/** Requests to answer, a month to block days on, what is coming up, and the days blocked. */
+/** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
+  const songs = useSongsToLearn(model.entries, model.orgTimeZone);
   const now = useClock().now();
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
-  const pull = usePullToRefresh(model.refresh);
+  const pull = usePullToRefresh(
+    async () => await Promise.all([model.refresh(), songs.refresh()])
+  );
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
@@ -166,6 +174,28 @@ export const MyScheduleScreen = () => {
       });
     });
   };
+
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (!model.isLoaded && model.scheduleError === null) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "My schedule" }} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.scroll}
+        >
+          <LoadingOrOffline>
+            <SurfaceCard>
+              <SkeletonRow detailWidth={180} titleWidth={140} />
+              <SkeletonRow detailWidth={120} titleWidth={100} />
+            </SurfaceCard>
+            <Skeleton height={MONTH_SKELETON_HEIGHT} />
+          </LoadingOrOffline>
+        </ScrollView>
+      </>
+    );
+  }
 
   return (
     <>
@@ -240,19 +270,10 @@ export const MyScheduleScreen = () => {
             )}
           </SurfaceCard>
         </View>
-        {model.scheduleError !== null && !model.isLoaded ? null : (
+        {model.isLoaded ? (
           <Section count={model.confirmed.length} title="Coming up">
-            {model.isLoaded ? (
-              <Entries entries={model.confirmed} model={model} />
-            ) : (
-              <LoadingOrOffline compact>
-                <View style={styles.plain}>
-                  <SkeletonRow detailWidth={180} titleWidth={140} />
-                  <SkeletonRow detailWidth={120} titleWidth={100} />
-                </View>
-              </LoadingOrOffline>
-            )}
-            {model.isLoaded && model.confirmed.length === 0 ? (
+            <Entries entries={model.confirmed} model={model} />
+            {model.confirmed.length === 0 ? (
               <AppText
                 color={colors.inkSecondary}
                 font="rowDetail"
@@ -262,7 +283,8 @@ export const MyScheduleScreen = () => {
               </AppText>
             ) : null}
           </Section>
-        )}
+        ) : null}
+        <SongsToLearn model={songs} todayKey={todayKey} />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}

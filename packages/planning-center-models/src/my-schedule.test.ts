@@ -148,12 +148,22 @@ describe(statusByDay, () => {
 });
 
 describe(listBlockouts, () => {
+  const weekly = {
+    id: "weekly",
+    startDay: "2026-01-06",
+    endDay: "2026-01-06",
+    repeats: true,
+  };
+  const trip = {
+    id: "trip",
+    startDay: "2027-01-02",
+    endDay: "2027-01-04",
+    repeats: false,
+  };
+
   it("lists a repeating blockout under its next dates, in date order", () => {
     const listed = listBlockouts(
-      [
-        { id: "weekly", startDay: "2026-01-06", endDay: "2026-01-06" },
-        { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
-      ],
+      [weekly, trip],
       new Map([
         [
           "weekly",
@@ -165,9 +175,24 @@ describe(listBlockouts, () => {
       ])
     );
     expect(listed).toStrictEqual([
-      { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
-      { id: "weekly", startDay: "2027-01-05", endDay: "2027-01-05" },
+      {
+        id: "trip",
+        startDay: "2027-01-02",
+        endDay: "2027-01-04",
+        repeats: false,
+      },
+      {
+        id: "weekly",
+        startDay: "2027-01-05",
+        endDay: "2027-01-05",
+        repeats: true,
+      },
     ]);
+  });
+
+  it("leaves a repeating blockout out until its next dates are read", () => {
+    const listed = listBlockouts([weekly, trip], new Map());
+    expect(listed.map(({ id }) => id)).toStrictEqual(["trip"]);
   });
 });
 

@@ -84,8 +84,9 @@ const PanelHeading = ({
   summary?: React.ReactNode;
   action?: React.ReactNode;
 }) => (
-  <PanelHeader>
-    <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+  // An action that would cover the title goes under it instead.
+  <PanelHeader className="flex-wrap">
+    <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
       {icon === undefined ? null : (
         <span
           aria-hidden

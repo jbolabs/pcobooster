@@ -11,5 +11,7 @@ export const myScheduleTestIds = {
   monthNext: "my-schedule-month-next",
   reason: "my-schedule-reason",
   block: "my-schedule-block",
+  allSongs: "my-schedule-all-songs",
+  song: (songId: string) => `my-schedule-song-${songId}`,
   unblock: (blockoutId: string) => `my-schedule-unblock-${blockoutId}`,
 } as const;
