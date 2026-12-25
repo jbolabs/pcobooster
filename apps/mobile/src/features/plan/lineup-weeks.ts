@@ -122,3 +122,7 @@ export const loadWeeksCandidates = async (
   const firstPlan = await loadWeek(first);
   return [firstPlan, ...(await Promise.all(later.map(loadWeek)))];
 };
+
+/** "also on Keys, Alto", or nothing for someone with no other position that day. */
+export const alsoOnNote = (positions: readonly string[]): string | undefined =>
+  positions.length === 0 ? undefined : `also on ${positions.join(", ")}`;

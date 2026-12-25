@@ -15,6 +15,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { AddPositionSheet } from "../assign/add-position-sheet";
 import type { RosterAccess } from "./access";
+import { EarlierTeamButton } from "./earlier-team";
 import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
@@ -96,6 +97,8 @@ export const PlanLineup = ({
   const openPosition = (teamId: string, positionId: string) => {
     router.push(navigationPath(assignHref(ids, teamId, positionId)));
   };
+  /** Someone who schedules only the teams they lead can't fill a whole plan. */
+  const schedulesWholePlan = canSchedule && notice === null;
   const addTeam = canSchedule ? (
     <PillButton
       kind={groups.length === 0 ? "primary" : "secondary"}
@@ -125,7 +128,25 @@ export const PlanLineup = ({
   if (groups.length === 0) {
     return (
       <>
-        <EmptyState artwork="plan" title="No positions yet" actions={addTeam} />
+        <EmptyState
+          artwork="plan"
+          title="No positions yet"
+          actions={
+            addTeam === undefined ? undefined : (
+              <>
+                {addTeam}
+                {schedulesWholePlan ? (
+                  <EarlierTeamButton
+                    ids={ids}
+                    date={date}
+                    groups={groups}
+                    wide={false}
+                  />
+                ) : null}
+              </>
+            )
+          }
+        />
         {addTeamSheet}
       </>
     );
@@ -156,9 +177,16 @@ export const PlanLineup = ({
         </View>
       )}
       <StaffingStrip focus={activeFocus} groups={counted} onFocus={setFocus} />
-      {/* Someone who schedules only the teams they lead can't fill a whole plan. */}
-      {canSchedule && notice === null ? (
-        <FillLineupButton ids={ids} date={date} groups={groups} usual={usual} />
+      {schedulesWholePlan ? (
+        <>
+          <FillLineupButton
+            ids={ids}
+            date={date}
+            groups={groups}
+            usual={usual}
+          />
+          <EarlierTeamButton ids={ids} date={date} groups={groups} />
+        </>
       ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
