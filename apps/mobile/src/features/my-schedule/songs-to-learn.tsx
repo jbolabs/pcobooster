@@ -161,7 +161,11 @@ export const SongsToLearn = ({
       {listed.map(({ dayKey, date, songs }, index) => (
         <Fragment key={dayKey}>
           {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
-          <View style={[styles.day, stacked ? styles.dayStacked : null]}>
+          <View
+            // A row turned back from a stack keeps the stack's sizes, and loses its keys.
+            key={stacked ? "stacked" : "beside"}
+            style={[styles.day, stacked ? styles.dayStacked : null]}
+          >
             <DayLabel date={date} isToday={dayKey === todayKey} />
             <View style={[styles.songs, stacked ? styles.songsStacked : null]}>
               {songs.map((song) => (
@@ -207,7 +211,7 @@ export const SongsToLearn = ({
                 }}
                 size="small"
                 testID={myScheduleTestIds.allSongs}
-                title={`Show all ${total} songs`}
+                title={`Show all ${total}`}
               />
             ) : null}
           </View>

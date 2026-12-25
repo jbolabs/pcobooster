@@ -10,6 +10,9 @@ export type PlanReadContext = Pick<
   "client" | "scope"
 >;
 
+/** A past service's run sheet rarely changes, so it is read again after an hour. */
+export const PAST_ITEMS_STALE_MS = 3_600_000;
+
 export interface PlanIds {
   readonly serviceTypeId: string;
   readonly planId: string;

@@ -11,7 +11,7 @@ export const useOpenPlanningCenterPerson = () => {
       try {
         await Linking.openURL(planningCenterPersonUrl(personId));
       } catch {
-        toasts.showError("Couldn't open Planning Center.");
+        toasts.showError("Couldn’t open Planning Center.");
       }
     })();
   };

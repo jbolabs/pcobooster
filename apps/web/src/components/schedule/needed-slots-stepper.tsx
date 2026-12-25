@@ -1,6 +1,7 @@
 import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
@@ -23,7 +24,7 @@ export const NeededSlotsStepper = ({
   const adjust = useAdjustNeededPositions(serviceTypeId, planId);
   const filled =
     (position.filledConfirmedCount ?? 0) + (position.filledPendingCount ?? 0);
-  const open = position.neededCount ?? 0;
+  const open = allOpenSlots(position);
   const total = filled + open;
   const hasOpenSlots = open > 0;
 

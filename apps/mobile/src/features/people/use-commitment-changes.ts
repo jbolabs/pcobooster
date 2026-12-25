@@ -69,7 +69,7 @@ export const useCommitmentChanges = (person: {
             waiting
           );
         } catch (error) {
-          toasts.showError("Couldn't save this change.", {
+          toasts.showError("Couldn’t save this change.", {
             detail: failureMessage(
               error instanceof Error ? error : new Error("Unknown failure")
             ),

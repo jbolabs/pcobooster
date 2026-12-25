@@ -1,6 +1,14 @@
+import { weekConflicts } from "@pcobooster/client/team-away";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import { splitUsuallyOpen } from "@pcobooster/planning-center-models/weeks-grid";
+import type {
+  WeeksGridRow,
+  WeeksGridTeam,
+} from "@pcobooster/planning-center-models/weeks-grid";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import {
   positionColumnClassName,
   weekColumnClassName,
@@ -8,11 +16,8 @@ import {
 import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
+import { useTeamAway } from "@/hooks/use-team-away";
 import type { WeekPlan } from "@/hooks/use-weeks";
-import type { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
-
-type WeeksGridTeam = ReturnType<typeof buildWeeksGrid>[number];
 
 /** One team's rows, with who is away counted in its heading and marked where they serve. */
 export const WeeksTeam = ({
@@ -28,6 +33,8 @@ export const WeeksTeam = ({
     week: WeekPlan;
     position: TeamPosition | null;
     conflicts: ReturnType<typeof weekConflicts> | undefined;
+    /** Only the spots usually left open, which a lineup under review leaves alone. */
+    usuallyOpen: boolean;
   }) => ReactNode;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
@@ -41,6 +48,33 @@ export const WeeksTeam = ({
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
+  const { rows, usuallyOpenRows, usuallyOpenCount } = splitUsuallyOpen(
+    team.rows
+  );
+  const renderRow = (row: WeeksGridRow, usuallyOpen: boolean) => (
+    <tr key={usuallyOpen ? `${row.key}:usually-open` : row.key}>
+      <th
+        scope="row"
+        className={`${positionColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+      >
+        {row.positionName}
+      </th>
+      {weeks.map((week, index) => (
+        <td
+          key={week.plan.id}
+          className={`${weekColumnClassName} border-border/60 border-t py-1`}
+        >
+          {renderCell({
+            week,
+            position: row.cells[index] ?? null,
+            conflicts: conflicts[index],
+            usuallyOpen,
+          })}
+        </td>
+      ))}
+    </tr>
+  );
   return (
     <tbody>
       <WeeksTeamHeading
@@ -49,28 +83,28 @@ export const WeeksTeam = ({
         weeks={weeks}
         query={query}
       />
-      {team.rows.map((row) => (
-        <tr key={row.key}>
-          <th
-            scope="row"
-            className={`${positionColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+      {rows.map((row) => renderRow(row, false))}
+      {usuallyOpenCount === 0 ? null : (
+        <tr>
+          <td
+            colSpan={weeks.length + 1}
+            className="border-border/60 border-t py-1"
           >
-            {row.positionName}
-          </th>
-          {weeks.map((week, index) => (
-            <td
-              key={week.plan.id}
-              className={`${weekColumnClassName} border-border/60 border-t py-1`}
-            >
-              {renderCell({
-                week,
-                position: row.cells[index] ?? null,
-                conflicts: conflicts[index],
-              })}
-            </td>
-          ))}
+            <div className="sticky left-0 w-fit px-1">
+              <UsuallyOpenToggle
+                count={usuallyOpenCount}
+                open={showsUsuallyOpen}
+                onToggle={() => {
+                  setShowsUsuallyOpen((shown) => !shown);
+                }}
+              />
+            </div>
+          </td>
         </tr>
-      ))}
+      )}
+      {showsUsuallyOpen
+        ? usuallyOpenRows.map((row) => renderRow(row, true))
+        : null}
     </tbody>
   );
 };

@@ -80,7 +80,7 @@ export const AgendaWindowFooter = ({ agenda }: { agenda: ServicesAgenda }) => {
   return (
     <View style={styles.footer}>
       <AppText
-        color={colors.inkTertiary}
+        color={colors.inkSecondary}
         font="footnote"
         style={styles.footerText}
       >

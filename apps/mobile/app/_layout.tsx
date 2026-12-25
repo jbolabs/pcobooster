@@ -44,6 +44,7 @@ const RootStack = () => {
               sheetAllowedDetents: [0.6, 1],
               sheetGrabberVisible: true,
               headerShown: true,
+              title: "",
               headerShadowVisible: false,
               headerTintColor: colors.ink,
               contentStyle: { backgroundColor: colors.surfaceCanvas },

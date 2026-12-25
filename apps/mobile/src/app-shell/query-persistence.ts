@@ -147,7 +147,7 @@ const isPersistedClient = (value: unknown): value is PersistedClient =>
 export const deserializeQueryCache = (text: string): PersistedClient => {
   const parsed: unknown = JSON.parse(text);
   if (!isPersistedClient(parsed)) {
-    throw new Error("The cached reads are not in this build's format");
+    throw new Error("The cached reads are not in this build’s format");
   }
   return mapQueries(parsed, (query, codec) => codec.decode(query.state.data));
 };

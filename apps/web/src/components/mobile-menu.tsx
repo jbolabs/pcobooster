@@ -18,7 +18,12 @@ import {
   MobileMenuOverlay,
   useMobileMenu,
 } from "@pcobooster/ui/mobile-menu";
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import {
+  Link,
+  useHydrated,
+  useLocation,
+  useRouter,
+} from "@tanstack/react-router";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
@@ -427,6 +432,9 @@ export const MobileHeader = ({
   const itemCount =
     navCount + accountItemCount(accountPanel.demo, assistantEnabled);
   const router = useRouter();
+  // The server may send the closed menu before it has the account. A page that hydrates later
+  // would then disagree with it, and React would draw that whole page again.
+  const hydrated = useHydrated();
   const { handleClose } = menu;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
@@ -496,23 +504,28 @@ export const MobileHeader = ({
           aria-label="Mobile navigation"
           className="pb-safe-4 flex h-full flex-col justify-between gap-8 overflow-y-auto overscroll-contain px-4 pt-18"
         >
-          <MenuNav
-            entries={entries}
-            itemCount={itemCount}
-            onSearch={() => {
-              menu.handleClose();
-              openPalette();
-            }}
-          />
-          <MenuAccount
-            panel={accountPanel}
-            startIndex={navCount}
-            itemCount={itemCount}
-            onClose={menu.handleClose}
-            onOpenFeedback={() => {
-              setFeedbackOpen(true);
-            }}
-          />
+          {hydrated ? (
+            <>
+              {" "}
+              <MenuNav
+                entries={entries}
+                itemCount={itemCount}
+                onSearch={() => {
+                  menu.handleClose();
+                  openPalette();
+                }}
+              />
+              <MenuAccount
+                panel={accountPanel}
+                startIndex={navCount}
+                itemCount={itemCount}
+                onClose={menu.handleClose}
+                onOpenFeedback={() => {
+                  setFeedbackOpen(true);
+                }}
+              />
+            </>
+          ) : null}
         </nav>
       </MobileMenuOverlay>
       <MobileFeedbackDialog

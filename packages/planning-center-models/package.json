@@ -29,10 +29,12 @@
     "./item-leaders": "./src/item-leaders.ts",
     "./json": "./src/json.ts",
     "./new-plan": "./src/new-plan.ts",
+    "./people-to-check": "./src/people-to-check.ts",
     "./plan-window-history": "./src/plan-window-history.ts",
     "./position-candidates": "./src/position-candidates.ts",
     "./roster-conflicts": "./src/roster-conflicts.ts",
     "./schedule-constants": "./src/schedule-constants.ts",
+    "./second-seats": "./src/second-seats.ts",
     "./scheduling-preferences": "./src/scheduling-preferences.ts",
     "./service-plans": "./src/service-plans.ts",
     "./song-detail": "./src/song-detail.ts",
@@ -70,7 +72,10 @@
     "./planning-center-person-url": "./src/planning-center-person-url.ts",
     "./song-rotation": "./src/song-rotation.ts",
     "./recent-sets": "./src/recent-sets.ts",
-    "./usual-length": "./src/usual-length.ts"
+    "./usual-length": "./src/usual-length.ts",
+    "./usual-staffing": "./src/usual-staffing.ts",
+    "./weeks-grid": "./src/weeks-grid.ts",
+    "./weeks-people": "./src/weeks-people.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/planning-center-models/src",

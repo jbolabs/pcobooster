@@ -1,6 +1,6 @@
-import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { choosePlanSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   Plan,
   TeamPositionGroup,
@@ -22,6 +22,7 @@ import {
   toPlanDateKey,
 } from "@/hooks/use-position-candidates";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import { useFoldUsuallyOpen } from "@/hooks/use-usual-staffing";
 import { currentDate } from "@/lib/clock";
 import { savedTeamPositions } from "@/lib/plan-cache";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
@@ -34,8 +35,10 @@ export interface WeekPlan {
   plan: Plan;
   /** The plan's sort instant as an ISO string. */
   dateKey: string;
-  /** Undefined until its positions load. */
+  /** Undefined until its positions load. Spots usually left open are set apart. */
   groups: TeamPositionGroup[] | undefined;
+  /** Its positions didn't load, so nothing is on its way. */
+  failed: boolean;
   /** False while `groups` is this browser's saved copy, which may show filled seats as open. */
   current: boolean;
 }
@@ -72,12 +75,17 @@ export const useWeeks = (serviceTypeId: string) => {
       return options;
     }),
   });
-  const weeks = upcoming.map((week, index): WeekPlan => ({
-    ...week,
-    groups: positionQueries[index]?.data,
-    // A saved roster reads as last updated at time zero.
-    current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
-  }));
+  const fold = useFoldUsuallyOpen(serviceTypeId);
+  const weeks = upcoming.map((week, index): WeekPlan => {
+    const groups = positionQueries[index]?.data;
+    return {
+      ...week,
+      groups: groups === undefined ? undefined : fold(groups),
+      failed: positionQueries[index]?.isLoadingError ?? false,
+      // A saved roster reads as last updated at time zero.
+      current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
+    };
+  });
   const failed = positionQueries.find(({ isError }) => isError);
   return {
     weeks,
@@ -138,11 +146,10 @@ const loadWeeksSeats = async (
     return {
       planId,
       date: new Date(dateKey),
-      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
-        key,
-        teamId,
+      seats: seats.map((seat, index) => ({
+        ...seat,
         people: people[index] ?? [],
-        slotTimePreferenceOptionId: timePreferenceOptionId,
+        slotTimePreferenceOptionId: seat.timePreferenceOptionId,
       })),
     };
   };
@@ -202,18 +209,16 @@ export const useWeeksReview = (
     },
     /** Changes one seat; only seats on the same plan can be affected. */
     choose: (seat: OpenRosterSeat, personId: string | null) => {
-      const planKeys = new Set(
-        weeks
-          .find(({ planId }) => planId === seat.planId)
-          ?.seats.map(({ key }) => key)
-      );
+      const seats =
+        weeks.find(({ planId }) => planId === seat.planId)?.seats ?? [];
+      const planKeys = new Set(seats.map(({ key }) => key));
       const planLineup = new Map(
         [...lineup].filter(([key]) => planKeys.has(key))
       );
       setEdited(
         new Map([
           ...lineup,
-          ...chooseForSeat(planLineup, choices, seat.key, personId),
+          ...choosePlanSeat(planLineup, choices, seats, seat.key, personId),
         ])
       );
     },

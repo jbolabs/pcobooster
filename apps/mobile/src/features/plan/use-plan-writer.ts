@@ -21,7 +21,7 @@ export const usePlanWriters = (): ((ids: PlanIds) => PlanWriter) => {
         scope,
         ids,
         (error) => {
-          toasts.showError("Couldn't save this change.", {
+          toasts.showError("Couldn’t save this change.", {
             detail: failureMessage(error),
           });
         },

@@ -1,5 +1,5 @@
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
 import { PillButton } from "../../components/pill-button";
@@ -75,7 +75,13 @@ const ScheduleSheet = ({
     person,
     { planLimit, now }
   );
+  // The sheet slides away after a pick, so a double tap must not schedule twice.
+  const picked = useRef(false);
   const schedule = ({ ids, plan, position, teamName }: PersonOpening) => {
+    if (picked.current) {
+      return;
+    }
+    picked.current = true;
     offerUndo(
       `Scheduled for ${formatPlanDate(plan.sortDate, zone)}`,
       writerFor(ids).assignWithUndo(

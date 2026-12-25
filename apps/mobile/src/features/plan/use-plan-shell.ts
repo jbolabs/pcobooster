@@ -116,7 +116,7 @@ export const usePlanShell = () => {
             try {
               await Linking.openURL(plan.data?.planningCenterUrl ?? "");
             } catch {
-              toasts.showError("Couldn't open Planning Center.");
+              toasts.showError("Couldn’t open Planning Center.");
             }
           })();
         };
@@ -143,7 +143,7 @@ export const usePlanShell = () => {
           navigationPath(planHref({ ...ids, planId: neighbor.id }, segment))
         );
       } catch (error) {
-        toasts.showError("Couldn't load that plan.", {
+        toasts.showError("Couldn’t load that plan.", {
           detail:
             error instanceof Error
               ? failureMessage(error)
@@ -234,7 +234,7 @@ export const usePlanShell = () => {
           ]);
         });
       } catch (error) {
-        toasts.showError("Couldn't refresh this plan.", {
+        toasts.showError("Couldn’t refresh this plan.", {
           detail:
             error instanceof Error
               ? failureMessage(error)

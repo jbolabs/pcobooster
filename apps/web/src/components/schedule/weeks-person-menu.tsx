@@ -12,7 +12,7 @@ import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-m
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { planSlotLink } from "@/lib/schedule-navigation";
 
-/** What to do about someone scheduled on a week: change their status, or open Assign. */
+/** What to do about someone scheduled: change their status, or open Assign. */
 export const WeeksPersonMenu = ({
   serviceTypeId,
   planId,
@@ -24,7 +24,8 @@ export const WeeksPersonMenu = ({
   planId: string;
   position: TeamPosition;
   person: FilledPositionPerson;
-  trigger: ComponentProps<typeof PlanPersonStatusMenu>["trigger"];
+  /** What opens the menu; the status itself when absent. */
+  trigger?: ComponentProps<typeof PlanPersonStatusMenu>["trigger"];
 }) => (
   <PlanPersonStatusMenu
     planPersonId={person.planPersonId}

@@ -50,7 +50,7 @@ export const DemoLinkSheet = ({
       setMessage(
         error instanceof Error
           ? failureMessage(error)
-          : "Couldn't open the demo."
+          : "Couldn’t open the demo."
       );
     }
     setOpening(false);

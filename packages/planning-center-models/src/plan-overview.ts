@@ -6,6 +6,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
+import { countPeople, unansweredAssignments } from "./people-to-check";
 import { collectUnnotifiedPeople } from "./scheduling-notifications";
 
 export type PlanView =
@@ -43,8 +44,12 @@ export interface PlanStaffing {
   total: number;
   /** People whose scheduling email is prepared but unsent. */
   unnotified: number;
+  /** People who haven't answered, however many positions each has. */
+  unanswered: number;
   teams: TeamStaffing[];
   openPositions: OpenPosition[];
+  /** Positions with spots recent plans left open too, which the counts above leave out. */
+  usuallyOpenPositions: OpenPosition[];
 }
 
 /** Counts filled and open slots per team; teams with nothing requested or scheduled drop out. */
@@ -53,6 +58,7 @@ export const summarizeStaffing = (
 ): PlanStaffing => {
   const teams: TeamStaffing[] = [];
   const openPositions: OpenPosition[] = [];
+  const usuallyOpenPositions: OpenPosition[] = [];
   for (const group of groups) {
     const team: TeamStaffing = {
       teamId: group.teamId,
@@ -66,15 +72,19 @@ export const summarizeStaffing = (
       team.confirmed += position.filledConfirmedCount ?? 0;
       team.pending += position.filledPendingCount ?? 0;
       team.open += openCount;
+      const ref = {
+        teamId: group.teamId,
+        teamName: group.teamName,
+        positionId: position.id,
+        positionName: position.name,
+        source: position.source,
+      };
       if (openCount > 0) {
-        openPositions.push({
-          teamId: group.teamId,
-          teamName: group.teamName,
-          positionId: position.id,
-          positionName: position.name,
-          source: position.source,
-          openCount,
-        });
+        openPositions.push({ ...ref, openCount });
+      }
+      const usuallyOpen = position.usuallyOpenCount ?? 0;
+      if (usuallyOpen > 0) {
+        usuallyOpenPositions.push({ ...ref, openCount: usuallyOpen });
       }
     }
     if (team.confirmed + team.pending + team.open > 0) {
@@ -90,8 +100,10 @@ export const summarizeStaffing = (
     open,
     total: confirmed + pending + open,
     unnotified: collectUnnotifiedPeople(groups).length,
+    unanswered: countPeople(unansweredAssignments(groups)),
     teams,
     openPositions,
+    usuallyOpenPositions,
   };
 };
 
@@ -279,7 +291,10 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
       : {
           id: "positions",
           state: "done",
-          label: "Every position is filled",
+          label:
+            staffing.usuallyOpenPositions.length === 0
+              ? "Every position is filled"
+              : "Every usual position is filled",
           view: "lineup",
         },
   ];
@@ -291,11 +306,11 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
       view: "lineup",
     });
   }
-  if (staffing.pending > 0) {
+  if (staffing.unanswered > 0) {
     checks.push({
       id: "responses",
       state: "todo",
-      label: `${plural(staffing.pending, "person hasn’t", "people haven’t")} responded`,
+      label: `${plural(staffing.unanswered, "person hasn’t", "people haven’t")} responded`,
       view: "lineup",
     });
   } else if (staffing.confirmed > 0) {

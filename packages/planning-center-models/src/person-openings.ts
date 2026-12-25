@@ -1,14 +1,12 @@
 /** The open positions someone could be put in, and which of their teams may be scheduled. */
 import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
 import type { PlanningCenterAccessSnapshot } from "@pcobooster/planning-center-models/access";
-import {
-  openSlotCount,
-  usesRoster,
-} from "@pcobooster/planning-center-models/open-seats";
+import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 
 interface MemberTeam {
   readonly id: string;
@@ -52,7 +50,7 @@ export const positionIdsOf = (
   );
 
 const needsSomeone = (position: TeamPosition): boolean =>
-  openSlotCount(position) > 0 || (position.declinedPeople ?? []).length > 0;
+  allOpenSlots(position) > 0 || (position.declinedPeople ?? []).length > 0;
 
 /** The open positions on one plan they could take; none once they are on that plan. */
 export const openingsFor = (

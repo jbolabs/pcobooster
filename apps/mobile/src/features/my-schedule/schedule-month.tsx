@@ -13,7 +13,8 @@ import type {
 import { Pressable, StyleSheet, View } from "react-native";
 import type { ColorValue } from "react-native";
 
-import { PillButton } from "../../components/pill-button";
+import { CardHeader } from "../../components/card-header";
+import { MonthButtons } from "../../components/month-buttons";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Radius, Spacing } from "../../design/metrics";
@@ -35,15 +36,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: Metrics.minimumTapTarget,
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.sm,
-    paddingBottom: Spacing.sm,
-  },
-  title: { flex: 1 },
   week: { flexDirection: "row", gap: Spacing.xs, paddingBottom: Spacing.xs },
   weekday: { flex: 1, textAlign: "center" },
+  weeks: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
 });
 
 interface DayLook {
@@ -114,105 +109,97 @@ export const ScheduleMonth = ({
   onPick: (dayKey: string) => void;
 }) => (
   <View>
-    <View style={styles.header}>
-      <View style={styles.title}>
-        <AppText accessibilityRole="header" font="cardTitle">
-          {formatMonthKey(month)}
-        </AppText>
+    <CardHeader
+      accessory={
+        <MonthButtons
+          isFirst={month <= monthKeyOf(todayKey)}
+          nextTestID={myScheduleTestIds.monthNext}
+          onNext={() => {
+            onMonthChange(shiftMonth(month, 1));
+          }}
+          onPrevious={() => {
+            onMonthChange(shiftMonth(month, -1));
+          }}
+        />
+      }
+      title={formatMonthKey(month)}
+    />
+    <View style={styles.weeks}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.week}
+      >
+        {WEEKDAYS.map((weekday) => (
+          <AppText
+            color={colors.inkSecondary}
+            font="meta"
+            key={weekday}
+            maxFontSizeMultiplier={MAX_DAY_FONT_SCALE}
+            style={styles.weekday}
+          >
+            {weekday}
+          </AppText>
+        ))}
       </View>
-      <PillButton
-        disabled={month <= monthKeyOf(todayKey)}
-        iconOnly
-        kind="secondary"
-        onPress={() => {
-          onMonthChange(shiftMonth(month, -1));
-        }}
-        size="small"
-        symbol="chevronLeft"
-        title="Previous month"
-      />
-      <PillButton
-        iconOnly
-        kind="secondary"
-        onPress={() => {
-          onMonthChange(shiftMonth(month, 1));
-        }}
-        size="small"
-        symbol="chevronRight"
-        testID={myScheduleTestIds.monthNext}
-        title="Next month"
-      />
-    </View>
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.week}
-    >
-      {WEEKDAYS.map((weekday) => (
-        <AppText
-          color={colors.inkSecondary}
-          font="meta"
-          key={weekday}
-          maxFontSizeMultiplier={MAX_DAY_FONT_SCALE}
-          style={styles.weekday}
-        >
-          {weekday}
-        </AppText>
+      {weeksOf(month).map((week, weekIndex) => (
+        <View key={`${month}-${weekIndex}`} style={styles.week}>
+          {week.map((dayKey, dayIndex) => {
+            if (dayKey === null) {
+              return <View key={`blank-${dayIndex}`} style={styles.day} />;
+            }
+            const status = statuses.get(dayKey);
+            const isBlocked = blocked.some((span) =>
+              spanCoversDay(span, dayKey)
+            );
+            const isPicked = picked !== null && spanCoversDay(picked, dayKey);
+            const isPast = dayKey < todayKey;
+            const look = dayLook(status, isBlocked, isPicked);
+            return (
+              <Pressable
+                accessibilityLabel={dayLabel(dayKey, status, isBlocked)}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isPast, selected: isPicked }}
+                disabled={isPast}
+                key={dayKey}
+                onPress={() => {
+                  onPick(dayKey);
+                }}
+                style={({ pressed }) => [
+                  styles.day,
+                  {
+                    backgroundColor:
+                      pressed && !isPicked
+                        ? colors.surfaceHighlight
+                        : look.fill,
+                    opacity: isPast ? PAST_OPACITY : 1,
+                  },
+                ]}
+                testID={myScheduleTestIds.day(dayKey)}
+              >
+                <AppText
+                  color={look.ink}
+                  font="rowDetail"
+                  maxFontSizeMultiplier={MAX_DAY_FONT_SCALE}
+                  style={
+                    isBlocked && !isPicked
+                      ? { textDecorationLine: "line-through" }
+                      : null
+                  }
+                  tabular
+                  weight={
+                    status !== undefined || dayKey === todayKey
+                      ? "semibold"
+                      : "regular"
+                  }
+                >
+                  {Number(dayKey.slice(8))}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
       ))}
     </View>
-    {weeksOf(month).map((week, weekIndex) => (
-      <View key={`${month}-${weekIndex}`} style={styles.week}>
-        {week.map((dayKey, dayIndex) => {
-          if (dayKey === null) {
-            return <View key={`blank-${dayIndex}`} style={styles.day} />;
-          }
-          const status = statuses.get(dayKey);
-          const isBlocked = blocked.some((span) => spanCoversDay(span, dayKey));
-          const isPicked = picked !== null && spanCoversDay(picked, dayKey);
-          const isPast = dayKey < todayKey;
-          const look = dayLook(status, isBlocked, isPicked);
-          return (
-            <Pressable
-              accessibilityLabel={dayLabel(dayKey, status, isBlocked)}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isPast, selected: isPicked }}
-              disabled={isPast}
-              key={dayKey}
-              onPress={() => {
-                onPick(dayKey);
-              }}
-              style={({ pressed }) => [
-                styles.day,
-                {
-                  backgroundColor:
-                    pressed && !isPicked ? colors.surfaceHighlight : look.fill,
-                  opacity: isPast ? PAST_OPACITY : 1,
-                },
-              ]}
-              testID={myScheduleTestIds.day(dayKey)}
-            >
-              <AppText
-                color={look.ink}
-                font="rowDetail"
-                maxFontSizeMultiplier={MAX_DAY_FONT_SCALE}
-                style={
-                  isBlocked && !isPicked
-                    ? { textDecorationLine: "line-through" }
-                    : null
-                }
-                tabular
-                weight={
-                  status !== undefined || dayKey === todayKey
-                    ? "semibold"
-                    : "regular"
-                }
-              >
-                {Number(dayKey.slice(8))}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
-    ))}
   </View>
 );

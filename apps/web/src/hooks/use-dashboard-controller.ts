@@ -34,6 +34,7 @@ import {
 import type { CandidateSlot } from "@/hooks/use-position-candidates";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useTeamPositions } from "@/hooks/use-team-positions";
+import { useUsualGroups } from "@/hooks/use-usual-staffing";
 import { isWaiting } from "@/lib/is-waiting";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
@@ -206,7 +207,12 @@ const usePlanWorkspaceData = (
     routePlanId,
     selectedPlan?.seriesId ?? null
   );
-  const { data: teamPositionGroups } = teamPositionsQuery;
+  const planDateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  const teamPositionGroups = useUsualGroups(
+    routeServiceTypeId,
+    planDateKey,
+    teamPositionsQuery.data
+  );
   const teamPositionsLoading = isWaiting(teamPositionsQuery);
   const planTimesQuery = usePlanTimes(routeServiceTypeId, routePlanId);
   const { data: planTimes } = planTimesQuery;
@@ -217,7 +223,6 @@ const usePlanWorkspaceData = (
     selectedPositionUsesRoster,
     selectedTimePreferenceOptionId,
   } = resolveSelectedSlot(teamPositionGroups, routeIds, opensFirstPosition);
-  const planDateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
   const candidateSlot = useMemo<CandidateSlot | null>(
     () =>
       routeIds.view === "assign" &&
@@ -561,11 +566,11 @@ export const useDashboardController = ({
       !routeServiceTypeId ||
       !routePlanId ||
       !added.name.trim() ||
-      teamPositionGroups === undefined
+      teamPositionsQuery.data === undefined
     ) {
       return null;
     }
-    const { groups, position } = addPosition(teamPositionGroups, added);
+    const { groups, position } = addPosition(teamPositionsQuery.data, added);
     queryClient.setQueryData<TeamPositionGroup[]>(
       queryKeys.teamPositions(routeServiceTypeId, routePlanId, null),
       groups

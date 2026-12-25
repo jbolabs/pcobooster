@@ -44,7 +44,10 @@ export const otherPlanAssignments = (
         )
       : []
   );
-  const others = labels.filter((label) => !thisSlot.has(normalizeLabel(label)));
+  // A split team lists someone once per service, so the same position can come twice.
+  const others = [...new Set(labels)].filter(
+    (label) => !thisSlot.has(normalizeLabel(label))
+  );
   return others.filter((label) => {
     const bare = normalizeLabel(label);
     return !others.some((other) =>

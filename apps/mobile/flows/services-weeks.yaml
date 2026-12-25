@@ -1,0 +1,21 @@
+appId: com.pcobooster.ios
+---
+# Weeks against fixtures: who serves over the next six plans, and one week opened from a person.
+- tapOn: "Services"
+- scrollUntilVisible:
+    element:
+      id: "weeks-link"
+- tapOn:
+    id: "weeks-link"
+- assertVisible:
+    id: "weeks"
+- assertVisible: "Band"
+- takeScreenshot: services-weeks
+- tapOn: "Frankie Turner, serves 3 of 6"
+- assertVisible: "Sun, Oct .*"
+- takeScreenshot: services-weeks-person
+- tapOn:
+    id: "weeks-line-.*"
+    index: 0
+- assertVisible: "Frankie Turner"
+- takeScreenshot: services-weeks-status

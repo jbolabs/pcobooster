@@ -8,7 +8,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -26,6 +26,7 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
+import { LineupPeople } from "@/components/schedule/people-to-check-list";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
 import type { BriefHeading } from "@/components/schedule/plan-brief-tab";
 import {
@@ -665,10 +666,13 @@ export const DashboardPage = ({
     dateKey: toPlanDateKey(planReferenceDate),
   };
   const fillLineup = (
-    <Fragment key={routePlanId}>
+    <div
+      key={routePlanId}
+      className="flex flex-col gap-2 empty:hidden md:flex-row md:flex-wrap"
+    >
       <FillLineupButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
-    </Fragment>
+    </div>
   );
 
   return (
@@ -709,6 +713,7 @@ export const DashboardPage = ({
               planId={routePlanId}
               selectedPlan={selectedPlan}
               teamPositionsQuery={teamPositionsQuery}
+              teamPositionGroups={teamPositionGroups}
               planTimesQuery={planTimesQuery}
               conflicts={conflicts}
               getSlotIntentProps={getSlotIntentProps}
@@ -756,22 +761,29 @@ export const DashboardPage = ({
               title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
-              <LineupTab
-                action={fillLineup}
-                groups={teamPositionGroups ?? []}
+              <LineupPeople
+                plan={{ serviceTypeId, planId }}
+                groups={teamPositionGroups}
                 isLoading={teamPositionsLoading}
-                serviceTypeId={routeServiceTypeId}
-                planId={routePlanId}
-                seriesId={selectedPlan?.seriesId ?? null}
-                dateKey={toPlanDateKey(planReferenceDate)}
-                planTimes={planTimes ?? []}
-                conflicts={conflicts.byPersonId}
-                collapsedTeams={collapsedTeams}
-                onToggleTeam={toggleTeamCollapsed}
-                onSelectPosition={handleSlotSelect}
-                getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddPosition}
-              />
+                conflicts={conflicts}
+              >
+                <LineupTab
+                  action={fillLineup}
+                  groups={teamPositionGroups ?? []}
+                  isLoading={teamPositionsLoading}
+                  serviceTypeId={routeServiceTypeId}
+                  planId={routePlanId}
+                  seriesId={selectedPlan?.seriesId ?? null}
+                  dateKey={toPlanDateKey(planReferenceDate)}
+                  planTimes={planTimes ?? []}
+                  conflicts={conflicts.byPersonId}
+                  collapsedTeams={collapsedTeams}
+                  onToggleTeam={toggleTeamCollapsed}
+                  onSelectPosition={handleSlotSelect}
+                  getSlotIntentProps={getSlotIntentProps}
+                  onAddPosition={handleAddPosition}
+                />
+              </LineupPeople>
             </QueryDataBoundary>
           </TabsContent>
 
@@ -816,7 +828,12 @@ export const DashboardPage = ({
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               heading={briefHeading}
-              teamPositionsQuery={teamPositionsQuery}
+              teamPositionsQuery={{
+                data: teamPositionGroups,
+                error: teamPositionsQuery.error,
+                isFetching: teamPositionsQuery.isFetching,
+                refetch: teamPositionsQuery.refetch,
+              }}
               planTimesQuery={planTimesQuery}
             />
           </TabsContent>

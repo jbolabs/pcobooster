@@ -14,7 +14,7 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
 import {
   ChevronRight,
   CircleAlert,
@@ -25,6 +25,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PackedColumns } from "@/components/packed-columns";
@@ -32,6 +33,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
+import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
@@ -46,6 +48,7 @@ import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
+import type { PeopleToCheck } from "@/lib/route-search";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +56,21 @@ export interface PlanRef {
   serviceTypeId: string;
   planId: string;
 }
+
+/** Lines about people open Lineup with only them. */
+const PEOPLE_TO_CHECK: Partial<Record<ReadinessCheck["id"], PeopleToCheck>> = {
+  conflicts: "conflicts",
+  responses: "unanswered",
+};
+
+const checkLink = (plan: PlanRef, { id, state, view }: ReadinessCheck) => {
+  const show = state === "todo" ? PEOPLE_TO_CHECK[id] : undefined;
+  return linkOptions({
+    to: "/services/$serviceTypeId/plans/$planId/$view",
+    params: { ...plan, view },
+    search: { show },
+  });
+};
 
 const viewLink = (plan: PlanRef, view: PlanView) =>
   planSlotLink({ ...plan, view, teamId: null, positionId: null });
@@ -150,7 +168,7 @@ const ReadinessCheckItem = ({
   return (
     <Item
       size="flush"
-      render={<Link {...viewLink(plan, check.view)} />}
+      render={<Link {...checkLink(plan, check)} />}
       aria-label={`${check.label}. Open ${getPlanViewLabel(check.view)}`}
     >
       <ReadinessCheckIcon state={check.state} />
@@ -404,66 +422,89 @@ export const PeopleCard = ({
   staffing: PlanStaffing | null;
   seatFor: (position: OpenPosition) => PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
-}) => (
-  <Panel>
-    <PanelHeading
-      icon={<Users />}
-      title="People"
-      summary={
-        staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
-      }
-      action={<OpenViewLink plan={plan} view="lineup" />}
-    />
-    <PanelBody render={<ul />}>
-      {staffing === null ? (
-        <RowsSkeleton rows={6} />
-      ) : (
-        <>
-          {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
-          {staffing.openPositions.map((position) => (
-            <li key={`${position.teamId}:${position.positionId}`}>
-              <OpenPositionRow
-                plan={plan}
-                position={position}
-                seat={seatFor(position)}
-                getSlotIntentProps={getSlotIntentProps}
-              />
-            </li>
-          ))}
-          {staffing.teams.map((team) => {
-            const filled = team.confirmed + team.pending;
-            const total = filled + team.open;
-            return (
-              <li
-                key={team.teamId}
-                className="flex min-h-11 items-center gap-3 px-3.5"
-              >
-                <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
-                  <TeamPickerIcon teamName={team.teamName} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {team.teamName}
-                </span>
-                <FilledBar
-                  confirmed={team.confirmed}
-                  pending={team.pending}
-                  total={total}
-                  className="h-1.5 w-24 shrink-0 lg:w-36"
+}) => {
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
+  const positionRow = (position: OpenPosition) => (
+    <li key={`${position.teamId}:${position.positionId}`}>
+      <OpenPositionRow
+        plan={plan}
+        position={position}
+        seat={seatFor(position)}
+        getSlotIntentProps={getSlotIntentProps}
+      />
+    </li>
+  );
+  return (
+    <Panel>
+      <PanelHeading
+        icon={<Users />}
+        title="People"
+        summary={
+          staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
+        }
+        action={<OpenViewLink plan={plan} view="lineup" />}
+      />
+      <PanelBody render={<ul />}>
+        {staffing === null ? (
+          <RowsSkeleton rows={6} />
+        ) : (
+          <>
+            {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
+            {staffing.openPositions.map(positionRow)}
+            {staffing.teams.map((team) => {
+              const filled = team.confirmed + team.pending;
+              const total = filled + team.open;
+              return (
+                <li
+                  key={team.teamId}
+                  className="flex min-h-11 items-center gap-3 px-3.5"
+                >
+                  <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
+                    <TeamPickerIcon teamName={team.teamName} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {team.teamName}
+                  </span>
+                  <FilledBar
+                    confirmed={team.confirmed}
+                    pending={team.pending}
+                    total={total}
+                    className="h-1.5 w-24 shrink-0 lg:w-36"
+                  />
+                  <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
+                    {filled}/{total}
+                  </span>
+                </li>
+              );
+            })}
+            {staffing.teams.length === 0 &&
+            staffing.usuallyOpenPositions.length === 0 ? (
+              <EmptyRow>No positions yet.</EmptyRow>
+            ) : null}
+            {staffing.usuallyOpenPositions.length === 0 ? null : (
+              <li>
+                <UsuallyOpenToggle
+                  size="flush"
+                  count={staffing.usuallyOpenPositions.reduce(
+                    (sum, { openCount }) => sum + openCount,
+                    0
+                  )}
+                  open={showsUsuallyOpen}
+                  onToggle={() => {
+                    setShowsUsuallyOpen((shown) => !shown);
+                  }}
                 />
-                <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
-                  {filled}/{total}
-                </span>
               </li>
-            );
-          })}
-          {staffing.teams.length === 0 ? (
-            <EmptyRow>No positions yet.</EmptyRow>
-          ) : null}
-        </>
-      )}
-    </PanelBody>
-  </Panel>
-);
+            )}
+            {showsUsuallyOpen
+              ? staffing.usuallyOpenPositions.map(positionRow)
+              : null}
+          </>
+        )}
+      </PanelBody>
+    </Panel>
+  );
+};
 
 const describeOrder = (order: PlanOrder): string | null => {
   const length = formatDuration(order.serviceLength);

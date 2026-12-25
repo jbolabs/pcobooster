@@ -1,6 +1,7 @@
 import {
   chooseForSeat,
   keepEarlierTeam,
+  secondSeatsOf,
   suggestablePeople,
   suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
@@ -143,18 +144,45 @@ describe(keepEarlierTeam, () => {
     ]);
   });
 
-  it("gives someone who had two seats only the first", () => {
+  it("gives someone who had two seats both, and nobody else's", () => {
     const lineup = keepEarlierTeam(
       seatsOf({
         guitar: [person("Ana", 90)],
         vocals: [person("Ana", 90), person("Dee", 10)],
+        keys: [person("Ana", 90), person("Dee", 10)],
       }),
-      earlier({ guitar: "Ana", vocals: "Ana" })
+      earlier({ guitar: "Ana", vocals: "Ana", keys: "Ben" })
     );
 
     expect([...lineup]).toStrictEqual([
       ["guitar", "Ana"],
-      ["vocals", "Dee"],
+      ["vocals", "Ana"],
+      ["keys", "Dee"],
+    ]);
+  });
+
+  it("keeps the second seat of someone already on the plan in their first", () => {
+    const onLead = { selectedPlanAssignmentLabels: ["Band - Lead"] };
+    const earlierTeam = new Map([
+      ["guitar", { id: "Ana", name: "Ana Test", alsoOn: ["Lead"] }],
+      ["drums", { id: "Ben", name: "Ben Test" }],
+    ]);
+    const seats = [
+      {
+        key: "guitar",
+        people: [person("Ana", 10, onLead), person("Cy", 90, onLead)],
+      },
+      { key: "drums", people: [person("Ben", 90, onLead), person("Dee", 10)] },
+    ];
+
+    expect([
+      ...keepEarlierTeam(
+        suggestablePeople(seats, "plan-1", secondSeatsOf(earlierTeam)),
+        earlierTeam
+      ),
+    ]).toStrictEqual([
+      ["guitar", "Ana"],
+      ["drums", "Dee"],
     ]);
   });
 });
@@ -184,6 +212,29 @@ describe(chooseForSeat, () => {
       ["guitar", null],
       ["bass", "Ben"],
       ["drums", "Dee"],
+    ]);
+  });
+
+  it("gives a seat back to someone who had both without moving them", () => {
+    const both = seatsOf({
+      guitar: [person("Ana", 90), person("Ben", 80)],
+      vocals: [person("Ana", 90), person("Cy", 10)],
+    });
+
+    expect([
+      ...chooseForSeat(
+        new Map([
+          ["guitar", "Ben"],
+          ["vocals", "Ana"],
+        ]),
+        both,
+        "guitar",
+        "Ana",
+        earlier({ guitar: "Ana", vocals: "Ana" })
+      ),
+    ]).toStrictEqual([
+      ["guitar", "Ana"],
+      ["vocals", "Ana"],
     ]);
   });
 });
