@@ -94,7 +94,7 @@ const SetBody = ({
   }
   const songs = data.filter((item) => item.itemType === "song");
   return songs.length === 0 ? (
-    <p className="text-muted-foreground text-sm">No songs yet</p>
+    <p className="text-muted-foreground text-sm">No songs</p>
   ) : (
     <SetSongs songs={songs} pointed={pointed} />
   );

@@ -94,8 +94,17 @@ const Section = ({
   </section>
 );
 
-const Nothing = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground text-sm">{children}</p>
+/** `row` takes the place of a panel's rows, which bring their own padding. */
+const Nothing = ({
+  children,
+  row = false,
+}: {
+  children: ReactNode;
+  row?: boolean;
+}) => (
+  <p className={cn("text-muted-foreground text-sm", row && "px-3.5 py-3")}>
+    {children}
+  </p>
 );
 
 /** Names a run of rows: a tinted band across the panel, or small capitals on paper. */
@@ -261,7 +270,7 @@ const Order = ({
   missingCharts?: ReadonlySet<string>;
 }) =>
   items.length === 0 ? (
-    <Nothing>Nothing in the order yet</Nothing>
+    <Nothing row={surface === "screen"}>Nothing in the order yet</Nothing>
   ) : (
     <ol
       className={cn(
@@ -312,7 +321,7 @@ const Teams = ({
   surface: Surface;
 }) =>
   teams.length === 0 ? (
-    <Nothing>No one is scheduled yet</Nothing>
+    <Nothing row={surface === "screen"}>No one is scheduled yet</Nothing>
   ) : (
     <div
       className={cn(
