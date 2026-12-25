@@ -1,4 +1,6 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { rehearseFirst } from "@pcobooster/planning-center-models/rehearse-first";
+import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   musiciansOf,
   newcomersTo,
@@ -55,11 +57,16 @@ const usePasts = (
 ) => {
   const wanted = musicians.length > 0 && songIds.length > 0;
   const histories = useSongHistories(wanted ? songIds : []);
-  const { plans } = usePeoplePastPlans(
+  const { plans, failure } = usePeoplePastPlans(
     musicians.map(({ personId }) => personId),
     { enabled: wanted }
   );
-  return { histories, plans };
+  return {
+    histories,
+    plans,
+    /** Whether the people's past is read, or never will be. */
+    isSettled: !wanted || plans.size > 0 || failure !== null,
+  };
 };
 
 /**
@@ -120,5 +127,48 @@ export const useNewcomersTo = (
       );
       return found === null ? [] : [[songId, found]];
     })
+  );
+};
+
+/**
+ * The songs of a coming plan to rehearse first, for people who can schedule. Null until everything
+ * it goes by has been read, so the list never changes order under someone reading it.
+ */
+export const useRehearseFirst = ({
+  items,
+  ...team
+}: PlanTeam & {
+  serviceTypeId: string;
+  items: readonly PlanItem[];
+}): readonly RehearseSong[] | null => {
+  const { serviceTypeId, planDate, groups, times } = team;
+  const timeZone = useOrganizationTimeZone();
+  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const wanted =
+    abilities?.scheduleLedTeams === true &&
+    groups !== null &&
+    groups !== undefined &&
+    times !== undefined &&
+    planDate !== null &&
+    isUpcoming(planDate.toISOString());
+  const songIds = items.flatMap(({ song }) => (song === null ? [] : [song.id]));
+  const histories = useSongHistories(wanted ? songIds : []);
+  const musicians = useMusicians(team);
+  const { plans, isSettled } = usePasts(songIds, musicians);
+  if (!wanted || !isSettled) {
+    return null;
+  }
+  const todayKey = formatCalendarDayInTimeZone(currentDate(), timeZone);
+  return rehearseFirst(
+    items,
+    histories,
+    songNewcomers(
+      { items, times, musicians },
+      histories,
+      plans,
+      todayKey,
+      timeZone
+    ),
+    { serviceTypeId, todayKey, orgTimeZone: timeZone }
   );
 };
