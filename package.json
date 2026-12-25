@@ -42,6 +42,7 @@
     "build:marketing": "turbo run build --filter=@pcobooster/marketing",
     "ios:release": "bun run secrets:run apple -- bun run --cwd apps/mobile ios:release",
     "ios:update": "bun run secrets:run mobile-updates -- bun apps/mobile/scripts/updates/publish.ts",
+    "ios:signing-keys": "bun scripts/secrets/ios-signing-keys.ts",
     "ios:release-keys": "bun scripts/secrets/ios-release-keys.ts",
     "ios:update:status": "bun apps/mobile/scripts/updates/status.ts",
     "deploy": "bun alchemy deploy --no-input",

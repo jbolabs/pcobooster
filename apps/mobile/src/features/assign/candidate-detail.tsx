@@ -45,12 +45,28 @@ const HeaderBadge = ({
     <StatusBadge title={tiredness.label} tone={tiredness.tone} />
   );
 };
-export const CandidateDetail = ({
+interface CandidateDetailProps {
+  person: PersonWithAvailability;
+  slot: ResolvedSlot;
+  date: Date;
+  zone: string;
+  busy: boolean;
+  notNotified: boolean;
+  canSchedule: boolean;
+  showsPersonLink: boolean;
+  /** Closes the sheet. Left out where the detail stays beside the list. */
+  onClose?: () => void;
+  onAdd: () => void;
+  onStatus: () => void;
+  onRemove: () => void;
+}
+
+/** One candidate's history, tiredness and preferences, beside the list on iPad. */
+export const CandidatePane = ({
   person,
   slot,
   date,
   zone,
-  visible,
   busy,
   notNotified,
   canSchedule,
@@ -59,21 +75,7 @@ export const CandidateDetail = ({
   onAdd,
   onStatus,
   onRemove,
-}: {
-  person: PersonWithAvailability;
-  slot: ResolvedSlot;
-  date: Date;
-  zone: string;
-  visible: boolean;
-  busy: boolean;
-  notNotified: boolean;
-  canSchedule: boolean;
-  showsPersonLink: boolean;
-  onClose: () => void;
-  onAdd: () => void;
-  onStatus: () => void;
-  onRemove: () => void;
-}) => {
+}: CandidateDetailProps) => {
   const presentation = candidatePresentation(person, slot, date, zone);
   const router = useRouter();
   const openPlanningCenterPerson = useOpenPlanningCenterPerson();
@@ -88,208 +90,218 @@ export const CandidateDetail = ({
     value === undefined
       ? "None"
       : formatCalendarDateLabel(value, zone, "monthDay");
+  const close =
+    onClose === undefined
+      ? []
+      : [
+          {
+            title: "Close",
+            role: "secondary" as const,
+            onPress: onClose,
+            testID: "assign-detail-close",
+          },
+        ];
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <View style={styles.root} testID="assign-candidate-detail">
-        <ScrollView contentContainerStyle={styles.content}>
-          <View
-            style={{
-              flexDirection: "row",
-              gap: 16,
-              alignItems: "center",
-              marginTop: 16,
-            }}
-          >
-            <PersonAvatar
-              name={person.fullName}
-              size="hero"
-              photoUrl={person.photoThumbnailUrl}
-              status={presentation.status}
-              alsoScheduled={presentation.others.length > 0}
-            />
-            <View style={{ flex: 1, gap: 4 }}>
-              <AppText font="pageTitle">{person.fullName}</AppText>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <HeaderBadge presentation={presentation} />
-                {notNotified ? (
-                  <StatusBadge
-                    title="Not notified"
-                    tone="neutral"
-                    symbol="mail"
-                  />
-                ) : null}
-              </View>
-              {presentation.others.length > 0 ? (
-                <AppText
-                  font="meta"
-                  color={colors.statusInfoText}
-                >{`Also on ${presentation.others.join(", ")}`}</AppText>
+    <View style={styles.root} testID="assign-candidate-detail">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 16,
+            alignItems: "center",
+            marginTop: 16,
+          }}
+        >
+          <PersonAvatar
+            name={person.fullName}
+            size="hero"
+            photoUrl={person.photoThumbnailUrl}
+            status={presentation.status}
+            alsoScheduled={presentation.others.length > 0}
+          />
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText font="pageTitle">{person.fullName}</AppText>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <HeaderBadge presentation={presentation} />
+              {notNotified ? (
+                <StatusBadge
+                  title="Not notified"
+                  tone="neutral"
+                  symbol="mail"
+                />
               ) : null}
             </View>
+            {presentation.others.length > 0 ? (
+              <AppText
+                font="meta"
+                color={colors.statusInfoText}
+              >{`Also on ${presentation.others.join(", ")}`}</AppText>
+            ) : null}
           </View>
-          {presentation.declined ? (
-            <SurfaceCard>
-              <AppText font="sectionLabel">Decline reason</AppText>
-              <AppText font="rowDetail">{declineReason}</AppText>
-            </SurfaceCard>
-          ) : null}
-          {presentation.blocked ? (
-            <SurfaceCard>
-              <AppText font="sectionLabel">Blocked out</AppText>
-              <AppText font="rowDetail">{`Planning Center has a blockout for ${formatCalendarDateLabel(date, zone, "weekdayMonthDay")}.`}</AppText>
-            </SurfaceCard>
-          ) : null}
+        </View>
+        {presentation.declined ? (
+          <SurfaceCard>
+            <AppText font="sectionLabel">Decline reason</AppText>
+            <AppText font="rowDetail">{declineReason}</AppText>
+          </SurfaceCard>
+        ) : null}
+        {presentation.blocked ? (
+          <SurfaceCard>
+            <AppText font="sectionLabel">Blocked out</AppText>
+            <AppText font="rowDetail">{`Planning Center has a blockout for ${formatCalendarDateLabel(date, zone, "weekdayMonthDay")}.`}</AppText>
+          </SurfaceCard>
+        ) : null}
+        <SurfaceCard>
+          <AppText font="sectionLabel" color={colors.inkSecondary}>
+            Around this plan
+          </AppText>
+          <DayBars
+            large
+            days={buildScheduleDays(person.serviceHistory ?? [], date, zone)}
+          />
+          <AppText font="meta" color={colors.inkSecondary}>
+            Tap a bar to see that day.
+          </AppText>
+        </SurfaceCard>
+        {frequency === undefined ? null : (
           <SurfaceCard>
             <AppText font="sectionLabel" color={colors.inkSecondary}>
-              Around this plan
+              Serving
             </AppText>
-            <DayBars
-              large
-              days={buildScheduleDays(person.serviceHistory ?? [], date, zone)}
-            />
-            <AppText font="meta" color={colors.inkSecondary}>
-              Tap a bar to see that day.
-            </AppText>
-          </SurfaceCard>
-          {frequency === undefined ? null : (
-            <SurfaceCard>
-              <AppText font="sectionLabel" color={colors.inkSecondary}>
-                Serving
-              </AppText>
-              <View style={{ flexDirection: "row", gap: 16 }}>
-                <View style={{ flex: 1 }}>
-                  <AppText font="title3" weight="semibold">
-                    {frequency.recentServedDays}
-                  </AppText>
-                  <AppText font="meta" color={colors.inkSecondary}>
-                    Services in the 4 weeks before
-                  </AppText>
-                  <AppText
-                    font="caption2"
-                    color={colors.inkTertiary}
-                  >{`plus ${frequency.recentRehearsalOnlyDays} rehearsals`}</AppText>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <AppText font="title3" weight="semibold">
-                    {frequency.upcomingServices}
-                  </AppText>
-                  <AppText font="meta" color={colors.inkSecondary}>
-                    Services in the 4 weeks after
-                  </AppText>
-                  <AppText
-                    font="caption2"
-                    color={colors.inkTertiary}
-                  >{`plus ${frequency.upcomingRehearsals} rehearsals`}</AppText>
-                </View>
-              </View>
-              <AppText font="rowDetail">{`Last served ${label(frequency.lastServedDate)} · Next serving ${label(frequency.nextUpcomingDate)}`}</AppText>
-            </SurfaceCard>
-          )}
-          {presentation.showsTiredness &&
-          presentation.tiredness !== undefined ? (
-            <SurfaceCard>
-              <AppText font="sectionLabel" color={colors.inkSecondary}>
-                Tiredness
-              </AppText>
-              <TirednessMeter tiredness={presentation.tiredness} />
-              {groupRankingReasons(person.recommendationReasoning ?? []).map(
-                (fact) => (
-                  <View key={fact.text} style={{ gap: 4 }}>
-                    <AppText font="rowDetail">{fact.text}</AppText>
-                    {fact.adjustments.map((adjustment) => (
-                      <AppText
-                        key={adjustment}
-                        font="meta"
-                        color={colors.statusPendingText}
-                      >
-                        {adjustment}
-                      </AppText>
-                    ))}
-                  </View>
-                )
-              )}
-            </SurfaceCard>
-          ) : null}
-          {preferences.length === 0 ? null : (
-            <SurfaceCard>
-              <AppText font="sectionLabel" color={colors.inkSecondary}>
-                Planning Center preferences
-              </AppText>
-              {preferences.map((line) => (
-                <AppText key={line} font="rowDetail">
-                  {line}
+            <View style={{ flexDirection: "row", gap: 16 }}>
+              <View style={{ flex: 1 }}>
+                <AppText font="title3" weight="semibold">
+                  {frequency.recentServedDays}
                 </AppText>
-              ))}
-            </SurfaceCard>
-          )}
-          {showsPersonLink ? (
-            <PillButton
-              title="View Person"
-              kind="outline"
-              onPress={() => {
-                onClose();
-                router.push(`/people/${person.id}`);
-              }}
-            />
-          ) : null}
+                <AppText font="meta" color={colors.inkSecondary}>
+                  Services in the 4 weeks before
+                </AppText>
+                <AppText
+                  font="caption2"
+                  color={colors.inkSecondary}
+                >{`plus ${frequency.recentRehearsalOnlyDays} rehearsals`}</AppText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText font="title3" weight="semibold">
+                  {frequency.upcomingServices}
+                </AppText>
+                <AppText font="meta" color={colors.inkSecondary}>
+                  Services in the 4 weeks after
+                </AppText>
+                <AppText
+                  font="caption2"
+                  color={colors.inkSecondary}
+                >{`plus ${frequency.upcomingRehearsals} rehearsals`}</AppText>
+              </View>
+            </View>
+            <AppText font="rowDetail">{`Last served ${label(frequency.lastServedDate)} · Next serving ${label(frequency.nextUpcomingDate)}`}</AppText>
+          </SurfaceCard>
+        )}
+        {presentation.showsTiredness && presentation.tiredness !== undefined ? (
+          <SurfaceCard>
+            <AppText font="sectionLabel" color={colors.inkSecondary}>
+              Tiredness
+            </AppText>
+            <TirednessMeter tiredness={presentation.tiredness} />
+            {groupRankingReasons(person.recommendationReasoning ?? []).map(
+              (fact) => (
+                <View key={fact.text} style={{ gap: 4 }}>
+                  <AppText font="rowDetail">{fact.text}</AppText>
+                  {fact.adjustments.map((adjustment) => (
+                    <AppText
+                      key={adjustment}
+                      font="meta"
+                      color={colors.statusPendingText}
+                    >
+                      {adjustment}
+                    </AppText>
+                  ))}
+                </View>
+              )
+            )}
+          </SurfaceCard>
+        ) : null}
+        {preferences.length === 0 ? null : (
+          <SurfaceCard>
+            <AppText font="sectionLabel" color={colors.inkSecondary}>
+              Planning Center preferences
+            </AppText>
+            {preferences.map((line) => (
+              <AppText key={line} font="rowDetail">
+                {line}
+              </AppText>
+            ))}
+          </SurfaceCard>
+        )}
+        {showsPersonLink ? (
           <PillButton
-            title="Open in Planning Center"
+            title="View Person"
             kind="outline"
             onPress={() => {
-              openPlanningCenterPerson(person.id);
+              onClose?.();
+              router.push(`/people/${person.id}`);
             }}
           />
-        </ScrollView>
-        <BottomActionBar
-          actions={
-            presentation.scheduled
-              ? [
-                  {
-                    title: `Status: ${presentation.status ?? "pending"}`,
-                    role: "secondary",
-                    onPress: onStatus,
-                    disabled: !canSchedule,
-                    testID: "assign-detail-status",
-                  },
-                  {
-                    title: "Unschedule",
-                    role: "destructive",
-                    onPress: onRemove,
-                    disabled: !canSchedule,
-                    testID: "assign-detail-unschedule",
-                  },
-                  {
-                    title: "Close",
-                    role: "secondary",
-                    onPress: onClose,
-                    testID: "assign-detail-close",
-                  },
-                ]
-              : [
-                  {
-                    title: `Add to ${slot.position.name}`,
-                    onPress: onAdd,
-                    disabled:
-                      !canSchedule || presentation.disabledReason !== undefined,
-                    isBusy: busy,
-                    systemImage: "calendar.badge.plus",
-                    testID: "assign-detail-add",
-                  },
-                  {
-                    title: "Close",
-                    role: "secondary",
-                    onPress: onClose,
-                    testID: "assign-detail-close",
-                  },
-                ]
-          }
+        ) : null}
+        <PillButton
+          title="Open in Planning Center"
+          kind="outline"
+          onPress={() => {
+            openPlanningCenterPerson(person.id);
+          }}
         />
-      </View>
-    </Modal>
+      </ScrollView>
+      <BottomActionBar
+        actions={
+          presentation.scheduled
+            ? [
+                {
+                  title: `Status: ${presentation.status ?? "pending"}`,
+                  role: "secondary",
+                  onPress: onStatus,
+                  disabled: !canSchedule,
+                  testID: "assign-detail-status",
+                },
+                {
+                  title: "Unschedule",
+                  role: "destructive",
+                  onPress: onRemove,
+                  disabled: !canSchedule,
+                  testID: "assign-detail-unschedule",
+                },
+                ...close,
+              ]
+            : [
+                {
+                  title: `Add to ${slot.position.name}`,
+                  onPress: onAdd,
+                  disabled:
+                    !canSchedule || presentation.disabledReason !== undefined,
+                  isBusy: busy,
+                  systemImage: "calendar.badge.plus",
+                  testID: "assign-detail-add",
+                },
+                ...close,
+              ]
+        }
+      />
+    </View>
   );
 };
+
+/** The same detail as a sheet over the list. */
+export const CandidateSheet = (
+  props: CandidateDetailProps & { onClose: () => void }
+) => (
+  <Modal
+    visible
+    animationType="slide"
+    presentationStyle="pageSheet"
+    onRequestClose={props.onClose}
+  >
+    <CandidatePane {...props} />
+  </Modal>
+);

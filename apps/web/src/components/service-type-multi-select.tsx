@@ -94,7 +94,7 @@ export const ServiceTypeMultiSelect = ({
             aria-expanded={open}
             aria-controls={listId}
             aria-label="Filter service types"
-            className="w-full justify-between max-md:h-10"
+            className="w-full justify-between"
           />
         }
       >

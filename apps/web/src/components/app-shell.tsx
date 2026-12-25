@@ -42,7 +42,7 @@ import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
-import { SkipToPage } from "@/components/page-shell";
+import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
@@ -633,6 +633,7 @@ const AppSidebar = ({
                   <HotkeyChord
                     id="sidebar-search"
                     binding={COMMAND_PALETTE_HOTKEY}
+                    className="pointer-coarse:hidden"
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -819,6 +820,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <FocusKeeper />
             <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar

@@ -124,15 +124,15 @@ describe("signing", () => {
   });
 });
 
-const LOCAL_SIGNING = {
+const INSTALLED_SIGNING = {
   PCOB_RELEASE_SIGNING: "api-key",
   PCOB_RELEASE_CERTIFICATE_SHA1: "0123456789abcdef0123456789abcdef01234567",
   PCOB_RELEASE_PROFILE_UUID: "a1234567-1234-4567-89ab-0123456789ab",
 };
 
-describe("local export options", () => {
+describe("export options", () => {
   it("selects the exact installed distribution identity", () => {
-    const plist = exportOptionsPlist({ env: LOCAL_SIGNING, hasKey: true });
+    const plist = exportOptionsPlist({ env: INSTALLED_SIGNING, hasKey: true });
     expect(plist).toContain("<key>signingStyle</key><string>manual</string>");
     expect(plist).toContain(
       "<key>signingCertificate</key><string>0123456789ABCDEF0123456789ABCDEF01234567</string>"
@@ -143,7 +143,7 @@ describe("local export options", () => {
   });
 
   it("exports for the fixed app team without changing the version or limiting beta availability", () => {
-    const plist = exportOptionsPlist({ env: LOCAL_SIGNING, hasKey: true });
+    const plist = exportOptionsPlist({ env: INSTALLED_SIGNING, hasKey: true });
     expect(plist).toContain("<key>destination</key><string>export</string>");
     expect(plist).toContain("<key>teamID</key><string>6C46GY4Z38</string>");
     expect(plist).toContain(
@@ -173,7 +173,10 @@ describe("local export options", () => {
     "refuses partial or malformed identities before signing (%j)",
     (override) => {
       expect(() =>
-        signingMode({ env: { ...LOCAL_SIGNING, ...override }, hasKey: true })
+        signingMode({
+          env: { ...INSTALLED_SIGNING, ...override },
+          hasKey: true,
+        })
       ).toThrow("Supply PCOB_RELEASE_CERTIFICATE_SHA1");
     }
   );
@@ -181,26 +184,22 @@ describe("local export options", () => {
   it("refuses selectors with an Xcode account or without the API key", () => {
     expect(() =>
       exportOptionsPlist({
-        env: { ...LOCAL_SIGNING, PCOB_RELEASE_SIGNING: "xcode-account" },
+        env: { ...INSTALLED_SIGNING, PCOB_RELEASE_SIGNING: "xcode-account" },
         hasKey: true,
       })
-    ).toThrow("requires PCOB_RELEASE_SIGNING=api-key");
+    ).toThrow("require PCOB_RELEASE_SIGNING=api-key");
     expect(() =>
-      exportOptionsPlist({ env: LOCAL_SIGNING, hasKey: false })
+      exportOptionsPlist({ env: INSTALLED_SIGNING, hasKey: false })
     ).toThrow("needs ASC_KEY_ID");
   });
 
-  it.each([{ CI: "yes" }, { GITHUB_ACTIONS: "true" }, { BUILDKITE: "1" }])(
-    "refuses explicit local identities in automation (%j)",
-    (automation) => {
-      expect(() =>
-        exportOptionsPlist({
-          env: { ...LOCAL_SIGNING, ...automation },
-          hasKey: true,
-        })
-      ).toThrow("unavailable in automation");
-    }
-  );
+  it("signs with the installed identity in automation too", () => {
+    const plist = exportOptionsPlist({
+      env: { ...INSTALLED_SIGNING, CI: "true" },
+      hasKey: true,
+    });
+    expect(plist).toContain("<key>signingStyle</key><string>manual</string>");
+  });
 });
 
 describe("build numbers", () => {
@@ -690,13 +689,13 @@ describe("release-cli", { timeout: 30_000 }, () => {
   }, 15_000);
 
   it("prints validated manual export options and refuses malformed selectors", () => {
-    const valid = cli(["export-options", "--has-key"], LOCAL_SIGNING);
+    const valid = cli(["export-options", "--has-key"], INSTALLED_SIGNING);
     expect(valid.status).toBe(0);
     expect(valid.stdout).toContain(
       "<key>signingCertificate</key><string>0123456789ABCDEF0123456789ABCDEF01234567</string>"
     );
     const invalid = cli(["export-options", "--has-key"], {
-      ...LOCAL_SIGNING,
+      ...INSTALLED_SIGNING,
       PCOB_RELEASE_PROFILE_UUID: "wrong",
     });
     expect(invalid.status).toBe(1);

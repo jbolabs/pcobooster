@@ -128,14 +128,6 @@ export const openLabel = (position: TeamPosition): string => {
   return `${open} open`;
 };
 
-/** The quiet row under the people on the slot (`AssignOpenSlotsRow`). */
-export const openSlotsLabel = (open: number): string => {
-  if (open === 0) {
-    return "No open slots";
-  }
-  return open === 1 ? "1 open slot" : `${open} open slots`;
-};
-
 export const someoneElseDisabledReason = (
   canSchedule: boolean,
   canSearch: boolean
@@ -229,13 +221,10 @@ export const candidatePresentation = (
     return scheduled ? "Already scheduled for this position" : undefined;
   })();
   const conflicts = preferenceConflicts(person.recommendationReasoning ?? []);
-  const facts = [
-    ...others.map((label) => `Also on ${positionFromLabel(label)}`),
-    ...conflicts,
-    ...summarizeCandidateSchedule(person.frequency, date, zone, {
-      onThisPlan: scheduled || others.length > 0,
-    }),
-  ];
+  const alsoOn = others.map((label) => `Also on ${positionFromLabel(label)}`);
+  const served = summarizeCandidateSchedule(person.frequency, date, zone, {
+    onThisPlan: scheduled || others.length > 0,
+  });
   return {
     scheduled,
     blocked,
@@ -244,8 +233,9 @@ export const candidatePresentation = (
     status,
     disabledReason,
     showsTiredness: !blocked,
-    facts,
+    alsoOn,
     conflicts,
+    served,
     tiredness: tirednessPresentation(person.tiredness),
   };
 };

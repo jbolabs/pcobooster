@@ -35,13 +35,7 @@ import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
 
-const PlanningCenterPersonLink = ({
-  personId,
-  name,
-}: {
-  personId: string;
-  name: string;
-}) => (
+const PlanningCenterPersonLink = ({ personId }: { personId: string }) => (
   <HoverLabel
     label="Open in Planning Center"
     side="bottom"
@@ -52,7 +46,7 @@ const PlanningCenterPersonLink = ({
         href={planningCenterPersonUrl(personId)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${name} in Planning Center`}
+        aria-label="Open in Planning Center"
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
@@ -188,10 +182,7 @@ export const PersonDetailPage = ({
         <header className="flex shrink-0 items-center justify-between gap-3">
           <PersonHeaderSkeleton />
           <div className="ml-auto shrink-0">
-            <PlanningCenterPersonLink
-              personId={personId}
-              name={rosterPerson?.name ?? "this person"}
-            />
+            <PlanningCenterPersonLink personId={personId} />
           </div>
         </header>
         <PersonDetailBodySkeleton />
@@ -222,10 +213,7 @@ export const PersonDetailPage = ({
               blockouts={blockouts}
               className="max-md:hidden"
             />
-            <PlanningCenterPersonLink
-              personId={personId}
-              name={data.person.name}
-            />
+            <PlanningCenterPersonLink personId={personId} />
           </div>
         </div>
         {/* On its own row on phones, so the name keeps its room. */}
