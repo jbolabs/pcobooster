@@ -52,6 +52,13 @@ const PrivacyPage = () => (
       <strong>Feedback.</strong> If you send feedback from the app, we store
       your message, the page you were on, and your browser user agent, and
       forward the message to our analytics tool so we can read and reply to it.
+      We also post the message, the kind of page you were on, and your browser
+      user agent as an issue on our public GitHub project, where anyone can read
+      it. We leave out your name and church and remove email addresses and phone
+      numbers we recognize, but anything else you write is public. Feedback you
+      send through Apple&apos;s TestFlight is posted the same way, with your
+      device model, iOS version, and app build; your email address, screenshots,
+      and crash logs are not posted.
     </p>
     <p>
       <strong>Analytics.</strong> We use PostHog (US region) for product and
@@ -102,9 +109,10 @@ const PrivacyPage = () => (
     <h2>Who we share it with</h2>
     <p>
       We use a small set of service providers to run PCOBooster: Cloudflare
-      (hosting, database, caching, and security) and PostHog (analytics and
-      feedback). They process data on our behalf. We also share data with
-      Planning Center, because that is the service you connect. We may disclose
+      (hosting, database, caching, and security), PostHog (analytics and
+      feedback), Slack (alerts and feedback), and GitHub (public feedback
+      issues). They process data on our behalf. We also share data with Planning
+      Center, because that is the service you connect. We may disclose
       information if the law requires it.
     </p>
 
@@ -128,8 +136,10 @@ const PrivacyPage = () => (
       and choose Delete Account. That immediately and permanently deletes, from
       our database, your account, your linked Planning Center organizations and
       the OAuth tokens we stored for them, your sessions on every device, your
-      feedback, and your activity log entries. It changes nothing in Planning
-      Center. If you sign in again later, you start a new, empty account.
+      feedback, and your activity log entries. A public GitHub issue made from
+      your feedback stays, without your name; contact us to have it removed. It
+      changes nothing in Planning Center. If you sign in again later, you start
+      a new, empty account.
     </p>
     <p>
       Deleting your account also records a request to erase what PostHog holds

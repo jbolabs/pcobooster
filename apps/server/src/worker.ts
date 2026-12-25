@@ -22,6 +22,10 @@ import { Database } from "./database";
 import { waitUntilAfterDisconnect } from "./disconnect";
 import { FeatureFlagApp } from "./feature-flags";
 import {
+  FEEDBACK_ISSUES_CRON,
+  runScheduledFeedbackIssues,
+} from "./feedback-issues-schedule";
+import {
   AUTH_RATE_LIMIT_PERIOD_SECONDS,
   AuthWriteLimit,
   makeHttpApp,
@@ -200,6 +204,27 @@ export default class Api extends Cloudflare.Worker<Api>()(
             database: binding,
             erasureApiKey: apiKey,
             reportingKey,
+            fetch: globalThis.fetch,
+            now: new Date(controller.scheduledTime),
+          });
+        })
+      );
+      const feedbackSecrets = {
+        githubToken: yield* readRuntimeSecret("FEEDBACK_GITHUB_TOKEN"),
+        ascKeyId: yield* readRuntimeSecret("FEEDBACK_ASC_KEY_ID"),
+        ascIssuerId: yield* readRuntimeSecret("FEEDBACK_ASC_ISSUER_ID"),
+        ascPrivateKey: yield* readRuntimeSecret("FEEDBACK_ASC_KEY_P8"),
+      };
+      yield* Cloudflare.Workers.cron(FEEDBACK_ISSUES_CRON, (controller) =>
+        Effect.gen(function* openIssuesForFeedback() {
+          const binding = yield* database.raw;
+          const secrets = yield* Effect.all(feedbackSecrets).pipe(
+            Effect.catchTag("SecretError", () => Effect.succeed(null))
+          );
+          yield* runScheduledFeedbackIssues({
+            database: binding,
+            secrets,
+            postHogProjectKey: reportingKey,
             fetch: globalThis.fetch,
             now: new Date(controller.scheduledTime),
           });

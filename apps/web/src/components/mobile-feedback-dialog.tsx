@@ -40,7 +40,8 @@ export const MobileFeedbackDialog = ({
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Send feedback</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Found a bug or something confusing? Tell us what happened.
+              Tell us what happened. We post it publicly on GitHub, without your
+              name.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="max-md:px-4">

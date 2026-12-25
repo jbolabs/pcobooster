@@ -34,6 +34,12 @@ export const runtimeSecretKeys = [
   // Production only: the API Worker's analytics erasure cron. A PostHog personal API key limited
   // to `person:write` on project 614621, kept in Infisical `pcobooster-prod` env `prod`.
   "POSTHOG_ERASURE_API_KEY",
+  // Production only: the API Worker's feedback issues cron. A fine-grained GitHub token limited to
+  // issues on jbolabs/pcobooster, and an App Store Connect key with the Developer role.
+  "FEEDBACK_GITHUB_TOKEN",
+  "FEEDBACK_ASC_KEY_ID",
+  "FEEDBACK_ASC_ISSUER_ID",
+  "FEEDBACK_ASC_KEY_P8",
 ] as const;
 export type RuntimeSecretKey = (typeof runtimeSecretKeys)[number];
 
@@ -154,6 +160,9 @@ export const runtimeSecretPurpose = (key: RuntimeSecretKey): string => {
   }
   if (key.startsWith("POSTHOG_")) {
     return "analytics";
+  }
+  if (key.startsWith("FEEDBACK_")) {
+    return "feedback";
   }
   return "auth";
 };
