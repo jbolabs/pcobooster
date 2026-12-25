@@ -1,6 +1,7 @@
 import {
   batchHasAnswered,
   callForQuery,
+  isQueryFresh,
   speculativeQuery,
 } from "@pcobooster/client/query";
 import type {
@@ -36,7 +37,6 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadServiceTypes } from "@/hooks/use-service-types";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { isWaiting } from "@/lib/is-waiting";
 import { readFailureOf } from "@/lib/load-failure";
 import type { LoadFailure } from "@/lib/load-failure";

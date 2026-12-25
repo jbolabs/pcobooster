@@ -68,6 +68,7 @@ export const useMySchedule = () => {
         "people.myScheduledPlans",
         "mySchedule.blockouts",
         "people.blockouts",
+        "people.blockedTimes",
         "catalog.teamPositions",
       ].map((tag) => ({ queryKey: [scope, tag] })),
     [scope]
