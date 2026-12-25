@@ -538,7 +538,7 @@ const PositionRows = ({
             { teamId, positionId: position.id }
           );
           return (
-            <li key={`${person.id}-${person.rawStatus}`}>
+            <li key={person.planPersonId}>
               {context.personAction === "edit" ? (
                 <EditablePersonRow
                   context={context}
