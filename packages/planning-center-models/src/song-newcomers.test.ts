@@ -1,0 +1,235 @@
+import {
+  musiciansOf,
+  songNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
+import type { SongPast } from "@pcobooster/planning-center-models/song-newcomers";
+import type {
+  FilledPositionPerson,
+  PlanItem,
+  PlanTime,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
+import { describe, expect, it } from "vitest";
+
+const ZONE = "America/Los_Angeles";
+const TODAY = "2026-12-25";
+
+const row = (
+  id: string,
+  itemType: PlanItem["itemType"],
+  title: string,
+  sequence: number
+): PlanItem => ({
+  id,
+  title,
+  itemType,
+  sequence,
+  servicePosition: "during",
+  length: 240,
+  description: "",
+  htmlDetails: "",
+  customArrangementSequence: [],
+  song:
+    itemType === "song"
+      ? { id: title, title, author: "", themes: "", lastScheduledAt: null }
+      : null,
+  arrangement: null,
+  key: null,
+  layout: null,
+});
+
+const time = (id: string, name: string, startsAt: string): PlanTime => ({
+  id,
+  name,
+  startsAt: new Date(startsAt),
+  endsAt: null,
+  timeType: "service",
+  teamReminders: [],
+  assignedTeamIds: [],
+  assignedPositionIds: [],
+  splitTeamRehearsalAssignmentIds: [],
+});
+const TIMES = [
+  time("am", "Morning", "2026-12-27T18:00:00Z"),
+  time("pm", "Evening", "2026-12-28T02:00:00Z"),
+];
+
+const person = (
+  personId: string,
+  overrides: Partial<FilledPositionPerson> = {}
+): FilledPositionPerson => ({
+  id: personId,
+  planPersonId: personId,
+  personId,
+  name: personId,
+  status: "confirmed",
+  rawStatus: "C",
+  notification: null,
+  ...overrides,
+});
+
+const team = (
+  teamName: string,
+  seats: Record<string, FilledPositionPerson[]>
+): TeamPositionGroup => ({
+  teamId: teamName,
+  teamName,
+  positions: Object.entries(seats).map(([name, filledPeople]) => ({
+    id: name,
+    name,
+    teamId: teamName,
+    filledPeople,
+  })),
+});
+
+const past = (planIds: Record<string, string | null>): SongPast => ({
+  entries: Object.entries(planIds).map(([date, planId]) => ({
+    planId,
+    sortDate: new Date(`${date}T18:00:00Z`),
+  })),
+  truncated: false,
+});
+
+const onPlans = (plans: Record<string, readonly string[]>) =>
+  new Map(
+    Object.entries(plans).map(([personId, planIds]) => [
+      personId,
+      planIds.map((planId) => ({ planId })),
+    ])
+  );
+
+/** "River: ana, ben of 3", for each song some are new to. */
+const summary = (
+  items: readonly PlanItem[],
+  groups: readonly TeamPositionGroup[],
+  histories: Record<string, SongPast>,
+  plans: Record<string, readonly string[]>,
+  times: readonly PlanTime[] = []
+) =>
+  [
+    ...songNewcomers(
+      { items, times, musicians: musiciansOf(groups, times) },
+      new Map(Object.entries(histories)),
+      onPlans(plans),
+      TODAY,
+      ZONE
+    ),
+  ].map(
+    ([id, { people, total }]) =>
+      `${id}: ${people.map(({ name }) => name).join(", ")} of ${total}`
+  );
+
+const BAND = team("Band", { Drums: [person("ana")], Keys: [person("ben")] });
+const RIVER = row("s1", "song", "River", 1);
+
+describe(musiciansOf, () => {
+  it("lists the band and singers once each, without the sound desk or anyone who declined", () => {
+    const musicians = musiciansOf(
+      [
+        team("Band", {
+          Drums: [person("ana"), person("cy", { rawStatus: "D" })],
+          Sound: [person("dee")],
+        }),
+        team("Vocals", { Alto: [person("ana")] }),
+      ],
+      []
+    );
+    expect(musicians).toStrictEqual([
+      {
+        personId: "ana",
+        name: "ana",
+        positions: ["Drums", "Alto"],
+        serviceTimes: [],
+      },
+    ]);
+  });
+});
+
+describe(songNewcomers, () => {
+  it("names who wasn't on any plan with the song, and out of how many", () => {
+    expect(
+      summary(
+        [RIVER, row("s2", "song", "Dawn", 2)],
+        [BAND],
+        {
+          River: past({ "2026-11-01": "p1", "2026-06-07": "p2" }),
+          Dawn: past({ "2026-11-01": "p1" }),
+        },
+        { ana: ["p1"], ben: ["p2"] }
+      )
+    ).toStrictEqual(["s2: ben of 2"]);
+  });
+
+  it("takes nothing from plans still ahead", () => {
+    expect(
+      summary(
+        [RIVER],
+        [BAND],
+        { River: past({ "2026-12-27": "next", "2026-11-01": "p1" }) },
+        { ana: ["next"], ben: ["next", "p1"] }
+      )
+    ).toStrictEqual(["s1: ana of 2"]);
+  });
+
+  it("asks only the people on the song's own service", () => {
+    const evening = person("eve", { serviceTimeIds: ["pm"] });
+    const morning = person("max", { serviceTimeIds: ["am"] });
+    expect(
+      summary(
+        [
+          row("h1", "header", "Morning service", 1),
+          row("s1", "song", "River", 2),
+          row("h2", "header", "Evening service", 3),
+          row("s2", "song", "Dawn", 4),
+        ],
+        [team("Band", { Drums: [morning, evening] })],
+        {
+          River: past({ "2026-11-01": "p1" }),
+          Dawn: past({ "2026-11-01": "p1" }),
+        },
+        { max: [], eve: ["p1"] },
+        TIMES
+      )
+    ).toStrictEqual(["s1: max of 1"]);
+  });
+
+  it("says nothing about a song when a past isn't known in full", () => {
+    const known = past({ "2026-11-01": "p1" });
+    expect(
+      [
+        summary([RIVER], [BAND], { River: known }, { ana: [] }),
+        summary([RIVER], [BAND], {}, { ana: [], ben: [] }),
+        summary(
+          [RIVER],
+          [BAND],
+          { River: { ...known, truncated: true } },
+          { ana: [], ben: [] }
+        ),
+        summary(
+          [RIVER],
+          [BAND],
+          { River: past({ "2026-11-01": null }) },
+          { ana: [], ben: [] }
+        ),
+        summary([RIVER], [BAND], { River: known }, { ana: [], ben: [] }),
+      ].map((marks) => marks.length)
+    ).toStrictEqual([0, 0, 0, 0, 1]);
+  });
+
+  it("leaves out backups, and songs nobody sang in the past year", () => {
+    const known = past({ "2026-11-01": "p1" });
+    expect(
+      summary(
+        [
+          RIVER,
+          row("s2", "song", "Dawn", 2),
+          row("h", "header", "Backup", 3),
+          row("s3", "song", "Hill", 4),
+        ],
+        [BAND],
+        { River: known, Dawn: past({}), Hill: known },
+        { ana: [], ben: ["p1"] }
+      )
+    ).toStrictEqual(["s1: ana of 2"]);
+  });
+});

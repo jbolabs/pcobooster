@@ -3,17 +3,18 @@ import {
   MusicNote03Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import {
   formatCalendarDateLabel,
   orgCalendarDaysBetween,
 } from "@pcobooster/planning-center-models/calendar";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
-import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
-import type { ReactNode } from "react";
 
+import type {
+  PaletteEntry,
+  PaletteGroup,
+} from "@/components/command-palette/palette-entry";
 import { CommandRetry } from "@/components/command-retry";
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
@@ -42,38 +43,17 @@ import {
   useSongViewActions,
 } from "@/hooks/use-palette-actions";
 import type { PaletteAction } from "@/hooks/use-palette-actions";
+import { usePlanDayGroup } from "@/hooks/use-plan-day-group";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { currentDate } from "@/lib/clock";
 import { rankCommands } from "@/lib/command-search";
 import { highlightedPage } from "@/lib/page-target";
-import type { PageTarget } from "@/lib/page-target";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const ACTION_LIMIT = 6;
 /** A plan this many days away could be read as another year's, so its date says which. */
 const YEAR_SHOWN_AFTER_DAYS = 180;
-
-interface PaletteEntry {
-  readonly id: string;
-  readonly icon: IconSvgElement;
-  readonly label: ReactNode;
-  /** Beside the name: what the plan is about, who wrote the song. */
-  readonly detail?: string | null;
-  /** At the end of the row: when a plan is. */
-  readonly meta?: string;
-  readonly binding?: RegisterableHotkey;
-  /** The page it opens, loaded early once someone rests on it. */
-  readonly target?: PageTarget;
-  readonly run: () => void;
-}
-
-interface PaletteGroup {
-  readonly heading: string;
-  /** The group's best match; the closest group lists first. */
-  readonly score: number;
-  readonly entries: readonly PaletteEntry[];
-}
 
 const PaletteRow = ({
   entry,
@@ -140,6 +120,7 @@ const usePaletteGroups = (query: string) => {
   const plans = usePlanResults(query, now);
   const songs = useSongResults(query, now);
   const people = usePersonResults(query);
+  const planDay = usePlanDayGroup(query, plans.upcoming, now);
 
   const planGroup: PaletteGroup = {
     heading: query === "" ? "Upcoming" : "Plans",
@@ -232,15 +213,22 @@ const usePaletteGroups = (query: string) => {
           planGroup,
           songGroup,
           personGroup,
+          planDay.group,
           actionGroup("Actions", [...creates, ...settings], query),
         ].toSorted((a, b) => b.score - a.score);
   return {
     groups: groups.filter((group) => group.entries.length > 0),
-    loading: plans.loading || songs.loading || people.loading,
+    loading:
+      plans.loading || songs.loading || people.loading || planDay.loading,
     failures: [
       { id: "retry:plans", label: "Couldn’t search plans", ...plans },
       { id: "retry:songs", label: "Couldn’t search songs", ...songs },
       { id: "retry:people", label: "Couldn’t search people", ...people },
+      {
+        id: "retry:day",
+        label: `Couldn’t read ${planDay.group.heading}`,
+        ...planDay,
+      },
     ].flatMap(({ id, label, failure }) =>
       failure === null || query === "" ? [] : [{ id, label, failure }]
     ),

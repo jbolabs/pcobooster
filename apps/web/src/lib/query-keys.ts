@@ -100,6 +100,13 @@ export const queryKeys = {
   allBlockouts: () => ["blockouts"] as const,
   blockouts: (personId: string | null) => ["blockouts", personId] as const,
   myScheduledPlans: () => ["my-scheduled-plans"] as const,
+  /** The plans one person was on in the past year; `usePeoplePastPlans` fills these in batches. */
+  personPastPlans: (personId: string) =>
+    ["people-past-plans", "person", personId] as const,
+  peoplePastPlansBatch: (personIds: readonly string[]) =>
+    ["people-past-plans", "batch", ...personIds] as const,
+  peoplePastPlans: (personIds: readonly string[]) =>
+    ["people-past-plans", "people", ...personIds] as const,
   myPastYear: () => ["my-past-year"] as const,
   myBlockouts: () => ["my-blockouts"] as const,
   myBlockoutDates: (blockoutId: string) =>

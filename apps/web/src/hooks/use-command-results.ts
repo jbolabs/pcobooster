@@ -101,7 +101,10 @@ const plansInCache = (
 export const usePlanResults = (
   query: string,
   now: Date
-): CommandResults<ServicePlanRow> => {
+): CommandResults<ServicePlanRow> & {
+  /** Every plan from today on, soonest first. */
+  readonly upcoming: readonly ServicePlanRow[];
+} => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const serviceTypesQuery = useServiceTypes();
@@ -130,6 +133,7 @@ export const usePlanResults = (
     now
   );
   return {
+    upcoming,
     results: searching
       ? rankCommands(
           [...upcoming, ...past],

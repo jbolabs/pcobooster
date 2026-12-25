@@ -1,10 +1,10 @@
+import type { SongHistory } from "@pcobooster/contracts/http/songs";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { songChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import {
   hasLaterChange,
-  ownSongNote,
+  pastSongNote,
   songAgainNote,
-  wasPlayedBefore,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type {
   OwnPlan,
@@ -12,7 +12,7 @@ import type {
   SongToLearn,
   SongsToLearnDay,
 } from "@pcobooster/planning-center-models/songs-to-learn";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { Music } from "lucide-react";
 import { Fragment, useState } from "react";
 
@@ -47,44 +47,26 @@ interface OwnPlans {
 
 const SongRow = ({
   song,
+  history,
   own,
-  isReadingOwn,
   todayKey,
   orgTimeZone,
 }: {
   song: SongToLearn;
+  /** Undefined until it is known, or when the person may not read it. */
+  history: SongHistory | undefined;
   own: OwnPlans | null;
-  /** Their past year is still to come. */
-  isReadingOwn: boolean;
   todayKey: string;
   orgTimeZone: string;
 }) => {
   const { songId, arrangementId, keyId, title, keys } = song;
-  // Someone may not be allowed to read a song's history; the row then says nothing about it.
-  const { data: history, isLoading } = useQuery({
-    ...createSongHistoryQueryOptions(songId),
-    enabled: songId !== null,
-  });
-  // Most songs get a note, so its line is held until it is known.
-  const mayGetNote = isLoading || (history !== undefined && isReadingOwn);
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, orgTimeZone, "monthDay");
   const notes = [
     { text: song.isBackup ? "Backup" : null, changed: false },
     { text: songChangeNote(song.seen), changed: true },
     {
-      text:
-        history === undefined ||
-        wasPlayedBefore(history.entries, todayKey, orgTimeZone)
-          ? null
-          : "Not sung in the past year",
-      changed: false,
-    },
-    {
-      text:
-        history === undefined || own === null
-          ? null
-          : ownSongNote(song, history, own, todayKey, orgTimeZone, formatDay),
+      text: pastSongNote(song, history, own, todayKey, orgTimeZone, formatDay),
       changed: false,
     },
     {
@@ -109,8 +91,8 @@ const SongRow = ({
             </SongLink>
           )}
         </span>
-        {notes.length === 0 && !mayGetNote ? null : (
-          <span className="text-muted-foreground block min-h-lh">
+        {notes.length === 0 ? null : (
+          <span className="text-muted-foreground block">
             {notes.map(({ text, changed }, index) => (
               <Fragment key={text}>
                 {index === 0 ? null : " · "}
@@ -126,6 +108,49 @@ const SongRow = ({
         {keys.join(", ")}
       </span>
     </li>
+  );
+};
+
+/**
+ * A day's songs. What the past year says about them arrives late and adds lines, so it waits until
+ * all of it is in and the rows move once, not one after the other.
+ */
+const SongRows = ({
+  songs,
+  own,
+  isReadingOwn,
+  todayKey,
+  orgTimeZone,
+}: {
+  songs: readonly SongToLearn[];
+  own: OwnPlans | null;
+  /** Their past year is still to come. */
+  isReadingOwn: boolean;
+  todayKey: string;
+  orgTimeZone: string;
+}) => {
+  // Someone may not be allowed to read a song's history; its row then says nothing about it.
+  const histories = useQueries({
+    queries: songs.map(({ songId }) => ({
+      ...createSongHistoryQueryOptions(songId),
+      enabled: songId !== null,
+    })),
+  });
+  const isPastKnown =
+    !isReadingOwn && histories.every(({ isLoading }) => !isLoading);
+  return (
+    <ul>
+      {songs.map((song, index) => (
+        <SongRow
+          key={song.songId ?? song.title}
+          song={song}
+          history={isPastKnown ? histories[index]?.data : undefined}
+          own={own}
+          todayKey={todayKey}
+          orgTimeZone={orgTimeZone}
+        />
+      ))}
+    </ul>
   );
 };
 
@@ -159,18 +184,13 @@ const SongDays = ({
             {formatCalendarDateLabel(date, orgTimeZone, "monthDay")}
           </h3>
           <div className="min-w-0 flex-1">
-            <ul>
-              {songs.map((song) => (
-                <SongRow
-                  key={song.songId ?? song.title}
-                  song={song}
-                  own={own}
-                  isReadingOwn={own === null && !isError}
-                  todayKey={todayKey}
-                  orgTimeZone={orgTimeZone}
-                />
-              ))}
-            </ul>
+            <SongRows
+              songs={songs}
+              own={own}
+              isReadingOwn={own === null && !isError}
+              todayKey={todayKey}
+              orgTimeZone={orgTimeZone}
+            />
             <RemovedSongs
               songs={removed}
               className="py-1.5 text-sm pointer-coarse:py-2.5"

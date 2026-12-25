@@ -46,6 +46,7 @@ import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SavesFieldOnLeave } from "@/components/saves-field-on-leave";
+import { LeaderSearchProvider } from "@/components/schedule/leader-search-provider";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
@@ -826,29 +827,31 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
       >
         <OnboardingProvider>
           <CommandPaletteProvider>
-            <SkipToPage />
-            <FocusKeeper />
-            <WaitingChangesGuard />
-            <SavesFieldOnLeave />
-            <SidebarToggleHotkey />
-            <AppSidebar
-              myScheduleNavEnabled={myScheduleNavEnabled}
-              peopleNavEnabled={peopleNavEnabled}
-              songsNavEnabled={songsNavEnabled}
-            />
-            <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
-              <AppInsetChromeHeader>
-                <SidebarChromeTrigger when="inset" />
-                <AppTopBar />
-                <OfflineStatus className="ml-auto shrink-0" />
-                <DemoBadge />
-                {presentationMode ? <PresentationModeBadge /> : null}
-              </AppInsetChromeHeader>
-              <MobileChromeHeader />
-              <div className="page-gutters flex flex-1 flex-col md:min-h-0">
-                <AppShellContent>{children}</AppShellContent>
-              </div>
-            </SidebarInset>
+            <LeaderSearchProvider>
+              <SkipToPage />
+              <FocusKeeper />
+              <WaitingChangesGuard />
+              <SavesFieldOnLeave />
+              <SidebarToggleHotkey />
+              <AppSidebar
+                myScheduleNavEnabled={myScheduleNavEnabled}
+                peopleNavEnabled={peopleNavEnabled}
+                songsNavEnabled={songsNavEnabled}
+              />
+              <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
+                <AppInsetChromeHeader>
+                  <SidebarChromeTrigger when="inset" />
+                  <AppTopBar />
+                  <OfflineStatus className="ml-auto shrink-0" />
+                  <DemoBadge />
+                  {presentationMode ? <PresentationModeBadge /> : null}
+                </AppInsetChromeHeader>
+                <MobileChromeHeader />
+                <div className="page-gutters flex flex-1 flex-col md:min-h-0">
+                  <AppShellContent>{children}</AppShellContent>
+                </div>
+              </SidebarInset>
+            </LeaderSearchProvider>
           </CommandPaletteProvider>
         </OnboardingProvider>
       </SidebarProvider>

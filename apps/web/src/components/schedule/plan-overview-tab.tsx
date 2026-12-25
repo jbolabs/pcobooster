@@ -49,6 +49,7 @@ import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { useCompareSongs } from "@/hooks/use-seen-songs";
 import { usePlanNewSongs } from "@/hooks/use-song-histories";
+import { useSongNewcomers } from "@/hooks/use-song-newcomers";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -165,10 +166,17 @@ interface PlanOverviewTabProps {
 /** The plan's songs, marking the new ones for someone who can still change them, and counting what changed. */
 const PlanSongsCard = ({
   items,
+  groups,
+  times,
   selectedPlan,
   canEdit,
   ...card
-}: Omit<ComponentProps<typeof SongsCard>, "newSongs" | "changedSongs"> & {
+}: Omit<
+  ComponentProps<typeof SongsCard>,
+  "newSongs" | "newcomers" | "changedSongs"
+> & {
+  groups: readonly TeamPositionGroup[] | undefined;
+  times: readonly PlanTime[] | undefined;
   items: readonly PlanItem[] | undefined;
   selectedPlan: PlanOverviewTabProps["selectedPlan"];
   canEdit: boolean;
@@ -178,12 +186,20 @@ const PlanSongsCard = ({
     selectedPlan?.sortDate ?? null,
     canEdit
   );
+  const newcomers = useSongNewcomers({
+    serviceTypeId: card.plan.serviceTypeId,
+    planDate: selectedPlan?.sortDate ?? null,
+    items,
+    groups,
+    times,
+  });
   // Only compares: the change itself is on the Plan tab, and counts as seen there.
   const compareSongs = useCompareSongs();
   return (
     <SongsCard
       {...card}
       newSongs={newSongs}
+      newcomers={newcomers}
       changedSongs={
         items === undefined
           ? 0
@@ -297,6 +313,8 @@ export const PlanOverviewTab = ({
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
           <PlanSongsCard
             items={planItems}
+            groups={teamPositionGroups}
+            times={planTimes}
             selectedPlan={selectedPlan}
             canEdit={editPlan}
             plan={plan}

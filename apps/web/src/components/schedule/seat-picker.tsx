@@ -1,3 +1,4 @@
+import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import { seatChoices } from "@pcobooster/planning-center-models/second-seats";
 import type {
@@ -11,10 +12,12 @@ import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { useLeaderSearch } from "@/components/schedule/leader-search-context";
 import {
   SeatChoices,
   SeatChoicesSkeleton,
 } from "@/components/schedule/seat-choices";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item } from "@/components/ui/item";
 import {
@@ -124,6 +127,7 @@ export const SeatPicker = ({
 }) => {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const searchLeaders = useLeaderSearch();
   const { serviceTypeId, planId, position } = seat;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
@@ -167,7 +171,22 @@ export const SeatPicker = ({
             );
           }}
         />
-        <div className="border-border/60 border-t p-1">
+        <div className="border-border/60 flex flex-col border-t p-1 pointer-coarse:gap-1">
+          {mayLeadSongs(position.name, position.teamName ?? "") ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-between"
+              onClick={() => {
+                setOpen(false);
+                searchLeaders(seat);
+              }}
+            >
+              Compare songs and keys
+              <ChevronRight aria-hidden data-icon="inline-end" />
+            </Button>
+          ) : null}
           <Link
             {...planSlotLink({
               serviceTypeId,

@@ -60,10 +60,12 @@ import {
   usePlanTabController,
 } from "@/hooks/use-plan-tab-controller";
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
+import { usePlanTimes } from "@/hooks/use-plan-times";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { usePlanInsights } from "@/hooks/use-song-histories";
+import { useSongNewcomers } from "@/hooks/use-song-newcomers";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
@@ -277,7 +279,10 @@ const PlanRunSheet = ({
   planId,
   planDate,
   ...listProps
-}: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
+}: Omit<
+  ComponentProps<typeof PlanItemList>,
+  "items" | "newcomers" | "noteCategory"
+> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
@@ -285,6 +290,15 @@ const PlanRunSheet = ({
   planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
+  const { serviceTypeId, team } = listProps;
+  const { data: times } = usePlanTimes(serviceTypeId, planId);
+  const newcomers = useSongNewcomers({
+    serviceTypeId,
+    planDate,
+    items,
+    groups: team,
+    times,
+  });
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
@@ -295,14 +309,19 @@ const PlanRunSheet = ({
     <div className={cn("relative pb-20", revealClassName)}>
       <RunSheetSummary
         items={items}
-        serviceTypeId={listProps.serviceTypeId}
+        serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
       />
-      <PlanItemList items={items} noteCategory={category} {...listProps} />
+      <PlanItemList
+        items={items}
+        newcomers={newcomers}
+        noteCategory={category}
+        {...listProps}
+      />
     </div>
   );
 };

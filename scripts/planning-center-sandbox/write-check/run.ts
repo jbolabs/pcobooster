@@ -44,8 +44,6 @@ export interface Outcome {
 
 export interface RunOptions {
   readonly credentials: Credentials;
-  /** A Scheduled Viewer’s, or null to skip what only they can answer. */
-  readonly viewerCredentials: Credentials | null;
   readonly transport: typeof fetch;
   readonly spacingMs: number;
   readonly pause: CheckContext["pause"];
@@ -259,7 +257,6 @@ export interface WriteCheck {
 
 export const runWriteCheck = async ({
   credentials,
-  viewerCredentials,
   transport,
   spacingMs,
   pause,
@@ -365,10 +362,6 @@ export const runWriteCheck = async ({
           guard,
           place,
           scratch,
-          viewer:
-            viewerCredentials === null
-              ? null
-              : makeChurchApi(guard, viewerCredentials),
           pause,
         };
         for (const step of steps) {

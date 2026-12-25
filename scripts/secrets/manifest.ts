@@ -3,7 +3,6 @@ import { Schema } from "effect";
 export const secretScopeSchema = Schema.Literals([
   "local",
   "sandbox",
-  "sandbox-viewer",
   "cloud",
   "preview",
   "production",
@@ -72,8 +71,6 @@ const inheritedCredentialKeys = [
 export const scopeKeys: Record<SecretScope, readonly string[]> = {
   local: localKeys,
   sandbox: ["PLANNING_CENTER_CLIENT", "PLANNING_CENTER_PAT"],
-  // A volunteer with the lowest access, for `sandbox:check-writes --viewer`.
-  "sandbox-viewer": ["PLANNING_CENTER_CLIENT", "PLANNING_CENTER_PAT"],
   // What `secrets:dev` passes from Infisical `pcobooster-dev` to a non-Alchemy command. The PAT
   // is a deliberate grant: it acts as its owner on real Planning Center data and shares their
   // rate limit.
@@ -114,7 +111,6 @@ export const scopeKeys: Record<SecretScope, readonly string[]> = {
 export const requiredScopeKeys: Record<SecretScope, readonly string[]> = {
   local: localKeys.slice(0, 3),
   sandbox: scopeKeys.sandbox,
-  "sandbox-viewer": scopeKeys["sandbox-viewer"],
   cloud: scopeKeys.cloud.slice(0, 3),
   preview: [],
   production: [],

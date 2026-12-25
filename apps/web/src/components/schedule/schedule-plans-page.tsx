@@ -7,7 +7,11 @@ import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 export const SchedulePlansPage = () => {
   const navigate = useNavigate();
-  const searchQuery = useLocation({ select: (location) => location.searchStr });
+  // This page is still up while the next one loads, whose query is its own.
+  const searchQuery = useLocation({
+    select: ({ pathname, searchStr }) =>
+      pathname === "/services" ? searchStr : "",
+  });
   const [isOpeningPlan, startOpeningPlan] = useTransition();
   const [openingPlanId, setOpeningPlanId] = useState<string | null>(null);
 

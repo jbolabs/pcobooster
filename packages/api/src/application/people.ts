@@ -28,6 +28,7 @@ import {
   getMyPastYearPage,
   getMySchedulePage,
 } from "@pcobooster/api/modules/planning-center/get-my-schedule";
+import { getPastPlans } from "@pcobooster/api/modules/planning-center/get-past-plans";
 import {
   getPeopleDashboardActivity as getPeopleDashboardActivityData,
   getPeopleDashboardRoster as getPeopleDashboardRosterData,
@@ -63,11 +64,15 @@ import type { PeopleSearchResult } from "@pcobooster/api/modules/planning-center
 import { SONG_HISTORY_DAYS } from "@pcobooster/api/modules/planning-center/song-history";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { Server } from "@pcobooster/api/server";
-import type { PeopleBlockedTimesInput } from "@pcobooster/contracts/http/people";
+import type {
+  PeopleBlockedTimesInput,
+  PeoplePastPlansInput,
+} from "@pcobooster/contracts/http/people";
 import type {
   BlockedTimesBatch,
   MyPastYearPage,
   MySchedulePage,
+  PastPlansBatch,
 } from "@pcobooster/contracts/http/people-schemas";
 import {
   addCalendarDaysToDayKey,
@@ -192,6 +197,27 @@ export const getPeopleBlockedTimes = (
     return yield* getBlockedTimes(input, {
       people: yield* PlanningCenterPeople,
     });
+  }).pipe(withPlanningCenterFaults);
+
+/** The same reach as a song's history, which these are compared with. */
+export const getPeoplePastPlans = (
+  input: PeoplePastPlansInput
+): Effect.Effect<
+  PastPlansBatch,
+  ApplicationFault,
+  OrganizationTimeZone | PlanningCenterPeople
+> =>
+  Effect.gen(function* listPastPlans() {
+    const organizationTimeZone = yield* OrganizationTimeZone;
+    const today = formatCalendarDayInTimeZone(
+      new Date(),
+      yield* organizationTimeZone
+    );
+    return yield* getPastPlans(
+      input.personIds,
+      addCalendarDaysToDayKey(today, -SONG_HISTORY_DAYS),
+      { people: yield* PlanningCenterPeople }
+    );
   }).pipe(withPlanningCenterFaults);
 
 export const getPeopleSearch = (input: {
