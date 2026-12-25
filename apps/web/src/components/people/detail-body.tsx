@@ -20,12 +20,8 @@ import {
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
-import {
-  commitmentDot,
-  commitmentDotClassName,
-  commitmentStatusLabel,
-  formatWeekday,
-} from "@/components/people/calendar";
+import { formatWeekday } from "@/components/people/calendar";
+import { CommitmentStatus } from "@/components/people/commitment-status";
 import { PersonBlockouts } from "@/components/people/person-blockouts";
 import { PersonMonthCalendar } from "@/components/people/person-month-calendar";
 import { PersonSignalList } from "@/components/people/person-signal";
@@ -51,7 +47,6 @@ import {
   formatWeekdayDayKey,
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
-import { cn } from "@/lib/utils";
 
 const countLabel = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
@@ -75,12 +70,19 @@ const describeMonth = (monthDays: readonly PeopleDashboardMonthDay[]) => {
   return parts.join(" · ");
 };
 
+const dayKeyInMonth = (month: PeopleDashboardMonth, day: number): string =>
+  `${month.year}-${String(month.monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
 /** Every service and rehearsal in the month, in date order. */
 const CommitmentList = ({
+  person,
+  todayKey,
   month,
   monthDays,
   blockoutsByDay,
 }: {
+  person: PeopleDashboardPerson;
+  todayKey: string;
   month: PeopleDashboardMonth;
   monthDays: readonly PeopleDashboardMonthDay[];
   blockoutsByDay: ReadonlyMap<number, readonly Blockout[]>;
@@ -118,17 +120,11 @@ const CommitmentList = ({
                 Blocked out
               </span>
             ) : null}
-            <span
-              aria-hidden
-              className={cn(
-                "size-2 rounded-full",
-                commitmentDotClassName[commitmentDot(entry.kind, entry.status)]
-              )}
+            <CommitmentStatus
+              entry={entry}
+              person={person}
+              isPast={dayKeyInMonth(month, entry.day) < todayKey}
             />
-            {/* The legend names each dot, so phones keep only the dot. */}
-            <span className="max-sm:sr-only">
-              {commitmentStatusLabel(entry.status)}
-            </span>
           </span>
         </li>
       ))}
@@ -319,6 +315,8 @@ export const PersonDetailBody = ({
               </div>
               <div className="flex min-w-0 flex-col">
                 <CommitmentList
+                  person={person}
+                  todayKey={todayKey}
                   month={month}
                   monthDays={person.monthDays}
                   blockoutsByDay={blockoutsByDay}
