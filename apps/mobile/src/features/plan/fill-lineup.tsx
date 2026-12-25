@@ -42,7 +42,9 @@ import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { TirednessMeter } from "../assign/candidate-row";
 import { tirednessPresentation } from "../assign/presentation";
+import type { AssignmentIdentity } from "./assignment";
 import { EditorSheet } from "./editor-sheet";
+import { canUndoLineup, untouchedAssignment } from "./lineup-undo";
 import {
   loadLineupWeeks,
   loadWeeksCandidates,
@@ -339,16 +341,22 @@ interface LineupPick {
   position: TeamPosition;
 }
 
+/** Someone the sheet added, for taking them off again. */
+interface AddedPerson {
+  ids: PlanIds;
+  identity: AssignmentIdentity;
+}
+
 /** One at a time across plans: each write edits the same cached history. */
-const addInTurn = async (
-  [pick, ...rest]: readonly LineupPick[],
-  add: (pick: LineupPick) => Promise<void>
+const inTurn = async <T,>(
+  [item, ...rest]: readonly T[],
+  run: (item: T) => Promise<void>
 ): Promise<void> => {
-  if (pick === undefined) {
+  if (item === undefined) {
     return;
   }
-  await add(pick);
-  await addInTurn(rest, add);
+  await run(item);
+  await inTurn(rest, run);
 };
 
 const ScopePicker = ({
@@ -381,9 +389,11 @@ const ScopePicker = ({
 
 const FillLineupSheet = ({
   plan,
+  onAdded,
   onClose,
 }: {
   plan: LineupWeek;
+  onAdded: (people: readonly AddedPerson[]) => void;
   onClose: () => void;
 }) => {
   const [scope, setScope] = useState<LineupScope>("plan");
@@ -414,11 +424,29 @@ const FillLineupSheet = ({
   const add = async () => {
     setExpandedKey(null);
     setAddedCount(0);
+    const people: AddedPerson[] = [];
     // A refused one stays open on its plan, and the writer says why.
-    await addInTurn(picks, async ({ ids, seat, person, position }) => {
-      await writerFor(ids).assign(person, position, seat.teamName, false);
+    await inTurn(picks, async ({ ids, seat, person, position }) => {
+      const result = await writerFor(ids).assign(
+        person,
+        position,
+        seat.teamName,
+        false
+      );
+      if (result === "scheduled") {
+        people.push({
+          ids,
+          identity: {
+            planId: ids.planId,
+            teamId: position.teamId,
+            positionId: position.id,
+            personId: person.id,
+          },
+        });
+      }
       setAddedCount((count) => (count ?? 0) + 1);
     });
+    onAdded(people);
     onClose();
   };
   return (
@@ -495,7 +523,7 @@ const FillLineupSheet = ({
   );
 };
 
-/** On an upcoming plan with open positions, suggests a lineup to review before anyone is added. */
+/** On an upcoming plan, suggests people for its open positions, and takes them off again on Undo. */
 export const FillLineupButton = ({
   ids,
   groups,
@@ -504,17 +532,49 @@ export const FillLineupButton = ({
   groups: readonly TeamPositionGroup[];
 }) => {
   const context = useProductClient();
+  const cache = useQueryClient();
+  const writerFor = usePlanWriters();
   const clock = useClock();
   const plan = useQuery(planReads.plan(context, ids));
   /** The plan being filled, kept as it was when the sheet opened. */
   const [review, setReview] = useState<LineupWeek | null>(null);
+  const [added, setAdded] = useState<readonly AddedPerson[]>([]);
   const date = plan.data?.sortDate;
   const seats = openRosterSeats(ids.planId, groups);
   if (date === undefined || date.getTime() <= clock.now().getTime()) {
     return null;
   }
+  const undo = async () => {
+    setAdded([]);
+    await inTurn(added, async ({ ids: planIds, identity }) => {
+      const current = cache.getQueryData(
+        planReads.groups(context, planIds).queryKey
+      );
+      const assignment = untouchedAssignment(current ?? [], identity);
+      if (assignment !== undefined) {
+        await writerFor(planIds).remove(assignment);
+      }
+    });
+  };
+  const canUndo = canUndoLineup(
+    ids.planId,
+    groups,
+    added.map(({ identity }) => identity)
+  );
   return (
     <>
+      {canUndo ? (
+        <PillButton
+          title={`Added ${added.length} ${added.length === 1 ? "person" : "people"}. Undo`}
+          symbol="undo"
+          kind="secondary"
+          wide
+          testID="fill-lineup-undo"
+          onPress={() => {
+            void undo();
+          }}
+        />
+      ) : null}
       {seats.length === 0 ? null : (
         <PillButton
           title={`Fill ${seats.length} open ${seats.length === 1 ? "position" : "positions"}`}
@@ -530,6 +590,7 @@ export const FillLineupButton = ({
       {review === null ? null : (
         <FillLineupSheet
           plan={review}
+          onAdded={setAdded}
           onClose={() => {
             setReview(null);
           }}
