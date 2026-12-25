@@ -40,7 +40,7 @@ import {
 } from "./time-assignments";
 import type { TimeAssignments } from "./time-assignments";
 
-type ItemCreate = Omit<
+export type ItemCreate = Omit<
   typeof planItemsCreateInputSchema.Type,
   "serviceTypeId" | "planId"
 >;
@@ -189,7 +189,8 @@ export class PlanContentWriter {
   async createItem(
     input: ItemCreate,
     optimistic?: PlanItem,
-    insertion?: PlanInsertion
+    insertion?: PlanInsertion,
+    held?: HeldWrite
   ): Promise<PlanItem | null> {
     this.serial += 1;
     const pending =
@@ -207,6 +208,9 @@ export class PlanContentWriter {
     const succeeded = await this.items.write(
       (items) => insertPlanItem(items, pending, placement()),
       async (items, followUpFailed) => {
+        if (held !== undefined && !(await held.released)) {
+          return null;
+        }
         const target = placement();
         if (target?.afterItemId !== undefined && target.afterItemId !== null) {
           this.placeholders.require(target.afterItemId);
@@ -252,7 +256,9 @@ export class PlanContentWriter {
           );
           return insertPlanItem(items, saved);
         }
-      }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
     );
     return succeeded ? created : null;
   }

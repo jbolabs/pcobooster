@@ -2,6 +2,7 @@ import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled
 import { insertCustomPosition } from "@pcobooster/planning-center-models/custom-position";
 import type {
   FilledPositionPerson,
+  PlanItem,
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
@@ -17,6 +18,7 @@ import type { AssignPerson, RosterPersonLocation } from "./assign-person";
 import { assignmentKey } from "./assignment";
 import type { AssignmentIdentity, RosterAssignment } from "./assignment";
 import { PlanContentWriter } from "./content-writes";
+import type { ItemCreate } from "./content-writes";
 import { HeldWrite } from "./held-write";
 import { OptimisticList } from "./optimistic-list";
 import {
@@ -737,6 +739,14 @@ export class PlanWriter {
   deleteTimeWithUndo(planTimeId: string): HeldWrite {
     return this.hold(
       async (held) => await this.content.deleteTime(planTimeId, held)
+    );
+  }
+
+  /** Adds an item to the end of the plan. Load its items first, or the plan shows only this one. */
+  addItemWithUndo(input: ItemCreate, item: PlanItem): HeldWrite {
+    return this.hold(
+      async (held) =>
+        (await this.content.createItem(input, item, undefined, held)) !== null
     );
   }
 

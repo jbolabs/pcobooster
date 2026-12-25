@@ -108,22 +108,3 @@ export const planSearchText = (
     formatPlanRelativeDay(row.sortDate, now, orgTimeZone) ?? "",
   ].join(" "),
 });
-
-/** Upcoming plans soonest first (today's included), then past ones, latest first. */
-export const orderPlansFromToday = (
-  rows: readonly ServicePlanRow[],
-  orgTimeZone: string,
-  now: Date
-) => {
-  const today = formatCalendarDayInTimeZone(now, orgTimeZone);
-  const upcoming: ServicePlanRow[] = [];
-  const past: ServicePlanRow[] = [];
-  for (const row of rows) {
-    if (formatCalendarDayInTimeZone(row.sortDate, orgTimeZone) >= today) {
-      upcoming.push(row);
-    } else {
-      past.push(row);
-    }
-  }
-  return { upcoming, past: past.toReversed() };
-};

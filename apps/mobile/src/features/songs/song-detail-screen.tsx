@@ -18,6 +18,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useToasts } from "../../lib/toasts";
+import { AddToPlanButton } from "./add-to-plan";
 import { songLoadFailureCopy } from "./detail";
 import { songChartHref } from "./reads";
 import { copySongTitle } from "./song-actions";
@@ -179,6 +180,7 @@ const SongDetailBody = ({
       {heading}
       <OfflineNotice inset={false} savedAt={savedAt} />
       <SongHeader model={model} />
+      <AddToPlanButton model={model} />
       <SongFactsCard model={model} />
       <SongChartCard model={model} />
       <SongArrangementsSection model={model} />

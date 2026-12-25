@@ -1,10 +1,12 @@
-import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
+import {
+  buildServicePlanRows,
+  orderPlansFromToday,
+} from "@pcobooster/planning-center-models/service-plans";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlansQueryOptions } from "@/hooks/use-plans";
-import { orderPlansFromToday } from "@/lib/command-search";
 import { isWaiting } from "@/lib/is-waiting";
 import { readFailureOf } from "@/lib/load-failure";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";

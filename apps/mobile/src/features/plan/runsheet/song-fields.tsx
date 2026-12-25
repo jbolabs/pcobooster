@@ -8,16 +8,18 @@ import { MenuRow } from "../../../components/menu-row";
 import { resolvedTokenColor, useColorVariant } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
 
+type SongPick = Pick<DraftState, "arrangementId" | "keyId">;
+
 export const SongFields = ({
   draft,
   options,
   canEdit,
   onChange,
 }: {
-  draft: DraftState;
+  draft: SongPick;
   options: SongOptionSet;
   canEdit: boolean;
-  onChange: (patch: Partial<DraftState>) => void;
+  onChange: (patch: Partial<SongPick>) => void;
 }) => {
   const variant = useColorVariant();
   const arrangement = options.arrangements.find(
