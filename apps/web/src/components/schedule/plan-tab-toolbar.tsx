@@ -59,12 +59,12 @@ export const PlanTabToolbar = ({
   onAddHeader,
   onAddItem,
 }: PlanTabToolbarProps) => (
-  <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4 max-md:fixed max-md:bottom-[calc(env(safe-area-inset-bottom)+1rem)]">
+  <div className="@container pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-2 max-md:fixed max-md:bottom-[calc(env(safe-area-inset-bottom)+1rem)]">
     <div
       role="toolbar"
       aria-label="Edit plan"
       data-plan-toolbar
-      className="bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 pointer-events-auto flex items-center gap-1 rounded-full p-1 shadow-lg ring-1"
+      className="bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 pointer-events-auto flex items-center gap-1 rounded-full p-1 shadow-lg ring-1 @max-[17rem]:gap-0"
     >
       <ShortcutButton
         label="Undo"
@@ -95,7 +95,7 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Type className="size-4 opacity-70 max-[23rem]:hidden" />
+        <Type className="size-4 opacity-70 @max-[22rem]:hidden" />
         Header
       </ShortcutButton>
       <ShortcutButton
@@ -111,7 +111,7 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Plus className="size-4 opacity-70 max-[23rem]:hidden" />
+        <Plus className="size-4 opacity-70 @max-[22rem]:hidden" />
         Item
       </ShortcutButton>
       <ShortcutButton
@@ -126,8 +126,10 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Music2 className="size-4 max-[23rem]:hidden" />
-        Add song
+        <Music2 className="size-4 @max-[22rem]:hidden" />
+        {/* Large text on a phone leaves no room for both words. */}
+        <span className="@max-[17rem]:hidden">Add song</span>
+        <span className="hidden @max-[17rem]:inline">Song</span>
       </ShortcutButton>
     </div>
   </div>
