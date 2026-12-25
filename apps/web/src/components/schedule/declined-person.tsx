@@ -14,9 +14,12 @@ type RowSize = "default" | "sm";
 export const DeclinedPersonContent = ({
   person,
   size = "default",
+  replaceable = true,
 }: {
   person: DeclinedPositionPerson;
   size?: RowSize;
+  /** Whether pressing the row finds someone else. */
+  replaceable?: boolean;
 }) => (
   <>
     <AvatarStatus status="declined" size={size}>
@@ -28,7 +31,9 @@ export const DeclinedPersonContent = ({
     <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm line-through">
       <ReplayMask>{person.name}</ReplayMask>
     </span>
-    <UserPlus aria-hidden className="text-status-declined size-4 shrink-0" />
+    {replaceable ? (
+      <UserPlus aria-hidden className="text-status-declined size-4 shrink-0" />
+    ) : null}
   </>
 );
 

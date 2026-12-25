@@ -22,6 +22,7 @@ export const servicesAccessSchema = Schema.Union([
     songLevel: servicesLevelSchema,
     canViewAllPeople: Schema.Boolean,
     ledTeamCount: nonNegativeInteger,
+    ledTeamIds: Schema.optional(mutableArray(Schema.String)),
     serviceTypes: mutableArray(
       Schema.Struct({
         id: Schema.String,

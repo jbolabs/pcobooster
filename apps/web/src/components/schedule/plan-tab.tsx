@@ -55,6 +55,7 @@ import {
   usePlanTabController,
 } from "@/hooks/use-plan-tab-controller";
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
@@ -150,6 +151,7 @@ const PlanBuilderDragPreview = ({
             isDragged
             serviceTypeId={serviceTypeId}
             noteCategory={category}
+            canEdit
             handlers={handlers}
           />
         </div>
@@ -413,6 +415,7 @@ export const PlanTab = ({
   teamPositionsQuery,
 }: PlanTabProps) => {
   const { data: team = null } = teamPositionsQuery;
+  const { editPlan: canEdit } = usePlanControls(serviceTypeId);
   const { selectedItemId, titleFocusItemId, select, ...row } = useSelectedRow();
   // Details follow the selection while open; nothing is reserved for them while closed.
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -511,6 +514,7 @@ export const PlanTab = ({
   };
 
   usePlanBuilderHotkeys({
+    canEdit,
     enabled: nothingInTheWay([
       isLoading,
       initialLoadFailed,
@@ -582,6 +586,7 @@ export const PlanTab = ({
         previousSong={songBefore(items, detailItem)}
         transition={insights.transitions.get(detailItem.id) ?? null}
         teamPositionsQuery={teamPositionsQuery}
+        canEdit={canEdit}
         focusTitle={titleFocusItemId === detailItem.id}
         onSave={saveItem}
         refused={refused}
@@ -668,26 +673,26 @@ export const PlanTab = ({
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
                 serviceTypeId={serviceTypeId}
+                canEdit={canEdit}
                 handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
               />
             </QueryDataBoundary>
           </PageScrollArea>
-          <PlanTabToolbar
-            isCreatingBasicItem={controller.isCreatingBasicItem}
-            disabled={isLoading}
-            canUndo={controller.canUndo}
-            onUndo={() => {
-              stepHistory("undo");
-            }}
-            onAddSong={openSongPicker}
-            onAddHeader={() => {
-              addBasicItem("header");
-            }}
-            onAddItem={() => {
-              addBasicItem("item");
-            }}
-          />
+          {canEdit ? (
+            <PlanTabToolbar
+              isCreatingBasicItem={controller.isCreatingBasicItem}
+              disabled={isLoading}
+              canUndo={controller.canUndo}
+              onUndo={() => {
+                stepHistory("undo");
+              }}
+              onAddSong={openSongPicker}
+              onAddBasic={(kind) => {
+                addBasicItem(kind);
+              }}
+            />
+          ) : null}
         </div>
         {isWide ? <DetailsAside ref={paneRef} pane={pane} /> : null}
       </div>

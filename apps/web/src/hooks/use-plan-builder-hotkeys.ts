@@ -30,6 +30,8 @@ const outsideTextFields = (action: () => void) => (event: KeyboardEvent) => {
 interface UsePlanBuilderHotkeysOptions {
   /** Off while a dialog, picker, or drag has the keyboard. */
   enabled: boolean;
+  /** Without it the keys only move through the rows and open them. */
+  canEdit: boolean;
   items: readonly PlanItem[];
   selectedItemId: string | null;
   onSelect: (itemId: string | null) => void;
@@ -47,6 +49,7 @@ interface UsePlanBuilderHotkeysOptions {
 /** The run sheet's keyboard: move through rows, rearrange them, and add at the insertion line. */
 export const usePlanBuilderHotkeys = ({
   enabled,
+  canEdit,
   items,
   selectedItemId,
   onSelect,
@@ -95,6 +98,8 @@ export const usePlanBuilderHotkeys = ({
 
   const anywhere = { enabled, ignoreInputs: true } as const;
   const onRow = { enabled: enabled && selected !== null, ignoreInputs: true };
+  const editing = { enabled: enabled && canEdit, ignoreInputs: true };
+  const editingRow = { ...onRow, enabled: onRow.enabled && canEdit };
   useHotkey(
     bindingOf("plan.next"),
     () => {
@@ -132,38 +137,38 @@ export const usePlanBuilderHotkeys = ({
     withSelection((itemId) => {
       onMove(itemId, 1);
     }),
-    onRow
+    editingRow
   );
   useHotkey(
     bindingOf("plan.moveUp"),
     withSelection((itemId) => {
       onMove(itemId, -1);
     }),
-    onRow
+    editingRow
   );
   useHotkey(bindingOf("plan.details"), withSelection(onToggleDetails), onRow);
   // One removal a press: a held key would clear the plan.
-  const oncePerPress = { ...onRow, requireReset: true };
+  const oncePerPress = { ...editingRow, requireReset: true };
   useHotkey(bindingOf("plan.remove"), removeSelected, oncePerPress);
   useHotkey("Delete", removeSelected, oncePerPress);
-  useHotkey(bindingOf("plan.addSong"), onAddSong, anywhere);
+  useHotkey(bindingOf("plan.addSong"), onAddSong, editing);
   useHotkey(
     bindingOf("plan.addHeader"),
     () => {
       onAddBasic("header");
     },
-    anywhere
+    editing
   );
   useHotkey(
     bindingOf("plan.addItem"),
     () => {
       onAddBasic("item");
     },
-    anywhere
+    editing
   );
   // One change a press. Works from a dropdown just changed, which `ignoreInputs` would skip.
   const undoOptions = {
-    enabled,
+    enabled: editing.enabled,
     ignoreInputs: false,
     preventDefault: false,
     requireReset: true,

@@ -34,6 +34,7 @@ import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
@@ -144,6 +145,8 @@ export const PlanOverviewTab = ({
   getSlotIntentProps,
 }: PlanOverviewTabProps) => {
   const plan: PlanRef = { serviceTypeId, planId };
+  const { editPlan, schedule: canSchedule } = usePlanControls(serviceTypeId);
+  const canPrepare = editPlan || canSchedule;
   const armRosterRecheck = useRecheckRosterOnReturn({
     ...plan,
     seriesId: selectedPlan?.seriesId ?? null,
@@ -194,15 +197,17 @@ export const PlanOverviewTab = ({
   return (
     <OverviewLayout
       readiness={
-        <ReadinessCard
-          plan={plan}
-          checks={checks}
-          isLoading={isLoading}
-          incomplete={incomplete}
-          lateChecks={[conflicts.status, withoutFiles.status]}
-          planningCenterUrl={planningCenterUrl}
-          onOpenPlanningCenter={armRosterRecheck}
-        />
+        canPrepare ? (
+          <ReadinessCard
+            plan={plan}
+            checks={checks}
+            isLoading={isLoading}
+            incomplete={incomplete}
+            lateChecks={[conflicts.status, withoutFiles.status]}
+            planningCenterUrl={planningCenterUrl}
+            onOpenPlanningCenter={armRosterRecheck}
+          />
+        ) : null
       }
       staffing={staffing}
       order={order}
