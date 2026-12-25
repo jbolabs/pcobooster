@@ -1,4 +1,5 @@
 import {
+  numberedSteps,
   practiceSetlist,
   practiceSteps,
 } from "@pcobooster/planning-center-models/practice";
@@ -20,8 +21,8 @@ import { cn } from "@/lib/utils";
 const rowKey = (item: PlanItem): string | null => item.key?.startingKey ?? null;
 
 /**
- * The run sheet as a setlist: songs and media are the steps, numbered in order; other items
- * stay listed (quieter) so the service still reads as a whole and can be opened too.
+ * The run sheet as a setlist: songs and media are the steps, numbered in order but for backups;
+ * other items stay listed (quieter) so the service still reads as a whole and can be opened too.
  */
 export const PracticeSetlist = ({
   serviceTypeId,
@@ -43,8 +44,9 @@ export const PracticeSetlist = ({
   const seen = useSeenSongs(serviceTypeId, planId, beenOnScreen);
   const groups = practiceSetlist(items);
   const numbers = new Map(
-    practiceSteps(items).map(({ id }, index) => [id, index + 1])
+    numberedSteps(items).map(({ id }, index) => [id, index + 1])
   );
+  const stepIds = new Set(practiceSteps(items).map(({ id }) => id));
   return (
     <Panel render={<nav ref={ref} aria-label="Setlist" />}>
       {groups.map((group) => (
@@ -90,9 +92,9 @@ export const PracticeSetlist = ({
                     <span
                       className={cn(
                         "min-w-0 flex-1",
-                        number === undefined
-                          ? "text-muted-foreground"
-                          : "font-medium"
+                        stepIds.has(item.id)
+                          ? "font-medium"
+                          : "text-muted-foreground"
                       )}
                     >
                       <span className="block truncate">{item.title}</span>
