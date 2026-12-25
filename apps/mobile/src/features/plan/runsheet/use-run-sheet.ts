@@ -1,6 +1,7 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   ArrangementOption,
   KeyOption,
@@ -109,7 +110,7 @@ export const useRunSheet = (ids: PlanIds, shown: boolean) => {
     removals.flush();
     const insertion = afterItemId === undefined ? undefined : { afterItemId };
     if (kind === "song") {
-      setPalette({ insertion });
+      setPalette({ insertion: insertion ?? songPlaceInOrder(items) });
       return;
     }
     creates.run(async () => {

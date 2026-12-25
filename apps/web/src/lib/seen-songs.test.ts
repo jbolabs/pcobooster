@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { readBrowserStorage } from "@/lib/browser-storage";
 import {
+  forgetOwnRemoval,
   parseSeenPlans,
   rememberOwnChange,
+  rememberOwnRemoval,
   rememberSeenSongs,
   SEEN_SONGS_STORAGE_KEY,
 } from "@/lib/seen-songs";
@@ -81,6 +83,17 @@ describe("songs this browser has shown", () => {
     rememberSeenSongs("sunday", [songIn("A")], "2026-01-09");
 
     expect(remembered()).toStrictEqual(["sunday: A, same"]);
+  });
+
+  it("reports a refused removal’s song like any other again", () => {
+    rememberSeenSongs("sunday", [songIn("G")], "2026-01-06");
+    rememberOwnRemoval("sunday", [songIn("G")], "item");
+    // Read before the removal is answered, so the plan still lists it.
+    rememberSeenSongs("sunday", [songIn("G")], "2026-01-06");
+    forgetOwnRemoval("sunday", [songIn("G")], "item");
+    rememberSeenSongs("sunday", [songIn("A")], "2026-01-09");
+
+    expect(remembered()).toStrictEqual(["sunday: A, Now in A, was G"]);
   });
 
   it("doesn’t take a change for the first look at a plan", () => {

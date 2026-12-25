@@ -11,7 +11,11 @@ import { useProductClient } from "../../app-shell/queries";
 import { useToasts } from "../../lib/toasts";
 import { useOfferUndo } from "../../lib/undo";
 import { HeldWrite } from "./held-write";
-import { spotsNotReopened, untouchedAssignment } from "./lineup-undo";
+import {
+  shortNames,
+  spotsNotReopened,
+  untouchedAssignment,
+} from "./lineup-undo";
 import type { AddedPerson } from "./lineup-undo";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
@@ -94,9 +98,8 @@ const useOfferLineupUndo = () => {
           )
       );
       if (names.length > 0) {
-        toasts.showError(`Check open spots: ${names.join(", ")}`, {
-          detail:
-            "Planning Center shows fewer than before you added people. Add them again there if you still need them.",
+        toasts.showError("Some open spots didn’t come back", {
+          detail: `Add ${shortNames(names)} again in Planning Center if you still need them.`,
         });
       }
     } catch {

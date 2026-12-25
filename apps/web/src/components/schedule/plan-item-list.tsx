@@ -145,14 +145,16 @@ const HardKeyChange = ({
       <KeyTransitionPopover
         labeled
         transition={transition}
-        serviceTypeId={serviceTypeId}
-        songId={item.song?.id ?? null}
-        notes={item.description}
-        onChangeKey={(chosenArrangement, key) => {
-          handlers.onChangeKey(item, chosenArrangement, key);
-        }}
-        onAddNote={(note) => {
-          handlers.onAddNote(item, note);
+        edits={{
+          serviceTypeId,
+          songId: item.song?.id ?? null,
+          notes: item.description,
+          onChangeKey: (chosenArrangement, key) => {
+            handlers.onChangeKey(item, chosenArrangement, key);
+          },
+          onAddNote: (note) => {
+            handlers.onAddNote(item, note);
+          },
         }}
       />
     </span>
@@ -381,7 +383,8 @@ export const PlanItemRow = ({
       <Item
         variant="plain"
         size="xs"
-        className="absolute inset-0"
+        // Scrolled to, a row stops clear of the page's header and the toolbar.
+        className="absolute inset-0 scroll-my-28"
         render={
           <button
             type="button"

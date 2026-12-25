@@ -15,8 +15,8 @@ export const RowContextMenu = ({
   children: ReactNode;
   /** SwiftUI menu items. */
   items: ReactNode;
-  /** SwiftUI content. */
-  preview: ReactNode;
+  /** SwiftUI content; the row itself when left out. */
+  preview?: ReactNode;
 }) => {
   // The hosted row sizes to its content, so it gets the list's width explicitly.
   const [width, setWidth] = useState<number | undefined>();
@@ -35,7 +35,9 @@ export const RowContextMenu = ({
               </RNHostView>
             </ContextMenu.Trigger>
             <ContextMenu.Items>{items}</ContextMenu.Items>
-            <ContextMenu.Preview>{preview}</ContextMenu.Preview>
+            {preview === undefined ? null : (
+              <ContextMenu.Preview>{preview}</ContextMenu.Preview>
+            )}
           </ContextMenu>
         </Host>
       )}

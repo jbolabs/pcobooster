@@ -59,7 +59,7 @@ export const CardCell = ({
   spokenValue = value,
   width = "regular",
 }: CardCellProps) => {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidth } = useWindowDimensions();
   return (
     <View
       accessibilityLabel={[label, spokenValue, caption]
@@ -68,7 +68,13 @@ export const CardCell = ({
       accessible
       style={[
         styles.cell,
-        { minWidth: CELL_MIN_WIDTH[width] * Math.max(1, fontScale) },
+        {
+          // Never wider than a card, which would cut the label off.
+          minWidth: Math.min(
+            CELL_MIN_WIDTH[width] * Math.max(1, fontScale),
+            windowWidth - 2 * Spacing.lg
+          ),
+        },
       ]}
     >
       <AppText color={colors.inkSecondary} font="meta">

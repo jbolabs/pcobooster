@@ -20,6 +20,8 @@ export const RESTING_AFTER_DAYS = 90;
 export interface SongSuggestions {
   /** Played most recently first, up to now. */
   recentlyPlayed: SongCatalogEntry[];
+  /** Planned ahead, soonest first; Planning Center then no longer says when they were last played. */
+  comingUp: SongCatalogEntry[];
   /** Played before, but not within the resting window; most recently rested first. */
   resting: SongCatalogEntry[];
 }
@@ -34,17 +36,21 @@ export const suggestFromCatalog = (
 ): SongSuggestions => {
   const restingBefore = now.getTime() - RESTING_AFTER_DAYS * DAY_MS;
   const played: SongCatalogEntry[] = [];
+  const comingUp: SongCatalogEntry[] = [];
   for (const rawSong of catalog) {
     const song = normalizeSongCatalogEntry(rawSong);
     const playedAt = song.lastScheduledAt?.getTime() ?? null;
-    if (song.hidden || playedAt === null || playedAt > now.getTime()) {
+    if (song.hidden || playedAt === null) {
       continue;
     }
-    played.push(song);
+    (playedAt > now.getTime() ? comingUp : played).push(song);
   }
   played.sort(byLastScheduledDescending);
 
   return {
+    comingUp: comingUp
+      .toSorted((a, b) => byLastScheduledDescending(b, a))
+      .slice(0, RECENT_LIMIT),
     recentlyPlayed: played
       .filter((song) => (song.lastScheduledAt?.getTime() ?? 0) >= restingBefore)
       .slice(0, RECENT_LIMIT),

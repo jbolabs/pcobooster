@@ -2,6 +2,7 @@ import {
   knowOwnChange,
   seenPlansSchema,
   seenSongsOf,
+  seeOneSong,
   seeSongs,
   withSeenSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
@@ -52,6 +53,21 @@ export const rememberSeenSongs = (
   );
 };
 
+/** Remembers that the person looked at one of the plan's songs today, and not at the rest. */
+export const rememberSeenSong = (
+  planId: string,
+  items: readonly PlanItem[],
+  itemId: string,
+  today: string
+): void => {
+  const plans = readSeenPlans();
+  writeSeenSongs(
+    plans,
+    planId,
+    seeOneSong(seenSongsOf(plans, planId), items, itemId, today)
+  );
+};
+
 /**
  * Remembers a change the person made themselves, so it isn't marked as news to them. A plan they
  * haven't looked at yet has nothing to compare with, and stays that way.
@@ -66,6 +82,29 @@ export const rememberOwnChange = (
   if (known !== undefined) {
     writeSeenSongs(plans, planId, knowOwnChange(known, before, after));
   }
+};
+
+const withoutItem = (
+  items: readonly PlanItem[],
+  itemId: string
+): readonly PlanItem[] => items.filter(({ id }) => id !== itemId);
+
+/** Remembers an item the person took off as soon as that is sent: the page may end before it is answered. */
+export const rememberOwnRemoval = (
+  planId: string,
+  items: readonly PlanItem[],
+  itemId: string
+): void => {
+  rememberOwnChange(planId, items, withoutItem(items, itemId));
+};
+
+/** The removal was refused, so the item is still on the plan as the person knew it. */
+export const forgetOwnRemoval = (
+  planId: string,
+  items: readonly PlanItem[],
+  itemId: string
+): void => {
+  rememberOwnChange(planId, withoutItem(items, itemId), items);
 };
 
 export const clearSeenSongs = (): void => {

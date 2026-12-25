@@ -1,4 +1,4 @@
-/** Where songs belong when they are added from outside the plan, with nobody pointing at a place. */
+/** Where songs belong when they are added with nobody pointing at a place. */
 import { insertPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
@@ -45,6 +45,14 @@ export const songPlaceOf = (
     ) ?? inService.at(-1);
   return { afterItemId: last?.id ?? null };
 };
+
+/** Where a song goes when it is added to the whole order with no row picked: after its last song. */
+export const songPlaceInOrder = (
+  items: readonly PlanItem[]
+): PlanInsertion | undefined =>
+  items.length === 0
+    ? undefined
+    : songPlaceOf(items, { times: [], timeId: null });
 
 /** The plan with the songs added in the order given, where they will be sung. */
 export const withSongsPlaced = (
