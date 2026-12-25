@@ -5,11 +5,12 @@ import {
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
+import type { ReadySong } from "@pcobooster/planning-center-models/songs-ready";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useDeferredValue, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
 import { InlineRetry } from "@/components/inline-retry";
@@ -42,6 +43,7 @@ import {
 } from "@/hooks/use-song-options";
 import { useSongSearch } from "@/hooks/use-song-search";
 import { useSongSuggestions } from "@/hooks/use-song-suggestions";
+import { useSongsReady } from "@/hooks/use-songs-ready";
 import { currentDate } from "@/lib/clock";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
@@ -72,13 +74,11 @@ const NEW_SONG_ROW = "new-song";
 const RETRY_ROW = "try-again";
 
 /** "3w" before the service, or "later" when it's already planned after it. */
-const whenLabel = (song: SongCatalogEntry, planDate: Date) => {
-  if (song.lastScheduledAt === null) {
+const whenLabel = (sungAt: Date | null, planDate: Date) => {
+  if (sungAt === null) {
     return "";
   }
-  return song.lastScheduledAt > planDate
-    ? "later"
-    : formatCompactAgo(song.lastScheduledAt, planDate);
+  return sungAt > planDate ? "later" : formatCompactAgo(sungAt, planDate);
 };
 
 /** What matters while choosing a song: its keys, tempo, and where it's been sung. */
@@ -167,22 +167,23 @@ const SongPreview = ({
 
 /** The nearby set that has the song already, or how long since it was sung. */
 const WhenSung = ({
-  song,
+  sungAt,
   planDate,
   otherSet,
 }: {
-  song: SongCatalogEntry;
+  sungAt: Date | null;
   planDate: Date;
   otherSet: string | null;
 }) =>
   otherSet === null ? (
-    whenLabel(song, planDate)
+    whenLabel(sungAt, planDate)
   ) : (
     <span className="text-status-scheduled">on {otherSet}</span>
   );
 
 const PaletteSongRow = ({
   song,
+  sungAt,
   inPlan,
   otherSet,
   pending,
@@ -191,6 +192,7 @@ const PaletteSongRow = ({
   onAdd,
 }: {
   song: SongCatalogEntry;
+  sungAt: Date | null;
   inPlan: boolean;
   /** Another set that already has the song, such as "Jan 10". */
   otherSet: string | null;
@@ -215,11 +217,27 @@ const PaletteSongRow = ({
       {inPlan ? (
         <Check className="size-3.5" aria-label="In plan" />
       ) : (
-        <WhenSung song={song} planDate={planDate} otherSet={otherSet} />
+        <WhenSung sungAt={sungAt} planDate={planDate} otherSet={otherSet} />
       )}
     </span>
   </CommandItem>
 );
+
+/** The songs to lead with: rested, and still known. */
+const ReadySongs = ({
+  ready,
+  rowProps,
+}: {
+  ready: readonly ReadySong[];
+  rowProps: (song: SongCatalogEntry) => ComponentProps<typeof PaletteSongRow>;
+}) =>
+  ready.length === 0 ? null : (
+    <CommandGroup heading="Ready to sing again">
+      {ready.map(({ song, lastSung }) => (
+        <PaletteSongRow key={song.id} {...rowProps(song)} sungAt={lastSung} />
+      ))}
+    </CommandGroup>
+  );
 
 /**
  * cmdk leaves nothing highlighted when results change under it, so Enter would do
@@ -244,23 +262,39 @@ const activeSongOf = (
   );
 };
 
-/** What the list shows: matches for what was typed, or the songs sung most recently. */
-const usePaletteSongs = (query: string) => {
+/**
+ * What the list shows: matches for what was typed, or the songs ready to come back and then
+ * those sung most recently.
+ */
+const usePaletteSongs = (
+  query: string,
+  serviceTypeId: string | null,
+  planDate: Date | null
+) => {
   const search = useSongSearch(query);
   const suggestions = useSongSuggestions();
+  const ready = useSongsReady(suggestions.data, serviceTypeId, planDate);
   if (query === "") {
+    const readyIds = new Set(ready.map(({ song }) => song.id));
+    const failure = loadFailureOf([suggestions]);
+    const songs = [
+      ...(suggestions.data?.recentlyPlayed ?? []),
+      ...(suggestions.data?.resting ?? []),
+    ].filter(({ id }) => !readyIds.has(id));
     return {
       browsing: true,
-      songs: [
-        ...(suggestions.data?.recentlyPlayed ?? []),
-        ...(suggestions.data?.resting ?? []),
-      ],
+      ready,
+      songs,
+      heading:
+        failure === null && songs.length > 0 ? "Recently sung" : undefined,
       loading: suggestions.data === undefined && !suggestions.isError,
-      failure: loadFailureOf([suggestions]),
+      failure,
     };
   }
   return {
     browsing: false,
+    ready: [],
+    heading: undefined,
     songs: search.data ?? [],
     loading: isWaiting(search),
     failure: loadFailureOf([search]),
@@ -453,20 +487,26 @@ export const AddSongPalette = ({
   const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
   const serviceDate = planDate ?? currentDate();
-  const { browsing, songs, loading, failure } = usePaletteSongs(deferredQuery);
+  const { browsing, heading, ready, songs, loading, failure } = usePaletteSongs(
+    deferredQuery,
+    serviceTypeId,
+    planDate
+  );
+  const listedSongs = [...ready.map(({ song }) => song), ...songs];
   // After a failed search the song may well be there, so adding it could make a second one.
   const canAddNew = onNewSong !== null && !browsing && failure === null;
   const activeSongId =
     failure === null
       ? activeSongOf(
-          songs,
+          listedSongs,
           highlightedSongId,
           new Set([...planSongIds, ...chosenSongIds]),
           canAddNew
         )
       : RETRY_ROW;
   const previewSongId = useSettledValue(activeSongId, PREVIEW_SETTLE_MS);
-  const previewSong = songs.find((song) => song.id === previewSongId) ?? null;
+  const previewSong =
+    listedSongs.find((song) => song.id === previewSongId) ?? null;
   const getIntentProps = useSongOptionsIntent(serviceTypeId);
 
   const startFresh = () => {
@@ -501,6 +541,16 @@ export const AddSongPalette = ({
   const close = () => {
     setOpen(false);
   };
+  const rowProps = (song: SongCatalogEntry) => ({
+    song,
+    sungAt: song.lastScheduledAt,
+    inPlan: planSongIds.has(song.id),
+    otherSet: otherSets?.get(song.id) ?? null,
+    pending: pendingSongId === song.id,
+    planDate: serviceDate,
+    intentProps: getIntentProps(song.id),
+    onAdd: sidePreview ? chooseSong : setTappedSong,
+  });
 
   return (
     <CommandDialog
@@ -559,14 +609,13 @@ export const AddSongPalette = ({
               </div>
             ) : (
               <>
-                {songs.length === 0 && failure === null ? (
+                {listedSongs.length === 0 && failure === null ? (
                   <NoSongs query={deferredQuery} />
                 ) : null}
-                <CommandGroup
-                  heading={
-                    browsing && failure === null ? "Recently sung" : undefined
-                  }
-                >
+                {failure === null ? (
+                  <ReadySongs ready={ready} rowProps={rowProps} />
+                ) : null}
+                <CommandGroup heading={heading}>
                   {failure === null ? null : (
                     <CommandRetry
                       value={RETRY_ROW}
@@ -579,16 +628,7 @@ export const AddSongPalette = ({
                     />
                   )}
                   {songs.map((song) => (
-                    <PaletteSongRow
-                      key={song.id}
-                      song={song}
-                      inPlan={planSongIds.has(song.id)}
-                      otherSet={otherSets?.get(song.id) ?? null}
-                      pending={pendingSongId === song.id}
-                      planDate={serviceDate}
-                      intentProps={getIntentProps(song.id)}
-                      onAdd={sidePreview ? chooseSong : setTappedSong}
-                    />
+                    <PaletteSongRow key={song.id} {...rowProps(song)} />
                   ))}
                   {canAddNew ? (
                     <NewSongRow

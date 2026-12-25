@@ -74,6 +74,7 @@
     "./add-position": "./src/add-position.ts",
     "./planning-center-person-url": "./src/planning-center-person-url.ts",
     "./song-rotation": "./src/song-rotation.ts",
+    "./songs-ready": "./src/songs-ready.ts",
     "./recent-sets": "./src/recent-sets.ts",
     "./usual-length": "./src/usual-length.ts",
     "./usual-staffing": "./src/usual-staffing.ts",
