@@ -2,7 +2,6 @@ import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-
 import { describe, expect, it } from "vitest";
 
 import {
-  orderPlansFromToday,
   planSearchText,
   rankCommands,
   scoreCommand,
@@ -69,28 +68,5 @@ describe(planSearchText, () => {
     expect(
       scoreCommand(planSearchText(saturdayNight, PACIFIC, now), "dec 27")
     ).toBe(0);
-  });
-});
-
-describe(orderPlansFromToday, () => {
-  it("keeps a plan from earlier today upcoming and lists past plans latest first", () => {
-    const { upcoming, past } = orderPlansFromToday(
-      [
-        plan("two-weeks-ago", "2026-12-13T17:00:00.000Z"),
-        plan("last-week", "2026-12-20T17:00:00.000Z"),
-        plan("this-morning", "2026-12-27T17:00:00.000Z"),
-        plan("next-week", "2027-01-03T17:00:00.000Z"),
-      ],
-      PACIFIC,
-      new Date("2026-12-28T03:00:00.000Z")
-    );
-    expect(upcoming.map((row) => row.planId)).toStrictEqual([
-      "this-morning",
-      "next-week",
-    ]);
-    expect(past.map((row) => row.planId)).toStrictEqual([
-      "last-week",
-      "two-weeks-ago",
-    ]);
   });
 });

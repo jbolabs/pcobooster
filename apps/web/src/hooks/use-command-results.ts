@@ -1,6 +1,9 @@
 import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
-import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
+import {
+  buildServicePlanRows,
+  orderPlansFromToday,
+} from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +21,6 @@ import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { songLibraryQueryOptions } from "@/hooks/use-song-library";
 import {
-  orderPlansFromToday,
   planSearchText,
   rankCommands,
   scoreCommand,

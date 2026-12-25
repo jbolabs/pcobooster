@@ -1,0 +1,23 @@
+appId: com.pcobooster.ios
+---
+# Fixture writes only: put a song on a plan from its page, undo it, then add it and open the plan.
+- tapOn: "Songs"
+- tapOn: "Search songs, writers, or themes"
+- inputText: "morning light"
+- tapOn:
+    id: "song-row-5501"
+- tapOn:
+    id: "song-add-to-plan"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-plan-881261011"
+    timeout: 30000
+- takeScreenshot: add-to-plan-sheet
+- tapOn:
+    id: "add-to-plan-881261011"
+- assertVisible: "Added to .*Oct 11, 2026. Undo"
+- takeScreenshot: add-to-plan-undo
+- tapOn:
+    id: "undo"
+- assertNotVisible:
+    id: "undo"
