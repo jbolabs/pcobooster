@@ -390,6 +390,12 @@ export interface PlanItemNote {
   content: string;
 }
 
+/** Who leads an item: a person, or a position that whoever is scheduled in it leads from. */
+export interface PlanItemLeader {
+  kind: "person" | "position";
+  id: string;
+}
+
 export interface PlanItemKey {
   id: string;
   name: string;
@@ -420,6 +426,8 @@ export interface PlanItem {
   notes?: PlanItemNote[];
   /** Seconds the item really took each time Services LIVE ran it, in the order it ran. */
   liveLengths?: number[];
+  /** Absent, too, from answers saved before they were read. */
+  leaders?: PlanItemLeader[];
 }
 
 export interface RawItem {

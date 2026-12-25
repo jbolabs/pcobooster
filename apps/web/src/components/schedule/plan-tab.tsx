@@ -1,4 +1,5 @@
 import { closestCenter, DndContext, DragOverlay } from "@dnd-kit/core";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import {
   buildDraft,
@@ -14,6 +15,7 @@ import { previousSongBefore } from "@pcobooster/planning-center-models/song-libr
 import type {
   PlanItem,
   SongCatalogEntry,
+  TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useRef, useState } from "react";
 import type { ComponentProps, ReactNode, RefObject } from "react";
@@ -21,6 +23,7 @@ import { toast } from "sonner";
 
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import type { ReadQueryState } from "@/components/query-data-boundary";
 import { AddSongs } from "@/components/schedule/add-songs";
 import { PlanFileDialog } from "@/components/schedule/plan-file-dialog";
 import {
@@ -56,6 +59,7 @@ import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
+import { readFailureOf } from "@/lib/load-failure";
 import { songItemsOf } from "@/lib/plan-file-dialog";
 import { runQuietly } from "@/lib/run-quietly";
 import {
@@ -69,6 +73,8 @@ interface PlanTabProps {
   planId: string | null;
   /** The plan's date, for spotting songs sung in the weeks before it. */
   planDate: Date | null;
+  /** The plan's team, which names who leads each item. */
+  teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
 }
 
 /** The run sheet only reorders up and down. */
@@ -92,10 +98,10 @@ const rowFocusTarget = (itemId: string) =>
  * Runs a reorder urgently, outside a transition, so the new order renders with the drop
  * instead of after it; mutations report their own failures and restore the plan.
  */
-const reorderNow = (task: () => Promise<void>) => {
+const reorderNow = (reorder: Promise<void>) => {
   void (async () => {
     try {
-      await task();
+      await reorder;
     } catch {
       // Already reported by the mutation's error toast.
     }
@@ -111,30 +117,34 @@ const focusRow = (itemId: string) => {
 };
 
 const PlanBuilderDragPreview = ({
-  item,
+  itemId,
   items,
-  entry,
+  runSheet,
   insights,
+  team,
   serviceTypeId,
   handlers,
 }: {
-  item: PlanItem | null;
+  itemId: string | null;
   items: readonly PlanItem[];
-  entry: RunSheetEntry | undefined;
+  runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
+  team: readonly TeamPositionGroup[] | null;
   serviceTypeId: string | null;
   handlers: PlanItemRowHandlers;
 }) => {
   const { category } = useNoteCategory(items);
+  const item = items.find(({ id }) => id === itemId);
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
         <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
           <PlanItemRow
             item={item}
-            entry={entry}
+            entry={runSheet.get(item.id)}
             transition={insights.transitions.get(item.id) ?? null}
             recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+            leaders={itemLeaders(item, team)}
             selected={false}
             isBusy={false}
             isDragged
@@ -359,6 +369,12 @@ const blurWithin = (container: HTMLElement | null) => {
   }
 };
 
+const focusFirstControl = (container: HTMLElement | null) => {
+  container
+    ?.querySelector<HTMLElement>("button, input, textarea, select")
+    ?.focus();
+};
+
 /** The file dialog over the plan, stepping through its saved songs. */
 const PlanFiles = ({
   items,
@@ -390,7 +406,13 @@ const PlanFiles = ({
  * The plan builder: the run sheet, with an opened row's details sliding in beside it.
  * New songs come from the add-song dialog and land after the selected row.
  */
-export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
+export const PlanTab = ({
+  serviceTypeId,
+  planId,
+  planDate,
+  teamPositionsQuery,
+}: PlanTabProps) => {
+  const { data: team = null } = teamPositionsQuery;
   const { selectedItemId, titleFocusItemId, select, ...row } = useSelectedRow();
   // Details follow the selection while open; nothing is reserved for them while closed.
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -418,8 +440,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   });
   const { items, isLoading, planItemsQuery, saveItem } = controller;
   const refused = useRefusedText();
-  const initialLoadFailed =
-    planItemsQuery.data === undefined && planItemsQuery.error !== null;
+  const initialLoadFailed = readFailureOf([planItemsQuery]) !== null;
   const revealClassName = useRevealOnLoad(isLoading);
 
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
@@ -473,16 +494,12 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   const drag = usePlanBuilderDrag({
     items,
     onReorder: (nextItems, movedItemId) => {
-      reorderNow(async () => {
-        await controller.reorderItems(nextItems, movedItemId);
-      });
+      reorderNow(controller.reorderItems(nextItems, movedItemId));
     },
   });
 
   const moveItem = (itemId: string, offset: -1 | 1) => {
-    reorderNow(async () => {
-      await controller.moveItem(itemId, offset);
-    });
+    reorderNow(controller.moveItem(itemId, offset));
   };
 
   /** Takes back the last change, or makes it again, and shows the row it was on. */
@@ -510,9 +527,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onToggleDetails: (itemId) => {
       openDetails(itemId);
       requestAnimationFrame(() => {
-        paneRef.current
-          ?.querySelector<HTMLElement>("button, input, textarea, select")
-          ?.focus();
+        focusFirstControl(paneRef.current);
       });
     },
     onRemove: handleRemove,
@@ -556,7 +571,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   };
 
   const detailItem = detailItemOf(detailsOpen, selectedItem);
-  const serviceDate = planDate ?? currentDate();
   const pane =
     detailItem === null ? null : (
       <PlanItemPane
@@ -564,9 +578,10 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         item={detailItem}
         serviceTypeId={serviceTypeId}
         planId={planId}
-        planDate={serviceDate}
+        planDate={planDate ?? currentDate()}
         previousSong={songBefore(items, detailItem)}
         transition={insights.transitions.get(detailItem.id) ?? null}
+        teamPositionsQuery={teamPositionsQuery}
         focusTitle={titleFocusItemId === detailItem.id}
         onSave={saveItem}
         refused={refused}
@@ -592,8 +607,6 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
       select(null);
     },
   });
-  const draggedItem =
-    items.find((item) => item.id === drag.activeItemId) ?? null;
 
   if (initialLoadFailed) {
     return (
@@ -650,6 +663,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
                 runSheet={runSheet}
                 transitions={insights.transitions}
                 recentPlays={insights.recentPlays}
+                team={team}
                 selectedItemId={selectedItem?.id ?? null}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
@@ -678,10 +692,11 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         {isWide ? <DetailsAside ref={paneRef} pane={pane} /> : null}
       </div>
       <PlanBuilderDragPreview
-        item={draggedItem}
+        itemId={drag.activeItemId}
         items={items}
-        entry={draggedItem ? runSheet.get(draggedItem.id) : undefined}
+        runSheet={runSheet}
         insights={insights}
+        team={team}
         serviceTypeId={serviceTypeId}
         handlers={handlers}
       />

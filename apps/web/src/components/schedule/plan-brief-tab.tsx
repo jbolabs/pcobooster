@@ -38,6 +38,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { PrintedPages } from "@/components/printed-pages";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
@@ -236,6 +237,7 @@ const OrderItem = ({
               {item.arrangement}
             </span>
           )}
+          <ItemLeaders leaders={item.leaders} className="text-xs" />
         </p>
         {item.keyChange === null ? null : (
           <p className="text-status-scheduled text-xs">{item.keyChange}</p>
@@ -427,7 +429,7 @@ const PaperBrief = ({
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Order" detail={briefClockLabel(times, timeZone)}>
             <Order
-              items={briefOrder(items, times)}
+              items={briefOrder(items, times, groups)}
               plan={plan}
               surface="paper"
               missingCharts={missingCharts}
@@ -643,7 +645,7 @@ export const PlanBriefTab = ({
                   <RowsSkeleton />
                 ) : (
                   <Order
-                    items={briefOrder(items, times ?? [])}
+                    items={briefOrder(items, times ?? [], groups)}
                     plan={plan}
                     surface="screen"
                   />

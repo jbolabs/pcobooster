@@ -1,4 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
+import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
   formatTimeOfDay,
   keyLabelOf,
@@ -45,6 +47,8 @@ export interface BriefItem {
   /** "B to Bb: a hard jump", when the key change into this song is hard. */
   keyChange: string | null;
   description: string;
+  /** Who leads it; empty until the team has loaded. */
+  leaders: readonly ItemLeader[];
   notes: readonly PlanItemNote[];
 }
 
@@ -143,7 +147,8 @@ const arrangementNameOf = (item: PlanItem): string => {
 
 export const briefOrder = (
   items: readonly PlanItem[],
-  times: readonly PlanTime[]
+  times: readonly PlanTime[],
+  groups: readonly TeamPositionGroup[] | null = null
 ): BriefItem[] => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
   const firstService =
@@ -172,6 +177,7 @@ export const briefOrder = (
     sequence: sequenceOf(item),
     keyChange: keyChanges.get(item.id) ?? null,
     description: item.description.trim(),
+    leaders: itemLeaders(item, groups),
     notes: item.notes ?? [],
   }));
 };
@@ -246,6 +252,20 @@ const seatText = ({ name, people, openCount }: BriefPosition): string => {
   return `${name}: ${[...names, ...open].join(", ")}`;
 };
 
+/** "Way Maker (E), led by Sam Rivera"; a leader who can't lead is left for the plan itself. */
+const songText = ({ title, key, leaders }: BriefItem): string => {
+  const names = leaders.flatMap(({ name, status }) => {
+    if (name === null || status === "declined") {
+      return [];
+    }
+    return [status === "open" ? `${name} (open)` : name];
+  });
+  return [
+    key === null ? title : `${title} (${key})`,
+    ...(names.length === 0 ? [] : [`led by ${names.join(" and ")}`]),
+  ].join(", ");
+};
+
 /**
  * The plan as a message for a group chat: when to come, the songs with their keys, and who is
  * serving. Plain lines, since each chat app formats text its own way.
@@ -262,7 +282,9 @@ export const briefText = (
     day: formatCalendarDateLabel(time.startsAt, timeZone, "weekdayMonthDay"),
   }));
   const manyDays = new Set(listedTimes.map(({ day }) => day)).size > 1;
-  const songs = briefOrder(items, times).filter(({ kind }) => kind === "song");
+  const songs = briefOrder(items, times, groups).filter(
+    ({ kind }) => kind === "song"
+  );
   const blocks = [
     [heading.title, heading.detail],
     listedTimes.map(({ day, startsAt, name, called }) =>
@@ -275,14 +297,7 @@ export const briefText = (
         .filter((part) => part !== "")
         .join(" ")
     ),
-    songs.length === 0
-      ? []
-      : [
-          "Songs",
-          ...songs.map(({ title, key }) =>
-            key === null ? title : `${title} (${key})`
-          ),
-        ],
+    songs.length === 0 ? [] : ["Songs", ...songs.map(songText)],
     ...briefTeams(groups).map(({ name, positions }) => [
       name,
       ...positions.map(seatText),
