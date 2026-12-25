@@ -143,9 +143,12 @@ interface RosterContext {
   groups: readonly TeamPositionGroup[];
 }
 
-/** Position on the left, its people beside it, so the names line up down the team. */
+/**
+ * Position on the left, its people beside it, so the names line up down the team. Large text on a
+ * phone puts them under it, or their names would be cut to a few letters.
+ */
 const rosterRowsClassName =
-  "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start";
+  "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] items-start max-[19rem]:grid-cols-1";
 const rosterPeopleClassName = "flex min-w-0 flex-col";
 const rosterRowClassName = "min-h-10";
 
