@@ -270,6 +270,17 @@ const CandidateListStatus = ({
   );
 };
 
+/** The name typed, when nobody shown for the position has it. */
+const missingNameOf = (
+  filter: string,
+  matches: readonly PersonWithAvailability[],
+  scheduledNames: readonly string[]
+): string =>
+  matches.length > 0 ||
+  scheduledNames.some((name) => matchesSearchText(filter, name))
+    ? ""
+    : filter;
+
 const SchedulePeopleList = ({
   groups,
   onSelectSlot,
@@ -391,7 +402,7 @@ const SchedulePeopleList = ({
               <span className="text-status-declined">{open} open</span>
             ) : null
           }
-          dates={dates}
+          dates={candidates.length > 0 ? dates : undefined}
         />
         <ItemList bleed="phone">
           <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
@@ -405,9 +416,14 @@ const SchedulePeopleList = ({
             </p>
           ) : null}
           <SomeoneElseRow
-            missingName={
-              candidates.length + exceptions.length === 0 ? filter : ""
-            }
+            missingName={missingNameOf(
+              filter,
+              [...candidates, ...exceptions],
+              [
+                ...onSlot.map((person) => person.fullName),
+                ...offRosterFilled.map((person) => person.name),
+              ]
+            )}
             serviceTypeId={selectedServiceTypeId}
             planId={selectedPlanId}
             teamId={selectedTeam}
