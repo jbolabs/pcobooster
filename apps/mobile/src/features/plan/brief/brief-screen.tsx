@@ -129,7 +129,7 @@ export const PlanBriefScreen = () => {
     items,
     groups,
     notes,
-    rehearse,
+    rehearsal,
     changes,
     removed,
     seenTimes,
@@ -261,7 +261,7 @@ export const PlanBriefScreen = () => {
           )}
         </BriefCard>
         {/* Read after the page, so it never pushes the order down. */}
-        <RehearseCard songs={rehearse} />
+        <RehearseCard rehearsal={rehearsal} />
         {groups.data === undefined ? (
           <BriefCard title="Team">
             <Pending error={plan.error ?? groups.error} retry={onRefresh} />

@@ -67,25 +67,35 @@ const brief: Brief = {
       ],
     },
   ],
-  rehearse: [
-    {
-      id: "s1",
-      title: "Morning Light",
-      key: "Bb to C#",
-      newcomers: {
-        total: 11,
-        people: [
-          {
-            personId: "p1",
-            name: "Riley Stone",
-            positions: ["Drums"],
-            serviceTimes: [],
-          },
-        ],
+  rehearsal: {
+    songs: [
+      {
+        id: "s1",
+        title: "Morning Light",
+        key: "Bb to C#",
+        newcomers: {
+          total: 11,
+          people: [
+            {
+              personId: "p1",
+              name: "Riley Stone",
+              positions: ["Drums"],
+              serviceTimes: [],
+            },
+          ],
+        },
+        notes: ["Last time in G"],
       },
-      notes: ["Last time in G"],
-    },
-  ],
+    ],
+    newToEverySong: [
+      {
+        personId: "p2",
+        name: "Casey Monroe",
+        positions: ["Alto"],
+        serviceTimes: [],
+      },
+    ],
+  },
   teams: [
     {
       id: "band",
@@ -125,7 +135,7 @@ describe("the brief on paper", () => {
     expect(wordsOn(briefPageHtml(brief, ZONE, 11))).toBe(
       "Rooted Sun, Dec 28 · Sunday Gathering " +
         "Times Sat, Dec 26 7:00 PM Rehearsal Band Mon, Dec 28 9:00 AM Service " +
-        "Rehearse first Morning Light B♭ to C♯ New to 1 of 11 · Last time in G " +
+        "Rehearse first Morning Light B♭ to C♯ New to 1 of 11 · Last time in G 1 person is new to every song " +
         "Team Band Drums Avery Woods not confirmed 2 open " +
         "Order 9:00 AM service Worship 9:05 AM Morning Light B♭ to C♯ Acoustic · 72 BPM " +
         "Verse 1, Chorus 1 &lt;script&gt;alert(1)&lt;/script&gt; Start &amp; build 5:30 " +
@@ -143,7 +153,7 @@ describe("the brief on paper", () => {
             times: [],
             order: [],
             notes: [],
-            rehearse: [],
+            rehearsal: null,
             teams: [],
           },
           ZONE,

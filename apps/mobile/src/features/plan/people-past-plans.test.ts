@@ -4,8 +4,8 @@ import {
   SPECULATIVE_QUIET_MS,
 } from "@pcobooster/client/request-scheduler";
 import {
+  rehearsalLines,
   rehearseFirst,
-  rehearseLine,
 } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   musiciansOf,
@@ -59,23 +59,18 @@ describe(peoplePastPlansQuery, () => {
       )
     );
 
-    expect(
-      rehearseFirst(
-        items,
-        histories,
-        songNewcomers(
-          { items, times, musicians },
-          histories,
-          plans,
-          TODAY,
-          ZONE
-        ),
-        { serviceTypeId: "1101", todayKey: TODAY, orgTimeZone: ZONE }
-      )?.map(rehearseLine)
-    ).toStrictEqual([
-      "Morning Light (G): New to 2 of 6",
-      "Open Doors (A to B): New to 2 of 6",
-      "Here With Us (E): New to 1 of 6",
-    ]);
+    const rehearsal = rehearseFirst(
+      items,
+      histories,
+      songNewcomers({ items, times, musicians }, histories, plans, TODAY, ZONE),
+      { serviceTypeId: "1101", todayKey: TODAY, orgTimeZone: ZONE }
+    );
+    expect(rehearsal === null ? null : rehearsalLines(rehearsal)).toStrictEqual(
+      [
+        "Morning Light (G): New to 2 of 6",
+        "Open Doors (A to B): New to 2 of 6",
+        "Here With Us (E): New to 1 of 6",
+      ]
+    );
   });
 });

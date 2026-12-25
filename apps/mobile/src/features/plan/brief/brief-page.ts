@@ -12,7 +12,8 @@ import {
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
 import { rehearseReasons } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
 
 import { displayKey } from "../../../lib/song-keys";
 
@@ -27,7 +28,7 @@ export interface Brief {
   readonly order: readonly BriefItem[];
   /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
   readonly notes: readonly PlanNoteCategory[] | null;
-  readonly rehearse: readonly RehearseSong[];
+  readonly rehearsal: Rehearsal | null;
   readonly teams: readonly BriefTeam[];
 }
 
@@ -166,15 +167,21 @@ const notesHtml = (notes: Brief["notes"]): string => {
 };
 
 /** Why each song needs the time. The page goes to other people, so nothing names who is new. */
-const rehearseHtml = (songs: readonly RehearseSong[]): string =>
-  songs.length === 0
+const rehearseHtml = (rehearsal: Rehearsal | null): string =>
+  rehearsal === null
     ? ""
-    : `<div><h2>Rehearse first</h2>${songs
+    : `<div><h2>Rehearse first</h2>${rehearsal.songs
         .map(
           (song) =>
             `<div class="note"><p>${line("b", "", song.title)} ${line("b", "key", song.key === null ? null : eachKey(song.key, displayKey))}</p>${line("p", "small quiet", rehearseReasons(song))}</div>`
         )
-        .join("")}</div>`;
+        .join("")}${line(
+        "p",
+        "small quiet",
+        rehearsal.newToEverySong.length === 0
+          ? null
+          : newToEverySongLabel(rehearsal.newToEverySong.length)
+      )}</div>`;
 
 /** Sizes are in `em`, so the one size set on the body scales the whole page. */
 const styles = `
@@ -229,7 +236,7 @@ export const briefPageHtml = (
 ${line("h1", "", brief.title)}
 ${line("p", "quiet", brief.detail)}
 <div class="columns">
-<div class="side"><div><h2>Times</h2>${timesHtml(brief.times, timeZone)}</div>${rehearseHtml(brief.rehearse)}<div><h2>Team</h2>${teamsHtml(brief.teams)}</div></div>
+<div class="side"><div><h2>Times</h2>${timesHtml(brief.times, timeZone)}</div>${rehearseHtml(brief.rehearsal)}<div><h2>Team</h2>${teamsHtml(brief.teams)}</div></div>
 <div class="order"><h2>Order${line("span", "clock quiet", brief.clock)}</h2>${order}${notesHtml(brief.notes)}</div>
 </div>
 </body>

@@ -1,6 +1,12 @@
 import { rehearseReasons } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import type {
+  Rehearsal,
+  RehearseSong,
+} from "@pcobooster/planning-center-models/rehearse-first";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
+import type { Musician } from "@pcobooster/planning-center-models/song-newcomers";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Glyph } from "../../../components/glyph";
@@ -8,6 +14,7 @@ import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import { Metrics, Spacing } from "../../../design/metrics";
 import { displayKey } from "../../../lib/song-keys";
+import { NewcomerNames } from "../newcomer-names";
 import { BriefCard } from "./brief-cards";
 import { eachKey } from "./brief-page";
 
@@ -54,28 +61,24 @@ const SongText = ({ song }: { song: RehearseSong }) => (
   </View>
 );
 
-/** A song with why it needs the time; pressing one with newcomers says who they are. */
-const RehearseRow = ({
-  song,
-  divided,
+/** A row that says who is new when it is pressed. */
+const NewcomersRow = ({
+  people,
+  toEverySong = false,
+  testID,
+  children,
 }: {
-  song: RehearseSong;
-  divided: boolean;
+  people: readonly Musician[];
+  toEverySong?: boolean;
+  testID: string;
+  children: ReactNode;
 }) => {
   const [expanded, setExpanded] = useState(false);
   const { fontScale } = useWindowDimensions();
-  const divider = divided ? styles.divided : null;
-  if (song.newcomers === null) {
-    return (
-      <View accessible style={[styles.row, divider]}>
-        <SongText song={song} />
-      </View>
-    );
-  }
   return (
-    <View style={divider}>
+    <>
       <Pressable
-        accessibilityHint="Shows who is new to it"
+        accessibilityHint="Shows who is new"
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => {
@@ -85,9 +88,9 @@ const RehearseRow = ({
           styles.row,
           pressed ? { backgroundColor: colors.surfaceHighlight } : null,
         ]}
-        testID={`rehearse-${song.id}`}
+        testID={testID}
       >
-        <SongText song={song} />
+        {children}
         <Glyph
           color={colors.inkTertiary}
           size={CHEVRON * Math.max(1, fontScale)}
@@ -97,28 +100,58 @@ const RehearseRow = ({
       </Pressable>
       {expanded ? (
         <View accessible style={styles.newcomers}>
-          <AppText color={colors.inkSecondary} font="meta">
-            Not scheduled to play or sing it in a year
-          </AppText>
-          {song.newcomers.people.map(({ personId, name, positions }) => (
-            <AppText key={personId} font="rowDetail">
-              {name}
-              <AppText color={colors.inkSecondary} font="meta">
-                {`  ${positions.join(", ")}`}
-              </AppText>
-            </AppText>
-          ))}
+          <NewcomerNames people={people} toEverySong={toEverySong} />
         </View>
       ) : null}
-    </View>
+    </>
   );
 };
 
-export const RehearseCard = ({ songs }: { songs: readonly RehearseSong[] }) =>
-  songs.length === 0 ? null : (
+/** The songs that need the time, with why, and who needs it for all of them. */
+export const RehearseCard = ({
+  rehearsal,
+}: {
+  rehearsal: Rehearsal | null;
+}) => {
+  if (rehearsal === null) {
+    return null;
+  }
+  const { songs, newToEverySong } = rehearsal;
+  return (
     <BriefCard title="Rehearse first">
       {songs.map((song, index) => (
-        <RehearseRow key={song.id} divided={index > 0} song={song} />
+        <View key={song.id} style={index > 0 ? styles.divided : null}>
+          {song.newcomers === null ? (
+            <View accessible style={styles.row}>
+              <SongText song={song} />
+            </View>
+          ) : (
+            <NewcomersRow
+              people={song.newcomers.people}
+              testID={`rehearse-${song.id}`}
+            >
+              <SongText song={song} />
+            </NewcomersRow>
+          )}
+        </View>
       ))}
+      {newToEverySong.length === 0 ? null : (
+        <View style={songs.length > 0 ? styles.divided : null}>
+          <NewcomersRow
+            people={newToEverySong}
+            testID="rehearse-every-song"
+            toEverySong
+          >
+            <AppText
+              color={colors.inkSecondary}
+              font="rowDetail"
+              style={styles.titleText}
+            >
+              {newToEverySongLabel(newToEverySong.length)}
+            </AppText>
+          </NewcomersRow>
+        </View>
+      )}
     </BriefCard>
   );
+};

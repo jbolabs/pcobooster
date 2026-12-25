@@ -5,8 +5,7 @@ import {
   briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
-import { rehearseLine } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import { rehearsalLines } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   itemChangeNote,
   removedSongs,
@@ -19,12 +18,10 @@ import { useVisibleQuery } from "../../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planHeader } from "../header";
 import { planReads } from "../reads";
-import { useRehearseFirst } from "../use-rehearse-first";
 import { useSeenSongs } from "../use-seen-songs";
 import { useSeenTimes } from "../use-seen-times";
+import { useRehearseFirst } from "../use-song-newcomers";
 import type { Brief } from "./brief-page";
-
-const NO_REHEARSAL: readonly RehearseSong[] = [];
 
 export interface ShareableBrief {
   readonly page: Brief;
@@ -60,14 +57,13 @@ export const useBrief = () => {
   const notesQuery = useVisibleQuery(planReads.notes(context, planIds));
   /** Undefined while they load, null when they can't be read. */
   const notes = notesQuery.data ?? (notesQuery.isError ? null : undefined);
-  const rehearse =
-    useRehearseFirst({
-      serviceTypeId: planIds.serviceTypeId,
-      planDate: plan.data?.sortDate,
-      items: items.data,
-      groups: groups.data,
-      times: times.data,
-    }) ?? NO_REHEARSAL;
+  const rehearsal = useRehearseFirst({
+    serviceTypeId: planIds.serviceTypeId,
+    planDate: plan.data?.sortDate,
+    items: items.data,
+    groups: groups.data,
+    times: times.data,
+  });
   const seen = useSeenSongs(planIds.planId, items.data);
   const seenTimes = useSeenTimes(planIds.planId, times.data, { shown: true });
   const changes = new Map(
@@ -99,7 +95,7 @@ export const useBrief = () => {
           times: briefTimes(times.data, groups.data),
           order: briefOrder(items.data, times.data),
           notes,
-          rehearse,
+          rehearsal,
           teams: briefTeams(groups.data),
         },
         writeText: () =>
@@ -109,7 +105,7 @@ export const useBrief = () => {
             times.data,
             groups.data,
             timeZone,
-            rehearse.map(rehearseLine)
+            rehearsal === null ? [] : rehearsalLines(rehearsal)
           ),
       }
     : null;
@@ -133,7 +129,7 @@ export const useBrief = () => {
     items,
     groups,
     notes: notesQuery,
-    rehearse,
+    rehearsal,
     changes,
     removed: removedSongs(seen),
     seenTimes,
