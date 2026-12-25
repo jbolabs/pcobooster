@@ -1,6 +1,7 @@
 import type { MyBlockout } from "@pcobooster/contracts/http/my-schedule";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  dayToBlock,
   formatDaySpan,
   joinPositions,
   monthKeyOf,
@@ -35,6 +36,7 @@ import {
   PanelHeading,
   PanelSection,
 } from "@/components/ui/panel";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useUnblockWithUndo } from "@/hooks/use-my-schedule-mutations";
@@ -120,7 +122,9 @@ export const MySchedulePage = () => {
     blockouts,
     blockedDates,
   } = useMySchedule();
-  const [month, setMonth] = useState(() => monthKeyOf(todayKey));
+  const [month, setMonth] = useKeptState("mySchedule.month", () =>
+    monthKeyOf(todayKey)
+  );
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const [pointedDay, setPointedDay] = useState<string | null>(null);
   /** Plans whose positions the person chose to answer one by one. */
@@ -135,6 +139,12 @@ export const MySchedulePage = () => {
     formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone);
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
+
+  // Blocking a day names what else is on it, and is never offered twice.
+  const knowsBlocked =
+    loaded &&
+    blockoutsQuery.data !== undefined &&
+    failedDatesQuery === undefined;
 
   // With neither list there is nothing to act on, so one message replaces the page.
   const nothingLoaded =
@@ -177,6 +187,10 @@ export const MySchedulePage = () => {
               ? requestNote(entry, entries, blockedDates, orgTimeZone)
               : null
           }
+          blockDay={
+            knowsBlocked ? dayToBlock(entry, blockedDates, orgTimeZone) : null
+          }
+          entries={entries}
           onPoint={(pointed) => {
             setPointedDay(pointed ? dayOf(entry) : null);
           }}

@@ -27,8 +27,8 @@ export interface RequestScheduler {
   ) => Promise<Result>;
   /**
    * Queues speculative work (a prefetch or warm-up) behind what the user is waiting on. Tasks
-   * run one at a time, in order, each only once interactive calls have been quiet for
-   * `quietMs`. A task whose signal aborts before it starts is dropped. Resolves when the task
+   * run one at a time, in order, once interactive calls have been quiet for `quietMs`. That wait
+   * is served once: the rest of the queue follows at once until an interactive call starts. A task whose signal aborts before it starts is dropped. Resolves when the task
    * settles or is dropped; failures are swallowed, since the destination query owns visible
    * errors.
    */
@@ -62,6 +62,8 @@ export const createRequestScheduler = ({
   const queue: QueuedTask[] = [];
   let interactiveInFlight = 0;
   let running = false;
+  /** The queue has waited out the quiet period, and no interactive call has started since. */
+  let isQuiet = false;
   let quietTimer: ReturnType<typeof setTimeout> | undefined;
 
   const cancelQuietTimer = () => {
@@ -88,20 +90,26 @@ export const createRequestScheduler = ({
       return;
     }
     // An interactive call that starts meanwhile cancels this timer (see `track`).
-    quietTimer = setTimeout(() => {
-      quietTimer = undefined;
-      dropAbortedHead();
-      const next = queue.shift();
-      if (next === undefined) {
-        return;
-      }
-      running = true;
-      void (async () => {
-        await runTask(next);
-        running = false;
-        pump();
-      })();
-    }, quietMs);
+    quietTimer = setTimeout(
+      () => {
+        quietTimer = undefined;
+        dropAbortedHead();
+        const next = queue.shift();
+        if (next === undefined) {
+          return;
+        }
+        running = true;
+        isQuiet = true;
+        void (async () => {
+          await runTask(next);
+          running = false;
+          // What is queued later may belong to a page whose own calls are about to start.
+          isQuiet &&= queue.length > 0;
+          pump();
+        })();
+      },
+      isQuiet ? 0 : quietMs
+    );
   };
 
   const track = async <Result>(
@@ -114,6 +122,7 @@ export const createRequestScheduler = ({
       return await call();
     }
     interactiveInFlight += 1;
+    isQuiet = false;
     // The quiet period restarts once this call settles.
     cancelQuietTimer();
     try {

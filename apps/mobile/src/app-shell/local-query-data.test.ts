@@ -1,3 +1,5 @@
+import { songChangeNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
   QueryClient,
   QueryObserver,
@@ -10,6 +12,7 @@ import {
   peoplePreferencesQuery,
   savePeoplePreferences,
 } from "../features/people/preferences";
+import { rememberSongs, seenSongsQuery } from "../features/plan/seen-songs";
 import {
   rememberSearchItem,
   removeSearchItem,
@@ -31,6 +34,28 @@ const roundTrip = (cache: QueryClient) => {
   hydrate(next, deserializeQueryCache(stored).clientState);
   return next;
 };
+
+const inKey = (startingKey: string): PlanItem => ({
+  id: "item",
+  title: "Grace",
+  itemType: "song",
+  sequence: 1,
+  servicePosition: "during",
+  length: null,
+  description: "",
+  htmlDetails: "",
+  customArrangementSequence: [],
+  song: {
+    id: "40",
+    title: "Grace",
+    author: "",
+    themes: "",
+    lastScheduledAt: null,
+  },
+  arrangement: null,
+  key: { id: "key", name: "", startingKey, endingKey: startingKey },
+  layout: null,
+});
 
 describe("local data in the scoped persistent cache", () => {
   it("restores older People choices after the screen mounts while disk hydration is pending", () => {
@@ -128,6 +153,19 @@ describe("local data in the scoped persistent cache", () => {
       people: { scope: "team:50", view: "month" },
       other: undefined,
     });
+  });
+
+  it("remembers a plan's songs across launches, and marks a key that changed since", () => {
+    const scope = "user:one:org:token";
+    const show = (cache: QueryClient, key: string, day: string) => {
+      rememberSongs(cache, scope, [{ planId: "10", items: [inKey(key)] }], day);
+      const [plan] = cache.getQueryData(seenSongsQuery(scope).queryKey) ?? [];
+      return songChangeNote(plan?.songs["40"]);
+    };
+    const first = new QueryClient();
+    show(first, "G", "2026-01-06");
+
+    expect(show(roundTrip(first), "A", "2026-01-09")).toBe("Now in A, was G");
   });
 
   it("drops unsupported local tags and malformed stored entity identifiers/preferences", () => {

@@ -109,6 +109,32 @@
     {
       "match": {
         "serviceTypeId": "1101",
+        "startDay": "2026-08-02"
+      },
+      "output": [
+        {
+          "id": "881260816",
+          "title": "Searched and Known",
+          "seriesId": "77005",
+          "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260816",
+          "createdAt": "2026-06-07T18:22:00.000Z",
+          "sortDate": "2026-08-16T16:00:00.000Z",
+          "seriesTitle": "Psalms for the Road"
+        },
+        {
+          "id": "881260830",
+          "title": "Planted",
+          "seriesId": "77006",
+          "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260830",
+          "createdAt": "2026-06-21T18:22:00.000Z",
+          "sortDate": "2026-08-30T16:00:00.000Z",
+          "seriesTitle": "Rooted"
+        }
+      ]
+    },
+    {
+      "match": {
+        "serviceTypeId": "1101",
         "startDay": "2026-09-01"
       },
       "output": [

@@ -1,6 +1,10 @@
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  MyPastYearPage,
+  MySchedulePage,
+  PastPlan,
+} from "@pcobooster/contracts/http/people-schemas";
 import {
   isNonEmptyString,
   isString,
@@ -17,19 +21,32 @@ const relatedId = (resource: PCResource, name: string): string | null => {
 const isConfirmed = (status: JsonValue | undefined): boolean =>
   isString(status) && ["c", "confirmed"].includes(status.trim().toLowerCase());
 
-/** The sideloaded service times a schedule lists; its rehearsals are not sideloaded. */
-const serviceTimesOf = (
+const listedTimeIds = (schedule: PCResource): string[] => {
+  const data = schedule.relationships?.times?.data;
+  return Array.isArray(data) ? data.map(({ id }) => id) : [];
+};
+
+/** What a schedule's listed times are: Planning Center sideloads only the service times. */
+const timesOf = (
   schedule: PCResource,
   startsAtById: ReadonlyMap<string, Date>
-): Date[] => {
-  const data = schedule.relationships?.times?.data;
-  const listed = Array.isArray(data) ? data : [];
-  return listed
-    .flatMap(({ id }) => {
-      const startsAt = startsAtById.get(id);
-      return startsAt === undefined ? [] : [startsAt];
-    })
-    .toSorted((left, right) => left.getTime() - right.getTime());
+): Pick<MySchedulePage["entries"][number], "serviceTimes" | "otherTimeIds"> => {
+  const serviceTimes: Date[] = [];
+  const otherTimeIds: string[] = [];
+  for (const id of listedTimeIds(schedule)) {
+    const startsAt = startsAtById.get(id);
+    if (startsAt === undefined) {
+      otherTimeIds.push(id);
+    } else {
+      serviceTimes.push(startsAt);
+    }
+  }
+  return {
+    serviceTimes: serviceTimes.toSorted(
+      (left, right) => left.getTime() - right.getTime()
+    ),
+    otherTimeIds,
+  };
 };
 
 const indexServiceTimes = (
@@ -78,7 +95,7 @@ export const getMySchedulePage = (
       ) {
         continue;
       }
-      const serviceTimes = serviceTimesOf(schedule, startsAtById);
+      const { serviceTimes, otherTimeIds } = timesOf(schedule, startsAtById);
       // The person's own first service: a plan may start on a day they are not on.
       const sortDate = serviceTimes[0] ?? new Date(attrs.sort_date);
       if (Number.isNaN(sortDate.getTime())) {
@@ -89,6 +106,7 @@ export const getMySchedulePage = (
         status: isConfirmed(attrs.status) ? "confirmed" : "pending",
         canAnswerByTime: attrs.can_accept_partial === true,
         serviceTimes,
+        otherTimeIds,
         planId,
         serviceTypeId,
         sortDate,
@@ -101,4 +119,37 @@ export const getMySchedulePage = (
       });
     }
     return { entries, nextOffset: page.nextOffset };
+  });
+
+/** The plan, team and position of each schedule; one without a plan says nothing. */
+export const toPastPlans = (schedules: readonly PCResource[]): PastPlan[] =>
+  schedules.flatMap((schedule) => {
+    const planId = relatedId(schedule, "plan");
+    const {
+      status,
+      team_name: teamName,
+      team_position_name: positionName,
+    } = schedule.attributes;
+    return isNonEmptyString(planId)
+      ? [
+          {
+            planId,
+            teamName: isString(teamName) ? teamName : "",
+            positionName: isString(positionName) ? positionName : "",
+            status: isConfirmed(status) ? "confirmed" : "pending",
+          },
+        ]
+      : [];
+  });
+
+/** One page of the plans the person was or is on since `after`, without ones they declined. */
+export const getMyPastYearPage = (
+  personId: string,
+  offset: number,
+  after: string,
+  people: Pick<PlanningCenterPeopleService, "getPersonPlansPage">
+): Effect.Effect<MyPastYearPage, PlanningCenterError> =>
+  Effect.gen(function* readPastYearPage() {
+    const page = yield* people.getPersonPlansPage(personId, after, offset);
+    return { entries: toPastPlans(page.data), nextOffset: page.nextOffset };
   });

@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSongHistory } from "@/hooks/use-song-history";
+import { currentDate } from "@/lib/clock";
 import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
@@ -171,7 +172,8 @@ export const SongHistory = ({
     );
   }
   const { entries } = history.data;
-  const summary = summarizeSongHistory(entries, planDate, serviceTypeId);
+  const now = currentDate();
+  const summary = summarizeSongHistory(entries, planDate, serviceTypeId, now);
   const rows = showAll ? entries : entries.slice(0, previewRows);
   return (
     <div className="flex flex-col gap-1.5">
@@ -182,17 +184,13 @@ export const SongHistory = ({
           history.data.truncated
         )}
       </p>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Not scheduled in the past year.
-        </p>
-      ) : (
+      {rows.length === 0 ? null : (
         <ul className="flex flex-col">
           {rows.map((entry) => (
             <HistoryRow
-              key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}`}
+              key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}-${entry.arrangementName}`}
               entry={entry}
-              note={songHistoryNote(entry, planId, planDate)}
+              note={songHistoryNote(entry, planId, planDate, now)}
               planId={planId}
               planDate={planDate}
               timeZone={timeZone}

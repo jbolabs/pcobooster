@@ -15,6 +15,7 @@ import { Metrics, Spacing } from "../../design/metrics";
 import type { StatusTone } from "../../design/status";
 import { useAccessibilityTextSize } from "../../design/text-size";
 import { useToasts } from "../../lib/toasts";
+import { unbroken } from "../../lib/unbroken";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
@@ -88,7 +89,9 @@ const scheduleLine = (row: PeopleRow): string => {
     lastServedOn === null
       ? "Not served in 6 months"
       : `Last served ${formatDayKey(lastServedOn)}`,
-    nextServingOn === null ? null : `Next ${formatDayKey(nextServingOn)}`,
+    nextServingOn === null
+      ? null
+      : unbroken(`Next ${formatDayKey(nextServingOn)}`),
   ]
     .filter((part) => part !== null)
     .join(SEPARATOR);

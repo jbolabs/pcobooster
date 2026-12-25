@@ -162,6 +162,25 @@ describe(buildPlanInsights, () => {
     expect([...insights.transitions.keys()]).toStrictEqual(["b", "c"]);
     expect([...insights.recentPlays]).toStrictEqual([["a", 7]]);
   });
+
+  it("goes by the songs' histories where they are known", () => {
+    const planDate = new Date("2026-10-04T17:00:00Z");
+    const insights = buildPlanInsights(
+      [
+        item("repeat", "song", {}, planDate),
+        item("new", "song", {}, planDate),
+        item("unread", "song", {}, planDate),
+      ],
+      planDate,
+      new Map([
+        ["song-repeat", new Date("2026-09-20T17:00:00Z")],
+        ["song-new", null],
+      ])
+    );
+
+    expect([...insights.recentPlays]).toStrictEqual([["repeat", 14]]);
+    expect([...insights.newSongs]).toStrictEqual(["new"]);
+  });
 });
 
 describe(keyChangeNote, () => {

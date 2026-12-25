@@ -1,6 +1,7 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   ArrangementOption,
   KeyOption,
@@ -25,6 +26,7 @@ import { isPlaceholderId } from "../placeholder-ids";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { usePlanWriter } from "../use-plan-writer";
+import { useSeenSongs } from "../use-seen-songs";
 import { isCurrentKey, pickedSong } from "./formatting";
 import { OneAtATime } from "./one-at-a-time";
 import { songReads } from "./reads";
@@ -43,7 +45,7 @@ const settledOnly =
     }
   };
 
-export const useRunSheet = (ids: PlanIds) => {
+export const useRunSheet = (ids: PlanIds, shown: boolean) => {
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
@@ -56,6 +58,7 @@ export const useRunSheet = (ids: PlanIds) => {
   const planWriter = usePlanWriter(ids);
   const writer = planWriter.content;
   const access = useContentAccess(ids.serviceTypeId);
+  const seen = useSeenSongs(ids.planId, query.data);
   const [selected, setSelected] = useState<string | null>(null);
   const [palette, setPalette] = useState<PaletteRequest | null>(null);
   const [transition, setTransition] = useState<{
@@ -86,6 +89,12 @@ export const useRunSheet = (ids: PlanIds) => {
       removals.flush();
     };
   }, [removals]);
+  // Undo goes with the tab it is on.
+  useEffect(() => {
+    if (!shown) {
+      removals.flush();
+    }
+  }, [removals, shown]);
   const hidden = new Set(removed.map((item) => item.id));
   const items = (query.data ?? []).filter((item) => !hidden.has(item.id));
   const insert = (kind: "song" | "header" | "item", afterItemId?: string) => {
@@ -95,7 +104,7 @@ export const useRunSheet = (ids: PlanIds) => {
     removals.flush();
     const insertion = afterItemId === undefined ? undefined : { afterItemId };
     if (kind === "song") {
-      setPalette({ insertion });
+      setPalette({ insertion: insertion ?? songPlaceInOrder(items) });
       return;
     }
     creates.run(async () => {
@@ -229,6 +238,8 @@ export const useRunSheet = (ids: PlanIds) => {
     removePresses,
     removals,
     items,
+    /** What others changed about the songs since the person last looked. */
+    seen,
     insert,
     actions: rowActions,
     save,

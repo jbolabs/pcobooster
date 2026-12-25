@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultServiceTypeId,
   lastDayOfWindows,
+  loadsMoreAtEnd,
   servicePlanWindows,
 } from "./service-plan-selection";
 
@@ -58,5 +59,32 @@ describe(lastDayOfWindows, () => {
         { startDay: "2026-11-12", days: "14" },
       ])
     ).toBe("2026-11-25");
+  });
+});
+
+describe(loadsMoreAtEnd, () => {
+  const end = {
+    windowsAhead: 1,
+    searching: false,
+    lastWindowHasPlans: false,
+    servesLater: false,
+  };
+
+  it("stops at a stretch with no plans", () => {
+    expect(loadsMoreAtEnd(end)).toBeFalsy();
+    expect(loadsMoreAtEnd({ ...end, lastWindowHasPlans: true })).toBeTruthy();
+  });
+
+  it("goes on past an empty stretch to a plan the person serves on", () => {
+    expect(loadsMoreAtEnd({ ...end, servesLater: true })).toBeTruthy();
+  });
+
+  it("follows a search or a gap about 12 weeks, and a full list for as long as it goes", () => {
+    const far = { ...end, windowsAhead: 5 };
+    expect(loadsMoreAtEnd({ ...far, servesLater: true })).toBeFalsy();
+    expect(
+      loadsMoreAtEnd({ ...far, lastWindowHasPlans: true, searching: true })
+    ).toBeFalsy();
+    expect(loadsMoreAtEnd({ ...far, lastWindowHasPlans: true })).toBeTruthy();
   });
 });

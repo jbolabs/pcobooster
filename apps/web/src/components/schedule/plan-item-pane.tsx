@@ -45,6 +45,7 @@ import { KeyTransitionPopover } from "@/components/schedule/key-transition-popov
 import { ItemMissingSections } from "@/components/schedule/missing-sections";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
+import { PlanItemFacts } from "@/components/schedule/plan-item-facts";
 import { SongHistory } from "@/components/schedule/song-history";
 import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
@@ -104,6 +105,8 @@ interface PlanItemPaneProps {
   transition: KeyTransition | null;
   /** The plan's team, which names who leads the item. */
   teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
+  /** Without it the details only read. */
+  canEdit: boolean;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
   /** Rejects when Planning Center refuses the change. */
@@ -126,18 +129,14 @@ interface PlanItemPaneProps {
   className?: string;
 }
 
-const PaneHeader = ({
+const TitleField = ({
   item,
   focusTitle,
   refusedTitle,
   onSaveTitle,
-  onRemove,
-  onClose,
-  inSheet,
-}: Pick<PlanItemPaneProps, "item" | "focusTitle" | "onRemove" | "onClose"> & {
+}: Pick<PlanItemPaneProps, "item" | "focusTitle"> & {
   refusedTitle: string | undefined;
   onSaveTitle: (title: string) => void;
-  inSheet: boolean;
 }) => {
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -147,66 +146,100 @@ const PaneHeader = ({
     }
   }, [focusTitle]);
   return (
-    <CardHeader>
-      {item.song ? (
-        <>
-          <CardTitle>
-            <SongLink
-              songId={item.song.id}
-              arrangementId={item.arrangement?.id ?? null}
-            >
-              {item.song.title}
-            </SongLink>
-          </CardTitle>
-          {item.song.author === "" ? null : (
-            <CardDescription>
-              <span className="line-clamp-1">{item.song.author}</span>
-            </CardDescription>
-          )}
-        </>
-      ) : (
+    <>
+      <Input
+        ref={titleRef}
+        aria-label="Title"
+        enterKeyHint="done"
+        // Remounts when the title changes elsewhere, as undo does, so the field shows it.
+        key={refusedTitle ?? item.title}
+        defaultValue={refusedTitle ?? item.title}
+        aria-invalid={refusedTitle === undefined ? undefined : true}
+        onBlur={(event) => {
+          onSaveTitle(event.currentTarget.value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
+        }}
+      />
+      <NotSaved text={refusedTitle} onRetry={onSaveTitle} />
+    </>
+  );
+};
+
+const PaneHeader = ({
+  item,
+  canEdit,
+  focusTitle,
+  refusedTitle,
+  onSaveTitle,
+  onRemove,
+  onClose,
+  inSheet,
+}: Pick<
+  PlanItemPaneProps,
+  "item" | "canEdit" | "focusTitle" | "onRemove" | "onClose"
+> & {
+  refusedTitle: string | undefined;
+  onSaveTitle: (title: string) => void;
+  inSheet: boolean;
+}) => (
+  <CardHeader>
+    {item.song ? (
+      <>
         <CardTitle>
-          <Input
-            ref={titleRef}
-            aria-label="Title"
-            enterKeyHint="done"
-            // Remounts when the title changes elsewhere, as undo does, so the field shows it.
-            key={refusedTitle ?? item.title}
-            defaultValue={refusedTitle ?? item.title}
-            aria-invalid={refusedTitle === undefined ? undefined : true}
-            onBlur={(event) => {
-              onSaveTitle(event.currentTarget.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.currentTarget.blur();
-              }
-            }}
-          />
-          <NotSaved text={refusedTitle} onRetry={onSaveTitle} />
+          <SongLink
+            songId={item.song.id}
+            arrangementId={item.arrangement?.id ?? null}
+            keyId={item.key?.id ?? null}
+          >
+            {item.song.title}
+          </SongLink>
         </CardTitle>
-      )}
-      {inSheet ? null : (
-        <CardAction className="flex items-center">
-          {item.song ? (
-            <HoverLabel
-              label="Open in Planning Center"
-              trigger={
-                <a
-                  href={planningCenterSongUrl(item.song.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Open in Planning Center"
-                  className={buttonVariants({
-                    variant: "ghost",
-                    size: "icon-sm",
-                  })}
-                />
-              }
-            >
-              <ExternalLink />
-            </HoverLabel>
-          ) : null}
+        {item.song.author === "" ? null : (
+          <CardDescription>
+            <span className="line-clamp-1">{item.song.author}</span>
+          </CardDescription>
+        )}
+      </>
+    ) : (
+      <CardTitle>
+        {canEdit ? (
+          <TitleField
+            item={item}
+            focusTitle={focusTitle}
+            refusedTitle={refusedTitle}
+            onSaveTitle={onSaveTitle}
+          />
+        ) : (
+          item.title || "Untitled item"
+        )}
+      </CardTitle>
+    )}
+    {inSheet ? null : (
+      <CardAction className="flex items-center">
+        {item.song ? (
+          <HoverLabel
+            label="Open in Planning Center"
+            trigger={
+              <a
+                href={planningCenterSongUrl(item.song.id)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open in Planning Center"
+                className={buttonVariants({
+                  variant: "ghost",
+                  size: "icon-sm",
+                })}
+              />
+            }
+          >
+            <ExternalLink />
+          </HoverLabel>
+        ) : null}
+        {canEdit ? (
           <HoverLabel
             label="Remove"
             trigger={
@@ -223,40 +256,41 @@ const PaneHeader = ({
           >
             <Trash2 />
           </HoverLabel>
-          <HoverLabel
-            label="Close"
-            trigger={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close details"
-                onClick={onClose}
-              />
-            }
-          >
-            <X />
-          </HoverLabel>
-        </CardAction>
-      )}
-    </CardHeader>
-  );
-};
+        ) : null}
+        <HoverLabel
+          label="Close"
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close details"
+              onClick={onClose}
+            />
+          }
+        >
+          <X />
+        </HoverLabel>
+      </CardAction>
+    )}
+  </CardHeader>
+);
 
 /** On a phone, the pane's actions as full-width buttons at the bottom of the sheet. */
 const SheetActions = ({
   item,
+  canEdit,
   onRemove,
-}: Pick<PlanItemPaneProps, "item" | "onRemove">) => {
+}: Pick<PlanItemPaneProps, "item" | "canEdit" | "onRemove">) => {
   const songsEnabled = useFeatureEnabled("chordCharts");
-  return (
+  return item.song === null && !canEdit ? null : (
     <CardFooter>
       <div className="flex w-full flex-col gap-2">
         {item.song && songsEnabled ? (
           <Link
             to="/songs/$songId"
             params={{ songId: item.song.id }}
-            search={{ arrangement: item.arrangement?.id }}
+            search={{ arrangement: item.arrangement?.id, key: item.key?.id }}
             className={buttonVariants({
               variant: "outline",
               className: "h-11 w-full",
@@ -280,17 +314,19 @@ const SheetActions = ({
             Open in Planning Center
           </a>
         ) : null}
-        <Button
-          type="button"
-          variant="destructive"
-          className="h-11 w-full"
-          onClick={() => {
-            onRemove(item.id);
-          }}
-        >
-          <Trash2 />
-          Remove
-        </Button>
+        {canEdit ? (
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 w-full"
+            onClick={() => {
+              onRemove(item.id);
+            }}
+          >
+            <Trash2 />
+            Remove
+          </Button>
+        ) : null}
       </div>
     </CardFooter>
   );
@@ -421,23 +457,25 @@ const SongChoices = ({
             <span className="-my-1.5 inline-flex pointer-coarse:-my-2.5">
               <KeyTransitionPopover
                 transition={transition}
-                serviceTypeId={serviceTypeId}
-                songId={item.song?.id ?? null}
-                notes={item.description}
-                onChangeKey={(arrangement, key) => {
-                  onChangeKey(item, arrangement, key);
-                }}
-                onAddNote={(note) => {
-                  onSave({
-                    item,
-                    draft: {
-                      ...buildDraft(item),
-                      description: appendNote(item.description, note),
-                    },
-                    length: item.length,
-                    optimisticArrangement: item.arrangement,
-                    optimisticKey: item.key,
-                  });
+                edits={{
+                  serviceTypeId,
+                  songId: item.song?.id ?? null,
+                  notes: item.description,
+                  onChangeKey: (arrangement, key) => {
+                    onChangeKey(item, arrangement, key);
+                  },
+                  onAddNote: (note) => {
+                    onSave({
+                      item,
+                      draft: {
+                        ...buildDraft(item),
+                        description: appendNote(item.description, note),
+                      },
+                      length: item.length,
+                      optimisticArrangement: item.arrangement,
+                      optimisticKey: item.key,
+                    });
+                  },
                 }}
               />
             </span>
@@ -671,8 +709,101 @@ const HistorySection = ({
   );
 };
 
+/** Everything about the item that can be changed, each field saving as it is left. */
+const EditFields = ({
+  item,
+  serviceTypeId,
+  planId,
+  planDate,
+  previousSong,
+  transition,
+  onSave,
+  refused,
+  onSetNote,
+  onChangeKey,
+  write,
+  onSaveNotes: saveNotes,
+}: Pick<
+  PlanItemPaneProps,
+  | "item"
+  | "serviceTypeId"
+  | "planId"
+  | "planDate"
+  | "previousSong"
+  | "transition"
+  | "onSave"
+  | "refused"
+  | "onSetNote"
+  | "onChangeKey"
+> & {
+  write: (patch: Partial<DraftState>, length?: number | null) => Promise<void>;
+  onSaveNotes: (text: string) => void;
+}) => {
+  const songOptions = useSongOptions(item.song?.id ?? null, serviceTypeId);
+  const refusedNotes = refused.textOf(item.id, "description", item.description);
+  const notes = refusedNotes ?? item.description;
+  return (
+    <>
+      {item.song ? (
+        <SongFields
+          item={item}
+          songOptions={songOptions.data ?? undefined}
+          isLoading={isWaiting(songOptions)}
+          failure={loadFailureOf([songOptions])}
+          serviceTypeId={serviceTypeId}
+          previousSong={previousSong}
+          transition={transition}
+          onSave={(input) => {
+            runQuietly(async () => {
+              await onSave(input);
+            });
+          }}
+          onChangeKey={onChangeKey}
+        />
+      ) : null}
+      {item.itemType === "header" ? null : (
+        <TimingFields
+          item={item}
+          serviceTypeId={serviceTypeId}
+          persist={(patch, length) => {
+            runQuietly(async () => {
+              await write(patch, length);
+            });
+          }}
+        />
+      )}
+      <Field data-invalid={refusedNotes === undefined ? undefined : true}>
+        <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
+        <Textarea
+          id={`pane-notes-${item.id}`}
+          placeholder="Who leads, how it starts, where it goes"
+          className="min-h-20"
+          // Remounts when notes change elsewhere (an added idea), so the field shows them.
+          key={notes}
+          defaultValue={notes}
+          aria-invalid={refusedNotes === undefined ? undefined : true}
+          onBlur={(event) => {
+            saveNotes(event.currentTarget.value);
+          }}
+        />
+        <NotSaved text={refusedNotes} onRetry={saveNotes} />
+      </Field>
+      {serviceTypeId === null || planId === null ? null : (
+        <TeamNoteFields
+          item={item}
+          serviceTypeId={serviceTypeId}
+          planId={planId}
+          planDate={planDate}
+          refused={refused}
+          onSetNote={onSetNote}
+        />
+      )}
+    </>
+  );
+};
+
 /**
- * The opened row's details, all editable where they sit: the song's arrangement and key,
+ * The opened row's details, editable where they sit for someone who can edit the plan: the song's arrangement and key,
  * its length and when it runs, and notes. Its files are listed below, each opening in the
  * file dialog, and a song's history opens on request.
  */
@@ -684,6 +815,7 @@ export const PlanItemPane = ({
   previousSong,
   transition,
   teamPositionsQuery,
+  canEdit,
   focusTitle,
   onSave,
   refused,
@@ -696,7 +828,6 @@ export const PlanItemPane = ({
   className,
 }: PlanItemPaneProps) => {
   const paneRef = useRef<HTMLDivElement>(null);
-  const songOptions = useSongOptions(item.song?.id ?? null, serviceTypeId);
 
   useHotkey(
     "Escape",
@@ -723,11 +854,6 @@ export const PlanItemPane = ({
       await write({ [field]: text });
     });
   };
-  const saveNotes = (text: string) => {
-    saveText("description", text);
-  };
-  const refusedNotes = refused.textOf(item.id, "description", item.description);
-  const notes = refusedNotes ?? item.description;
 
   return (
     <Card
@@ -739,6 +865,7 @@ export const PlanItemPane = ({
     >
       <PaneHeader
         item={item}
+        canEdit={canEdit}
         focusTitle={focusTitle}
         refusedTitle={refused.textOf(item.id, "title", item.title)}
         onSaveTitle={(title) => {
@@ -751,59 +878,25 @@ export const PlanItemPane = ({
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-4 pointer-coarse:pt-2">
           <Leader item={item} teamPositionsQuery={teamPositionsQuery} />
-          {item.song ? (
-            <SongFields
-              item={item}
-              songOptions={songOptions.data ?? undefined}
-              isLoading={isWaiting(songOptions)}
-              failure={loadFailureOf([songOptions])}
-              serviceTypeId={serviceTypeId}
-              previousSong={previousSong}
-              transition={transition}
-              onSave={(input) => {
-                runQuietly(async () => {
-                  await onSave(input);
-                });
-              }}
-              onChangeKey={onChangeKey}
-            />
-          ) : null}
-          {item.itemType === "header" ? null : (
-            <TimingFields
-              item={item}
-              serviceTypeId={serviceTypeId}
-              persist={(patch, length) => {
-                runQuietly(async () => {
-                  await write(patch, length);
-                });
-              }}
-            />
-          )}
-          <Field data-invalid={refusedNotes === undefined ? undefined : true}>
-            <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
-            <Textarea
-              id={`pane-notes-${item.id}`}
-              placeholder="Who leads, how it starts, where it goes"
-              className="min-h-20"
-              // Remounts when notes change elsewhere (an added idea), so the field shows them.
-              key={notes}
-              defaultValue={notes}
-              aria-invalid={refusedNotes === undefined ? undefined : true}
-              onBlur={(event) => {
-                saveNotes(event.currentTarget.value);
-              }}
-            />
-            <NotSaved text={refusedNotes} onRetry={saveNotes} />
-          </Field>
-          {serviceTypeId === null || planId === null ? null : (
-            <TeamNoteFields
+          {canEdit ? (
+            <EditFields
               item={item}
               serviceTypeId={serviceTypeId}
               planId={planId}
               planDate={planDate}
+              previousSong={previousSong}
+              transition={transition}
+              onSave={onSave}
               refused={refused}
               onSetNote={onSetNote}
+              onChangeKey={onChangeKey}
+              write={write}
+              onSaveNotes={(text) => {
+                saveText("description", text);
+              }}
             />
+          ) : (
+            <PlanItemFacts item={item} />
           )}
           {serviceTypeId === null ||
           planId === null ||
@@ -828,7 +921,9 @@ export const PlanItemPane = ({
           ) : null}
         </div>
       </CardContent>
-      {inSheet ? <SheetActions item={item} onRemove={onRemove} /> : null}
+      {inSheet ? (
+        <SheetActions item={item} canEdit={canEdit} onRemove={onRemove} />
+      ) : null}
     </Card>
   );
 };

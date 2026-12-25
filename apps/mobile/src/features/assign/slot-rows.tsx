@@ -1,4 +1,5 @@
 import type { FilledPositionPerson } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Glyph } from "../../components/glyph";
@@ -10,7 +11,6 @@ import {
   canAddSlot,
   canRemoveSlot,
   filled,
-  openSlots,
   personStatus,
 } from "../plan/roster";
 import type { PlanWriter } from "../plan/writes";
@@ -37,14 +37,24 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
     borderRadius: 999,
-    height: 32,
+    minHeight: 32,
     paddingHorizontal: 4,
+    paddingVertical: 4,
     backgroundColor: colors.surfaceCard,
   },
   step: { width: 32, alignItems: "center" },
 });
 
-/** The slot's filled and needed count, with buttons to change how many are needed. */
+const SlotCount = ({ slot }: { slot: ResolvedSlot }) => (
+  <AppText
+    font="footnote"
+    weight="semibold"
+    tabular
+    numberOfLines={1}
+  >{`${filled(slot.position)}/${filled(slot.position) + allOpenSlots(slot.position)}`}</AppText>
+);
+
+/** The slot's filled and needed count, with buttons for those who can change how many. */
 export const SlotStepper = ({
   slot,
   writer,
@@ -53,38 +63,39 @@ export const SlotStepper = ({
   slot: ResolvedSlot;
   writer: PlanWriter;
   canSchedule: boolean;
-}) => (
-  <View style={styles.stepper}>
-    <Pressable
-      accessibilityLabel="Remove open slot"
-      accessibilityRole="button"
-      disabled={!canSchedule || !canRemoveSlot(slot.position)}
-      onPress={() => {
-        void writer.adjust(slot.position, "remove");
-      }}
-      style={[styles.step, { opacity: canRemoveSlot(slot.position) ? 1 : 0.3 }]}
-    >
-      <Glyph symbol="subtract" size={14} color={colors.ink} />
-    </Pressable>
-    <AppText
-      font="footnote"
-      weight="semibold"
-      tabular
-      numberOfLines={1}
-    >{`${filled(slot.position)}/${filled(slot.position) + openSlots(slot.position)}`}</AppText>
-    <Pressable
-      accessibilityLabel="Add open slot"
-      accessibilityRole="button"
-      disabled={!canSchedule || !canAddSlot(slot.position)}
-      onPress={() => {
-        void writer.adjust(slot.position, "add");
-      }}
-      style={[styles.step, { opacity: canAddSlot(slot.position) ? 1 : 0.3 }]}
-    >
-      <Glyph symbol="add" size={14} color={colors.ink} />
-    </Pressable>
-  </View>
-);
+}) =>
+  canSchedule ? (
+    <View style={styles.stepper}>
+      <Pressable
+        accessibilityLabel="Remove open slot"
+        accessibilityRole="button"
+        disabled={!canRemoveSlot(slot.position)}
+        onPress={() => {
+          void writer.adjust(slot.position, "remove");
+        }}
+        style={[
+          styles.step,
+          { opacity: canRemoveSlot(slot.position) ? 1 : 0.3 },
+        ]}
+      >
+        <Glyph symbol="subtract" size={14} color={colors.ink} />
+      </Pressable>
+      <SlotCount slot={slot} />
+      <Pressable
+        accessibilityLabel="Add open slot"
+        accessibilityRole="button"
+        disabled={!canAddSlot(slot.position)}
+        onPress={() => {
+          void writer.adjust(slot.position, "add");
+        }}
+        style={[styles.step, { opacity: canAddSlot(slot.position) ? 1 : 0.3 }]}
+      >
+        <Glyph symbol="add" size={14} color={colors.ink} />
+      </Pressable>
+    </View>
+  ) : (
+    <SlotCount slot={slot} />
+  );
 
 /**
  * Someone on the slot who isn't on the position's roster, such as a one-off addition (Swift

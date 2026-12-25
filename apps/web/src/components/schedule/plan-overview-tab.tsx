@@ -5,18 +5,27 @@ import type {
 import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import {
   buildReadinessChecks,
+  formatTimeOfDay,
   summarizeOrder,
   summarizeStaffing,
   summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
-import type { PlanStaffing } from "@pcobooster/planning-center-models/plan-overview";
-import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
+  PlanStaffing,
+  ServiceOverrun,
+} from "@pcobooster/planning-center-models/plan-overview";
+import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { changedSongCount } from "@pcobooster/planning-center-models/seen-songs";
+import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
+import type {
+  PlanItem,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import type { ComponentProps } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
@@ -32,10 +41,15 @@ import {
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { useCompareSongs } from "@/hooks/use-seen-songs";
+import { usePlanNewSongs } from "@/hooks/use-song-histories";
+import { useSongNewcomers } from "@/hooks/use-song-newcomers";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -120,6 +134,23 @@ const usePlanNotesCard = ({ serviceTypeId, planId }: PlanRef) => {
   };
 };
 
+/** The services whose orders don't fit the time they have. */
+const servicesTooLong = (
+  services: readonly ServiceLength[],
+  timeZone: string
+): ServiceOverrun[] =>
+  services.flatMap(({ time, planned, slot }) =>
+    slot === null || planned <= slot
+      ? []
+      : [
+          {
+            service:
+              time === null ? null : formatTimeOfDay(time.startsAt, timeZone),
+            seconds: planned - slot,
+          },
+        ]
+  );
+
 interface PlanOverviewTabProps {
   serviceTypeId: string;
   planId: string;
@@ -128,9 +159,55 @@ interface PlanOverviewTabProps {
   /** Its positions, with the spots usually left open set apart. */
   teamPositionGroups: TeamPositionGroup[] | undefined;
   planTimesQuery: ReadQueryState<PlanTime[]>;
-  conflicts: RosterConflicts;
+  conflicts: Pick<RosterConflicts, "byPersonId" | "status">;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
+
+/** The plan's songs, marking the new ones for someone who can still change them, and counting what changed. */
+const PlanSongsCard = ({
+  items,
+  groups,
+  times,
+  selectedPlan,
+  canEdit,
+  ...card
+}: Omit<
+  ComponentProps<typeof SongsCard>,
+  "newSongs" | "newcomers" | "changedSongs"
+> & {
+  groups: readonly TeamPositionGroup[] | undefined;
+  times: readonly PlanTime[] | undefined;
+  items: readonly PlanItem[] | undefined;
+  selectedPlan: PlanOverviewTabProps["selectedPlan"];
+  canEdit: boolean;
+}) => {
+  const newSongs = usePlanNewSongs(
+    items,
+    selectedPlan?.sortDate ?? null,
+    canEdit
+  );
+  const newcomers = useSongNewcomers({
+    serviceTypeId: card.plan.serviceTypeId,
+    planDate: selectedPlan?.sortDate ?? null,
+    items,
+    groups,
+    times,
+  });
+  // Only compares: the change itself is on the Plan tab, and counts as seen there.
+  const compareSongs = useCompareSongs();
+  return (
+    <SongsCard
+      {...card}
+      newSongs={newSongs}
+      newcomers={newcomers}
+      changedSongs={
+        items === undefined
+          ? 0
+          : changedSongCount(items, compareSongs(card.plan.planId, items))
+      }
+    />
+  );
+};
 
 /** A plan's home: what's ready, what isn't, and a way into each view. */
 export const PlanOverviewTab = ({
@@ -144,6 +221,9 @@ export const PlanOverviewTab = ({
   getSlotIntentProps,
 }: PlanOverviewTabProps) => {
   const plan: PlanRef = { serviceTypeId, planId };
+  const { editPlan, schedule: canSchedule } = usePlanControls(serviceTypeId);
+  const canPrepare = editPlan || canSchedule;
+  const timeZone = useOrganizationTimeZone();
   const armRosterRecheck = useRecheckRosterOnReturn({
     ...plan,
     seriesId: selectedPlan?.seriesId ?? null,
@@ -178,10 +258,17 @@ export const PlanOverviewTab = ({
   };
   const order = planItems === undefined ? null : summarizeOrder(planItems);
   const schedule = planTimes === undefined ? null : summarizeTimes(planTimes);
+  const knowsTimes = planTimes !== undefined || planTimesQuery.error !== null;
+  const services =
+    planItems === undefined || !knowsTimes
+      ? null
+      : serviceLengths(planItems, planTimes ?? []);
   const checks = buildReadinessChecks({
     staffing,
     order,
     schedule,
+    // Whether it fits only matters while there is time to cut something.
+    tooLong: upcoming ? servicesTooLong(services ?? [], timeZone) : [],
     songsWithoutFiles: withoutFiles.itemIds.size,
     peopleInConflict: conflicts.byPersonId.size,
   });
@@ -194,15 +281,17 @@ export const PlanOverviewTab = ({
   return (
     <OverviewLayout
       readiness={
-        <ReadinessCard
-          plan={plan}
-          checks={checks}
-          isLoading={isLoading}
-          incomplete={incomplete}
-          lateChecks={[conflicts.status, withoutFiles.status]}
-          planningCenterUrl={planningCenterUrl}
-          onOpenPlanningCenter={armRosterRecheck}
-        />
+        canPrepare ? (
+          <ReadinessCard
+            plan={plan}
+            checks={checks}
+            isLoading={isLoading}
+            incomplete={incomplete}
+            lateChecks={[conflicts.status, withoutFiles.status]}
+            planningCenterUrl={planningCenterUrl}
+            onOpenPlanningCenter={armRosterRecheck}
+          />
+        ) : null
       }
       staffing={staffing}
       order={order}
@@ -222,9 +311,15 @@ export const PlanOverviewTab = ({
       }
       songs={
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
-          <SongsCard
+          <PlanSongsCard
+            items={planItems}
+            groups={teamPositionGroups}
+            times={planTimes}
+            selectedPlan={selectedPlan}
+            canEdit={editPlan}
             plan={plan}
             order={order}
+            services={services}
             withoutFiles={withoutFiles.itemIds}
           />
         </QueryDataBoundary>

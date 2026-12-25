@@ -1,6 +1,8 @@
 import {
   deriveFeatureAccess,
   hasRestrictedAccess,
+  planControls,
+  sectionAccess,
   serviceTypeAbilities,
   servicesPermissionLevelSchema,
 } from "@pcobooster/planning-center-models/access";
@@ -222,5 +224,122 @@ describe(serviceTypeAbilities, () => {
   it("falls back to the organization-wide level for unknown service types", () => {
     expect(serviceTypeAbilities(access, "kids").level).toBe("Viewer");
     expect(serviceTypeAbilities(access, "missing").level).toBe("Viewer");
+  });
+});
+
+const summary = (from: PlanningCenterAccessSnapshot, id: string) => {
+  const controls = planControls(from, id);
+  return {
+    editPlan: controls.editPlan,
+    schedule: controls.schedule,
+    band: controls.canScheduleTeam("band"),
+    tech: controls.canScheduleTeam("tech"),
+    service: controls.canChangeTime("service"),
+    rehearsal: controls.canChangeTime("rehearsal"),
+  };
+};
+
+describe(planControls, () => {
+  const access = snapshot({
+    planLevel: "Viewer",
+    maxPlanLevel: "Editor",
+    ledTeamCount: 1,
+    ledTeamIds: ["band"],
+    serviceTypes: [
+      { id: "sunday", name: "Sunday", level: "Editor" },
+      { id: "youth", name: "Youth", level: "Scheduler" },
+      { id: "kids", name: "Kids", level: "Scheduled Viewer" },
+    ],
+  });
+
+  it("keeps every control for an Editor", () => {
+    expect(summary(access, "sunday")).toStrictEqual({
+      editPlan: true,
+      schedule: true,
+      band: true,
+      tech: true,
+      service: true,
+      rehearsal: true,
+    });
+  });
+
+  it("keeps a Scheduler's controls to the teams they lead and times besides services", () => {
+    expect(summary(access, "youth")).toStrictEqual({
+      editPlan: false,
+      schedule: true,
+      band: true,
+      tech: false,
+      service: false,
+      rehearsal: true,
+    });
+  });
+
+  it("keeps a Scheduler's controls on every team when the ones they lead aren't named", () => {
+    const unnamed = snapshot({ planLevel: "Scheduler", ledTeamCount: 1 });
+
+    expect(summary(unnamed, "sunday")).toMatchObject({
+      band: true,
+      tech: true,
+    });
+  });
+
+  it("leaves a volunteer nothing to change", () => {
+    expect(summary(access, "kids")).toStrictEqual({
+      editPlan: false,
+      schedule: false,
+      band: false,
+      tech: false,
+      service: false,
+      rehearsal: false,
+    });
+  });
+});
+
+describe(sectionAccess, () => {
+  it("leaves out People and Songs for a volunteer who only sees their own plans", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          planLevel: "Scheduled Viewer",
+          maxPlanLevel: "Scheduled Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: false, songs: false });
+  });
+
+  it("judges People by the highest plan level anywhere, and Songs by the song level", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          planLevel: "Scheduled Viewer",
+          maxPlanLevel: "Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: true, songs: false });
+    expect(
+      sectionAccess(
+        snapshot({ maxPlanLevel: "Scheduled Viewer", songLevel: "Viewer" })
+      )
+    ).toStrictEqual({ people: false, songs: true });
+  });
+
+  it("holds nothing back from an organization administrator", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          organizationAdministrator: true,
+          maxPlanLevel: "Scheduled Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: true, songs: true });
+  });
+
+  it("holds nothing back when Planning Center doesn’t say the level", () => {
+    expect(
+      sectionAccess(snapshot({ maxPlanLevel: null, songLevel: null }))
+    ).toStrictEqual({ people: true, songs: true });
   });
 });

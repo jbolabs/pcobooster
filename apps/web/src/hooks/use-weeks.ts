@@ -1,6 +1,6 @@
-import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { choosePlanSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   Plan,
   TeamPositionGroup,
@@ -37,6 +37,8 @@ export interface WeekPlan {
   dateKey: string;
   /** Undefined until its positions load. Spots usually left open are set apart. */
   groups: TeamPositionGroup[] | undefined;
+  /** Its positions didn't load, so nothing is on its way. */
+  failed: boolean;
   /** False while `groups` is this browser's saved copy, which may show filled seats as open. */
   current: boolean;
 }
@@ -79,6 +81,7 @@ export const useWeeks = (serviceTypeId: string) => {
     return {
       ...week,
       groups: groups === undefined ? undefined : fold(groups),
+      failed: positionQueries[index]?.isLoadingError ?? false,
       // A saved roster reads as last updated at time zero.
       current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
     };
@@ -143,11 +146,10 @@ const loadWeeksSeats = async (
     return {
       planId,
       date: new Date(dateKey),
-      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
-        key,
-        teamId,
+      seats: seats.map((seat, index) => ({
+        ...seat,
         people: people[index] ?? [],
-        slotTimePreferenceOptionId: timePreferenceOptionId,
+        slotTimePreferenceOptionId: seat.timePreferenceOptionId,
       })),
     };
   };
@@ -207,18 +209,16 @@ export const useWeeksReview = (
     },
     /** Changes one seat; only seats on the same plan can be affected. */
     choose: (seat: OpenRosterSeat, personId: string | null) => {
-      const planKeys = new Set(
-        weeks
-          .find(({ planId }) => planId === seat.planId)
-          ?.seats.map(({ key }) => key)
-      );
+      const seats =
+        weeks.find(({ planId }) => planId === seat.planId)?.seats ?? [];
+      const planKeys = new Set(seats.map(({ key }) => key));
       const planLineup = new Map(
         [...lineup].filter(([key]) => planKeys.has(key))
       );
       setEdited(
         new Map([
           ...lineup,
-          ...chooseForSeat(planLineup, choices, seat.key, personId),
+          ...choosePlanSeat(planLineup, choices, seats, seat.key, personId),
         ])
       );
     },

@@ -10,6 +10,7 @@ import type {
   KeyOption,
   PlanItem,
 } from "@pcobooster/planning-center-models/types";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
@@ -51,6 +52,8 @@ const KeyOptionContent = ({ keyOption }: { keyOption: KeyOption }) => {
 
 interface SongKeyPickerProps {
   item: PlanItem;
+  /** False for a warm-up, whose missing key is nothing to fix. */
+  isNeeded: boolean;
   serviceTypeId: string | null;
   /** The change from the previous song's key: rough ones are flagged, smooth ones get ideas. */
   transition: KeyTransition | null;
@@ -58,14 +61,64 @@ interface SongKeyPickerProps {
   onAddNote: (note: string) => void;
 }
 
-/** The song's key as a chip; picking another key or arrangement saves right away. */
-export const SongKeyPicker = ({
+/** What opens the key menu: the key itself, or that it has none. */
+const KeyTrigger = ({
   item,
+  isNeeded,
+  isQuiet,
+}: {
+  item: PlanItem;
+  isNeeded: boolean;
+  isQuiet: boolean;
+}) => {
+  const label =
+    item.key === null ? null : (keyLabelOf(item.key) ?? item.key.name);
+  return (
+    <ResponsivePopoverTrigger
+      render={
+        <Button
+          type="button"
+          variant={label === null || isQuiet ? "ghost" : "outline"}
+          size={isQuiet ? "sm" : "xs"}
+          className={
+            isQuiet ? "relative -my-2 -mr-3 pointer-coarse:-my-1" : undefined
+          }
+          aria-label={
+            label === null
+              ? `Choose a key for ${item.title}`
+              : `Key ${label}, change key for ${item.title}`
+          }
+        />
+      }
+    >
+      {label ?? (
+        <span
+          className={
+            isNeeded ? "text-status-scheduled" : "text-muted-foreground"
+          }
+        >
+          No key
+        </span>
+      )}
+    </ResponsivePopoverTrigger>
+  );
+};
+
+/** The song's key, opening its other keys and arrangements; picking one saves right away. */
+export const SongKeyMenu = ({
+  item,
+  isNeeded = true,
+  isQuiet = false,
   serviceTypeId,
-  transition,
   onChange,
-  onAddNote,
-}: SongKeyPickerProps) => {
+  onRemove,
+}: Pick<SongKeyPickerProps, "item" | "serviceTypeId" | "onChange"> & {
+  isNeeded?: boolean;
+  /** Plain text until it's pointed at, for a list of songs that is mostly read. */
+  isQuiet?: boolean;
+  /** Where the list has no other place to take the song off. */
+  onRemove?: () => void;
+}) => {
   const [open, setOpen] = useState(false);
   const optionsQuery = useSongOptions(
     open ? (item.song?.id ?? null) : null,
@@ -73,93 +126,110 @@ export const SongKeyPicker = ({
   );
   const { data: options } = optionsQuery;
   const failure = loadFailureOf([optionsQuery]);
-  const label =
-    item.key === null ? null : (keyLabelOf(item.key) ?? item.key.name);
   const arrangements =
     options?.arrangements.filter((arrangement) => !arrangement.archived) ?? [];
 
   return (
-    <span className="flex items-center gap-1">
-      {/* A hard change is spelled out under the title instead. */}
-      {transition?.level === "smooth" ? (
-        <KeyTransitionPopover
-          transition={transition}
-          serviceTypeId={serviceTypeId}
-          songId={item.song?.id ?? null}
-          notes={item.description}
-          onChangeKey={onChange}
-          onAddNote={onAddNote}
-        />
-      ) : null}
-      <ResponsivePopover open={open} onOpenChange={setOpen}>
-        <ResponsivePopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant={label === null ? "ghost" : "outline"}
-              size="xs"
-              aria-label={
-                label === null
-                  ? `Choose a key for ${item.title}`
-                  : `Key ${label}, change key for ${item.title}`
-              }
-            />
-          }
-        >
-          {label ?? <span className="text-status-scheduled">No key</span>}
-        </ResponsivePopoverTrigger>
-        <ResponsivePopoverContent
-          title={`Key for ${item.title}`}
-          showTitle
-          align="end"
-          className="w-72"
-        >
-          <Command>
-            <CommandList>
-              {failure === null ? null : (
-                <CommandGroup>
-                  <CommandRetry
-                    value="retry"
-                    label="Couldn’t load keys"
-                    failure={failure}
-                  />
-                </CommandGroup>
-              )}
-              {isWaiting(optionsQuery) ? (
-                <div className="flex flex-col gap-2 p-3" aria-busy>
-                  <Skeleton variant="text" className="h-3.5 w-24" />
-                  <Skeleton variant="text" className="h-3.5 w-32" />
-                </div>
-              ) : (
-                <CommandEmpty>No arrangements with keys.</CommandEmpty>
-              )}
-              {arrangements.map((arrangement) => (
-                <CommandGroup key={arrangement.id} heading={arrangement.name}>
-                  {arrangement.keys.map((key) => (
-                    <CommandItem
-                      key={key.id}
-                      value={`${arrangement.id}:${key.id}`}
-                      data-checked={
-                        item.arrangement?.id === arrangement.id &&
-                        item.key?.id === key.id
-                      }
-                      onSelect={() => {
-                        setOpen(false);
-                        onChange(arrangement, key);
-                      }}
-                    >
-                      <KeyOptionContent keyOption={key} />
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              ))}
-            </CommandList>
-          </Command>
-        </ResponsivePopoverContent>
-      </ResponsivePopover>
-    </span>
+    <ResponsivePopover open={open} onOpenChange={setOpen}>
+      <KeyTrigger item={item} isNeeded={isNeeded} isQuiet={isQuiet} />
+      <ResponsivePopoverContent
+        title={`Key for ${item.title}`}
+        showTitle
+        align="end"
+        className="w-72"
+      >
+        <Command>
+          <CommandList>
+            {failure === null ? null : (
+              <CommandGroup>
+                <CommandRetry
+                  value="retry"
+                  label="Couldn’t load keys"
+                  failure={failure}
+                />
+              </CommandGroup>
+            )}
+            {isWaiting(optionsQuery) ? (
+              <div className="flex flex-col gap-2 p-3" aria-busy>
+                <Skeleton variant="text" className="h-3.5 w-24" />
+                <Skeleton variant="text" className="h-3.5 w-32" />
+              </div>
+            ) : (
+              <CommandEmpty>No arrangements with keys.</CommandEmpty>
+            )}
+            {arrangements.map((arrangement) => (
+              <CommandGroup key={arrangement.id} heading={arrangement.name}>
+                {arrangement.keys.map((key) => (
+                  <CommandItem
+                    key={key.id}
+                    value={`${arrangement.id}:${key.id}`}
+                    data-checked={
+                      item.arrangement?.id === arrangement.id &&
+                      item.key?.id === key.id
+                    }
+                    onSelect={() => {
+                      setOpen(false);
+                      onChange(arrangement, key);
+                    }}
+                  >
+                    <KeyOptionContent keyOption={key} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+        {onRemove === undefined ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start"
+            onClick={() => {
+              setOpen(false);
+              onRemove();
+            }}
+          >
+            <Trash2 />
+            Remove song
+          </Button>
+        )}
+      </ResponsivePopoverContent>
+    </ResponsivePopover>
   );
 };
+
+/** The song's key as a chip; picking another key or arrangement saves right away. */
+export const SongKeyPicker = ({
+  item,
+  isNeeded,
+  serviceTypeId,
+  transition,
+  onChange,
+  onAddNote,
+}: SongKeyPickerProps) => (
+  <span className="flex items-center gap-1">
+    {/* A hard change is spelled out under the title instead. */}
+    {transition?.level === "smooth" ? (
+      <KeyTransitionPopover
+        transition={transition}
+        edits={{
+          serviceTypeId,
+          songId: item.song?.id ?? null,
+          notes: item.description,
+          onChangeKey: onChange,
+          onAddNote,
+        }}
+      />
+    ) : null}
+    <SongKeyMenu
+      item={item}
+      isNeeded={isNeeded}
+      serviceTypeId={serviceTypeId}
+      onChange={onChange}
+    />
+  </span>
+);
 
 const lengthText = (length: number | null) =>
   length === null || length <= 0 ? "" : (formatDuration(length) ?? "");

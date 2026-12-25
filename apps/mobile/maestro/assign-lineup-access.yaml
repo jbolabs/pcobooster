@@ -1,0 +1,25 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture (plan 881260906) with `-PCOBAccess scheduler`: Band's leader schedules Band and only reads the other teams.
+- extendedWaitUntil:
+    visible: "You can schedule only the teams you lead"
+    timeout: 60000
+- takeScreenshot: lineup-access-band
+- scrollUntilVisible:
+    element: "Parking, .*"
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: lineup-access-other
+- tapOn: "Parking, .*"
+- assertNotVisible:
+    id: "assign-screen"
+- scrollUntilVisible:
+    element: "Drums, .*"
+    direction: UP
+    centerElement: true
+- tapOn: "Drums, .*"
+- extendedWaitUntil:
+    visible:
+      id: "assign-screen"
+    timeout: 10000
+- takeScreenshot: lineup-access-assign

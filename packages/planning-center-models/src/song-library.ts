@@ -73,6 +73,15 @@ export const previousSongBefore = (
   return null;
 };
 
+/** The song right before an item in its section, for how their keys meet. */
+export const songBeforeItem = (
+  items: readonly PlanItem[],
+  itemId: string
+): PreviousSong | null => {
+  const before = items[items.findIndex((item) => item.id === itemId) - 1];
+  return before === undefined ? null : previousSongBefore(items, before.id);
+};
+
 const INTERVAL_NAMES = [
   "",
   "a half step",
@@ -155,6 +164,7 @@ export interface SongHistorySummary<
   last: Entry | null;
   /** The soonest plan after this one that already has it. */
   next: Entry | null;
+  /** Plans held by now: one still to come hasn't sung it. */
   timesThisYear: number;
   timesHere: number;
   /** Keys it has been sung in, most recent first. */
@@ -167,16 +177,18 @@ const countPlans = (entries: readonly SongHistoryFact[]): number =>
     .size;
 
 /**
- * What a song's history adds up to, counted from the plan's service date: what came
+ * What a song's history adds up to, counted from the plan's service date: what comes
  * before it and what is planned after it, for one service type. The plan itself is
- * neither.
+ * neither. Only plans held by `now` count as sung.
  */
 export const summarizeSongHistory = <Entry extends SongHistoryFact>(
   history: readonly Entry[],
   planDate: Date,
-  serviceTypeId: string | null
+  serviceTypeId: string | null,
+  now: Date
 ): SongHistorySummary<Entry> => {
   const past = history.filter((entry) => entry.sortDate < planDate);
+  const sung = past.filter((entry) => entry.sortDate <= now);
   const upcoming = history.filter((entry) => entry.sortDate > planDate);
   const keys = new Set<string>();
   for (const entry of history) {
@@ -187,24 +199,31 @@ export const summarizeSongHistory = <Entry extends SongHistoryFact>(
   return {
     last: past[0] ?? null,
     next: upcoming.at(-1) ?? null,
-    timesThisYear: countPlans(past),
+    timesThisYear: countPlans(sung),
     timesHere: countPlans(
-      past.filter((entry) => entry.serviceTypeId === serviceTypeId)
+      sung.filter((entry) => entry.serviceTypeId === serviceTypeId)
     ),
     keys: [...keys],
   };
 };
 
-/** "this plan" for the plan being built, "later" for plans after its date. */
+/**
+ * "this plan" for the plan being built, "later" for plans after its date, "planned" for those
+ * before it that are still to come.
+ */
 export const songHistoryNote = (
   entry: SongHistoryFact,
   planId: string | null,
-  planDate: Date
+  planDate: Date,
+  now: Date
 ): string | null => {
   if (entry.planId !== null && entry.planId === planId) {
     return "this plan";
   }
-  return entry.sortDate > planDate ? "later" : null;
+  if (entry.sortDate > planDate) {
+    return "later";
+  }
+  return entry.sortDate > now && entry.sortDate < planDate ? "planned" : null;
 };
 
 /**
@@ -260,18 +279,20 @@ export const songPreviewFacts = ({
   serviceTypeId,
   previousSong,
   planDate,
+  now,
 }: {
   history: readonly SongHistoryFact[] | undefined;
   arrangements: readonly ArrangementOption[];
   serviceTypeId: string | null;
   previousSong: PreviousSong | null;
   planDate: Date;
+  now: Date;
 }): SongPreviewFacts => {
   const active = arrangements.filter((arrangement) => !arrangement.archived);
   const summary =
     history === undefined
       ? null
-      : summarizeSongHistory(history, planDate, serviceTypeId);
+      : summarizeSongHistory(history, planDate, serviceTypeId, now);
   const arrangementKeys = active.flatMap((arrangement) =>
     arrangement.keys.flatMap((key) =>
       key.startingKey === null ? [] : [key.startingKey]

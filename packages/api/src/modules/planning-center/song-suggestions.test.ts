@@ -41,11 +41,12 @@ describe(suggestFromCatalog, () => {
     ]);
   });
 
-  it("leaves out hidden, never-played, and future-scheduled songs", () => {
+  it("leaves out hidden and never-played songs, and sets apart those planned ahead", () => {
     const suggestions = suggestFromCatalog(
       [
         song("hidden", "2026-09-20T17:00:00Z", true),
         song("never", null),
+        song("next-month", "2026-10-25T17:00:00Z"),
         song("next-week", "2026-10-04T17:00:00Z"),
         song("last-week", "2026-09-20T17:00:00Z"),
       ],
@@ -54,6 +55,10 @@ describe(suggestFromCatalog, () => {
 
     expect(suggestions.recentlyPlayed.map((entry) => entry.id)).toStrictEqual([
       "last-week",
+    ]);
+    expect(suggestions.comingUp.map((entry) => entry.id)).toStrictEqual([
+      "next-week",
+      "next-month",
     ]);
     expect(suggestions.resting).toStrictEqual([]);
   });

@@ -40,24 +40,28 @@ const isOnPlan = (person: PersonWithAvailability): boolean =>
   person.isScheduledForSelectedPlanPosition === true ||
   (person.selectedPlanAssignmentLabels ?? []).length > 0;
 
-const keepsSecondSeat = (
-  earlierTeam: EarlierTeam | undefined,
-  key: string,
-  personId: string
-): boolean => {
-  const earlier = earlierTeam?.get(key);
-  return earlier?.id === personId && earlier.alsoOn !== undefined;
-};
+/** Whether someone already on the plan can be suggested for a seat too. */
+type CanTakeSecondSeat = (seatKey: string, personId: string) => boolean;
+
+/** Allows the seats someone had on the earlier team together with the ones they are on now. */
+export const secondSeatsOf =
+  (earlierTeam: EarlierTeam): CanTakeSecondSeat =>
+  (seatKey, personId) => {
+    const earlier = earlierTeam.get(seatKey);
+    return earlier?.id === personId && earlier.alsoOn !== undefined;
+  };
+
+const oneSeatEach: CanTakeSecondSeat = () => false;
 
 /**
  * The people worth suggesting for each seat, best first. Leaves out anyone blocked, already on
- * the plan in any position, who declined it, or who marked the position Unavailable. Someone who
- * had a seat of the earlier team together with the ones they are on now can still take it.
+ * the plan in any position unless they can take a second seat, who declined it, or who marked the
+ * position Unavailable.
  */
 export const suggestablePeople = (
   seats: readonly OpenSeat[],
   planId: string,
-  earlierTeam?: EarlierTeam
+  canTakeSecondSeat: CanTakeSecondSeat = oneSeatEach
 ): Map<string, PersonWithAvailability[]> => {
   const declined = new Set<string>();
   for (const { people } of seats) {
@@ -74,8 +78,7 @@ export const suggestablePeople = (
         .filter(
           (person) =>
             isAvailable(person) &&
-            (!isOnPlan(person) ||
-              keepsSecondSeat(earlierTeam, key, person.id)) &&
+            (!isOnPlan(person) || canTakeSecondSeat(key, person.id)) &&
             !declined.has(person.id) &&
             !isUnavailableForPosition(person.schedulingPreferences)
         )

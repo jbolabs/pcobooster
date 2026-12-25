@@ -51,6 +51,8 @@ export const DayLabel = ({
   }
   return (
     <View
+      // A row turned back from a stack keeps the stack's sizes, and its text overlaps.
+      key={stacked ? "stacked" : "beside"}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[

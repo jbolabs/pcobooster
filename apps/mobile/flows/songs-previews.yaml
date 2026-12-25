@@ -8,6 +8,10 @@ appId: com.pcobooster.ios
 - inputText: "morning light"
 - tapOn:
     id: "song-row-5501"
+- scrollUntilVisible:
+    element:
+      id: "song-view-chart-pdf"
+    centerElement: true
 - tapOn:
     id: "song-view-chart-pdf"
 - assertVisible:

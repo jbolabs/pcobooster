@@ -53,6 +53,8 @@ const drumWeeks = (
         {
           key: day,
           teamId: "band",
+          teamName: "Band",
+          positionName: "Drums",
           people: roster,
           slotTimePreferenceOptionId: null,
         },

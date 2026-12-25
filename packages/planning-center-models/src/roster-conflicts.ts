@@ -104,6 +104,43 @@ const startsByPerson = (roster: PlanRoster): Map<string, Set<number>> =>
     ])
   );
 
+interface OtherStarts {
+  readonly serviceTypeName: string;
+  readonly starts: ReadonlyMap<string, ReadonlySet<number>>;
+}
+
+const toOtherStarts = (other: OtherPlanRoster): OtherStarts => ({
+  serviceTypeName: other.serviceTypeName,
+  starts: startsByPerson(other),
+});
+
+/** The plans that have someone at a service starting at one of these times. */
+const sharedStarts = (
+  others: readonly OtherStarts[],
+  personId: string,
+  starts: ReadonlySet<number>
+): SameTimePlan[] =>
+  others.flatMap(({ serviceTypeName, starts: byPerson }) => {
+    const shared = [...(byPerson.get(personId) ?? [])].filter((start) =>
+      starts.has(start)
+    );
+    return shared.length === 0
+      ? []
+      : [{ serviceTypeName, startsAt: new Date(Math.min(...shared)) }];
+  });
+
+/** Where someone who isn't on a plan already serves during any of its services. */
+export const servingElsewhere = (
+  personId: string,
+  times: readonly PlanTime[],
+  otherPlans: readonly OtherPlanRoster[]
+): SameTimePlan[] =>
+  sharedStarts(
+    otherPlans.map(toOtherStarts),
+    personId,
+    new Set(serviceTimesOf(times).map(({ startsAt }) => startsAt.getTime()))
+  );
+
 /** Everyone on the plan who hasn't declined, once each, in a stable order. */
 export const scheduledPersonIds = (
   groups: readonly TeamPositionGroup[]
@@ -125,10 +162,7 @@ export const findRosterConflicts = (
 ): Map<string, RosterConflict> => {
   const { planDate, orgTimeZone } = plan;
   const meetings = meetingTimes(plan.times, planDate, orgTimeZone);
-  const others = otherPlans.map((other) => ({
-    serviceTypeName: other.serviceTypeName,
-    starts: startsByPerson(other),
-  }));
+  const others = otherPlans.map(toOtherStarts);
   const conflicts = new Map<string, RosterConflict>();
   const startsHere = startsByPerson(plan);
   for (const [personId, times] of timesByPerson({
@@ -145,19 +179,7 @@ export const findRosterConflicts = (
             planDate,
             orgTimeZone,
           });
-    const sameTime = others.flatMap((other): SameTimePlan[] => {
-      const shared = [...(other.starts.get(personId) ?? [])].filter((start) =>
-        starts.has(start)
-      );
-      return shared.length === 0
-        ? []
-        : [
-            {
-              serviceTypeName: other.serviceTypeName,
-              startsAt: new Date(Math.min(...shared)),
-            },
-          ];
-    });
+    const sameTime = sharedStarts(others, personId, starts);
     if (away !== null || sameTime.length > 0) {
       conflicts.set(personId, { away, sameTime });
     }

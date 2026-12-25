@@ -6,12 +6,33 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 
 import type { ItemCreate } from "../plan/content-writes";
+import type { SongOpenedIn } from "./detail";
 
 /** The arrangement and key a song goes on a plan in; empty for none. */
 export interface SongPick {
   readonly arrangementId: string;
   readonly keyId: string;
 }
+
+/** What a song goes on a plan in until someone picks: what its page was opened in, if it has it. */
+export const firstPick = (
+  { arrangements, suggestedArrangementId, suggestedKeyId }: SongOptionSet,
+  openedIn: SongOpenedIn
+): SongPick => {
+  const arrangement = arrangements.find(
+    ({ id }) => id === openedIn.arrangementId
+  );
+  if (arrangement === undefined) {
+    return {
+      arrangementId: suggestedArrangementId ?? "",
+      keyId: suggestedKeyId ?? "",
+    };
+  }
+  const key =
+    arrangement.keys.find(({ id }) => id === openedIn.keyId) ??
+    arrangement.keys[0];
+  return { arrangementId: arrangement.id, keyId: key?.id ?? "" };
+};
 
 /** A plan's new item: what Planning Center is sent, and the row shown meanwhile. */
 interface NewPlanSong {

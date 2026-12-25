@@ -5,6 +5,8 @@ import {
   formatCalendarDayInTimeZone,
   orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
+import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
 
 /** Calendar days (YYYY-MM-DD), both included. */
 export interface DaySpan {
@@ -143,6 +145,16 @@ export const blockoutEffects = <Item extends MyScheduleItem>(
   };
 };
 
+/** The day someone declining a service could block too; null once it already is. */
+export const dayToBlock = (
+  { sortDate }: Pick<MyScheduleItem, "sortDate">,
+  blocked: readonly DaySpan[],
+  orgTimeZone: string
+): string | null => {
+  const day = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+  return blocked.some((span) => spanCoversDay(span, day)) ? null : day;
+};
+
 /** What else is on a request's day, when it matters to the answer. */
 export const requestNote = (
   request: MyScheduleRequest,
@@ -165,6 +177,58 @@ export const requestNote = (
   return other === undefined
     ? null
     : `Also serving at ${other.serviceTypeName} that day`;
+};
+
+/** The times besides services that someone is on, each once however many positions list it. */
+export const otherTimeIdsOf = (
+  positions: readonly { readonly otherTimeIds: readonly string[] }[]
+): string[] => [
+  ...new Set(positions.flatMap(({ otherTimeIds }) => otherTimeIds)),
+];
+
+/**
+ * The rehearsals and other times someone is on, earliest first: "Band rehearsal, Thu, Dec 24,
+ * 7:00 PM". One on the service's own day leaves the day out.
+ */
+export const rehearsalLines = (
+  service: Pick<MyScheduleItem, "sortDate">,
+  timeIds: readonly string[],
+  times: readonly PlanTime[],
+  orgTimeZone: string
+): { readonly id: string; readonly text: string }[] => {
+  const serviceDay = formatCalendarDayInTimeZone(service.sortDate, orgTimeZone);
+  const own = new Set(timeIds);
+  return times
+    .filter(({ id, timeType }) => timeType !== "service" && own.has(id))
+    .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .map(({ id, name, timeType, startsAt }) => {
+      const fallback = timeType === "rehearsal" ? "Rehearsal" : "Other time";
+      const day =
+        formatCalendarDayInTimeZone(startsAt, orgTimeZone) === serviceDay
+          ? []
+          : [formatCalendarDateLabel(startsAt, orgTimeZone, "weekdayMonthDay")];
+      return {
+        id,
+        text: [
+          name.trim() === "" ? fallback : name,
+          ...day,
+          formatTimeOfDay(startsAt, orgTimeZone),
+        ].join(", "),
+      };
+    });
+};
+
+/** What each plan says about the person: one unanswered position there leaves it to answer. */
+export const statusByPlan = (
+  schedule: readonly Pick<MyScheduleRequest, "planId" | "status">[]
+): Map<string, MyScheduleStatus> => {
+  const plans = new Map<string, MyScheduleStatus>();
+  for (const { planId, status } of schedule) {
+    if (plans.get(planId) !== "pending") {
+      plans.set(planId, status);
+    }
+  }
+  return plans;
 };
 
 /** What a calendar day says about the person: an unanswered request wins a shared day. */

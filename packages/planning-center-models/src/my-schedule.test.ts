@@ -1,4 +1,5 @@
 import {
+  dayToBlock,
   blockoutEffects,
   formatDaySpan,
   isFullyBlocked,
@@ -7,13 +8,16 @@ import {
   listBlockouts,
   monthDays,
   pickDay,
+  rehearsalLines,
   requestNote,
   shiftMonth,
   spanBetween,
   spanCoversDay,
   spanDayCount,
   statusByDay,
+  statusByPlan,
 } from "@pcobooster/planning-center-models/my-schedule";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
 const week = { startDay: "2026-12-28", endDay: "2027-01-03" };
@@ -128,6 +132,21 @@ describe(requestNote, () => {
     expect(statusByDay([request, monday], PACIFIC).get("2027-01-11")).toBe(
       "confirmed"
     );
+  });
+});
+
+describe(dayToBlock, () => {
+  it("is the service’s day at the church, unless that is blocked", () => {
+    // 6 PM Pacific on the 10th is already the 11th in UTC.
+    const evening = entry("eve", "pending", "2027-01-11T02:00:00Z");
+    expect([
+      dayToBlock(evening, [week], PACIFIC),
+      dayToBlock(
+        evening,
+        [{ startDay: "2027-01-09", endDay: "2027-01-10" }],
+        PACIFIC
+      ),
+    ]).toStrictEqual(["2027-01-10", null]);
   });
 });
 
@@ -298,6 +317,62 @@ describe("choosing what to block", () => {
         titles: ["Trip", "Flight"],
       },
       { startDay: "2026-10-13", endDay: "2026-10-14", titles: ["Camp"] },
+    ]);
+  });
+});
+
+describe(statusByPlan, () => {
+  it("leaves a plan to answer while any position there is unanswered", () => {
+    expect([
+      ...statusByPlan([
+        { planId: "sunday", status: "pending" },
+        { planId: "sunday", status: "confirmed" },
+        { planId: "midweek", status: "confirmed" },
+      ]),
+    ]).toStrictEqual([
+      ["sunday", "pending"],
+      ["midweek", "confirmed"],
+    ]);
+  });
+});
+
+const time = (
+  id: string,
+  name: string,
+  timeType: PlanTime["timeType"],
+  startsAt: string
+): PlanTime => ({
+  id,
+  name,
+  timeType,
+  startsAt: new Date(startsAt),
+  endsAt: null,
+  teamReminders: [],
+  assignedTeamIds: [],
+  assignedPositionIds: [],
+  splitTeamRehearsalAssignmentIds: [],
+});
+
+describe(rehearsalLines, () => {
+  const times = [
+    time("service", "", "service", "2026-10-11T16:00:00Z"),
+    time("soundcheck", "", "rehearsal", "2026-10-11T14:30:00Z"),
+    // Thursday evening in Los Angeles, already Friday in UTC.
+    time("band", "Band rehearsal", "rehearsal", "2026-10-09T02:00:00Z"),
+    time("choir", "Choir rehearsal", "rehearsal", "2026-10-08T02:00:00Z"),
+  ];
+
+  it("lists only the person's own, by the organization's day", () => {
+    expect(
+      rehearsalLines(
+        { sortDate: new Date("2026-10-11T16:00:00Z") },
+        ["soundcheck", "band"],
+        times,
+        "America/Los_Angeles"
+      )
+    ).toStrictEqual([
+      { id: "band", text: "Band rehearsal, Thu, Oct 8, 7:00 PM" },
+      { id: "soundcheck", text: "Rehearsal, 7:30 AM" },
     ]);
   });
 });

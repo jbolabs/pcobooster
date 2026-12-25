@@ -13,6 +13,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { assignHref } from "../plan/reads";
 import { SEPARATOR } from "./dashboard";
@@ -34,6 +35,7 @@ const styles = StyleSheet.create({
     paddingLeft: AVATAR_INSET,
     paddingRight: Spacing.lg,
   },
+  actionWide: { alignItems: "stretch", paddingLeft: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
   highlighted: { backgroundColor: colors.surfaceHighlight },
   more: { alignItems: "flex-start", paddingHorizontal: Spacing.lg },
@@ -60,6 +62,7 @@ const ScheduleButton = ({
   const router = useRouter();
   const navigationPath = useNavigationPath();
   const zone = useOrgTimeZone();
+  const largeText = useIsAccessibilitySize();
   const plan = useNextOpenPlan(member, serviceTypeId);
   if (plan === undefined) {
     return null;
@@ -87,6 +90,7 @@ const ScheduleButton = ({
       }}
       size="small"
       testID={peopleTestIds.scheduleNew(member.id)}
+      wide={largeText}
       title={`Schedule ${formatCalendarDateLabel(plan.sortDate, zone, "monthDay")}`}
     />
   );
@@ -100,6 +104,7 @@ const VolunteerRow = ({
   separated: boolean;
 }) => {
   const { open, selectedId } = useOpenPerson();
+  const largeText = useIsAccessibilitySize();
   const {
     member,
     joinedOn,
@@ -148,7 +153,7 @@ const VolunteerRow = ({
         </View>
       </Pressable>
       {nextServingOn === null && serviceTypeId !== null ? (
-        <View style={styles.action}>
+        <View style={[styles.action, largeText ? styles.actionWide : null]}>
           <ScheduleButton serviceTypeId={serviceTypeId} volunteer={volunteer} />
         </View>
       ) : null}

@@ -1,4 +1,3 @@
-import { readSameTimePlans } from "@pcobooster/client/same-time-plans";
 import { blockedTimesWindow } from "@pcobooster/planning-center-models/blocked-times";
 import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
@@ -17,18 +16,17 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import type { ReadQueryState } from "@/components/query-data-boundary";
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import {
   usePlanningCenterAccess,
   useServiceTypeAbilities,
 } from "@/hooks/use-planning-center-access";
-import { createPlansQueryOptions } from "@/hooks/use-plans";
-import { loadServiceTypes } from "@/hooks/use-service-types";
-import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import { useSameTimePlans } from "@/hooks/use-same-time-plans";
+import { readFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import { queryKeys } from "@/lib/query-keys";
-import { readQuietly } from "@/lib/read-quietly";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
 export interface RosterConflicts {
@@ -36,6 +34,8 @@ export interface RosterConflicts {
   byPersonId: ReadonlyMap<string, RosterConflict>;
   /** Only `checked` means that nobody else has a conflict. */
   status: "checking" | "checked" | "failed";
+  /** The way to try a failed check again. */
+  failure: LoadFailure | null;
 }
 
 const NO_GROUPS: TeamPositionGroup[] = [];
@@ -45,6 +45,7 @@ const NOBODY_BLOCKED: ReadonlyMap<string, readonly BlockedTime[]> = new Map();
 const NO_CONFLICTS: RosterConflicts = {
   byPersonId: new Map(),
   status: "checked",
+  failure: null,
 };
 
 /**
@@ -57,7 +58,7 @@ export const useRosterConflicts = ({
   planId,
   dateKey,
   groups = NO_GROUPS,
-  times,
+  timesQuery,
 }: {
   /** Only Overview and Lineup show conflicts. */
   view: PlanView;
@@ -66,9 +67,10 @@ export const useRosterConflicts = ({
   /** The plan's sort instant as an ISO string. */
   dateKey: string | null;
   groups: TeamPositionGroup[] | undefined;
-  times: PlanTime[] | undefined;
+  timesQuery: ReadQueryState<PlanTime[]>;
 }): RosterConflicts => {
   const queryClient = useQueryClient();
+  const times = timesQuery.data;
   const orgTimeZone = useOrganizationTimeZone();
   const access = usePlanningCenterAccess();
   const abilities = useServiceTypeAbilities(serviceTypeId);
@@ -100,40 +102,11 @@ export const useRosterConflicts = ({
     placeholderData: (previous, query) =>
       query?.queryKey[1] === planId ? previous : undefined,
   });
-  const sameTime = useQuery({
-    queryKey: queryKeys.sameTimePlans(
-      planId,
-      (times ?? NO_TIMES).map(
-        ({ id, timeType, startsAt }) =>
-          `${id}:${timeType}:${startsAt.toISOString()}`
-      )
-    ),
-    queryFn: async ({ signal }) =>
-      await readSameTimePlans(
-        { planId, planDate, times: times ?? NO_TIMES, orgTimeZone },
-        {
-          serviceTypes: async () => await loadServiceTypes(queryClient),
-          plans: async (id) =>
-            await readQuietly(queryClient, createPlansQueryOptions(id), signal),
-          times: async (id, otherPlanId) =>
-            await readQuietly(
-              queryClient,
-              createPlanTimesQueryOptions(id, otherPlanId),
-              signal
-            ),
-          groups: async (id, plan) =>
-            await readQuietly(
-              queryClient,
-              createTeamPositionsQueryOptions(
-                id,
-                plan.id,
-                plan.seriesId ?? null
-              ),
-              signal
-            ),
-        }
-      ),
-    enabled: ready && times !== undefined,
+  const sameTime = useSameTimePlans({
+    planId,
+    planDate,
+    times,
+    enabled: ready,
   });
 
   const blockedByPersonId = blockouts.data ?? NOBODY_BLOCKED;
@@ -150,8 +123,10 @@ export const useRosterConflicts = ({
     return NO_CONFLICTS;
   }
   const parts = [blockouts, sameTime];
-  if (parts.some(({ isError }) => isError)) {
-    return { byPersonId, status: "failed" };
+  // Both parts wait for the plan's times, so without those neither is ever checked.
+  const failure = readFailureOf([timesQuery, ...parts]);
+  if (failure !== null || parts.some(({ isError }) => isError)) {
+    return { byPersonId, status: "failed", failure };
   }
   return {
     byPersonId,
@@ -160,5 +135,6 @@ export const useRosterConflicts = ({
     )
       ? "checking"
       : "checked",
+    failure: null,
   };
 };

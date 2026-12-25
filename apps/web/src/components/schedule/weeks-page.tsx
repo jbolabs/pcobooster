@@ -3,7 +3,7 @@ import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { ListMusic, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { BackToServices } from "@/components/back-to-services";
@@ -26,6 +26,7 @@ import {
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
 import { WeeksTeam } from "@/components/schedule/weeks-team";
+import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -37,8 +38,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import {
+  usePlanControls,
+  useServiceTypeAbilities,
+} from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
+import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
 import { parseWeeksView } from "@/lib/weeks-view";
@@ -194,7 +199,15 @@ const WeeksHeader = ({
 }) => (
   <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
     <h1 className="sr-only">Weeks</h1>
-    <ServiceTypeSelect serviceTypeId={serviceTypeId} />
+    <div className="flex min-w-0 items-center gap-2 max-md:w-full">
+      <ServiceTypeSelect serviceTypeId={serviceTypeId} />
+      {review === null ? (
+        <SetsLink serviceTypeId={serviceTypeId}>
+          <ListMusic aria-hidden />
+          Sets
+        </SetsLink>
+      ) : null}
+    </div>
     {review === null ? (
       <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
         {openCount === 0 ? null : (
@@ -265,6 +278,8 @@ export const WeeksPage = ({
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
+  const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
   /** The open seats as they were when suggestions were asked for, so cells stay put. */
@@ -286,6 +301,7 @@ export const WeeksPage = ({
     view === "positions" &&
     fillable.length > 0 &&
     weeks.every(({ current }) => current) &&
+    !isCounting &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
@@ -411,6 +427,7 @@ export const WeeksPage = ({
                               serviceTypeId={serviceTypeId}
                               week={week}
                               position={position}
+                              canSchedule={canScheduleTeam(team.teamId)}
                               conflicts={conflicts}
                               seats={
                                 usuallyOpen

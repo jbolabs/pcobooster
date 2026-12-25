@@ -34,7 +34,7 @@ export const SongsHeader = ({
         >
           <TabsList className="max-md:min-w-full">
             <TabsTrigger value="library">Library</TabsTrigger>
-            <TabsTrigger value="sets">Recent sets</TabsTrigger>
+            <TabsTrigger value="sets">Sets</TabsTrigger>
             <TabsTrigger value="rotation">Rotation</TabsTrigger>
           </TabsList>
         </Tabs>

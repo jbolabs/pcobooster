@@ -1,5 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import type { RotationRow } from "@pcobooster/planning-center-models/song-rotation";
+import { nearestDates } from "@pcobooster/planning-center-models/song-rotation";
+import type { SongRotation } from "@pcobooster/planning-center-models/song-rotation";
 import { Link } from "@tanstack/react-router";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -15,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useSongRotation } from "@/hooks/use-song-rotation";
-import type { SongRotation } from "@/hooks/use-song-rotation";
 import { cn } from "@/lib/utils";
 
 const cellClassName =
@@ -27,22 +27,6 @@ const playedClassName = `${rotationDateWidth} bg-card z-10 px-2.5 text-right md:
 const groupLabelClassName = "sticky left-74 inline-block whitespace-nowrap";
 /** The first service already held, set off from the ones ahead. */
 const todayLineClassName = "border-l border-l-border";
-
-/** The phone's row has no dates across, so it says the nearest one under the title. */
-const nearestDate = (
-  { lastPlayed, nextPlanned }: RotationRow,
-  timeZone: string
-): string =>
-  [
-    { label: "Last", date: lastPlayed },
-    { label: "Next", date: nextPlanned },
-  ]
-    .flatMap(({ label, date }) =>
-      date === null
-        ? []
-        : [`${label} ${formatCalendarDateLabel(date, timeZone, "monthDay")}`]
-    )
-    .join(" · ");
 
 const KeyCell = ({ keys }: { keys: readonly string[] }) =>
   keys.length === 0 ? (
@@ -177,13 +161,14 @@ const RotationTable = ({
                   <SongLink
                     songId={row.songId}
                     arrangementId={row.arrangementId}
+                    keyId={row.keyId}
                     wholeRow
                   >
                     {row.title}
                   </SongLink>
                 </span>
                 <span className="text-muted-foreground block truncate text-xs md:hidden">
-                  {nearestDate(row, timeZone)}
+                  {nearestDates(row, timeZone)}
                 </span>
               </th>
               <td

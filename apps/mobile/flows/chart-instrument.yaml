@@ -1,0 +1,26 @@
+appId: com.pcobooster.ios
+---
+# A chart written for a B♭ instrument, kept for the next song, and back to concert pitch.
+- tapOn: "Songs"
+- tapOn: "Search songs, writers, or themes"
+- inputText: "morning light"
+- tapOn:
+    id: "song-row-5501"
+- scrollUntilVisible:
+    element:
+      id: "song-arrangement-55011"
+- tapOn:
+    id: "song-view-chart"
+- assertVisible:
+    id: "chart-lines"
+- tapOn: "Choose the arrangement and key"
+- tapOn: "Written for"
+- takeScreenshot: chart-instrument-menu
+- tapOn: "B♭ instrument.*"
+- assertVisible: ".*Written A.*"
+- takeScreenshot: chart-instrument
+- tapOn: "Choose the arrangement and key"
+- assertNotVisible: "Capo"
+- tapOn: "For B♭ instrument"
+- tapOn: "Concert pitch"
+- assertNotVisible: ".*Written A.*"

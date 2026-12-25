@@ -15,9 +15,7 @@ import {
   useVisibleQuery as useQuery,
 } from "../../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
-import { planReads } from "../reads";
-
-const PAST_ITEMS_STALE_MS = 3_600_000;
+import { PAST_ITEMS_STALE_MS, planReads } from "../reads";
 
 /**
  * The run sheets of the last few plans at this service type, for what LIVE recorded in them.

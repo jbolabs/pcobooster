@@ -1,7 +1,5 @@
-import {
-  formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import type { MyScheduleStatus } from "@pcobooster/planning-center-models/my-schedule";
 import type {
   PlanDayGroup,
   ServicePlanRow,
@@ -10,11 +8,10 @@ import {
   formatPlanDate,
   formatPlanDateTile,
   formatPlanDetail,
-  formatPlanRelativeDay,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import { Link } from "@tanstack/react-router";
-import { CalendarCheck, ChevronRight, Columns3, Search } from "lucide-react";
+import { CalendarDays, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -39,13 +36,7 @@ import {
 } from "@/components/ui/input-group";
 import { Item } from "@/components/ui/item";
 import { LoadingBar } from "@/components/ui/loading-bar";
-import {
-  Panel,
-  PanelBody,
-  PanelCells,
-  PanelHeading,
-} from "@/components/ui/panel";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Panel, PanelBody } from "@/components/ui/panel";
 import { useEarlierPlansIntent } from "@/hooks/use-earlier-plans-intent";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
@@ -63,8 +54,10 @@ interface PlanListProps {
   visibleRows: ServicePlanRow[];
   /** The last day listed so far; null when no service type is selected. */
   searchedThrough: string | null;
+  searching: boolean;
   selectedPlanId: string | null;
-  myScheduledPlanIdSet: Set<string>;
+  /** The person's own answer on each plan that has them. */
+  myStatusByPlan: ReadonlyMap<string, MyScheduleStatus>;
   handleSelectRow: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -97,28 +90,57 @@ const PlanDay = ({
   );
 };
 
+const scheduledMarks: Record<
+  MyScheduleStatus,
+  {
+    readonly text: string;
+    readonly description: string;
+    readonly className: string;
+    readonly dotClassName: string;
+  }
+> = {
+  confirmed: {
+    text: "You’re on",
+    description: "you are scheduled",
+    className: "text-status-confirmed",
+    dotClassName: "bg-status-confirmed-bright",
+  },
+  pending: {
+    text: "Unanswered",
+    description: "waiting for your answer",
+    className: "text-status-scheduled",
+    dotClassName: "bg-status-scheduled-bright",
+  },
+};
+
 /** A dot and words on wider screens; just the dot on phones, where titles need the room. */
-const ScheduledMark = () => (
-  <span
-    aria-hidden
-    className="text-status-confirmed inline-flex shrink-0 items-center gap-2 text-sm font-medium"
-  >
-    <span className="bg-status-confirmed-bright size-2 rounded-full" />
-    <span className="max-sm:hidden">You’re on</span>
-  </span>
-);
+const ScheduledMark = ({ status }: { status: MyScheduleStatus }) => {
+  const { text, className, dotClassName } = scheduledMarks[status];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2 text-sm font-medium",
+        className
+      )}
+    >
+      <span className={cn("size-2 rounded-full", dotClassName)} />
+      <span className="max-sm:hidden">{text}</span>
+    </span>
+  );
+};
 
 const PlanAgendaRow = ({
   row,
   isActive,
-  isScheduledForCurrentUser,
+  myStatus,
   onSelect,
   getPlanIntentProps,
   orgTimeZone,
 }: {
   row: ServicePlanRow;
   isActive: boolean;
-  isScheduledForCurrentUser: boolean;
+  myStatus: MyScheduleStatus | null;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -142,7 +164,9 @@ const PlanAgendaRow = ({
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
           aria-label={
-            isScheduledForCurrentUser ? `${label}: you are scheduled` : label
+            myStatus === null
+              ? label
+              : `${label}: ${scheduledMarks[myStatus].description}`
           }
         />
       }
@@ -164,7 +188,7 @@ const PlanAgendaRow = ({
           </span>
         )}
       </span>
-      {isScheduledForCurrentUser ? <ScheduledMark /> : null}
+      {myStatus === null ? null : <ScheduledMark status={myStatus} />}
       <ChevronRight
         className="text-muted-foreground/60 size-4 shrink-0 md:hidden"
         aria-hidden
@@ -173,53 +197,87 @@ const PlanAgendaRow = ({
   );
 };
 
+/** On the day, straight to what whoever leads needs: the brief, and the service as it runs. */
+const TodayLinks = ({ row }: { row: ServicePlanRow }) => {
+  const plan = { serviceTypeId: row.serviceTypeId, planId: row.planId };
+  return (
+    <div className="flex shrink-0 gap-2 px-3.5 max-md:pb-3">
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/$view"
+        params={{ ...plan, view: "brief" }}
+        aria-label={`Brief, ${row.serviceTypeName}`}
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        Brief
+      </Link>
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/live"
+        params={plan}
+        aria-label={`Live, ${row.serviceTypeName}`}
+        className={buttonVariants({ size: "sm" })}
+      >
+        Live
+      </Link>
+    </div>
+  );
+};
+
 const PlanAgendaDay = ({
   day,
   todayKey,
   selectedPlanId,
-  myScheduledPlanIdSet,
+  myStatusByPlan,
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
 }: Omit<
   PlanListProps,
-  "isInitialLoading" | "visibleRows" | "searchedThrough"
+  "isInitialLoading" | "visibleRows" | "searchedThrough" | "searching"
 > & {
   day: PlanDayGroup;
   todayKey: string;
-}) => (
-  <li className="flex">
-    <PlanDay
-      date={day.date}
-      orgTimeZone={orgTimeZone}
-      isToday={day.dayKey === todayKey}
-    />
-    <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
-      {day.rows.map((row) => (
-        <li key={`${row.serviceTypeId}:${row.planId}`}>
-          <PlanAgendaRow
-            row={row}
-            isActive={row.planId === selectedPlanId}
-            isScheduledForCurrentUser={myScheduledPlanIdSet.has(row.planId)}
-            onSelect={handleSelectRow}
-            getPlanIntentProps={getPlanIntentProps}
-            orgTimeZone={orgTimeZone}
-          />
-        </li>
-      ))}
-    </ul>
-  </li>
-);
+}) => {
+  const isToday = day.dayKey === todayKey;
+  return (
+    <li className="flex">
+      <PlanDay date={day.date} orgTimeZone={orgTimeZone} isToday={isToday} />
+      <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
+        {day.rows.map((row) => (
+          <li
+            key={`${row.serviceTypeId}:${row.planId}`}
+            className={cn(isToday && "md:flex md:items-center")}
+          >
+            <PlanAgendaRow
+              row={row}
+              isActive={row.planId === selectedPlanId}
+              myStatus={myStatusByPlan.get(row.planId) ?? null}
+              onSelect={handleSelectRow}
+              getPlanIntentProps={getPlanIntentProps}
+              orgTimeZone={orgTimeZone}
+            />
+            {isToday ? <TodayLinks row={row} /> : null}
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+};
 
-const PlanListEmpty = ({ title }: { title: string }) => (
+const PlanListEmpty = ({
+  title,
+  searching,
+}: {
+  title: string;
+  searching: boolean;
+}) => (
   <div className="py-10">
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Search />
+          {searching ? <Search /> : <CalendarDays />}
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
-        <NoResultsNotice />
+        {searching ? <NoResultsNotice /> : null}
       </EmptyHeader>
     </Empty>
   </div>
@@ -227,7 +285,7 @@ const PlanListEmpty = ({ title }: { title: string }) => (
 
 type AgendaDayProps = Omit<
   PlanListProps,
-  "isInitialLoading" | "visibleRows" | "searchedThrough"
+  "isInitialLoading" | "visibleRows" | "searchedThrough" | "searching"
 >;
 
 const PlanMonths = ({
@@ -263,6 +321,7 @@ const PlanAgenda = ({
   isInitialLoading,
   visibleRows,
   searchedThrough,
+  searching,
   ...dayProps
 }: PlanListProps) => {
   if (isInitialLoading) {
@@ -271,10 +330,11 @@ const PlanAgenda = ({
   if (visibleRows.length === 0) {
     return (
       <PlanListEmpty
+        searching={searching}
         title={
           searchedThrough === null
             ? "No service types selected"
-            : `No matching plans through ${formatDayKey(searchedThrough)}`
+            : `No ${searching ? "matching " : ""}plans through ${formatDayKey(searchedThrough)}`
         }
       />
     );
@@ -295,6 +355,7 @@ const PastServices = ({
   if (rows.length === 0) {
     return (
       <PlanListEmpty
+        searching
         title={
           since === null
             ? "No matching past services"
@@ -367,109 +428,24 @@ const AgendaFooter = ({
   );
 };
 
-interface MyScheduledServicesProps {
-  rows: ServicePlanRow[];
-  pendingCount: number;
-  isLoading: boolean;
-  onSelect: (row: ServicePlanRow) => void;
-  getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
-  orgTimeZone: string;
-}
-
-const myServiceCellClass = "w-[min(13rem,56vw)] shrink-0 snap-start md:w-auto";
-
-const MyScheduledServices = ({
-  rows,
-  pendingCount,
-  isLoading,
-  onSelect,
-  getPlanIntentProps,
-  orgTimeZone,
-}: MyScheduledServicesProps) => {
-  if (!isLoading && rows.length === 0) {
-    return null;
-  }
-
-  const now = currentDate();
-  return (
-    <Panel data-tour="your-services" className="shrink-0">
-      <PanelHeading
-        icon={<CalendarCheck />}
-        title="Your services"
-        action={
-          pendingCount > 0 ? (
-            <Link
-              to="/my-schedule"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              <span className="text-status-scheduled">
-                {pendingCount} to answer
-              </span>
-              <ChevronRight aria-hidden data-icon="inline-end" />
-            </Link>
-          ) : undefined
-        }
+/** The person's unanswered requests, once each; gone when every one has an answer. */
+const RequestsToAnswer = ({ count }: { count: number }) =>
+  count === 0 ? null : (
+    <Link
+      to="/my-schedule"
+      className={cn(
+        buttonVariants({ variant: "ghost" }),
+        "shrink-0 self-start"
+      )}
+    >
+      <span
+        aria-hidden
+        className="bg-status-scheduled-bright size-2 rounded-full"
       />
-      <PanelBody>
-        <div className="no-scrollbar snap-x overflow-x-auto overscroll-x-contain">
-          <PanelCells className="max-md:flex md:grid-cols-2 lg:grid-cols-4">
-            {isLoading
-              ? Array.from({ length: 4 }, (_, index) => (
-                  <li key={index} className={cn(myServiceCellClass, "p-3.5")}>
-                    <Skeleton variant="text" className="mb-2 h-3.5 w-20" />
-                    <Skeleton variant="text" className="h-3.5 w-32" />
-                  </li>
-                ))
-              : rows.map((row) => (
-                  <li
-                    key={`${row.serviceTypeId}:${row.planId}`}
-                    className={myServiceCellClass}
-                  >
-                    <Item
-                      size="flush"
-                      className="h-full"
-                      render={
-                        <Link
-                          {...planWorkspaceLink(row.serviceTypeId, row.planId)}
-                          aria-label={`${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`}
-                        />
-                      }
-                      {...getPlanIntentProps(row)}
-                      onClick={(event) => {
-                        if (isPlainClick(event)) {
-                          event.preventDefault();
-                          onSelect(row);
-                        }
-                      }}
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
-                          {formatCalendarDateLabel(
-                            row.sortDate,
-                            orgTimeZone,
-                            "weekdayMonthDay"
-                          )}
-                          <span className="text-status-confirmed truncate text-xs font-medium">
-                            {formatPlanRelativeDay(
-                              row.sortDate,
-                              now,
-                              orgTimeZone
-                            )}
-                          </span>
-                        </span>
-                        <span className="truncate text-sm">
-                          {row.serviceTypeName}
-                        </span>
-                      </span>
-                    </Item>
-                  </li>
-                ))}
-          </PanelCells>
-        </div>
-      </PanelBody>
-    </Panel>
+      {count} to answer
+      <ChevronRight aria-hidden data-icon="inline-end" />
+    </Link>
   );
-};
 
 /** Weeks shows one service type at a time; its page switches between them. */
 const WeeksLink = ({
@@ -517,10 +493,10 @@ export const ServicePlanTableSelector = ({
     isRetrying,
     retryFailed,
     visibleRows,
+    searching,
     pastSearch,
-    myScheduledRows,
-    myPendingRequestCount,
-    myScheduledPlanIdSet,
+    requestsToAnswer,
+    myStatusByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,
@@ -641,7 +617,7 @@ export const ServicePlanTableSelector = ({
     !failedToOpen && !(pastSearch.active && visibleRows.length === 0);
   const dayProps = {
     selectedPlanId,
-    myScheduledPlanIdSet,
+    myStatusByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,
@@ -657,15 +633,6 @@ export const ServicePlanTableSelector = ({
           onRetry={retryFailed}
         />
       ) : null}
-      <MyScheduledServices
-        rows={myScheduledRows}
-        pendingCount={myPendingRequestCount}
-        isLoading={isInitialLoading}
-        onSelect={handleSelectRow}
-        getPlanIntentProps={getPlanIntentProps}
-        orgTimeZone={orgTimeZone}
-      />
-
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
         <div
           data-tour="plan-search"
@@ -707,6 +674,8 @@ export const ServicePlanTableSelector = ({
           />
         </div>
 
+        <RequestsToAnswer count={requestsToAnswer} />
+
         <LoadingBar
           active={isNavigating || isRefreshing}
           className="shrink-0"
@@ -727,6 +696,7 @@ export const ServicePlanTableSelector = ({
                 isInitialLoading={isInitialLoading}
                 visibleRows={visibleRows}
                 searchedThrough={searchedThrough}
+                searching={searching}
                 {...dayProps}
               />
             ) : null}

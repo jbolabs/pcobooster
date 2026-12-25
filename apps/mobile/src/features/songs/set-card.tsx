@@ -16,7 +16,7 @@ import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { ReadStatus } from "../plan/read-status";
 import { planHref, planReads } from "../plan/reads";
-import { songHref } from "./reads";
+import { planSongHref } from "./reads";
 
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.md, marginHorizontal: Spacing.lg },
@@ -54,7 +54,7 @@ const SetSong = ({ item }: { item: PlanItem }) => {
       disabled={song === null}
       onPress={() => {
         if (song !== null) {
-          router.push(songHref(song.id));
+          router.push(planSongHref(song.id, item));
         }
       }}
       style={({ pressed }) => [

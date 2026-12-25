@@ -70,6 +70,11 @@ export interface SongHistory {
   truncated: boolean;
 }
 
+/** A song's history, and when it was last sung before that. */
+export interface SongSchedule extends SongHistory {
+  lastBefore: Date | null;
+}
+
 export interface SongHistoryDependencies {
   readonly songs: Pick<PlanningCenterSongsService, "getSongSchedules">;
   readonly resolveTimeZone: Effect.Effect<string, PlanningCenterError>;
@@ -98,4 +103,38 @@ export const getSongHistory = (
       entries: toSongHistory(schedules.data),
       truncated: schedules.truncated,
     };
+  });
+
+export interface SongScheduleDependencies extends SongHistoryDependencies {
+  readonly songs: Pick<
+    PlanningCenterSongsService,
+    "getSongSchedules" | "getLastSongSchedule"
+  >;
+}
+
+/**
+ * The song's history, and for one no service sang in the year before today, the last time any did:
+ * a second request that tells a Christmas song from a new one.
+ */
+export const getSongSchedule = (
+  songId: string,
+  now: Date,
+  dependencies: SongScheduleDependencies
+): Effect.Effect<SongSchedule, PlanningCenterError> =>
+  Effect.gen(function* readSongSchedule() {
+    const history = yield* getSongHistory(songId, now, dependencies);
+    const timeZone = yield* dependencies.resolveTimeZone;
+    const today = formatCalendarDayInTimeZone(now, timeZone);
+    if (
+      history.truncated ||
+      history.entries.some(
+        ({ sortDate }) =>
+          formatCalendarDayInTimeZone(sortDate, timeZone) < today
+      )
+    ) {
+      return { ...history, lastBefore: null };
+    }
+    const last = yield* dependencies.songs.getLastSongSchedule(songId, today);
+    const [entry] = toSongHistory(last === null ? [] : [last]);
+    return { ...history, lastBefore: entry?.sortDate ?? null };
   });

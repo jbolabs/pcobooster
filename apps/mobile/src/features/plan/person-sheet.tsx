@@ -218,7 +218,7 @@ export const LineupPersonSheet = () => {
   const conflicts = useRosterConflicts(ids, query.data);
   const access = useQuery(planReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
-  const { canSchedule } = rosterAccess(
+  const { canScheduleTeam } = rosterAccess(
     access.data,
     serviceTypeId,
     accounts.data?.demo ?? false
@@ -256,7 +256,7 @@ export const LineupPersonSheet = () => {
       key={`${planId}:${teamId}:${positionId}:${personId}`}
       ids={ids}
       assignment={rosterAssignment(ids, { teamId, id: positionId }, person)}
-      canSchedule={canSchedule}
+      canSchedule={canScheduleTeam(teamId)}
       conflict={conflicts.get(personId)}
       caption={`${group?.teamName ?? ""} · ${position?.name ?? ""}`}
     />

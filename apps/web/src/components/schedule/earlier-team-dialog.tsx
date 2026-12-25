@@ -1,5 +1,8 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { suggestPlanSources } from "@pcobooster/planning-center-models/new-plan";
+import {
+  churchOccasion,
+  suggestTeamSources,
+} from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import { earlierTeamSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
@@ -116,12 +119,14 @@ const EarlierTeamPicker = ({
   );
   const [chosenId, setChosenId] = useState<string | null>(null);
   const earlier = pastPlans.filter((dated) => dated.plan.id !== plan.planId);
-  const suggestions = suggestPlanSources(earlier, day);
+  const suggestions = suggestTeamSources(earlier, day);
   const suggestedIds = new Set(suggestions.map(({ plan: { id } }) => id));
   const source =
     earlier.find(({ plan: { id } }) => id === chosenId) ?? suggestions[0];
 
-  if (history.isPending || (chosenId === null && reachingBack)) {
+  const occasionLoading =
+    chosenId === null && reachingBack && churchOccasion(day) !== null;
+  if (history.isPending || occasionLoading) {
     return <TeamSkeleton />;
   }
   return (

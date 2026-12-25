@@ -5,12 +5,17 @@ import {
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { RefObject } from "react";
 import { RefreshControl, ScrollView, Share, View } from "react-native";
+import type { HostInstance } from "react-native";
 
 import { useFeatures } from "../../../app-shell/features";
+import { whileSharing } from "../../../components/action-sheet";
 import { EmptyState } from "../../../components/empty-state";
+import { HeaderAnchor } from "../../../components/header-anchor";
 import { OfflineNotice } from "../../../components/offline";
+import { anchorRect, anchorTag } from "../../../components/share-anchor";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
@@ -46,7 +51,8 @@ const Pending = ({
 const useShareBrief = (
   shareable: ShareableBrief | null,
   timeZone: string,
-  scope: string
+  scope: string,
+  anchor: RefObject<HostInstance | null>
 ) => {
   const toasts = useToasts();
   const [sharing, setSharing] = useState(false);
@@ -66,10 +72,17 @@ const useShareBrief = (
   };
   return {
     text: run(async () => {
-      await Share.share({ message: shareable.writeText() });
+      await whileSharing(
+        async () =>
+          await Share.share(
+            { message: shareable.writeText() },
+            { anchor: anchorTag(anchor.current) }
+          )
+      );
     }),
     pdf: run(async () => {
-      if (!(await shareBrief(shareable.page, timeZone, scope))) {
+      const rect = anchorRect(anchor.current);
+      if (!(await shareBrief(shareable.page, timeZone, scope, rect))) {
         toasts.showError("Sharing isn’t available on this device.");
       }
     }),
@@ -90,6 +103,9 @@ export const PlanBriefScreen = () => {
     times,
     items,
     groups,
+    changes,
+    removed,
+    seenTimes,
     shareable,
     refreshing,
     onRefresh,
@@ -97,7 +113,8 @@ export const PlanBriefScreen = () => {
   const router = useRouter();
   const songPath = useSongPath();
   const { chordCharts } = useFeatures();
-  const share = useShareBrief(shareable, timeZone, scope);
+  const anchor = useRef<HostInstance>(null);
+  const share = useShareBrief(shareable, timeZone, scope, anchor);
 
   const openChart = (itemId: string) => {
     const item = items.data?.find(({ id }) => id === itemId);
@@ -116,7 +133,6 @@ export const PlanBriefScreen = () => {
   };
   const options = {
     title: "Brief",
-    headerStyle: { backgroundColor: colors.surfaceCanvas },
     unstable_headerRightItems: () => [
       {
         type: "menu" as const,
@@ -191,7 +207,10 @@ export const PlanBriefScreen = () => {
           {times.data === undefined ? (
             <Pending error={times.error} retry={onRefresh} />
           ) : (
-            <BriefTimes times={briefTimes(times.data, groups.data ?? [])} />
+            <BriefTimes
+              seen={seenTimes}
+              times={briefTimes(times.data, groups.data ?? [])}
+            />
           )}
         </BriefCard>
         <BriefCard
@@ -206,6 +225,8 @@ export const PlanBriefScreen = () => {
             <Pending error={items.error} retry={onRefresh} />
           ) : (
             <BriefOrder
+              changes={changes}
+              removed={removed}
               openChart={chordCharts ? openChart : null}
               order={briefOrder(items.data, times.data ?? [])}
             />
@@ -219,6 +240,7 @@ export const PlanBriefScreen = () => {
           <BriefTeams teams={briefTeams(groups.data)} />
         )}
       </ScrollView>
+      <HeaderAnchor ref={anchor} />
     </>
   );
 };

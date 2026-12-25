@@ -1,0 +1,29 @@
+appId: com.pcobooster.ios
+---
+# Fixture writes only: schedule someone from their own page, and undo it.
+- tapOn: "People"
+- extendedWaitUntil:
+    visible:
+      id: "people-list"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "people-row-4100104"
+    centerElement: true
+- tapOn:
+    id: "people-row-4100104"
+- tapOn:
+    id: "person-schedule"
+- extendedWaitUntil:
+    visible:
+      id: "person-opening-881261025-3301"
+    timeout: 30000
+- takeScreenshot: person-schedule-sheet
+- tapOn:
+    id: "person-opening-881261025-3301"
+- assertVisible: "Scheduled for .*Oct 25, 2026. Undo"
+- takeScreenshot: person-schedule-undo
+- tapOn:
+    id: "undo"
+- assertNotVisible:
+    id: "undo"

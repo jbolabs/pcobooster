@@ -4,6 +4,8 @@ import type { PeopleDashboardScope } from "@/lib/people-dashboard";
 
 /** What lists keep for a return to them; each page's names start with its section. */
 export interface KeptState {
+  /** The calendar's month, `YYYY-MM`. */
+  "mySchedule.month": string;
   "services.search": string;
   /** Whether the search has been taken to past services too. */
   "services.past": boolean;
@@ -15,6 +17,8 @@ export interface KeptState {
   "songs.search": string;
   /** How far back the rotation goes, in pages of services. */
   "songs.rotation": number;
+  /** How far back the recent sets go, in windows of weeks. */
+  "songs.sets": number;
   "songs.shown": { view: string; count: number };
 }
 
@@ -37,8 +41,8 @@ export interface VisitTrail {
     value: KeptState[Name]
   ) => void;
   /**
-   * How far back the list above this page is, as a negative step for `history.go`. Null when
-   * the way here led through another section, so going up opens the list afresh.
+   * How far back the list this page was opened from is, as a negative step for `history.go`.
+   * Null when the way here led through any other section, so going up opens the list afresh.
    */
   readonly stepsUpTo: (parentPath: string) => number | null;
   /** Whether Back or Forward led here, so the page returns to where it was scrolled. */
@@ -89,12 +93,13 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
     },
     stepsUpTo: (parentPath) => {
       const index = currentIndex();
+      const [, section = ""] = currentVisit().pathname.split("/");
       for (let step = 1; step <= index; step += 1) {
         const visit = visits.get(index - step);
         if (visit?.pathname === parentPath) {
           return -step;
         }
-        if (visit?.pathname.startsWith(`${parentPath}/`) !== true) {
+        if (visit?.pathname.startsWith(`/${section}/`) !== true) {
           return null;
         }
       }

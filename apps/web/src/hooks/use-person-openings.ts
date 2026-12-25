@@ -4,6 +4,11 @@ import {
   isAwayFor,
   plansTheyMayServe,
 } from "@pcobooster/planning-center-models/person-availability";
+import {
+  openingsFor,
+  positionIdsOf,
+  teamsToSchedule,
+} from "@pcobooster/planning-center-models/person-openings";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type {
   ServiceType,
@@ -22,7 +27,6 @@ import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useUpcomingPlans } from "@/hooks/use-upcoming-plans";
 import { isWaiting } from "@/lib/is-waiting";
 import { readFailureOf } from "@/lib/load-failure";
-import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 
 const NO_SERVICE_TYPES: ServiceType[] = [];
 
@@ -61,23 +65,15 @@ export const usePersonOpenings = (
   const { snapshot } = usePlanningCenterAccess();
   const { data: serviceTypes = NO_SERVICE_TYPES } = useServiceTypes();
   const roster = useQuery(peopleDashboardRosterQueryOptions);
-  const ledTeamIds = new Set(roster.data?.ledTeamIds);
-  const teams = (roster.data?.teams ?? []).filter(
-    ({ id, serviceTypeId, personIds }) => {
-      if (
-        snapshot === null ||
-        serviceTypeId === null ||
-        !personIds.includes(personId)
-      ) {
-        return false;
-      }
-      const { scheduleAllTeams, scheduleLedTeams } = serviceTypeAbilities(
-        snapshot,
-        serviceTypeId
-      );
-      return scheduleAllTeams || (scheduleLedTeams && ledTeamIds.has(id));
-    }
-  );
+  const teams =
+    snapshot === null || roster.data === undefined
+      ? []
+      : teamsToSchedule(
+          roster.data.teams,
+          personId,
+          snapshot,
+          new Set(roster.data.ledTeamIds)
+        );
   const teamPositions = useQueries({
     queries: teams.map(({ id }) => teamPositionPeopleQueryOptions(id)),
   });

@@ -3,9 +3,11 @@ import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type {
   PlanOrder,
   PlanSchedule,
+  PlanSong,
   PlanStaffing,
   ReadinessCheck,
   PlanView,
+  TeamStaffing,
 } from "@pcobooster/planning-center-models/plan-overview";
 import {
   buildReadinessChecks,
@@ -13,8 +15,10 @@ import {
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
+import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
 import {
   ChevronRight,
   CircleAlert,
@@ -25,7 +29,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PackedColumns } from "@/components/packed-columns";
@@ -34,7 +38,10 @@ import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
+import { NewSongMark } from "@/components/songs/new-song-mark";
+import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
+import { SongNewcomersMark } from "@/components/songs/song-newcomers-mark";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
@@ -46,8 +53,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
+import type { PeopleToCheck } from "@/lib/route-search";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +64,21 @@ export interface PlanRef {
   serviceTypeId: string;
   planId: string;
 }
+
+/** Lines about people open Lineup with only them. */
+const PEOPLE_TO_CHECK: Partial<Record<ReadinessCheck["id"], PeopleToCheck>> = {
+  conflicts: "conflicts",
+  responses: "unanswered",
+};
+
+const checkLink = (plan: PlanRef, { id, state, view }: ReadinessCheck) => {
+  const show = state === "todo" ? PEOPLE_TO_CHECK[id] : undefined;
+  return linkOptions({
+    to: "/services/$serviceTypeId/plans/$planId/$view",
+    params: { ...plan, view },
+    search: { show },
+  });
+};
 
 const viewLink = (plan: PlanRef, view: PlanView) =>
   planSlotLink({ ...plan, view, teamId: null, positionId: null });
@@ -152,7 +176,7 @@ const ReadinessCheckItem = ({
   return (
     <Item
       size="flush"
-      render={<Link {...viewLink(plan, check.view)} />}
+      render={<Link {...checkLink(plan, check)} />}
       aria-label={`${check.label}. Open ${getPlanViewLabel(check.view)}`}
     >
       <ReadinessCheckIcon state={check.state} />
@@ -288,34 +312,23 @@ const FilledBar = ({
   );
 };
 
-const StaffingBar = ({ staffing }: { staffing: PlanStaffing }) => (
-  <li className="flex flex-col gap-2.5 px-3.5 py-3.5">
-    <FilledBar
-      confirmed={staffing.confirmed}
-      pending={staffing.pending}
-      total={staffing.total}
-      className="h-2"
-    />
-    <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums">
-      <span className="flex items-center gap-1.5">
-        <span className="bg-status-confirmed-bright size-2 rounded-full" />
-        {staffing.confirmed} confirmed
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="bg-status-scheduled-bright size-2 rounded-full" />
-        {staffing.pending} pending
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="bg-muted-foreground/30 size-2 rounded-full" />
-        {staffing.open} open
-      </span>
-    </p>
-  </li>
-);
-
 type OpenPosition = PlanStaffing["openPositions"][number];
 
-/** A position still open on this plan. It opens the people who could fill it, or Assign. */
+const slotOf = ({
+  teamId,
+  teamName,
+  positionId,
+  positionName,
+  source,
+}: OpenPosition): SlotRef => ({
+  teamId,
+  teamName,
+  positionId,
+  positionName,
+  source,
+});
+
+/** A position usually left open. It opens the people who could fill it, or Assign. */
 const OpenPositionRow = ({
   plan,
   position,
@@ -328,13 +341,10 @@ const OpenPositionRow = ({
   seat: PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => {
-  const slot: SlotRef = {
-    teamId: position.teamId,
-    teamName: position.teamName,
-    positionId: position.positionId,
-    positionName: position.positionName,
-    source: position.source,
-  };
+  const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
+    position.teamId
+  );
+  const slot = slotOf(position);
   const label = `Assign ${position.positionName} on ${position.teamName}`;
   const content = (
     <>
@@ -342,7 +352,7 @@ const OpenPositionRow = ({
         aria-hidden
         className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
-        <UserPlus className="size-3" />
+        {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
       <span className="min-w-0 flex-1 truncate font-medium">
         {position.positionName}
@@ -356,6 +366,13 @@ const OpenPositionRow = ({
       </span>
     </>
   );
+  if (!canSchedule) {
+    return (
+      <Item size="flush" className="flex-nowrap">
+        {content}
+      </Item>
+    );
+  }
   if (seat !== null) {
     return (
       <SeatPicker
@@ -385,6 +402,75 @@ const OpenPositionRow = ({
       }
       aria-label={label}
       {...getSlotIntentProps(slot)}
+    >
+      {content}
+    </Item>
+  );
+};
+
+/** How full a team is. While it has open positions, it opens the first of them in Assign. */
+const TeamRow = ({
+  plan,
+  team,
+  firstOpen,
+  getSlotIntentProps,
+}: {
+  plan: PlanRef;
+  team: TeamStaffing;
+  firstOpen: OpenPosition | undefined;
+  getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
+}) => {
+  const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
+    team.teamId
+  );
+  const filled = team.confirmed + team.pending;
+  const total = filled + team.open;
+  const content = (
+    <>
+      <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
+        <TeamPickerIcon teamName={team.teamName} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {team.teamName}
+      </span>
+      <FilledBar
+        confirmed={team.confirmed}
+        pending={team.pending}
+        total={total}
+        className="h-1.5 w-24 shrink-0 max-[19rem]:hidden lg:w-36"
+      />
+      <span
+        className={cn(
+          "w-9 text-right text-sm tabular-nums",
+          team.open === 0
+            ? "text-muted-foreground"
+            : "text-status-declined font-medium"
+        )}
+      >
+        {filled}/{total}
+      </span>
+    </>
+  );
+  return firstOpen === undefined || !canSchedule ? (
+    <Item size="flush" className="flex-nowrap">
+      {content}
+    </Item>
+  ) : (
+    <Item
+      size="flush"
+      className="flex-nowrap"
+      render={
+        <Link
+          {...planSlotLink({
+            ...plan,
+            view: "assign",
+            teamId: firstOpen.teamId,
+            positionId: firstOpen.positionId,
+          })}
+        />
+      }
+      aria-label={`${team.teamName}, ${filled} of ${total} filled. Open Assign`}
+      {...getSlotIntentProps(slotOf(firstOpen))}
     >
       {content}
     </Item>
@@ -433,34 +519,18 @@ export const PeopleCard = ({
           <RowsSkeleton rows={6} />
         ) : (
           <>
-            {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
-            {staffing.openPositions.map(positionRow)}
-            {staffing.teams.map((team) => {
-              const filled = team.confirmed + team.pending;
-              const total = filled + team.open;
-              return (
-                <li
-                  key={team.teamId}
-                  className="flex min-h-11 items-center gap-3 px-3.5"
-                >
-                  <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
-                    <TeamPickerIcon teamName={team.teamName} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {team.teamName}
-                  </span>
-                  <FilledBar
-                    confirmed={team.confirmed}
-                    pending={team.pending}
-                    total={total}
-                    className="h-1.5 w-24 shrink-0 lg:w-36"
-                  />
-                  <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
-                    {filled}/{total}
-                  </span>
-                </li>
-              );
-            })}
+            {staffing.teams.map((team) => (
+              <li key={team.teamId}>
+                <TeamRow
+                  plan={plan}
+                  team={team}
+                  firstOpen={staffing.openPositions.find(
+                    ({ teamId }) => teamId === team.teamId
+                  )}
+                  getSlotIntentProps={getSlotIntentProps}
+                />
+              </li>
+            ))}
             {staffing.teams.length === 0 &&
             staffing.usuallyOpenPositions.length === 0 ? (
               <EmptyRow>No positions yet.</EmptyRow>
@@ -490,72 +560,198 @@ export const PeopleCard = ({
   );
 };
 
-const describeOrder = (order: PlanOrder): string | null => {
-  const length = formatDuration(order.serviceLength);
+/** "3 songs · 54:00 service"; services with an order of their own say their length over their songs. */
+const describeOrder = (
+  order: PlanOrder,
+  services: readonly ServiceLength[] | null,
+  newSongs: ReadonlySet<string> | undefined
+): string | null => {
+  const length =
+    services?.length === 1 ? formatDuration(order.serviceLength) : null;
   if (order.songs.length === 0) {
     return length === null ? null : `${length} service`;
   }
-  const songs =
+  // A song in both the morning and the evening is one to learn.
+  const newCount = new Set(
+    order.songs.flatMap(({ id, songId }) =>
+      newSongs?.has(id) === true ? [songId] : []
+    )
+  ).size;
+  const count =
     order.songs.length === 1 ? "1 song" : `${order.songs.length} songs`;
-  return length === null ? songs : `${songs} · ${length} service`;
+  const songs = newCount === 0 ? count : `${count}, ${newCount} new`;
+  return length === null ? songs : `${songs} · ${length}`;
 };
+
+/** "6:00 PM", and how long that service is planned to run, over its songs. */
+const ServiceRow = ({ length }: { length: ServiceLength }) => {
+  const timeZone = useOrganizationTimeZone();
+  const planned = formatDuration(length.planned);
+  return length.time === null ? null : (
+    <li className="bg-muted/40 flex min-h-9 items-center justify-between gap-3 px-3.5 text-sm tabular-nums">
+      <h3 className="font-medium">
+        {formatTimeOfDay(length.time.startsAt, timeZone)}
+      </h3>
+      {planned === null ? null : (
+        <span className="text-muted-foreground">{planned}</span>
+      )}
+    </li>
+  );
+};
+
+const SongRow = ({
+  song,
+  number,
+  isWithoutFiles,
+  isNew,
+  newcomers,
+}: {
+  song: PlanSong;
+  /** Its place among the songs sung; null for a backup. */
+  number: number | null;
+  isWithoutFiles: boolean;
+  isNew: boolean;
+  newcomers?: SongNewcomers;
+}) => (
+  <li className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm">
+    <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
+      {number}
+    </span>
+    <span className="min-w-0 flex-1 truncate font-medium">
+      {song.songId === null ? (
+        song.title
+      ) : (
+        <SongLink
+          songId={song.songId}
+          arrangementId={song.arrangementId}
+          keyId={song.keyId}
+          wholeRow
+        >
+          {song.title}
+        </SongLink>
+      )}
+    </span>
+    {isNew ? <NewSongMark /> : null}
+    {newcomers === undefined ? null : (
+      <SongNewcomersMark title={song.title} newcomers={newcomers} />
+    )}
+    {isWithoutFiles ? (
+      <span className="text-status-scheduled shrink-0">No files</span>
+    ) : null}
+    {song.keyLabel === null ? (
+      <span className="text-status-scheduled">No key</span>
+    ) : (
+      <span className="w-10 text-right font-semibold">{song.keyLabel}</span>
+    )}
+  </li>
+);
 
 export const SongsCard = ({
   plan,
   order,
+  services,
   withoutFiles,
+  newSongs,
+  newcomers,
+  changedSongs = 0,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
+  /** Each service's own items, or one with the whole order; null until the times are known. */
+  services: readonly ServiceLength[] | null;
   /** Songs with nothing to practice from. */
   withoutFiles?: ReadonlySet<string>;
-}) => (
-  <Panel>
-    <PanelHeading
-      icon={<ListMusic />}
-      title="Songs"
-      summary={order === null ? <SummarySkeleton /> : describeOrder(order)}
-      action={<OpenViewLink plan={plan} view="plan" />}
-    />
-    <PanelBody render={<ol />}>
-      {order === null ? <RowsSkeleton rows={3} /> : null}
-      {order?.songs.length === 0 ? <EmptyRow>No songs yet.</EmptyRow> : null}
-      {order?.songs.map((song, index) => (
-        <li
-          key={song.id}
-          className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm"
-        >
-          <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
-            {index + 1}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {song.songId === null ? (
-              song.title
-            ) : (
-              <SongLink
-                songId={song.songId}
-                arrangementId={song.arrangementId}
-                wholeRow
-              >
-                {song.title}
-              </SongLink>
-            )}
-          </span>
-          {withoutFiles?.has(song.id) === true ? (
-            <span className="text-status-scheduled shrink-0">No files</span>
-          ) : null}
-          {song.keyLabel === null ? (
-            <span className="text-status-scheduled">No key</span>
+  /** Songs the church has never sung. */
+  newSongs?: ReadonlySet<string>;
+  /** By item id, who hasn't been on a plan with the song in the past year. */
+  newcomers?: ReadonlyMap<string, SongNewcomers>;
+  /** How many changed since the person last looked at them; the Plan tab says how. */
+  changedSongs?: number;
+}) => {
+  const serviceOf = new Map(
+    services?.flatMap((service) =>
+      service.items.map(({ id }) => [id, service] as const)
+    )
+  );
+  return (
+    <Panel>
+      <PanelHeading
+        icon={<ListMusic />}
+        title="Songs"
+        summary={
+          order === null ? (
+            <SummarySkeleton />
           ) : (
-            <span className="w-10 text-right font-semibold">
-              {song.keyLabel}
-            </span>
-          )}
-        </li>
-      ))}
-    </PanelBody>
-  </Panel>
-);
+            <>
+              {describeOrder(order, services, newSongs)}
+              {changedSongs === 0 ? null : (
+                <Link
+                  {...viewLink(plan, "plan")}
+                  className="text-status-scheduled relative ml-2 whitespace-nowrap underline-offset-4 after:absolute after:-inset-2 hover:underline"
+                >
+                  {changedSongs} changed
+                </Link>
+              )}
+            </>
+          )
+        }
+        action={
+          <div className="flex">
+            <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
+              Sets
+              <ChevronRight
+                className="size-4"
+                aria-hidden
+                data-icon="inline-end"
+              />
+            </SetsLink>
+            <OpenViewLink plan={plan} view="plan" />
+          </div>
+        }
+      />
+      <PanelBody render={<ol />}>
+        {order === null ? <RowsSkeleton rows={3} /> : null}
+        {order?.songs.length === 0 && order.spares.length === 0 ? (
+          <EmptyRow>No songs yet.</EmptyRow>
+        ) : null}
+        {order?.songs.map((song, index, songs) => {
+          const service = serviceOf.get(song.id);
+          const isFirst =
+            service !== undefined &&
+            service !== serviceOf.get(songs[index - 1]?.id ?? "");
+          return (
+            <Fragment key={song.id}>
+              {isFirst ? <ServiceRow length={service} /> : null}
+              <SongRow
+                song={song}
+                number={index + 1}
+                isWithoutFiles={withoutFiles?.has(song.id) === true}
+                isNew={newSongs?.has(song.id) === true}
+                newcomers={newcomers?.get(song.id)}
+              />
+            </Fragment>
+          );
+        })}
+        {order?.spares.map(({ reason, songs }) => (
+          <Fragment key={reason}>
+            <li className="bg-muted/40 flex min-h-9 items-center px-3.5 text-sm">
+              <h3 className="text-muted-foreground font-medium">{reason}</h3>
+            </li>
+            {songs.map((song) => (
+              <SongRow
+                key={song.id}
+                song={song}
+                number={null}
+                isWithoutFiles={withoutFiles?.has(song.id) === true}
+                isNew={newSongs?.has(song.id) === true}
+              />
+            ))}
+          </Fragment>
+        ))}
+      </PanelBody>
+    </Panel>
+  );
+};
 
 const timeTypeLabel: Record<PlanTime["timeType"], string> = {
   service: "Service",
@@ -630,6 +826,7 @@ export const OverviewLayout = ({
   notes = null,
   files,
 }: {
+  /** Null for someone who can't act on any of it. */
   readiness: ReactNode;
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
@@ -640,29 +837,30 @@ export const OverviewLayout = ({
   /** Null while there are none to show, so an ordinary plan has no empty card. */
   notes?: { rows: number; card: ReactNode } | null;
   files: ReactNode;
-}) => {
-  // The staffing bar and its legend take a row of their own.
-  const peopleRows =
-    staffing === null
-      ? 7
-      : 1 + staffing.openPositions.length + staffing.teams.length;
-  return (
-    <PageScrollArea>
-      <div className="flex flex-col gap-3 pt-1">
-        {readiness}
-        <PackedColumns
-          cards={[
-            { key: "people", rows: peopleRows, card: people },
-            { key: "songs", rows: order?.songs.length ?? 4, card: songs },
-            { key: "times", rows: schedule?.times.length ?? 3, card: times },
-            ...(notes === null ? [] : [{ key: "notes", ...notes }]),
-            { key: "files", rows: 0, card: files },
-          ]}
-        />
-      </div>
-    </PageScrollArea>
-  );
-};
+}) => (
+  <PageScrollArea>
+    <div className="flex flex-col gap-3 pt-1">
+      {readiness}
+      <PackedColumns
+        cards={[
+          { key: "people", rows: staffing?.teams.length ?? 6, card: people },
+          {
+            key: "songs",
+            rows:
+              order === null
+                ? 4
+                : order.songs.length +
+                  order.spares.flatMap(({ songs: spare }) => spare).length,
+            card: songs,
+          },
+          { key: "times", rows: schedule?.times.length ?? 3, card: times },
+          ...(notes === null ? [] : [{ key: "notes", ...notes }]),
+          { key: "files", rows: 0, card: files },
+        ]}
+      />
+    </div>
+  </PageScrollArea>
+);
 
 /** A stand-in for handlers the loading overview never calls. */
 const ignore = () => {
@@ -705,7 +903,7 @@ export const PlanOverviewSkeleton = ({ plan }: { plan: PlanRef }) => (
         getSlotIntentProps={noIntent}
       />
     }
-    songs={<SongsCard plan={plan} order={null} />}
+    songs={<SongsCard plan={plan} order={null} services={null} />}
     times={<TimesCard plan={plan} schedule={null} />}
     files={null}
   />

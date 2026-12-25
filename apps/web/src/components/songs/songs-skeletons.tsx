@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseSongsView } from "@/lib/songs-view";
 import type { SongsView } from "@/lib/songs-view";
+import { cn } from "@/lib/utils";
 
 export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
   <output className="block shrink-0" aria-busy aria-label="Loading songs">
@@ -56,7 +57,7 @@ export const SetSongsSkeleton = () => (
   </output>
 );
 
-/** Recent sets before its plans load: a panel of dated sets. */
+/** Sets before its plans load: a panel of dated sets. */
 export const RecentSetsSkeleton = () => (
   <Panel>
     <PanelHeader>
@@ -169,7 +170,7 @@ export const SongsPageSkeleton = () => {
   );
 };
 
-/** A person's page layout: the working column, then a rail of facts beside it. */
+/** A person's page layout: the working column, then a rail of facts beside it when there are any. */
 export const SongPageLayout = ({
   main,
   rail,
@@ -177,9 +178,16 @@ export const SongPageLayout = ({
   main: ReactNode;
   rail: ReactNode;
 }) => (
-  <div className="grid grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+  <div
+    className={cn(
+      "grid grid-cols-1 items-start gap-3",
+      rail !== null && "@5xl:grid-cols-[minmax(0,1fr)_20rem]"
+    )}
+  >
     <section className="flex min-w-0 flex-col gap-3">{main}</section>
-    <aside className="flex min-w-0 flex-col gap-3">{rail}</aside>
+    {rail === null ? null : (
+      <aside className="flex min-w-0 flex-col gap-3">{rail}</aside>
+    )}
   </div>
 );
 
@@ -202,7 +210,7 @@ const CardSkeleton = ({ rows }: { rows: number }) => (
   </Panel>
 );
 
-/** The arrangement's numbers, files, and schedule, beside its rotation and sequence. */
+/** The arrangement's numbers, files, and schedule, beside its sequence and notes. */
 export const SongBodySkeleton = () => (
   <SongPageLayout
     main={
@@ -223,12 +231,7 @@ export const SongBodySkeleton = () => (
         <CardSkeleton rows={4} />
       </>
     }
-    rail={
-      <>
-        <CardSkeleton rows={3} />
-        <CardSkeleton rows={2} />
-      </>
-    }
+    rail={<CardSkeleton rows={2} />}
   />
 );
 

@@ -1,0 +1,31 @@
+appId: com.pcobooster.ios
+---
+# Fixture writes only: decline Youth Night on Oct 14, and block that day in the same press.
+- extendedWaitUntil:
+    visible:
+      id: "my-schedule-link"
+    timeout: 30000
+- tapOn:
+    id: "my-schedule-link"
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-decline-71000003"
+    centerElement: true
+- tapOn:
+    id: "my-schedule-decline-71000003"
+- assertVisible: "Decline and block Wed, Oct 14"
+- inputText: "Out of town"
+- takeScreenshot: decline-and-block-prompt
+- tapOn: "Decline and block Wed, Oct 14"
+- assertNotVisible:
+    id: "my-schedule-decline-71000003"
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-day-2026-10-14"
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      id: "my-schedule-day-2026-10-14"
+      text: ".*blocked"
+    timeout: 10000
+- takeScreenshot: decline-and-block-month

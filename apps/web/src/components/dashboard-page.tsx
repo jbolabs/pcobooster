@@ -26,6 +26,7 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
+import { LineupPeople } from "@/components/schedule/people-to-check-list";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
 import type { BriefHeading } from "@/components/schedule/plan-brief-tab";
 import {
@@ -148,9 +149,7 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
-          // Large text on a phone leaves the plan's title no room beside it.
-          className:
-            "shrink-0 max-md:size-9 max-md:rounded-full max-[19rem]:hidden",
+          className: "shrink-0",
         })}
       />
     }
@@ -479,9 +478,6 @@ const DashboardPlanHeader = ({
           sortDate={sortDate}
         />
         <BriefLink {...neighbors} />
-        {isNonEmptyString(planningCenterUrl) ? (
-          <PlanningCenterLink href={planningCenterUrl} />
-        ) : null}
       </MobileHeader>
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
@@ -634,7 +630,7 @@ export const DashboardPage = ({
     planId: routePlanId,
     dateKey: toPlanDateKey(planReferenceDate),
     groups: teamPositionGroups,
-    times: planTimes,
+    timesQuery: planTimesQuery,
   });
   if (workspaceFailure !== null) {
     return (
@@ -757,22 +753,29 @@ export const DashboardPage = ({
               title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
-              <LineupTab
-                action={fillLineup}
-                groups={teamPositionGroups ?? []}
+              <LineupPeople
+                plan={{ serviceTypeId, planId }}
+                groups={teamPositionGroups}
                 isLoading={teamPositionsLoading}
-                serviceTypeId={routeServiceTypeId}
-                planId={routePlanId}
-                seriesId={selectedPlan?.seriesId ?? null}
-                dateKey={toPlanDateKey(planReferenceDate)}
-                planTimes={planTimes ?? []}
-                conflicts={conflicts.byPersonId}
-                collapsedTeams={collapsedTeams}
-                onToggleTeam={toggleTeamCollapsed}
-                onSelectPosition={handleSlotSelect}
-                getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddPosition}
-              />
+                conflicts={conflicts}
+              >
+                <LineupTab
+                  action={fillLineup}
+                  groups={teamPositionGroups ?? []}
+                  isLoading={teamPositionsLoading}
+                  serviceTypeId={routeServiceTypeId}
+                  planId={routePlanId}
+                  seriesId={selectedPlan?.seriesId ?? null}
+                  dateKey={toPlanDateKey(planReferenceDate)}
+                  planTimes={planTimes ?? []}
+                  conflicts={conflicts.byPersonId}
+                  collapsedTeams={collapsedTeams}
+                  onToggleTeam={toggleTeamCollapsed}
+                  onSelectPosition={handleSlotSelect}
+                  getSlotIntentProps={getSlotIntentProps}
+                  onAddPosition={handleAddPosition}
+                />
+              </LineupPeople>
             </QueryDataBoundary>
           </TabsContent>
 
@@ -814,6 +817,7 @@ export const DashboardPage = ({
             className="mt-0 flex min-h-0 flex-1 flex-col"
           >
             <PlanBriefTab
+              planDate={planReferenceDate}
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               heading={briefHeading}

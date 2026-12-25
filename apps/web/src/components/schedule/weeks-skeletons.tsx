@@ -17,6 +17,17 @@ export const CellSkeleton = () => (
   </span>
 );
 
+/** A cell of a week whose positions aren't here: on their way, or not coming. */
+export const MissingWeekCell = ({ failed }: { failed: boolean }) =>
+  failed ? (
+    <span className="text-muted-foreground flex min-h-10 items-center px-1.5 text-sm">
+      <span aria-hidden className="bg-muted-foreground h-px w-2" />
+      <span className="sr-only">Didn’t load</span>
+    </span>
+  ) : (
+    <CellSkeleton />
+  );
+
 const skeletonWeeks = ["first", "second", "third"];
 const skeletonRows = ["a", "b", "c", "d", "e", "f", "g", "h"];
 

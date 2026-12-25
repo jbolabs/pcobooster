@@ -170,6 +170,46 @@ describe("the clock when lengths are missing", () => {
     ]);
   });
 
+  it("stops at an unplanned item when most of them have no length", () => {
+    expect(
+      clockOf(
+        [
+          item("promo", { sequence: 1, length: 300 }),
+          item("hosts", { sequence: 2, length: 0 }),
+          item("message", { sequence: 3, length: 0 }),
+          item("closing", { sequence: 4, length: 0 }),
+        ],
+        start
+      )
+    ).toStrictEqual([
+      ["promo", "18:00:00"],
+      ["hosts", "18:05:00"],
+      ["message", null],
+      ["closing", null],
+    ]);
+  });
+
+  it("gives no time to a song kept aside as a backup", () => {
+    expect(
+      clockOf(
+        [
+          song("opener", "G", { sequence: 1, length: 300 }),
+          item("Backup", { sequence: 2, itemType: "header" }),
+          song("spare", "D", { sequence: 3, length: 240 }),
+          item("Close", { sequence: 4, itemType: "header" }),
+          item("closing", { sequence: 5, length: 60 }),
+        ],
+        start
+      )
+    ).toStrictEqual([
+      ["opener", "18:00:00"],
+      ["Backup", null],
+      ["spare", null],
+      ["Close", null],
+      ["closing", "18:05:00"],
+    ]);
+  });
+
   it("gives a warm-up no time, so the service still starts on time", () => {
     expect(
       clockOf(
@@ -314,6 +354,37 @@ describe("the rest of the brief", () => {
     expect(opener?.arrangement).toBe("72 bpm");
   });
 
+  it("keeps the arrangement and key a song is played in, to open its chart", () => {
+    const [opener, welcome] = briefOrder(
+      [
+        song("opener", "G", {
+          song: {
+            id: "s1",
+            title: "Opener",
+            author: "",
+            themes: "",
+            lastScheduledAt: null,
+          },
+          arrangement: {
+            archivedAt: null,
+            id: "a1",
+            name: "",
+            length: null,
+            sequence: [],
+          },
+        }),
+        item("welcome", { sequence: 2 }),
+      ],
+      []
+    );
+    expect(opener?.song).toStrictEqual({
+      id: "s1",
+      arrangementId: "a1",
+      keyId: "opener-key",
+    });
+    expect(welcome?.song).toBeNull();
+  });
+
   it("lists who is serving and what is still open, without unrequested positions", () => {
     expect(briefTeams([band])).toStrictEqual([
       {
@@ -428,6 +499,21 @@ Alto: Ben Cole, 2 open`
     expect(songs).toBe(`Songs
 Kindle (G), led by Ana Ruiz and Drums (open)
 Harbor (D)`);
+  });
+
+  it("says what to rehearse first after the songs", () => {
+    expect(
+      briefText(heading, [song("Kindle", "G", {})], [], [], zone, [
+        "Kindle (G): New to 4 of 11",
+      ])
+    ).toBe(`Come and See
+Sunday Service · Sun, Dec 27
+
+Songs
+Kindle (G)
+
+Rehearse first
+Kindle (G): New to 4 of 11`);
   });
 
   it("leaves out what the plan doesn't have yet", () => {

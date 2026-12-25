@@ -1,5 +1,7 @@
 /** Validated local data uses the same scoped cache and revocable storage lease as API reads. */
 import { planFileSchema } from "@pcobooster/contracts/http/plan-files";
+import { seenPlansSchema } from "@pcobooster/planning-center-models/seen-songs";
+import { seenTimePlansSchema } from "@pcobooster/planning-center-models/seen-times";
 import { Schema } from "effect";
 
 const id = Schema.String.check(
@@ -51,6 +53,18 @@ export const savedSetSchema = Schema.Struct({
   keepUntil: Schema.Number,
 });
 export type SavedSet = typeof savedSetSchema.Type;
+/** What a service type's last few plans had on each position. */
+const usualStaffingSchema = Schema.NullOr(
+  Schema.mutable(
+    Schema.Array(
+      Schema.Struct({
+        key: Schema.String,
+        filled: Schema.Number,
+        asked: Schema.Number,
+      })
+    )
+  )
+);
 export const localQuerySchemas = {
   "songs.recent": Schema.Array(
     Schema.Struct({ id, title: label, author: label })
@@ -59,5 +73,8 @@ export const localQuerySchemas = {
     Schema.isMaxLength(10)
   ),
   "people.preferences": peoplePreferencesSchema,
+  "plan.seenSongs": seenPlansSchema,
+  "plan.seenTimes": seenTimePlansSchema,
+  "plan.usualStaffing": usualStaffingSchema,
   "practice.savedSets": Schema.Array(savedSetSchema),
 } satisfies Readonly<Record<string, Schema.Top>>;

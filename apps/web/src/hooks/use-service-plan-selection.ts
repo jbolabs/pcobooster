@@ -1,7 +1,10 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { joinPositions } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  joinPositions,
+  statusByPlan,
+} from "@pcobooster/planning-center-models/my-schedule";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
@@ -29,8 +32,8 @@ import { queryKeys } from "@/lib/query-keys";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
   lastDayOfWindows,
+  loadsMoreAtEnd,
   readStoredServiceTypeIds,
-  SEARCH_WINDOWS_AHEAD,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
   servicePlanWindows,
 } from "@/lib/service-plan-selection";
@@ -45,10 +48,9 @@ export const useServicePlanSelection = ({
   const serviceTypesQuery = useServiceTypes();
   const { data: serviceTypes } = serviceTypesQuery;
   const serviceTypesLoading = isWaiting(serviceTypesQuery);
-  // Personal cards read their own assignments; the main agenda keeps its bounded windows.
+  // The person's own marks read their assignments; the main agenda keeps its bounded windows.
   const myScheduledPlansQuery = useMyScheduledServices();
-  const { rows: scheduledRows, isLoading: myScheduledPlansLoading } =
-    myScheduledPlansQuery;
+  const { isLoading: myScheduledPlansLoading } = myScheduledPlansQuery;
   const [searchValue, setKeptSearch] = useKeptState(
     "services.search",
     () => ""
@@ -189,25 +191,31 @@ export const useServicePlanSelection = ({
     selectedServiceTypeIdSet
   );
   const lastWindowQueries = planQueries.slice(-selectedTypes.length);
+  const normalizedSearch = deferredSearchValue.trim().toLowerCase();
+  const lastRequestedDay = lastDayOfWindows(requestedWindows) ?? todayKey;
   const canAutoLoadMore =
-    (deferredSearchValue.trim() === "" ||
-      futureWindows < SEARCH_WINDOWS_AHEAD) &&
     selectedTypes.length > 0 &&
     lastWindowQueries.every(
       (query) => query.data !== undefined && !query.isError
     ) &&
-    lastWindowQueries.some((query) => (query.data?.length ?? 0) > 0);
+    loadsMoreAtEnd({
+      windowsAhead: futureWindows,
+      searching: normalizedSearch !== "",
+      lastWindowHasPlans: lastWindowQueries.some(
+        (query) => (query.data?.length ?? 0) > 0
+      ),
+      servesLater: myScheduledPlansQuery.entries.some(
+        ({ serviceTypeId, sortDate }) =>
+          selectedServiceTypeIdSet.has(serviceTypeId) &&
+          formatCalendarDayInTimeZone(sortDate, orgTimeZone) > lastRequestedDay
+      ),
+    });
   const loadLaterWeeks = useCallback(() => {
     setWindows((current) => ({ ...current, future: current.future + 1 }));
   }, [setWindows]);
   const loadEarlierWeeks = useCallback(() => {
     setWindows((current) => ({ ...current, history: current.history + 1 }));
   }, [setWindows]);
-
-  const myScheduledPlanIdSet = useMemo(
-    () => new Set(scheduledRows.map((row) => row.planId)),
-    [scheduledRows]
-  );
 
   const plansLoading = planQueries.some(isWaiting);
   const failedQueries = [
@@ -224,7 +232,7 @@ export const useServicePlanSelection = ({
   };
   // Service types answer at different times, and each one's plans interleave by date, so
   // showing rows as they arrive reshuffles the list under the pointer. The page stays on its
-  // skeleton until every selected service type and the "Your services" lookup have answered,
+  // skeleton until every selected service type and the person's own schedule have answered,
   // then shows them together. Later, a service type added to the filter keeps the current rows
   // on screen, with the loading bar, until its plans arrive.
   const everythingLoaded =
@@ -236,13 +244,6 @@ export const useServicePlanSelection = ({
   const isInitialLoading = !hasLoaded;
   const isRefreshing = hasLoaded && plansLoading;
 
-  const agendaByPlan = new Map(rows.map((row) => [row.planId, row]));
-  const myScheduledRows = scheduledRows.flatMap((row) =>
-    selectedServiceTypeIdSet.has(row.serviceTypeId)
-      ? [agendaByPlan.get(row.planId) ?? row]
-      : []
-  );
-  const normalizedSearch = deferredSearchValue.trim().toLowerCase();
   const matchesSearch = (row: ServicePlanRow) =>
     normalizedSearch === "" ||
     matchesPlanSearch(row, normalizedSearch, orgTimeZone);
@@ -318,6 +319,7 @@ export const useServicePlanSelection = ({
     isRetrying,
     retryFailed,
     visibleRows,
+    searching: normalizedSearch !== "",
     /** Past services are read only when a search asks for them. */
     pastSearch: {
       offered: normalizedSearch !== "" && selectedTypes.length > 0,
@@ -335,11 +337,13 @@ export const useServicePlanSelection = ({
         }
       },
     },
-    myScheduledRows,
-    myPendingRequestCount: joinPositions(myScheduledPlansQuery.entries).filter(
-      ({ service }) => service.status === "pending"
-    ).length,
-    myScheduledPlanIdSet,
+    /** Counted once the list shows, so both arrive together. */
+    requestsToAnswer: isInitialLoading
+      ? 0
+      : joinPositions(myScheduledPlansQuery.entries).filter(
+          ({ service }) => service.status === "pending"
+        ).length,
+    myStatusByPlan: statusByPlan(myScheduledPlansQuery.entries),
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,

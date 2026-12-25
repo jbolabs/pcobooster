@@ -2,9 +2,9 @@ import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { controlSize, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import type { ScrollViewInstance } from "react-native";
 
 import { isPad } from "../../app-shell/is-pad";
 import { useProductClient } from "../../app-shell/queries";
@@ -30,6 +30,8 @@ import { usePlanShell } from "./use-plan-shell";
 const styles = StyleSheet.create({
   // Order and the tab beside it share the width evenly.
   pane: { flex: 1 },
+  /** Behind the open tab at its size, so it keeps its scroll position. */
+  paneBehind: { inset: 0, opacity: 0, position: "absolute" },
   panes: { flex: 1, flexDirection: "row" },
   title: {
     alignItems: "flex-start",
@@ -69,6 +71,29 @@ const PlanOfflineNotice = ({
   );
 };
 
+/** A tab once opened, which stays where it was left while another is open. */
+const KeptPane = ({
+  shown,
+  beside = false,
+  children,
+}: {
+  shown: boolean;
+  /** Whether the order shows to its left. */
+  beside?: boolean;
+  children: ReactNode;
+}) => (
+  <View
+    accessibilityElementsHidden={!shown}
+    pointerEvents={shown ? "auto" : "none"}
+    style={[
+      shown ? styles.pane : styles.paneBehind,
+      beside ? styles.tabBeside : null,
+    ]}
+  >
+    {children}
+  </View>
+);
+
 const PlanContent = () => {
   const shell = usePlanShell();
   const { canEdit } = useContentAccess(shell.ids.serviceTypeId);
@@ -76,15 +101,18 @@ const PlanContent = () => {
   const beside = useTwoPanes();
   const panes = planPanes(shell.segment, beside);
   const router = useRouter();
-  const scroll = useRef<ScrollViewInstance>(null);
-  const offsets = useRef<Partial<Record<PlanSegment, number>>>({});
-  const onSegment = (next: PlanSegment) => {
-    shell.handleSegment(next);
-    scroll.current?.scrollTo({
-      y: offsets.current[next] ?? 0,
-      animated: false,
-    });
-  };
+  const [opened, setOpened] = useState<ReadonlySet<PlanSegment>>(new Set());
+  const open: PlanSegment[] = [
+    ...(panes.order ? ["Plan" as const] : []),
+    ...(panes.tab === null ? [] : [panes.tab]),
+  ];
+  const unopened = open.filter((name) => !opened.has(name));
+  if (unopened.length > 0) {
+    setOpened(new Set([...opened, ...unopened]));
+  }
+  const openedTabs = panes.choices.filter(
+    (name) => name !== "Plan" && opened.has(name)
+  );
   const openTab: PlanSegment = panes.tab ?? "Plan";
   const hasPlan = shell.plan.data !== undefined && shell.plan.data !== null;
   const toolbar = {
@@ -102,21 +130,19 @@ const PlanContent = () => {
     onOpenBrief: hasPlan ? shell.handleBrief : undefined,
     onOpenPlanningCenter: shell.handleSend,
   };
-  const tabContent = () => {
-    if (panes.tab === "Files") {
+  const tabContent = (tab: PlanSegment) => {
+    if (tab === "Files") {
       return <PlanFiles ids={shell.ids} />;
     }
-    if (panes.tab === "Times") {
+    if (tab === "Times") {
       return <PlanTimes ids={shell.ids} />;
     }
     return (
       <ScrollView
-        ref={scroll}
         style={{ backgroundColor: colors.surfaceCanvas }}
+        // The end of the list, where Add team is, rests above the tab bar.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 }}
-        onScroll={(event) => {
-          offsets.current.Lineup = event.nativeEvent.contentOffset.y;
-        }}
         refreshControl={
           <RefreshControl
             refreshing={shell.refreshing}
@@ -124,7 +150,6 @@ const PlanContent = () => {
             tintColor={colors.inkSecondary}
           />
         }
-        scrollEventThrottle={100}
       >
         <PlanLineup
           ids={shell.ids}
@@ -132,6 +157,7 @@ const PlanContent = () => {
           onToggle={shell.handleToggle}
           onSend={shell.handleSend}
           canSchedule={shell.canSchedule}
+          canScheduleTeam={shell.canScheduleTeam}
           notice={shell.notice}
         />
       </ScrollView>
@@ -148,7 +174,7 @@ const PlanContent = () => {
         <Picker
           selection={openTab}
           onSelectionChange={(value: PlanSegment) => {
-            onSegment(value);
+            shell.handleSegment(value);
           }}
           modifiers={[pickerStyle("segmented"), controlSize("large")]}
         >
@@ -195,26 +221,32 @@ const PlanContent = () => {
     // and whatever is open on it.
     return (
       <View style={styles.panes}>
-        {panes.order ? (
-          <View key="order" style={styles.pane}>
+        {opened.has("Plan") ? (
+          <KeptPane key="order" shown={panes.order}>
             {beside ? title : null}
             {beside ? (
               <PlanOfflineNotice ids={shell.ids} segment="Plan" />
             ) : null}
-            <PlanRunSheet ids={shell.ids} toolbar={toolbar} />
-          </View>
+            <PlanRunSheet
+              ids={shell.ids}
+              toolbar={panes.order ? toolbar : null}
+            />
+          </KeptPane>
         ) : null}
-        {panes.tab === null ? null : (
-          <View
-            key="tab"
-            style={[styles.pane, beside ? styles.tabBeside : null]}
-          >
+        {openedTabs.length === 0 ? null : (
+          <KeptPane key="tabs" beside={beside} shown={panes.tab !== null}>
             {beside ? picker : null}
             {beside ? (
-              <PlanOfflineNotice ids={shell.ids} segment={panes.tab} />
+              <PlanOfflineNotice ids={shell.ids} segment={openTab} />
             ) : null}
-            {tabContent()}
-          </View>
+            <View style={styles.pane}>
+              {openedTabs.map((name) => (
+                <KeptPane key={name} shown={panes.tab === name}>
+                  {tabContent(name)}
+                </KeptPane>
+              ))}
+            </View>
+          </KeptPane>
         )}
       </View>
     );

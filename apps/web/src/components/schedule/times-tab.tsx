@@ -1,3 +1,4 @@
+import type { PlanControls } from "@pcobooster/planning-center-models/access";
 import {
   buildEditablePlanTime,
   isValidPlanTimeEdit,
@@ -9,7 +10,10 @@ import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { PlanTimeCreateDialog } from "@/components/schedule/plan-time-create-dialog";
-import { PlanTimeRow } from "@/components/schedule/plan-time-row";
+import {
+  PlanTimeReadRow,
+  PlanTimeRow,
+} from "@/components/schedule/plan-time-row";
 import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +23,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
 import { cn } from "@/lib/utils";
@@ -39,6 +44,7 @@ interface TimesPanelProps {
   savingId: string | null;
   creating: boolean;
   canManageTimes: boolean;
+  canChangeTime: PlanControls["canChangeTime"];
   onAddTime: () => void;
   onEditChange: ReturnType<typeof useTimesTabController>["updateEdit"];
   onCommitEdit: ReturnType<typeof useTimesTabController>["commitEdit"];
@@ -54,6 +60,7 @@ const TimesPanel = ({
   savingId,
   creating,
   canManageTimes,
+  canChangeTime,
   onAddTime,
   onEditChange,
   onCommitEdit,
@@ -65,16 +72,18 @@ const TimesPanel = ({
       icon={<Clock3 />}
       title={planTimes.length === 1 ? "1 time" : `${planTimes.length} times`}
       action={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={creating || !canManageTimes}
-          onClick={onAddTime}
-        >
-          <Plus aria-hidden data-icon="inline-start" />
-          Add time
-        </Button>
+        canChangeTime("rehearsal") ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={creating || !canManageTimes}
+            onClick={onAddTime}
+          >
+            <Plus aria-hidden data-icon="inline-start" />
+            Add time
+          </Button>
+        ) : null
       }
     />
     <PanelBody render={<ul />}>
@@ -82,6 +91,15 @@ const TimesPanel = ({
         const edit =
           edits[planTime.id] ??
           buildEditablePlanTime(planTime, timeZone, teamPositionGroups);
+        if (!canChangeTime(planTime.timeType)) {
+          return (
+            <PlanTimeReadRow
+              key={planTime.id}
+              edit={edit}
+              assignmentGroups={teamPositionGroups}
+            />
+          );
+        }
 
         return (
           <PlanTimeRow
@@ -136,6 +154,7 @@ const TimesTabContent = ({
     createPlanTimeFromEdit,
     openAddTime,
   } = useTimesTabController({ serviceTypeId, planId, seriesId });
+  const { canChangeTime } = usePlanControls(serviceTypeId);
   const revealClassName = useRevealOnLoad(isLoading);
 
   const panelProps = {
@@ -146,6 +165,7 @@ const TimesTabContent = ({
     savingId,
     creating,
     canManageTimes,
+    canChangeTime,
     onAddTime: openAddTime,
     onEditChange: updateEdit,
     onCommitEdit: commitEdit,
@@ -196,14 +216,16 @@ const TimesTabContent = ({
               </EmptyMedia>
               <EmptyTitle>No times yet</EmptyTitle>
             </EmptyHeader>
-            <Button
-              type="button"
-              size="sm"
-              disabled={creating || !canManageTimes}
-              onClick={openAddTime}
-            >
-              Add time
-            </Button>
+            {canChangeTime("rehearsal") ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={creating || !canManageTimes}
+                onClick={openAddTime}
+              >
+                Add time
+              </Button>
+            ) : null}
           </Empty>
         </div>
         {addTimeDialog}

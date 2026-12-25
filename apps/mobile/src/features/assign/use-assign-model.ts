@@ -1,3 +1,4 @@
+import { withPosition } from "@pcobooster/planning-center-models/add-position";
 import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import { getPositionNotificationStates } from "@pcobooster/planning-center-models/scheduling-notifications";
@@ -108,7 +109,7 @@ export const useAssignModel = ({
   const access = useQuery(sharedReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
   const features = useQuery(sharedReads.features(context));
-  const { canSchedule, notice } = rosterAccess(
+  const { canScheduleTeam, notice } = rosterAccess(
     access.data,
     ids.serviceTypeId,
     accounts.data?.demo ?? false
@@ -139,7 +140,13 @@ export const useAssignModel = ({
     matchesSearchText(filter, person.fullName);
   const addable = partition.candidates.filter(matched);
   const unavailable = partition.exceptions.filter(matched);
-  const next = nextOpenSlot(groups, slot);
+  const canSchedule = canScheduleTeam(slot.position.teamId);
+  const next = nextOpenSlot(
+    groups.filter(
+      ({ teamId: id }) => id === slot.group.teamId || canScheduleTeam(id)
+    ),
+    slot
+  );
   const detail = people.find((person) => person.id === selected);
   const notificationStates = getPositionNotificationStates(
     groups,
@@ -287,7 +294,8 @@ export const useAssignModel = ({
     adding,
     setAdding,
     addPosition,
-    groups,
+    // A position just added is only on this phone, so a refresh must not take the open one away.
+    groups: withPosition(groups, slot.position, slot.group.teamName),
     date,
     zone,
     slot,

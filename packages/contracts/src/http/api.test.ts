@@ -206,6 +206,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.myPastYear",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "catalog.planWindow",
     kind: "read",
     feature: null,
@@ -271,6 +277,12 @@ const addedSinceCutover = [
     tag: "songs.attachments",
     kind: "read",
     feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "people.pastPlans",
+    kind: "read",
+    feature: null,
     planningCenter: true,
   },
   {

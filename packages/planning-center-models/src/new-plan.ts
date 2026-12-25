@@ -149,6 +149,20 @@ export const suggestPlanSources = (
 };
 
 /**
+ * The past plans whose team is worth bringing to `dayKey`. Teams change over a year, so an
+ * ordinary day starts from the most recent one, and an occasion from the last time it came round.
+ */
+export const suggestTeamSources = (
+  pastPlans: readonly DatedPlan[],
+  dayKey: string
+): PlanSuggestion[] => {
+  const suggestions = suggestPlanSources(pastPlans, dayKey);
+  return churchOccasion(dayKey) === null
+    ? suggestions.toReversed()
+    : suggestions;
+};
+
+/**
  * The past plan that new ones on `count` days from `dayKey` start from unless another is
  * chosen. An occasion fits only the first of several days, so those start from the most recent.
  */

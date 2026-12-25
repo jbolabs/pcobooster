@@ -7,6 +7,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { NoResultsNotice } from "@/components/no-results-notice";
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/native-select";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
+import { useCanAddToLibrary } from "@/hooks/use-chord-chart-access";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
@@ -272,6 +274,18 @@ const describeView = ({
   return `${countFormat.format(listedCount)} of ${songs(libraryCount)} not used since ${cutoffLabel}${never}`;
 };
 
+const noMatchHint = (
+  filter: SongLibraryFilter,
+  canAdd: boolean
+): string | null => {
+  if (filter === "all") {
+    return canAdd ? "Add it to Planning Center to start its chart." : null;
+  }
+  return canAdd
+    ? "Try All songs, or add it to Planning Center."
+    : "Try All songs.";
+};
+
 const NothingListed = ({
   query,
   filter,
@@ -279,26 +293,26 @@ const NothingListed = ({
 }: {
   query: string;
   filter: SongLibraryFilter;
-  onAdd: () => void;
+  /** Null for someone who can’t add songs. */
+  onAdd: (() => void) | null;
 }) => {
   if (query !== "") {
+    const hint = noMatchHint(filter, onAdd !== null);
     return (
       <Empty>
         <EmptyHeader>
           <EmptyTitle>No songs match “{query}”</EmptyTitle>
           <NoResultsNotice />
-          <EmptyDescription>
-            {filter === "all"
-              ? "Add it to Planning Center to start its chart."
-              : "Try All songs, or add it to Planning Center."}
-          </EmptyDescription>
+          {hint === null ? null : <EmptyDescription>{hint}</EmptyDescription>}
         </EmptyHeader>
-        <EmptyContent>
-          <Button onClick={onAdd}>
-            <Plus aria-hidden />
-            Add song
-          </Button>
-        </EmptyContent>
+        {onAdd === null ? null : (
+          <EmptyContent>
+            <Button onClick={onAdd}>
+              <Plus aria-hidden />
+              New song
+            </Button>
+          </EmptyContent>
+        )}
       </Empty>
     );
   }
@@ -308,15 +322,58 @@ const NothingListed = ({
         <EmptyTitle>
           {filter === "all" ? "No songs yet" : "Nothing to tidy up"}
         </EmptyTitle>
-        <EmptyDescription>
-          {filter === "all"
-            ? "Add a song to Planning Center to write its chord chart."
-            : "Every song has been on a plan in this time."}
-        </EmptyDescription>
+        {filter === "all" && onAdd === null ? null : (
+          <EmptyDescription>
+            {filter === "all"
+              ? "Add a song to Planning Center to write its chord chart."
+              : "Every song has been on a plan in this time."}
+          </EmptyDescription>
+        )}
       </EmptyHeader>
     </Empty>
   );
 };
+
+/** Adding a song; `openAdd` is null for someone who can’t. */
+const useAddSong = () => {
+  const canAdd = useCanAddToLibrary();
+  const [addOpen, setAddOpen] = useState(false);
+  const openAdd = canAdd
+    ? () => {
+        setAddOpen(true);
+      }
+    : null;
+  return { addOpen, setAddOpen, openAdd };
+};
+
+/** Search and filters in one row on a desktop, with New song at the end. */
+const SongsToolbar = ({
+  onAdd,
+  children,
+}: {
+  onAdd: (() => void) | null;
+  children: ReactNode;
+}) => (
+  <div
+    className={cn(
+      "grid gap-2 max-md:-mt-1",
+      onAdd === null
+        ? "lg:grid-cols-[minmax(0,1fr)_auto_auto]"
+        : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+    )}
+  >
+    {children}
+    {onAdd === null ? null : (
+      <Button
+        className="max-lg:col-start-2 max-lg:row-start-1 max-md:w-9 max-md:pointer-coarse:w-11"
+        onClick={onAdd}
+      >
+        <Plus aria-hidden />
+        <span className="max-md:sr-only">New song</span>
+      </Button>
+    )}
+  </div>
+);
 
 /** Songs opened in this browser that the cached library may not have yet, such as new ones. */
 const useRecentSongs = () => {
@@ -356,7 +413,7 @@ export const SongsPage = ({
   // Touch screens would open the keyboard over the list; ask the pointer, not the width.
   const touchScreen = useMediaQuery("(pointer: coarse)");
   const [query, setQuery] = useKeptState("songs.search", () => "");
-  const [addOpen, setAddOpen] = useState(false);
+  const { addOpen, setAddOpen, openAdd } = useAddSong();
   const deferredQuery = useDeferredValue(query).trim();
   const { data, error, isPending, isError, isFetching, refetch } =
     useSongLibrary();
@@ -413,14 +470,10 @@ export const SongsPage = ({
   const recentShown =
     !tidying && deferredQuery === "" ? recentSongs.slice(0, RECENT_SHOWN) : [];
 
-  const openAdd = () => {
-    setAddOpen(true);
-  };
-
   return (
     <PageShell>
       <SongsHeader view="library" />
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-md:-mt-1 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <SongsToolbar onAdd={openAdd}>
         <InputGroup>
           <InputGroupAddon>
             <Search />
@@ -440,13 +493,6 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
-        <Button
-          className="max-md:w-9 lg:order-last max-md:pointer-coarse:w-11"
-          onClick={openAdd}
-        >
-          <Plus aria-hidden />
-          <span className="max-md:sr-only">Add song</span>
-        </Button>
         <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
           <NativeSelect
             className="w-full"
@@ -484,7 +530,7 @@ export const SongsPage = ({
             ))}
           </NativeSelect>
         </div>
-      </div>
+      </SongsToolbar>
 
       <LoadingBar
         active={isFetching && data !== undefined}

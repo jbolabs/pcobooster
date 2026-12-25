@@ -114,6 +114,22 @@ describe(adjacentStep, () => {
   });
 });
 
+describe("a warm-up kept as a song", () => {
+  const warmUp = item("1", "song");
+  const items = [warmUp, item("2", "header"), item("3", "song")];
+
+  it("is no step, but still opens when asked for", () => {
+    expect(resolvePracticeItem(items)?.id).toBe("3");
+    expect(resolvePracticeItem(items, "1")?.id).toBe("1");
+    expect(adjacentStep(items, items[2], "previous")).toBeNull();
+    expect(adjacentStep(items, warmUp, "next")?.id).toBe("3");
+    expect(stepPosition(items, items[2])).toStrictEqual({
+      position: 1,
+      total: 1,
+    });
+  });
+});
+
 describe(stepPosition, () => {
   it("counts songs and media only", () => {
     expect(stepPosition(plan, plan[5])).toStrictEqual({
@@ -121,6 +137,21 @@ describe(stepPosition, () => {
       total: 3,
     });
     expect(stepPosition(plan, plan[1])).toBeNull();
+  });
+
+  it("leaves backups out of the count, yet a step away", () => {
+    const [last, backup] = [item("2", "song"), item("4", "song")];
+    const items = [
+      item("1", "song"),
+      last,
+      item("3", "header", { title: "Backup" }),
+      backup,
+    ];
+    expect([
+      stepPosition(items, last),
+      stepPosition(items, backup),
+      adjacentStep(items, last, "next")?.id,
+    ]).toStrictEqual([{ position: 2, total: 2 }, null, "4"]);
   });
 });
 

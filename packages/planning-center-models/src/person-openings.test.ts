@@ -1,11 +1,17 @@
 import type {
+  PlanningCenterAccessSnapshot,
+  ServicesPermissionLevel,
+} from "@pcobooster/planning-center-models/access";
+import {
+  openingsFor,
+  teamsToSchedule,
+} from "@pcobooster/planning-center-models/person-openings";
+import type {
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
-
-import { openingsFor } from "./person-openings";
 
 const position = (
   id: string,
@@ -74,5 +80,42 @@ describe("positions someone could take on a plan", () => {
       dakota: names(groups),
       simon: openingsFor(groups, "simon", plays).map(({ name }) => name),
     }).toStrictEqual({ dakota: [], simon: ["keys"] });
+  });
+});
+
+/** Dakota is on the band and vocals on Sundays, and the band leader is the one signed in. */
+const teamsFor = (sundayLevel: ServicesPermissionLevel) => {
+  const snapshot: PlanningCenterAccessSnapshot = {
+    people: { status: "granted" },
+    services: {
+      status: "granted",
+      organizationAdministrator: false,
+      planLevel: "Viewer",
+      maxPlanLevel: sundayLevel,
+      songLevel: "Viewer",
+      canViewAllPeople: true,
+      ledTeamCount: 1,
+      serviceTypes: [{ id: "sunday", name: "Sunday", level: sundayLevel }],
+    },
+  };
+  const teams = [
+    { id: "band", serviceTypeId: "sunday", personIds: ["dakota"] },
+    { id: "vocals", serviceTypeId: "sunday", personIds: ["dakota"] },
+    { id: "hosts", serviceTypeId: "sunday", personIds: ["simon"] },
+    { id: "youth", serviceTypeId: "wednesday", personIds: ["dakota"] },
+    { id: "loose", serviceTypeId: null, personIds: ["dakota"] },
+  ];
+  return teamsToSchedule(teams, "dakota", snapshot, new Set(["band"])).map(
+    ({ id }) => id
+  );
+};
+
+describe("whose teams can be scheduled from their page", () => {
+  it("is every team of theirs for an editor of that service type", () => {
+    expect(teamsFor("Editor")).toStrictEqual(["band", "vocals"]);
+  });
+
+  it("is only the teams a scheduler leads", () => {
+    expect(teamsFor("Scheduler")).toStrictEqual(["band"]);
   });
 });

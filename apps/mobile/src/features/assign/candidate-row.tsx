@@ -1,12 +1,20 @@
 import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { Glyph } from "../../components/glyph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { unbroken } from "../../lib/unbroken";
 import { DayBars } from "./day-bars";
 import type {
   CandidatePresentation,
@@ -16,6 +24,14 @@ import type {
 const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, paddingVertical: 14 },
   main: { flexDirection: "row", alignItems: "center", gap: 12 },
+  mainStacked: { alignItems: "stretch", flexDirection: "column", gap: 12 },
+  controls: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    justifyContent: "flex-end",
+  },
+  identityStacked: { flexDirection: "row", alignItems: "center", gap: 12 },
   identity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   facts: { flex: 1, gap: 2 },
   button: {
@@ -38,7 +54,8 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 999,
     paddingHorizontal: 12,
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 4,
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
   },
@@ -47,43 +64,51 @@ const METER_WIDTH = 60;
 /** How tired they are, 0 to 100, with a bar that fills as they serve more. */
 export const TirednessMeter = ({
   tiredness: { value, label, tone },
+  grows = false,
 }: {
   tiredness: TirednessPresentation;
-}) => (
-  <View style={{ gap: 4, alignItems: "flex-end", width: METER_WIDTH }}>
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
-      <AppText
-        font="callout"
-        weight="semibold"
-        color={tone === "confirmed" ? colors.ink : toneColors[tone].text}
-        tabular
-        numberOfLines={1}
-      >
-        {value}
-      </AppText>
-      <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
-        {label}
-      </AppText>
-    </View>
-    <View
-      style={{
-        width: METER_WIDTH,
-        height: 4,
-        backgroundColor: colors.surfaceMuted,
-        borderRadius: 2,
-      }}
-    >
+  /** Widens with the text size, for a meter with a line to itself. */
+  grows?: boolean;
+}) => {
+  const { fontScale } = useWindowDimensions();
+  const width = METER_WIDTH * (grows ? Math.max(1, fontScale) : 1);
+  return (
+    <View style={{ gap: 4, alignItems: "flex-end", width }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
+        <AppText
+          font="callout"
+          weight="semibold"
+          color={tone === "confirmed" ? colors.ink : toneColors[tone].text}
+          tabular
+          numberOfLines={1}
+        >
+          {value}
+        </AppText>
+        <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
+          {label}
+        </AppText>
+      </View>
       <View
         style={{
-          width: (METER_WIDTH * value) / 100,
+          width,
           height: 4,
-          backgroundColor: toneColors[tone].meter,
+          backgroundColor: colors.surfaceMuted,
           borderRadius: 2,
         }}
-      />
+      >
+        <View
+          style={{
+            width: (width * value) / 100,
+            height: 4,
+            backgroundColor: toneColors[tone].meter,
+            borderRadius: 2,
+          }}
+        />
+      </View>
     </View>
-  </View>
-);
+  );
+};
+
 interface CandidateRowProps {
   person: PersonWithAvailability;
   presentation: CandidatePresentation;
@@ -127,7 +152,7 @@ const CandidateFacts = ({
       )}
       {served.length === 0 ? null : (
         <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
-          {served.join(" · ")}
+          {served.map(unbroken).join(" · ")}
         </AppText>
       )}
     </>
@@ -145,6 +170,7 @@ const CandidateIdentity = ({
   "person" | "presentation" | "selected" | "onDetails"
 >) => {
   const unavailable = unavailableOf(presentation);
+  const stacked = useIsAccessibilitySize();
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,7 +178,7 @@ const CandidateIdentity = ({
       accessibilityState={{ selected }}
       accessibilityHint="Shows their history and ranking"
       onPress={onDetails}
-      style={styles.identity}
+      style={stacked ? styles.identityStacked : styles.identity}
     >
       <View style={{ opacity: unavailable ? 0.7 : 1 }}>
         <PersonAvatar
@@ -167,7 +193,7 @@ const CandidateIdentity = ({
       <View style={styles.facts}>
         <AppText
           font="rowTitleEmphasized"
-          numberOfLines={1}
+          numberOfLines={stacked ? 2 : 1}
           color={unavailable ? colors.inkSecondary : colors.ink}
           style={unavailable ? { textDecorationLine: "line-through" } : null}
         >
@@ -278,28 +304,37 @@ const CandidateAction = ({
 
 export const CandidateRow = (props: CandidateRowProps) => {
   const { person, presentation, date, zone, history, onDetails } = props;
+  const stacked = useIsAccessibilitySize();
   return (
     <View testID={`candidate-${person.id}`} style={styles.row}>
-      <View style={styles.main}>
+      <View
+        key={stacked ? "stacked" : "beside"}
+        style={[styles.main, stacked ? styles.mainStacked : null]}
+      >
         <CandidateIdentity
           person={person}
           presentation={presentation}
           selected={props.selected}
           onDetails={onDetails}
         />
-        {presentation.showsTiredness &&
-        !presentation.scheduled &&
-        presentation.tiredness !== undefined ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Tiredness ${presentation.tiredness.value}, ${presentation.tiredness.label}. See why`}
-            style={{ paddingHorizontal: 4 }}
-            onPress={onDetails}
-          >
-            <TirednessMeter tiredness={presentation.tiredness} />
-          </Pressable>
-        ) : null}
-        <CandidateAction {...props} />
+        <View style={styles.controls}>
+          {presentation.showsTiredness &&
+          !presentation.scheduled &&
+          presentation.tiredness !== undefined ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Tiredness ${presentation.tiredness.value}, ${presentation.tiredness.label}. See why`}
+              style={{ paddingHorizontal: 4 }}
+              onPress={onDetails}
+            >
+              <TirednessMeter
+                tiredness={presentation.tiredness}
+                grows={stacked}
+              />
+            </Pressable>
+          ) : null}
+          <CandidateAction {...props} />
+        </View>
       </View>
       {history && person.serviceHistory !== undefined ? (
         <View style={{ marginTop: 8 }}>

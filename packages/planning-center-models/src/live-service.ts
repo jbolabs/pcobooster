@@ -2,10 +2,20 @@
  * Following a service while someone runs it in Planning Center's Services LIVE: what is on, what
  * comes next, and how far off the plan it runs.
  */
+import {
+  planClockOf,
+  startsOf,
+} from "@pcobooster/planning-center-models/plan-clock";
+import type {
+  PlanClock,
+  Start,
+} from "@pcobooster/planning-center-models/plan-clock";
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import type {
   PlanItem,
   PlanTime,
 } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
@@ -22,7 +32,10 @@ export interface LiveRecord {
 /** An item still to come, and when it should start if everything before it runs to length. */
 export interface UpcomingItem {
   readonly item: PlanItem;
+  /** Null when the plan can't say, and for a backup, which may never run. */
   readonly startsAt: Date | null;
+  /** A length before it had to be guessed. */
+  readonly isAbout: boolean;
 }
 
 export type LiveService =
@@ -40,7 +53,9 @@ export type LiveService =
       readonly upcoming: readonly UpcomingItem[];
       /** Seconds behind the plan, negative when ahead; null when the plan can't say. */
       readonly behind: number | null;
+      readonly isBehindAbout: boolean;
       readonly endsAt: Date | null;
+      readonly isEndAbout: boolean;
     }
   | { readonly phase: "finished" };
 
@@ -53,7 +68,18 @@ const lengthMs = (item: PlanItem): number =>
 const isOpen = (record: LiveRecord): boolean =>
   !record.excluded && record.startedAt !== null && record.endedAt === null;
 
-/** What LIVE steps through at one of the plan's times: everything but headers. */
+/** One of the plan's times, and what LIVE steps through then: everything but headers. */
+interface Run {
+  readonly startsAt: Date | null;
+  readonly order: readonly PlanItem[];
+}
+
+interface FollowedPlan {
+  readonly items: readonly PlanItem[];
+  readonly times: readonly PlanTime[];
+  readonly records: readonly LiveRecord[];
+}
+
 const orderAt = (
   items: readonly PlanItem[],
   records: readonly LiveRecord[],
@@ -69,69 +95,222 @@ const orderAt = (
     .toSorted((a, b) => a.sequence - b.sequence);
 };
 
-/** Milliseconds from the service's start to each item; items before the service are negative. */
-const plannedOffsets = (order: readonly PlanItem[]): number[] => {
-  const offsets: number[] = [];
-  let elapsed = 0;
-  let beforeService = 0;
-  for (const item of order) {
-    offsets.push(elapsed);
-    elapsed += lengthMs(item);
-    if (item.servicePosition === "pre") {
-      beforeService = elapsed;
-    }
-  }
-  return offsets.map((offset) => offset - beforeService);
+/** The plan time as LIVE runs it: its own service's items, when the order holds several. */
+const runAt = (
+  { items, times, records }: FollowedPlan,
+  planTimeId: string
+): Run => {
+  const own = servicePartsOf(items, times)?.find(
+    ({ time }) => time.id === planTimeId
+  );
+  return {
+    startsAt: times.find(({ id }) => id === planTimeId)?.startsAt ?? null,
+    order: orderAt(own?.items ?? items, records, planTimeId),
+  };
 };
 
-/** When the service itself ends, from its start; items after the service don't count. */
-const serviceLengthMs = (order: readonly PlanItem[]): number =>
+/**
+ * Where the open item runs. LIVE can step through another service's items at this time, and then
+ * the plan has no time to hold them against.
+ */
+const runOf = (plan: FollowedPlan, { itemId, planTimeId }: LiveRecord): Run => {
+  const own = runAt(plan, planTimeId);
+  if (own.order.some(({ id }) => id === itemId)) {
+    return own;
+  }
+  const other = servicePartsOf(plan.items, plan.times)?.find(({ items }) =>
+    items.some(({ id }) => id === itemId)
+  );
+  return {
+    startsAt: null,
+    order: orderAt(other?.items ?? plan.items, plan.records, planTimeId),
+  };
+};
+
+/** The services LIVE has run, also when it stepped into one at another service's time. */
+const servicesRun = ({
+  items,
+  times,
+  records,
+}: FollowedPlan): ReadonlySet<string> => {
+  const parts = servicePartsOf(items, times) ?? [];
+  return new Set(
+    records.flatMap(({ itemId, planTimeId, startedAt }) => {
+      if (startedAt === null) {
+        return [];
+      }
+      const part = parts.find((candidate) =>
+        candidate.items.some(({ id }) => id === itemId)
+      );
+      const isAtService = parts.some(({ time }) => time.id === planTimeId);
+      return part !== undefined && isAtService
+        ? [planTimeId, part.time.id]
+        : [planTimeId];
+    })
+  );
+};
+
+/** How long the service itself is planned to take; items after the service don't count. */
+const serviceLengthMs = (
+  order: readonly PlanItem[],
+  clock: PlanClock
+): number =>
   order
     .filter((item) => item.servicePosition === "during")
-    .reduce((sum, item) => sum + lengthMs(item), 0);
+    .reduce(
+      (sum, item) => sum + (clock.lengthOf(item).seconds ?? 0) * MS_PER_SECOND,
+      0
+    );
 
-const upcomingFrom = (
+/** Before the service: its order at the planned times, without a warm-up nobody follows. */
+const waiting = (
+  startsAt: Date,
   order: readonly PlanItem[],
-  index: number,
-  zero: number | null
-): UpcomingItem[] => {
-  const offsets = plannedOffsets(order);
-  return order.slice(index).map((item, position) => ({
-    item,
-    startsAt: zero === null ? null : new Date(zero + offsets[index + position]),
-  }));
+  clock: PlanClock,
+  warmUpId: string | null
+): LiveService => {
+  const starts = startsOf(order, clock);
+  return {
+    phase: "waiting",
+    startsAt,
+    upcoming: order.flatMap((item): UpcomingItem[] => {
+      if (item.id === warmUpId) {
+        return [];
+      }
+      const start = starts.get(item.id);
+      return [
+        {
+          item,
+          startsAt:
+            start === undefined || !clock.hasTime(item)
+              ? null
+              : new Date(startsAt.getTime() + start.offset * MS_PER_SECOND),
+          isAbout: start?.isAbout ?? false,
+        },
+      ];
+    }),
+  };
+};
+
+/** A moment the order reaches; about, when a length before it had to be guessed. */
+interface Moment {
+  readonly at: number;
+  readonly isAbout: boolean;
+}
+
+interface Rest {
+  readonly upcoming: readonly UpcomingItem[];
+  /** When the service itself ends; null when nobody can say. */
+  readonly end: Moment | null;
+}
+
+/** How the rest of the order runs on from `from`, until an item whose length nobody can say. */
+const runOn = (
+  rest: readonly PlanItem[],
+  clock: PlanClock,
+  from: Moment | null
+): Rest => {
+  const upcoming: UpcomingItem[] = [];
+  let next = from;
+  let end = from;
+  for (const item of rest) {
+    const start = clock.hasTime(item) ? next : null;
+    upcoming.push({
+      item,
+      startsAt: start === null ? null : new Date(start.at),
+      isAbout: start?.isAbout ?? false,
+    });
+    const { seconds, isGuess } = clock.lengthOf(item);
+    next =
+      next === null || seconds === null
+        ? null
+        : {
+            at: next.at + seconds * MS_PER_SECOND,
+            isAbout: next.isAbout || isGuess,
+          };
+    if (item.servicePosition !== "post") {
+      end = next;
+    }
+  }
+  return { upcoming, end };
+};
+
+/** Where the plan's clock stands when the current item ends, in seconds from the service's start. */
+const plannedEndOf = (
+  current: PlanItem,
+  rest: readonly PlanItem[],
+  starts: ReadonlyMap<string, Start>,
+  clock: PlanClock
+): Start | null => {
+  if (!clock.hasTime(current)) {
+    // A warm-up lasts until the first thing with a time of its own.
+    const next = rest.find(clock.hasTime);
+    return starts.get(next?.id ?? current.id) ?? null;
+  }
+  const start = starts.get(current.id);
+  const { seconds, isGuess } = clock.lengthOf(current);
+  return start === undefined || seconds === null
+    ? null
+    : {
+        offset: start.offset + seconds,
+        isAbout: start.isAbout || isGuess,
+      };
+};
+
+/** When the current item should be over: never before now. Null when nobody can say. */
+const endOf = (
+  current: PlanItem,
+  startedAt: Date,
+  clock: PlanClock,
+  now: Date
+): Moment | null => {
+  const known = lengthMs(current);
+  const { seconds, isGuess } = clock.lengthOf(current);
+  if (known === 0 && seconds === null) {
+    return null;
+  }
+  const length = known > 0 ? known : (seconds ?? 0) * MS_PER_SECOND;
+  return {
+    at: Math.max(startedAt.getTime() + length, now.getTime()),
+    isAbout: isGuess,
+  };
 };
 
 const running = (
-  order: readonly PlanItem[],
-  index: number,
+  { order, startsAt: serviceStartsAt }: Run,
+  current: PlanItem,
   startedAt: Date,
-  serviceStartsAt: Date | null,
+  clock: PlanClock,
   now: Date
 ): LiveService => {
-  const current = order[index];
-  const serviceLength = serviceLengthMs(order);
-  const hasSchedule = serviceStartsAt !== null && serviceLength > 0;
-  const currentEnds = Math.max(
-    startedAt.getTime() + lengthMs(current),
-    now.getTime()
-  );
-  // Where the service would have started for the current item to end when it will.
-  const shiftedStart =
-    currentEnds - plannedOffsets(order)[index] - lengthMs(current);
+  const rest = order.slice(order.indexOf(current) + 1);
+  const plannedEnd = plannedEndOf(current, rest, startsOf(order, clock), clock);
+  const dueAt =
+    plannedEnd === null || serviceStartsAt === null
+      ? null
+      : serviceStartsAt.getTime() + plannedEnd.offset * MS_PER_SECOND;
+  const ends = endOf(current, startedAt, clock, now);
+  const isWarmUp = !clock.hasTime(current) && lengthMs(current) === 0;
+  // The service waits for its time after a warm-up, however early that ends.
+  const goesOn =
+    isWarmUp && ends !== null
+      ? { ...ends, at: Math.max(ends.at, dueAt ?? 0) }
+      : ends;
+  const { upcoming, end } = runOn(rest, clock, goesOn);
+  const isOver = current.servicePosition === "post" || end === null;
   return {
     phase: "running",
     serviceStartsAt,
     current,
     startedAt,
-    upcoming: upcomingFrom(order, index + 1, hasSchedule ? shiftedStart : null),
-    behind: hasSchedule
-      ? Math.round((shiftedStart - serviceStartsAt.getTime()) / MS_PER_SECOND)
-      : null,
-    endsAt:
-      hasSchedule && current.servicePosition !== "post"
-        ? new Date(shiftedStart + serviceLength)
-        : null,
+    upcoming,
+    behind:
+      goesOn === null || dueAt === null
+        ? null
+        : Math.round((goesOn.at - dueAt) / MS_PER_SECOND),
+    isBehindAbout: plannedEnd?.isAbout ?? false,
+    endsAt: isOver ? null : new Date(end.at),
+    isEndAbout: !isOver && end.isAbout,
   };
 };
 
@@ -140,16 +319,11 @@ const running = (
  * yet, or the plan has no service times.
  */
 export const followLiveService = ({
-  items,
-  times,
-  records,
   now,
-}: {
-  readonly items: readonly PlanItem[];
-  readonly times: readonly PlanTime[];
-  readonly records: readonly LiveRecord[];
-  readonly now: Date;
-}): LiveService | null => {
+  ...plan
+}: FollowedPlan & { readonly now: Date }): LiveService | null => {
+  const { items, times, records } = plan;
+  const clock = planClockOf(items);
   const open = records
     .filter(isOpen)
     .toSorted(
@@ -157,16 +331,15 @@ export const followLiveService = ({
     )
     .at(0);
   if (open !== undefined && open.startedAt !== null) {
-    const order = orderAt(items, records, open.planTimeId);
-    const index = order.findIndex((item) => item.id === open.itemId);
-    if (index === -1) {
+    const run = runOf(plan, open);
+    const current = run.order.find((item) => item.id === open.itemId);
+    if (current === undefined) {
       return null;
     }
     const abandonedAt =
-      open.startedAt.getTime() + lengthMs(order[index]) + ABANDONED_AFTER_MS;
+      open.startedAt.getTime() + lengthMs(current) + ABANDONED_AFTER_MS;
     if (now.getTime() < abandonedAt) {
-      const time = times.find(({ id }) => id === open.planTimeId);
-      return running(order, index, open.startedAt, time?.startsAt ?? null, now);
+      return running(run, current, open.startedAt, clock, now);
     }
   }
 
@@ -176,22 +349,14 @@ export const followLiveService = ({
   if (services.length === 0) {
     return null;
   }
-  const ran = new Set(
-    records.flatMap((record) =>
-      record.startedAt === null ? [] : record.planTimeId
-    )
-  );
+  const ran = servicesRun(plan);
   for (const { id, startsAt } of services) {
-    const order = orderAt(items, records, id);
+    const { order } = runAt(plan, id);
     const isOver =
-      startsAt.getTime() + serviceLengthMs(order) + ABANDONED_AFTER_MS <
+      startsAt.getTime() + serviceLengthMs(order, clock) + ABANDONED_AFTER_MS <
       now.getTime();
     if (!ran.has(id) && !isOver) {
-      return {
-        phase: "waiting",
-        startsAt,
-        upcoming: upcomingFrom(order, 0, startsAt.getTime()),
-      };
+      return waiting(startsAt, order, clock, warmUpIdOf(items));
     }
   }
   return { phase: "finished" };
@@ -222,15 +387,16 @@ export const formatCountdown = (seconds: number): string => {
   return seconds < 0 ? `+${clock}` : clock;
 };
 
-/** "On time", "3 min behind", or "2 min ahead". */
-export const paceLabel = (behind: number): string => {
+/** "On time", "3 min behind", or "2 min ahead"; "~3 min behind" when a length was guessed. */
+export const paceLabel = (behind: number, isAbout: boolean): string => {
   const minutes = Math.trunc(behind / 60);
   if (minutes === 0) {
     return "On time";
   }
+  const about = isAbout ? "~" : "";
   return minutes > 0
-    ? `${String(minutes)} min behind`
-    : `${String(-minutes)} min ahead`;
+    ? `${about}${String(minutes)} min behind`
+    : `${about}${String(-minutes)} min ahead`;
 };
 
 const LIVE_POLL_MS = 5000;

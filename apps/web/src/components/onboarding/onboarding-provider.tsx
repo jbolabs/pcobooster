@@ -48,8 +48,8 @@ export const useOnboarding = (): OnboardingContextValue =>
 
 /**
  * Whose progress the guides record, and whether one may open now: never before the page
- * hydrates or during presentation mode (screenshots and projector demos), and not while the
- * access review is still deciding whether to open. `null` until the account is known.
+ * hydrates or during presentation mode (screenshots and projector demos), and not before the
+ * person's access is known. `null` until the account is known.
  */
 const useGuideAccount = (): {
   account: string;
@@ -61,7 +61,7 @@ const useGuideAccount = (): {
 } | null => {
   const hydrated = useHydrated();
   const { data: accounts } = useAccountsQuery();
-  const { reviewOpen, accessSettled, noServicesAccess } = useAccessReview();
+  const { accessSettled, noServicesAccess } = useAccessReview();
   const demo = accounts?.demo === true;
   const account = demo
     ? DEMO_ONBOARDING_ACCOUNT
@@ -73,7 +73,7 @@ const useGuideAccount = (): {
     account,
     demo,
     settled: accessSettled,
-    ready: accessSettled && !reviewOpen && !noServicesAccess,
+    ready: accessSettled && !noServicesAccess,
   };
 };
 
@@ -105,9 +105,8 @@ const useFirstVisitLaunch = (
 
 /**
  * First-run guides for the signed-in app. On an account's first visit the launch overlay
- * covers the app while it loads; the welcome opens once per account after that, and after
- * the access review has had its turn, so a new person never gets two dialogs at once. It
- * sits inside the sidebar provider so the tour can open the sidebar it points at.
+ * covers the app while it loads; the welcome opens once per account after that. It sits
+ * inside the sidebar provider so the tour can open the sidebar it points at.
  */
 export const OnboardingProvider = ({ children }: { children: ReactNode }) => {
   const guideAccount = useGuideAccount();

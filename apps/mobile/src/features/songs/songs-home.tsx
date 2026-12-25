@@ -1,5 +1,6 @@
 import type { NativeStackHeaderItem } from "expo-router";
 import { Stack, useRouter } from "expo-router";
+import { Fragment } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -33,7 +34,7 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
-import { RECENT_SETS_HREF } from "./reads";
+import { SETS_HREF, ROTATION_HREF } from "./reads";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -50,10 +51,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
   },
-  separator: {
-    backgroundColor: colors.surfaceCard,
-    marginHorizontal: Spacing.lg,
-  },
   setsCard: {
     marginBottom: Spacing.md,
     marginHorizontal: Spacing.lg,
@@ -65,6 +62,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
@@ -73,6 +71,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
 });
+
+/** Scroll offsets up to here show the list's first rows, below the collapsed header. */
+const LIST_START_OFFSET = -100;
 
 const SKELETON_WIDTHS = [
   [180, 110],
@@ -102,12 +103,6 @@ const LibrarySkeleton = () => (
         </View>
       ))}
     </SurfaceCard>
-  </View>
-);
-
-const RowSeparator = () => (
-  <View style={styles.separator}>
-    <Hairline color={colors.hairlineSubtle} />
   </View>
 );
 
@@ -317,25 +312,35 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
     </View>
   );
 
-/** The way to the last few sets, above the songs themselves. */
-const RecentSetsRow = () => {
+const PLAYED_LINKS = [
+  { href: SETS_HREF, testID: "songs-sets", title: "Sets" },
+  { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
+] as const;
+
+/** The ways to what was played lately, above the songs themselves. */
+const PlayedLinks = () => {
   const router = useRouter();
   return (
     <SurfaceCard padding="none" style={styles.setsCard}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          router.push(RECENT_SETS_HREF);
-        }}
-        style={({ pressed }) => [
-          styles.setsRow,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-        ]}
-        testID="songs-recent-sets"
-      >
-        <AppText font="rowTitle">Recent sets</AppText>
-        <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
-      </Pressable>
+      {PLAYED_LINKS.map(({ href, testID, title }, index) => (
+        <Fragment key={href}>
+          {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              router.push(href);
+            }}
+            style={({ pressed }) => [
+              styles.setsRow,
+              pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+            ]}
+            testID={testID}
+          >
+            <AppText font="rowTitle">{title}</AppText>
+            <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+          </Pressable>
+        </Fragment>
+      ))}
     </SurfaceCard>
   );
 };
@@ -401,7 +406,7 @@ export const SongsHome = () => {
             <OfflineNotice savedAt={model.library.dataUpdatedAt} />
             <RefreshFailure model={model} />
             <Summary model={model} />
-            {model.isSearching || model.isTidying ? null : <RecentSetsRow />}
+            {model.isSearching || model.isTidying ? null : <PlayedLinks />}
           </>
         }
         contentContainerStyle={styles.content}
@@ -409,6 +414,11 @@ export const SongsHome = () => {
         initialNumToRender={20}
         keyExtractor={(row, index) => `${row.id}-${index}`}
         keyboardDismissMode="on-drag"
+        onScroll={({ nativeEvent }) => {
+          model.setShowsListStart(
+            nativeEvent.contentOffset.y <= LIST_START_OFFSET
+          );
+        }}
         refreshControl={refreshControl}
         extraData={model.selectedId}
         renderItem={({ item, index, section }) => (
@@ -433,7 +443,6 @@ export const SongsHome = () => {
             </View>
           )
         }
-        ItemSeparatorComponent={RowSeparator}
         sections={sectionsOf(model)}
         stickySectionHeadersEnabled={
           model.sort === "title" && !model.isSearching

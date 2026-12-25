@@ -160,6 +160,7 @@ export class PlanWriter {
       this.reconciler,
       [
         { queryKey: [scope, "people.myScheduledPlans"] },
+        { queryKey: [scope, "people.dashboardPerson"] },
         this.candidateFilter,
         this.historyFilter,
         this.historyDetailsFilter,
@@ -539,7 +540,8 @@ export class PlanWriter {
     person: AssignPerson,
     position: TeamPosition,
     teamName: string,
-    oneOff: boolean
+    oneOff: boolean,
+    held?: HeldWrite
   ): Promise<AssignResult> {
     const current = this.cache
       .getQueryData<TeamPositionGroup[]>(this.key)
@@ -594,6 +596,10 @@ export class PlanWriter {
             : data,
       },
       async () => {
+        if (held !== undefined && !(await held.released)) {
+          state.transport = { kind: "absent" };
+          return "skipped";
+        }
         try {
           const targetClientNative3 = this.client;
           const inputNative3 = {
@@ -625,7 +631,8 @@ export class PlanWriter {
           // AlreadyScheduled is success, but its unknown id waits for authoritative reads.
         }
         return "saved";
-      }
+      },
+      held === undefined ? undefined : null
     );
     return outcome instanceof Error ? outcome : "scheduled";
   }
@@ -725,6 +732,19 @@ export class PlanWriter {
 
   removeWithUndo(assignment: RosterAssignment): HeldWrite {
     return this.hold(async (held) => await this.remove(assignment, held));
+  }
+
+  /** Puts someone on the plan. Load its positions first, or the plan shows only this one. */
+  assignWithUndo(
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string
+  ): HeldWrite {
+    return this.hold(
+      async (held) =>
+        (await this.assign(person, position, teamName, false, held)) ===
+        "scheduled"
+    );
   }
 
   deleteTimeWithUndo(planTimeId: string): HeldWrite {

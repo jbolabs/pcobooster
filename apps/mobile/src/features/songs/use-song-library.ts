@@ -73,9 +73,14 @@ export const useSongLibrary = () => {
   });
   const beside = useTwoPanes();
   const latestRecents = useVisibleQuery(recentSongsQuery(context.scope)).data;
-  // With the song beside the list, picking one doesn't reorder the rows under the finger.
+  // Newly opened songs join the top of the list only while it's in view. Added above the rows on
+  // screen, or beside the song just picked, they would move everything under the finger.
+  const [showsListStart, setShowsListStart] = useState(true);
   const [recents, setRecents] = useState(latestRecents);
-  if (recents !== latestRecents && (!beside || recents === undefined)) {
+  if (
+    recents !== latestRecents &&
+    (recents === undefined || (!beside && showsListStart))
+  ) {
     setRecents(latestRecents);
   }
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -167,6 +172,7 @@ export const useSongLibrary = () => {
     /** The song shown beside the list, or null when the window has no room for one. */
     selectedId: beside ? selectedId : null,
     setSearchText,
+    setShowsListStart,
     chooseFilter,
     chooseSort,
     open,
