@@ -336,7 +336,7 @@ const OrderItem = ({
       <span className="text-muted-foreground tabular-nums">
         {briefStartLabel(item, timeZone)}
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5 max-[19rem]:order-last max-[19rem]:col-span-full">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium">
             <ItemTitle item={item} plan={plan} />
@@ -372,7 +372,7 @@ const OrderItem = ({
         )}
         <TeamNotes notes={item.notes} />
       </div>
-      <span className="text-muted-foreground text-right tabular-nums">
+      <span className="text-muted-foreground text-right tabular-nums max-[19rem]:col-start-3">
         {item.length === null ? null : formatDuration(item.length)}
       </span>
     </li>
