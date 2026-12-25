@@ -55,6 +55,8 @@ export const RunSheetToolbar = ({
               label: "Add",
               accessibilityLabel: "Add to order",
               menu: {
+                // An action isn't a choice: a single-choice menu ticks the last one used.
+                multiselectable: true,
                 items: [
                   {
                     type: "action" as const,
@@ -89,6 +91,8 @@ export const RunSheetToolbar = ({
         width: 37,
         sharesBackground: true,
         menu: {
+          // An action isn't a choice: a single-choice menu ticks the last one used.
+          multiselectable: true,
           items: [
             ...(savedSet === null ? [] : savedSetItems(savedSet)),
             ...(canReorder
