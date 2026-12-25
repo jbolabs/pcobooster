@@ -32,6 +32,7 @@ import { Skeleton } from "../../components/skeleton";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { useScreenReader } from "../../lib/use-screen-reader";
 import { ClickPlayer, useClick } from "../practice/click-player";
 import { PracticeTracks } from "../practice/practice-tracks";
 import { usePlayedKey } from "../practice/use-played-key";
@@ -311,7 +312,10 @@ const ChartReading = ({
   textSize: number;
 }) => {
   const window = useWindowDimensions();
-  const twoColumns = fitsTwoColumns(window, textSize * window.fontScale);
+  const screenReader = useScreenReader();
+  // VoiceOver reads across columns, line by line, so it gets the song in one.
+  const twoColumns =
+    !screenReader && fitsTwoColumns(window, textSize * window.fontScale);
   return (
     <View style={[styles.content, twoColumns ? styles.twoColumns : null]}>
       <OfflineNotice inset={false} savedAt={chart.dataUpdatedAt} />

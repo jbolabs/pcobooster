@@ -96,10 +96,10 @@ export const chartWords = (segments: readonly ChartSegment[]): ChartWord[] => {
   return words;
 };
 
-/** A lyric under its chords takes two rows; a gap between sections about half of one. */
+/** A lyric under its chords takes two rows. Gaps count for nothing: they pad every section. */
 const rowsOf = (line: ChartLine): number => {
   if (line.kind === "blank" || line.kind === "break") {
-    return 0.5;
+    return 0;
   }
   return line.kind === "lyric" &&
     line.segments.some((segment) => segment.chord !== null)
@@ -111,7 +111,8 @@ const rowsOf = (line: ChartLine): number => {
 const LEAST_SHARE = 0.25;
 
 /**
- * A chart in two columns of about the same height, read down the left and then the right. A
+ * A chart in two columns of about the same height, read down the left and then the right. When two
+ * splits are as even, the left column takes more. A
  * section never splits, so a chart with no section to start the right column stays in one.
  */
 export const chartColumns = (
@@ -123,7 +124,7 @@ export const chartColumns = (
   let share = 0;
   for (const [index, line] of lines.entries()) {
     const smaller = Math.min(above, total - above) / total;
-    if (line.kind === "heading" && smaller > share) {
+    if (line.kind === "heading" && smaller >= share) {
       share = smaller;
       split = index;
     }

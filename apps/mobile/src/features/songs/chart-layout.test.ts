@@ -164,6 +164,16 @@ describe("chart columns on iPad", () => {
     ]);
   });
 
+  it("fills the left column first when two splits are as even", () => {
+    const verse = [heading("VERSE 1"), sung("one"), { kind: "blank" as const }];
+    const chorus = [heading("CHORUS"), sung("two"), { kind: "blank" as const }];
+    const lastVerse = [heading("VERSE 2"), sung("three")];
+    expect(chartColumns([...verse, ...chorus, ...lastVerse])).toStrictEqual([
+      [...verse, ...chorus],
+      lastVerse,
+    ]);
+  });
+
   it("keeps one column when no section starts near the middle", () => {
     const lines = [
       heading("VERSE"),
