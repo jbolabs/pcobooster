@@ -137,6 +137,27 @@ export const withOwnTimes = (
   );
 };
 
+/** When someone's services start now, also where their schedule was read before one moved. */
+export const currentServiceTimes = (
+  serviceTimes: readonly Date[],
+  seen: SeenTimes
+): Date[] => {
+  const listed = new Set(serviceTimes.map((time) => time.getTime()));
+  const movedTo = new Map(
+    Object.values(seen).flatMap(({ timeType, startsAt, change }) =>
+      timeType !== "service" ||
+      change?.before === undefined ||
+      change.before === null ||
+      listed.has(startsAt.getTime())
+        ? []
+        : [[change.before.getTime(), startsAt] as const]
+    )
+  );
+  return serviceTimes
+    .map((time) => movedTo.get(time.getTime()) ?? time)
+    .toSorted((a, b) => a.getTime() - b.getTime());
+};
+
 /** What the person knows once they added or changed a time themselves, which is no news to them. */
 export const knowOwnTime = (known: SeenTimes, time: PlanTime): SeenTimes => ({
   ...known,
@@ -193,7 +214,7 @@ export const removedTimeNotes = (
 
 /**
  * What changed about the services someone is at, for a row that lists their times without names:
- * "9:30 AM service · Moved from 9:00 AM".
+ * "9:30 AM service moved from 9:00 AM".
  */
 export const serviceTimeNotes = (
   seen: SeenTimes,
@@ -206,7 +227,7 @@ export const serviceTimeNotes = (
       : [
           {
             id,
-            text: `${formatTimeOfDay(time.startsAt, timeZone)} service · ${note}`,
+            text: `${formatTimeOfDay(time.startsAt, timeZone)} service ${note.charAt(0).toLowerCase()}${note.slice(1)}`,
           },
         ];
   });

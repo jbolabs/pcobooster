@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  currentServiceTimes,
   knowOwnTime,
   knowOwnTimeRemoval,
   removedTimeNotes,
@@ -103,12 +104,14 @@ describe("times since the last look", () => {
       own
     );
     expect([
+      currentServiceTimes(own.serviceTimes, later),
       serviceTimeNotes(later, PACIFIC).map(({ text }) => text),
       removedTimeNotes(later, PACIFIC, ({ isTheirs }) => isTheirs).map(
         ({ text }) => text
       ),
     ]).toStrictEqual([
-      ["9:30 AM service · Moved from 9:00 AM"],
+      [new Date("2026-12-27T17:30:00Z")],
+      ["9:30 AM service moved from 9:00 AM"],
       ["Rehearsal on Thu, Dec 24 was removed"],
     ]);
   });

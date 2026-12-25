@@ -7,6 +7,7 @@ import {
 import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import {
+  currentServiceTimes,
   removedTimeNotes,
   serviceTimeNotes,
   timeChangeNote,
@@ -143,62 +144,71 @@ const ChangedTime = ({ children }: { children: string }) => (
 );
 
 /**
- * When the person rehearses, and which of their times changed since they last looked. Planning
- * Center lists times per plan, so each row reads its own once it is on screen.
+ * The plan's own times, with what changed since the person last looked. Planning Center lists
+ * them per plan, so each row reads its own once it is on screen.
  */
+const useRowTimes = (
+  { serviceTypeId, planId, serviceTimes }: MyScheduleEntry,
+  otherTimeIds: readonly string[]
+) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLLIElement>();
+  const { data: times, isError } = useQuery({
+    ...createPlanTimesQueryOptions(serviceTypeId, planId),
+    enabled: beenOnScreen,
+  });
+  const seen = useSeenTimes(planId, times, {
+    shown: beenOnScreen,
+    own: { serviceTimes, otherTimeIds },
+  });
+  return { ref, times, isError, seen };
+};
+
+/** When the person rehearses, and which of their times changed since they last looked. */
 const PlanTimes = ({
   service,
   timeIds,
   orgTimeZone,
-}: {
+  times,
+  isError,
+  seen,
+}: Omit<ReturnType<typeof useRowTimes>, "ref"> & {
   service: MyScheduleEntry;
   /** Their rehearsals and other times besides the services. */
   timeIds: readonly string[];
   orgTimeZone: string;
-}) => {
-  const { ref, beenOnScreen } = useBeenOnScreen<HTMLSpanElement>();
-  const { data, isError } = useQuery({
-    ...createPlanTimesQueryOptions(service.serviceTypeId, service.planId),
-    enabled: beenOnScreen,
-  });
-  const seen = useSeenTimes(service.planId, data, {
-    shown: beenOnScreen,
-    own: { serviceTimes: service.serviceTimes, otherTimeIds: timeIds },
-  });
-  return (
-    <span ref={ref} className="text-muted-foreground block">
-      {serviceTimeNotes(seen, orgTimeZone).map(({ id, text }) => (
+}) => (
+  <span className="text-muted-foreground block">
+    {serviceTimeNotes(seen, orgTimeZone).map(({ id, text }) => (
+      <ChangedTime key={id}>{text}</ChangedTime>
+    ))}
+    {times === undefined
+      ? timeIds.map((id) => (
+          <span key={id} className="flex h-lh items-center">
+            {isError ? (
+              "Couldn’t load a rehearsal time"
+            ) : (
+              <Skeleton variant="text" className="h-3 w-44" />
+            )}
+          </span>
+        ))
+      : rehearsalLines(service, timeIds, times, orgTimeZone).map(
+          ({ id, text }) => {
+            const change = timeChangeNote(seen[id], orgTimeZone);
+            return (
+              <span key={id} className="block">
+                {text}
+                {change === null ? null : <ChangedTime>{change}</ChangedTime>}
+              </span>
+            );
+          }
+        )}
+    {removedTimeNotes(seen, orgTimeZone, ({ isTheirs }) => isTheirs).map(
+      ({ id, text }) => (
         <ChangedTime key={id}>{text}</ChangedTime>
-      ))}
-      {data === undefined
-        ? timeIds.map((id) => (
-            <span key={id} className="flex h-lh items-center">
-              {isError ? (
-                "Couldn’t load a rehearsal time"
-              ) : (
-                <Skeleton variant="text" className="h-3 w-44" />
-              )}
-            </span>
-          ))
-        : rehearsalLines(service, timeIds, data, orgTimeZone).map(
-            ({ id, text }) => {
-              const change = timeChangeNote(seen[id], orgTimeZone);
-              return (
-                <span key={id} className="block">
-                  {text}
-                  {change === null ? null : <ChangedTime>{change}</ChangedTime>}
-                </span>
-              );
-            }
-          )}
-      {removedTimeNotes(seen, orgTimeZone, ({ isTheirs }) => isTheirs).map(
-        ({ id, text }) => (
-          <ChangedTime key={id}>{text}</ChangedTime>
-        )
-      )}
-    </span>
-  );
-};
+      )
+    )}
+  </span>
+);
 
 /** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
@@ -233,19 +243,21 @@ export const ScheduleEntryRow = ({
       )
     ),
   ];
-  const times = entry.serviceTimes
+  const otherTimeIds = otherTimeIdsOf(positions);
+  const { ref, ...rowTimes } = useRowTimes(entry, otherTimeIds);
+  const services = currentServiceTimes(entry.serviceTimes, rowTimes.seen)
     // A narrow row wraps between times, never inside one.
     .map((time) => formatTimeOfDay(time, orgTimeZone).replace(" ", "\u00A0"))
     .join(", ");
   const details = isJoined
-    ? [...assignments, times]
-    : [[...assignments, times].filter((part) => part !== "").join(" · ")];
-  const otherTimeIds = otherTimeIdsOf(positions);
+    ? [...assignments, services]
+    : [[...assignments, services].filter((part) => part !== "").join(" · ")];
   const label = [entry.serviceTypeName, ...assignments].join(", ");
   const date = (style: "weekday" | "monthDay") =>
     formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
   return (
     <li
+      ref={ref}
       className="group/entry flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5"
       onPointerEnter={() => {
         onPoint(true);
@@ -273,6 +285,7 @@ export const ScheduleEntryRow = ({
             service={entry}
             timeIds={otherTimeIds}
             orgTimeZone={orgTimeZone}
+            {...rowTimes}
           />
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
