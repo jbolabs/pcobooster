@@ -225,6 +225,8 @@ interface SchedulePeopleListProps {
   onSlot: PersonWithAvailability[];
   candidates: PersonWithAvailability[];
   exceptions: PersonWithAvailability[];
+  /** The name typed above the list. */
+  filter: string;
   selectedServiceTypeId: string | null;
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
@@ -279,6 +281,7 @@ const SchedulePeopleList = ({
   onSlot,
   candidates,
   exceptions,
+  filter,
   selectedServiceTypeId,
   selectedPlanId,
   planReferenceDate = null,
@@ -394,12 +397,17 @@ const SchedulePeopleList = ({
           <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
             {renderTile}
           </ScreenfulFirst>
-          {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
+          {candidates.length === 0 &&
+          filter === "" &&
+          selectedSlotUsesCustomPosition ? (
             <p className="text-muted-foreground px-4 py-2.5 text-sm">
               This position has no roster. Search for anyone below.
             </p>
           ) : null}
           <SomeoneElseRow
+            missingName={
+              candidates.length + exceptions.length === 0 ? filter : ""
+            }
             serviceTypeId={selectedServiceTypeId}
             planId={selectedPlanId}
             teamId={selectedTeam}
@@ -585,6 +593,7 @@ const ScheduleViewContent = ({
                 onSlot={onSlot}
                 candidates={filteredCandidates}
                 exceptions={filteredExceptions}
+                filter={deferredFilter.trim()}
                 selectedServiceTypeId={selectedServiceTypeId}
                 selectedPlanId={selectedPlanId}
                 planReferenceDate={planReferenceDate}
