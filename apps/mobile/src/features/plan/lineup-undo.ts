@@ -28,19 +28,6 @@ export const untouchedAssignment = (
     : undefined;
 };
 
-/** Undo is offered while everyone added to the plan on screen is as they were added. */
-export const canUndoLineup = (
-  planId: string,
-  groups: readonly TeamPositionGroup[],
-  added: readonly AssignmentIdentity[]
-): boolean =>
-  added.length > 0 &&
-  added.every(
-    (identity) =>
-      identity.planId !== planId ||
-      untouchedAssignment(groups, identity) !== undefined
-  );
-
 const positionKey = ({ planId, teamId, positionId }: AssignmentIdentity) =>
   JSON.stringify([planId, teamId, positionId]);
 

@@ -4,11 +4,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import {
-  canUndoLineup,
-  spotsNotReopened,
-  untouchedAssignment,
-} from "./lineup-undo";
+import { spotsNotReopened, untouchedAssignment } from "./lineup-undo";
 
 const drums = {
   planId: "plan-1",
@@ -16,7 +12,6 @@ const drums = {
   positionId: "drums",
   personId: "avery",
 };
-const nextWeek = { ...drums, planId: "plan-2" };
 
 const avery: FilledPositionPerson = {
   id: "avery",
@@ -46,39 +41,23 @@ const emailed = {
 };
 
 describe(untouchedAssignment, () => {
-  it("finds the assignment to remove while nobody has acted on it", () => {
-    expect(
-      untouchedAssignment(planWith([avery]), drums)?.person.planPersonId
-    ).toBe("pp-1");
-  });
-});
-
-describe(canUndoLineup, () => {
   it.each([
-    { now: "as added", people: [avery], undoable: true },
-    { now: "taken off", people: [], undoable: false },
+    { now: "as added", people: [avery], planPersonId: "pp-1" },
+    { now: "taken off", people: [], planPersonId: undefined },
     {
       now: "confirmed",
       people: [{ ...avery, status: "confirmed" as const }],
-      undoable: false,
+      planPersonId: undefined,
     },
     {
       now: "emailed",
       people: [{ ...avery, notification: emailed }],
-      undoable: false,
+      planPersonId: undefined,
     },
-  ])("is $undoable when someone is $now", ({ people, undoable }) => {
-    expect(canUndoLineup("plan-1", planWith(people), [drums])).toBe(undoable);
-  });
-
-  it("does not need the other plans' people on this plan", () => {
+  ])("finds $planPersonId when someone is $now", (example) => {
     expect(
-      canUndoLineup("plan-1", planWith([avery]), [drums, nextWeek])
-    ).toBeTruthy();
-  });
-
-  it("is off before anyone is added", () => {
-    expect(canUndoLineup("plan-1", planWith([avery]), [])).toBeFalsy();
+      untouchedAssignment(planWith(example.people), drums)?.person.planPersonId
+    ).toBe(example.planPersonId);
   });
 });
 

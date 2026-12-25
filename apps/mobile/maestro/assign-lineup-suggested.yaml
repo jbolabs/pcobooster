@@ -38,7 +38,7 @@ appId: com.pcobooster.ios
 - assertVisible: "Added 3 people. Undo"
 - takeScreenshot: lineup-added
 - tapOn:
-    id: "fill-lineup-undo"
+    id: "undo"
 - extendedWaitUntil:
     notVisible: "Added 3 people. Undo"
     timeout: 30000
