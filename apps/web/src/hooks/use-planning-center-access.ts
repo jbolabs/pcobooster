@@ -1,11 +1,14 @@
 import { callForQuery } from "@pcobooster/client/query";
 import type { AccessSnapshot } from "@pcobooster/contracts/http/access";
 import {
+  ALL_PLAN_CONTROLS,
   deriveFeatureAccess,
+  planControls,
   serviceTypeAbilities,
 } from "@pcobooster/planning-center-models/access";
 import type {
   FeatureAccess,
+  PlanControls,
   ServiceTypeAbilities,
 } from "@pcobooster/planning-center-models/access";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
@@ -129,5 +132,22 @@ export const useCanEditPlans = (serviceTypeId: string): boolean => {
     snapshot !== null &&
     !demo &&
     serviceTypeAbilities(snapshot, serviceTypeId).editPlans
+  );
+};
+
+/**
+ * Which controls a plan shows. All of them until access is known, so a failed read never locks
+ * an editor out, and in the read-only demo, which shows what the product can do.
+ */
+export const usePlanControls = (serviceTypeId: string | null): PlanControls => {
+  const { data: snapshot } = usePlanningCenterAccessQuery();
+  const { data: accounts } = useAccountsQuery();
+  const demo = accounts?.demo === true;
+  return useMemo(
+    () =>
+      snapshot === undefined || serviceTypeId === null || demo
+        ? ALL_PLAN_CONTROLS
+        : planControls(snapshot, serviceTypeId),
+    [demo, serviceTypeId, snapshot]
   );
 };

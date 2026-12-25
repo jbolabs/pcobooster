@@ -14,7 +14,9 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import type { PlanControls } from "@pcobooster/planning-center-models/access";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import {
   openBeyondDeclines,
   openSlotCount,
@@ -24,6 +26,7 @@ import type { RosterConflict } from "@pcobooster/planning-center-models/roster-c
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   PlanTime,
   TeamPosition,
@@ -43,7 +46,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 import { AddPositionPopover } from "@/components/schedule/add-position-popover";
 import type { AddPosition } from "@/components/schedule/add-position-popover";
@@ -100,6 +103,7 @@ import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsReturn } from "@/hooks/use-is-return";
 import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
@@ -140,14 +144,30 @@ interface RosterContext {
   selected: SelectedSlot | null;
   /**
    * `edit` opens a person's assignment; `select` opens their position, for
-   * lists whose selected position already shows its people beside it.
+   * lists whose selected position already shows its people beside it; `none` only
+   * shows who is on, for a team this person can't schedule.
    */
-  personAction: "edit" | "select";
+  personAction: "edit" | "select" | "none";
   onSelectPosition: (slot: SlotRef) => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   onAddPosition?: AddPosition;
   groups: readonly TeamPositionGroup[];
+  canScheduleTeam: PlanControls["canScheduleTeam"];
 }
+
+/** The roster as a team shows it: only to read, when this person can't schedule that team. */
+const contextForTeam = (
+  context: RosterContext,
+  canSchedule: boolean
+): RosterContext =>
+  canSchedule
+    ? context
+    : {
+        ...context,
+        // Assign's list still opens a position, to see who could serve.
+        personAction: context.personAction === "edit" ? "none" : "select",
+        onAddPosition: undefined,
+      };
 
 /**
  * Position on the left, its people beside it, so the names line up down the team. Large text on a
@@ -188,7 +208,8 @@ const describeOtherAssignments = (assignments: readonly PlanAssignment[]) =>
 
 const describePerson = (
   person: FilledPositionPerson,
-  otherAssignments: readonly PlanAssignment[]
+  otherAssignments: readonly PlanAssignment[],
+  showsUnsent: boolean
 ) => {
   const status = getStatusDotStatus(person);
   return [
@@ -196,7 +217,7 @@ const describePerson = (
     otherAssignments.length > 0
       ? describeOtherAssignments(otherAssignments).toLowerCase()
       : undefined,
-    isUnsent(person) ? "not notified yet" : undefined,
+    showsUnsent && isUnsent(person) ? "not notified yet" : undefined,
   ]
     .filter(Boolean)
     .map((part) => `, ${part}`)
@@ -209,6 +230,7 @@ const PersonRowContent = ({
   conflict,
   labelId,
   positionName,
+  showsUnsent = true,
 }: {
   person: FilledPositionPerson;
   otherAssignments: readonly PlanAssignment[];
@@ -217,6 +239,8 @@ const PersonRowContent = ({
   labelId: string;
   /** Read before the name where the row opens the position. */
   positionName?: string;
+  /** Whether to mark someone who hasn’t been emailed, for whoever can send it. */
+  showsUnsent?: boolean;
 }) => {
   const status = getStatusDotStatus(person);
   const avatar = (
@@ -254,12 +278,12 @@ const PersonRowContent = ({
           {/* The name is text, not an `aria-label`, which session replay would record unmasked. */}
           <ReplayMask>{person.name}</ReplayMask>
           <span className="sr-only">
-            {describePerson(person, otherAssignments)}
+            {describePerson(person, otherAssignments, showsUnsent)}
           </span>
         </span>
         <RosterConflictLine conflict={conflict} />
       </span>
-      {isUnsent(person) ? <UnsentNotificationMark /> : null}
+      {showsUnsent && isUnsent(person) ? <UnsentNotificationMark /> : null}
     </>
   );
 };
@@ -320,6 +344,18 @@ const EditablePersonRow = ({
   );
 };
 
+/** A person on a team that is only shown. */
+const ReadPersonRow = (
+  props: Omit<
+    ComponentProps<typeof PersonRowContent>,
+    "labelId" | "showsUnsent"
+  >
+) => (
+  <Item size="row" className={cn(rosterRowClassName, "flex-nowrap")}>
+    <PersonRowContent {...props} labelId={useId()} showsUnsent={false} />
+  </Item>
+);
+
 /** A person whose row opens their position. */
 const SelectPersonRow = ({
   person,
@@ -364,30 +400,38 @@ const DeclinedRows = ({
   if (upcomingDateKey === null || serviceTypeId === null || planId === null) {
     return null;
   }
-  return position.declinedPeople?.map((person) => (
-    <li key={person.planPersonId}>
-      {personAction === "edit" ? (
-        <ReplaceDeclined
-          person={person}
-          className={rosterRowClassName}
-          seat={{ serviceTypeId, planId, dateKey: upcomingDateKey, position }}
-        />
-      ) : (
-        <Item
-          size="row"
-          className={rosterRowClassName}
-          render={
-            <button
-              type="button"
-              aria-label={`${position.name}, declined. Choose a replacement`}
-              {...selectProps}
-            />
-          }
-        >
-          <DeclinedPersonContent person={person} />
+  const rowOf = (person: DeclinedPositionPerson) => {
+    if (personAction === "none") {
+      return (
+        <Item size="row" className={cn(rosterRowClassName, "flex-nowrap")}>
+          <DeclinedPersonContent person={person} replaceable={false} />
         </Item>
-      )}
-    </li>
+      );
+    }
+    return personAction === "edit" ? (
+      <ReplaceDeclined
+        person={person}
+        className={rosterRowClassName}
+        seat={{ serviceTypeId, planId, dateKey: upcomingDateKey, position }}
+      />
+    ) : (
+      <Item
+        size="row"
+        className={rosterRowClassName}
+        render={
+          <button
+            type="button"
+            aria-label={`${position.name}, declined. Choose a replacement`}
+            {...selectProps}
+          />
+        }
+      >
+        <DeclinedPersonContent person={person} />
+      </Item>
+    );
+  };
+  return position.declinedPeople?.map((person) => (
+    <li key={person.planPersonId}>{rowOf(person)}</li>
   ));
 };
 
@@ -403,7 +447,8 @@ const OpenSlotsRow = ({
   /** Opens the people who could take it, best first; null goes to the whole list instead. */
   seat: PickerSeat | null;
   title: string;
-  selectProps: { onClick: () => void };
+  /** Null when the row only shows that the spot is open. */
+  selectProps: { onClick: () => void } | null;
 }) => {
   const content = (
     <>
@@ -415,7 +460,9 @@ const OpenSlotsRow = ({
             : "border-muted-foreground/40 text-muted-foreground"
         )}
       >
-        <UserPlus className="size-3.5" aria-hidden />
+        {selectProps === null ? null : (
+          <UserPlus className="size-3.5" aria-hidden />
+        )}
       </span>
       <span
         className={cn(
@@ -431,6 +478,13 @@ const OpenSlotsRow = ({
       </span>
     </>
   );
+  if (selectProps === null) {
+    return (
+      <Item size="row" className={cn(rosterRowClassName, "flex-nowrap")}>
+        {content}
+      </Item>
+    );
+  }
   return seat === null ? (
     <Item
       size="row"
@@ -464,6 +518,80 @@ const pickerSeatFor = (
     ? { serviceTypeId, planId, dateKey: upcomingDateKey, position }
     : null;
 
+/** The position's name; pressing it finds people, unless the team is only shown. */
+const PositionName = ({
+  position,
+  teamName,
+  label,
+  selectProps,
+}: {
+  position: TeamPosition;
+  teamName: string;
+  label: string;
+  selectProps: { onClick: () => void } | null;
+}) => {
+  const content = (
+    <>
+      <PositionPickerIcon positionName={position.name} teamName={teamName} />
+      <span
+        className={cn(
+          "line-clamp-2 min-w-0 flex-1 text-sm font-medium",
+          isNonEmptyString(position.source) &&
+            position.source !== "team_position" &&
+            "italic"
+        )}
+      >
+        {position.name}
+      </span>
+    </>
+  );
+  return selectProps === null ? (
+    <Item size="row" className="flex-nowrap">
+      {content}
+    </Item>
+  ) : (
+    <Item
+      size="row"
+      render={<button type="button" aria-label={label} {...selectProps} />}
+    >
+      {content}
+    </Item>
+  );
+};
+
+const PersonRow = ({
+  context,
+  person,
+  slot,
+  selectProps,
+}: {
+  context: RosterContext;
+  person: FilledPositionPerson;
+  slot: SlotRef;
+  selectProps: { onClick: () => void };
+}) => {
+  const { teamId, positionId, positionName } = slot;
+  const shared = {
+    person,
+    otherAssignments: otherPlanAssignments(context.assignments, person, {
+      teamId,
+      positionId,
+    }),
+  };
+  if (context.personAction === "none") {
+    return <ReadPersonRow {...shared} />;
+  }
+  return context.personAction === "edit" ? (
+    <EditablePersonRow context={context} slot={slot} {...shared} />
+  ) : (
+    <SelectPersonRow
+      positionName={positionName}
+      selectProps={selectProps}
+      {...shared}
+    />
+  );
+};
+
 const PositionRows = ({
   context,
   teamId,
@@ -481,8 +609,6 @@ const PositionRows = ({
   const openCount = showsDeclines
     ? openBeyondDeclines(position)
     : openSlotCount(position);
-  const isTemporaryPosition =
-    !!position.source && position.source !== "team_position";
   const active =
     context.selected?.teamId === teamId &&
     context.selected.positionId === position.id;
@@ -500,6 +626,7 @@ const PositionRows = ({
       context.onSelectPosition(slot);
     },
   };
+  const pressProps = context.personAction === "none" ? null : selectProps;
   const selectLabel =
     context.personAction === "select"
       ? position.name
@@ -519,49 +646,23 @@ const PositionRows = ({
       data-active={active || undefined}
       aria-current={active || undefined}
     >
-      <Item
-        size="row"
-        render={
-          <button type="button" aria-label={selectLabel} {...selectProps} />
-        }
-      >
-        <PositionPickerIcon positionName={position.name} teamName={teamName} />
-        <span
-          className={cn(
-            "line-clamp-2 min-w-0 flex-1 text-sm font-medium",
-            isTemporaryPosition && "italic"
-          )}
-        >
-          {position.name}
-        </span>
-      </Item>
+      <PositionName
+        position={position}
+        teamName={teamName}
+        label={selectLabel}
+        selectProps={pressProps}
+      />
       <ul className={rosterPeopleClassName}>
-        {people.map((person) => {
-          const otherAssignments = otherPlanAssignments(
-            context.assignments,
-            person,
-            { teamId, positionId: position.id }
-          );
-          return (
-            <li key={person.planPersonId}>
-              {context.personAction === "edit" ? (
-                <EditablePersonRow
-                  context={context}
-                  person={person}
-                  otherAssignments={otherAssignments}
-                  slot={slot}
-                />
-              ) : (
-                <SelectPersonRow
-                  person={person}
-                  otherAssignments={otherAssignments}
-                  positionName={position.name}
-                  selectProps={selectProps}
-                />
-              )}
-            </li>
-          );
-        })}
+        {people.map((person) => (
+          <li key={person.planPersonId}>
+            <PersonRow
+              context={context}
+              person={person}
+              slot={slot}
+              selectProps={selectProps}
+            />
+          </li>
+        ))}
         <DeclinedRows
           context={context}
           position={position}
@@ -578,7 +679,7 @@ const PositionRows = ({
                   ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`
                   : selectLabel
               }
-              selectProps={selectProps}
+              selectProps={pressProps}
             />
           </li>
         ) : null}
@@ -587,9 +688,16 @@ const PositionRows = ({
   );
 };
 
+const unsentCountOf = (group: TeamPositionGroup): number =>
+  group.positions.reduce(
+    (sum, position) =>
+      sum + (position.filledPeople ?? []).filter(isUnsent).length,
+    0
+  );
+
 const TeamPanel = ({
   group,
-  context,
+  context: roster,
   collapsed,
   onToggle,
   dragHandleAttributes,
@@ -607,11 +715,10 @@ const TeamPanel = ({
   place?: string;
   onMove?: (offset: -1 | 1) => void;
 }) => {
-  const unsentCount = group.positions.reduce(
-    (sum, position) =>
-      sum + (position.filledPeople ?? []).filter(isUnsent).length,
-    0
-  );
+  const context = contextForTeam(roster, roster.canScheduleTeam(group.teamId));
+  // Only someone who can send the emails needs to know they weren't sent.
+  const unsentCount =
+    context.personAction === "none" ? 0 : unsentCountOf(group);
   const openCount = group.positions.reduce(
     (sum, position) => sum + openSlotCount(position),
     0
@@ -926,6 +1033,7 @@ export const TeamRoster = ({
   reorderable = true,
 }: TeamRosterProps) => {
   const isReturn = useIsReturn();
+  const controls = usePlanControls(serviceTypeId);
   const [columnOrderByServiceType, updateColumnOrder] = useLineupColumnOrder();
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const isMobile = useIsMobile();
@@ -987,7 +1095,7 @@ export const TeamRoster = ({
     <AddTeamButton
       serviceTypeId={serviceTypeId}
       groups={groups}
-      onAddPosition={onAddPosition}
+      onAddPosition={controls.schedule ? onAddPosition : undefined}
       onSelectPosition={onSelectPosition}
     />
   );
@@ -1009,6 +1117,7 @@ export const TeamRoster = ({
     getSlotIntentProps,
     onAddPosition,
     groups,
+    canScheduleTeam: controls.canScheduleTeam,
   };
 
   if (isMobile || !reorderable) {

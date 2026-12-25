@@ -17,6 +17,7 @@ import { useCollapsedTeams } from "@/hooks/use-collapsed-teams";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanTimes } from "@/hooks/use-plan-times";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import {
   ADJACENT_PLANS_LIMIT,
   usePlanDetails,
@@ -356,6 +357,24 @@ export const useDashboardController = ({
     teamPositionsLoading,
     view,
   ]);
+
+  // Someone who can’t schedule anyone has no use for a position’s people.
+  const { schedule: canSchedule } = usePlanControls(serviceTypeId);
+  const assignIsLineup = view === "assign" && !canSchedule;
+  useEffect(() => {
+    if (assignIsLineup) {
+      void navigate({
+        ...planSlotLink({
+          serviceTypeId,
+          planId,
+          view: "lineup",
+          teamId: null,
+          positionId: null,
+        }),
+        replace: true,
+      });
+    }
+  }, [assignIsLineup, navigate, planId, serviceTypeId]);
 
   // What the other tabs need waits in the speculative lane, behind the view on screen: the
   // Plan tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view
