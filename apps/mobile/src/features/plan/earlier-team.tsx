@@ -1,27 +1,17 @@
 import { Host, VStack } from "@expo/ui/swift-ui";
 import { tint } from "@expo/ui/swift-ui/modifiers";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import {
-  chooseForSeat,
-  keepEarlierTeam,
-  secondSeatsOf,
-  suggestablePeople,
-} from "@pcobooster/planning-center-models/lineup-suggestions";
-import type {
-  EarlierTeam,
-  SuggestedLineup,
-} from "@pcobooster/planning-center-models/lineup-suggestions";
+import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { suggestPlanSources } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
-import { earlierTeamSeats } from "@pcobooster/planning-center-models/open-seats";
 import { alsoOn } from "@pcobooster/planning-center-models/second-seats";
-import type { PositionSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { skipToken, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
@@ -37,18 +27,19 @@ import {
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { planDayLabel } from "../new-plan/source";
 import { useEarlierPlans } from "../new-plan/use-plan-sources";
+import { loadEarlierTeam } from "./earlier-team-seats";
+import type { EarlierTeamSeats, PlanBefore } from "./earlier-team-seats";
 import { LineupReviewSheet } from "./lineup-review";
-import { alsoOnNote, loadWeeksCandidates } from "./lineup-weeks";
+import { alsoOnNote } from "./lineup-weeks";
 import type { LineupWeek } from "./lineup-weeks";
 import { ReadStatus } from "./read-status";
-import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 
-/** The plan to fill, as it was when the sheet opened. */
-type PlanBefore = Omit<LineupWeek, "seats">;
-
-const NO_TEAM: EarlierTeam = new Map();
-const NO_SEATS: PositionSeat[] = [];
+const NOTHING_YET: Pick<EarlierTeamSeats, "team" | "choices" | "suggested"> = {
+  team: new Map(),
+  choices: new Map(),
+  suggested: new Map(),
+};
 
 const EmptyNote = ({ children }: { children: string }) => (
   <AppText
@@ -60,11 +51,11 @@ const EmptyNote = ({ children }: { children: string }) => (
   </AppText>
 );
 
-/** What an earlier plan's team leaves to bring to this one, and everyone who could take a seat. */
+/** An earlier plan's team suggested for this one, and changes made to it by hand. */
 const useEarlierTeam = (plan: PlanBefore, source: DatedPlan | undefined) => {
   const context = useProductClient();
   const cache = useQueryClient();
-  const { planId, serviceTypeId } = plan.ids;
+  const { planId } = plan.ids;
   const query = useQuery({
     queryKey: [
       context.scope,
@@ -73,45 +64,15 @@ const useEarlierTeam = (plan: PlanBefore, source: DatedPlan | undefined) => {
       planId,
       source?.plan.id,
     ],
-    enabled: source !== undefined,
-    queryFn: async () => {
-      const earlier =
-        source === undefined
-          ? []
-          : await cache.query(
-              planReads.groups(context, {
-                serviceTypeId,
-                planId: source.plan.id,
-                seriesId: source.plan.seriesId ?? undefined,
-              })
-            );
-      const left = earlierTeamSeats(planId, earlier, plan.groups);
-      const week: LineupWeek = { ...plan, seats: left.map(({ seat }) => seat) };
-      const [loaded] =
-        left.length === 0
-          ? []
-          : await loadWeeksCandidates(context, cache, [week]);
-      return {
-        week,
-        hadPeople: earlierTeamSeats(planId, earlier, []).length > 0,
-        seats: loaded?.seats ?? [],
-        team: new Map(
-          left.flatMap(({ seat, person }) =>
-            person === null ? [] : [[seat.key, person] as const]
-          )
-        ),
-      };
-    },
+    queryFn:
+      source === undefined
+        ? skipToken
+        : async () => await loadEarlierTeam(context, cache, plan, source.plan),
     // Its parts are cached and kept current by schedule writes; the combined list is not.
     gcTime: 0,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const team = query.data?.team ?? NO_TEAM;
-  const seats = query.data?.seats ?? NO_SEATS;
-  const { choices, suggested } = useMemo(() => {
-    const free = suggestablePeople(seats, planId, secondSeatsOf(team));
-    return { choices: free, suggested: keepEarlierTeam(free, team) };
-  }, [planId, seats, team]);
+  const { team, choices, suggested } = query.data ?? NOTHING_YET;
   /** Changes made by hand, for each earlier plan. */
   const [edited, setEdited] = useState<Record<string, SuggestedLineup>>({});
   const sourceId = source?.plan.id ?? "";
@@ -187,7 +148,7 @@ const EarlierTeamSheet = ({
   } else if (query.data !== undefined) {
     status = <EmptyNote>Everyone’s on this plan</EmptyNote>;
   }
-  const hasSeats = query.data !== undefined && query.data.seats.length > 0;
+  const hasSeats = query.data !== undefined && query.data.week.seats.length > 0;
   return (
     <LineupReviewSheet
       title="Earlier team"
