@@ -34,7 +34,7 @@ export const fixturePreviewStore = (device: PreviewStore): PreviewStore => ({
       return await device.download(scope, folder, name, url, signal);
     }
     throwIfAborted(signal);
-    const bytes = fixtureFileBytes.get(id);
+    const bytes = fixtureFileBytes.get(id) ?? fixtureMedia.get(id)?.base64();
     if (bytes === undefined) {
       throw new Error("The fixture has no stored file at this link.");
     }
