@@ -67,8 +67,8 @@ export const planTimeRangeParts = (edit: PlanTimeRange): PlanTimeRangeParts => {
     day,
     time:
       overnight && endDate
-        ? `${startTimeLabel} - ${format(endDate, "EEE, MMM d")} ${endTimeLabel}`
-        : `${startTimeLabel} - ${endTimeLabel}`,
+        ? `${startTimeLabel} to ${format(endDate, "EEE, MMM d")} ${endTimeLabel}`
+        : `${startTimeLabel} to ${endTimeLabel}`,
   };
 };
 

@@ -45,7 +45,7 @@ describe(checkOpenSpots, () => {
     );
 
     expect(toast.getToasts()).toMatchObject([
-      { title: "Couldn't check that the open spots came back" },
+      { title: "Couldn’t check that the open spots came back" },
     ]);
   });
 });

@@ -73,6 +73,7 @@ const renderOverview = async (
         selectedPlan: null,
         teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([]),
         planTimesQuery: loadedQuery<PlanTime[]>([]),
+        conflicts: { byPersonId: new Map(), status: "checked" },
         getSlotIntentProps: () => ({
           onPointerEnter: () => {},
           onPointerLeave: () => {},
@@ -104,11 +105,11 @@ describe("plan Overview failed reads", () => {
       queryKeys.planItems("service", "plan")
     );
     const markup = await renderOverview(client);
-    expect(markup).toContain("Couldn't load songs");
+    expect(markup).toContain("Couldn’t load songs");
     expect(markup).toContain("Try again");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No times on this plan yet.");
-    expect(markup).toContain("Couldn't check everything");
+    expect(markup).toContain("Couldn’t check everything");
   });
 
   it("stops the People and Times skeletons when those reads fail", async () => {
@@ -121,8 +122,8 @@ describe("plan Overview failed reads", () => {
       ),
       planTimesQuery: await failedQuery<PlanTime[]>(createClient(), ["times"]),
     });
-    expect(markup).toContain("Couldn't load people");
-    expect(markup).toContain("Couldn't load times");
+    expect(markup).toContain("Couldn’t load people");
+    expect(markup).toContain("Couldn’t load times");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No songs in the order of service yet.");
     expect(markup).not.toContain(">Ready<");
@@ -136,16 +137,16 @@ describe("plan Overview failed reads", () => {
       []
     );
     const markup = await renderOverview(client);
-    expect(markup).toContain("Couldn't load songs");
+    expect(markup).toContain("Couldn’t load songs");
     expect(markup).toContain("No songs in the order of service yet.");
-    expect(markup).toContain("Couldn't check everything");
+    expect(markup).toContain("Couldn’t check everything");
     expect(markup).not.toContain('data-slot="skeleton"');
   });
 
   it("still shows skeletons for genuinely pending reads", async () => {
     const markup = await renderOverview(createClient());
     expect(markup).toContain('data-slot="skeleton"');
-    expect(markup).not.toContain("Couldn't load songs");
+    expect(markup).not.toContain("Couldn’t load songs");
   });
 
   it("returns to loaded content after retry succeeds", async () => {
@@ -164,15 +165,93 @@ describe("plan Overview failed reads", () => {
       "Planning Center request failed."
     );
     await expect(renderOverview(client)).resolves.toContain(
-      "Couldn't load songs"
+      "Couldn’t load songs"
     );
     failing = false;
     await new QueryObserver(client, { queryKey, queryFn }).refetch();
     const markup = await renderOverview(client);
-    expect(markup).not.toContain("Couldn't load songs");
+    expect(markup).not.toContain("Couldn’t load songs");
     expect(markup).not.toMatch(
-      /Couldn't check everything|data-slot="skeleton"/u
+      /Couldn’t check everything|data-slot="skeleton"/u
     );
     expect(markup).toContain("No songs in the order of service yet.");
+  });
+});
+
+describe("plan Overview when everything else is ready", () => {
+  const readyPlan = {
+    teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([
+      {
+        teamId: "band",
+        teamName: "Band",
+        positions: [
+          {
+            id: "keys",
+            name: "Keys",
+            teamId: "band",
+            source: "team_position",
+            filledConfirmedCount: 1,
+          },
+        ],
+      },
+    ]),
+    planTimesQuery: loadedQuery<PlanTime[]>([
+      {
+        id: "service",
+        name: "Service",
+        startsAt: new Date("2027-01-03T17:00:00Z"),
+        endsAt: null,
+        timeType: "service",
+        teamReminders: null,
+        assignedTeamIds: [],
+        assignedPositionIds: [],
+        splitTeamRehearsalAssignmentIds: [],
+      },
+    ]),
+  };
+  const render = async (
+    conflicts: ComponentProps<typeof PlanOverviewTab>["conflicts"]
+  ) => {
+    const client = createClient();
+    client.setQueryData<PlanItem[]>(queryKeys.planItems("service", "plan"), [
+      {
+        id: "song",
+        title: "Kindle",
+        itemType: "song",
+        sequence: 1,
+        servicePosition: "during",
+        length: 300,
+        description: "",
+        htmlDetails: "",
+        customArrangementSequence: [],
+        song: null,
+        arrangement: null,
+        key: { id: "key", name: "", startingKey: "G", endingKey: "G" },
+        layout: null,
+      },
+    ]);
+    return await renderOverview(client, { ...readyPlan, conflicts });
+  };
+
+  it("says Ready only once everyone has been checked", async () => {
+    const nobody = new Map();
+    await expect(
+      render({ byPersonId: nobody, status: "checked" })
+    ).resolves.toContain("Ready<");
+    await expect(
+      render({ byPersonId: nobody, status: "checking" })
+    ).resolves.not.toContain("Ready<");
+    await expect(
+      render({ byPersonId: nobody, status: "failed" })
+    ).resolves.toContain("Couldn’t check everything");
+  });
+
+  it("counts the people found so far", async () => {
+    const markup = await render({
+      byPersonId: new Map([["ben", { blockedOut: true, sameTime: [] }]]),
+      status: "checking",
+    });
+    expect(markup).toContain("1 person may not make it");
+    expect(markup).toContain("1 thing left to do");
   });
 });

@@ -507,14 +507,14 @@ export const SongsPage = ({
       {data?.truncated === true ? (
         <p className="text-muted-foreground text-xs">
           Planning Center sent the first {countFormat.format(data.songs.length)}{" "}
-          visible songs, A to Z, so later titles aren&apos;t listed.
+          visible songs, A to Z, so later titles aren’t listed.
         </p>
       ) : null}
 
       {isPending ? <SongRowsSkeleton rows={10} /> : null}
       {isError && data === undefined ? (
         <LoadErrorPage
-          title="Couldn't load songs"
+          title="Couldn’t load songs"
           error={error}
           retrying={isFetching}
           onRetry={() => {

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   editorTitle,
+  fitLabel,
   isCurrentKey,
   itemTitle,
   keyedArrangements,
@@ -38,6 +39,20 @@ describe("run sheet rules", () => {
     expect([summaryCounts(1, 3), summaryCounts(4, 10)]).toStrictEqual([
       "1 song, 3 items",
       "4 songs, 10 items",
+    ]);
+  });
+
+  it("says what a length leaves of the service's time", () => {
+    expect([
+      fitLabel(3570, 4500),
+      fitLabel(4620, 4500),
+      fitLabel(4500, 4500),
+      fitLabel(3570, null),
+    ]).toStrictEqual([
+      { text: "15:30 to spare", isOver: false },
+      { text: "2:00 too long", isOver: true },
+      null,
+      null,
     ]);
   });
 

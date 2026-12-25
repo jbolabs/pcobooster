@@ -147,7 +147,7 @@ const Openings = ({
       toast.error(
         error instanceof Error
           ? formatScheduleClientError(error)
-          : "Couldn't schedule them."
+          : "Couldn’t schedule them."
       );
     }
   };
@@ -188,7 +188,7 @@ const Openings = ({
         : null}
       {failed ? (
         <div className="text-muted-foreground flex items-center justify-between gap-3 px-1.5 py-2 text-sm">
-          Couldn&apos;t load every plan.
+          Couldn’t load every plan.
           <Button type="button" variant="outline" size="sm" onClick={retry}>
             Try again
           </Button>

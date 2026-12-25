@@ -108,6 +108,8 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useCaretAfterEdit } from "@/hooks/use-caret-after-edit";
+import type { CaretAfterEdit } from "@/hooks/use-caret-after-edit";
 import {
   useChordChartEditAccess,
   useRetryChordChartAccess,
@@ -119,8 +121,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
+import { chartWraps } from "@/lib/chart-wraps";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
+import { readChordChartSession } from "@/lib/chord-chart-draft";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
+import { editTextarea } from "@/lib/edit-textarea";
+import { insertLine } from "@/lib/insert-line";
 import { topOpenLayer } from "@/lib/open-layer";
 import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
 import { rememberRecentSong } from "@/lib/recent-songs";
@@ -168,6 +174,7 @@ const STATUS_LABELS: Record<SaveStatusLabel, { short: string; full: string }> =
     checking: { short: "Checking…", full: "Checking Planning Center…" },
     saving: { short: "Saving…", full: "Saving…" },
     unsaved: { short: "Unsaved", full: "Unsaved changes" },
+    failed: { short: "Not saved", full: "The last save didn’t go through" },
     keyless: { short: "Pick a key", full: "Pick the key to save" },
     saved: { short: "Saved", full: "Saved to Planning Center" },
   };
@@ -184,7 +191,7 @@ const keysInMode = (writtenKey: string | null): string[] => {
   );
 };
 
-/** Replaces the textarea's selection and tells React, leaving the caret after the text. */
+/** Puts a heading or code on its own line at the caret, or above the selected lines. */
 const insertAtCaret = (
   textarea: HTMLTextAreaElement | null,
   snippet: string
@@ -193,16 +200,13 @@ const insertAtCaret = (
     return;
   }
   const { selectionStart, selectionEnd, value } = textarea;
-  const atLineStart =
-    selectionStart === 0 || value[selectionStart - 1] === "\n";
-  textarea.focus();
-  textarea.setRangeText(
-    `${atLineStart ? "" : "\n"}${snippet}\n`,
+  const { at, insert } = insertLine(
+    value,
     selectionStart,
-    selectionEnd,
-    "end"
+    snippet,
+    selectionEnd > selectionStart
   );
-  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  editTextarea(textarea, { from: at, to: at, insert });
 };
 
 type FontStyle = Pick<
@@ -266,11 +270,10 @@ const padToDoubleClick = (event: MouseEvent<HTMLTextAreaElement>) => {
   if (edit === null) {
     return;
   }
-  textarea.setRangeText(edit.insert, edit.at, edit.at, "end");
-  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  editTextarea(textarea, { from: edit.at, to: edit.at, insert: edit.insert });
 };
 
-/** Toggles a style's tags around the textarea's selection and tells React. */
+/** Toggles a style's tags around the textarea's selection. */
 const toggleStyleAtSelection = (
   textarea: HTMLTextAreaElement | null,
   style: ChartTextStyle
@@ -284,10 +287,8 @@ const toggleStyleAtSelection = (
     textarea.selectionEnd,
     style
   );
-  textarea.focus();
-  textarea.setRangeText(edit.insert, edit.from, edit.to);
+  editTextarea(textarea, edit);
   textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
-  textarea.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
 const scheduleReset = (reset: () => void): (() => void) => {
@@ -334,8 +335,10 @@ const copyChartText = async (chart: string) => {
 /** Section headings and Planning Center codes to drop in at the caret. */
 const InsertItems = ({
   textareaRef,
+  onEdit,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  onEdit: () => void;
 }) => (
   <>
     <DropdownMenuGroup>
@@ -345,6 +348,7 @@ const InsertItems = ({
           key={item.style}
           onClick={() => {
             toggleStyleAtSelection(textareaRef.current, item.style);
+            onEdit();
           }}
         >
           {item.label}
@@ -364,6 +368,7 @@ const InsertItems = ({
           key={section}
           onClick={() => {
             insertAtCaret(textareaRef.current, section);
+            onEdit();
           }}
         >
           {section}
@@ -378,6 +383,7 @@ const InsertItems = ({
           key={code.label}
           onClick={() => {
             insertAtCaret(textareaRef.current, code.text);
+            onEdit();
           }}
         >
           {code.label}
@@ -387,25 +393,38 @@ const InsertItems = ({
   </>
 );
 
+/** Beside the preview on a tablet or small laptop, the tools fit one row without icons. */
+const roomyIconClass = "@max-[29.5rem]/pane:hidden";
+
 const InsertMenu = ({
   textareaRef,
   disabled,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   disabled: boolean;
-}) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger
-      render={<Button variant="ghost" size="sm" disabled={disabled} />}
-    >
-      <Plus aria-hidden />
-      Insert
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" className="w-56">
-      <InsertItems textareaRef={textareaRef} />
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+}) => {
+  const caretAfterEdit = useCaretAfterEdit(textareaRef);
+  return (
+    <DropdownMenu onOpenChange={caretAfterEdit.handleOpenChange}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="sm" disabled={disabled} />}
+      >
+        <Plus aria-hidden className={roomyIconClass} />
+        Insert
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-56"
+        finalFocus={caretAfterEdit.finalFocus}
+      >
+        <InsertItems
+          textareaRef={textareaRef}
+          onEdit={caretAfterEdit.handleEdit}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 /** The twelve keys in the chart's mode to rewrite its chords in. */
 const TransposeItems = ({
@@ -457,7 +476,10 @@ const TransposeMenu = ({
       }
     >
       <span>Transpose</span>
-      <ChevronDown className="text-muted-foreground" aria-hidden />
+      <ChevronDown
+        className={`text-muted-foreground ${roomyIconClass}`}
+        aria-hidden
+      />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-48">
       <TransposeItems writtenKey={writtenKey} onTranspose={onTranspose} />
@@ -481,6 +503,7 @@ const WrittenKeySelect = ({
 }) => (
   <NativeSelect
     aria-label="Key the chords are written in"
+    className="@max-[29.5rem]/pane:w-36"
     size="sm"
     value={value ?? ""}
     disabled={disabled}
@@ -518,6 +541,9 @@ const WrittenKeySelect = ({
 const statusIcon = (status: SaveStatusLabel) => {
   if (status === "saving" || status === "checking") {
     return <Spinner aria-hidden />;
+  }
+  if (status === "failed") {
+    return <TriangleAlert className="text-destructive" aria-hidden />;
   }
   return status === "saved" ? (
     <Check aria-hidden />
@@ -680,7 +706,7 @@ const SaveControls = ({ workspace }: { workspace: ChordChartWorkspace }) => (
     <SaveStatusMenu workspace={workspace} />
     {workspace.needsSave ? (
       <Button size="sm" onClick={workspace.handleSave}>
-        Save
+        {workspace.status === "failed" ? "Try again" : "Save"}
       </Button>
     ) : null}
   </>
@@ -694,16 +720,19 @@ const ChartMoreMenu = ({
   song,
   arrangement,
   chart,
+  caretAfterEdit,
   children,
 }: {
   song: ChordChartSong;
   arrangement: ChordChartArrangement;
   /** The chart text to copy: the draft while editing, else the saved chart. */
   chart: string;
+  /** Edit mode's, so an item that edits the text leaves the caret there. */
+  caretAfterEdit?: CaretAfterEdit;
   /** Edit mode's items, listed before Copy chart text. */
   children?: ReactNode;
 }) => (
-  <DropdownMenu>
+  <DropdownMenu onOpenChange={caretAfterEdit?.handleOpenChange}>
     <HoverLabel
       label="More actions"
       side="bottom"
@@ -722,7 +751,11 @@ const ChartMoreMenu = ({
     >
       <Ellipsis aria-hidden />
     </HoverLabel>
-    <DropdownMenuContent align="end" className="w-64">
+    <DropdownMenuContent
+      align="end"
+      className="w-64"
+      finalFocus={caretAfterEdit?.finalFocus}
+    >
       {children}
       <DropdownMenuItem
         disabled={chart.trim() === ""}
@@ -873,6 +906,10 @@ const ChartReader = ({
     arrangement,
     keyId: chartKey?.id ?? null,
   });
+  // Edits that never reached Planning Center aren't in the chart below; Edit brings them back.
+  const hasDraft =
+    onEdit !== null &&
+    (readChordChartSession(arrangement.id)?.draft ?? null) !== null;
   const editRef = useRef<HTMLButtonElement>(null);
   const phoneEditRef = useRef<HTMLButtonElement>(null);
   const focusOnOpen = useRef(takeFocus);
@@ -887,6 +924,11 @@ const ChartReader = ({
       <ChartToolbar
         actions={
           <>
+            {hasDraft ? (
+              <p className="text-muted-foreground px-1 text-sm">
+                Unsaved draft
+              </p>
+            ) : null}
             {onEdit === null ? null : (
               <Button
                 ref={editRef}
@@ -940,18 +982,6 @@ const ChartReader = ({
                         pdf={pdf}
                         pagesRef={pagesRef}
                         missingLabel={missingChartLabel(chartKey)}
-                        missingAction={
-                          onEdit === null ? null : (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="max-md:hidden"
-                              onClick={onEdit}
-                            >
-                              Edit chart
-                            </Button>
-                          )
-                        }
                         fallbackHref={planningCenterArrangementUrl(
                           song.id,
                           arrangement.id
@@ -1014,6 +1044,8 @@ const EditorPane = ({
   );
   const editable = workspace.ready && !workspace.committing;
   const empty = draft.chart.trim() === "";
+  const isMobile = useIsMobile();
+  const wraps = isMobile && chartWraps(draft.chart);
   return (
     <ChartPane
       label="Chart text"
@@ -1039,7 +1071,11 @@ const EditorPane = ({
               aria-label={empty ? "Find lyrics" : "Import lyrics or chords"}
               onClick={onImport}
             >
-              {empty ? <Search aria-hidden /> : <FileInput aria-hidden />}
+              {empty ? (
+                <Search aria-hidden />
+              ) : (
+                <FileInput aria-hidden className={roomyIconClass} />
+              )}
               {empty ? "Find lyrics" : "Import"}
             </Button>
           </div>
@@ -1057,7 +1093,8 @@ const EditorPane = ({
           readOnly={!editable}
           value={draft.chart}
           highlight={highlighted}
-          onDoubleClick={padToDoubleClick}
+          wraps={wraps}
+          onDoubleClick={wraps ? undefined : padToDoubleClick}
           onChange={(event) => {
             workspace.handleChartChange(event.target.value);
           }}
@@ -1359,12 +1396,14 @@ const doneButtonLabel = (committing: boolean, stalled: boolean): string => {
 const PhoneEditorTools = ({
   workspace,
   textareaRef,
+  caretAfterEdit,
   empty,
   onImport,
   onPreview,
 }: {
   workspace: ChordChartWorkspace;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  caretAfterEdit: CaretAfterEdit;
   empty: boolean;
   onImport: () => void;
   onPreview: () => void;
@@ -1399,8 +1438,14 @@ const PhoneEditorTools = ({
           <Plus aria-hidden />
           Insert
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="w-56">
-          <InsertItems textareaRef={textareaRef} />
+        <DropdownMenuSubContent
+          className="w-56"
+          finalFocus={caretAfterEdit.finalFocus}
+        >
+          <InsertItems
+            textareaRef={textareaRef}
+            onEdit={caretAfterEdit.handleEdit}
+          />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     </DropdownMenuGroup>
@@ -1461,6 +1506,7 @@ const ChartEditor = ({
     }
   }, []);
 
+  const caretAfterEdit = useCaretAfterEdit(textareaRef);
   const handleDone = () => {
     setBlocked(null);
     workspace.handleExit({
@@ -1499,12 +1545,14 @@ const ChartEditor = ({
               song={song}
               arrangement={arrangement}
               chart={workspace.draft.chart}
+              caretAfterEdit={caretAfterEdit}
             >
               {isMobile ? (
                 <>
                   <PhoneEditorTools
                     workspace={workspace}
                     textareaRef={textareaRef}
+                    caretAfterEdit={caretAfterEdit}
                     empty={empty}
                     onImport={openImport}
                     onPreview={() => {
@@ -1643,7 +1691,15 @@ const ChartEditor = ({
         onOpenChange={dialogOpenChange("import")}
         song={song}
         arrangements={arrangements}
-        onImport={workspace.handleImport}
+        onImport={(text, mode) => {
+          workspace.handleImport(text, mode);
+          if (mode === "append") {
+            requestAnimationFrame(() => {
+              const textarea = textareaRef.current;
+              textarea?.scrollTo({ top: textarea.scrollHeight });
+            });
+          }
+        }}
       />
       <ChordChartCreateDialog
         open={dialog === "copy"}

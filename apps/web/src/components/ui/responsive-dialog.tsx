@@ -96,7 +96,14 @@ const ResponsiveDialogContent = ({
         className={cn("border-b-0 px-0", className, mobileClassName)}
         {...(initialFocus === undefined ? {} : { initialFocus })}
       >
-        {children}
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 flex-col",
+            layout === "default" && "gap-4"
+          )}
+        >
+          {children}
+        </div>
       </DrawerContent>
     );
   }

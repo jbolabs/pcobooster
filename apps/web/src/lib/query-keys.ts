@@ -52,6 +52,15 @@ export const queryKeys = {
     personIds: readonly string[]
   ) =>
     ["people-candidate-details", dateKey, historyPlanId, ...personIds] as const,
+  /** Who on a plan blocked its date out; composed from candidate details. */
+  rosterBlockouts: (
+    planId: string,
+    dateKey: string | null,
+    personIds: readonly string[]
+  ) => ["roster-blockouts", planId, dateKey, ...personIds] as const,
+  /** Rosters of other plans with a service starting when one of this plan's does. */
+  sameTimePlans: (planId: string, times: readonly string[]) =>
+    ["same-time-plans", planId, ...times] as const,
   peopleSearch: (query: string) => ["people-search", query] as const,
   peopleDashboardRoster: () => ["people-dashboard-roster"] as const,
   peopleDashboardActivity: (personIds: readonly string[]) =>

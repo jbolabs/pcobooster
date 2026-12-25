@@ -502,7 +502,7 @@ const FilesCard = ({
           ))}
           {files.data.truncated ? (
             <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
-              Some files aren&apos;t listed ·{" "}
+              Some files aren’t listed ·{" "}
               <PlanningCenterLink
                 href={planningCenterArrangementUrl(songId, arrangement.id)}
               >

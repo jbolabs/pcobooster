@@ -33,7 +33,7 @@ export const NotesMenu = ({
           size="sm"
           aria-label={
             category === null
-              ? "Showing all notes. Show one team's"
+              ? "Showing all notes. Show one team’s"
               : `Showing ${category} notes. Change`
           }
         />

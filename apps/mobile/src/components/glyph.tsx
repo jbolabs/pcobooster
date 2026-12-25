@@ -1,4 +1,5 @@
 import { Host, Image as SwiftImage } from "@expo/ui/swift-ui";
+import { frame } from "@expo/ui/swift-ui/modifiers";
 import { SymbolView } from "expo-symbols";
 import type { SymbolWeight } from "expo-symbols";
 import { View } from "react-native";
@@ -58,6 +59,8 @@ export const Glyph = ({
           <SwiftImage
             assetName={source.asset}
             color={color}
+            // The host puts a smaller image in its top corner; SF Symbols center.
+            modifiers={[frame({ ...box, alignment: "center" })]}
             size={pointSize ?? size}
           />
         </Host>

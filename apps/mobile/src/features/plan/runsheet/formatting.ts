@@ -47,6 +47,18 @@ export const isCurrentKey = (
 /** "4 songs, 10 items" (Swift's run sheet summary). */
 export const summaryCounts = (songs: number, items: number): string =>
   `${songs === 1 ? "1 song" : `${songs} songs`}, ${items} items`;
+/** What a length leaves of the time the service has. Null when it fills it or no end is set. */
+export const fitLabel = (
+  length: number,
+  slot: number | null
+): { text: string; isOver: boolean } | null => {
+  if (slot === null || length === slot) {
+    return null;
+  }
+  return length > slot
+    ? { text: `${lengthLabel(length - slot)} too long`, isOver: true }
+    : { text: `${lengthLabel(slot - length)} to spare`, isOver: false };
+};
 export const recentLabel = (days: number): string =>
   days < 7 ? `${days}d ago` : `${Math.round(days / 7)}w ago`;
 /**

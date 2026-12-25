@@ -13,8 +13,10 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PlanAccessNotice } from "@/components/access/access-notices";
+import { BackToServices } from "@/components/back-to-services";
 import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
+import { NotFoundMessage } from "@/components/not-found-message";
 import { PageShell } from "@/components/page-shell";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
@@ -61,6 +63,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { createAdjacentPlansQueryOptions } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
+import { useRosterConflicts } from "@/hooks/use-roster-conflicts";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { NEXT_PLAN_HOTKEY, PREVIOUS_PLAN_HOTKEY } from "@/lib/app-hotkeys";
 import { getPlanViewLabel } from "@/lib/app-routes";
@@ -125,13 +128,7 @@ const PlanMessage = ({ children }: { children: ReactNode }) => (
 
 const WorkspaceUnavailable = () => (
   <PlanMessage>
-    <h1 className="text-xl font-semibold">Plan not found</h1>
-    <p className="text-muted-foreground text-sm text-balance">
-      It may have been deleted, or your account can’t see it.
-    </p>
-    <Link to="/services" className={buttonVariants()}>
-      Go to Services
-    </Link>
+    <NotFoundMessage title="Plan not found" action={<BackToServices />} />
   </PlanMessage>
 );
 
@@ -276,7 +273,7 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
       );
     } catch {
       setPending(null);
-      toast.error("Couldn't load that plan.");
+      toast.error("Couldn’t load that plan.");
       return;
     }
     setPending(null);
@@ -621,11 +618,19 @@ export const DashboardPage = ({
     planTitleOf(selectedServiceType, selectedPlan, view, orgTimeZone)
   );
   const planReferenceDate = selectedPlan?.sortDate ?? null;
+  const conflicts = useRosterConflicts({
+    view: activeView,
+    serviceTypeId: routeServiceTypeId,
+    planId: routePlanId,
+    dateKey: toPlanDateKey(planReferenceDate),
+    groups: teamPositionGroups,
+    times: planTimes,
+  });
   if (workspaceFailure !== null) {
     return (
       <PlanMessage>
         <LoadErrorPage
-          title="Couldn't load this plan"
+          title="Couldn’t load this plan"
           error={workspaceFailure.error}
           retrying={workspaceFailure.isRetrying}
           onRetry={workspaceFailure.handleRetry}
@@ -695,6 +700,7 @@ export const DashboardPage = ({
               selectedPlan={selectedPlan}
               teamPositionsQuery={teamPositionsQuery}
               planTimesQuery={planTimesQuery}
+              conflicts={conflicts}
               getSlotIntentProps={getSlotIntentProps}
             />
           </TabsContent>
@@ -705,7 +711,7 @@ export const DashboardPage = ({
           >
             <QueryDataBoundary
               query={teamPositionsQuery}
-              title="Couldn't load people"
+              title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
               <ScheduleViewTab
@@ -737,7 +743,7 @@ export const DashboardPage = ({
           >
             <QueryDataBoundary
               query={teamPositionsQuery}
-              title="Couldn't load people"
+              title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
               <LineupTab
@@ -749,6 +755,7 @@ export const DashboardPage = ({
                 seriesId={selectedPlan?.seriesId ?? null}
                 dateKey={toPlanDateKey(planReferenceDate)}
                 planTimes={planTimes ?? []}
+                conflicts={conflicts.byPersonId}
                 collapsedTeams={collapsedTeams}
                 onToggleTeam={toggleTeamCollapsed}
                 onSelectPosition={handleSlotSelect}

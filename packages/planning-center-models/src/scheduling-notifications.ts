@@ -114,7 +114,7 @@ export const describeSchedulingNotification = (
 ): string | null => {
   const state = getSchedulingNotificationState(notification);
   if (state === "unsent") {
-    return "Not notified yet. They can't see or answer this request until the scheduling email is sent in Planning Center.";
+    return "Not notified yet. They can’t see or answer this request until the scheduling email is sent in Planning Center.";
   }
   if (state === "unrecorded") {
     return "No scheduling email recorded in Planning Center.";

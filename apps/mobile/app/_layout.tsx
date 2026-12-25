@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "../src/app-shell/app-providers";
 import { LaunchRoute } from "../src/app-shell/launch-route";
 import { useSession } from "../src/app-shell/session";
+import { ActionSheetAnchor } from "../src/components/action-sheet-anchor";
 import { colors } from "../src/design/colors";
 import { RenderProbe } from "../src/diagnostics/render-probe";
 import { launchOptions } from "../src/harness/current-launch-options";
@@ -82,6 +83,7 @@ const RootStack = () => {
               headerShown: true,
               title: "Your Access",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
           <Stack.Screen
@@ -90,6 +92,7 @@ const RootStack = () => {
               headerShown: true,
               title: "Send Feedback",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
         </Stack.Protected>
@@ -126,7 +129,9 @@ const RootLayout = () => {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
         <AppProviders>
-          <RootStack />
+          <ActionSheetAnchor>
+            <RootStack />
+          </ActionSheetAnchor>
         </AppProviders>
       </ThemeProvider>
     </GestureHandlerRootView>

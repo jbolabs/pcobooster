@@ -10,7 +10,6 @@ import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
 import { PersonAvatar } from "../../components/person-avatar";
-import { PillButton } from "../../components/pill-button";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -88,6 +87,22 @@ const PersonEditor = ({
         options={{
           title: "",
           unstable_headerRightItems: () => [
+            ...(personId === null || personId === undefined
+              ? []
+              : [
+                  {
+                    type: "button" as const,
+                    label: "Open in Planning Center",
+                    accessibilityLabel: `Open ${person.name} in Planning Center`,
+                    icon: {
+                      type: "sfSymbol" as const,
+                      name: "arrow.up.right.square" as const,
+                    },
+                    onPress: () => {
+                      openPlanningCenterPerson(personId);
+                    },
+                  },
+                ]),
             {
               type: "button",
               label: "Close",
@@ -153,15 +168,6 @@ const PersonEditor = ({
             </AppText>
           )}
         </SurfaceCard>
-        {personId === null || personId === undefined ? null : (
-          <PillButton
-            title="Open in Planning Center"
-            kind="outline"
-            onPress={() => {
-              openPlanningCenterPerson(personId);
-            }}
-          />
-        )}
       </ScrollView>
       {canSchedule ? (
         <BottomActionBar

@@ -90,6 +90,12 @@ import {
   queryCacheKey,
   serializeQueryCache,
 } from "./query-persistence";
+import {
+  persistSavedSets,
+  PersistSavedSetsContext,
+  restoringSavedSets,
+  savedSetsKey,
+} from "./saved-set-storage";
 import { makeScopedQueryClient } from "./scoped-query-client";
 import type { ScopedQueryReporting } from "./scoped-query-client";
 import { SessionContext } from "./session";
@@ -244,6 +250,12 @@ const styles = StyleSheet.create({
   },
 });
 
+const cacheBuster = queryCacheBuster(
+  `${Application.nativeApplicationVersion ?? "0"}(${Application.nativeBuildVersion ?? "0"})`
+);
+
+const restoringNow = () => ({ buster: cacheBuster, now: Date.now() });
+
 const RestoredContent = ({ children }: { children: ReactNode }) => {
   const restoring = useIsRestoring();
   return (
@@ -271,17 +283,28 @@ const ScopedQueries = ({
       ),
     [scope]
   );
-  const persister = useMemo(
-    () =>
-      createAsyncStoragePersister({
-        storage: cacheStorage.forScope(queryCacheKey(runtime.origin, scope)),
-        key: queryCacheKey(runtime.origin, scope),
-        throttleTime: PERSIST_THROTTLE_MS,
-        serialize: serializeQueryCache,
-        deserialize: deserializeQueryCache,
-      }),
-    [scope]
-  );
+  const { persister, persistSaved } = useMemo(() => {
+    const key = queryCacheKey(runtime.origin, scope);
+    const savedKey = savedSetsKey(key);
+    const storage = cacheStorage.forScope(key);
+    return {
+      persister: restoringSavedSets(
+        createAsyncStoragePersister({
+          storage,
+          key,
+          throttleTime: PERSIST_THROTTLE_MS,
+          serialize: serializeQueryCache,
+          deserialize: deserializeQueryCache,
+        }),
+        storage,
+        savedKey,
+        restoringNow
+      ),
+      persistSaved: async () => {
+        await persistSavedSets(cache, scope, storage, savedKey, restoringNow());
+      },
+    };
+  }, [cache, scope]);
   if (!persisted) {
     return <QueryClientProvider client={cache}>{children}</QueryClientProvider>;
   }
@@ -290,9 +313,7 @@ const ScopedQueries = ({
       client={cache}
       persistOptions={{
         persister,
-        buster: queryCacheBuster(
-          `${Application.nativeApplicationVersion ?? "0"}(${Application.nativeBuildVersion ?? "0"})`
-        ),
+        buster: cacheBuster,
         maxAge: QUERY_CACHE_MAX_AGE_MS,
         dehydrateOptions: {
           shouldDehydrateQuery: (query) =>
@@ -301,7 +322,9 @@ const ScopedQueries = ({
         },
       }}
     >
-      <RestoredContent>{children}</RestoredContent>
+      <PersistSavedSetsContext value={persistSaved}>
+        <RestoredContent>{children}</RestoredContent>
+      </PersistSavedSetsContext>
     </PersistQueryClientProvider>
   );
 };

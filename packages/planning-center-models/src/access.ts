@@ -209,14 +209,14 @@ const plansAccess = (services: GrantedServices): FeatureAccess => {
     return feature(
       "plans",
       "limited",
-      "You can see every plan in some service types, and only plans you're scheduled on in the rest.",
+      "You can see every plan in some service types, and only plans you’re scheduled on in the rest.",
       "Viewer in Services"
     );
   }
   return feature(
     "plans",
     "limited",
-    "You can see only the plans you're scheduled on.",
+    "You can see only the plans you’re scheduled on.",
     "Viewer in Services"
   );
 };
@@ -250,14 +250,14 @@ const schedulingAccess = (services: GrantedServices): FeatureAccess => {
     return feature(
       "scheduling",
       "none",
-      "You're a Scheduler, but you don't lead any teams, so there's no one you can schedule.",
+      "You’re a Scheduler, but you don’t lead any teams, so there’s no one you can schedule.",
       "Team leader on a team, or Editor in Services"
     );
   }
   return feature(
     "scheduling",
     "none",
-    "You can see who's scheduled, but can't change it.",
+    "You can see who’s scheduled, but can’t change it.",
     "Scheduler or Editor in Services"
   );
 };
@@ -289,7 +289,7 @@ const peopleSearchAccess = (people: PeopleAccess): FeatureAccess =>
     : feature(
         "peopleSearch",
         "none",
-        "You can schedule team members, but can't search the rest of your church.",
+        "You can schedule team members, but can’t search the rest of your church.",
         "Viewer in People"
       );
 
@@ -301,14 +301,14 @@ const peopleDashboardAccess = (services: GrantedServices): FeatureAccess => {
     return feature(
       "peopleDashboard",
       "limited",
-      "You'll see only people on your own teams.",
+      "You’ll see only people on your own teams.",
       "Access to all people in Services"
     );
   }
   return feature(
     "peopleDashboard",
     "none",
-    "You can't see other people's profiles in Services.",
+    "You can’t see other people’s profiles in Services.",
     "Viewer in Services"
   );
 };
@@ -324,14 +324,14 @@ const songsAccess = (services: GrantedServices): FeatureAccess => {
     return feature(
       "songs",
       "limited",
-      "You can open chord charts, but can't save changes.",
+      "You can open chord charts, but can’t save changes.",
       "Editor for songs in Services"
     );
   }
   return feature(
     "songs",
     "none",
-    "You can't open the song library.",
+    "You can’t open the song library.",
     "Viewer for songs in Services"
   );
 };
@@ -349,7 +349,7 @@ export const deriveFeatureAccess = (
       feature(
         name,
         "none",
-        "Your Planning Center account can't open Services.",
+        "Your Planning Center account can’t open Services.",
         "Access to Services"
       )
     );

@@ -5,6 +5,7 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlansQueryOptions } from "@/hooks/use-plans";
 import { orderPlansFromToday } from "@/lib/command-search";
+import { isWaiting } from "@/lib/is-waiting";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { readCachedPlansEntry } from "@/lib/schedule-catalog-cache";
 
@@ -38,7 +39,7 @@ export const useUpcomingPlans = (
   );
   return {
     plans: upcoming,
-    loading: lists.some((list) => list.isLoading),
+    loading: lists.some(isWaiting),
     /** Only some service types loaded, so the list may be missing plans. */
     failed: lists.some((list) => list.isError),
     retry: () => {

@@ -316,7 +316,7 @@ test(
 );
 
 test(
-  "answers iOS update checks and asset downloads from the stage's update bucket",
+  "answers iOS update checks and asset downloads from the stage’s update bucket",
   Effect.gen(function* updateBucket() {
     const url = yield* apiUrl;
     const [check, asset] = yield* Effect.promise(
@@ -373,7 +373,7 @@ test(
 );
 
 test(
-  "sets a procedure's cookie on the API Worker's response as its own Set-Cookie line",
+  "sets a procedure’s cookie on the API Worker’s response as its own Set-Cookie line",
   Effect.gen(function* setCookieFromProcedure() {
     const url = yield* apiUrl;
     const response = yield* Effect.promise(
@@ -869,7 +869,7 @@ test(
 );
 
 test(
-  "answers unknown endpoints 400, a known path's other methods 405 with Allow, and logs both",
+  "answers unknown endpoints 400, a known path’s other methods 405 with Allow, and logs both",
   Effect.gen(function* unmatchedRequests() {
     const url = yield* fixtureUrl;
     const unknownId = uniqueId("unknown-endpoint");
@@ -973,7 +973,7 @@ test(
 );
 
 test(
-  "joins a native app's 5xx to exactly one outcome line by request ID, with its release",
+  "joins a native app’s 5xx to exactly one outcome line by request ID, with its release",
   Effect.gen(function* nativeFailureCorrelation() {
     const url = yield* fixtureUrl;
     const headers = yield* flagOffSession(url);
@@ -1017,7 +1017,7 @@ test(
 );
 
 test(
-  "keeps a sibling call alive when another call's handler dies",
+  "keeps a sibling call alive when another call’s handler dies",
   Effect.gen(function* defectIsolation() {
     const url = yield* fixtureUrl;
     const client = nativeClient(url, yield* flagOffSession(url));
@@ -1360,7 +1360,7 @@ test(
 );
 
 test(
-  "PATCHes a plan person's status through the typed client and audits the real path",
+  "PATCHes a plan person’s status through the typed client and audits the real path",
   Effect.gen(function* httpWrite() {
     const url = yield* fixtureUrl;
     const requestId = uniqueId("http-write");
@@ -1407,7 +1407,7 @@ test(
 );
 
 test(
-  "answers Planning Center's failures on a write with each fault's status, CORS, and no-store",
+  "answers Planning Center’s failures on a write with each fault’s status, CORS, and no-store",
   Effect.gen(function* httpWriteFaults() {
     const url = yield* fixtureUrl;
     const answers = yield* Effect.all(
@@ -1629,7 +1629,7 @@ test(
       Result.isFailure(write) &&
         write.failure.cause instanceof Forbidden &&
         write.failure.cause.message ===
-          "This Planning Center connection is read-only, so changes aren't saved."
+          "This Planning Center connection is read-only, so changes aren’t saved."
     );
     assert.deepStrictEqual(
       [unknownDemo.status, unknownDemo.tag],

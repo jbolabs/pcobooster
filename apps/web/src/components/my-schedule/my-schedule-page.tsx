@@ -14,12 +14,14 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
   MySchedulePageSkeleton,
   PAGE_GRID,
 } from "@/components/my-schedule/my-schedule-skeletons";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
+import { SongsToLearn } from "@/components/my-schedule/songs-to-learn";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { Button } from "@/components/ui/button";
@@ -135,7 +137,7 @@ export const MySchedulePage = () => {
       <PageShell layout="center">
         <h1 className="sr-only">My schedule</h1>
         <LoadErrorPage
-          title="Couldn't load your schedule"
+          title="Couldn’t load your schedule"
           error={scheduleQuery.error}
           retrying={scheduleQuery.isFetching || blockoutsQuery.isFetching}
           onRetry={() => {
@@ -200,12 +202,21 @@ export const MySchedulePage = () => {
             onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
+            importAction={
+              <ImportCalendar
+                disabled={!loaded || blockoutsQuery.data === undefined}
+                todayKey={todayKey}
+                entries={entries}
+                blocked={blockedDates}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
           <QueryDataBoundary
-            title="Couldn't load your schedule"
+            title="Couldn’t load your schedule"
             query={scheduleQuery}
           >
             <Section
@@ -222,9 +233,14 @@ export const MySchedulePage = () => {
                 </PanelSection>
               ) : null}
             </Section>
+            <SongsToLearn
+              entries={entries}
+              todayKey={todayKey}
+              orgTimeZone={orgTimeZone}
+            />
           </QueryDataBoundary>
           <QueryDataBoundary
-            title="Couldn't load your blocked days"
+            title="Couldn’t load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (

@@ -86,7 +86,7 @@ const EarlierTeamReview = ({
   }, [plan.planId, query.data]);
 
   return (
-    <QueryDataBoundary query={query} title="Couldn't load that team">
+    <QueryDataBoundary query={query} title="Couldn’t load that team">
       {team === null ? <TeamSkeleton /> : null}
       {team?.seats.length === 0 ? (
         <EmptyNote>No one was scheduled</EmptyNote>
@@ -127,12 +127,12 @@ const EarlierTeamPicker = ({
     return <TeamSkeleton />;
   }
   return (
-    <QueryDataBoundary query={history} title="Couldn't load earlier plans">
+    <QueryDataBoundary query={history} title="Couldn’t load earlier plans">
       {source === undefined ? (
         <EmptyNote>No earlier plans</EmptyNote>
       ) : (
         <>
-          <div className="max-md:px-4 max-md:pt-3">
+          <div className="max-md:px-4">
             <NativeSelect
               aria-label="Earlier plan"
               className="w-full"

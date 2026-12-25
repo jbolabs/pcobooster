@@ -1,22 +1,18 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
-import { PageShell } from "@/components/page-shell";
+import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
-import { SongsHeader } from "@/components/songs/songs-header";
 import {
   RecentSetsSkeleton,
   SetSongsSkeleton,
 } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import {
   Panel,
   PanelBody,
@@ -25,8 +21,6 @@ import {
 } from "@/components/ui/panel";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
-import { useServiceTypes } from "@/hooks/use-service-types";
-import type { DatedPlan } from "@/lib/recent-sets";
 import { cn } from "@/lib/utils";
 
 /** The song under the pointer, so every set that has it can show where. */
@@ -94,7 +88,7 @@ const SetBody = ({
   if (data === undefined && isError) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        Couldn&apos;t load these songs.
+        Couldn’t load these songs.
         <Button
           type="button"
           variant="ghost"
@@ -177,7 +171,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
     if (error !== null) {
       return (
         <LoadErrorPage
-          title="Couldn't load sets"
+          title="Couldn’t load sets"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -206,7 +200,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
       />
       {error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't load every set"
+          title="Couldn’t load every set"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -229,57 +223,12 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
 };
 
 /** The sets coming up and the ones just played, side by side, to plan the next one against. */
-export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
-  const navigate = useNavigate({ from: "/songs/" });
-  const {
-    data: serviceTypes = [],
-    error,
-    isPending,
-    isFetching,
-    refetch,
-  } = useServiceTypes();
-  const serviceTypeId =
-    serviceTypes.find(({ id }) => id === type)?.id ??
-    serviceTypes[0]?.id ??
-    null;
-
-  return (
-    <PageShell>
-      <SongsHeader view="sets">
-        {serviceTypes.length < 2 ? null : (
-          <NativeSelect
-            aria-label="Service type"
-            className="min-w-36 max-md:flex-1"
-            value={serviceTypeId ?? ""}
-            onChange={(event) => {
-              void navigate({
-                search: { view: "sets", type: event.target.value },
-                replace: true,
-              });
-            }}
-          >
-            {serviceTypes.map(({ id, name }) => (
-              <NativeSelectOption key={id} value={id}>
-                {name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        )}
-      </SongsHeader>
-      {isPending ? <RecentSetsSkeleton /> : null}
-      {serviceTypeId === null && error !== null ? (
-        <LoadErrorPage
-          title="Couldn't load sets"
-          error={error}
-          retrying={isFetching}
-          onRetry={() => {
-            void refetch();
-          }}
-        />
-      ) : null}
-      {serviceTypeId === null ? null : (
-        <ServiceTypeSets serviceTypeId={serviceTypeId} />
-      )}
-    </PageShell>
-  );
-};
+export const RecentSetsPage = ({ type }: { type: string | undefined }) => (
+  <ServiceTypeSongsPage
+    view="sets"
+    type={type}
+    skeleton={<RecentSetsSkeleton />}
+  >
+    {(serviceTypeId) => <ServiceTypeSets serviceTypeId={serviceTypeId} />}
+  </ServiceTypeSongsPage>
+);

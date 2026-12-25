@@ -192,7 +192,7 @@ describe(makeProductClient, () => {
     await expect(call).rejects.toMatchObject({
       reason: "network",
       message:
-        "Couldn't reach pcobooster. Check your connection and try again.",
+        "Couldn’t reach pcobooster. Check your connection and try again.",
     });
   });
 
@@ -287,7 +287,7 @@ describe(failureMessage, () => {
         reason: "network",
         cause: null,
       }),
-      "Couldn't reach pcobooster. Check your connection and try again.",
+      "Couldn’t reach pcobooster. Check your connection and try again.",
     ],
     [
       new PersistenceFailure({

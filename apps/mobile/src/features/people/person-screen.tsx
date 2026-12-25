@@ -6,6 +6,7 @@ import {
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
+import { describeTiredness } from "@pcobooster/planning-center-models/tiredness";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import {
@@ -33,6 +34,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { planHref } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
@@ -52,10 +54,11 @@ import { peopleTestIds } from "./routes";
 import {
   describeCadence,
   describeDaysAgo,
+  describePersonTiredness,
   describeSignal,
   formatWeekdayDayKey,
 } from "./team-health";
-import type { PersonDetail, ServingRhythm } from "./types";
+import type { PersonDetail } from "./types";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
 
@@ -83,6 +86,19 @@ const styles = StyleSheet.create({
     minHeight: Metrics.minimumTapTarget,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
+  },
+  factText: {
+    alignItems: "center",
+    columnGap: Spacing.md,
+    flex: 1,
+    flexDirection: "row",
+  },
+  /** With a second line under the value, the label stays beside the first. */
+  factTextDetailed: { alignItems: "flex-start" },
+  factTextStacked: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    rowGap: Spacing.xxs,
   },
   factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
   groupTitle: {
@@ -149,7 +165,10 @@ const Card = ({
   </SurfaceCard>
 );
 
-/** A label and its value on one line; pressable when it opens something. */
+/**
+ * A label and its value on one line, or the value under the label at accessibility text sizes;
+ * pressable when it opens something.
+ */
 const Fact = ({
   label,
   value,
@@ -161,20 +180,30 @@ const Fact = ({
   detail?: string;
   onPress?: () => void;
 }) => {
+  const stacked = useAccessibilityTextSize();
+  const align = { textAlign: stacked ? "left" : "right" } as const;
   const body = (
     <>
-      <AppText color={colors.inkSecondary} font="rowDetail">
-        {label}
-      </AppText>
-      <View style={styles.factValue}>
-        <AppText color={colors.ink} font="rowDetail" tabular>
-          {value}
+      <View
+        style={[
+          styles.factText,
+          detail === undefined ? null : styles.factTextDetailed,
+          stacked ? styles.factTextStacked : null,
+        ]}
+      >
+        <AppText color={colors.inkSecondary} font="rowDetail">
+          {label}
         </AppText>
-        {detail === undefined ? null : (
-          <AppText color={colors.inkSecondary} font="meta">
-            {detail}
+        <View style={stacked ? null : styles.factValue}>
+          <AppText color={colors.ink} font="rowDetail" style={align} tabular>
+            {value}
           </AppText>
-        )}
+          {detail === undefined ? null : (
+            <AppText color={colors.inkSecondary} font="meta" style={align}>
+              {detail}
+            </AppText>
+          )}
+        </View>
       </View>
       {onPress === undefined ? null : <Chevron />}
     </>
@@ -200,9 +229,16 @@ const Fact = ({
 };
 
 /** Served looks back, scheduled looks ahead (the web's `ServingNumbers`). */
-const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
-  <SurfaceCard padding="none" style={styles.card}>
-    <CardHeader title="Serving" />
+const ServingNumbers = ({
+  rhythm,
+  tirednessDays,
+}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => (
+  <Card title="Serving">
+    <Fact
+      detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
+      label="Tiredness today"
+      value={describePersonTiredness(tirednessDays)}
+    />
     <CardCells>
       <CardCell
         label="Served, last 30 days"
@@ -225,7 +261,7 @@ const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
         }
       />
     </CardCells>
-  </SurfaceCard>
+  </Card>
 );
 
 /** When they last served, when they serve next (opening that plan when this month holds it), and how often. */
@@ -600,7 +636,10 @@ const Loaded = ({
           />
         </View>
       )}
-      <ServingNumbers rhythm={detail.person.rhythm} />
+      <ServingNumbers
+        rhythm={detail.person.rhythm}
+        tirednessDays={detail.person.tirednessDays}
+      />
       <Month detail={detail} model={model} onOpenPlan={openPlan} />
       <Signals model={model} />
       <Rotation

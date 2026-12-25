@@ -215,7 +215,14 @@ export const serviceSlot = (times: readonly PlanTime[]): number | null => {
 export type ReadinessState = "done" | "todo";
 
 export interface ReadinessCheck {
-  id: "positions" | "notifications" | "responses" | "songs" | "keys" | "times";
+  id:
+    | "positions"
+    | "notifications"
+    | "responses"
+    | "songs"
+    | "keys"
+    | "times"
+    | "conflicts";
   state: ReadinessState;
   label: string;
   view: PlanView;
@@ -254,7 +261,7 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
     checks.push({
       id: "notifications",
       state: "todo",
-      label: `${plural(staffing.unnotified, "person hasn't", "people haven't")} been notified`,
+      label: `${plural(staffing.unnotified, "person hasn’t", "people haven’t")} been notified`,
       view: "lineup",
     });
   }
@@ -262,7 +269,7 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
     checks.push({
       id: "responses",
       state: "todo",
-      label: `${plural(staffing.pending, "person hasn't", "people haven't")} responded`,
+      label: `${plural(staffing.pending, "person hasn’t", "people haven’t")} responded`,
       view: "lineup",
     });
   } else if (staffing.confirmed > 0) {
@@ -319,6 +326,19 @@ const timeChecks = (schedule: PlanSchedule): ReadinessCheck[] => [
       },
 ];
 
+/** Shown only when there is something to look at, and last, so arriving late moves nothing. */
+const conflictChecks = (peopleInConflict: number): ReadinessCheck[] =>
+  peopleInConflict === 0
+    ? []
+    : [
+        {
+          id: "conflicts",
+          state: "todo",
+          label: `${plural(peopleInConflict, "person", "people")} may not make it`,
+          view: "lineup",
+        },
+      ];
+
 /**
  * What still needs doing before the plan is ready, from whichever parts have loaded. A part
  * that hasn't loaded yet contributes no checks rather than a guess.
@@ -327,14 +347,18 @@ export const buildReadinessChecks = ({
   staffing,
   order,
   schedule,
+  peopleInConflict = 0,
 }: {
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
   schedule: PlanSchedule | null;
+  /** People found so far who blocked the day out or serve elsewhere at the same time. */
+  peopleInConflict?: number;
 }): ReadinessCheck[] => [
   ...(staffing ? staffingChecks(staffing) : []),
   ...(order ? orderChecks(order) : []),
   ...(schedule ? timeChecks(schedule) : []),
+  ...conflictChecks(peopleInConflict),
 ];
 
 /** "1:05:00" or "42:10"; null for no length. */

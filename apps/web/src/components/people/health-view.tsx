@@ -1,4 +1,8 @@
-import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  PeopleDashboardPerson,
+  PeopleDashboardRosterPerson,
+} from "@pcobooster/contracts/http/people-schemas";
+import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { PackedColumns } from "@/components/packed-columns";
@@ -14,7 +18,7 @@ import { TeamHealthSummary } from "@/components/people/team-health-summary";
 import { TeamRoster } from "@/components/people/team-roster";
 import { Button } from "@/components/ui/button";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import type { NewVolunteer } from "@/lib/new-volunteers";
+import { noSchedulesLoaded } from "@/lib/people-dashboard";
 import type {
   PeopleDashboardCoverage,
   PeopleDashboardRow,
@@ -30,7 +34,7 @@ const peopleCount = (count: number) =>
 
 interface PeopleHealthViewProps extends PersonCallbacks {
   health: TeamHealth;
-  newVolunteers: readonly NewVolunteer[];
+  newVolunteers: readonly NewVolunteer<PeopleDashboardPerson>[];
   scopeLabel: string;
   coverage: PeopleDashboardCoverage | undefined;
   /** The scope's first people, shown when there is no search. */
@@ -49,6 +53,27 @@ interface PeopleHealthViewProps extends PersonCallbacks {
     onLoadMoreMatches: () => void;
   };
 }
+
+/** How far the lists have loaded; "failed" when every schedule did, which leaves nothing to say. */
+const listProgressOf = (
+  coverage: PeopleDashboardCoverage | undefined,
+  isRosterLoading: boolean,
+  isLoadingSample: boolean
+): ListProgress | "failed" => {
+  if (isRosterLoading) {
+    return "loading";
+  }
+  if (coverage === undefined) {
+    return isLoadingSample ? "loading" : "complete";
+  }
+  if (noSchedulesLoaded(coverage)) {
+    return isLoadingSample ? "loading" : "failed";
+  }
+  return isLoadingSample ||
+    coverage.loadedPeopleCount < coverage.samplePeopleCount
+    ? "partial"
+    : "complete";
+};
 
 /** A leader's view of their team: overall health, who to reach out to, who to schedule. */
 export const PeopleHealthView = ({
@@ -102,14 +127,7 @@ export const PeopleHealthView = ({
     );
   }
 
-  const loadedNobody =
-    coverage === undefined || coverage.loadedPeopleCount === 0;
-  let progress: ListProgress = "complete";
-  if (isRosterLoading || (loadedNobody && isLoadingSample)) {
-    progress = "loading";
-  } else if (isLoadingSample) {
-    progress = "partial";
-  }
+  const progress = listProgressOf(coverage, isRosterLoading, isLoadingSample);
   const sampled =
     coverage !== undefined &&
     coverage.samplePeopleCount < coverage.scopePeopleCount;
@@ -124,58 +142,69 @@ export const PeopleHealthView = ({
 
   return (
     <div className="flex shrink-0 flex-col gap-3">
-      <TeamHealthSummary
-        health={health}
-        scopeLabel={scopeLabel}
-        coverage={coverage}
-        isLoadingActivity={isRosterLoading || isLoadingSample}
-        canLoadMore={canLoadMore}
-        onLoadMore={onLoadMore}
-      />
-      <PackedColumns
-        cards={[
-          {
-            key: "waiting",
-            rows: listRows(health.waitingOnReply),
-            card: (
-              <WaitingOnReplyList
-                entries={health.waitingOnReply}
-                progress={progress}
-                {...callbacks}
-              />
-            ),
-          },
-          {
-            key: "check-ins",
-            rows: listRows(health.checkIns),
-            card: (
-              <TeamCheckIns
-                entries={health.checkIns}
-                progress={progress}
-                {...callbacks}
-              />
-            ),
-          },
-          {
-            key: "due",
-            rows: listRows(due),
-            card: (
-              <TeamDueList entries={due} progress={progress} {...callbacks} />
-            ),
-          },
-          ...(newVolunteers.length === 0
-            ? []
-            : [
-                {
-                  key: "new",
-                  rows: listRows(newVolunteers),
-                  card: (
-                    <NewVolunteerList entries={newVolunteers} {...callbacks} />
-                  ),
-                },
-              ]),
-        ]}
-      />
+      {progress === "failed" ? null : (
+        <>
+          <TeamHealthSummary
+            health={health}
+            scopeLabel={scopeLabel}
+            coverage={coverage}
+            isLoadingActivity={isRosterLoading || isLoadingSample}
+            canLoadMore={canLoadMore}
+            onLoadMore={onLoadMore}
+          />
+          <PackedColumns
+            cards={[
+              {
+                key: "waiting",
+                rows: listRows(health.waitingOnReply),
+                card: (
+                  <WaitingOnReplyList
+                    entries={health.waitingOnReply}
+                    progress={progress}
+                    {...callbacks}
+                  />
+                ),
+              },
+              {
+                key: "check-ins",
+                rows: listRows(health.checkIns),
+                card: (
+                  <TeamCheckIns
+                    entries={health.checkIns}
+                    progress={progress}
+                    {...callbacks}
+                  />
+                ),
+              },
+              {
+                key: "due",
+                rows: listRows(due),
+                card: (
+                  <TeamDueList
+                    entries={due}
+                    progress={progress}
+                    {...callbacks}
+                  />
+                ),
+              },
+              ...(newVolunteers.length === 0
+                ? []
+                : [
+                    {
+                      key: "new",
+                      rows: listRows(newVolunteers),
+                      card: (
+                        <NewVolunteerList
+                          entries={newVolunteers}
+                          {...callbacks}
+                        />
+                      ),
+                    },
+                  ]),
+            ]}
+          />
+        </>
+      )}
       <TeamRoster
         rows={sampleRows}
         signalsById={health.signalsById}

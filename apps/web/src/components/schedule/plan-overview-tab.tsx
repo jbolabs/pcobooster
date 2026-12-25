@@ -30,6 +30,7 @@ import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
+import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -76,6 +77,7 @@ interface PlanOverviewTabProps {
   selectedPlan: Plan | null;
   teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
   planTimesQuery: ReadQueryState<PlanTime[]>;
+  conflicts: RosterConflicts;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
 
@@ -86,6 +88,7 @@ export const PlanOverviewTab = ({
   selectedPlan,
   teamPositionsQuery,
   planTimesQuery,
+  conflicts,
   getSlotIntentProps,
 }: PlanOverviewTabProps) => {
   const plan: PlanRef = { serviceTypeId, planId };
@@ -120,7 +123,12 @@ export const PlanOverviewTab = ({
   };
   const order = planItems === undefined ? null : summarizeOrder(planItems);
   const schedule = planTimes === undefined ? null : summarizeTimes(planTimes);
-  const checks = buildReadinessChecks({ staffing, order, schedule });
+  const checks = buildReadinessChecks({
+    staffing,
+    order,
+    schedule,
+    peopleInConflict: conflicts.byPersonId.size,
+  });
   const queries = [teamPositionsQuery, planItemsQuery, planTimesQuery];
   const isLoading = queries.some(
     (query) => query.data === undefined && query.error === null
@@ -135,6 +143,7 @@ export const PlanOverviewTab = ({
           checks={checks}
           isLoading={isLoading}
           incomplete={incomplete}
+          conflictStatus={conflicts.status}
           planningCenterUrl={planningCenterUrl}
           onOpenPlanningCenter={armRosterRecheck}
         />
@@ -145,7 +154,7 @@ export const PlanOverviewTab = ({
       people={
         <QueryDataBoundary
           query={teamPositionsQuery}
-          title="Couldn't load people"
+          title="Couldn’t load people"
         >
           <PeopleCard
             plan={plan}
@@ -156,12 +165,12 @@ export const PlanOverviewTab = ({
         </QueryDataBoundary>
       }
       songs={
-        <QueryDataBoundary query={planItemsQuery} title="Couldn't load songs">
+        <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
           <SongsCard plan={plan} order={order} />
         </QueryDataBoundary>
       }
       times={
-        <QueryDataBoundary query={planTimesQuery} title="Couldn't load times">
+        <QueryDataBoundary query={planTimesQuery} title="Couldn’t load times">
           <TimesCard plan={plan} schedule={schedule} />
         </QueryDataBoundary>
       }

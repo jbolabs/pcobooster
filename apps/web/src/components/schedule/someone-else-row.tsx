@@ -1,7 +1,9 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { CalendarPlus, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { CommandRetry } from "@/components/command-retry";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Command,
@@ -23,6 +25,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePeopleSearch } from "@/hooks/use-people-search";
 import type { PeopleSearchResult } from "@/hooks/use-people-search";
 import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
+import { isWaiting } from "@/lib/is-waiting";
+import { loadFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 
 interface SomeoneElseRowProps {
@@ -109,7 +114,8 @@ const SomeoneElseSearchContent = ({
   showPrompt,
   showLoading,
   showRefreshing,
-  isError,
+  error,
+  failure,
   results,
   serviceTypeId,
   planId,
@@ -128,7 +134,8 @@ const SomeoneElseSearchContent = ({
   showPrompt: boolean;
   showLoading: boolean;
   showRefreshing: boolean;
-  isError: boolean;
+  error: Error | null;
+  failure: LoadFailure | null;
   results: PeopleSearchResult[];
   serviceTypeId?: string | null;
   planId?: string | null;
@@ -163,9 +170,19 @@ const SomeoneElseSearchContent = ({
         ))}
       </div>
     );
-  } else if (isError) {
+  } else if (failure !== null) {
     searchContent = (
-      <p className="text-destructive px-3 py-2.5 text-sm">Search failed.</p>
+      <CommandRetry
+        value="try-again"
+        label="Couldn’t search people"
+        failure={failure}
+      />
+    );
+  } else if (error !== null) {
+    searchContent = (
+      <p className="text-muted-foreground px-3 py-2.5 text-sm">
+        {failureMessage(error, "You can’t search people.")}
+      </p>
     );
   } else if (results.length === 0) {
     searchContent = <CommandEmpty>No people found.</CommandEmpty>;
@@ -258,7 +275,7 @@ export const SomeoneElseRow = ({
     searchHasQuery && normalizedDebouncedQuery !== normalizedQuery;
   const showInitialSearchLoading =
     searchHasQuery &&
-    (searchInputPending || (search.isLoading && searchResults.length === 0));
+    (searchInputPending || (isWaiting(search) && searchResults.length === 0));
   const showSearchRefreshing =
     searchHasQuery &&
     !searchInputPending &&
@@ -289,7 +306,7 @@ export const SomeoneElseRow = ({
           <UserPlus className="size-4" aria-hidden />
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-          Someone else...
+          Someone else…
         </span>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
@@ -306,7 +323,8 @@ export const SomeoneElseRow = ({
           showPrompt={!searchHasQuery}
           showLoading={showInitialSearchLoading}
           showRefreshing={showSearchRefreshing}
-          isError={search.isError}
+          error={search.error}
+          failure={loadFailureOf([search])}
           results={searchResults}
           serviceTypeId={serviceTypeId}
           planId={planId}

@@ -24,6 +24,7 @@ import type {
 import { Check, NotebookPen } from "lucide-react";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import {
@@ -41,6 +42,7 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { useSongOptions } from "@/hooks/use-song-options";
+import { loadFailureOf } from "@/lib/load-failure";
 
 /** One key icon for every key change, toned by how rough the change is. */
 const KEY_ICON_TONES: Record<KeyTransitionLevel, string> = {
@@ -119,10 +121,12 @@ export const KeyTransitionPopover = ({
   const tip = transition.level === "smooth";
   const label = labeled ? keyChangeNote(transition) : null;
   const suggestions = transitionSuggestions(transition, transition.kind);
-  const { data: options } = useSongOptions(
+  const optionsQuery = useSongOptions(
     open && !tip ? songId : null,
     serviceTypeId
   );
+  const { data: options } = optionsQuery;
+  const failure = loadFailureOf([optionsQuery]);
   const alternates = rankAlternateKeys(
     transition,
     arrangementKeys(options?.arrangements ?? [])
@@ -227,6 +231,11 @@ export const KeyTransitionPopover = ({
             );
           })}
         </ul>
+        {failure === null ? null : (
+          <div className="border-t px-4 py-3">
+            <InlineRetry label="Couldn’t load other keys." failure={failure} />
+          </div>
+        )}
         {tip || alternates.length === 0 ? null : (
           <div className="flex flex-col gap-2 border-t px-4 py-3">
             <span className="text-xs font-medium">

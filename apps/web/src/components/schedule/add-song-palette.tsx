@@ -11,6 +11,8 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useDeferredValue, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { CommandRetry } from "@/components/command-retry";
+import { InlineRetry } from "@/components/inline-retry";
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { SongHistory } from "@/components/schedule/song-history";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +44,8 @@ import { useSongSearch } from "@/hooks/use-song-search";
 import { useSongSuggestions } from "@/hooks/use-song-suggestions";
 import { currentDate } from "@/lib/clock";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
+import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
 /** How long a highlighted song must stay highlighted before its preview loads. */
@@ -66,6 +70,7 @@ const Property = ({
 const KEEP_OPEN_STORAGE_KEY = "add-song:keep-open";
 /** The row that adds what was typed to the library; song ids are numbers. */
 const NEW_SONG_ROW = "new-song";
+const RETRY_ROW = "try-again";
 
 /** "3w" before the service, or "later" when it's already planned after it. */
 const whenLabel = (song: SongCatalogEntry, planDate: Date) => {
@@ -102,7 +107,8 @@ const SongPreview = ({
     previousSong,
     planDate,
   });
-  const optionsPending = options.isLoading && options.data === undefined;
+  const optionsPending = isWaiting(options);
+  const optionsFailure = loadFailureOf([options]);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
@@ -141,6 +147,12 @@ const SongPreview = ({
             </Property>
           )}
         </dl>
+      )}
+      {optionsFailure === null ? null : (
+        <InlineRetry
+          label="Couldn’t load other keys."
+          failure={optionsFailure}
+        />
       )}
       <SongHistory
         songId={song.id}
@@ -226,12 +238,14 @@ const usePaletteSongs = (query: string) => {
         ...(suggestions.data?.resting ?? []),
       ],
       loading: suggestions.data === undefined && !suggestions.isError,
+      failure: loadFailureOf([suggestions]),
     };
   }
   return {
     browsing: false,
     songs: search.data ?? [],
-    loading: search.isLoading && search.data === undefined,
+    loading: isWaiting(search),
+    failure: loadFailureOf([search]),
   };
 };
 
@@ -415,14 +429,18 @@ export const AddSongPalette = ({
   const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
   const serviceDate = planDate ?? currentDate();
-  const { browsing, songs, loading } = usePaletteSongs(deferredQuery);
-  const canAddNew = onNewSong !== null && !browsing;
-  const activeSongId = activeSongOf(
-    songs,
-    highlightedSongId,
-    new Set([...planSongIds, ...chosenSongIds]),
-    canAddNew
-  );
+  const { browsing, songs, loading, failure } = usePaletteSongs(deferredQuery);
+  // After a failed search the song may well be there, so adding it could make a second one.
+  const canAddNew = onNewSong !== null && !browsing && failure === null;
+  const activeSongId =
+    failure === null
+      ? activeSongOf(
+          songs,
+          highlightedSongId,
+          new Set([...planSongIds, ...chosenSongIds]),
+          canAddNew
+        )
+      : RETRY_ROW;
   const previewSongId = useSettledValue(activeSongId, PREVIEW_SETTLE_MS);
   const previewSong = songs.find((song) => song.id === previewSongId) ?? null;
   const getIntentProps = useSongOptionsIntent(serviceTypeId);
@@ -513,8 +531,25 @@ export const AddSongPalette = ({
               </div>
             ) : (
               <>
-                {songs.length === 0 ? <NoSongs query={deferredQuery} /> : null}
-                <CommandGroup heading={browsing ? "Recently sung" : undefined}>
+                {songs.length === 0 && failure === null ? (
+                  <NoSongs query={deferredQuery} />
+                ) : null}
+                <CommandGroup
+                  heading={
+                    browsing && failure === null ? "Recently sung" : undefined
+                  }
+                >
+                  {failure === null ? null : (
+                    <CommandRetry
+                      value={RETRY_ROW}
+                      label={
+                        browsing
+                          ? "Couldn’t load recent songs"
+                          : "Couldn’t search songs"
+                      }
+                      failure={failure}
+                    />
+                  )}
                   {songs.map((song) => (
                     <PaletteSongRow
                       key={song.id}

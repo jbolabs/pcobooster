@@ -1,6 +1,8 @@
 import {
   blockoutEffects,
   formatDaySpan,
+  isFullyBlocked,
+  mergeAwayEvents,
   listBlockouts,
   monthDays,
   pickDay,
@@ -190,5 +192,44 @@ describe(pickDay, () => {
       endDay: "2027-01-12",
     });
     expect(pickDay(first, "2027-01-12")).toBeNull();
+  });
+});
+
+const awayEvent = (title: string, startDay: string, endDay: string) => ({
+  id: `${startDay}:${title}`,
+  title,
+  startDay,
+  endDay,
+});
+
+describe("choosing what to block", () => {
+  it("knows a span is blocked when several blockouts cover it together", () => {
+    const blocked = [
+      { startDay: "2026-10-09", endDay: "2026-10-10" },
+      { startDay: "2026-10-11", endDay: "2026-10-12" },
+    ];
+    expect(
+      isFullyBlocked({ startDay: "2026-10-10", endDay: "2026-10-12" }, blocked)
+    ).toBeTruthy();
+    expect(
+      isFullyBlocked({ startDay: "2026-10-12", endDay: "2026-10-13" }, blocked)
+    ).toBeFalsy();
+  });
+
+  it("blocks shared days once and keeps back-to-back events apart", () => {
+    expect(
+      mergeAwayEvents([
+        awayEvent("Flight", "2026-10-12", "2026-10-12"),
+        awayEvent("Trip", "2026-10-10", "2026-10-12"),
+        awayEvent("Camp", "2026-10-13", "2026-10-14"),
+      ])
+    ).toStrictEqual([
+      {
+        startDay: "2026-10-10",
+        endDay: "2026-10-12",
+        titles: ["Trip", "Flight"],
+      },
+      { startDay: "2026-10-13", endDay: "2026-10-14", titles: ["Camp"] },
+    ]);
   });
 });

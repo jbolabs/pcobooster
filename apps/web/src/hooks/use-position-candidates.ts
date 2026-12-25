@@ -37,6 +37,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadServiceTypes } from "@/hooks/use-service-types";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
 import {
   readCachedCandidateAvailability,
   readCachedPlanWindowHistory,
@@ -376,6 +377,10 @@ export interface PositionCandidateList {
   isEnriching: boolean;
   isFetching: boolean;
   failedPartCount: number;
+  /** Why there is no list at all; null while one shows or is on its way. */
+  loadError: Error | null;
+  /** The weeks around the plan didn't load, so an empty history means nothing. */
+  historyUnknown: boolean;
   retryFailed: () => void;
 }
 
@@ -406,6 +411,11 @@ const useScoreHold = (
   }, [holdKey, isEnriching]);
   return isEnriching && releasedHoldKey !== holdKey;
 };
+
+/** Why a query has nothing to show; a failed refresh still has its last answer. */
+const firstReadError = (
+  query: Pick<UseQueryResult, "data" | "error">
+): Error | null => (query.data === undefined ? query.error : null);
 
 /**
  * The Assign view's candidate list, loaded progressively: candidates first (about 3 Planning
@@ -527,13 +537,24 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
 
   const historyFailed = historyQuery.isError;
   const { refetch: refetchHistory } = historyQuery;
+  const { isError: candidatesFailed, refetch: refetchCandidates } =
+    candidatesQuery;
   const { retryFailed: retryFailedDetails } = detailQueries;
   const retryFailed = useCallback(() => {
+    if (candidatesFailed) {
+      void refetchCandidates();
+    }
     if (historyFailed) {
       void refetchHistory();
     }
     retryFailedDetails();
-  }, [historyFailed, refetchHistory, retryFailedDetails]);
+  }, [
+    candidatesFailed,
+    historyFailed,
+    refetchCandidates,
+    refetchHistory,
+    retryFailedDetails,
+  ]);
 
   const complete = list?.complete ?? false;
   const failedPartCount = (historyFailed ? 1 : 0) + detailQueries.failedCount;
@@ -547,13 +568,15 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     people: list?.people,
     complete,
     progress: list?.progress,
-    isLoading: candidatesQuery.isLoading || isHoldingForScores,
+    isLoading: isWaiting(candidatesQuery) || isHoldingForScores,
     isEnriching,
     isFetching:
       candidatesQuery.isFetching ||
       historyQuery.isFetching ||
       detailQueries.isFetching,
     failedPartCount,
+    loadError: firstReadError(candidatesQuery),
+    historyUnknown: firstReadError(historyQuery) !== null,
     retryFailed,
   } satisfies PositionCandidateList;
 };

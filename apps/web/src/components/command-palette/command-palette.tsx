@@ -14,6 +14,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { CommandRetry } from "@/components/command-retry";
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import {
@@ -38,6 +39,7 @@ import {
   usePlanViewActions,
   useSectionActions,
   useSettingActions,
+  useSongViewActions,
 } from "@/hooks/use-palette-actions";
 import type { PaletteAction } from "@/hooks/use-palette-actions";
 import { usePlanRoute } from "@/hooks/use-plan-route";
@@ -132,6 +134,7 @@ const usePaletteGroups = (query: string) => {
   const now = useMemo(() => currentDate(), []);
   const views = usePlanViewActions().filter(({ current }) => !current);
   const sections = useSectionActions();
+  const songViews = useSongViewActions();
   const creates = useCreateActions();
   const settings = useSettingActions();
   const plans = usePlanResults(query, now);
@@ -225,7 +228,7 @@ const usePaletteGroups = (query: string) => {
         ]
       : [
           actionGroup("This plan", views, query),
-          actionGroup("Go to", sections, query),
+          actionGroup("Go to", [...sections, ...songViews], query),
           planGroup,
           songGroup,
           personGroup,
@@ -234,6 +237,13 @@ const usePaletteGroups = (query: string) => {
   return {
     groups: groups.filter((group) => group.entries.length > 0),
     loading: plans.loading || songs.loading || people.loading,
+    failures: [
+      { id: "retry:plans", label: "Couldn’t search plans", ...plans },
+      { id: "retry:songs", label: "Couldn’t search songs", ...songs },
+      { id: "retry:people", label: "Couldn’t search people", ...people },
+    ].flatMap(({ id, label, failure }) =>
+      failure === null || query === "" ? [] : [{ id, label, failure }]
+    ),
   };
 };
 
@@ -241,9 +251,9 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState("");
   const deferredQuery = useDeferredValue(query).trim();
-  const { groups, loading } = usePaletteGroups(deferredQuery);
+  const { groups, loading, failures } = usePaletteGroups(deferredQuery);
   const entries = groups.flatMap((group) => group.entries);
-  const ids = entries.map(({ id }) => id);
+  const ids = [...entries, ...failures].map(({ id }) => id);
   // Results change under the highlight; Enter always opens something on screen.
   const active = ids.includes(highlighted) ? highlighted : (ids[0] ?? "");
   usePrefetchPage(highlightedPage(entries, active, deferredQuery !== ""));
@@ -268,7 +278,7 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
       />
       <LoadingBar active={loading && deferredQuery !== ""} />
       <CommandList className="h-[min(24rem,60svh)] max-h-none">
-        {loading ? null : (
+        {loading || failures.length > 0 ? null : (
           <CommandEmpty>No results for “{deferredQuery}”</CommandEmpty>
         )}
         {groups.map((group) => (
@@ -285,6 +295,18 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
             ))}
           </CommandGroup>
         ))}
+        {failures.length === 0 ? null : (
+          <CommandGroup>
+            {failures.map(({ id, label, failure }) => (
+              <CommandRetry
+                key={id}
+                value={id}
+                label={label}
+                failure={failure}
+              />
+            ))}
+          </CommandGroup>
+        )}
       </CommandList>
     </Command>
   );

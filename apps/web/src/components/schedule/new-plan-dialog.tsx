@@ -439,14 +439,14 @@ const NewPlanForm = ({
         />
         <div className="-mx-3 flex h-72 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
           <QueryDataBoundary
-            title="Couldn't load earlier plans"
+            title="Couldn’t load earlier plans"
             query={history}
             className="px-3"
           >
             {null}
           </QueryDataBoundary>
           <QueryDataBoundary
-            title="Couldn't load templates"
+            title="Couldn’t load templates"
             query={templates}
             className="px-3"
           >

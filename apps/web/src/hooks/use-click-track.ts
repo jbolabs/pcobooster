@@ -1,15 +1,13 @@
-import { countIn } from "@pcobooster/planning-center-models/click-track";
+import {
+  CLICK_SOUNDS,
+  countIn,
+} from "@pcobooster/planning-center-models/click-track";
 import type {
   ClickLevel,
   ClickTrack,
 } from "@pcobooster/planning-center-models/click-track";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const SOUNDS: Record<ClickLevel, { pitch: number; volume: number }> = {
-  bar: { pitch: 1600, volume: 0.6 },
-  beat: { pitch: 1100, volume: 0.4 },
-  between: { pitch: 1100, volume: 0.12 },
-};
 const CLICK_SECONDS = 0.04;
 const LEAD_IN_SECONDS = 0.05;
 /** Clicks are placed on the audio clock ahead of time, past a hidden tab's one-second timers. */
@@ -20,7 +18,7 @@ const REFILL_MS = 500;
 let stopPlaying: (() => void) | null = null;
 
 const playAt = (context: AudioContext, level: ClickLevel, time: number) => {
-  const { pitch, volume } = SOUNDS[level];
+  const { pitch, volume } = CLICK_SOUNDS[level];
   const tone = context.createOscillator();
   const gain = context.createGain();
   tone.frequency.value = pitch;

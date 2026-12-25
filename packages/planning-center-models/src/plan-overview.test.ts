@@ -263,13 +263,13 @@ describe(buildReadinessChecks, () => {
       {
         id: "notifications",
         state: "todo",
-        label: "1 person hasn't been notified",
+        label: "1 person hasn’t been notified",
         view: "lineup",
       },
       {
         id: "responses",
         state: "todo",
-        label: "1 person hasn't responded",
+        label: "1 person hasn’t responded",
         view: "lineup",
       },
       { id: "songs", state: "done", label: "1 song planned", view: "plan" },
@@ -306,6 +306,26 @@ describe(buildReadinessChecks, () => {
       ["positions", "No one is scheduled yet"],
       ["songs", "No songs yet"],
     ]);
+  });
+});
+
+describe("people who may not make it", () => {
+  const parts = { staffing: null, order: null, schedule: null };
+
+  it("counts them in one check that opens Lineup", () => {
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 2 })
+    ).toStrictEqual([
+      {
+        id: "conflicts",
+        state: "todo",
+        label: "2 people may not make it",
+        view: "lineup",
+      },
+    ]);
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 1 }).at(0)?.label
+    ).toBe("1 person may not make it");
   });
 });
 

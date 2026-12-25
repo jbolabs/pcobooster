@@ -46,6 +46,7 @@ import {
   parsePeopleDashboardView,
   scopeTeamIds,
   teamScope,
+  noSchedulesLoaded,
 } from "@/lib/people-dashboard";
 import type {
   PeopleDashboardScope,
@@ -160,12 +161,12 @@ export const PeoplePage = ({
     scope,
     dashboard,
     isRosterLoading,
-    isRosterError,
+    rosterError,
     isRetryingRoster,
     retryRoster,
     isFetching,
     isLoadingActivity,
-    failedBatchCount,
+    activityError,
     retryFailed,
     canLoadMore,
     loadMore,
@@ -249,11 +250,11 @@ export const PeoplePage = ({
   const callbacks = { getPersonIntentProps };
 
   const renderContent = () => {
-    if (isRosterError) {
+    if (rosterError !== null) {
       return (
         <LoadErrorPage
-          title="Couldn't load your teams"
-          error={null}
+          title="Couldn’t load your teams"
+          error={rosterError}
           retrying={isRetryingRoster}
           onRetry={retryRoster}
         />
@@ -281,6 +282,15 @@ export const PeoplePage = ({
           {...callbacks}
         />
       );
+    }
+    if (
+      !searching &&
+      dashboard !== undefined &&
+      !isLoadingSample &&
+      noSchedulesLoaded(dashboard.coverage)
+    ) {
+      // The notice above says the schedules failed; an empty month would say nobody serves.
+      return null;
     }
     if (view === "coverage") {
       return (
@@ -372,19 +382,20 @@ export const PeoplePage = ({
       </header>
 
       <LoadingBar
-        active={isFetching && !isRosterError}
+        active={isFetching && rosterError === null}
         className="-my-1.5 shrink-0"
       />
 
       <PeopleDashboardProgress
         coverage={dashboard?.coverage}
         isLoadingActivity={isLoadingActivity}
-        failedBatchCount={failedBatchCount}
+        error={activityError}
+        retrying={isFetching}
         onRetry={retryFailed}
       />
 
       <div
-        className={isRosterError ? "flex flex-1 flex-col" : "shrink-0"}
+        className={rosterError === null ? "shrink-0" : "flex flex-1 flex-col"}
         aria-busy={isRosterLoading}
       >
         {renderContent()}

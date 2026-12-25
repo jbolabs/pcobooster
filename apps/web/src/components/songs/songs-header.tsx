@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 
 import { SongsTitle } from "@/components/songs/songs-skeletons";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { parseSongsView } from "@/lib/recent-sets";
-import type { SongsView } from "@/lib/recent-sets";
+import { parseSongsView } from "@/lib/songs-view";
+import type { SongsView } from "@/lib/songs-view";
 
-/** The page's two views, and what the open view can do. */
+/** The page's views, and what the open view can do. */
 export const SongsHeader = ({
   view,
   children,
@@ -23,7 +23,9 @@ export const SongsHeader = ({
         onValueChange={(value) => {
           const next = parseSongsView(String(value));
           void navigate({
-            search: next === "library" ? {} : { view: next },
+            // The service type holds from one view to the next.
+            search:
+              next === "library" ? {} : ({ type }) => ({ view: next, type }),
             replace: true,
           });
         }}
@@ -31,6 +33,7 @@ export const SongsHeader = ({
         <TabsList>
           <TabsTrigger value="library">Library</TabsTrigger>
           <TabsTrigger value="sets">Recent sets</TabsTrigger>
+          <TabsTrigger value="rotation">Rotation</TabsTrigger>
         </TabsList>
       </Tabs>
       {children}
