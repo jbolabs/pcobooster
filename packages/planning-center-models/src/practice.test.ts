@@ -138,6 +138,21 @@ describe(stepPosition, () => {
     });
     expect(stepPosition(plan, plan[1])).toBeNull();
   });
+
+  it("leaves backups out of the count, yet a step away", () => {
+    const [last, backup] = [item("2", "song"), item("4", "song")];
+    const items = [
+      item("1", "song"),
+      last,
+      item("3", "header", { title: "Backup" }),
+      backup,
+    ];
+    expect([
+      stepPosition(items, last),
+      stepPosition(items, backup),
+      adjacentStep(items, last, "next")?.id,
+    ]).toStrictEqual([{ position: 2, total: 2 }, null, "4"]);
+  });
 });
 
 describe(playedSequence, () => {
