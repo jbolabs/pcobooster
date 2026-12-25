@@ -132,7 +132,7 @@ const EarlierTeamPicker = ({
         <EmptyNote>No earlier plans</EmptyNote>
       ) : (
         <>
-          <div className="max-md:px-4 max-md:pt-3">
+          <div className="max-md:px-4">
             <NativeSelect
               aria-label="Earlier plan"
               className="w-full"
