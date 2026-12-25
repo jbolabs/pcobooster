@@ -313,7 +313,7 @@ export const ownSongNote = (
       ({ planId }) => !own.aheadPlanIds.has(planId)
     );
     return past.length > 0 && !history.truncated && hasServed
-      ? "You haven’t done this in the past year"
+      ? "Your first time in a year"
       : null;
   }
   const last = past.find(

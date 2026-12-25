@@ -300,7 +300,7 @@ describe("what a song is to the person", () => {
       ZONE,
       (date) => date.toISOString().slice(5, 10)
     );
-  const NEW = "You haven’t done this in the past year";
+  const NEW = "Your first time in a year";
 
   it("says a song is new to someone who wasn’t on when the church played it", () => {
     expect(noteOf(["A"], [past("oct", "2025-10-05")], [on("may")])).toBe(NEW);
