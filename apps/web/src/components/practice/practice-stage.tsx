@@ -16,6 +16,7 @@ import {
 import type {
   ChartMode,
   SongPractice,
+  TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { NotebookText } from "lucide-react";
@@ -187,7 +188,13 @@ const songMeta = (item: PlanItem): string =>
     .join(" · ");
 
 /** Why the chart is drawn as text instead of Planning Center's PDF. */
-type TextReason = "capo" | "key" | "numbers" | "no-lyric-sheet" | "failed";
+type TextReason =
+  | "capo"
+  | "instrument"
+  | "key"
+  | "numbers"
+  | "no-lyric-sheet"
+  | "failed";
 
 const RENDER_FAILED_NOTE = "Planning Center couldn’t render this chart.";
 
@@ -196,6 +203,7 @@ const TextChart = ({
   arrangement,
   item,
   song,
+  instrument,
   mode,
   textSize,
   jump,
@@ -204,12 +212,13 @@ const TextChart = ({
   arrangement: ChordChartArrangement;
   item: PlanItem;
   song: SongPractice;
+  instrument: TransposingInstrument | undefined;
   mode: ChartMode;
   textSize: Parameters<typeof PracticeChart>[0]["textSize"];
   jump: ReturnType<typeof useSectionJump>;
   reason: TextReason;
 }) => {
-  const reading = readSongChart({ arrangement, item, song, mode });
+  const reading = readSongChart({ arrangement, item, song, instrument, mode });
   const sections = chartSections(reading.lines);
   const sequence = playedSequence(item);
   const note =
@@ -312,6 +321,8 @@ const ChordControls = ({
   song,
   showCapo,
   onSong,
+  instrument,
+  onInstrument,
 }: {
   item: PlanItem;
   arrangement: ChordChartArrangement;
@@ -319,6 +330,8 @@ const ChordControls = ({
   /** Numbers read the same with or without a capo. */
   showCapo: boolean;
   onSong: (song: SongPractice) => void;
+  instrument: TransposingInstrument | undefined;
+  onInstrument: (instrument: TransposingInstrument | undefined) => void;
 }) => {
   const written = parseKey(arrangement.chordChartKey);
   const sounding =
@@ -336,9 +349,11 @@ const ChordControls = ({
           onChoose={(key) => {
             onSong({ ...song, key });
           }}
+          instrument={instrument}
+          onInstrument={onInstrument}
         />
       )}
-      {showCapo ? (
+      {showCapo && instrument === undefined ? (
         <CapoMenu
           sounding={written === null ? null : sounding}
           capo={song.capo}
@@ -421,6 +436,7 @@ const StageBody = ({
   planId,
   item,
   song,
+  instrument,
   chart,
   stage,
   resolved,
@@ -432,6 +448,7 @@ const StageBody = ({
   planId: string;
   item: PlanItem;
   song: SongPractice;
+  instrument: TransposingInstrument | undefined;
   chart: ReturnType<typeof useArrangementChart>;
   stage: ReturnType<typeof useStageSource>;
   resolved: ResolvedChart | null;
@@ -461,6 +478,7 @@ const StageBody = ({
             arrangement={chart.arrangement}
             item={item}
             song={song}
+            instrument={instrument}
             mode={stage.textMode}
             textSize={textSize}
             jump={jump}
@@ -539,6 +557,7 @@ export const PracticeStage = ({
           planKeyId: item.key?.id ?? null,
           chosenKey: song.key,
           capo: song.capo,
+          instrument: prefs.instrument,
         });
   // The arrangement's own charts are the Chords and Lyrics tabs, so the menu lists the rest.
   const menuFiles =
@@ -590,6 +609,10 @@ export const PracticeStage = ({
                   song={song}
                   showCapo={stage.textMode === "chords"}
                   onSong={setSong}
+                  instrument={prefs.instrument}
+                  onInstrument={(instrument) => {
+                    updatePrefs((current) => ({ ...current, instrument }));
+                  }}
                 />
               ) : null}
               <div className="ml-auto flex min-w-0 items-center gap-1">
@@ -634,6 +657,7 @@ export const PracticeStage = ({
             planId={planId}
             item={item}
             song={song}
+            instrument={prefs.instrument}
             chart={chart}
             stage={stage}
             resolved={resolved}

@@ -63,6 +63,7 @@ export const SongSheet = ({ item, arrangement }: SetChart) => {
     arrangement,
     item,
     song: NO_SONG_PRACTICE,
+    instrument: undefined,
     mode: "chords",
   });
   return (
