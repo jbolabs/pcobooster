@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "../../components/bottom-action-bar";
+import { EdgeFade } from "../../components/edge-fade";
 import type { GlassAction } from "../../components/glass-button";
 import { Glyph } from "../../components/glyph";
 import { SurfaceCard } from "../../components/surface-card";
@@ -14,11 +15,12 @@ import { Metrics, Spacing } from "../../design/metrics";
 import { hasLiquidGlass } from "../../design/native-glass";
 
 /** The system header's close button and grabber, for sheets that draw their own header. */
-const CLOSE_ICON_SIZE = 17;
+const CLOSE_ICON_SIZE = 22;
 const CLOSE_SIZE = Metrics.minimumTapTarget;
-const GRABBER = { height: 5, width: 36 } as const;
+const GRABBER = { height: 5, width: 60 } as const;
 
 const styles = StyleSheet.create({
+  bar: { zIndex: 1 },
   close: {
     alignItems: "center",
     borderRadius: CLOSE_SIZE / 2,
@@ -98,7 +100,9 @@ export const SheetHeader = ({
   onClose: () => void;
   showsGrabber?: boolean;
 }) => (
-  <View>
+  // Above the content that follows, so the fade covers it.
+  <View style={styles.bar}>
+    <EdgeFade edge="below" />
     {showsGrabber ? <View style={styles.grabber} /> : null}
     <View style={styles.header}>
       {/* As wide as the close button, so the title sits in the middle. */}

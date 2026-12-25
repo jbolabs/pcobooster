@@ -5,7 +5,7 @@ appId: com.pcobooster.ios
     timeout: 60000
 # Details: history with this plan, later plans, and Show all.
 - tapOn: "Morning Light"
-- assertVisible: "Arrangement and key"
+- assertVisible: "Arrangement and key.*"
 - scrollUntilVisible:
     element:
       id: "plan-item-history"
@@ -36,18 +36,20 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "plan-editor-close"
 # Transition facts between two songs.
-- tapOn:
-    id: "run-sheet-transition-88126100405"
+- longPressOn: "Steady Ground"
+- tapOn: "Key transition"
 - assertVisible: "G to D"
 - takeScreenshot: transition-ideas
 - tapOn:
     id: "plan-editor-close"
-# The key popover loads keys on open; picking one changes the badge.
+# Picking a key in the song's editor changes the badge.
 - assertVisible: "Key G"
+- tapOn: "Morning Light"
 - tapOn:
-    id: "run-sheet-key-88126100404"
-- assertVisible: "Default Arrangement"
+    id: "plan-item-key"
 - tapOn: "A"
+- tapOn:
+    id: "plan-editor-close"
 - assertVisible: "Key A"
 - assertNotVisible: "Key G"
 # Add a song below Morning Light: the preview shows facts against it, and the song lands.

@@ -319,7 +319,8 @@ export const SongPalette = ({
         testID="song-search-field"
         placeholder="Search songs"
         style={{
-          padding: 12,
+          paddingHorizontal: 16,
+          paddingVertical: 12,
           borderRadius: 12,
           color: colors.ink,
           backgroundColor: colors.surfaceSecondary,

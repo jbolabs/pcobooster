@@ -1,23 +1,13 @@
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { resolvedTokenColor, useColorVariant } from "../design/colors";
 import { Spacing } from "../design/metrics";
+import { EdgeFade } from "./edge-fade";
 import { GlassButtonStack } from "./glass-button";
 import type { GlassAction } from "./glass-button";
 
-const FADE_HEIGHT = 20;
-
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
-  fade: {
-    height: FADE_HEIGHT,
-    left: 0,
-    pointerEvents: "none",
-    position: "absolute",
-    right: 0,
-    top: -FADE_HEIGHT,
-  },
 });
 
 interface BottomActionBarProps {
@@ -36,7 +26,6 @@ export const BottomActionBar = ({
   actions,
   fadesContent = true,
 }: BottomActionBarProps) => {
-  const variant = useColorVariant();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -46,17 +35,7 @@ export const BottomActionBar = ({
         { paddingBottom: insets.bottom + Spacing.sm },
       ]}
     >
-      {/* Content scrolls out under the bar softly instead of being cut off in a line. */}
-      {fadesContent ? (
-        <View
-          style={[
-            styles.fade,
-            {
-              experimental_backgroundImage: `linear-gradient(to bottom, ${resolvedTokenColor("surfaceCanvas", variant, 0)}, ${resolvedTokenColor("surfaceCanvas", variant)})`,
-            },
-          ]}
-        />
-      ) : null}
+      {fadesContent ? <EdgeFade edge="above" /> : null}
       <GlassButtonStack actions={actions} />
     </View>
   );

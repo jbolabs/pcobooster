@@ -56,7 +56,8 @@ export const AddPositionSheet = ({
               placeholderTextColor={colors.inkTertiary}
               style={{
                 minHeight: 48,
-                padding: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
                 borderRadius: 14,
                 borderWidth: StyleSheet.hairlineWidth,
                 borderColor: colors.hairline,
