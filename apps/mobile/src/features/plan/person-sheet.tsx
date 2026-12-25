@@ -3,7 +3,7 @@ import { disabled, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { describeSchedulingNotification } from "@pcobooster/planning-center-models/scheduling-notifications";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { sharedReads, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
@@ -16,6 +16,7 @@ import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
+import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "./access";
 import { rosterAssignment } from "./assignment";
 import type { RosterAssignment } from "./assignment";
@@ -45,6 +46,7 @@ const PersonEditor = ({
 
   const [status, setStatus] = useState(() => personStatus(person));
   const writer = usePlanWriter(ids);
+  const offerUndo = useOfferUndo();
   const router = useRouter();
   const zone = useOrgTimeZone();
   const openPlanningCenterPerson = useOpenPlanningCenterPerson();
@@ -61,22 +63,9 @@ const PersonEditor = ({
     };
   }, [writer]);
   const remove = () => {
-    Alert.alert(
-      `Unschedule ${person.name}?`,
-      "They come off this position in Planning Center.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Unschedule",
-          style: "destructive",
-          onPress: () => {
-            draft.current?.discard();
-            router.back();
-            void writer.remove(assignment);
-          },
-        },
-      ]
-    );
+    draft.current?.discard();
+    router.back();
+    offerUndo(`Unscheduled ${person.name}`, writer.removeWithUndo(assignment));
   };
   return (
     <View

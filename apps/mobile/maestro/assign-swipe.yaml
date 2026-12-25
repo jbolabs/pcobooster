@@ -34,8 +34,6 @@ appId: com.pcobooster.ios
     duration: 600
 - tapOn:
     id: "assign-swipe-unschedule-4100111"
-- tapOn:
-    id: "confirm-destructive"
 - extendedWaitUntil:
     visible: "Add Avery Woods"
     timeout: 10000

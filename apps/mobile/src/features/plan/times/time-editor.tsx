@@ -31,7 +31,6 @@ import type { PlanContentWriter } from "../content-writes";
 import { EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import { TimeAssignmentPicker } from "./assignment-picker";
-import { requestTimeDelete } from "./confirm-delete";
 import {
   assignmentSummary,
   draftInstant,
@@ -54,6 +53,7 @@ interface TimeEditorProps {
   planDate: Date | null;
   canChange: (kind: PlanTimeType) => boolean;
   writer: PlanContentWriter;
+  onDelete: (time: PlanTime) => void;
   onClose: () => void;
 }
 
@@ -253,11 +253,8 @@ export const TimeEditor = (props: TimeEditorProps) => {
     if (time === undefined) {
       return;
     }
-    requestTimeDelete(() => {
-      session.abandon();
-      onClose();
-      void writer.deleteTime(time.id);
-    });
+    discard();
+    props.onDelete(time);
   };
   if (assignments && groups !== undefined) {
     return (

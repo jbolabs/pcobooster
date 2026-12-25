@@ -18,8 +18,8 @@ import { ScrollView, View } from "react-native";
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { LoadingOrOffline } from "../../../components/offline";
-import { PillButton } from "../../../components/pill-button";
 import { TapShield } from "../../../components/tap-shield";
+import { UndoBar } from "../../../components/undo-bar";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
@@ -226,19 +226,14 @@ export const PlanRunSheet = ({
       ) : null}
       {removePresses === 0 ? null : <TapShield key={removePresses} />}
       {lastRemoval === undefined ? null : (
-        <View
-          style={{ position: "absolute", bottom: 110, left: 16, right: 16 }}
-        >
-          <PillButton
-            title={`Removed ${itemTitle(lastRemoval)}. Undo`}
-            kind="secondary"
-            wide
-            testID="run-sheet-undo"
-            onPress={() => {
-              removals.undo(lastRemoval.id);
-            }}
-          />
-        </View>
+        <UndoBar
+          key={lastRemoval.id}
+          message={`Removed ${itemTitle(lastRemoval)}`}
+          testID="run-sheet-undo"
+          onUndo={() => {
+            removals.undo(lastRemoval.id);
+          }}
+        />
       )}
       {selection === undefined ? null : (
         <ItemEditor

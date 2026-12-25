@@ -41,7 +41,7 @@ export const TimelineTrack = ({
       onLayout={(event) => {
         setWidth(event.nativeEvent.layout.width);
       }}
-      style={{ width: dimensions.width - 64, paddingVertical: 4, gap: 4 }}
+      style={{ paddingVertical: 4, gap: 4 }}
     >
       <View
         style={{
