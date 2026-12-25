@@ -116,6 +116,7 @@ describe(buildRunSheet, () => {
 
     expect(sheet.get("set")).toStrictEqual({
       sectionLength: 540,
+      isWarmUp: false,
     });
     expect(sheet.get("empty")?.sectionLength).toBeNull();
     expect(sheet.get("sermon-header")?.sectionLength).toBe(2400);

@@ -2,11 +2,7 @@ import type { FeatureAccess } from "@pcobooster/planning-center-models/access";
 import { describe, expect, it } from "vitest";
 
 import {
-  accessFingerprint,
-  parseAccessReviewDismissals,
   planAccessMessage,
-  recordAccessReviewDismissal,
-  shouldPromptAccessReview,
   visibleFeatureAccess,
 } from "@/lib/planning-center-access";
 
@@ -51,71 +47,6 @@ describe(visibleFeatureAccess, () => {
     expect(
       visibleFeatureAccess(limited).map((item) => item.feature)
     ).toStrictEqual(["plans", "scheduling"]);
-  });
-});
-
-describe(shouldPromptAccessReview, () => {
-  it("never prompts when everything is available", () => {
-    expect(
-      shouldPromptAccessReview({
-        features: [entry("plans", "full")],
-        accountId: "account-1",
-        dismissalsRaw: null,
-      })
-    ).toBeFalsy();
-  });
-
-  it("prompts until the account dismisses this exact access", () => {
-    const dismissed = recordAccessReviewDismissal(
-      null,
-      "account-1",
-      accessFingerprint(limited)
-    );
-
-    expect(
-      shouldPromptAccessReview({
-        features: limited,
-        accountId: "account-1",
-        dismissalsRaw: null,
-      })
-    ).toBeTruthy();
-    expect(
-      shouldPromptAccessReview({
-        features: limited,
-        accountId: "account-1",
-        dismissalsRaw: dismissed,
-      })
-    ).toBeFalsy();
-    expect(
-      shouldPromptAccessReview({
-        features: limited,
-        accountId: "account-2",
-        dismissalsRaw: dismissed,
-      })
-    ).toBeTruthy();
-  });
-
-  it("prompts again when the account's access changes", () => {
-    const dismissed = recordAccessReviewDismissal(
-      null,
-      "account-1",
-      accessFingerprint(limited)
-    );
-
-    expect(
-      shouldPromptAccessReview({
-        features: [entry("plans", "full"), entry("scheduling", "none")],
-        accountId: "account-1",
-        dismissalsRaw: dismissed,
-      })
-    ).toBeTruthy();
-  });
-});
-
-describe(parseAccessReviewDismissals, () => {
-  it("ignores unreadable storage", () => {
-    expect(parseAccessReviewDismissals("{not json")).toStrictEqual({});
-    expect(parseAccessReviewDismissals('{"a":1}')).toStrictEqual({});
   });
 });
 

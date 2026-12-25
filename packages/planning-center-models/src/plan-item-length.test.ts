@@ -53,6 +53,7 @@ describe("plan item length limits", () => {
     expect(draft.lengthText).toBe("0:00");
     expect(buildRunSheet([header, child]).get("h")).toStrictEqual({
       sectionLength: 600,
+      isWarmUp: false,
     });
     expect(
       applyPlanItemDraft(header, draft, 999_999, null, null)

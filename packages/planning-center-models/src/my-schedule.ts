@@ -167,6 +167,19 @@ export const requestNote = (
     : `Also serving at ${other.serviceTypeName} that day`;
 };
 
+/** What each plan says about the person: one unanswered position there leaves it to answer. */
+export const statusByPlan = (
+  schedule: readonly Pick<MyScheduleRequest, "planId" | "status">[]
+): Map<string, MyScheduleStatus> => {
+  const plans = new Map<string, MyScheduleStatus>();
+  for (const { planId, status } of schedule) {
+    if (plans.get(planId) !== "pending") {
+      plans.set(planId, status);
+    }
+  }
+  return plans;
+};
+
 /** What a calendar day says about the person: an unanswered request wins a shared day. */
 export const statusByDay = (
   schedule: readonly MyScheduleItem[],
