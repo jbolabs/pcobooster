@@ -12,6 +12,7 @@ import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { RosterAccess } from "./access";
+import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
 import { assignHref, planReads } from "./reads";
@@ -116,6 +117,10 @@ export const PlanLineup = ({
         </View>
       )}
       <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
+      {/* Someone who schedules only the teams they lead can't fill a whole plan. */}
+      {canSchedule && notice === null ? (
+        <FillLineupButton ids={ids} groups={groups} />
+      ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
           <View

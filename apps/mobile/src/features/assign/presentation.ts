@@ -174,7 +174,7 @@ export interface TirednessPresentation {
   tone: StatusTone;
 }
 
-const tirednessPresentation = (
+export const tirednessPresentation = (
   value: number | undefined
 ): TirednessPresentation | undefined => {
   if (value === undefined) {
