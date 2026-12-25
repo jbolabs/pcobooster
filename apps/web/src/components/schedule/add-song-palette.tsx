@@ -259,11 +259,19 @@ const activeSongOf = (
   );
 };
 
-/** The songs in use now, whether sung last week or planned for the next. */
-const nearestToToday = (songs: readonly SongCatalogEntry[]) => {
+/**
+ * The songs in use now, whether sung last week or planned for the next. `planned` has the days
+ * of those the library's own date doesn't tell about.
+ */
+const nearestToToday = (
+  songs: readonly SongCatalogEntry[],
+  planned: ReadonlyMap<string, Date>
+) => {
   const today = currentDate().getTime();
-  const gap = ({ lastScheduledAt }: SongCatalogEntry) =>
-    Math.abs((lastScheduledAt?.getTime() ?? 0) - today);
+  const gap = ({ id, lastScheduledAt }: SongCatalogEntry) =>
+    Math.abs(
+      (planned.get(id)?.getTime() ?? lastScheduledAt?.getTime() ?? 0) - today
+    );
   return songs.toSorted((a, b) => gap(a) - gap(b));
 };
 
@@ -276,38 +284,95 @@ const recentHeading = (hasComingUp: boolean) =>
  */
 const usePaletteSongs = (
   query: string,
-  serviceTypeId: string | null,
-  planDate: Date | null
+  {
+    open,
+    planId,
+    serviceTypeId,
+    planDate,
+    otherSets,
+  }: Pick<
+    AddSongPaletteProps,
+    "open" | "planId" | "serviceTypeId" | "planDate" | "otherSets"
+  >
 ) => {
+  // The rested songs shown when someone first pointed at a row; they stay put from then on.
+  const [heldReadyIds, setHeldReadyIds] = useState<ReadonlySet<string> | null>(
+    null
+  );
   const search = useSongSearch(query);
   const suggestions = useSongSuggestions();
-  const ready = useSongsReady(suggestions.data, serviceTypeId, planDate);
+  const offered = useSongsReady(suggestions.data, serviceTypeId, planDate);
+  const offeredSongs = offered.map(({ song }) => song);
+  const offeredIds = new Set(offeredSongs.map(({ id }) => id));
+  const inUse = nearestToToday(
+    [
+      ...(suggestions.data?.recentlyPlayed ?? []),
+      ...(suggestions.data?.comingUp ?? []),
+      ...(suggestions.data?.resting ?? []),
+    ].filter(({ id }) => !offeredIds.has(id)),
+    new Map()
+  );
+  const listed =
+    query === "" ? [...offeredSongs, ...inUse] : (search.data ?? NO_SONGS);
+  const nearbyPlays = useNearbyPlays(open ? listed : NO_SONGS, {
+    planId,
+    serviceTypeId,
+    planDate: planDate ?? currentDate(),
+  });
+  // Only a song's history tells that it is planned nearby, and it arrives after the list.
+  const ready = offered.filter(
+    ({ song: { id } }) =>
+      heldReadyIds?.has(id) ?? nearbyPlays.get(id)?.isWithinRest !== true
+  );
+  const rows = {
+    nearbyPlays,
+    hold: () => {
+      setHeldReadyIds(
+        (held) => held ?? new Set(ready.map(({ song }) => song.id))
+      );
+    },
+    release: () => {
+      setHeldReadyIds(null);
+    },
+  };
   if (query === "") {
     const readyIds = new Set(ready.map(({ song }) => song.id));
+    const notRested = offeredSongs.filter(({ id }) => !readyIds.has(id));
     const failure = loadFailureOf([suggestions]);
-    const comingUp = suggestions.data?.comingUp ?? [];
-    const songs = nearestToToday([
-      ...(suggestions.data?.recentlyPlayed ?? []),
-      ...comingUp,
-      ...(suggestions.data?.resting ?? []),
-    ]).filter(({ id }) => !readyIds.has(id));
+    const songs = nearestToToday(
+      [...notRested, ...inUse],
+      new Map(
+        notRested.flatMap(({ id }): [string, Date][] => {
+          const play = nearbyPlays.get(id);
+          return play === undefined ? [] : [[id, play.date]];
+        })
+      )
+    );
+    const hasComingUp =
+      (suggestions.data?.comingUp ?? []).length > 0 ||
+      songs.some(
+        ({ id }) =>
+          otherSets?.has(id) === true || nearbyPlays.get(id)?.isAhead === true
+      );
     return {
+      ...rows,
       browsing: true,
       ready,
       songs,
       heading:
         failure === null && songs.length > 0
-          ? recentHeading(comingUp.length > 0)
+          ? recentHeading(hasComingUp)
           : undefined,
       loading: suggestions.data === undefined && !suggestions.isError,
       failure,
     };
   }
   return {
+    ...rows,
     browsing: false,
     ready: [],
     heading: undefined,
-    songs: search.data ?? [],
+    songs: listed,
     loading: isWaiting(search),
     failure: loadFailureOf([search]),
   };
@@ -521,17 +586,24 @@ export const AddSongPalette = ({
   const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
   const serviceDate = planDate ?? currentDate();
-  const { browsing, heading, ready, songs, loading, failure } = usePaletteSongs(
-    deferredQuery,
-    serviceTypeId,
-    planDate
-  );
-  const listedSongs = [...ready.map(({ song }) => song), ...songs];
-  const nearbyPlays = useNearbyPlays(open ? listedSongs : NO_SONGS, {
+  const {
+    browsing,
+    heading,
+    ready,
+    songs,
+    loading,
+    failure,
+    nearbyPlays,
+    hold,
+    release,
+  } = usePaletteSongs(deferredQuery, {
+    open,
     planId,
     serviceTypeId,
-    planDate: serviceDate,
+    planDate,
+    otherSets,
   });
+  const listedSongs = [...ready.map(({ song }) => song), ...songs];
   // After a failed search the song may well be there, so adding it could make a second one.
   const canAddNew = onNewSong !== null && !browsing && failure === null;
   const activeSongId =
@@ -553,6 +625,7 @@ export const AddSongPalette = ({
     setHighlightedSongId("");
     setTappedSong(null);
     setChosenSongIds(new Set());
+    release();
   };
   /** Closing starts the next search fresh. */
   const setOpen = (nextOpen: boolean) => {
@@ -584,7 +657,7 @@ export const AddSongPalette = ({
     song,
     sungAt: song.lastScheduledAt,
     inPlan: planSongIds.has(song.id),
-    nearby: otherSets?.get(song.id) ?? nearbyPlays.get(song.id) ?? null,
+    nearby: otherSets?.get(song.id) ?? nearbyPlays.get(song.id)?.label ?? null,
     pending: pendingSongId === song.id,
     planDate: serviceDate,
     intentProps: getIntentProps(song.id),
@@ -619,7 +692,10 @@ export const AddSongPalette = ({
         className={cn(tappedSong !== null && "hidden")}
         shouldFilter={false}
         value={activeSongId}
-        onValueChange={setHighlightedSongId}
+        onValueChange={(songId) => {
+          hold();
+          setHighlightedSongId(songId);
+        }}
         label="Add song"
       >
         <CommandInput
