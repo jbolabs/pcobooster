@@ -133,6 +133,12 @@ export const ScheduleEntryRow = ({
   const times = entry.serviceTimes
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
+  const rehearsalText = rehearsals.map(({ id, text }) => (
+    // A space holds the line, so the row keeps its height as the time arrives.
+    <AppText color={colors.inkSecondary} font="rowDetail" key={id} tabular>
+      {text ?? " "}
+    </AppText>
+  ));
   // The day column has no month, so a service in a later month names its date.
   const when = [
     monthKeyOf(day) === monthKeyOf(today)
@@ -144,64 +150,69 @@ export const ScheduleEntryRow = ({
     .join(" · ");
   return (
     <View style={styles.entry}>
-      <View style={styles.link}>
-        <Pressable
-          accessibilityHint="Opens the plan"
-          accessibilityLabel={[
-            entry.serviceTypeName,
-            formatPlanDate(entry.sortDate, timeZone),
-            times,
-            ...assignments,
-            ...rehearsals.map(({ text }) => text),
-            note,
-          ]
-            .filter((part) => part !== null && part !== "")
-            .join(", ")}
-          accessibilityRole="button"
-          onPress={onOpen}
-          style={({ pressed }) => [
-            styles.open,
-            styles.openFull,
-            isAccessibilitySize ? styles.openStacked : null,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <DayLabel date={entry.sortDate} isToday={day === today} />
-          <View style={isAccessibilitySize ? styles.textStacked : styles.text}>
-            <AppText font="rowTitleEmphasized">{entry.serviceTypeName}</AppText>
-            {assignments.map((assignment) => (
-              <AppText
-                color={colors.inkSecondary}
-                font="rowDetail"
-                key={assignment}
-              >
-                {assignment}
+      <View style={styles.textStacked}>
+        <View style={styles.link}>
+          <Pressable
+            accessibilityHint="Opens the plan"
+            accessibilityLabel={[
+              entry.serviceTypeName,
+              formatPlanDate(entry.sortDate, timeZone),
+              times,
+              ...assignments,
+              ...rehearsals.map(({ text }) => text),
+              note,
+            ]
+              .filter((part) => part !== null && part !== "")
+              .join(", ")}
+            accessibilityRole="button"
+            onPress={onOpen}
+            style={({ pressed }) => [
+              styles.open,
+              styles.openFull,
+              isAccessibilitySize ? styles.openStacked : null,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <DayLabel date={entry.sortDate} isToday={day === today} />
+            <View
+              style={isAccessibilitySize ? styles.textStacked : styles.text}
+            >
+              <AppText font="rowTitleEmphasized">
+                {entry.serviceTypeName}
               </AppText>
-            ))}
-            {when === "" ? null : (
-              <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-                {when}
-              </AppText>
-            )}
-            {rehearsals.map(({ id, text }) => (
-              // A space holds the line, so the row keeps its height as the time arrives.
-              <AppText
-                color={colors.inkSecondary}
-                font="rowDetail"
-                key={id}
-                tabular
-              >
-                {text ?? " "}
-              </AppText>
-            ))}
-            {note === null ? null : (
-              <AppText color={colors.statusPendingText} font="rowDetail">
-                {note}
-              </AppText>
-            )}
+              {assignments.map((assignment) => (
+                <AppText
+                  color={colors.inkSecondary}
+                  font="rowDetail"
+                  key={assignment}
+                >
+                  {assignment}
+                </AppText>
+              ))}
+              {when === "" ? null : (
+                <AppText color={colors.inkSecondary} font="rowDetail" tabular>
+                  {when}
+                </AppText>
+              )}
+              {actionsBelow ? rehearsalText : null}
+              {note === null ? null : (
+                <AppText color={colors.statusPendingText} font="rowDetail">
+                  {note}
+                </AppText>
+              )}
+            </View>
+          </Pressable>
+          {actionsBelow ? null : decline}
+        </View>
+        {/* Beside Decline a time would wrap; under it there is room for one line. */}
+        {actionsBelow || rehearsals.length === 0 ? null : (
+          <View
+            accessibilityElementsHidden
+            style={[styles.textStacked, { paddingLeft: inset }]}
+          >
+            {rehearsalText}
           </View>
-        </Pressable>
-        {actionsBelow ? null : decline}
+        )}
       </View>
       {actionsBelow ? (
         <View
