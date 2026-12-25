@@ -65,7 +65,7 @@ import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { usePlanInsights } from "@/hooks/use-song-histories";
-import { useSongNewcomers } from "@/hooks/use-song-newcomers";
+import { useSongNewcomers, useSongPlayers } from "@/hooks/use-song-newcomers";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
@@ -262,15 +262,56 @@ const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
     : null;
 
 /** What the song dialog needs: the song a chosen one would follow, and what's in the plan. */
-const paletteContextOf = (
-  items: readonly PlanItem[],
-  place: PlanInsertion | undefined
-) => ({
-  previousSong: previousSongBefore(items, place?.afterItemId ?? null),
-  planSongIds: new Set(
-    items.flatMap((item) => (item.song === null ? [] : [item.song.id]))
-  ),
-});
+/** Choosing a song for the place it will go. */
+const PlanAddSongs = ({
+  controller,
+  items,
+  afterItemId,
+  team,
+  ...songs
+}: Omit<
+  ComponentProps<typeof AddSongs>,
+  | "open"
+  | "onOpenChange"
+  | "pendingSongId"
+  | "players"
+  | "previousSong"
+  | "planSongIds"
+> & {
+  controller: Pick<
+    ReturnType<typeof usePlanTabController>,
+    "songPickerOpen" | "setSongPickerOpen" | "pendingSongId"
+  >;
+  items: readonly PlanItem[];
+  afterItemId: string | null;
+  team: ComponentProps<typeof PlanItemList>["team"];
+}) => {
+  const { serviceTypeId, planId, planDate } = songs;
+  const { data: times } = usePlanTimes(serviceTypeId, planId);
+  const players = useSongPlayers({
+    serviceTypeId,
+    planDate,
+    items,
+    groups: team,
+    times,
+    afterItemId,
+  });
+  return (
+    <AddSongs
+      {...songs}
+      open={controller.songPickerOpen}
+      onOpenChange={(open) => {
+        controller.setSongPickerOpen(open);
+      }}
+      pendingSongId={controller.pendingSongId}
+      players={players}
+      previousSong={previousSongBefore(items, afterItemId)}
+      planSongIds={
+        new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])))
+      }
+    />
+  );
+};
 
 const PlanRunSheet = ({
   isLoading,
@@ -668,16 +709,14 @@ export const PlanTab = ({
       sensors={drag.sensors}
       {...drag.dragHandlers}
     >
-      <AddSongs
-        open={controller.songPickerOpen}
-        onOpenChange={(open) => {
-          controller.setSongPickerOpen(open);
-        }}
+      <PlanAddSongs
+        controller={controller}
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
-        {...paletteContextOf(items, songPlace)}
-        pendingSongId={controller.pendingSongId}
+        items={items}
+        afterItemId={songPlace?.afterItemId ?? null}
+        team={team}
         onChooseSong={chooseSong}
       />
       <PlanFiles
