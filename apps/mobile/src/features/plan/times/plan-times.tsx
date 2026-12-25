@@ -23,7 +23,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
@@ -31,7 +31,10 @@ import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries"
 import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { EmptyState } from "../../../components/empty-state";
 import { FloatingGlassBar } from "../../../components/floating-glass-bar";
+import { SurfaceCard } from "../../../components/surface-card";
+import { AppText } from "../../../design/app-text";
 import {
+  colors,
   resolvedTokenColor,
   tintedTokenColor,
   useColorVariant,
@@ -202,11 +205,27 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
         </List>
       </Host>
       {times.data.length === 0 ? (
-        <EmptyState
-          artwork="plan"
-          title="No plan times yet"
-          description="Add rehearsal, service, or other times for this plan."
-        />
+        <ScrollView
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: colors.surfaceCanvas,
+          }}
+          contentContainerStyle={{ padding: 16, gap: 16 }}
+        >
+          {access.notice === null ? null : (
+            <AppText font="meta" color={colors.inkSecondary}>
+              {access.notice}
+            </AppText>
+          )}
+          <SurfaceCard padding="none">
+            <EmptyState
+              artwork="plan"
+              title="No plan times yet"
+              description="Add rehearsal, service, or other times for this plan."
+            />
+          </SurfaceCard>
+        </ScrollView>
       ) : null}
       {access.canAddTime ? (
         <FloatingGlassBar

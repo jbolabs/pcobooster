@@ -2,9 +2,13 @@ import accessMe from "./fixtures/access.me.json";
 import accountsList from "./fixtures/accounts.list.json";
 import accountsSelect from "./fixtures/accounts.select.json";
 import catalogAdjacentPlans from "./fixtures/catalog.adjacentPlans.json";
+import catalogCreatePlan from "./fixtures/catalog.createPlan.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
+import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
+import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
+import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
@@ -18,12 +22,18 @@ import demoStart from "./fixtures/demo.start.json";
 import featuresStatus from "./fixtures/features.status.json";
 import feedbackSubmit from "./fixtures/feedback.submit.json";
 import health from "./fixtures/health.json";
+import myScheduleAddBlockout from "./fixtures/mySchedule.addBlockout.json";
+import myScheduleAnswer from "./fixtures/mySchedule.answer.json";
+import myScheduleBlockoutDates from "./fixtures/mySchedule.blockoutDates.json";
+import myScheduleBlockouts from "./fixtures/mySchedule.blockouts.json";
+import myScheduleRemoveBlockout from "./fixtures/mySchedule.removeBlockout.json";
 import neededPositionsAdjust from "./fixtures/neededPositions.adjust.json";
 import peopleBlockouts from "./fixtures/people.blockouts.json";
 import peopleCandidateDetails from "./fixtures/people.candidateDetails.json";
 import peopleDashboardActivity from "./fixtures/people.dashboardActivity.json";
 import peopleDashboardPerson from "./fixtures/people.dashboardPerson.json";
 import peopleDashboardRoster from "./fixtures/people.dashboardRoster.json";
+import peopleMySchedule from "./fixtures/people.mySchedule.json";
 import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
@@ -38,7 +48,9 @@ import planFilesList from "./fixtures/planFiles.list.json";
 import planItemsCreate from "./fixtures/planItems.create.json";
 import planItemsDelete from "./fixtures/planItems.delete.json";
 import planItemsList from "./fixtures/planItems.list.json";
+import planItemsNoteCategories from "./fixtures/planItems.noteCategories.json";
 import planItemsReorder from "./fixtures/planItems.reorder.json";
+import planItemsSetNote from "./fixtures/planItems.setNote.json";
 import planItemsUpdate from "./fixtures/planItems.update.json";
 import planPeopleUpdateTimes from "./fixtures/planPeople.updateTimes.json";
 import planTimesCreate from "./fixtures/planTimes.create.json";
@@ -87,8 +99,12 @@ export const fixtureFiles = {
   "accounts.list": accountsList,
   "accounts.select": accountsSelect,
   "catalog.adjacentPlans": catalogAdjacentPlans,
+  "catalog.createPlan": catalogCreatePlan,
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
+  "catalog.planHistory": catalogPlanHistory,
+  "catalog.planTemplates": catalogPlanTemplates,
+  "catalog.planWindow": catalogPlanWindow,
   "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
@@ -103,12 +119,18 @@ export const fixtureFiles = {
   "features.status": featuresStatus,
   "feedback.submit": feedbackSubmit,
   "health.get": health,
+  "mySchedule.addBlockout": myScheduleAddBlockout,
+  "mySchedule.answer": myScheduleAnswer,
+  "mySchedule.blockoutDates": myScheduleBlockoutDates,
+  "mySchedule.blockouts": myScheduleBlockouts,
+  "mySchedule.removeBlockout": myScheduleRemoveBlockout,
   "neededPositions.adjust": neededPositionsAdjust,
   "people.blockouts": peopleBlockouts,
   "people.candidateDetails": peopleCandidateDetails,
   "people.dashboardActivity": peopleDashboardActivity,
   "people.dashboardPerson": peopleDashboardPerson,
   "people.dashboardRoster": peopleDashboardRoster,
+  "people.mySchedule": peopleMySchedule,
   "people.myScheduledPlans": peopleMyScheduledPlans,
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,
@@ -116,7 +138,9 @@ export const fixtureFiles = {
   "planItems.create": planItemsCreate,
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
+  "planItems.noteCategories": planItemsNoteCategories,
   "planItems.reorder": planItemsReorder,
+  "planItems.setNote": planItemsSetNote,
   "planItems.update": planItemsUpdate,
   "planPeople.updateTimes": planPeopleUpdateTimes,
   "planTimes.create": planTimesCreate,

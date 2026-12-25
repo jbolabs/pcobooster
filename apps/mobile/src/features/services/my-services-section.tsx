@@ -10,12 +10,14 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { CardHeader } from "../../components/card-header";
 import { DayLabel, useStacksDay } from "../../components/day-label";
 import { Hairline } from "../../components/hairline";
+import { PillButton } from "../../components/pill-button";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { myScheduleTestIds } from "../my-schedule/routes";
 
 /** Services shown before "Show all", so the agenda stays near the top. */
 const PREVIEW_COUNT = 3;
@@ -23,6 +25,7 @@ const SKELETON_ROWS = [0, 1] as const;
 
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.md, marginHorizontal: Spacing.lg },
+  link: { alignItems: "flex-start", padding: Spacing.lg },
   row: {
     alignItems: "baseline",
     flexDirection: "row",
@@ -110,30 +113,54 @@ interface MyServicesSectionProps {
   readonly rows: readonly ServicePlanRow[];
   readonly isLoading: boolean;
   readonly onOpen: (row: ServicePlanRow) => void;
+  /** Requests waiting for an answer. */
+  readonly pendingCount: number;
+  /** Opens the person's own schedule; null for a demo visitor, who has none. */
+  readonly onOpenMySchedule: (() => void) | null;
 }
 
 /**
  * "Your services": the next plans the signed-in person is on, in one card with each day and how
- * far away it is. Hidden when there are none.
+ * far away it is. With none, only the link to the person's own schedule stays, so days can still
+ * be blocked.
  */
 export const MyServicesSection = ({
   rows,
   isLoading,
   onOpen,
+  pendingCount,
+  onOpenMySchedule,
 }: MyServicesSectionProps) => {
   const [showsAll, setShowsAll] = useState(false);
-  if (!isLoading && rows.length === 0) {
+  const stacked = useStacksDay();
+  const isEmpty = !isLoading && rows.length === 0;
+  if (isEmpty && onOpenMySchedule === null) {
     return null;
   }
   // "Show all" would take as much room as the one row it hides.
   const canCollapse = rows.length > PREVIEW_COUNT + 1;
   const shown = showsAll || !canCollapse ? rows : rows.slice(0, PREVIEW_COUNT);
+  const link =
+    onOpenMySchedule === null ? null : (
+      <PillButton
+        accessibilityHint="Opens your requests and blocked days"
+        kind={pendingCount === 0 ? "secondary" : "primary"}
+        onPress={onOpenMySchedule}
+        size="small"
+        testID={myScheduleTestIds.link}
+        title={pendingCount === 0 ? "My schedule" : `${pendingCount} to answer`}
+      />
+    );
   return (
     <SurfaceCard padding="none" style={styles.card}>
       <CardHeader
-        summary={isLoading ? null : String(rows.length)}
+        accessory={stacked ? null : link}
+        summary={isLoading || isEmpty ? null : String(rows.length)}
         title="Your services"
       />
+      {stacked && link !== null ? (
+        <View style={styles.link}>{link}</View>
+      ) : null}
       {isLoading
         ? SKELETON_ROWS.map((index) => (
             <View key={index} style={[styles.row, styles.skeletonRow]}>

@@ -5,6 +5,8 @@ import {
   planItemsDeleteInputSchema,
   planItemsReorderInputSchema,
   planItemsListInputSchema,
+  noteCategorySchema,
+  planItemsSetNoteInputSchema,
 } from "@pcobooster/contracts/http/plan-items";
 import { planTimeSchema } from "@pcobooster/contracts/http/plan-time-schemas";
 import {
@@ -13,6 +15,7 @@ import {
   planTimesDeleteInputSchema,
 } from "@pcobooster/contracts/http/plan-times";
 import { songOptionSetSchema } from "@pcobooster/contracts/http/song-schemas";
+import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   createOptimisticBasicPlanItem,
   insertPlanItem,
@@ -222,7 +225,10 @@ export const makeFixturePlan = (seed: (tag: string, payload: Json) => Json) => {
     fallback: Json,
     account: string
   ): Json => {
-    if (!tag.startsWith("planItems.") && !tag.startsWith("planTimes.")) {
+    if (
+      tag === "planItems.noteCategories" ||
+      (!tag.startsWith("planItems.") && !tag.startsWith("planTimes."))
+    ) {
       return fallback;
     }
     const ids = Schema.decodeUnknownSync(
@@ -269,6 +275,26 @@ export const makeFixturePlan = (seed: (tag: string, payload: Json) => Json) => {
         serial,
         seed,
       });
+    }
+    if (tag === "planItems.setNote") {
+      const { itemId, categoryId, content } = Schema.decodeUnknownSync(
+        Schema.toCodecJson(planItemsSetNoteInputSchema)
+      )(payload);
+      const category = Schema.decodeUnknownSync(
+        Schema.Array(noteCategorySchema)
+      )(seed("planItems.noteCategories", payload)).find(
+        ({ id }) => id === categoryId
+      );
+      const note = {
+        id: `fixture-note-${serial}`,
+        category: category?.name ?? "",
+        content,
+      };
+      plans.set(
+        scope,
+        items.map((item) => (item.id === itemId ? withNote(item, note) : item))
+      );
+      return content === "" ? null : note;
     }
     if (tag === "planItems.delete") {
       const input = Schema.decodeUnknownSync(

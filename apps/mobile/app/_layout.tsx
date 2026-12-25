@@ -50,6 +50,20 @@ const RootStack = () => {
             }}
           />
           <Stack.Screen
+            name="new-plan"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: true,
+              title: "New plan",
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { color: colors.ink },
+              contentStyle: { backgroundColor: colors.surfaceCanvas },
+            }}
+          />
+          <Stack.Screen
             name="account"
             options={{
               presentation: "formSheet",

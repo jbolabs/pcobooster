@@ -1,4 +1,5 @@
 import type {
+  NoteCategory,
   planItemsCreateInputSchema,
   planItemsUpdateInputSchema,
 } from "@pcobooster/contracts/http/plan-items";
@@ -6,6 +7,7 @@ import type {
   planTimesCreateInputSchema,
   planTimesUpdateInputSchema,
 } from "@pcobooster/contracts/http/plan-times";
+import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   createOptimisticBasicPlanItem,
   insertPlanItem,
@@ -18,6 +20,7 @@ import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item
 import { buildEditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type {
   PlanItem,
+  PlanItemNote,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
@@ -283,6 +286,39 @@ export class PlanContentWriter {
         return replacePlanItem(items, saved);
       }
     );
+  }
+
+  /** Sets one team's note on an item; empty text removes it. */
+  async setNote(
+    itemId: string,
+    category: NoteCategory,
+    content: string
+  ): Promise<boolean> {
+    const change =
+      (note: PlanItemNote) =>
+      (items: PlanItem[]): PlanItem[] => {
+        const id = this.placeholders.resolve(itemId);
+        return items.map((item) =>
+          item.id === id ? withNote(item, note) : item
+        );
+      };
+    const pending = {
+      id: `pending-note-${category.id}`,
+      category: category.name,
+      content,
+    };
+    return await this.items.write(change(pending), async (items) => {
+      const params = {
+        ...this.ids,
+        itemId: this.placeholders.require(itemId),
+        categoryId: category.id,
+      };
+      requireSavedRequestIds(params);
+      const saved = await this.client.run((api) =>
+        api.planItems.setNote({ params, payload: { content } })
+      );
+      return change(saved ?? { ...pending, content: "" })(items);
+    });
   }
 
   async deleteItem(itemId: string): Promise<boolean> {

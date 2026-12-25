@@ -2,12 +2,13 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import type { PlanTemplate } from "@pcobooster/contracts/http/catalog";
 import {
   churchOccasion,
+  datedPlanLabel,
+  defaultPlanSource,
   matchesPlanSearch,
   repeatPlanDays,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
-import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
@@ -60,15 +61,6 @@ const sameSource = (left: PlanSource, right: PlanSource): boolean =>
     ? left.kind === right.kind
     : left.kind === right.kind && left.id === right.id;
 
-/** What the plan was called, or the occasion it fell on. */
-const planLabel = ({ plan, day }: DatedPlan): string | undefined =>
-  formatPlanDetail({
-    planTitle: plan.title,
-    seriesTitle: plan.seriesTitle ?? null,
-  }) ??
-  churchOccasion(day) ??
-  undefined;
-
 const SourceRow = ({
   title,
   subtitle,
@@ -77,7 +69,7 @@ const SourceRow = ({
   onSelect,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: string | null;
   detail?: string;
   selected: boolean;
   onSelect: () => void;
@@ -90,7 +82,7 @@ const SourceRow = ({
         <button
           type="button"
           aria-label={[title, subtitle, detail]
-            .filter((part) => part !== undefined)
+            .filter((part) => part !== undefined && part !== null)
             .join(", ")}
           aria-pressed={selected}
         />
@@ -99,7 +91,7 @@ const SourceRow = ({
     >
       <span className="min-w-0 flex-1 truncate">
         {title}
-        {subtitle === undefined ? null : (
+        {subtitle === undefined || subtitle === null ? null : (
           <span className="text-muted-foreground ml-2 font-normal">
             {subtitle}
           </span>
@@ -182,7 +174,7 @@ const SourceList = ({
             <SourceRow
               key={dated.plan.id}
               title={reason}
-              subtitle={planLabel(dated)}
+              subtitle={datedPlanLabel(dated)}
               detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
@@ -206,7 +198,7 @@ const SourceList = ({
           {shownPlans.map((dated) => (
             <SourceRow
               key={dated.plan.id}
-              title={planLabel(dated) ?? "Untitled"}
+              title={datedPlanLabel(dated) ?? "Untitled"}
               detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
@@ -288,8 +280,7 @@ const NewPlanForm = ({
   const days = repeatPlanDays(plannedDays, day, count);
   const dayTaken = plannedDays.includes(day);
 
-  // The occasion fits only the first of several dates, so those start from the most recent plan.
-  const suggested = suggestPlanSources(pastPlans, day).at(count > 1 ? -1 : 0);
+  const suggested = defaultPlanSource(pastPlans, day, count);
   const suggestedSource: PlanSource =
     suggested === undefined ? BLANK : { kind: "plan", id: suggested.plan.id };
   // A search hides the suggestions, so nothing is chosen until the person picks a match.
@@ -344,7 +335,11 @@ const NewPlanForm = ({
             return;
           }
           // Without earlier times to repeat, Planning Center leaves the plan undated.
-          toast.info("Add a time to put this plan on the calendar.");
+          toast.info(
+            days.length > 1
+              ? "Only the first plan was made. Give it a time, then create the rest."
+              : "Add a time to put this plan on the calendar."
+          );
           void navigate(
             planSlotLink({
               serviceTypeId,

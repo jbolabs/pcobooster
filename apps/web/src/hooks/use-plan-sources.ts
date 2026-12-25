@@ -1,12 +1,10 @@
 import { callForQuery } from "@pcobooster/client/query";
 import type { PlanHistoryPage } from "@pcobooster/contracts/http/catalog";
-import {
-  addCalendarDaysToDayKey,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
   datePlans,
   nextPlanDay,
+  reachesLastYear,
 } from "@pcobooster/planning-center-models/new-plan";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -16,8 +14,6 @@ import { currentDate } from "@/lib/clock";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
-/** Easter moves by up to five weeks, so last year's can be this many days back. */
-const OCCASION_REACH_DAYS = 400;
 const PLAN_SOURCES_STALE_TIME_MS = 5 * 60 * 1000;
 
 /** A service type's plans, latest first, a page at a time. */
@@ -63,12 +59,8 @@ export const useEarlierPlans = (serviceTypeId: string, chosenDay?: string) => {
   const day = chosenDay ?? nextPlanDay(plannedDays, today);
 
   const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = history;
-  const oldestDay = plannedDays.at(-1);
   const lastYearMissing =
-    hasNextPage &&
-    !isError &&
-    oldestDay !== undefined &&
-    oldestDay > addCalendarDaysToDayKey(day, -OCCASION_REACH_DAYS);
+    hasNextPage && !isError && !reachesLastYear(plannedDays, day);
   useEffect(() => {
     if (lastYearMissing && !isFetchingNextPage) {
       void fetchNextPage();
