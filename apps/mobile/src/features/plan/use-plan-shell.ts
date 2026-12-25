@@ -90,7 +90,7 @@ export const usePlanShell = () => {
     serviceTypeId,
     accounts.data?.demo ?? false
   );
-  const { canSchedule, notice } = scheduling;
+  const { canSchedule, canScheduleTeam, notice } = scheduling;
   const writer = usePlanWriter(ids);
 
   useEffect(() => {
@@ -255,6 +255,7 @@ export const usePlanShell = () => {
     segment,
     collapsed,
     canSchedule,
+    canScheduleTeam,
     notice,
     refreshing,
     handleRefresh,

@@ -132,6 +132,7 @@ const PlanContent = () => {
           onToggle={shell.handleToggle}
           onSend={shell.handleSend}
           canSchedule={shell.canSchedule}
+          canScheduleTeam={shell.canScheduleTeam}
           notice={shell.notice}
         />
       </ScrollView>

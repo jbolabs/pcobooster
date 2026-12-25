@@ -13,6 +13,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import type { AppSymbolName } from "../../design/symbols";
+import { rosterAccess } from "../plan/access";
 import { EditorNote, EditorSheet } from "../plan/editor-sheet";
 import { positionSymbol } from "../plan/position-symbol";
 import { ReadStatus } from "../plan/read-status";
@@ -95,7 +96,12 @@ export const AddPositionSheet = ({
   const positions = useQuery(planReads.positions(context, serviceTypeId));
   const [text, setText] = useState("");
   const typed = text.trim();
-  const offered = positionsToAdd(positions.data ?? [], groups, {
+  const access = useQuery(planReads.access(context));
+  const { canScheduleTeam } = rosterAccess(access.data, serviceTypeId, false);
+  const teams = (positions.data ?? []).filter(({ teamId }) =>
+    canScheduleTeam(teamId)
+  );
+  const offered = positionsToAdd(teams, groups, {
     teamId: team?.teamId ?? null,
     search: text,
   });
