@@ -30,7 +30,7 @@ const describeError = (error: Error | null): string =>
     ? LOAD_FAILED_MESSAGE
     : failureMessage(error, LOAD_FAILED_MESSAGE);
 
-/** Tries again, or opens the access review when permissions are why, since trying won't help. */
+/** Tries again, or opens the access review when limited access is why, since trying won’t help. */
 const NextStepButton = ({
   error,
   retrying,
@@ -39,8 +39,8 @@ const NextStepButton = ({
 }: Pick<LoadErrorProps, "error" | "retrying" | "onRetry"> & {
   size: "sm" | "default";
 }) => {
-  const { openReview, accessSettled, demo } = useAccessReview();
-  if (error instanceof Forbidden && accessSettled && !demo) {
+  const { openReview, restricted, demo } = useAccessReview();
+  if (error instanceof Forbidden && restricted && !demo) {
     return (
       <Button type="button" variant="outline" size={size} onClick={openReview}>
         Your access
