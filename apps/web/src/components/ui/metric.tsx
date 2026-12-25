@@ -10,35 +10,28 @@ const meterToneClassName: Record<MeterTone, string> = {
   neutral: "bg-primary/70",
 };
 
-type MeterStyle = CSSProperties & {
-  "--meter-fill": string;
-  "--meter-marker": string;
-};
+type MeterStyle = CSSProperties & { "--meter-fill": string };
 
 const toPercent = (fraction: number) =>
   `${Math.min(1, Math.max(0, fraction)) * 100}%`;
 
-/** A thin bar for a 0 to 1 share, with an optional tick at a reference point. */
+/** A thin bar for a 0 to 1 share. */
 export const Meter = ({
   value,
   tone = "neutral",
-  marker,
   className,
 }: {
   value: number;
   tone?: MeterTone;
-  /** A 0 to 1 reference point, such as someone's usual gap. */
-  marker?: number | null;
   className?: string;
 }) => {
   const style: MeterStyle = {
     "--meter-fill": toPercent(value),
-    "--meter-marker": toPercent(marker ?? 0),
   };
   return (
     <span
       aria-hidden
-      className={cn("bg-muted relative block h-1.5 rounded-full", className)}
+      className={cn("bg-muted block h-1.5 rounded-full", className)}
       style={style}
     >
       <span
@@ -47,9 +40,6 @@ export const Meter = ({
           meterToneClassName[tone]
         )}
       />
-      {marker === null || marker === undefined ? null : (
-        <span className="bg-foreground/50 absolute -top-0.5 left-(--meter-marker) h-2.5 w-px" />
-      )}
     </span>
   );
 };

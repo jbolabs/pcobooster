@@ -416,13 +416,8 @@ export const SongsPage = ({
 
   return (
     <PageShell>
-      <SongsHeader view="library">
-        <Button onClick={openAdd}>
-          <Plus aria-hidden />
-          Add song
-        </Button>
-      </SongsHeader>
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <SongsHeader view="library" />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <InputGroup>
           <InputGroupAddon>
             <Search />
@@ -442,6 +437,13 @@ export const SongsPage = ({
             aria-label="Search songs"
           />
         </InputGroup>
+        <Button
+          className="max-md:w-9 lg:order-last max-md:pointer-coarse:w-11"
+          onClick={openAdd}
+        >
+          <Plus aria-hidden />
+          <span className="max-md:sr-only">Add song</span>
+        </Button>
         <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
           <NativeSelect
             className="w-full"

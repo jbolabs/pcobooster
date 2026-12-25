@@ -92,14 +92,14 @@ const RotationTable = ({
     index === upcomingCount && upcomingCount > 0 && todayLineClassName;
   return (
     // `clip` rounds the corners without a scroll box, so the headings still stick.
-    <div className="bg-card border-border/60 overflow-clip rounded-xl border md:w-fit">
+    <div className="bg-card border-border/60 overflow-clip rounded-xl border md:w-fit md:min-w-full">
       <table className="w-full border-separate border-spacing-0 tabular-nums">
         <thead className="bg-card text-muted-foreground z-20 text-xs md:sticky md:top-0">
           <tr>
             <th
               rowSpan={2}
               scope="col"
-              className={`${rotationSongWidth} bg-card left-0 z-10 px-3.5 pb-2 text-left align-bottom font-medium max-md:pt-3 md:sticky`}
+              className={`${rotationSongWidth} bg-card left-0 z-10 px-3.5 pb-3 text-left align-bottom font-medium max-md:pt-3 md:sticky`}
             >
               <span className={cn(since !== null && "max-md:hidden")}>
                 Song
@@ -111,7 +111,7 @@ const RotationTable = ({
             <th
               rowSpan={2}
               scope="col"
-              className={`${playedClassName} pb-2 align-bottom font-medium whitespace-nowrap max-md:px-3.5`}
+              className={`${playedClassName} pb-3 align-bottom font-medium whitespace-nowrap max-md:px-3.5`}
             >
               Played
             </th>
@@ -153,7 +153,8 @@ const RotationTable = ({
             ))}
             <td
               className={cn(
-                "pb-1 text-left whitespace-nowrap",
+                // Takes the room left over, so the dates stay as close as their keys.
+                "w-full pb-1 text-left whitespace-nowrap",
                 lineAt(services.length)
               )}
             >

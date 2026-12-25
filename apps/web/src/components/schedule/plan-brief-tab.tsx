@@ -127,7 +127,7 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
       {[...days].map(([day, dayTimes]) => (
         <Fragment key={day}>
           {days.size === 1 ? null : (
-            <div className="text-muted-foreground col-span-full pt-1 text-xs font-medium first:pt-0">
+            <div className="text-muted-foreground col-span-full pt-2 text-xs font-medium first:pt-0">
               {day}
             </div>
           )}
