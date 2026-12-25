@@ -20,6 +20,7 @@ import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
+import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -42,13 +43,18 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
   header: {
     backgroundColor: colors.surfaceCanvas,
-    paddingBottom: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    paddingHorizontal: Spacing.xxxl,
+    paddingTop: Spacing.lg,
   },
+  separator: {
+    backgroundColor: colors.surfaceCard,
+    marginHorizontal: Spacing.lg,
+  },
+  skeleton: { marginHorizontal: Spacing.lg },
   summary: {
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.xxxl,
     paddingVertical: Spacing.sm,
   },
 });
@@ -67,22 +73,28 @@ const SKELETON_WIDTHS = [
 /** Placeholder rows while the library loads for the first time. */
 const LibrarySkeleton = () => (
   <View accessibilityLabel="Loading songs" accessible testID="songs-skeleton">
-    {SKELETON_WIDTHS.map(([title, detail]) => (
-      <View
-        key={`${title}-${detail}`}
-        style={{ paddingHorizontal: Spacing.lg }}
-      >
-        <SkeletonRow
-          detailWidth={detail}
-          showsAvatar={false}
-          titleWidth={title}
-        />
-      </View>
-    ))}
+    <SurfaceCard padding="none" style={styles.skeleton}>
+      {SKELETON_WIDTHS.map(([title, detail]) => (
+        <View
+          key={`${title}-${detail}`}
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
+          <SkeletonRow
+            detailWidth={detail}
+            showsAvatar={false}
+            titleWidth={title}
+          />
+        </View>
+      ))}
+    </SurfaceCard>
   </View>
 );
 
-const RowSeparator = () => <Hairline inset={Spacing.lg} />;
+const RowSeparator = () => (
+  <View style={styles.separator}>
+    <Hairline color={colors.hairlineSubtle} />
+  </View>
+);
 
 /** The filter and sort menu (Swift `filterMenu`): sorting is by relevance while searching. */
 const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
@@ -93,7 +105,7 @@ const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
     type: "sfSymbol",
     name: model.isTidying
       ? "line.3.horizontal.decrease.circle.fill"
-      : "line.3.horizontal.decrease.circle",
+      : "line.3.horizontal.decrease",
   },
   menu: {
     items: [
@@ -280,7 +292,7 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
         {model.summary}
       </AppText>
       {model.isTidying ? (
-        <AppText color={colors.inkTertiary} font="meta">
+        <AppText color={colors.inkSecondary} font="meta">
           Hiding a song in Planning Center keeps its history and takes it out of
           search.
         </AppText>
@@ -358,8 +370,10 @@ export const SongsHome = () => {
         keyboardDismissMode="on-drag"
         refreshControl={refreshControl}
         extraData={model.selectedId}
-        renderItem={({ item }) => (
+        renderItem={({ item, index, section }) => (
           <SongRow
+            isFirst={index === 0}
+            isLast={index === section.data.length - 1}
             now={model.now}
             onActions={() => {
               model.showActions(item);

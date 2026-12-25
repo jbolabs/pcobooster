@@ -31,7 +31,7 @@ import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
   allPlans: {
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingVertical: Spacing.sm,
   },
   banners: {

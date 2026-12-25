@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Spacing } from "../../design/metrics";
+import { Radius, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { neverScheduled } from "./library";
 import type { SongRowData } from "./library";
@@ -13,10 +13,22 @@ import type { SongRowData } from "./library";
 const ACCESSIBILITY_FONT_SCALE = 1.6;
 
 const styles = StyleSheet.create({
+  // Rows draw their section's card themselves, so the list can recycle them.
+  first: {
+    borderTopLeftRadius: Radius.card,
+    borderTopRightRadius: Radius.card,
+  },
+  last: {
+    borderBottomLeftRadius: Radius.card,
+    borderBottomRightRadius: Radius.card,
+  },
   row: {
     alignItems: "center",
+    backgroundColor: colors.surfaceCard,
+    borderCurve: "continuous",
     flexDirection: "row",
     gap: Spacing.md,
+    marginHorizontal: Spacing.lg,
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
@@ -82,12 +94,17 @@ const spokenRow = (row: SongRowData, timeZone: string): string => {
 export const SongRow = ({
   row,
   now,
+  isFirst,
+  isLast,
   selected = false,
   onOpen,
   onActions,
 }: {
   row: SongRowData;
   now: Date;
+  /** The ends of a section round the card's corners. */
+  isFirst: boolean;
+  isLast: boolean;
   /** Shown beside the list. */
   selected?: boolean;
   onOpen: () => void;
@@ -115,6 +132,8 @@ export const SongRow = ({
       onPress={onOpen}
       style={({ pressed }) => [
         styles.row,
+        isFirst ? styles.first : null,
+        isLast ? styles.last : null,
         pressed || selected
           ? { backgroundColor: colors.surfaceHighlight }
           : null,
@@ -137,7 +156,7 @@ export const SongRow = ({
       </View>
       {stacked || date === null ? null : (
         <AppText
-          color={neverScheduled(row) ? colors.inkTertiary : colors.inkSecondary}
+          color={colors.inkSecondary}
           font="meta"
           numberOfLines={1}
           tabular

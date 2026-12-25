@@ -1,11 +1,10 @@
 import type { FilledPositionPerson } from "@pcobooster/planning-center-models/types";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { DashedCircle } from "../../components/dashed-circle";
 import { Glyph } from "../../components/glyph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
-import { colors, tokenColor } from "../../design/colors";
+import { colors } from "../../design/colors";
 import { scheduleStatusLabel } from "../../design/status";
 import {
   canAddSlot,
@@ -15,7 +14,6 @@ import {
   personStatus,
 } from "../plan/roster";
 import type { PlanWriter } from "../plan/writes";
-import { openSlotsLabel } from "./presentation";
 import type { ResolvedSlot } from "./presentation";
 
 const styles = StyleSheet.create({
@@ -24,7 +22,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 16,
-    paddingVertical: 21,
+    paddingVertical: 14,
   },
   circle: {
     width: 40,
@@ -129,35 +127,6 @@ export const OffRosterRow = ({
     <AppText font="meta">{scheduleStatusLabel[personStatus(person)]}</AppText>
   </Pressable>
 );
-
-/** The slot's remaining openings, as one quiet row under the people on it. */
-export const OpenSlotsRow = ({ open }: { open: number }) => {
-  const tone = open > 0 ? colors.statusDeclinedText : colors.inkTertiary;
-  return (
-    <View style={styles.row} accessible>
-      <View style={styles.circle}>
-        <DashedCircle
-          size={40}
-          lineWidth={1}
-          dash={3}
-          gap={2.5}
-          color={
-            open > 0 ? tokenColor("statusDeclined", 0.5) : colors.inkTertiary
-          }
-        />
-        <View style={{ position: "absolute" }}>
-          <Glyph symbol="addPerson" size={18} color={tone} />
-        </View>
-      </View>
-      <AppText
-        font="rowTitle"
-        color={open > 0 ? colors.statusDeclinedText : colors.inkSecondary}
-      >
-        {openSlotsLabel(open)}
-      </AppText>
-    </View>
-  );
-};
 
 /**
  * "Someone else...": schedule anyone from Planning Center, not only the position's roster.
