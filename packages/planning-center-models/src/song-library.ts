@@ -14,6 +14,29 @@ export interface SongHistoryFact {
   startingKey: string | null;
 }
 
+/** The plan before this one, at the same service type, that has the song. History is newest first. */
+export const lastPlanWithSong = <Entry extends SongHistoryFact>(
+  history: readonly Entry[],
+  plan: {
+    readonly planId: string;
+    readonly serviceTypeId: string;
+    readonly planDate: Date;
+  }
+): (Entry & { planId: string }) | null => {
+  for (const entry of history) {
+    const { planId } = entry;
+    if (
+      planId !== null &&
+      planId !== plan.planId &&
+      entry.serviceTypeId === plan.serviceTypeId &&
+      entry.sortDate < plan.planDate
+    ) {
+      return { ...entry, planId };
+    }
+  }
+  return null;
+};
+
 /** The song a new song would follow, and the key it ends in. */
 export interface PreviousSong {
   title: string;

@@ -1,4 +1,5 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -14,9 +15,46 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { useLastSongNotes } from "@/hooks/use-last-song-notes";
+import type { LastSongNotes } from "@/hooks/use-last-song-notes";
 import { useNoteCategories } from "@/hooks/use-note-categories";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { isOptimisticItemId } from "@/hooks/use-plan-tab-controller";
 import type { RefusedText } from "@/hooks/use-refused-text";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
+import { isUpcoming } from "@/lib/schedule/upcoming";
+
+/** What the teams were told last time, to read and to use again as it is. */
+const LastNotes = ({
+  last,
+  onUse,
+}: {
+  last: LastSongNotes;
+  onUse: () => void;
+}) => {
+  const day = formatCalendarDateLabel(
+    last.sortDate,
+    useOrganizationTimeZone(),
+    "monthDay"
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1 text-xs">
+        <span className="text-muted-foreground">Notes from {day}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          aria-label={`Use the notes from ${day}`}
+          onClick={onUse}
+        >
+          Use
+        </Button>
+      </div>
+      <TeamNotes notes={last.notes} />
+    </div>
+  );
+};
 
 /**
  * Each team's note on an item, saved when its field is left. Only teams with a note show; the
@@ -25,11 +63,15 @@ import type { SetNoteInput } from "@/hooks/use-set-item-note";
 export const TeamNoteFields = ({
   item,
   serviceTypeId,
+  planId,
+  planDate,
   refused,
   onSetNote,
 }: {
   item: PlanItem;
   serviceTypeId: string;
+  planId: string;
+  planDate: Date;
   refused: RefusedText;
   /** Rejects when Planning Center refuses the note. */
   onSetNote: (input: SetNoteInput) => Promise<void>;
@@ -47,6 +89,17 @@ export const TeamNoteFields = ({
     category.id === openedId ||
     refusedTextOf(category) !== undefined;
   const shown = categories.filter(isShown);
+  // Only a song nobody has written for yet, on a plan still ahead.
+  const isBlank =
+    categories.length > 0 &&
+    notes.length === 0 &&
+    !isOptimisticItemId(item.id) &&
+    isUpcoming(planDate.toISOString());
+  const last = useLastSongNotes(
+    isBlank ? (item.song?.id ?? null) : null,
+    { serviceTypeId, planId, planDate },
+    categories
+  );
   const addable = categories.filter((category) => !isShown(category));
 
   const save = async (category: NoteCategory, content: string) => {
@@ -55,6 +108,18 @@ export const TeamNoteFields = ({
         await onSetNote({ itemId: item.id, category, content });
       }
     });
+  };
+
+  const copyNotes = ({ notes: lastNotes }: LastSongNotes) => {
+    const contents = new Map(
+      lastNotes.map((note) => [note.category, note.content])
+    );
+    for (const category of categories) {
+      const content = contents.get(category.name);
+      if (content !== undefined) {
+        void save(category, content);
+      }
+    }
   };
 
   if (categories.length === 0) {
@@ -96,6 +161,14 @@ export const TeamNoteFields = ({
           </Field>
         );
       })}
+      {last === null || shown.length > 0 ? null : (
+        <LastNotes
+          last={last}
+          onUse={() => {
+            copyNotes(last);
+          }}
+        />
+      )}
       {addable.length === 0 ? null : (
         <DropdownMenu>
           <DropdownMenuTrigger
