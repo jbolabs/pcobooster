@@ -121,6 +121,12 @@ export const AddPositionSheet = ({
       ? undefined
       : { teamId: team.teamId, teamName: team.teamName, name: typed };
   const submitted = exact ?? custom;
+  const onlyTheirTeams = teams.length < (positions.data ?? []).length;
+  const teamsOnPlan = onlyTheirTeams
+    ? "Every team you lead is on this plan"
+    : "Every team is on this plan";
+  const emptyNote =
+    team === undefined ? teamsOnPlan : "Every position is on this plan";
   const isEmpty =
     positions.data !== undefined &&
     offered.length === 0 &&
@@ -200,9 +206,7 @@ export const AddPositionSheet = ({
       ) : null}
       {isEmpty ? (
         <EditorNote>
-          {typed === ""
-            ? `Every ${team === undefined ? "team" : "position"} is on this plan`
-            : "No positions found"}
+          {typed === "" ? emptyNote : "No positions found"}
         </EditorNote>
       ) : null}
     </EditorSheet>

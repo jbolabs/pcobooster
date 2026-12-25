@@ -6,18 +6,18 @@ appId: com.pcobooster.ios
     timeout: 60000
 - takeScreenshot: lineup-access-band
 - scrollUntilVisible:
-    element: "Parking"
+    element: "Parking, .*"
     direction: DOWN
     centerElement: true
 - takeScreenshot: lineup-access-other
-- tapOn: "Parking"
+- tapOn: "Parking, .*"
 - assertNotVisible:
     id: "assign-screen"
 - scrollUntilVisible:
-    element: "Drums"
+    element: "Drums, .*"
     direction: UP
     centerElement: true
-- tapOn: "Drums"
+- tapOn: "Drums, .*"
 - extendedWaitUntil:
     visible:
       id: "assign-screen"
