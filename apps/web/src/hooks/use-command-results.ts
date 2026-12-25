@@ -25,6 +25,8 @@ import {
 } from "@/lib/command-search";
 import type { RankedCommand } from "@/lib/command-search";
 import { isWaiting } from "@/lib/is-waiting";
+import { loadFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import { readCachedPeopleDashboardRoster } from "@/lib/people-dashboard-cache";
 import {
   hydrateQueryFromCache,
@@ -70,6 +72,8 @@ export interface SongResult {
 export interface CommandResults<Item> {
   readonly results: readonly RankedCommand<Item>[];
   readonly loading: boolean;
+  /** Why matches may be missing; null once every list has loaded. */
+  readonly failure: LoadFailure | null;
 }
 
 /** Every plan already in this tab, from the agenda's windows and the upcoming lists. */
@@ -133,6 +137,7 @@ export const usePlanResults = (
         )
       : upcoming.slice(0, BROWSED_PLANS).map((item) => ({ item, score: 0 })),
     loading: isWaiting(serviceTypesQuery) || lists.some(isWaiting),
+    failure: loadFailureOf([serviceTypesQuery, ...lists]),
   };
 };
 
@@ -195,7 +200,11 @@ export const useSongResults = (
       })),
     ].slice(0, RESULTS_PER_GROUP);
   }, [data, enabled, now, openSongId, query, searching, storedRecent]);
-  return { results, loading: isWaiting(songsQuery) };
+  return {
+    results,
+    loading: isWaiting(songsQuery),
+    failure: loadFailureOf([songsQuery]),
+  };
 };
 
 const toPersonResult = (person: PeopleDashboardRosterPerson): PersonResult => ({
@@ -285,5 +294,6 @@ export const usePersonResults = (
       (isWaiting(roster) ||
         (wantsSearch &&
           (settledQuery !== query || search.isFetching || isWaiting(search)))),
+    failure: loadFailureOf([roster, search]),
   };
 };

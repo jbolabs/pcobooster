@@ -1,8 +1,8 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { useEffect, useMemo } from "react";
 
-import type { LoadFailure } from "@/hooks/use-arrangement-chart";
 import { usePlanFiles } from "@/hooks/use-plan-files";
+import type { LoadFailure } from "@/lib/load-failure";
 
 const NO_FILES: readonly PlanFile[] = [];
 
