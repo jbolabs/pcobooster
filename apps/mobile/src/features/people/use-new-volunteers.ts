@@ -1,9 +1,11 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import {
-  computeNewVolunteers,
-  nextOpenPlan,
-} from "@pcobooster/planning-center-models/new-volunteers";
+import { computeNewVolunteers } from "@pcobooster/planning-center-models/new-volunteers";
 import type { NewVolunteer as NewVolunteerOf } from "@pcobooster/planning-center-models/new-volunteers";
+import {
+  nextOpenPlan,
+  plansTheyMayServe,
+  plansUntilFree,
+} from "@pcobooster/planning-center-models/person-availability";
 import { useMemo } from "react";
 
 import { useProductClient } from "../../app-shell/queries";
@@ -12,6 +14,7 @@ import {
   useVisibleQuery,
 } from "../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { planReads } from "../plan/reads";
 import { peopleReads } from "./reads";
 import type { DashboardPerson, RosterTeam } from "./types";
 
@@ -81,12 +84,31 @@ export const useNextOpenPlan = (
       formatCalendarDayInTimeZone(now, zone)
     )
   );
-  return plans === undefined || blockouts === undefined
+  const possible =
+    plans === undefined || blockouts === undefined
+      ? null
+      : plansUntilFree(
+          plansTheyMayServe(
+            plans,
+            { blockouts, declinedDays: rhythm.declinedAhead },
+            now,
+            zone
+          )
+        );
+  const times = useVisibleQueries({
+    queries: (possible ?? []).map(({ plan, needsTimes }) => ({
+      ...planReads.times(context, { serviceTypeId, planId: plan.id }),
+      enabled: needsTimes,
+    })),
+  });
+  return possible === null || blockouts === undefined
     ? undefined
     : nextOpenPlan(
-        plans,
-        { blockouts, declinedDays: rhythm.declinedAhead },
-        now,
+        possible.map((entry, index) => ({
+          ...entry,
+          times: times[index]?.data,
+        })),
+        blockouts,
         zone
       );
 };
