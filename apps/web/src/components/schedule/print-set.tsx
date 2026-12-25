@@ -21,8 +21,8 @@ import { useSetCharts } from "@/hooks/use-set-charts";
 import { INSTRUMENT_NAMES } from "@/lib/practice";
 
 /**
- * Prints, or saves as one PDF, the set list and every song's chart: in the plan's keys for the
- * band, or in the keys a B♭ or E♭ instrument reads.
+ * Prints, or saves as one PDF, the set list and every song's chart: in one click for the band,
+ * in the plan's keys, or from the menu beside it in the keys a B♭ or E♭ instrument reads.
  */
 export const PrintSetButton = ({
   items,
@@ -44,41 +44,48 @@ export const PrintSetButton = ({
   }
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={loading}
-            />
-          }
+      <div className="flex items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={loading}
+          onClick={() => {
+            print();
+          }}
         >
           {loading ? <Spinner /> : <Printer />}
           Print charts
-          <ChevronDown data-icon="inline-end" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem
-            onClick={() => {
-              print();
-            }}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="-ml-2"
+                disabled={loading}
+                aria-label="Print charts for an instrument"
+              />
+            }
           >
-            For the band
-          </DropdownMenuItem>
-          {TRANSPOSING_INSTRUMENTS.map((name) => (
-            <DropdownMenuItem
-              key={name}
-              onClick={() => {
-                print(name);
-              }}
-            >
-              {`For ${INSTRUMENT_NAMES[name]}s`}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <ChevronDown />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {TRANSPOSING_INSTRUMENTS.map((name) => (
+              <DropdownMenuItem
+                key={name}
+                onClick={() => {
+                  print(name);
+                }}
+              >
+                {`For ${INSTRUMENT_NAMES[name]}s`}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {charts === null ? null : (
         <PrintedPages onPrinted={clear}>
           <SetList
