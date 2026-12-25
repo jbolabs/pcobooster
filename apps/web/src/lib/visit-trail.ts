@@ -39,6 +39,8 @@ export interface VisitTrail {
    * the way here led through another section, so going up opens the list afresh.
    */
   readonly stepsUpTo: (parentPath: string) => number | null;
+  /** Whether Back or Forward led here, so the page returns to where it was scrolled. */
+  readonly isReturn: () => boolean;
 }
 
 const trimSlash = (pathname: string) =>
@@ -62,8 +64,10 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
     return visit;
   };
 
+  let returned = false;
   currentVisit();
   history.subscribe(({ action }) => {
+    returned = action.type !== "PUSH" && action.type !== "REPLACE";
     if (action.type === "PUSH") {
       // A push drops the pages that were ahead, along with what they kept.
       const index = currentIndex();
@@ -94,6 +98,7 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
       }
       return null;
     },
+    isReturn: () => returned,
   };
 };
 
