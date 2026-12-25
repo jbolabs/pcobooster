@@ -1,4 +1,5 @@
 import {
+  songPlaceInOrder,
   songPlaceOf,
   withSongsPlaced,
 } from "@pcobooster/planning-center-models/song-place";
@@ -54,6 +55,22 @@ const twoServices = order(
   header("Backup"),
   song("Lantern")
 );
+
+describe(songPlaceInOrder, () => {
+  it("follows the last song of the whole order, ahead of the backups", () => {
+    expect(songPlaceInOrder(twoServices)).toStrictEqual({
+      afterItemId: "Harbor",
+    });
+  });
+
+  it("stays ahead of what follows the service when there is no song yet", () => {
+    expect(
+      songPlaceInOrder(
+        order(row("Welcome"), row("Lobby music", { servicePosition: "post" }))
+      )
+    ).toStrictEqual({ afterItemId: "Welcome" });
+  });
+});
 
 describe(songPlaceOf, () => {
   it("follows the last song, not the backups or what comes after the service", () => {

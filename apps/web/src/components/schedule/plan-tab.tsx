@@ -13,12 +13,13 @@ import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-i
 import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
+import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
   SongCatalogEntry,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { toast } from "sonner";
 
@@ -117,6 +118,19 @@ const focusRow = (itemId: string) => {
     target?.scrollIntoView({ block: "nearest" });
     target?.focus({ preventScroll: true });
   });
+};
+
+/** Brings a row just added into view, since it can land far from where the page is. */
+const useRevealAddedRow = (selectedItem: PlanItem | null) => {
+  const addedItemId =
+    selectedItem !== null && isOptimisticItemId(selectedItem.id)
+      ? selectedItem.id
+      : null;
+  useEffect(() => {
+    if (addedItemId !== null) {
+      rowFocusTarget(addedItemId)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [addedItemId]);
 };
 
 const PlanBuilderDragPreview = ({
@@ -251,9 +265,9 @@ const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
 /** What the song dialog needs: the song a chosen one would follow, and what's in the plan. */
 const paletteContextOf = (
   items: readonly PlanItem[],
-  selectedItem: PlanItem | null
+  place: PlanInsertion | undefined
 ) => ({
-  previousSong: previousSongBefore(items, selectedItem?.id ?? null),
+  previousSong: previousSongBefore(items, place?.afterItemId ?? null),
   planSongIds: new Set(
     items.flatMap((item) => (item.song === null ? [] : [item.song.id]))
   ),
@@ -402,7 +416,7 @@ const PlanFiles = ({
 
 /**
  * The plan builder: the run sheet, with an opened row's details sliding in beside it.
- * New songs come from the add-song dialog and land after the selected row.
+ * New songs come from the add-song dialog and land after the selected row, or else after the last song.
  */
 export const PlanTab = ({
   serviceTypeId,
@@ -443,9 +457,11 @@ export const PlanTab = ({
   const revealClassName = useRevealOnLoad(isLoading);
 
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
+  useRevealAddedRow(selectedItem);
   const runSheet = buildRunSheet(items);
   const insights = usePlanInsights(items, planDate, canEdit);
   const insertion = insertionAfter(selectedItem);
+  const songPlace = insertion ?? songPlaceInOrder(items);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
     runQuietly(async () => {
@@ -457,7 +473,7 @@ export const PlanTab = ({
   };
   const chooseSong = (song: SongCatalogEntry, isNew: boolean) => {
     runQuietly(async () => {
-      await controller.addSongToPlan(song, isNew, insertion);
+      await controller.addSongToPlan(song, isNew, songPlace);
     });
   };
   const fileDialog = usePlanFileDialog(select, rowFocusTarget);
@@ -644,7 +660,7 @@ export const PlanTab = ({
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
-        {...paletteContextOf(items, selectedItem)}
+        {...paletteContextOf(items, songPlace)}
         pendingSongId={controller.pendingSongId}
         onChooseSong={chooseSong}
       />
