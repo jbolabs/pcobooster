@@ -222,7 +222,7 @@ const MenuAccount = ({
     switchAccount,
   } = panel;
   const { openReview, restricted } = useAccessReview();
-  const { openWelcome } = useOnboarding();
+  const { startWelcome } = useOnboarding();
   const themeOption =
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
   const themeSelectId = useId();
@@ -274,7 +274,7 @@ const MenuAccount = ({
           render={<button type="button" aria-label="Getting started" />}
           onClick={() => {
             onClose();
-            openWelcome();
+            startWelcome();
           }}
         >
           <SidebarNavIcon icon={HelpCircleIcon} />
@@ -482,7 +482,7 @@ export const MobileHeader = ({
             aria-label={menu.open ? "Close menu" : "Open menu"}
             aria-expanded={menu.open}
             aria-controls={MOBILE_MENU_ID}
-            data-tour="mobile-menu"
+            data-tour="menu"
             className="pointer-events-auto -mr-2 shrink-0"
             onClick={menu.handleToggle}
           >

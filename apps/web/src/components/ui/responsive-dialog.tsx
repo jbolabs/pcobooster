@@ -36,10 +36,6 @@ interface ResponsiveDialogRootProps {
 
 interface ResponsiveDialogContentProps {
   children: React.ReactNode;
-  /** `flush` drops the dialog's padding so a header can run edge to edge. */
-  layout?: "default" | "flush";
-  /** The element to focus on open, such as the primary action. */
-  initialFocus?: React.RefObject<HTMLElement | null>;
   className?: string;
   desktopClassName?: string;
   mobileClassName?: string;
@@ -84,8 +80,6 @@ const ResponsiveDialogContent = ({
   desktopClassName,
   mobileClassName,
   showCloseButton = true,
-  layout = "default",
-  initialFocus,
   children,
 }: ResponsiveDialogContentProps) => {
   const { isMobile } = React.useContext(ResponsiveDialogContext);
@@ -94,29 +88,16 @@ const ResponsiveDialogContent = ({
     return (
       <DrawerContent
         className={cn("border-b-0 px-0", className, mobileClassName)}
-        {...(initialFocus === undefined ? {} : { initialFocus })}
       >
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col",
-            layout === "default" && "gap-4"
-          )}
-        >
-          {children}
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">{children}</div>
       </DrawerContent>
     );
   }
 
   return (
     <DialogContent
-      className={cn(
-        layout === "flush" && "gap-0 overflow-hidden p-0",
-        className,
-        desktopClassName
-      )}
+      className={cn(className, desktopClassName)}
       showCloseButton={showCloseButton}
-      initialFocus={initialFocus}
     >
       {children}
     </DialogContent>
@@ -143,28 +124,13 @@ const ResponsiveDialogFooter = ({
   return <Footer className={className} {...props} />;
 };
 
-/** `hero` is the large display title for welcome and announcement dialogs. */
-const responsiveDialogTitleVariants = {
-  default: undefined,
-  hero: "text-2xl leading-tight font-semibold tracking-tight text-balance md:text-3xl",
-} as const;
-
 const ResponsiveDialogTitle = ({
-  className,
-  variant = "default",
   ...props
-}: React.ComponentProps<typeof DialogTitle> & {
-  variant?: keyof typeof responsiveDialogTitleVariants;
-}) => {
+}: React.ComponentProps<typeof DialogTitle>) => {
   const { isMobile } = React.useContext(ResponsiveDialogContext);
   const Title = isMobile ? DrawerTitle : DialogTitle;
 
-  return (
-    <Title
-      className={cn(responsiveDialogTitleVariants[variant], className)}
-      {...props}
-    />
-  );
+  return <Title {...props} />;
 };
 
 const ResponsiveDialogDescription = ({
