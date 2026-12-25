@@ -1093,8 +1093,52 @@
     }
   }
 
-  [class*="bg-status-"]:empty {
+  [class*="bg-status-"]:empty,
+  [class*="bg-muted-foreground/"]:empty {
     forced-color-adjust: none;
+  }
+
+  .blocked-stripes {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+
+    /* The legend's swatch has no date to strike out. */
+    &:empty {
+      height: 0;
+      border-top: 2px solid CanvasText;
+    }
+  }
+
+  /* A day's tint becomes the dot its legend shows. */
+  [data-tone][data-selected] {
+    &:is(
+        [data-tone="confirmed"],
+        [data-tone="scheduled"],
+        [data-tone="rehearsal"]
+      )::after {
+      forced-color-adjust: none;
+      content: "";
+      width: 0.375rem;
+      height: 0.375rem;
+      border-radius: 50%;
+      background-color: var(--day-dot);
+    }
+
+    &[data-tone="confirmed"] {
+      --day-dot: var(--color-status-confirmed-bright);
+    }
+
+    &[data-tone="scheduled"] {
+      --day-dot: var(--color-status-scheduled-bright);
+    }
+
+    &[data-tone="rehearsal"] {
+      --day-dot: var(--color-muted-foreground);
+    }
+
+    &[data-selected="true"] {
+      outline: 3px solid Highlight;
+    }
   }
 }
 
