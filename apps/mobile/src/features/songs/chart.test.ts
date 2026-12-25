@@ -7,6 +7,7 @@ import {
   chartTargetLabel,
   chartTargets,
   hasChart,
+  openingChart,
   readChart,
   resolveChartTarget,
 } from "./chart";
@@ -66,6 +67,32 @@ describe("chart readings", () => {
     expect(
       chartTargetId(resolveChartTarget(arrangement({ keys: [] }), null))
     ).toBe("lyrics");
+  });
+
+  it("opens on the arrangement and key a link asks for, else the first chart", () => {
+    const empty = arrangement({ id: "a0", name: "Empty" });
+    const acoustic = { ...chart, id: "a2", name: "Acoustic" };
+    const opened = (arrangementId: string | null, keyId: string | null) => {
+      const shown = openingChart([empty, chart, acoustic], {
+        arrangementId,
+        keyId,
+      });
+      return shown && [shown.arrangement.id, chartTargetId(shown.target)];
+    };
+    expect([
+      opened("a2", "k2"),
+      opened("a2", null),
+      opened("a2", "gone"),
+      opened(null, null),
+      // The one asked for has no chart, so its key says nothing about another's.
+      opened("a0", "k2"),
+    ]).toStrictEqual([
+      ["a2", "key-k2"],
+      ["a2", "key-k1"],
+      ["a2", "key-k1"],
+      ["a1", "key-k1"],
+      ["a1", "key-k1"],
+    ]);
   });
 
   it("moves the chords from the written key to the chosen key, spelled for it", () => {

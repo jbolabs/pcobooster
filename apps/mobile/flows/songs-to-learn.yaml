@@ -13,6 +13,9 @@ appId: com.pcobooster.ios
     element:
       id: "my-schedule-all-songs"
     centerElement: true
+# What each song is to this person, from their past year.
+- assertVisible: ".*You last did this in C, Apr 26.*"
+- assertVisible: ".*Your first time in a year.*"
 - takeScreenshot: songs-to-learn
 - tapOn:
     id: "my-schedule-all-songs"

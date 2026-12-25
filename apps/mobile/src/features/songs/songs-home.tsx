@@ -34,7 +34,7 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
-import { RECENT_SETS_HREF, ROTATION_HREF } from "./reads";
+import { SETS_HREF, ROTATION_HREF } from "./reads";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -71,6 +71,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
 });
+
+/** Scroll offsets up to here show the list's first rows, below the collapsed header. */
+const LIST_START_OFFSET = -100;
 
 const SKELETON_WIDTHS = [
   [180, 110],
@@ -310,7 +313,7 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
   );
 
 const PLAYED_LINKS = [
-  { href: RECENT_SETS_HREF, testID: "songs-recent-sets", title: "Recent sets" },
+  { href: SETS_HREF, testID: "songs-sets", title: "Sets" },
   { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
 ] as const;
 
@@ -411,6 +414,11 @@ export const SongsHome = () => {
         initialNumToRender={20}
         keyExtractor={(row, index) => `${row.id}-${index}`}
         keyboardDismissMode="on-drag"
+        onScroll={({ nativeEvent }) => {
+          model.setShowsListStart(
+            nativeEvent.contentOffset.y <= LIST_START_OFFSET
+          );
+        }}
         refreshControl={refreshControl}
         extraData={model.selectedId}
         renderItem={({ item, index, section }) => (

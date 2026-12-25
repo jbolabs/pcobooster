@@ -1,17 +1,19 @@
 import { callForQuery } from "@pcobooster/client/query";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { readSavedMySchedule, writeSavedMySchedule } from "@/lib/agenda-cache";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";
 
 export const myScheduledServicesKey = () =>
   [...queryKeys.myScheduledPlans(), "services"] as const;
 
 /** Read only the signed-in person's upcoming assignments, one provider page per call. */
-export const useMyScheduledServices = () => {
+export const useMyScheduledServices = (enabled = true) => {
+  const queryClient = useQueryClient();
   useHydrateQueryFromCache(myScheduledServicesKey(), readSavedMySchedule);
   const query = useInfiniteQuery({
     queryKey: myScheduledServicesKey(),
@@ -22,6 +24,8 @@ export const useMyScheduledServices = () => {
       ),
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     staleTime: 60 * 1000,
+    enabled,
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
   });
   const { data, hasNextPage, isFetching, isError, isStale, fetchNextPage } =
     query;
@@ -32,10 +36,10 @@ export const useMyScheduledServices = () => {
   }, [data, isFetching, isStale]);
   // Services and My schedule load the person's whole upcoming schedule, without listing other plans.
   useEffect(() => {
-    if (hasNextPage && !isFetching && !isError) {
+    if (enabled && hasNextPage && !isFetching && !isError) {
       void fetchNextPage();
     }
-  }, [hasNextPage, isFetching, isError, fetchNextPage]);
+  }, [enabled, hasNextPage, isFetching, isError, fetchNextPage]);
   const entries = query.data?.pages.flatMap((page) => page.entries) ?? [];
   return { ...query, entries };
 };

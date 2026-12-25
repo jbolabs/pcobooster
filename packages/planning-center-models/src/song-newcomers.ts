@@ -1,0 +1,201 @@
+/** Which songs on a plan are new to the people who play and sing them. */
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { isDeclinedAssignmentStatus } from "@pcobooster/planning-center-models/candidate-frequency";
+import type { SongPlays } from "@pcobooster/planning-center-models/earlier-plays";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { playsMusic } from "@pcobooster/planning-center-models/musicians";
+import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
+import { itemsToLearn } from "@pcobooster/planning-center-models/songs-to-learn";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
+import type {
+  PlanItem,
+  PlanTime,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
+
+export interface Musician {
+  readonly personId: string;
+  readonly name: string;
+  /** Every part they have on the plan, such as "Keys". */
+  readonly positions: readonly string[];
+  /** When the services they are on start; empty when Planning Center doesn't say. */
+  readonly serviceTimes: readonly Date[];
+}
+
+/** The people who play or sing on the plan, each once. Nobody who declined. */
+export const musiciansOf = (
+  groups: readonly TeamPositionGroup[],
+  times: readonly PlanTime[]
+): Musician[] => {
+  const services = new Map(
+    times.flatMap(({ id, timeType, startsAt }) =>
+      timeType === "service" ? [[id, startsAt] as const] : []
+    )
+  );
+  const found = new Map<string, Musician>();
+  for (const { teamName, positions } of groups) {
+    for (const { name: position, filledPeople = [] } of positions) {
+      if (!playsMusic(position, teamName)) {
+        continue;
+      }
+      for (const person of filledPeople) {
+        const { personId, name, rawStatus, serviceTimeIds = [] } = person;
+        if (
+          !isNonEmptyString(personId) ||
+          isDeclinedAssignmentStatus(rawStatus)
+        ) {
+          continue;
+        }
+        const known = found.get(personId);
+        const own = serviceTimeIds.flatMap((id) => services.get(id) ?? []);
+        // One position without times may be at any service, so then none can be left out.
+        const knowsTimes =
+          own.length > 0 &&
+          (known === undefined || known.serviceTimes.length > 0);
+        found.set(personId, {
+          personId,
+          name,
+          positions: [...new Set([...(known?.positions ?? []), position])],
+          serviceTimes: knowsTimes
+            ? [...(known?.serviceTimes ?? []), ...own]
+            : [],
+        });
+      }
+    }
+  }
+  return [...found.values()];
+};
+
+export interface SongNewcomers {
+  /** The people who weren't down to play, sing or lead it in the past year. */
+  readonly people: readonly Musician[];
+  /** How many play or sing it on this plan. */
+  readonly total: number;
+}
+
+export interface SongPast extends Pick<SongPlays, "truncated"> {
+  readonly entries: readonly {
+    readonly planId: string | null;
+    readonly sortDate: Date;
+  }[];
+}
+
+/** The plans that sang it before the day; null when that can't be told for sure. */
+const plansBefore = (
+  past: SongPast | undefined,
+  dayKey: string,
+  orgTimeZone: string
+): ReadonlySet<string> | null => {
+  if (past === undefined || past.truncated) {
+    return null;
+  }
+  const planIds = new Set<string>();
+  for (const { planId, sortDate } of past.entries) {
+    if (formatCalendarDayInTimeZone(sortDate, orgTimeZone) < dayKey) {
+      if (planId === null) {
+        return null;
+      }
+      planIds.add(planId);
+    }
+  }
+  return planIds;
+};
+
+interface PastSeat {
+  readonly planId: string;
+  readonly teamName: string;
+  readonly positionName: string;
+}
+
+type PastPlans = ReadonlyMap<string, readonly PastSeat[]>;
+
+/** Whether they played, sang or led there: running a camera that day teaches nobody the songs. */
+const learnedSongs = ({ positionName, teamName }: PastSeat): boolean =>
+  playsMusic(positionName, teamName) || mayLeadSongs(positionName, teamName);
+
+/**
+ * Who of the players wasn't down to play, sing or lead on a plan with the song in the past year.
+ * Null when nobody is new to it, when the church didn't sing it in that year, or when its past or
+ * anyone's can't be read in full. Being down for it is all Planning Center knows: it doesn't prove
+ * that someone played, or that the song was at their service when one plan holds two.
+ */
+export const newcomersTo = (
+  past: SongPast | undefined,
+  players: readonly Musician[],
+  pastPlans: PastPlans,
+  /** Today in the congregation's calendar: plans still ahead prove nothing yet. */
+  todayKey: string,
+  orgTimeZone: string
+): SongNewcomers | null => {
+  const sungOn = plansBefore(past, todayKey, orgTimeZone);
+  if (
+    sungOn === null ||
+    sungOn.size === 0 ||
+    players.some(({ personId }) => !pastPlans.has(personId))
+  ) {
+    return null;
+  }
+  const people = players.filter(
+    ({ personId }) =>
+      pastPlans
+        .get(personId)
+        ?.some((seat) => sungOn.has(seat.planId) && learnedSongs(seat)) !== true
+  );
+  return people.length === 0 ? null : { people, total: players.length };
+};
+
+interface PlanWithPlayers {
+  readonly items: readonly PlanItem[];
+  readonly times: readonly PlanTime[];
+  readonly musicians: readonly Musician[];
+}
+
+/** Who would play a song put after that item: its service's own people, or everyone's. */
+export const playersAfter = (
+  { items, times, musicians }: PlanWithPlayers,
+  afterItemId: string | null
+): readonly Musician[] => {
+  const service = servicePartsOf(items, times)?.find((part) =>
+    part.items.some(({ id }) => id === afterItemId)
+  );
+  if (service === undefined) {
+    return musicians;
+  }
+  const itemIds = new Set(service.items.map(({ id }) => id));
+  return musicians.filter((musician) =>
+    itemsToLearn(musician, items, times).some(({ id }) => itemIds.has(id))
+  );
+};
+
+/** By item id, the plan's songs that some of their own service's players are new to. */
+export const songNewcomers = (
+  { items, times, musicians }: PlanWithPlayers,
+  histories: ReadonlyMap<string, SongPast>,
+  pastPlans: PastPlans,
+  todayKey: string,
+  orgTimeZone: string
+): ReadonlyMap<string, SongNewcomers> => {
+  const spares = sparesOf(items);
+  const needs = musicians.map((musician) => ({
+    musician,
+    itemIds: new Set(itemsToLearn(musician, items, times).map(({ id }) => id)),
+  }));
+  return new Map(
+    items.flatMap(({ id, itemType, song }): [string, SongNewcomers][] => {
+      if (itemType !== "song" || song === null || spares.has(id)) {
+        return [];
+      }
+      const found = newcomersTo(
+        histories.get(song.id),
+        needs.flatMap(({ musician, itemIds }) =>
+          itemIds.has(id) ? [musician] : []
+        ),
+        pastPlans,
+        todayKey,
+        orgTimeZone
+      );
+      return found === null ? [] : [[id, found]];
+    })
+  );
+};

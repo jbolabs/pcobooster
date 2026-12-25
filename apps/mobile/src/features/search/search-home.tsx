@@ -436,7 +436,8 @@ const ScopedSearch = () => {
     removeRecent,
   } = useSearch();
   return (
-    <View style={styles.canvas}>
+    // No view around the scroll view: iOS then can't find it to collapse the large title with.
+    <>
       <Stack.Screen
         options={{
           title: "Search",
@@ -447,6 +448,7 @@ const ScopedSearch = () => {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
+        style={styles.canvas}
       >
         <TextInput
           accessibilityLabel="Search plans, people, and songs"
@@ -583,7 +585,7 @@ const ScopedSearch = () => {
           </>
         )}
       </ScrollView>
-    </View>
+    </>
   );
 };
 

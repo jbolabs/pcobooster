@@ -5,12 +5,13 @@ import type {
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
 import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
 import { useUnblockingIds } from "@/hooks/use-my-schedule-mutations";
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";
 
 export type MyScheduleEntry = MySchedulePage["entries"][number];
@@ -48,11 +49,13 @@ const readBlockoutDates = async (
 
 /** The signed-in person's requests, upcoming services, and blockouts. */
 export const useMySchedule = () => {
+  const queryClient = useQueryClient();
   const scheduleQuery = useMyScheduledServices();
   const blockoutsQuery = useQuery({
     queryKey: queryKeys.myBlockouts(),
     queryFn: async (context) => await readBlockouts(context),
     staleTime: STALE_MS,
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
   });
   const unblocking = useUnblockingIds();
   const blockouts = (blockoutsQuery.data ?? []).filter(

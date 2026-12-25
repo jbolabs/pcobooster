@@ -63,11 +63,17 @@ appId: com.pcobooster.ios
 - longPressOn: "Morning Light"
 - tapOn: "Add below"
 - tapOn: "Song"
+# Before a search: songs rested long enough, then those in use.
+- assertVisible: "Ready to sing again"
+- assertVisible: "Hallelujah Road.*7w"
+- assertVisible: "Recent and coming up"
+- takeScreenshot: add-song-offer
 - tapOn:
     id: "song-search-field"
 - inputText: "new morning"
 - tapOn:
     id: "song-palette-row-5534"
+- assertVisible: "Goes after"
 - assertVisible: "Keys"
 - assertVisible: "After A"
 - assertVisible: "G, down a whole step"
@@ -82,3 +88,13 @@ appId: com.pcobooster.ios
       text: "Morning Light"
     above:
       text: "Steady Ground"
+# Replacing a song compares keys with the song before it, not the one it replaces.
+- longPressOn: "Steady Ground"
+- tapOn: "Replace.*"
+- tapOn:
+    id: "song-search-field"
+- inputText: "new morning"
+- tapOn:
+    id: "song-palette-row-5534"
+- assertNotVisible: "Goes after"
+- assertVisible: "G, same key"

@@ -13,6 +13,8 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { unbroken } from "../../lib/unbroken";
 import { DayBars } from "./day-bars";
 import type {
   CandidatePresentation,
@@ -22,6 +24,14 @@ import type {
 const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, paddingVertical: 14 },
   main: { flexDirection: "row", alignItems: "center", gap: 12 },
+  mainStacked: { alignItems: "stretch", flexDirection: "column", gap: 12 },
+  controls: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    justifyContent: "flex-end",
+  },
+  identityStacked: { flexDirection: "row", alignItems: "center", gap: 12 },
   identity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   facts: { flex: 1, gap: 2 },
   button: {
@@ -44,7 +54,8 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 999,
     paddingHorizontal: 12,
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 4,
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
   },
@@ -141,7 +152,7 @@ const CandidateFacts = ({
       )}
       {served.length === 0 ? null : (
         <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
-          {served.join(" · ")}
+          {served.map(unbroken).join(" · ")}
         </AppText>
       )}
     </>
@@ -159,6 +170,7 @@ const CandidateIdentity = ({
   "person" | "presentation" | "selected" | "onDetails"
 >) => {
   const unavailable = unavailableOf(presentation);
+  const stacked = useIsAccessibilitySize();
   return (
     <Pressable
       accessibilityRole="button"
@@ -166,7 +178,7 @@ const CandidateIdentity = ({
       accessibilityState={{ selected }}
       accessibilityHint="Shows their history and ranking"
       onPress={onDetails}
-      style={styles.identity}
+      style={stacked ? styles.identityStacked : styles.identity}
     >
       <View style={{ opacity: unavailable ? 0.7 : 1 }}>
         <PersonAvatar
@@ -181,7 +193,7 @@ const CandidateIdentity = ({
       <View style={styles.facts}>
         <AppText
           font="rowTitleEmphasized"
-          numberOfLines={1}
+          numberOfLines={stacked ? 2 : 1}
           color={unavailable ? colors.inkSecondary : colors.ink}
           style={unavailable ? { textDecorationLine: "line-through" } : null}
         >
@@ -292,28 +304,37 @@ const CandidateAction = ({
 
 export const CandidateRow = (props: CandidateRowProps) => {
   const { person, presentation, date, zone, history, onDetails } = props;
+  const stacked = useIsAccessibilitySize();
   return (
     <View testID={`candidate-${person.id}`} style={styles.row}>
-      <View style={styles.main}>
+      <View
+        key={stacked ? "stacked" : "beside"}
+        style={[styles.main, stacked ? styles.mainStacked : null]}
+      >
         <CandidateIdentity
           person={person}
           presentation={presentation}
           selected={props.selected}
           onDetails={onDetails}
         />
-        {presentation.showsTiredness &&
-        !presentation.scheduled &&
-        presentation.tiredness !== undefined ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Tiredness ${presentation.tiredness.value}, ${presentation.tiredness.label}. See why`}
-            style={{ paddingHorizontal: 4 }}
-            onPress={onDetails}
-          >
-            <TirednessMeter tiredness={presentation.tiredness} />
-          </Pressable>
-        ) : null}
-        <CandidateAction {...props} />
+        <View style={styles.controls}>
+          {presentation.showsTiredness &&
+          !presentation.scheduled &&
+          presentation.tiredness !== undefined ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Tiredness ${presentation.tiredness.value}, ${presentation.tiredness.label}. See why`}
+              style={{ paddingHorizontal: 4 }}
+              onPress={onDetails}
+            >
+              <TirednessMeter
+                tiredness={presentation.tiredness}
+                grows={stacked}
+              />
+            </Pressable>
+          ) : null}
+          <CandidateAction {...props} />
+        </View>
       </View>
       {history && person.serviceHistory !== undefined ? (
         <View style={{ marginTop: 8 }}>

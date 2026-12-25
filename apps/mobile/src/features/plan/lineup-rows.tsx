@@ -327,10 +327,12 @@ const RowPressable = ({
   /** The team's name row, tinted like every card header. */
   tinted?: boolean;
   accessibilityLabel?: string;
+  /** Left out when there is nothing to open. */
   onPress?: () => void;
 }) => (
   <Pressable
-    accessibilityRole="button"
+    accessibilityRole={onPress === undefined ? "text" : "button"}
+    disabled={onPress === undefined}
     accessibilityLabel={accessibilityLabel}
     onPress={onPress}
     style={({ pressed }) => [
@@ -388,7 +390,7 @@ const PositionRow = ({
   group: TeamPositionGroup;
   position: TeamPosition;
   onSlots: OpenSlotActions;
-  onOpen: () => void;
+  onOpen?: () => void;
   canSchedule: boolean;
 }) => (
   <RowPressable onPress={onOpen} minHeight={Metrics.minimumTapTarget}>
@@ -473,12 +475,16 @@ const DeclinedRow = ({
   onPress,
 }: {
   person: DeclinedPositionPerson;
-  onPress: () => void;
+  onPress?: () => void;
 }) => (
   <RowPressable
     onPress={onPress}
     minHeight={Metrics.minimumTapTarget}
-    accessibilityLabel={`${person.name}, declined. Choose a replacement`}
+    accessibilityLabel={
+      onPress === undefined
+        ? `${person.name}, declined`
+        : `${person.name}, declined. Choose a replacement`
+    }
   >
     <View style={styles.personRow}>
       <PersonAvatar
@@ -494,7 +500,9 @@ const DeclinedRow = ({
       >
         {person.name}
       </AppText>
-      <Glyph symbol="addPerson" size={16} color={colors.statusDeclinedText} />
+      {onPress === undefined ? null : (
+        <Glyph symbol="addPerson" size={16} color={colors.statusDeclinedText} />
+      )}
     </View>
   </RowPressable>
 );
@@ -506,7 +514,7 @@ const openLabel = (open: number): string => {
   return open === 1 ? "Open" : `${open} open`;
 };
 
-const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
+const OpenRow = ({ open, onPress }: { open: number; onPress?: () => void }) => (
   <RowPressable onPress={onPress} minHeight={Metrics.minimumTapTarget}>
     <View style={styles.personRow}>
       <View style={styles.openCircle}>
@@ -521,11 +529,13 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
             }
           />
         </View>
-        <Glyph
-          symbol="addPerson"
-          size={14}
-          color={open > 0 ? colors.statusDeclinedText : colors.inkSecondary}
-        />
+        {onPress === undefined ? null : (
+          <Glyph
+            symbol="addPerson"
+            size={14}
+            color={open > 0 ? colors.statusDeclinedText : colors.inkSecondary}
+          />
+        )}
       </View>
       <AppText
         font="rowDetail"
@@ -575,6 +585,11 @@ const PositionSection = ({
   const people = position.filledPeople ?? [];
   const declined = position.declinedPeople ?? [];
   const open = Math.max(0, openSlots(position) - declined.length);
+  const choose = canSchedule
+    ? () => {
+        onOpen(position);
+      }
+    : undefined;
   return (
     <View style={styles.position}>
       {isFirst ? null : <PositionDivider />}
@@ -582,9 +597,7 @@ const PositionSection = ({
         group={group}
         position={position}
         onSlots={onSlots}
-        onOpen={() => {
-          onOpen(position);
-        }}
+        onOpen={choose}
         canSchedule={canSchedule}
       />
       {people.map((person) => (
@@ -601,18 +614,11 @@ const PositionSection = ({
         <DeclinedRow
           key={person.planPersonId}
           person={person}
-          onPress={() => {
-            onOpen(position);
-          }}
+          onPress={choose}
         />
       ))}
       {open > 0 || people.length + declined.length === 0 ? (
-        <OpenRow
-          open={open}
-          onPress={() => {
-            onOpen(position);
-          }}
-        />
+        <OpenRow open={open} onPress={choose} />
       ) : null}
     </View>
   );

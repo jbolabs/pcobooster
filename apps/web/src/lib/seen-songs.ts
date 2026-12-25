@@ -1,56 +1,39 @@
-import { seeSongs } from "@pcobooster/planning-center-models/seen-songs";
-import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  knowOwnChange,
+  seenPlansSchema,
+  seenSongsOf,
+  seeOneSong,
+  seeSongs,
+  withSeenSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
+import type {
+  SeenPlans,
+  SeenSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Schema } from "effect";
 
 import { readBrowserStorage, writeBrowserStorage } from "@/lib/browser-storage";
 import { storedJson } from "@/lib/stored-json";
 
 export const SEEN_SONGS_STORAGE_KEY = "pcobooster:seen-songs";
-/** Past plans are never looked at again, so the ones changed longest ago make room. */
-const MAX_PLANS = 60;
-
-const seenPlansSchema = Schema.Array(
-  Schema.Struct({
-    planId: Schema.String,
-    songs: Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        key: Schema.NullOr(Schema.String),
-        change: Schema.NullOr(
-          Schema.Struct({
-            seenOn: Schema.String,
-            before: Schema.NullOr(
-              Schema.Struct({ key: Schema.NullOr(Schema.String) })
-            ),
-          })
-        ),
-      })
-    ),
-  })
-);
 
 const storedSeenPlans = storedJson(seenPlansSchema);
 
-export const parseSeenPlans = (
-  stored: string | null
-): ReadonlyMap<string, SeenSongs> =>
-  new Map(
-    storedSeenPlans.parse(stored)?.map(({ planId, songs }) => [planId, songs])
-  );
+export const parseSeenPlans = (stored: string | null): SeenPlans =>
+  storedSeenPlans.parse(stored) ?? [];
 
-const writeSeenSongs = (planId: string, songs: SeenSongs): void => {
-  const plans = parseSeenPlans(readBrowserStorage(SEEN_SONGS_STORAGE_KEY));
+/** Read when it is needed, not from a render: before hydration ends, one sees no storage. */
+const readSeenPlans = (): SeenPlans =>
+  parseSeenPlans(readBrowserStorage(SEEN_SONGS_STORAGE_KEY));
+
+const writeSeenSongs = (
+  plans: SeenPlans,
+  planId: string,
+  songs: SeenSongs
+): void => {
+  const next = withSeenSongs(plans, planId, songs);
   // Every page that lists songs calls this as it renders; most have nothing new to save.
-  if (JSON.stringify(plans.get(planId)) === JSON.stringify(songs)) {
-    return;
-  }
-  const others = [...plans].flatMap(([otherId, seen]) =>
-    otherId === planId ? [] : [{ planId: otherId, songs: seen }]
-  );
-  const saved = storedSeenPlans.stringify(
-    [{ planId, songs }, ...others].slice(0, MAX_PLANS)
-  );
+  const saved = next === plans ? undefined : storedSeenPlans.stringify(next);
   if (saved !== undefined) {
     writeBrowserStorage(SEEN_SONGS_STORAGE_KEY, saved);
   }
@@ -62,18 +45,66 @@ export const rememberSeenSongs = (
   items: readonly PlanItem[],
   today: string
 ): void => {
-  // Read now, not from a render: before hydration ends, a render sees no storage at all.
-  const known = parseSeenPlans(readBrowserStorage(SEEN_SONGS_STORAGE_KEY));
-  writeSeenSongs(planId, seeSongs(known.get(planId), items, today));
+  const plans = readSeenPlans();
+  writeSeenSongs(
+    plans,
+    planId,
+    seeSongs(seenSongsOf(plans, planId), items, today)
+  );
 };
 
-/** Remembers the songs without marking any, for someone who is changing the plan themselves. */
-export const rememberOwnSongs = (
+/** Remembers that the person looked at one of the plan's songs today, and not at the rest. */
+export const rememberSeenSong = (
   planId: string,
   items: readonly PlanItem[],
+  itemId: string,
   today: string
 ): void => {
-  writeSeenSongs(planId, seeSongs(undefined, items, today));
+  const plans = readSeenPlans();
+  writeSeenSongs(
+    plans,
+    planId,
+    seeOneSong(seenSongsOf(plans, planId), items, itemId, today)
+  );
+};
+
+/**
+ * Remembers a change the person made themselves, so it isn't marked as news to them. A plan they
+ * haven't looked at yet has nothing to compare with, and stays that way.
+ */
+export const rememberOwnChange = (
+  planId: string,
+  before: readonly PlanItem[],
+  after: readonly PlanItem[]
+): void => {
+  const plans = readSeenPlans();
+  const known = seenSongsOf(plans, planId);
+  if (known !== undefined) {
+    writeSeenSongs(plans, planId, knowOwnChange(known, before, after));
+  }
+};
+
+const withoutItem = (
+  items: readonly PlanItem[],
+  itemId: string
+): readonly PlanItem[] => items.filter(({ id }) => id !== itemId);
+
+/** Remembers an item the person took off as soon as that is sent: the page may end before it is answered. */
+export const rememberOwnRemoval = (
+  planId: string,
+  items: readonly PlanItem[],
+  itemId: string
+): void => {
+  rememberOwnChange(planId, items, withoutItem(items, itemId));
+};
+
+/** The removal was refused, so the item is still on the plan as the person knew it. */
+export const forgetOwnRemoval = (
+  planId: string,
+  items: readonly PlanItem[],
+  itemId: string
+): void => {
+  rememberOwnChange(planId, withoutItem(items, itemId), items);
 };
 
 export const clearSeenSongs = (): void => {

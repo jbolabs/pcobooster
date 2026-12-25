@@ -6,18 +6,23 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
-import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
-import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
-import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
+import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  previousSongBefore,
+  songBeforeItem,
+} from "@pcobooster/planning-center-models/song-library";
+import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
   SongCatalogEntry,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { toast } from "sonner";
 
@@ -55,9 +60,12 @@ import {
   usePlanTabController,
 } from "@/hooks/use-plan-tab-controller";
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
+import { usePlanTimes } from "@/hooks/use-plan-times";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
+import { usePlanInsights } from "@/hooks/use-song-histories";
+import { useSongNewcomers, useSongPlayers } from "@/hooks/use-song-newcomers";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
@@ -117,11 +125,25 @@ const focusRow = (itemId: string) => {
   });
 };
 
+/** Brings a row just added into view, since it can land far from where the page is. */
+const useRevealAddedRow = (selectedItem: PlanItem | null) => {
+  const addedItemId =
+    selectedItem !== null && isOptimisticItemId(selectedItem.id)
+      ? selectedItem.id
+      : null;
+  useEffect(() => {
+    if (addedItemId !== null) {
+      rowFocusTarget(addedItemId)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [addedItemId]);
+};
+
 const PlanBuilderDragPreview = ({
   itemId,
   items,
   runSheet,
   insights,
+  seenSongs,
   team,
   serviceTypeId,
   handlers,
@@ -130,6 +152,7 @@ const PlanBuilderDragPreview = ({
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
+  seenSongs: SeenSongs;
   team: readonly TeamPositionGroup[] | null;
   serviceTypeId: string | null;
   handlers: PlanItemRowHandlers;
@@ -145,6 +168,8 @@ const PlanBuilderDragPreview = ({
             entry={runSheet.get(item.id)}
             transition={insights.transitions.get(item.id) ?? null}
             recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+            isNew={insights.newSongs.has(item.id)}
+            change={itemChangeNote(item, seenSongs)}
             leaders={itemLeaders(item, team)}
             selected={false}
             isBusy={false}
@@ -169,17 +194,7 @@ const inlineEditHandlers = (
 > => ({
   onChangeKey: (item, arrangement, key) => {
     runQuietly(async () => {
-      await saveItem({
-        item,
-        draft: {
-          ...buildDraft(item),
-          arrangementId: arrangement.id,
-          keyId: key.id,
-        },
-        length: item.length,
-        optimisticArrangement: planItemArrangementOf(arrangement),
-        optimisticKey: key,
-      });
+      await saveItem(keyEditOf(item, arrangement, key));
     });
   },
   onChangeLength: (item, length) => {
@@ -240,12 +255,6 @@ const useSelectedRow = () => {
 const insertionAfter = (item: PlanItem | null): PlanInsertion | undefined =>
   item === null ? undefined : { afterItemId: item.id };
 
-/** The song right before `item` in its section, for how their keys meet. */
-const songBefore = (items: readonly PlanItem[], item: PlanItem) => {
-  const before = items[items.findIndex((other) => other.id === item.id) - 1];
-  return before === undefined ? null : previousSongBefore(items, before.id);
-};
-
 /** The item whose details show: the selection once it exists in Planning Center. */
 const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
   detailsOpen && selectedItem !== null && !isOptimisticItemId(selectedItem.id)
@@ -253,15 +262,56 @@ const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
     : null;
 
 /** What the song dialog needs: the song a chosen one would follow, and what's in the plan. */
-const paletteContextOf = (
-  items: readonly PlanItem[],
-  selectedItem: PlanItem | null
-) => ({
-  previousSong: previousSongBefore(items, selectedItem?.id ?? null),
-  planSongIds: new Set(
-    items.flatMap((item) => (item.song === null ? [] : [item.song.id]))
-  ),
-});
+/** Choosing a song for the place it will go. */
+const PlanAddSongs = ({
+  controller,
+  items,
+  afterItemId,
+  team,
+  ...songs
+}: Omit<
+  ComponentProps<typeof AddSongs>,
+  | "open"
+  | "onOpenChange"
+  | "pendingSongId"
+  | "players"
+  | "previousSong"
+  | "planSongIds"
+> & {
+  controller: Pick<
+    ReturnType<typeof usePlanTabController>,
+    "songPickerOpen" | "setSongPickerOpen" | "pendingSongId"
+  >;
+  items: readonly PlanItem[];
+  afterItemId: string | null;
+  team: ComponentProps<typeof PlanItemList>["team"];
+}) => {
+  const { serviceTypeId, planId, planDate } = songs;
+  const { data: times } = usePlanTimes(serviceTypeId, planId);
+  const players = useSongPlayers({
+    serviceTypeId,
+    planDate,
+    items,
+    groups: team,
+    times,
+    afterItemId,
+  });
+  return (
+    <AddSongs
+      {...songs}
+      open={controller.songPickerOpen}
+      onOpenChange={(open) => {
+        controller.setSongPickerOpen(open);
+      }}
+      pendingSongId={controller.pendingSongId}
+      players={players}
+      previousSong={previousSongBefore(items, afterItemId)}
+      planSongIds={
+        new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])))
+      }
+    />
+  );
+};
 
 const PlanRunSheet = ({
   isLoading,
@@ -270,7 +320,10 @@ const PlanRunSheet = ({
   planId,
   planDate,
   ...listProps
-}: Omit<ComponentProps<typeof PlanItemList>, "items" | "noteCategory"> & {
+}: Omit<
+  ComponentProps<typeof PlanItemList>,
+  "items" | "newcomers" | "noteCategory"
+> & {
   isLoading: boolean;
   revealClassName: string | undefined;
   items: PlanItem[];
@@ -278,6 +331,15 @@ const PlanRunSheet = ({
   planDate: Date | null;
 }) => {
   const { categories, category, chooseCategory } = useNoteCategory(items);
+  const { serviceTypeId, team } = listProps;
+  const { data: times } = usePlanTimes(serviceTypeId, planId);
+  const newcomers = useSongNewcomers({
+    serviceTypeId,
+    planDate,
+    items,
+    groups: team,
+    times,
+  });
   if (isLoading) {
     return <PlanItemListSkeleton />;
   }
@@ -288,14 +350,19 @@ const PlanRunSheet = ({
     <div className={cn("relative pb-20", revealClassName)}>
       <RunSheetSummary
         items={items}
-        serviceTypeId={listProps.serviceTypeId}
+        serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
       />
-      <PlanItemList items={items} noteCategory={category} {...listProps} />
+      <PlanItemList
+        items={items}
+        newcomers={newcomers}
+        noteCategory={category}
+        {...listProps}
+      />
     </div>
   );
 };
@@ -406,7 +473,7 @@ const PlanFiles = ({
 
 /**
  * The plan builder: the run sheet, with an opened row's details sliding in beside it.
- * New songs come from the add-song dialog and land after the selected row.
+ * New songs come from the add-song dialog and land after the selected row, or else after the last song.
  */
 export const PlanTab = ({
   serviceTypeId,
@@ -447,9 +514,11 @@ export const PlanTab = ({
   const revealClassName = useRevealOnLoad(isLoading);
 
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
+  useRevealAddedRow(selectedItem);
   const runSheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, planDate);
+  const insights = usePlanInsights(items, planDate, canEdit);
   const insertion = insertionAfter(selectedItem);
+  const songPlace = insertion ?? songPlaceInOrder(items);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
     runQuietly(async () => {
@@ -461,7 +530,7 @@ export const PlanTab = ({
   };
   const chooseSong = (song: SongCatalogEntry, isNew: boolean) => {
     runQuietly(async () => {
-      await controller.addSongToPlan(song, isNew, insertion);
+      await controller.addSongToPlan(song, isNew, songPlace);
     });
   };
   const fileDialog = usePlanFileDialog(select, rowFocusTarget);
@@ -574,6 +643,17 @@ export const PlanTab = ({
     ...inlineEditHandlers(saveItem),
   };
 
+  /** What the run sheet and the row being dragged both show. */
+  const rows = {
+    items,
+    runSheet,
+    insights,
+    seenSongs: controller.seenSongs,
+    team,
+    serviceTypeId,
+    handlers,
+  };
+
   const detailItem = detailItemOf(detailsOpen, selectedItem);
   const pane =
     detailItem === null ? null : (
@@ -583,7 +663,7 @@ export const PlanTab = ({
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate ?? currentDate()}
-        previousSong={songBefore(items, detailItem)}
+        previousSong={songBeforeItem(items, detailItem.id)}
         transition={insights.transitions.get(detailItem.id) ?? null}
         teamPositionsQuery={teamPositionsQuery}
         canEdit={canEdit}
@@ -629,16 +709,14 @@ export const PlanTab = ({
       sensors={drag.sensors}
       {...drag.dragHandlers}
     >
-      <AddSongs
-        open={controller.songPickerOpen}
-        onOpenChange={(open) => {
-          controller.setSongPickerOpen(open);
-        }}
+      <PlanAddSongs
+        controller={controller}
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
-        {...paletteContextOf(items, selectedItem)}
-        pendingSongId={controller.pendingSongId}
+        items={items}
+        afterItemId={songPlace?.afterItemId ?? null}
+        team={team}
         onChooseSong={chooseSong}
       />
       <PlanFiles
@@ -664,17 +742,11 @@ export const PlanTab = ({
                 planId={planId}
                 planDate={planDate}
                 revealClassName={revealClassName}
-                items={items}
-                runSheet={runSheet}
-                transitions={insights.transitions}
-                recentPlays={insights.recentPlays}
-                team={team}
+                {...rows}
                 selectedItemId={selectedItem?.id ?? null}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
-                serviceTypeId={serviceTypeId}
                 canEdit={canEdit}
-                handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
               />
             </QueryDataBoundary>
@@ -696,15 +768,7 @@ export const PlanTab = ({
         </div>
         {isWide ? <DetailsAside ref={paneRef} pane={pane} /> : null}
       </div>
-      <PlanBuilderDragPreview
-        itemId={drag.activeItemId}
-        items={items}
-        runSheet={runSheet}
-        insights={insights}
-        team={team}
-        serviceTypeId={serviceTypeId}
-        handlers={handlers}
-      />
+      <PlanBuilderDragPreview itemId={drag.activeItemId} {...rows} />
     </DndContext>
   );
 };

@@ -13,3 +13,6 @@ export const PEOPLE_BLOCKED_TIMES_BATCH_SIZE = 16;
  * page (two at most), so a full batch stays well under the per-call budget.
  */
 export const PEOPLE_DASHBOARD_ACTIVITY_BATCH_SIZE = 16;
+
+/** People per `people.pastPlans` call: one request each, more past a hundred plans a year. */
+export const PEOPLE_PAST_PLANS_BATCH_SIZE = 16;

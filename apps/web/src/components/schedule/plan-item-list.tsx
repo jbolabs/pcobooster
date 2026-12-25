@@ -11,8 +11,17 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
-import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import type {
+  KeyTransition,
+  PlanInsights,
+} from "@pcobooster/planning-center-models/plan-set-insights";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
+import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
+import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
 import type {
   ArrangementOption,
   KeyOption,
@@ -40,6 +49,9 @@ import {
 } from "@/components/schedule/plan-item-inline-editors";
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { ScreenfulFirst } from "@/components/screenful-first";
+import { NewSongMark } from "@/components/songs/new-song-mark";
+import { RemovedSongs } from "@/components/songs/removed-songs";
+import { SongNewcomersMark } from "@/components/songs/song-newcomers-mark";
 import { Button } from "@/components/ui/button";
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
@@ -135,18 +147,42 @@ const HardKeyChange = ({
       <KeyTransitionPopover
         labeled
         transition={transition}
-        serviceTypeId={serviceTypeId}
-        songId={item.song?.id ?? null}
-        notes={item.description}
-        onChangeKey={(chosenArrangement, key) => {
-          handlers.onChangeKey(item, chosenArrangement, key);
-        }}
-        onAddNote={(note) => {
-          handlers.onAddNote(item, note);
+        edits={{
+          serviceTypeId,
+          songId: item.song?.id ?? null,
+          notes: item.description,
+          onChangeKey: (chosenArrangement, key) => {
+            handlers.onChangeKey(item, chosenArrangement, key);
+          },
+          onAddNote: (note) => {
+            handlers.onAddNote(item, note);
+          },
         }}
       />
     </span>
   );
+
+/** What stands out about a song's past: sung lately, never sung, or new to part of the team. */
+const songHints = ({
+  title,
+  recentPlayDays,
+  isNew,
+  newcomers,
+}: {
+  title: string;
+  recentPlayDays: number | null;
+  isNew: boolean;
+  newcomers: SongNewcomers | undefined;
+}) =>
+  [
+    isNew ? <NewSongMark key="new" /> : null,
+    newcomers === undefined ? null : (
+      <SongNewcomersMark key="newcomers" title={title} newcomers={newcomers} />
+    ),
+    recentPlayDays === null ? null : (
+      <RecentPlayHint key="recent" days={recentPlayDays} />
+    ),
+  ].filter((hint) => hint !== null);
 
 const ItemRowContent = ({
   item,
@@ -154,6 +190,9 @@ const ItemRowContent = ({
   isWarmUp,
   transition,
   recentPlayDays,
+  isNew,
+  newcomers,
+  change,
   leaders,
   serviceTypeId,
   noteCategory,
@@ -165,6 +204,9 @@ const ItemRowContent = ({
   isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  isNew: boolean;
+  newcomers?: SongNewcomers;
+  change: string | null;
   leaders: readonly ItemLeader[];
   serviceTypeId: string | null;
   noteCategory: string | null;
@@ -175,8 +217,7 @@ const ItemRowContent = ({
   const arrangement = [item.arrangement?.name ?? "", tempo]
     .filter((part) => part !== "")
     .join(" · ");
-  const recentPlay =
-    recentPlayDays === null ? null : <RecentPlayHint days={recentPlayDays} />;
+  const hints = songHints({ title, recentPlayDays, isNew, newcomers });
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       {/* One line tall enough for the key, so the length and grip can center on it too. */}
@@ -192,8 +233,8 @@ const ItemRowContent = ({
         </span>
         {item.itemType === "song" ? (
           <>
-            <span className="w-24 shrink-0 @max-3xl/plan-item:hidden">
-              {recentPlay}
+            <span className="flex w-24 shrink-0 flex-wrap items-center gap-x-2.5 @max-3xl/plan-item:hidden @4xl/plan-item:w-40">
+              {hints}
             </span>
             <span className="text-muted-foreground w-40 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden @4xl/plan-item:w-64">
               {arrangement}
@@ -219,7 +260,7 @@ const ItemRowContent = ({
           </>
         ) : null}
       </span>
-      {tempo === "" && recentPlay === null && leaders.length === 0 ? null : (
+      {tempo === "" && hints.length === 0 && leaders.length === 0 ? null : (
         <span
           className={cn(
             "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5",
@@ -233,9 +274,12 @@ const ItemRowContent = ({
             {tempo === "" ? null : (
               <span className="text-muted-foreground text-xs">{tempo}</span>
             )}
-            {recentPlay}
+            {hints}
           </span>
         </span>
+      )}
+      {change === null ? null : (
+        <span className="text-status-scheduled text-xs">{change}</span>
       )}
       {canEdit ? (
         <HardKeyChange
@@ -277,6 +321,11 @@ interface PlanItemRowProps {
   entry: RunSheetEntry | undefined;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  isNew: boolean;
+  /** Who hasn't been on a plan with the song in the past year. */
+  newcomers?: SongNewcomers;
+  /** "Now in A, was G", when someone else changed the song since the person last looked. */
+  change: string | null;
   /** Who leads it; empty until the plan's team has loaded. */
   leaders: readonly ItemLeader[];
   selected: boolean;
@@ -318,6 +367,9 @@ export const PlanItemRow = ({
   entry,
   transition,
   recentPlayDays,
+  isNew,
+  newcomers,
+  change,
   leaders,
   selected,
   isBusy,
@@ -354,7 +406,8 @@ export const PlanItemRow = ({
       <Item
         variant="plain"
         size="xs"
-        className="absolute inset-0"
+        // Scrolled to, a row stops clear of the page's header and the toolbar.
+        className="absolute inset-0 scroll-my-28"
         render={
           <button
             type="button"
@@ -435,6 +488,9 @@ export const PlanItemRow = ({
             isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
+            isNew={isNew}
+            newcomers={newcomers}
+            change={change}
             leaders={leaders}
             serviceTypeId={serviceTypeId}
             noteCategory={noteCategory}
@@ -618,8 +674,11 @@ const SortablePlanItem = ({
 interface PlanItemListProps {
   items: PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
-  transitions: ReadonlyMap<string, KeyTransition>;
-  recentPlays: ReadonlyMap<string, number>;
+  insights: PlanInsights;
+  /** By item id, who the songs are new to. */
+  newcomers: ReadonlyMap<string, SongNewcomers>;
+  /** The songs with what changed since the person last looked. */
+  seenSongs: SeenSongs;
   /** Null until it has loaded. */
   team: readonly TeamPositionGroup[] | null;
   selectedItemId: string | null;
@@ -640,8 +699,9 @@ const ITEMS_ON_PHONE = 12;
 export const PlanItemList = ({
   items,
   runSheet,
-  transitions,
-  recentPlays,
+  insights,
+  newcomers,
+  seenSongs,
   team,
   selectedItemId,
   activeItemId,
@@ -673,8 +733,11 @@ export const PlanItemList = ({
                 key={item.id}
                 item={item}
                 entry={runSheet.get(item.id)}
-                transition={transitions.get(item.id) ?? null}
-                recentPlayDays={recentPlays.get(item.id) ?? null}
+                transition={insights.transitions.get(item.id) ?? null}
+                recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+                isNew={insights.newSongs.has(item.id)}
+                newcomers={newcomers.get(item.id)}
+                change={itemChangeNote(item, seenSongs)}
                 leaders={itemLeaders(item, team)}
                 selected={selectedItemId === item.id}
                 isBusy={pendingItemId === item.id}
@@ -688,6 +751,10 @@ export const PlanItemList = ({
               />
             )}
           </ScreenfulFirst>
+          <RemovedSongs
+            songs={removedSongs(seenSongs)}
+            className="px-3.5 py-2.5"
+          />
         </PanelBody>
       </Panel>
     </SortableContext>

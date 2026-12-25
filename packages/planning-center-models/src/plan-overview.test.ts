@@ -248,6 +248,36 @@ describe(summarizeOrder, () => {
     expect(order.itemCount).toBe(4);
   });
 
+  it("sets songs apart by why they are there; only backups need a key", () => {
+    const order = summarizeOrder([
+      songItem("a", 1, { id: "k", name: "", startingKey: "D", endingKey: "D" }),
+      planItem({ id: "h", itemType: "header", title: "Backup", sequence: 2 }),
+      songItem("b", 3, null),
+      planItem({
+        id: "n",
+        itemType: "header",
+        title: "NEW SONGS WE WILL LEARN",
+        sequence: 4,
+      }),
+      songItem("c", 5, null),
+    ]);
+    expect([
+      order.songs.map(({ id }) => id),
+      order.spares.map(({ reason, songs }) => [
+        reason,
+        ...songs.map(({ id }) => id),
+      ]),
+      order.songsWithoutKey,
+    ]).toStrictEqual([
+      ["a"],
+      [
+        ["Backup", "b"],
+        ["To learn", "c"],
+      ],
+      1,
+    ]);
+  });
+
   it("shows one key when the song ends where it starts", () => {
     const order = summarizeOrder([
       songItem("a", 1, { id: "k", name: "", startingKey: "D", endingKey: "D" }),

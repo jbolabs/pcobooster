@@ -39,6 +39,10 @@ const panelScrollers = new Map([
     "the full-screen live view, outside the inset",
   ],
   [
+    "apps/web/src/components/songs/song-newcomers-mark.tsx",
+    "the names in a popover",
+  ],
+  [
     "apps/web/src/components/my-schedule/block-days-dialog.tsx",
     "a dialog body on phones",
   ],
@@ -89,6 +93,10 @@ const panelScrollers = new Map([
   ],
   ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
   [
+    "apps/web/src/components/schedule/leader-search-dialog.tsx",
+    "a dialog's list of people",
+  ],
+  [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",
   ],
@@ -127,6 +135,10 @@ const panelScrollers = new Map([
   [
     "apps/web/src/components/command-palette/shortcuts-dialog.tsx",
     "a dialog body",
+  ],
+  [
+    "apps/web/src/components/songs/repeat-set-dialog.tsx",
+    "the dialog's list of songs from a played set",
   ],
   [
     "apps/web/src/components/onboarding/welcome-dialog.tsx",

@@ -25,6 +25,8 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { notesFor } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { removedSongsNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
 import type {
   ArrangementOption,
   KeyOption,
@@ -82,6 +84,10 @@ interface RowProps {
   sectionLength: number | null;
   sectionEnd: string;
   recent: number | null;
+  /** No service sang it in the past year. */
+  isNew: boolean;
+  /** "Now in A, was G", when someone else changed the song since the reader last looked. */
+  change: string | null;
   options?: SongOptionSet;
   transition?: KeyTransition;
   actions: RowActions;
@@ -111,8 +117,32 @@ const InsertMenu = ({
     />
   ));
 
+/** "3w ago" for a song sung shortly before this plan, or "New"; null for any other. */
+const playHintOf = (recent: number | null, isNew: boolean) => {
+  if (recent !== null) {
+    return (
+      <NativeLabel font="meta" color="statusPendingText" lines={1}>
+        ◷ {recentLabel(recent)}
+      </NativeLabel>
+    );
+  }
+  return isNew ? (
+    <NativeLabel font="meta" color="inkSecondary" lines={1}>
+      New
+    </NativeLabel>
+  ) : null;
+};
+
+/** What someone else changed on the plan since the reader last looked. */
+const ChangeNote = ({ note }: { note: string | null }) =>
+  note === null ? null : (
+    <NativeLabel font="meta" color="statusPendingText">
+      {note}
+    </NativeLabel>
+  );
+
 const RowContent = (props: RowProps) => {
-  const { item, actions, canEdit, options, recent } = props;
+  const { item, actions, canEdit, options, recent, isNew } = props;
   const variant = useColorVariant();
   const { fontScale } = useWindowDimensions();
   const largeText = useIsAccessibilitySize();
@@ -158,17 +188,17 @@ const RowContent = (props: RowProps) => {
       </HStack>
     );
   }
-  const facts = rowFacts(item, options, recent !== null);
+  const playHint = playHintOf(recent, isNew);
+  const facts = rowFacts(item, options, playHint !== null);
   const [length, ...lengthNotes] = timeFacts(item);
-  const recentPlay =
-    recent === null ? null : (
-      <NativeLabel font="meta" color="statusPendingText">
-        ◷ {recentLabel(recent)}
-      </NativeLabel>
-    );
   const factsLine =
     facts === "" ? null : (
-      <NativeLabel font="meta" color="inkSecondary">
+      // Beside a hint it stays on its line, so a hint that arrives late moves nothing.
+      <NativeLabel
+        font="meta"
+        color="inkSecondary"
+        lines={playHint === null || largeText ? undefined : 1}
+      >
         {facts}
       </NativeLabel>
     );
@@ -235,15 +265,16 @@ const RowContent = (props: RowProps) => {
         {largeText ? (
           <>
             {factsLine}
-            {recentPlay}
+            {playHint}
           </>
         ) : null}
-        {largeText || (factsLine === null && recentPlay === null) ? null : (
+        {largeText || (factsLine === null && playHint === null) ? null : (
           <HStack spacing={8}>
             {factsLine}
-            {recentPlay}
+            {playHint}
           </HStack>
         )}
+        <ChangeNote note={props.change} />
         {item.description === "" ? null : (
           <NativeLabel font="meta" color="inkSecondary" lines={2}>
             {item.description}
@@ -261,6 +292,30 @@ const RowContent = (props: RowProps) => {
         </NativeLabel>
       )}
     </HStack>
+  );
+};
+
+/** "Grace was removed", as the card's last row. Absent when none were since the last look. */
+export const RemovedSongsRow = ({
+  songs,
+}: {
+  songs: readonly RemovedSong[];
+}) => {
+  const variant = useColorVariant();
+  const note = removedSongsNote(songs);
+  return note === null ? null : (
+    <VStack
+      alignment="leading"
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        listRowBackground(resolvedTokenColor("surfaceCard", variant)),
+        listRowInsets({ top: 12, leading: 16, bottom: 12, trailing: 16 }),
+        listRowSeparator("hidden"),
+        accessibilityIdentifier("run-sheet-removed"),
+      ]}
+    >
+      <ChangeNote note={note} />
+    </VStack>
   );
 };
 

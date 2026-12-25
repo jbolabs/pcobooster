@@ -820,6 +820,7 @@ export const DashboardPage = ({
             className="mt-0 flex min-h-0 flex-1 flex-col"
           >
             <PlanBriefTab
+              planDate={planReferenceDate}
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               heading={briefHeading}

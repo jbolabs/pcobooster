@@ -144,7 +144,11 @@ const TimeRowContent = ({
               {people.length <= 3 ? null : (
                 <View style={[styles.face, styles.overlap]}>
                   <View style={styles.more}>
-                    <AppText font="caption2" color={colors.inkSecondary}>
+                    <AppText
+                      allowFontScaling={false}
+                      font="caption2"
+                      color={colors.inkSecondary}
+                    >
                       +{people.length - 3}
                     </AppText>
                   </View>

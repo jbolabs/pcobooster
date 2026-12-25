@@ -531,3 +531,34 @@ export const mySchedulePageSchema = Schema.Struct({
   nextOffset: Schema.NullOr(nonNegativeInteger),
 });
 export type MySchedulePage = typeof mySchedulePageSchema.Type;
+
+/** One position on a plan someone was or is on. */
+const pastPlanSchema = Schema.Struct({
+  planId: requiredId,
+  teamName: Schema.String,
+  positionName: Schema.String,
+  status: Schema.Literals(["confirmed", "pending"]),
+});
+export type PastPlan = typeof pastPlanSchema.Type;
+
+/** One provider page of the plans the person was or is on, from a year ago, newest first. */
+export const myPastYearPageSchema = Schema.Struct({
+  /** One for each position, so a plan can be listed twice. Never one they declined. */
+  entries: mutableArray(pastPlanSchema),
+  nextOffset: Schema.NullOr(nonNegativeInteger),
+});
+export type MyPastYearPage = typeof myPastYearPageSchema.Type;
+
+export const pastPlansBatchSchema = Schema.Struct({
+  /** People whose every plan of the past year is listed, with the ones ahead. */
+  people: mutableArray(
+    Schema.Struct({
+      personId: Schema.String,
+      /** One for each position, so a plan can be listed twice. Never one they declined. */
+      entries: mutableArray(pastPlanSchema),
+    })
+  ),
+  /** Requested people left for a follow-up call to stay within the budget. */
+  deferredPersonIds: mutableArray(Schema.String),
+});
+export type PastPlansBatch = typeof pastPlansBatchSchema.Type;

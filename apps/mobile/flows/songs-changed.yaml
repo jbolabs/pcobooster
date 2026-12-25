@@ -1,0 +1,42 @@
+appId: com.pcobooster.ios
+---
+# Launch with -PCOBRoute /services/1101/plans/881261004?tab=Plan -PCOBPlanEditAfter 25: another
+# leader adds Lanterns, removes Steady Ground, and moves Morning Light to A once this has opened.
+- extendedWaitUntil:
+    visible:
+      id: "run-sheet-row-88126100405"
+    timeout: 20000
+- assertNotVisible: ".*was removed.*"
+- repeat:
+    while:
+      notVisible: ".*Now in A, was G.*"
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 35%
+          end: 50%, 85%
+          duration: 500
+      - waitForAnimationToEnd:
+          timeout: 4000
+- assertVisible: ".*Now in A, was G.*"
+- takeScreenshot: songs-changed-order
+- scrollUntilVisible:
+    element: "Steady Ground was removed"
+    centerElement: true
+- assertVisible: ".*Added.*"
+- takeScreenshot: songs-changed-order-end
+# The person's own removal is no news to them.
+- swipe:
+    from:
+      id: "run-sheet-row-88126100411"
+    direction: LEFT
+    duration: 250
+- tapOn: "Remove"
+- assertVisible:
+    id: "run-sheet-undo"
+- extendedWaitUntil:
+    notVisible:
+      id: "run-sheet-undo"
+    timeout: 15000
+- assertVisible: "Steady Ground was removed"
+- assertNotVisible: ".*Here With Us.*"

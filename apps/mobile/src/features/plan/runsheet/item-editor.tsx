@@ -18,7 +18,7 @@ import { colors } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
 import { useToasts } from "../../../lib/toasts";
 import { songFilesHref } from "../../songs/preview-reads";
-import { songChartHref, songHref } from "../../songs/reads";
+import { planSongHref, songChartHref } from "../../songs/reads";
 import { useSongPath } from "../../songs/use-song-path";
 import type { PlanContentWriter } from "../content-writes";
 import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
@@ -306,7 +306,7 @@ export const ItemEditor = ({
             kind="outline"
             onPress={() => {
               close();
-              router.push(songPath(songHref(item.song?.id ?? "")));
+              router.push(songPath(planSongHref(item.song?.id ?? "", item)));
             }}
           />
           <PillButton

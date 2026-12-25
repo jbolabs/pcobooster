@@ -1,0 +1,201 @@
+appId: com.pcobooster.ios
+---
+# A picture of the top and the middle of every main screen, to look at in light, dark, large text
+# and on iPad before an app update. It asserts nothing: the other flows test behavior.
+- openLink: "pcobooster://services"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-services
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-services-lower
+- openLink: "pcobooster://services/weeks"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-weeks
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-weeks-lower
+- openLink: "pcobooster://services/my-schedule"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-my-schedule
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-my-schedule-lower
+- openLink: "pcobooster://new-plan"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-new-plan
+- openLink: "pcobooster://services/1101/plans/881261004"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-plan-order
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-plan-order-lower
+- openLink: "pcobooster://services/1101/plans/881261004/teams"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-plan-teams
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-plan-teams-lower
+- openLink: "pcobooster://services/1101/plans/881261004/files"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-plan-files
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-plan-files-lower
+- openLink: "pcobooster://services/1101/plans/881261004/times"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-plan-times
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-plan-times-lower
+- openLink: "pcobooster://services/1101/plans/881261004/brief"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-brief
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-brief-lower
+- openLink: "pcobooster://services/1101/plans/881261004/assign"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-assign
+- openLink: "pcobooster://songs"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-songs
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-songs-lower
+- openLink: "pcobooster://songs/sets"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-recent-sets
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-recent-sets-lower
+- openLink: "pcobooster://songs/rotation"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-rotation
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-rotation-lower
+- openLink: "pcobooster://songs/5501"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-song
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-song-lower
+- openLink: "pcobooster://songs/5501/chart"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-chart
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-chart-lower
+- openLink: "pcobooster://songs/5501/pdf"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-chart-pdf
+- openLink: "pcobooster://songs/5501/files?arrangement=55011"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-song-files
+- openLink: "pcobooster://people"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-people
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-people-lower
+- openLink: "pcobooster://people"
+- tapOn: "Choose teams and order.*"
+- tapOn: "Coverage"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-coverage
+- openLink: "pcobooster://people/4100104"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-person
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tour-person-lower
+- openLink: "pcobooster://account"
+- runFlow: steps/settle.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: tour-account

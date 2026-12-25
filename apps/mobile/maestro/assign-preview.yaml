@@ -9,5 +9,5 @@ appId: com.pcobooster.ios
 - assertVisible: "Serving"
 - takeScreenshot: assign-preview
 - tapOn:
-    id: "assign-detail-close"
+    id: "plan-editor-close"
 - assertVisible: "Acoustic Guitar"

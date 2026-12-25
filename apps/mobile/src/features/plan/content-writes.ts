@@ -34,6 +34,8 @@ import type { PlaceholderIds } from "./placeholder-ids";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import type { PlanReconciler } from "./reconcile";
+import { rememberOwnChange } from "./seen-songs";
+import { rememberOwnTimeChange } from "./seen-times";
 import {
   applyTimeAssignments,
   replaceTimeAssignments,
@@ -106,7 +108,11 @@ export class PlanContentWriter {
         { queryKey: [scope, "songs.schedule"] },
         { queryKey: [scope, "planFiles.list", ids.serviceTypeId, ids.planId] },
         { queryKey: [scope, "songs.options"] },
-      ]
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnChange(cache, scope, ids.planId, before, after);
+      }
     );
     this.times = new OptimisticList(
       cache,
@@ -119,7 +125,12 @@ export class PlanContentWriter {
         { queryKey: planReads.groups(context, ids).queryKey, exact: true },
         // Blockouts are judged against the plan's times.
         { queryKey: [scope, "people.candidateDetails"] },
-      ]
+        { queryKey: [scope, "people.mySchedule"] },
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnTimeChange(cache, scope, ids.planId, before, after);
+      }
     );
   }
 

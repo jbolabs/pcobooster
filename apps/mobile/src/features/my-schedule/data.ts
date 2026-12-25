@@ -5,7 +5,10 @@ import type {
   MyBlockoutDatesPage,
   MyBlockoutsPage,
 } from "@pcobooster/contracts/http/my-schedule";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  MyPastYearPage,
+  MySchedulePage,
+} from "@pcobooster/contracts/http/people-schemas";
 import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
@@ -14,6 +17,8 @@ import type { ProductClientContextValue } from "../../app-shell/queries";
 export type MyScheduleEntry = MySchedulePage["entries"][number];
 
 const STALE_MS = 60_000;
+/** Past plans hardly change, and nobody waits on the notes made from them. */
+const PAST_YEAR_STALE_MS = 600_000;
 
 interface ProviderPage {
   readonly nextOffset: number | null;
@@ -47,6 +52,23 @@ export const myScheduleReads = {
       };
     },
     staleTime: STALE_MS,
+  }),
+  /** Every plan of the past year, or a failure: a part of it would call a song new that isn't. */
+  pastYear: ({ client, scope }: ProductClientContextValue) => ({
+    queryKey: [scope, "people.myPastYear"] as const,
+    queryFn: async (context: QueryFunctionContext): Promise<MyPastYearPage> => {
+      const pages = await readPages(
+        async (offset) =>
+          await callForQuery(context, client, (api) =>
+            api.people.myPastYear({ query: { offset } })
+          )
+      );
+      return {
+        entries: pages.flatMap(({ entries }) => entries),
+        nextOffset: null,
+      };
+    },
+    staleTime: PAST_YEAR_STALE_MS,
   }),
   blockouts: ({ client, scope }: ProductClientContextValue) => ({
     queryKey: [scope, "mySchedule.blockouts"] as const,

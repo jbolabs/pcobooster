@@ -1,4 +1,5 @@
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
+import type { Plan } from "@pcobooster/planning-center-models/types";
 
 export const formatHeaderPlanDate = (
   date: Date | string | undefined,
@@ -48,4 +49,42 @@ export const buildPlanSubtitle = (
     )
     .filter((part) => part !== "");
   return parts.length === 0 ? null : [...new Set(parts)].join(" · ");
+};
+
+export interface PlanSubtitles {
+  /** What every plan in the list has in common; null when nothing. */
+  readonly shared: string | null;
+  readonly subtitles: ReadonlyMap<string, string | null>;
+}
+
+const sharedValue = (values: readonly string[]): string | undefined =>
+  values.length > 1 && new Set(values).size === 1 ? values[0] : undefined;
+
+/**
+ * What names each plan in a list. A title or series every plan shares is said once, for
+ * the list, and left off each plan.
+ */
+export const planSubtitlesOf = (
+  serviceTypeName: string,
+  plans: readonly Pick<Plan, "id" | "title" | "seriesTitle">[]
+): PlanSubtitles => {
+  const title = sharedValue(plans.map((plan) => plan.title.trim()));
+  const series = sharedValue(
+    plans.map((plan) => plan.seriesTitle?.trim() ?? "")
+  );
+  return {
+    shared: buildPlanSubtitle(serviceTypeName, title, series),
+    subtitles: new Map(
+      plans.map((plan) => [
+        plan.id,
+        buildPlanSubtitle(
+          serviceTypeName,
+          title === undefined && plan.title.trim() !== series
+            ? plan.title
+            : undefined,
+          series === undefined ? plan.seriesTitle : undefined
+        ),
+      ])
+    ),
+  };
 };
