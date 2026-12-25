@@ -2,6 +2,7 @@ import type { PersonWithAvailability } from "@pcobooster/planning-center-models/
 import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
@@ -55,6 +56,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  selected: { backgroundColor: colors.surfaceHighlight },
   error: {
     flexDirection: "row",
     gap: 6,
@@ -68,9 +70,11 @@ const styles = StyleSheet.create({
 const CandidateListRow = ({
   model,
   person,
+  selected,
 }: {
   model: AssignModel;
   person: PersonWithAvailability;
+  selected: boolean;
 }) => {
   const { slot, date, zone, canSchedule } = model;
   const router = useRouter();
@@ -128,26 +132,29 @@ const CandidateListRow = ({
             />
           }
         >
-          <CandidateRow
-            person={person}
-            presentation={presentation}
-            date={date}
-            zone={zone}
-            history={model.history}
-            notNotified={model.notNotified(person.id)}
-            canSchedule={canSchedule}
-            busy={model.scheduling.has(person.id)}
-            onDetails={details}
-            onAdd={add}
-            onStatus={() => {
-              const scheduled = model.rosterPerson(person);
-              if (scheduled === undefined) {
-                details();
-              } else {
-                model.showStatus(scheduled);
-              }
-            }}
-          />
+          <View style={selected ? styles.selected : null}>
+            <CandidateRow
+              selected={selected}
+              person={person}
+              presentation={presentation}
+              date={date}
+              zone={zone}
+              history={model.history}
+              notNotified={model.notNotified(person.id)}
+              canSchedule={canSchedule}
+              busy={model.scheduling.has(person.id)}
+              onDetails={details}
+              onAdd={add}
+              onStatus={() => {
+                const scheduled = model.rosterPerson(person);
+                if (scheduled === undefined) {
+                  details();
+                } else {
+                  model.showStatus(scheduled);
+                }
+              }}
+            />
+          </View>
         </CandidateMenu>
       </CandidateSwipe>
       {error === undefined ? null : (
@@ -168,16 +175,28 @@ const CandidateListRow = ({
  * slot, off-roster people, then the open slots), Add someone (ending with Someone else), and
  * Unavailable.
  */
-export const AssignList = ({ model }: { model: AssignModel }) => {
+export const AssignList = ({
+  model,
+  beside,
+}: {
+  model: AssignModel;
+  /** Whether the person picked shows beside the list, with their row highlighted. */
+  beside: boolean;
+}) => {
   const { slot, candidates, canSchedule, refresh } = model;
   const open = openSlots(slot.position);
   const row = (person: PersonWithAvailability) => (
-    <CandidateListRow key={person.id} model={model} person={person} />
+    <CandidateListRow
+      key={person.id}
+      model={model}
+      person={person}
+      selected={beside && model.detail?.id === person.id}
+    />
   );
   return (
     <ScrollView
       testID="assign-screen"
-      style={{ backgroundColor: colors.surfaceCanvas }}
+      style={listPaneStyle(beside)}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       refreshControl={

@@ -1,4 +1,5 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import type {
   PlanItem,
@@ -21,7 +22,7 @@ import type {
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
-interface SetNoteInput {
+export interface SetNoteInput {
   readonly itemId: string;
   readonly category: NoteCategory;
   readonly content: string;
@@ -44,7 +45,10 @@ const noteField = (itemId: string, category: NoteCategory) =>
   `${itemId}:note:${category.id}`;
 
 /** Saves one team's note on an item, shown at once and put back if Planning Center refuses it. */
-export const useSetItemNote = (serviceTypeId: string, planId: string) => {
+export const useSetItemNote = (
+  serviceTypeId: string | null,
+  planId: string | null
+) => {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
   const mutation = useMutation<
@@ -58,13 +62,17 @@ export const useSetItemNote = (serviceTypeId: string, planId: string) => {
     scope: {
       id: `plan-items:${JSON.stringify([serviceTypeId, planId])}`,
     },
-    mutationFn: async ({ itemId, category, content }) =>
-      await productClient.run((api) =>
+    mutationFn: async ({ itemId, category, content }) => {
+      if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+        throw new Error("A service type and plan must be selected.");
+      }
+      return await productClient.run((api) =>
         api.planItems.setNote({
           params: { serviceTypeId, planId, itemId, categoryId: category.id },
           payload: { content },
         })
-      ),
+      );
+    },
     onMutate: async ({ itemId, category, content }) => {
       dismissFailedSave(noteField(itemId, category));
       await queryClient.cancelQueries({ queryKey });

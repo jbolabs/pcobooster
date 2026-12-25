@@ -19,16 +19,58 @@ const dragHandleVariants = cva(
   }
 );
 
-/** Grip for dnd-kit sortables; spread the sortable attributes and listeners onto it. */
+const offsetOf = (key: string): -1 | 1 | null => {
+  switch (key) {
+    case "ArrowUp":
+    case "ArrowLeft": {
+      return -1;
+    }
+    case "ArrowDown":
+    case "ArrowRight": {
+      return 1;
+    }
+    default: {
+      return null;
+    }
+  }
+};
+
+/**
+ * Grip for dnd-kit sortables; spread the sortable attributes and listeners onto it. Arrow keys
+ * call `onMove`. Put the place in its label ("3 of 11"): it is read again after each move.
+ */
 const DragHandle = ({
   className,
   size,
+  onMove,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof dragHandleVariants>) => (
+}: Omit<React.ComponentProps<"button">, "onKeyDown"> &
+  VariantProps<typeof dragHandleVariants> & {
+    onMove?: (offset: -1 | 1) => void;
+  }) => (
   <button
     data-slot="drag-handle"
     type="button"
+    onKeyDown={(event) => {
+      const offset = offsetOf(event.key);
+      if (
+        offset === null ||
+        onMove === undefined ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      const grip = event.currentTarget;
+      onMove(offset);
+      // Moving the row in the page drops its focus.
+      requestAnimationFrame(() => {
+        grip.scrollIntoView({ block: "nearest", inline: "nearest" });
+        grip.focus({ preventScroll: true });
+      });
+    }}
     className={cn(dragHandleVariants({ size }), className)}
     {...props}
   >

@@ -439,6 +439,9 @@ describe("schedule cache optimism", () => {
         filledPendingCount: 0,
         filledConfirmedCount: 0,
         filledPeople: undefined,
+        declinedPeople: [
+          { planPersonId: "plan-person-1", name: "Andrew Hinea" },
+        ],
       },
     });
 

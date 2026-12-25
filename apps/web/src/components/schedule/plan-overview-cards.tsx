@@ -30,6 +30,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { PackedColumns } from "@/components/packed-columns";
 import { PageScrollArea } from "@/components/page-shell";
 import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
+import { SeatPicker } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
@@ -282,14 +284,19 @@ const StaffingBar = ({ staffing }: { staffing: PlanStaffing }) => (
   </li>
 );
 
-/** A position still open on this plan, one tap from filling it. */
+type OpenPosition = PlanStaffing["openPositions"][number];
+
+/** A position still open on this plan. It opens the people who could fill it, or Assign. */
 const OpenPositionRow = ({
   plan,
   position,
+  seat,
   getSlotIntentProps,
 }: {
   plan: PlanRef;
-  position: PlanStaffing["openPositions"][number];
+  position: OpenPosition;
+  /** Null when there is no roster to pick from, or the plan is over. */
+  seat: PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => {
   const slot: SlotRef = {
@@ -299,22 +306,9 @@ const OpenPositionRow = ({
     positionName: position.positionName,
     source: position.source,
   };
-  return (
-    <Item
-      size="flush"
-      render={
-        <Link
-          {...planSlotLink({
-            ...plan,
-            view: "assign",
-            teamId: position.teamId,
-            positionId: position.positionId,
-          })}
-        />
-      }
-      aria-label={`Assign ${position.positionName} on ${position.teamName}`}
-      {...getSlotIntentProps(slot)}
-    >
+  const label = `Assign ${position.positionName} on ${position.teamName}`;
+  const content = (
+    <>
       <span
         aria-hidden
         className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
@@ -331,6 +325,39 @@ const OpenPositionRow = ({
       <span className="text-status-declined font-medium tabular-nums">
         {position.openCount > 1 ? `${position.openCount} open` : "Open"}
       </span>
+    </>
+  );
+  if (seat !== null) {
+    return (
+      <SeatPicker
+        seat={seat}
+        title={position.positionName}
+        label={label}
+        size="flush"
+        announce
+        triggerProps={getSlotIntentProps(slot)}
+      >
+        {content}
+      </SeatPicker>
+    );
+  }
+  return (
+    <Item
+      size="flush"
+      render={
+        <Link
+          {...planSlotLink({
+            ...plan,
+            view: "assign",
+            teamId: position.teamId,
+            positionId: position.positionId,
+          })}
+        />
+      }
+      aria-label={label}
+      {...getSlotIntentProps(slot)}
+    >
+      {content}
     </Item>
   );
 };
@@ -338,10 +365,12 @@ const OpenPositionRow = ({
 export const PeopleCard = ({
   plan,
   staffing,
+  seatFor,
   getSlotIntentProps,
 }: {
   plan: PlanRef;
   staffing: PlanStaffing | null;
+  seatFor: (position: OpenPosition) => PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => (
   <Panel>
@@ -368,6 +397,7 @@ export const PeopleCard = ({
               <OpenPositionRow
                 plan={plan}
                 position={position}
+                seat={seatFor(position)}
                 getSlotIntentProps={getSlotIntentProps}
               />
             </li>
@@ -436,7 +466,7 @@ export const SongsCard = ({
       {order?.songs.map((song, index) => (
         <li
           key={song.id}
-          className="flex min-h-11 items-center gap-3 px-3.5 text-sm"
+          className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm"
         >
           <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
             {index + 1}
@@ -445,7 +475,11 @@ export const SongsCard = ({
             {song.songId === null ? (
               song.title
             ) : (
-              <SongLink songId={song.songId} arrangementId={song.arrangementId}>
+              <SongLink
+                songId={song.songId}
+                arrangementId={song.arrangementId}
+                wholeRow
+              >
                 {song.title}
               </SongLink>
             )}
@@ -571,6 +605,7 @@ const ignore = () => {
   // Nothing to prefetch or open while the plan loads.
 };
 
+const noSeat = () => null;
 const noIntent: GetIntentPrefetchProps<SlotRef> = () => ({
   onPointerEnter: ignore,
   onPointerLeave: ignore,
@@ -599,7 +634,12 @@ export const PlanOverviewSkeleton = ({ plan }: { plan: PlanRef }) => (
     order={null}
     schedule={null}
     people={
-      <PeopleCard plan={plan} staffing={null} getSlotIntentProps={noIntent} />
+      <PeopleCard
+        plan={plan}
+        staffing={null}
+        seatFor={noSeat}
+        getSlotIntentProps={noIntent}
+      />
     }
     songs={<SongsCard plan={plan} order={null} />}
     times={<TimesCard plan={plan} schedule={null} />}

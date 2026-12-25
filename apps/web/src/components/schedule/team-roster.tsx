@@ -18,6 +18,7 @@ import { getInitials } from "@pcobooster/planning-center-models/initials";
 import {
   openBeyondDeclines,
   openSlotCount,
+  usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
@@ -35,7 +36,7 @@ import {
   Plus,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, SubmitEvent as ReactSubmitEvent } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
@@ -56,6 +57,8 @@ import {
 } from "@/components/schedule/position-picker-icon";
 import { TeamRosterSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import { SeatPicker } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
 import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -93,6 +96,7 @@ import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
+import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import {
   applyLineupColumnOrder,
   reorderLineupColumnIds,
@@ -175,12 +179,35 @@ const describeOtherAssignments = (assignments: readonly PlanAssignment[]) =>
     )
     .join(", ")}`;
 
+const describePerson = (
+  person: FilledPositionPerson,
+  otherAssignments: readonly PlanAssignment[]
+) => {
+  const status = getStatusDotStatus(person);
+  return [
+    status === "confirmed" ? undefined : STATUS_LABELS[status].toLowerCase(),
+    otherAssignments.length > 0
+      ? describeOtherAssignments(otherAssignments).toLowerCase()
+      : undefined,
+    isUnsent(person) ? "not notified yet" : undefined,
+  ]
+    .filter(Boolean)
+    .map((part) => `, ${part}`)
+    .join("");
+};
+
 const PersonRowContent = ({
   person,
   otherAssignments,
+  labelId,
+  positionName,
 }: {
   person: FilledPositionPerson;
   otherAssignments: readonly PlanAssignment[];
+  /** Names the row's button: the person, then what their dots and marks show. */
+  labelId: string;
+  /** Read before the name where the row opens the position. */
+  positionName?: string;
 }) => {
   const status = getStatusDotStatus(person);
   const avatar = (
@@ -206,30 +233,24 @@ const PersonRowContent = ({
         <AvatarStatus status={status}>{avatar}</AvatarStatus>
       )}
       <span
+        id={labelId}
         className={cn(
           "min-w-0 flex-1 truncate text-sm",
           status === "declined" && "text-muted-foreground line-through"
         )}
       >
+        {positionName === undefined ? null : (
+          <span className="sr-only">{`${positionName}: `}</span>
+        )}
+        {/* The name is text, not an `aria-label`, which session replay would record unmasked. */}
         <ReplayMask>{person.name}</ReplayMask>
+        <span className="sr-only">
+          {describePerson(person, otherAssignments)}
+        </span>
       </span>
       {isUnsent(person) ? <UnsentNotificationMark /> : null}
     </>
   );
-};
-
-const describePerson = (
-  person: FilledPositionPerson,
-  otherAssignments: readonly PlanAssignment[]
-) => {
-  const status = getStatusDotStatus(person);
-  return [
-    status === "confirmed" ? undefined : STATUS_LABELS[status].toLowerCase(),
-    otherAssignments.length > 0
-      ? describeOtherAssignments(otherAssignments).toLowerCase()
-      : undefined,
-    isUnsent(person) ? "not notified yet" : undefined,
-  ].filter(Boolean);
 };
 
 const EditablePersonRow = ({
@@ -244,6 +265,7 @@ const EditablePersonRow = ({
   slot: SlotRef;
 }) => {
   const [editOpen, setEditOpen] = useState(false);
+  const labelId = useId();
 
   return (
     <>
@@ -255,17 +277,18 @@ const EditablePersonRow = ({
             type="button"
             // Someone just assigned can't be edited until their assign lands.
             disabled={!isSavedPlanPersonId(person.planPersonId)}
-            aria-label={[
-              "Edit person assignment",
-              ...describePerson(person, otherAssignments),
-            ].join(", ")}
+            aria-labelledby={labelId}
           />
         }
         onClick={() => {
           setEditOpen(true);
         }}
       >
-        <PersonRowContent person={person} otherAssignments={otherAssignments} />
+        <PersonRowContent
+          person={person}
+          otherAssignments={otherAssignments}
+          labelId={labelId}
+        />
       </Item>
       <PlanPersonEditDialog
         person={person}
@@ -281,6 +304,37 @@ const EditablePersonRow = ({
         positionId={slot.positionId}
       />
     </>
+  );
+};
+
+/** A person whose row opens their position. */
+const SelectPersonRow = ({
+  person,
+  otherAssignments,
+  positionName,
+  selectProps,
+}: {
+  person: FilledPositionPerson;
+  otherAssignments: readonly PlanAssignment[];
+  positionName: string;
+  selectProps: { onClick: () => void };
+}) => {
+  const labelId = useId();
+  return (
+    <Item
+      size="row"
+      className={rosterRowClassName}
+      render={
+        <button type="button" aria-labelledby={labelId} {...selectProps} />
+      }
+    >
+      <PersonRowContent
+        person={person}
+        otherAssignments={otherAssignments}
+        labelId={labelId}
+        positionName={positionName}
+      />
+    </Item>
   );
 };
 
@@ -327,41 +381,75 @@ const DeclinedRows = ({
 const OpenSlotsRow = ({
   openCount,
   label,
+  seat,
+  title,
   selectProps,
 }: {
   openCount: number;
   label: string;
+  /** Opens the people who could take it, best first; null goes to the whole list instead. */
+  seat: PickerSeat | null;
+  title: string;
   selectProps: { onClick: () => void };
-}) => (
-  <Item
-    size="row"
-    className={rosterRowClassName}
-    render={<button type="button" aria-label={label} {...selectProps} />}
-  >
-    <span
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
-        openCount > 0
-          ? "border-status-declined/50 text-status-declined"
-          : "border-muted-foreground/40 text-muted-foreground"
-      )}
+}) => {
+  const content = (
+    <>
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
+          openCount > 0
+            ? "border-status-declined/50 text-status-declined"
+            : "border-muted-foreground/40 text-muted-foreground"
+        )}
+      >
+        <UserPlus className="size-3.5" aria-hidden />
+      </span>
+      <span
+        className={cn(
+          "text-sm tabular-nums",
+          openCount > 0
+            ? "text-status-declined font-medium"
+            : "text-muted-foreground"
+        )}
+      >
+        {openCount > 1 ? `${openCount} open` : null}
+        {openCount === 1 ? "Open" : null}
+        {openCount === 0 ? "No one yet" : null}
+      </span>
+    </>
+  );
+  return seat === null ? (
+    <Item
+      size="row"
+      className={rosterRowClassName}
+      render={<button type="button" aria-label={label} {...selectProps} />}
     >
-      <UserPlus className="size-3.5" aria-hidden />
-    </span>
-    <span
-      className={cn(
-        "text-sm tabular-nums",
-        openCount > 0
-          ? "text-status-declined font-medium"
-          : "text-muted-foreground"
-      )}
+      {content}
+    </Item>
+  ) : (
+    <SeatPicker
+      seat={seat}
+      title={title}
+      label={label}
+      className={rosterRowClassName}
     >
-      {openCount > 1 ? `${openCount} open` : null}
-      {openCount === 1 ? "Open" : null}
-      {openCount === 0 ? "No one yet" : null}
-    </span>
-  </Item>
-);
+      {content}
+    </SeatPicker>
+  );
+};
+
+/** The seat to pick someone for in place: on `edit` lists, for a plan ahead with a roster. */
+const pickerSeatFor = (
+  { personAction, planId, serviceTypeId, upcomingDateKey }: RosterContext,
+  position: TeamPosition
+): PickerSeat | null =>
+  personAction === "edit" &&
+  planId !== null &&
+  serviceTypeId !== null &&
+  upcomingDateKey !== null &&
+  usesRoster(position)
+    ? { serviceTypeId, planId, dateKey: upcomingDateKey, position }
+    : null;
 
 const PositionRows = ({
   context,
@@ -451,25 +539,12 @@ const PositionRows = ({
                   slot={slot}
                 />
               ) : (
-                <Item
-                  size="row"
-                  className={rosterRowClassName}
-                  render={
-                    <button
-                      type="button"
-                      aria-label={[
-                        `${position.name}: person`,
-                        ...describePerson(person, otherAssignments),
-                      ].join(", ")}
-                      {...selectProps}
-                    />
-                  }
-                >
-                  <PersonRowContent
-                    person={person}
-                    otherAssignments={otherAssignments}
-                  />
-                </Item>
+                <SelectPersonRow
+                  person={person}
+                  otherAssignments={otherAssignments}
+                  positionName={position.name}
+                  selectProps={selectProps}
+                />
               )}
             </li>
           );
@@ -483,6 +558,8 @@ const PositionRows = ({
           <li>
             <OpenSlotsRow
               openCount={openCount}
+              seat={pickerSeatFor(context, position)}
+              title={position.name}
               label={
                 openCount > 0
                   ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`
@@ -589,6 +666,8 @@ const TeamPanel = ({
   onToggle,
   dragHandleAttributes,
   dragHandleListeners,
+  place,
+  onMove,
 }: {
   group: TeamPositionGroup;
   context: RosterContext;
@@ -596,6 +675,9 @@ const TeamPanel = ({
   onToggle: (teamId: string) => void;
   dragHandleAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragHandleListeners?: ReturnType<typeof useSortable>["listeners"];
+  /** Where the team is, such as "2 of 4". */
+  place?: string;
+  onMove?: (offset: -1 | 1) => void;
 }) => {
   const unsentCount = group.positions.reduce(
     (sum, position) =>
@@ -641,7 +723,8 @@ const TeamPanel = ({
               size="sm"
               {...dragHandleAttributes}
               {...dragHandleListeners}
-              aria-label={`Reorder ${group.teamName}`}
+              aria-label={`Reorder ${group.teamName}, ${place}`}
+              onMove={onMove}
             />
           ) : null}
           <CollapsibleTrigger
@@ -725,6 +808,8 @@ const SortableTeamPanel = ({
     transform,
     transition,
     isDragging: isSortableDragging,
+    index,
+    items,
   } = useSortable({
     id: panelProps.group.teamId,
     disabled: reorderDisabled,
@@ -751,6 +836,7 @@ const SortableTeamPanel = ({
       <TeamPanel
         dragHandleAttributes={attributes}
         dragHandleListeners={listeners}
+        place={`${index + 1} of ${items.length}`}
         {...panelProps}
       />
     </div>
@@ -846,16 +932,8 @@ export const TeamRoster = ({
     })
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    setActiveTeamId(null);
-
-    if (serviceTypeId === null) {
-      return;
-    }
-
-    const activeId = String(event.active.id);
-    const overId = event.over ? String(event.over.id) : null;
-    if (!(overId !== null && overId !== "") || activeId === overId) {
+  const moveTeam = (activeId: string, overId: string | undefined) => {
+    if (serviceTypeId === null || overId === undefined || activeId === overId) {
       return;
     }
 
@@ -872,6 +950,14 @@ export const TeamRoster = ({
       ...current,
       [serviceTypeId]: nextOrder,
     }));
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveTeamId(null);
+    moveTeam(
+      String(event.active.id),
+      event.over === null ? undefined : String(event.over.id)
+    );
   };
 
   if (isLoading) {
@@ -915,6 +1001,7 @@ export const TeamRoster = ({
   return (
     <div className={cn("relative", revealClassName)}>
       <DndContext
+        accessibility={dragHandleAccessibility}
         collisionDetection={closestCenter}
         sensors={sensors}
         onDragStart={(event: DragStartEvent) => {
@@ -934,7 +1021,7 @@ export const TeamRoster = ({
           }
         >
           <div className={teamRosterLayoutClassNames[layout]}>
-            {orderedGroups.map((group) => (
+            {orderedGroups.map((group, index) => (
               <SortableTeamPanel
                 key={group.teamId}
                 group={group}
@@ -943,6 +1030,9 @@ export const TeamRoster = ({
                 onToggle={onToggleTeam}
                 isDragging={activeTeamId === group.teamId}
                 reorderDisabled={serviceTypeId === null}
+                onMove={(offset) => {
+                  moveTeam(group.teamId, orderedGroups[index + offset]?.teamId);
+                }}
               />
             ))}
           </div>

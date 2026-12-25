@@ -21,7 +21,7 @@ Code lives in `src/features/songs`. Routes: `/songs` (library), `/songs/[songId]
 | Row: title, writers, "Added" month for never-scheduled songs, last scheduled date (this year without year) | Ported. Accessibility sizes stack the date into the detail line. |
 | Long press: Open, Chord Chart, Copy Title, Open/Hide in Planning Center; prefetch on long press | Ported as a native action sheet; Copy Title uses `expo-clipboard`. Long press prefetches history and the chart in the speculative lane. |
 | Context-menu preview card, swipe actions | Not ported: UI polish. |
-| iPad split view (library beside the selected song) | Not ported: iPad pushes the song like iPhone; content keeps a readable width. |
+| iPad split view (library beside the selected song) | Ported (`two-pane.tsx`): the library beside the song when the window is wide enough, starting on the last song opened. Narrower windows push the song like iPhone. |
 
 ## Song (`SongDetailView`, `SongDetailModel`, `SongFactsCard`, `SongArrangementsSection`, `SongHistorySection`)
 

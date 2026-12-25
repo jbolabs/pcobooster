@@ -98,10 +98,7 @@ export const SongsPageSkeleton = () => {
     <PageShell label="Loading songs" busy>
       <SongsTitle />
       <div className="flex items-center justify-between gap-2">
-        <Skeleton
-          variant="round"
-          className="h-9 w-48 max-md:h-10 pointer-coarse:h-11"
-        />
+        <Skeleton variant="round" className="h-9 w-48 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
       </div>
       {view === "sets" ? <RecentSetsSkeleton /> : <LibrarySkeleton />}
