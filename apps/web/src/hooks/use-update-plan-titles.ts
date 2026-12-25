@@ -1,12 +1,15 @@
 import type { PlanTitles } from "@pcobooster/contracts/http/catalog";
+import {
+  planTitlesOf,
+  replacedTitles,
+} from "@pcobooster/planning-center-models/plan-titles";
+import type { PlanTitlesEdit } from "@pcobooster/planning-center-models/plan-titles";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { dismissFailedSave, showFailedSave } from "@/lib/failed-save-toast";
 import { savedPlanDetails } from "@/lib/plan-cache";
-import { planTitlesOf, replacedTitles } from "@/lib/plan-titles";
-import type { PlanTitlesEdit } from "@/lib/plan-titles";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 

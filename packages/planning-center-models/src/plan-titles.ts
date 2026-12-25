@@ -1,4 +1,4 @@
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type { Plan } from "./types";
 
 export interface PlanTitlesDraft {
   readonly title: string;

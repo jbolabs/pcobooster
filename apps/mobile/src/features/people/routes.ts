@@ -27,6 +27,8 @@ export const peopleTestIds = {
   scheduleNew: (personId: string) => `people-schedule-new-${personId}`,
   showAllNew: "people-show-all-new",
   person: (personId: string) => `person-${personId}`,
+  /** The answer menu for the day's assignment. */
+  answer: (day: number, kind: string) => `person-answer-${day}-${kind}`,
   monthPrevious: "person-month-previous",
   monthNext: "person-month-next",
   blockouts: "person-blockouts",

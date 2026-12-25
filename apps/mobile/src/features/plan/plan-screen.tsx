@@ -2,7 +2,7 @@ import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { controlSize, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 
@@ -14,9 +14,11 @@ import { OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
 import { Metrics } from "../../design/metrics";
+import { useContentAccess } from "./content-access";
 import { PlanFiles } from "./files/plan-files";
 import { PlanLineup } from "./lineup";
 import { planPanes } from "./panes";
+import { PlanTitlesSheet } from "./plan-titles-sheet";
 import { PlanTitle, PlanToolbar } from "./plan-toolbar";
 import { ReadStatus } from "./read-status";
 import { planReads, segmentLabels } from "./reads";
@@ -69,6 +71,8 @@ const PlanOfflineNotice = ({
 
 const PlanContent = () => {
   const shell = usePlanShell();
+  const { canEdit } = useContentAccess(shell.ids.serviceTypeId);
+  const [editingTitles, setEditingTitles] = useState(false);
   const beside = useTwoPanes();
   const panes = planPanes(shell.segment, beside);
   const router = useRouter();
@@ -89,6 +93,12 @@ const PlanContent = () => {
     onTitleMenu: shell.handleTitleMenu,
     onCollapse: shell.handleCollapse,
     onExpand: shell.handleExpand,
+    onEditTitles:
+      hasPlan && canEdit
+        ? () => {
+            setEditingTitles(true);
+          }
+        : undefined,
     onOpenBrief: hasPlan ? shell.handleBrief : undefined,
     onOpenPlanningCenter: shell.handleSend,
   };
@@ -219,6 +229,15 @@ const PlanContent = () => {
         <PlanOfflineNotice ids={shell.ids} segment={shell.segment} />
       )}
       {content()}
+      {editingTitles && shell.plan.data ? (
+        <PlanTitlesSheet
+          ids={shell.ids}
+          plan={shell.plan.data}
+          onClose={() => {
+            setEditingTitles(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 };

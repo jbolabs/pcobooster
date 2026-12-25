@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planTitlesEdit, replacedTitles } from "@/lib/plan-titles";
+import { planTitlesEdit, replacedTitles } from "./plan-titles";
 
 const saved = { title: "Hope arrives", seriesTitle: "Advent" };
 

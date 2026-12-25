@@ -213,18 +213,23 @@ export const statusLabel = (status: string | undefined): string => {
   }
 };
 
-/** "Keys · Rehearsal · Sunday Gathering · Confirmed". */
-export const describeCommitment = (entry: MonthDay): string =>
+/** "Keys · Rehearsal · Sunday Gathering", for a row that shows the answer itself. */
+export const describeAssignment = (entry: MonthDay): string =>
   [
     entry.positionName ?? "Scheduled",
     entry.kind === "rehearsal" ? "Rehearsal" : null,
     entry.serviceTypeName === undefined || entry.serviceTypeName === ""
       ? null
       : entry.serviceTypeName,
-    entry.kind === "rehearsal" ? null : statusLabel(entry.status),
   ]
     .filter((part) => part !== null)
     .join(SEPARATOR);
+
+/** "Keys · Sunday Gathering · Confirmed"; a rehearsal leaves its answer out. */
+export const describeCommitment = (entry: MonthDay): string =>
+  entry.kind === "rehearsal"
+    ? describeAssignment(entry)
+    : [describeAssignment(entry), statusLabel(entry.status)].join(SEPARATOR);
 
 /** The plan of their next service when the month on screen holds it. */
 export const nextServingPlan = (

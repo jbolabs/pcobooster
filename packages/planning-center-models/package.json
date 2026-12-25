@@ -52,6 +52,7 @@
     "./plan-item-draft": "./src/plan-item-draft.ts",
     "./plan-item-edit": "./src/plan-item-edit.ts",
     "./plan-time-edits": "./src/plan-time-edits.ts",
+    "./plan-titles": "./src/plan-titles.ts",
     "./plan-item-order": "./src/plan-item-order.ts",
     "./candidate-list": "./src/candidate-list.ts",
     "./candidate-summary": "./src/candidate-summary.ts",

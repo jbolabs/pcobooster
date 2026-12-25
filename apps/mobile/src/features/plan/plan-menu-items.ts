@@ -5,6 +5,7 @@ export const planMenuItems = ({
   segment,
   onCollapse,
   onExpand,
+  onEditTitles,
   onOpenBrief,
   onOpenPlanningCenter,
 }: {
@@ -12,6 +13,7 @@ export const planMenuItems = ({
   segment: PlanSegment;
   onCollapse: () => void;
   onExpand: () => void;
+  onEditTitles?: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
 }) =>
@@ -22,6 +24,7 @@ export const planMenuItems = ({
           { label: "Expand all teams", onPress: onExpand },
         ]
       : []),
+    { label: "Edit title", onPress: onEditTitles },
     { label: "Brief", onPress: onOpenBrief },
     { label: "Open in Planning Center", onPress: onOpenPlanningCenter },
   ].flatMap(({ label, onPress }) =>

@@ -76,6 +76,7 @@ const toolbarOptions = ({
   onTitleMenu,
   onCollapse,
   onExpand,
+  onEditTitles,
   onOpenBrief,
   onOpenPlanningCenter,
   rightItems,
@@ -85,6 +86,7 @@ const toolbarOptions = ({
   onTitleMenu: () => void;
   onCollapse: () => void;
   onExpand: () => void;
+  onEditTitles?: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
   rightItems?: NativeStackNavigationOptions["unstable_headerRightItems"];
@@ -106,6 +108,7 @@ const toolbarOptions = ({
     rightItems ??
     (() =>
       segment !== "Lineup" &&
+      onEditTitles === undefined &&
       onOpenBrief === undefined &&
       onOpenPlanningCenter === undefined
         ? []
@@ -116,10 +119,13 @@ const toolbarOptions = ({
               accessibilityLabel: "Plan options",
               icon: { type: "sfSymbol", name: "ellipsis" },
               menu: {
+                // An action isn't a choice: a single-choice menu ticks the last one used.
+                multiselectable: true,
                 items: planMenuItems({
                   segment,
                   onCollapse,
                   onExpand,
+                  onEditTitles,
                   onOpenBrief,
                   onOpenPlanningCenter,
                 }),

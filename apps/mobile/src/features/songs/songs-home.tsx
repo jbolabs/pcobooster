@@ -119,6 +119,8 @@ const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
       : "line.3.horizontal.decrease",
   },
   menu: {
+    // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
+    multiselectable: true,
     items: [
       {
         type: "submenu",

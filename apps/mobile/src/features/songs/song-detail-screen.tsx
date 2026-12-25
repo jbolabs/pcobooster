@@ -70,6 +70,8 @@ const headerItems = (
     label: "More",
     icon: { type: "sfSymbol", name: "ellipsis" },
     menu: {
+      // An action isn't a choice: a single-choice menu ticks the last one used.
+      multiselectable: true,
       items: [
         ...(model.title === null
           ? []
