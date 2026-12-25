@@ -26,7 +26,7 @@ export const MobilePlanViewTabs = () => {
   return (
     <nav
       aria-label="Plan views"
-      className="bg-background border-border/50 grid auto-cols-fr grid-flow-col border-b px-2"
+      className="bg-background border-border/50 grid auto-cols-fr grid-flow-col border-b px-2 max-[19rem]:flex max-[19rem]:justify-between max-[19rem]:px-1"
     >
       {views.map((view) => {
         const active = activeTab === view;
@@ -50,7 +50,7 @@ export const MobilePlanViewTabs = () => {
             {active ? (
               <span
                 aria-hidden
-                className="bg-foreground absolute inset-x-3 -bottom-px h-0.5 rounded-full"
+                className="bg-foreground absolute inset-x-3 -bottom-px h-0.5 rounded-full max-[19rem]:inset-x-0"
               />
             ) : null}
           </Link>

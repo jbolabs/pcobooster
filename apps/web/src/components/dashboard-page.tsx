@@ -148,7 +148,9 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
-          className: "shrink-0 max-md:size-9 max-md:rounded-full",
+          // Large text on a phone leaves the plan's title no room beside it.
+          className:
+            "shrink-0 max-md:size-9 max-md:rounded-full max-[19rem]:hidden",
         })}
       />
     }
