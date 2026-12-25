@@ -75,29 +75,31 @@ describe("songs ready to sing again", () => {
     expect(
       ready(
         [
-          // At the youth night yesterday, but last here in September.
-          song("shared", "2026-10-06T17:00:00Z"),
+          // At the youth night in October, but last here in September.
+          song("shared", "2026-10-03T17:00:00Z"),
           // Within the sets read, yet on none of them: another service's song.
           song("youth only", "2026-09-22T02:00:00Z"),
           // Before the sets read, so nobody can tell whose it was.
           song("older", "2026-08-16T17:00:00Z"),
           song("planned", "2026-09-13T17:00:00Z"),
-          // Coming up at the youth night, but rested here.
-          song("coming up elsewhere", "2026-10-28T02:00:00Z"),
+          // Rested here, but the youth night has it four days before.
+          song("days before", "2026-10-28T02:00:00Z"),
+          // Rested here, and nowhere near the plan elsewhere.
+          song("months after", "2027-01-20T02:00:00Z"),
         ],
         {
           sets: [
             set("2026-10-11T17:00:00Z", "planned"),
             set("2026-09-20T17:00:00Z", "shared"),
             set("2026-09-13T17:00:00Z", "shared", "planned"),
-            set("2026-09-08T17:00:00Z", "coming up elsewhere"),
+            set("2026-09-08T17:00:00Z", "days before", "months after"),
           ],
           completeSince: "2026-09-07",
         }
       )
     ).toStrictEqual([
       ["older", "2026-08-16"],
-      ["coming up elsewhere", "2026-09-08"],
+      ["months after", "2026-09-08"],
       ["shared", "2026-09-20"],
     ]);
   });

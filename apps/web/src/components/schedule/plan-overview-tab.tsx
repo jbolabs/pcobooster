@@ -15,6 +15,7 @@ import type {
   ServiceOverrun,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { changedSongCount } from "@pcobooster/planning-center-models/seen-songs";
 import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type {
@@ -46,6 +47,7 @@ import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { useCompareSongs } from "@/hooks/use-seen-songs";
 import { usePlanNewSongs } from "@/hooks/use-song-histories";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
@@ -160,22 +162,36 @@ interface PlanOverviewTabProps {
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
 
-/** The plan's songs, marking the new ones for someone who can still change them. */
+/** The plan's songs, marking the new ones for someone who can still change them, and counting what changed. */
 const PlanSongsCard = ({
   items,
   selectedPlan,
   canEdit,
   ...card
-}: Omit<ComponentProps<typeof SongsCard>, "newSongs"> & {
+}: Omit<ComponentProps<typeof SongsCard>, "newSongs" | "changedSongs"> & {
   items: readonly PlanItem[] | undefined;
   selectedPlan: PlanOverviewTabProps["selectedPlan"];
   canEdit: boolean;
-}) => (
-  <SongsCard
-    {...card}
-    newSongs={usePlanNewSongs(items, selectedPlan?.sortDate ?? null, canEdit)}
-  />
-);
+}) => {
+  const newSongs = usePlanNewSongs(
+    items,
+    selectedPlan?.sortDate ?? null,
+    canEdit
+  );
+  // Only compares: the change itself is on the Plan tab, and counts as seen there.
+  const compareSongs = useCompareSongs();
+  return (
+    <SongsCard
+      {...card}
+      newSongs={newSongs}
+      changedSongs={
+        items === undefined
+          ? 0
+          : changedSongCount(items, compareSongs(card.plan.planId, items))
+      }
+    />
+  );
+};
 
 /** A plan's home: what's ready, what isn't, and a way into each view. */
 export const PlanOverviewTab = ({

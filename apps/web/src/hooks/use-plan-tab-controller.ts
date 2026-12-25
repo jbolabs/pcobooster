@@ -75,6 +75,7 @@ import type {
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
 import { savePlanItemEdit } from "@/lib/save-plan-item-edit";
+import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
 export type AddedPlanItemKind = "song" | "header" | "item";
@@ -430,6 +431,9 @@ export const usePlanTabController = ({
     },
   });
 
+  const cachedItems = (): readonly PlanItem[] =>
+    queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
+
   const deleteItemMutation = useMutation<undefined, Error, PlanItem>({
     mutationKey: queryKey,
     scope: mutationScope,
@@ -444,9 +448,13 @@ export const usePlanTabController = ({
         })
       );
     },
-    onMutate: () => {
-      // A tab closed before the delete answers must not reopen on the plan as it was.
+    onMutate: (item) => {
+      // A tab closed before the delete answers must not reopen on the plan as it was, nor
+      // report this person's own removal to them as news.
       savedPlanItems.clear();
+      if (isNonEmptyString(planId)) {
+        rememberOwnRemoval(planId, cachedItems(), item.id);
+      }
     },
     onSuccess: async (_result, item) => {
       // Drop it from the cache before it stops being hidden, or it shows again until
@@ -456,7 +464,10 @@ export const usePlanTabController = ({
         current?.filter((candidate) => candidate.id !== item.id)
       );
     },
-    onError: (error) => {
+    onError: (error, item) => {
+      if (isNonEmptyString(planId)) {
+        forgetOwnRemoval(planId, cachedItems(), item.id);
+      }
       toast.error(failureMessage(error, "Couldn’t remove that."));
     },
     onSettled: (_result, _error, item) => {

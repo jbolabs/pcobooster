@@ -1,5 +1,6 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  itemChangeNote,
   seenSongsOf,
   seeSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
@@ -18,6 +19,7 @@ import { usePlanItems } from "@/hooks/use-plan-items";
 import { currentDate } from "@/lib/clock";
 import {
   parseSeenPlans,
+  rememberSeenSong,
   rememberSeenSongs,
   SEEN_SONGS_STORAGE_KEY,
 } from "@/lib/seen-songs";
@@ -54,6 +56,26 @@ export const useSeenSongs = (
     }
   }, [planId, items, today, shown]);
   return planId === null || items === undefined ? {} : compare(planId, items);
+};
+
+/** What changed about the one item on screen, which alone counts as seen. */
+export const useSeenSong = (
+  serviceTypeId: string,
+  planId: string,
+  item: PlanItem
+): string | null => {
+  const { data: items } = usePlanItems(serviceTypeId, planId);
+  const compare = useCompareSongs();
+  const today = useSeenSongsDay();
+  const { id: itemId } = item;
+  useEffect(() => {
+    if (items !== undefined) {
+      rememberSeenSong(planId, items, itemId, today);
+    }
+  }, [planId, items, itemId, today]);
+  return items === undefined
+    ? null
+    : itemChangeNote(item, compare(planId, items));
 };
 
 export interface PlanSongs {

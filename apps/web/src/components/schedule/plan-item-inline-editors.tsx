@@ -213,11 +213,13 @@ export const SongKeyPicker = ({
     {transition?.level === "smooth" ? (
       <KeyTransitionPopover
         transition={transition}
-        serviceTypeId={serviceTypeId}
-        songId={item.song?.id ?? null}
-        notes={item.description}
-        onChangeKey={onChange}
-        onAddNote={onAddNote}
+        edits={{
+          serviceTypeId,
+          songId: item.song?.id ?? null,
+          notes: item.description,
+          onChangeKey: onChange,
+          onAddNote,
+        }}
       />
     ) : null}
     <SongKeyMenu

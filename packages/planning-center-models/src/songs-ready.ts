@@ -25,6 +25,20 @@ export interface ReadySong {
   readonly lastSung: Date;
 }
 
+/** Whether a day is less than four weeks from the plan's, before or after. */
+export const isWithinRest = (
+  date: Date,
+  planDate: Date,
+  timeZone: string
+): boolean => {
+  const day = formatCalendarDayInTimeZone(date, timeZone);
+  const planDay = formatCalendarDayInTimeZone(planDate, timeZone);
+  return (
+    day > addCalendarDaysToDayKey(planDay, -RESTED_DAYS) &&
+    day < addCalendarDaysToDayKey(planDay, RESTED_DAYS)
+  );
+};
+
 /** The days each song is on this service's sets. */
 const datesBySong = (sets: readonly SetSongs[]): Map<string, Date[]> => {
   const dates = new Map<string, Date[]>();
@@ -42,7 +56,8 @@ const datesBySong = (sets: readonly SetSongs[]): Map<string, Date[]> => {
 /**
  * Songs last sung 4 to 12 weeks before the plan's day and not planned since, the longest rested
  * first. This service's own sets decide where they are read; before them, the library's last
- * date does, which can be another service's.
+ * date does, which can be another service's. A song any service has within four weeks of the plan
+ * isn't rested.
  */
 export const songsReadyAgain = (
   library: readonly SongCatalogEntry[],
@@ -59,9 +74,13 @@ export const songsReadyAgain = (
       const here = (datesHere.get(song.id) ?? []).toSorted(
         (a, b) => b.getTime() - a.getTime()
       );
-      // A last date still to come is another service's plan: the song stays, and its row says so.
       const lastSung = here[0] ?? song.lastScheduledAt;
-      if (lastSung === null || lastSung > now) {
+      if (
+        lastSung === null ||
+        lastSung > now ||
+        (song.lastScheduledAt !== null &&
+          isWithinRest(song.lastScheduledAt, planDate, timeZone))
+      ) {
         return [];
       }
       const day = dayOf(lastSung);

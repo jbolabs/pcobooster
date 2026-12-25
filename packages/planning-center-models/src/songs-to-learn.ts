@@ -7,6 +7,7 @@ import {
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import {
   removedSongs,
+  seenItemOf,
   songRefOf,
 } from "@pcobooster/planning-center-models/seen-songs";
 import type {
@@ -206,7 +207,7 @@ export const songsToLearn = (
       song.days.set(dayKey, day);
       // Of two services on one day, the one that changed is the one to tell about.
       if (day.seen === undefined || day.seen.change === null) {
-        day.seen = seen?.[id];
+        day.seen = seen === undefined ? undefined : seenItemOf(item, seen);
       }
       const key = keyLabelOf(item.key);
       if (key !== null) {
