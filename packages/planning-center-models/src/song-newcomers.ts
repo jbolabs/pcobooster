@@ -4,6 +4,7 @@ import { isDeclinedAssignmentStatus } from "@pcobooster/planning-center-models/c
 import type { SongPlays } from "@pcobooster/planning-center-models/earlier-plays";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { playsMusic } from "@pcobooster/planning-center-models/musicians";
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { itemsToLearn } from "@pcobooster/planning-center-models/songs-to-learn";
 import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
@@ -100,60 +101,88 @@ const plansBefore = (
   return planIds;
 };
 
+type PastPlans = ReadonlyMap<string, readonly { readonly planId: string }[]>;
+
 /**
- * By item id, the songs that some of their players and singers haven't been on a plan with in
- * the past year. Being on the plan is all Planning Center knows: it doesn't prove that someone
- * played. A song is left out when nobody is new to it, when the church didn't sing it in the
- * past year, or when its past or anyone's can't be read in full.
+ * Who of the players hasn't been on a plan with the song in the past year. Null when nobody is
+ * new to it, when the church didn't sing it in that year, or when its past or anyone's can't be
+ * read in full. Being on the plan is all Planning Center knows: it doesn't prove that someone
+ * played.
  */
-export const songNewcomers = (
-  {
-    items,
-    times,
-    musicians,
-  }: {
-    readonly items: readonly PlanItem[];
-    readonly times: readonly PlanTime[];
-    readonly musicians: readonly Musician[];
-  },
-  histories: ReadonlyMap<string, SongPast>,
-  pastPlans: ReadonlyMap<string, readonly { readonly planId: string }[]>,
+export const newcomersTo = (
+  past: SongPast | undefined,
+  players: readonly Musician[],
+  pastPlans: PastPlans,
   /** Today in the congregation's calendar: plans still ahead prove nothing yet. */
+  todayKey: string,
+  orgTimeZone: string
+): SongNewcomers | null => {
+  const sungOn = plansBefore(past, todayKey, orgTimeZone);
+  if (
+    sungOn === null ||
+    sungOn.size === 0 ||
+    players.some(({ personId }) => !pastPlans.has(personId))
+  ) {
+    return null;
+  }
+  const people = players.filter(
+    ({ personId }) =>
+      pastPlans.get(personId)?.some(({ planId }) => sungOn.has(planId)) !== true
+  );
+  return people.length === 0 ? null : { people, total: players.length };
+};
+
+interface PlanWithPlayers {
+  readonly items: readonly PlanItem[];
+  readonly times: readonly PlanTime[];
+  readonly musicians: readonly Musician[];
+}
+
+/** Who would play a song put after that item: its service's own people, or everyone's. */
+export const playersAfter = (
+  { items, times, musicians }: PlanWithPlayers,
+  afterItemId: string | null
+): readonly Musician[] => {
+  const service = servicePartsOf(items, times)?.find((part) =>
+    part.items.some(({ id }) => id === afterItemId)
+  );
+  if (service === undefined) {
+    return musicians;
+  }
+  const itemIds = new Set(service.items.map(({ id }) => id));
+  return musicians.filter((musician) =>
+    itemsToLearn(musician, items, times).some(({ id }) => itemIds.has(id))
+  );
+};
+
+/** By item id, the plan's songs that some of their own service's players are new to. */
+export const songNewcomers = (
+  { items, times, musicians }: PlanWithPlayers,
+  histories: ReadonlyMap<string, SongPast>,
+  pastPlans: PastPlans,
   todayKey: string,
   orgTimeZone: string
 ): ReadonlyMap<string, SongNewcomers> => {
   const spares = sparesOf(items);
-  const own = musicians.map((musician) => {
-    const plans = pastPlans.get(musician.personId);
-    return {
-      musician,
-      needs: new Set(itemsToLearn(musician, items, times).map(({ id }) => id)),
-      planIds:
-        plans === undefined ? null : new Set(plans.map(({ planId }) => planId)),
-    };
-  });
-  const newcomers = new Map<string, SongNewcomers>();
-  for (const { id, itemType, song } of items) {
-    if (itemType !== "song" || song === null || spares.has(id)) {
-      continue;
-    }
-    const sungOn = plansBefore(histories.get(song.id), todayKey, orgTimeZone);
-    const players = own.filter(({ needs }) => needs.has(id));
-    if (
-      sungOn === null ||
-      sungOn.size === 0 ||
-      players.some(({ planIds }) => planIds === null)
-    ) {
-      continue;
-    }
-    const people = players.flatMap(({ musician, planIds }) =>
-      [...sungOn].some((planId) => planIds?.has(planId) === true)
-        ? []
-        : [musician]
-    );
-    if (people.length > 0) {
-      newcomers.set(id, { people, total: players.length });
-    }
-  }
-  return newcomers;
+  const needs = musicians.map((musician) => ({
+    musician,
+    itemIds: new Set(itemsToLearn(musician, items, times).map(({ id }) => id)),
+  }));
+  return new Map(
+    items.flatMap(({ id, itemType, song }): [string, SongNewcomers][] => {
+      if (itemType !== "song" || song === null || spares.has(id)) {
+        return [];
+      }
+      const found = newcomersTo(
+        histories.get(song.id),
+        needs.flatMap(({ musician, itemIds }) =>
+          itemIds.has(id) ? [musician] : []
+        ),
+        pastPlans,
+        todayKey,
+        orgTimeZone
+      );
+      return found === null ? [] : [[id, found]];
+    })
+  );
 };
