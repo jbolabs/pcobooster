@@ -15,6 +15,7 @@ import type {
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import {
@@ -108,7 +109,7 @@ const PlanChoices = ({
   now: Date;
   onAdded: () => void;
 }) => {
-  const { plans, loading, failed, retry } = useUpcomingPlans(serviceTypes, {
+  const { plans, loading, failure } = useUpcomingPlans(serviceTypes, {
     enabled: open,
     now,
   });
@@ -140,15 +141,12 @@ const PlanChoices = ({
             </div>
           ))
         : null}
-      {failed ? (
-        <div className="text-muted-foreground flex items-center justify-between gap-3 px-1.5 py-2 text-sm">
-          Couldn’t load every plan.
-          <Button type="button" variant="outline" size="sm" onClick={retry}>
-            Try again
-          </Button>
+      {failure === null ? null : (
+        <div className="px-1.5 py-2">
+          <InlineRetry label="Couldn’t load every plan." failure={failure} />
         </div>
-      ) : null}
-      {plans.length === 0 && !loading && !failed ? (
+      )}
+      {plans.length === 0 && !loading && failure === null ? (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
           No upcoming plans
         </p>
@@ -190,7 +188,7 @@ export const AddToPlanButton = ({
             </ResponsivePopoverTitle>
           </ResponsivePopoverHeader>
         </div>
-        <div className="max-h-80 overflow-y-auto overscroll-contain p-1.5 max-md:max-h-none">
+        <div className="max-h-80 overflow-y-auto overscroll-contain p-1.5 max-md:max-h-none max-md:px-2.25">
           <PlanChoices
             choice={choice}
             serviceTypes={editable}

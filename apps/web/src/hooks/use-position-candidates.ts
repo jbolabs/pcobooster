@@ -1,6 +1,7 @@
 import {
   batchHasAnswered,
   callForQuery,
+  isQueryFresh,
   speculativeQuery,
 } from "@pcobooster/client/query";
 import type {
@@ -36,8 +37,9 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadServiceTypes } from "@/hooks/use-service-types";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { isWaiting } from "@/lib/is-waiting";
+import { readFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import {
   readCachedCandidateAvailability,
   readCachedPlanWindowHistory,
@@ -346,15 +348,12 @@ const combineDetailQueries = (
   results: readonly UseQueryResult<CandidateDetail[]>[]
 ) => ({
   details: collectCandidateDetails(results.map(({ data }) => data)),
-  failedCount: results.filter(({ isError }) => isError).length,
-  isFetching: results.some(({ isFetching }) => isFetching),
-  retryFailed: () => {
-    for (const result of results) {
-      if (result.isError) {
-        void result.refetch();
-      }
-    }
-  },
+  reads: results.map(({ data, error, isFetching, refetch }) => ({
+    data,
+    error,
+    isFetching,
+    refetch,
+  })),
 });
 
 /**
@@ -376,12 +375,12 @@ export interface PositionCandidateList {
   /** Candidates are showing while history or availability still loads. */
   isEnriching: boolean;
   isFetching: boolean;
-  failedPartCount: number;
   /** Why there is no list at all; null while one shows or is on its way. */
-  loadError: Error | null;
+  listFailure: LoadFailure | null;
+  /** Why some history or availability is missing from the list. */
+  partFailure: LoadFailure | null;
   /** The weeks around the plan didn't load, so an empty history means nothing. */
   historyUnknown: boolean;
-  retryFailed: () => void;
 }
 
 /**
@@ -411,11 +410,6 @@ const useScoreHold = (
   }, [holdKey, isEnriching]);
   return isEnriching && releasedHoldKey !== holdKey;
 };
-
-/** Why a query has nothing to show; a failed refresh still has its last answer. */
-const firstReadError = (
-  query: Pick<UseQueryResult, "data" | "error">
-): Error | null => (query.data === undefined ? query.error : null);
 
 /**
  * The Assign view's candidate list, loaded progressively: candidates first (about 3 Planning
@@ -535,30 +529,9 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     [candidates, details, scheduleHistory, slot, windowHistory]
   );
 
-  const historyFailed = historyQuery.isError;
-  const { refetch: refetchHistory } = historyQuery;
-  const { isError: candidatesFailed, refetch: refetchCandidates } =
-    candidatesQuery;
-  const { retryFailed: retryFailedDetails } = detailQueries;
-  const retryFailed = useCallback(() => {
-    if (candidatesFailed) {
-      void refetchCandidates();
-    }
-    if (historyFailed) {
-      void refetchHistory();
-    }
-    retryFailedDetails();
-  }, [
-    candidatesFailed,
-    historyFailed,
-    refetchCandidates,
-    refetchHistory,
-    retryFailedDetails,
-  ]);
-
   const complete = list?.complete ?? false;
-  const failedPartCount = (historyFailed ? 1 : 0) + detailQueries.failedCount;
-  const isEnriching = list !== undefined && !complete && failedPartCount === 0;
+  const partFailure = readFailureOf([historyQuery, ...detailQueries.reads]);
+  const isEnriching = list !== undefined && !complete && partFailure === null;
   const isHoldingForScores = useScoreHold(
     slot === null ? null : `${slot.planId}:${slot.teamId}:${slot.positionId}`,
     list !== undefined,
@@ -573,10 +546,9 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     isFetching:
       candidatesQuery.isFetching ||
       historyQuery.isFetching ||
-      detailQueries.isFetching,
-    failedPartCount,
-    loadError: firstReadError(candidatesQuery),
-    historyUnknown: firstReadError(historyQuery) !== null,
-    retryFailed,
+      detailQueries.reads.some(({ isFetching }) => isFetching),
+    listFailure: readFailureOf([candidatesQuery]),
+    partFailure,
+    historyUnknown: readFailureOf([historyQuery]) !== null,
   } satisfies PositionCandidateList;
 };

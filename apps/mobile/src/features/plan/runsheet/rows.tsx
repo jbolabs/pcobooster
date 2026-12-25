@@ -23,10 +23,7 @@ import {
   padding,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import {
-  notesFor,
-  ranLength,
-} from "@pcobooster/planning-center-models/plan-item-cues";
+import { notesFor } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import type {
   ArrangementOption,
@@ -34,7 +31,7 @@ import type {
   PlanItem,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
-import { Linking } from "react-native";
+import { Linking, useWindowDimensions } from "react-native";
 
 import { CARD_HEADER_TINT } from "../../../components/card-header";
 import {
@@ -42,6 +39,7 @@ import {
   tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useToasts } from "../../../lib/toasts";
 import { NativeLabel } from "../native-label";
 import {
@@ -52,7 +50,11 @@ import {
   recentLabel,
   rowFacts,
   songUrl,
+  timeFacts,
 } from "./formatting";
+
+/** Fits "32:00" at the standard text size; larger text widens it. */
+const TIME_COLUMN_WIDTH = 46;
 
 const destructiveButton = { role: "destructive" } as const;
 
@@ -112,6 +114,8 @@ const InsertMenu = ({
 const RowContent = (props: RowProps) => {
   const { item, actions, canEdit, options, recent } = props;
   const variant = useColorVariant();
+  const { fontScale } = useWindowDimensions();
+  const largeText = useIsAccessibilitySize();
   if (item.itemType === "header") {
     return (
       <HStack
@@ -155,7 +159,19 @@ const RowContent = (props: RowProps) => {
     );
   }
   const facts = rowFacts(item, options, recent !== null);
-  const ran = ranLength(item);
+  const [length, ...lengthNotes] = timeFacts(item);
+  const recentPlay =
+    recent === null ? null : (
+      <NativeLabel font="meta" color="statusPendingText">
+        ◷ {recentLabel(recent)}
+      </NativeLabel>
+    );
+  const factsLine =
+    facts === "" ? null : (
+      <NativeLabel font="meta" color="inkSecondary">
+        {facts}
+      </NativeLabel>
+    );
   return (
     <HStack
       alignment="firstTextBaseline"
@@ -168,29 +184,42 @@ const RowContent = (props: RowProps) => {
         accessibilityIdentifier(`run-sheet-row-${item.id}`),
       ]}
     >
-      <VStack
-        alignment="leading"
-        modifiers={[frame({ width: 46, alignment: "leading" })]}
-      >
-        <NativeLabel font="meta" color="inkSecondary" tabular>
-          {lengthLabel(item.length)}
-        </NativeLabel>
-        {item.servicePosition === "during" ? null : (
-          <NativeLabel font="caption2" color="inkSecondary">
-            {item.servicePosition === "pre" ? "before" : "after"}
+      {largeText ? null : (
+        <VStack
+          alignment="leading"
+          modifiers={[
+            frame({
+              width: TIME_COLUMN_WIDTH * Math.max(1, fontScale),
+              alignment: "leading",
+            }),
+          ]}
+        >
+          <NativeLabel font="meta" color="inkSecondary" tabular>
+            {length}
           </NativeLabel>
-        )}
-        {ran === null ? null : (
-          <NativeLabel font="caption2" color="inkSecondary" tabular>
-            {`ran ${lengthLabel(ran)}`}
-          </NativeLabel>
-        )}
-      </VStack>
+          {lengthNotes.map((note) => (
+            <NativeLabel
+              key={note}
+              font="caption2"
+              color="inkSecondary"
+              tabular
+            >
+              {note}
+            </NativeLabel>
+          ))}
+        </VStack>
+      )}
       <VStack
         alignment="leading"
         spacing={3}
         modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
       >
+        {largeText ? (
+          // A column beside the title would leave it too narrow, so the time goes above.
+          <NativeLabel font="meta" color="inkSecondary" tabular>
+            {timeFacts(item).join(" · ")}
+          </NativeLabel>
+        ) : null}
         <HStack spacing={4}>
           <NativeLabel>{itemTitle(item)}</NativeLabel>
           {item.itemType === "media" ? (
@@ -203,18 +232,16 @@ const RowContent = (props: RowProps) => {
             />
           ) : null}
         </HStack>
-        {facts === "" && recent === null ? null : (
+        {largeText ? (
+          <>
+            {factsLine}
+            {recentPlay}
+          </>
+        ) : null}
+        {largeText || (factsLine === null && recentPlay === null) ? null : (
           <HStack spacing={8}>
-            {facts === "" ? null : (
-              <NativeLabel font="meta" color="inkSecondary">
-                {facts}
-              </NativeLabel>
-            )}
-            {recent === null ? null : (
-              <NativeLabel font="meta" color="statusPendingText">
-                ◷ {recentLabel(recent)}
-              </NativeLabel>
-            )}
+            {factsLine}
+            {recentPlay}
           </HStack>
         )}
         {item.description === "" ? null : (
@@ -259,7 +286,7 @@ const RowMenu = ({
       />
       {item.song === null || actions.chart === null ? null : (
         <Button
-          label="Chord Chart"
+          label="Chord chart"
           systemImage="music.note.list"
           onPress={() => {
             actions.chart?.(item);
@@ -300,7 +327,7 @@ const RowMenu = ({
             </Menu>
           )}
           <Button
-            label="Replace Song"
+            label="Replace song"
             systemImage="arrow.triangle.2.circlepath"
             onPress={() => {
               actions.replace(item);
@@ -311,7 +338,7 @@ const RowMenu = ({
       {canEdit ? (
         <>
           <Menu
-            label="Add Below"
+            label="Add below"
             systemImage="text.line.first.and.arrowtriangle.forward"
           >
             <InsertMenu actions={actions} afterItemId={item.id} />
@@ -319,7 +346,7 @@ const RowMenu = ({
           <Section>
             {index === 0 ? null : (
               <Button
-                label="Move Up"
+                label="Move up"
                 systemImage="arrow.up"
                 onPress={() => {
                   actions.move(item, -1);
@@ -328,7 +355,7 @@ const RowMenu = ({
             )}
             {index === count - 1 ? null : (
               <Button
-                label="Move Down"
+                label="Move down"
                 systemImage="arrow.down"
                 onPress={() => {
                   actions.move(item, 1);
@@ -449,7 +476,7 @@ export const RunSheetRow = (props: RowProps) => {
           </SwipeActions.Actions>
           <SwipeActions.Actions edge="leading" allowsFullSwipe={false}>
             <Button
-              label="Add Song Below"
+              label="Add song below"
               systemImage="music.note"
               modifiers={[tint(resolvedTokenColor("inkFill", variant))]}
               onPress={() => {

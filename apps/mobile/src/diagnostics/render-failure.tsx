@@ -33,7 +33,7 @@ export const RenderFailure = ({ error, retry }: ErrorBoundaryProps) => {
             onPress={() => {
               void retry();
             }}
-            title="Try Again"
+            title="Try again"
           />
         }
         artwork="warning"

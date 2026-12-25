@@ -478,7 +478,7 @@ export const ChartPdfScreen = () => {
     <>
       <Stack.Screen
         options={{
-          title: chart.data === undefined ? "Chord Chart" : title,
+          title: chart.data === undefined ? "Chord chart" : title,
           unstable_headerRightItems: () => [
             ...(shownFile === null
               ? []

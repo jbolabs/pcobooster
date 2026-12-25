@@ -38,8 +38,9 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CSSProperties, SubmitEvent as ReactSubmitEvent } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
+import { AddPositionPopover } from "@/components/schedule/add-position-popover";
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import {
   DeclinedPersonContent,
@@ -80,7 +81,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { HoverLabel } from "@/components/ui/hover-card";
-import { Input } from "@/components/ui/input";
 import { Item } from "@/components/ui/item";
 import {
   Panel,
@@ -89,11 +89,6 @@ import {
   PanelRows,
   PanelTitle,
 } from "@/components/ui/panel";
-import {
-  ResponsivePopover,
-  ResponsivePopoverContent,
-  ResponsivePopoverTrigger,
-} from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsReturn } from "@/hooks/use-is-return";
 import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
@@ -106,6 +101,7 @@ import {
   reorderLineupColumnIds,
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
+import type { AddPosition } from "@/lib/schedule/add-position";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,
@@ -118,11 +114,6 @@ import { cn } from "@/lib/utils";
  * `row` lays teams side by side in one row that scrolls sideways (Lineup);
  * `stack` puts them in one column (Assign's position list, and phones).
  */
-
-type AddPosition = (
-  team: { teamId: string; teamName: string },
-  positionName: string
-) => SlotRef | null;
 
 interface SelectedSlot {
   teamId: string | null;
@@ -149,6 +140,7 @@ interface RosterContext {
   onSelectPosition: (slot: SlotRef) => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   onAddPosition?: AddPosition;
+  groups: readonly TeamPositionGroup[];
 }
 
 /** Position on the left, its people beside it, so the names line up down the team. */
@@ -587,91 +579,6 @@ const PositionRows = ({
   );
 };
 
-const AddPositionRow = ({
-  group,
-  onAddPosition,
-  onSelectPosition,
-}: {
-  group: TeamPositionGroup;
-  onAddPosition: AddPosition;
-  onSelectPosition: (slot: SlotRef) => void;
-}) => {
-  const [open, setOpen] = useState(false);
-  const [positionName, setPositionName] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    }
-  }, [open]);
-
-  const handleSubmit = (event: ReactSubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedName = positionName.trim();
-    if (!trimmedName) {
-      return;
-    }
-    const slot = onAddPosition(
-      { teamId: group.teamId, teamName: group.teamName },
-      trimmedName
-    );
-    if (!slot) {
-      return;
-    }
-    setPositionName("");
-    setOpen(false);
-    onSelectPosition(slot);
-  };
-
-  return (
-    <PanelRows render={<li />}>
-      <ResponsivePopover open={open} onOpenChange={setOpen}>
-        <ResponsivePopoverTrigger
-          render={
-            <Item
-              size="row"
-              className="min-h-9"
-              render={
-                <button
-                  type="button"
-                  aria-label={`Add ${group.teamName} position`}
-                />
-              }
-            />
-          }
-        >
-          <Plus className="text-muted-foreground size-4" aria-hidden />
-          <span className="text-muted-foreground text-xs">Add position</span>
-        </ResponsivePopoverTrigger>
-        <ResponsivePopoverContent
-          title="Add position"
-          align="start"
-          side="bottom"
-          sideOffset={6}
-          className="w-[min(18rem,calc(100vw-2rem))]"
-        >
-          <form className="flex gap-2 p-3" onSubmit={handleSubmit}>
-            <Input
-              ref={inputRef}
-              value={positionName}
-              onChange={(event) => {
-                setPositionName(event.target.value);
-              }}
-              placeholder="Position name"
-              aria-label={`New ${group.teamName} position`}
-              className="h-8"
-            />
-            <Button type="submit" size="sm" disabled={!positionName.trim()}>
-              Add
-            </Button>
-          </form>
-        </ResponsivePopoverContent>
-      </ResponsivePopover>
-    </PanelRows>
-  );
-};
-
 const TeamPanel = ({
   group,
   context,
@@ -702,8 +609,12 @@ const TeamPanel = ({
     0
   );
   const open = !collapsed;
-  const { onAddPosition: handleAddPosition, onSelectPosition: handleSelect } =
-    context;
+  const {
+    groups,
+    serviceTypeId,
+    onAddPosition: handleAddPosition,
+    onSelectPosition: handleSelect,
+  } = context;
   // A collapsed team still shows its selected position, so the selection never hides.
   const selectedWhileCollapsed = collapsed
     ? group.positions.find(
@@ -792,12 +703,33 @@ const TeamPanel = ({
         <CollapsibleContent>
           <PanelBody render={<ul />}>
             {group.positions.map(renderPosition)}
-            {handleAddPosition ? (
-              <AddPositionRow
-                group={group}
-                onAddPosition={handleAddPosition}
-                onSelectPosition={handleSelect}
-              />
+            {handleAddPosition !== undefined && serviceTypeId !== null ? (
+              <PanelRows render={<li />}>
+                <AddPositionPopover
+                  serviceTypeId={serviceTypeId}
+                  groups={groups}
+                  team={group}
+                  onAddPosition={handleAddPosition}
+                  onSelectPosition={handleSelect}
+                  trigger={
+                    <Item
+                      size="row"
+                      className="min-h-9"
+                      render={
+                        <button
+                          type="button"
+                          aria-label={`Add ${group.teamName} position`}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <Plus className="text-muted-foreground size-4" aria-hidden />
+                  <span className="text-muted-foreground text-xs">
+                    Add position
+                  </span>
+                </AddPositionPopover>
+              </PanelRows>
             ) : null}
           </PanelBody>
         </CollapsibleContent>
@@ -896,7 +828,7 @@ const TEAMS_ON_SCREEN = 8;
 const TEAMS_ON_PHONE = 4;
 
 /** A plan whose teams have no positions to fill. */
-export const NoPositions = () => (
+export const NoPositions = ({ children }: { children?: ReactNode }) => (
   <Empty className="min-h-[16rem]">
     <EmptyHeader>
       <EmptyMedia variant="icon">
@@ -904,8 +836,39 @@ export const NoPositions = () => (
       </EmptyMedia>
       <EmptyTitle>No positions yet</EmptyTitle>
     </EmptyHeader>
+    {children}
   </Empty>
 );
+
+/** Brings a team that isn't on the plan onto it, one of its positions at a time. */
+export const AddTeamButton = ({
+  serviceTypeId,
+  groups,
+  onAddPosition,
+  onSelectPosition,
+}: Pick<TeamRosterProps, "serviceTypeId" | "groups" | "onAddPosition"> & {
+  onSelectPosition: (slot: SlotRef) => void;
+}) =>
+  serviceTypeId === null || onAddPosition === undefined ? null : (
+    <div>
+      <AddPositionPopover
+        serviceTypeId={serviceTypeId}
+        groups={groups}
+        onAddPosition={onAddPosition}
+        onSelectPosition={onSelectPosition}
+        trigger={
+          <Button
+            type="button"
+            variant={groups.length === 0 ? "default" : "ghost"}
+            size="sm"
+          />
+        }
+      >
+        <Plus aria-hidden data-icon="inline-start" />
+        Add team
+      </AddPositionPopover>
+    </div>
+  );
 
 /** A plan's teams as rosters: each position, then the people on it. */
 export const TeamRoster = ({
@@ -985,8 +948,16 @@ export const TeamRoster = ({
     return <TeamRosterSkeleton layout={layout} />;
   }
 
+  const addTeam = (
+    <AddTeamButton
+      serviceTypeId={serviceTypeId}
+      groups={groups}
+      onAddPosition={onAddPosition}
+      onSelectPosition={onSelectPosition}
+    />
+  );
   if (groups.length === 0) {
-    return <NoPositions />;
+    return <NoPositions>{addTeam}</NoPositions>;
   }
 
   const context: RosterContext = {
@@ -1002,6 +973,7 @@ export const TeamRoster = ({
     onSelectPosition,
     getSlotIntentProps,
     onAddPosition,
+    groups,
   };
 
   if (isMobile || !reorderable) {
@@ -1022,6 +994,7 @@ export const TeamRoster = ({
             />
           )}
         </ScreenfulFirst>
+        {addTeam}
       </div>
     );
   }
@@ -1072,6 +1045,7 @@ export const TeamRoster = ({
                 />
               )}
             </ScreenfulFirst>
+            {addTeam}
           </div>
         </SortableContext>
         <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>

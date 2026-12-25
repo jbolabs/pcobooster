@@ -110,7 +110,7 @@ const RowSeparator = () => (
 /** The filter and sort menu (Swift `filterMenu`): sorting is by relevance while searching. */
 const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
   type: "menu",
-  label: "Filter and Sort",
+  label: "Filter and sort",
   accessibilityLabel: `Filter and sort songs, ${songLibraryFilterLabel(model.filter)}`,
   icon: {
     type: "sfSymbol",

@@ -2,7 +2,7 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, AppState, Linking, Settings } from "react-native";
+import { AppState, Linking, Settings } from "react-native";
 
 import { refreshWhileOnline } from "../../app-shell/connection";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { playHaptic } from "../../design/haptics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { useToasts } from "../../lib/toasts";
@@ -32,6 +33,7 @@ import {
 } from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
+import { blockedTimesKeys } from "./roster-conflicts";
 import { usePlanWriter } from "./use-plan-writer";
 
 export const usePlanShell = () => {
@@ -151,7 +153,7 @@ export const usePlanShell = () => {
     })();
   };
   const handleTitleMenu = () => {
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: header.title,
         message: header.subtitle,
@@ -195,6 +197,13 @@ export const usePlanShell = () => {
     setRefreshing(true);
     void (async () => {
       try {
+        // The lineup's marks read again behind the refresh, which doesn't wait for them.
+        await cache.invalidateQueries({
+          queryKey: blockedTimesKeys.batches(context.scope),
+        });
+        void cache.invalidateQueries({
+          queryKey: blockedTimesKeys.rosters(context.scope),
+        });
         await refreshWhileOnline(async () => {
           await refreshPlanReads([
             async () => await plan.refetch(),

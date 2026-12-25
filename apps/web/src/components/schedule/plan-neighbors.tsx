@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import {
   PlanTitlesEditor,
   usePlanTitlesEditor,
@@ -24,6 +25,7 @@ import {
   ADJACENT_PLANS_LIMIT,
   createAdjacentPlansQueryOptions,
 } from "@/hooks/use-plans";
+import { readFailureOf } from "@/lib/load-failure";
 import { buildPlanSubtitle, formatHeaderPlanDate } from "@/lib/plan-heading";
 import { listedPlansOn, planTarget } from "@/lib/plan-neighbors";
 import type { PlanDirection, PlanNeighbors } from "@/lib/plan-neighbors";
@@ -87,6 +89,7 @@ export const PlanNeighborList = ({
     oldestFirst && direction === "previous"
       ? nearestFirst.toReversed()
       : nearestFirst;
+  const failure = readFailureOf([lookup]);
   const loadingCount =
     needsLookup && lookup.isPending ? ADJACENT_PLANS_LIMIT - listed.length : 0;
   const side = direction === "previous" ? "earlier" : "later";
@@ -131,9 +134,17 @@ export const PlanNeighborList = ({
           <Skeleton variant="text" className="h-3 w-24" />
         </div>
       ))}
-      {plans.length === 0 && loadingCount === 0 ? (
+      {failure === null ? null : (
+        <div className="px-1.5 py-2">
+          <InlineRetry
+            label={`Couldn’t load ${side} plans.`}
+            failure={failure}
+          />
+        </div>
+      )}
+      {plans.length === 0 && loadingCount === 0 && failure === null ? (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
-          {lookup.isError ? "Couldn’t load plans." : `No ${side} plans`}
+          No {side} plans
         </p>
       ) : null}
     </div>

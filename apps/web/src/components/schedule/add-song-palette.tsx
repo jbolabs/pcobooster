@@ -1,4 +1,4 @@
-import { speculativeQuery } from "@pcobooster/client/query";
+import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import {
   formatCompactAgo,
@@ -43,7 +43,6 @@ import {
 import { useSongSearch } from "@/hooks/use-song-search";
 import { useSongSuggestions } from "@/hooks/use-song-suggestions";
 import { currentDate } from "@/lib/clock";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";

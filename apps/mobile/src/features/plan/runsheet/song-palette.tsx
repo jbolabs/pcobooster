@@ -22,7 +22,7 @@ import { KeyBadge } from "../../../components/key-badge";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import type { PlanContentWriter } from "../content-writes";
-import { EditorSection, EditorSheet } from "../editor-sheet";
+import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
@@ -30,7 +30,7 @@ import { songReads } from "./reads";
 import { previewFactRows } from "./song-facts";
 import { SongHistory, usePlanDate } from "./song-history";
 
-/** History rows the song preview shows before "Show All". */
+/** History rows the song preview shows before "Show all". */
 const PREVIEW_HISTORY_ROWS = 8;
 
 interface PaletteContext {
@@ -87,16 +87,9 @@ const SongPreview = ({
         },
       ]}
     >
-      <AppText font="pageTitle">{song.title}</AppText>
-      {song.author === "" ? null : (
-        <AppText color={colors.inkSecondary} font="rowDetail">
-          {song.author}
-        </AppText>
-      )}
+      {song.author === "" ? null : <EditorNote>{song.author}</EditorNote>}
       {palette.planSongIds.has(song.id) ? (
-        <AppText font="meta" color={colors.inkSecondary}>
-          ✓ Already in this plan
-        </AppText>
+        <EditorNote font="meta">✓ Already in this plan</EditorNote>
       ) : null}
       <EditorSection title="Facts">
         {options.data === undefined && options.error === null ? (
@@ -261,7 +254,7 @@ export const SongPalette = ({
     planSongIds: new Set(
       planItems.flatMap((item) => (item.song === null ? [] : [item.song.id]))
     ),
-    actionTitle: replacing === undefined ? "Add to Plan" : "Replace",
+    actionTitle: replacing === undefined ? "Add to plan" : "Replace",
   };
   /** Adds the song with the arrangement, key, layout and length its loaded options suggest;
    * without them Planning Center's defaults apply on the server. */
@@ -318,7 +311,7 @@ export const SongPalette = ({
   };
   return (
     <EditorSheet
-      title={replacing === undefined ? "Add Song" : "Replace Song"}
+      title={replacing === undefined ? "Add song" : "Replace song"}
       onClose={onClose}
     >
       <TextInput
@@ -326,7 +319,8 @@ export const SongPalette = ({
         testID="song-search-field"
         placeholder="Search songs"
         style={{
-          padding: 12,
+          paddingHorizontal: 16,
+          paddingVertical: 12,
           borderRadius: 12,
           color: colors.ink,
           backgroundColor: colors.surfaceSecondary,

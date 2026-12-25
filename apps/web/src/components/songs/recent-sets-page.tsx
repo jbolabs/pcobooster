@@ -5,6 +5,7 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/panel";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
+import { readFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
 /** The song under the pointer, so every set that has it can show where. */
@@ -81,34 +83,18 @@ const SetBody = ({
   planId: string;
   pointed: PointedSong;
 }) => {
-  const { data, isError, isFetching, refetch } = usePlanItems(
-    serviceTypeId,
-    planId
-  );
-  if (data === undefined && isError) {
-    return (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        Couldn’t load these songs.
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={isFetching}
-          onClick={() => {
-            void refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </p>
-    );
+  const items = usePlanItems(serviceTypeId, planId);
+  const failure = readFailureOf([items]);
+  if (failure !== null) {
+    return <InlineRetry label="Couldn’t load these songs." failure={failure} />;
   }
+  const { data } = items;
   if (data === undefined) {
     return <SetSongsSkeleton />;
   }
   const songs = data.filter((item) => item.itemType === "song");
   return songs.length === 0 ? (
-    <p className="text-muted-foreground text-sm">No songs yet</p>
+    <p className="text-muted-foreground text-sm">No songs</p>
   ) : (
     <SetSongs songs={songs} pointed={pointed} />
   );

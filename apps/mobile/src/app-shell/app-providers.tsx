@@ -511,7 +511,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
             [
               { text: "Cancel", style: "cancel" },
               {
-                text: "Open Demo",
+                text: "Open demo",
                 onPress: () => {
                   void open();
                 },

@@ -119,9 +119,13 @@ export const RotationSkeleton = () => (
 
 const LibrarySkeleton = () => (
   <>
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_9rem_10rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_9rem_10rem_auto]">
       <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
-      <div className="grid grid-cols-2 gap-2 md:contents">
+      <Skeleton
+        variant="round"
+        className="h-9 w-28 max-md:w-9 lg:order-last pointer-coarse:h-11 max-md:pointer-coarse:w-11"
+      />
+      <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
       </div>
@@ -148,9 +152,17 @@ export const SongsPageSkeleton = () => {
       layout={view === "rotation" ? "fill" : "scroll"}
     >
       <SongsTitle />
-      <div className="flex items-center justify-between gap-2">
-        <Skeleton variant="round" className="h-9 w-48 pointer-coarse:h-11" />
-        <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Skeleton
+          variant="round"
+          className="h-9 w-60 max-md:w-full pointer-coarse:h-11"
+        />
+        {view === "library" ? null : (
+          <Skeleton
+            variant="round"
+            className="h-9 w-36 max-md:w-full pointer-coarse:h-11"
+          />
+        )}
       </div>
       {viewSkeletons[view]}
     </PageShell>

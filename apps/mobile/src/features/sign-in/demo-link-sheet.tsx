@@ -63,7 +63,7 @@ export const DemoLinkSheet = ({
       onRequestClose={onClose}
     >
       <View style={styles.root}>
-        <AppText font="pageTitle">Open a Demo</AppText>
+        <AppText font="pageTitle">Open a demo</AppText>
         <AppText font="rowDetail">
           Paste your demo link or key. Explore a read-only demo.
         </AppText>
@@ -86,7 +86,7 @@ export const DemoLinkSheet = ({
         <BottomActionBar
           actions={[
             {
-              title: "Open Demo",
+              title: "Open demo",
               disabled: key === null || opening,
               isBusy: opening,
               onPress: () => {

@@ -1,6 +1,5 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
-import { plansTheyCanServe } from "@pcobooster/planning-center-models/new-volunteers";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type {
   ServiceType,
@@ -11,13 +10,20 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { peopleDashboardRosterQueryOptions } from "@/hooks/use-people-dashboard";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
+import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { usePlanningCenterAccess } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useUpcomingPlans } from "@/hooks/use-upcoming-plans";
 import { isWaiting } from "@/lib/is-waiting";
-import { openingsFor, positionIdsOf } from "@/lib/person-openings";
+import { readFailureOf } from "@/lib/load-failure";
+import {
+  isAwayFor,
+  openingsFor,
+  plansTheyMayServe,
+  positionIdsOf,
+} from "@/lib/person-openings";
 
 const NO_SERVICE_TYPES: ServiceType[] = [];
 
@@ -41,8 +47,8 @@ export const useCanSchedule = (): boolean => {
 };
 
 /**
- * Open positions someone could take on their next `planLimit` free plans, soonest first. Days
- * they are away or have declined are left out before any plan's roster is read.
+ * Open positions someone could take on their next `planLimit` free plans, soonest first. Plans
+ * they are away for or have declined are left out before any plan's roster is read.
  */
 export const usePersonOpenings = (
   { id: personId, rhythm }: Pick<PeopleDashboardPerson, "id" | "rhythm">,
@@ -97,15 +103,36 @@ export const usePersonOpenings = (
   // Every list has to answer first, or a later one would push plans out of the limit.
   const ready =
     !positionsLoading && !upcoming.loading && blockouts.data !== undefined;
-  const freePlans = ready
-    ? plansTheyCanServe(
+  const possible = ready
+    ? plansTheyMayServe(
         upcoming.plans,
         { blockouts: blockouts.data, declinedDays: rhythm.declinedAhead },
         now,
         orgTimeZone
       )
     : [];
-  const plans = freePlans.slice(0, planLimit);
+  const shown = possible.slice(0, planLimit);
+  const timed = shown.flatMap(({ plan, needsTimes }) =>
+    needsTimes ? [plan] : []
+  );
+  const planTimes = useQueries({
+    queries: timed.map(({ serviceTypeId, planId }) =>
+      createPlanTimesQueryOptions(serviceTypeId, planId)
+    ),
+  });
+  const timesByPlanId = new Map(
+    timed.map(({ planId }, index) => [planId, planTimes[index]?.data])
+  );
+  const plans = shown.flatMap(({ plan, needsTimes }) => {
+    if (!needsTimes) {
+      return [plan];
+    }
+    const times = timesByPlanId.get(plan.planId);
+    return times === undefined ||
+      isAwayFor(plan.sortDate, times, blockouts.data ?? [], orgTimeZone)
+      ? []
+      : [plan];
+  });
   const rosters = useQueries({
     queries: plans.map(({ serviceTypeId, planId, seriesId }) =>
       createTeamPositionsQueryOptions(serviceTypeId, planId, seriesId)
@@ -120,21 +147,14 @@ export const usePersonOpenings = (
       })
     )
   );
-  const parts = [roster, blockouts, ...teamPositions, ...rosters];
+  const reads = [roster, blockouts, ...teamPositions, ...planTimes, ...rosters];
+  const failure = upcoming.failure ?? readFailureOf(reads);
   return {
     openings,
     loading:
-      (!ready && !parts.some(({ isError }) => isError) && !upcoming.failed) ||
-      rosters.some(isWaiting),
-    failed: upcoming.failed || parts.some(({ isError }) => isError),
-    hasMorePlans: freePlans.length > planLimit,
-    retry: () => {
-      upcoming.retry();
-      for (const part of parts) {
-        if (part.isError) {
-          void part.refetch();
-        }
-      }
-    },
+      (!ready && failure === null) ||
+      [...planTimes, ...rosters].some(isWaiting),
+    failure,
+    hasMorePlans: possible.length > planLimit,
   };
 };

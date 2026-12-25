@@ -1,28 +1,20 @@
-import {
-  blockedTimesWindow,
-  serviceDays,
-} from "@pcobooster/planning-center-models/blocked-times";
+import { readSameTimePlans } from "@pcobooster/client/same-time-plans";
+import { blockedTimesWindow } from "@pcobooster/planning-center-models/blocked-times";
 import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
-import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import {
   findRosterConflicts,
   scheduledPersonIds,
-  sharesServiceStart,
 } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   OtherPlanRoster,
   RosterConflict,
 } from "@pcobooster/planning-center-models/roster-conflicts";
-import { parsePlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type {
-  Plan,
   PlanTime,
-  ServiceType,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
@@ -36,71 +28,8 @@ import { createPlansQueryOptions } from "@/hooks/use-plans";
 import { loadServiceTypes } from "@/hooks/use-service-types";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { queryKeys } from "@/lib/query-keys";
-import { inTurn, orNoAccess, readQuietly } from "@/lib/read-quietly";
+import { readQuietly } from "@/lib/read-quietly";
 import { isUpcoming } from "@/lib/schedule/upcoming";
-
-interface PlanToCheck {
-  planId: string;
-  times: readonly PlanTime[];
-  /** Calendar days the plan has services on. */
-  days: ReadonlySet<string>;
-  orgTimeZone: string;
-}
-
-/**
- * Rosters of the plans with a service starting when one of this plan's does. Lists cost a
- * request per service type and are usually cached; only plans on the same day are asked for
- * their times, and only those sharing a start for their roster.
- */
-const readSameTimePlans = async (
-  queryClient: QueryClient,
-  { planId, times, days, orgTimeZone }: PlanToCheck,
-  signal: AbortSignal
-): Promise<OtherPlanRoster[]> => {
-  const isSameDay = ({ id, sortDate }: Plan) => {
-    const date = parsePlanDate(sortDate);
-    return (
-      id !== planId &&
-      date !== null &&
-      days.has(formatCalendarDayInTimeZone(date, orgTimeZone))
-    );
-  };
-  const readPlan = async (
-    serviceType: ServiceType,
-    plan: Plan
-  ): Promise<OtherPlanRoster[]> => {
-    const otherTimes = await readQuietly(
-      queryClient,
-      createPlanTimesQueryOptions(serviceType.id, plan.id),
-      signal
-    );
-    if (!sharesServiceStart(times, otherTimes)) {
-      return [];
-    }
-    const groups = await readQuietly(
-      queryClient,
-      createTeamPositionsQueryOptions(
-        serviceType.id,
-        plan.id,
-        plan.seriesId ?? null
-      ),
-      signal
-    );
-    return [{ serviceTypeName: serviceType.name, times: otherTimes, groups }];
-  };
-  const serviceTypes = await loadServiceTypes(queryClient);
-  const rosters = await inTurn(serviceTypes, async (serviceType) => {
-    const plans = await orNoAccess(
-      readQuietly(queryClient, createPlansQueryOptions(serviceType.id), signal)
-    );
-    const read = await inTurn(
-      (plans ?? []).filter(isSameDay),
-      async (plan) => (await orNoAccess(readPlan(serviceType, plan))) ?? []
-    );
-    return read.flat();
-  });
-  return rosters.flat();
-};
 
 export interface RosterConflicts {
   /** What is known so far, by person id. */
@@ -181,14 +110,28 @@ export const useRosterConflicts = ({
     ),
     queryFn: async ({ signal }) =>
       await readSameTimePlans(
-        queryClient,
+        { planId, planDate, times: times ?? NO_TIMES, orgTimeZone },
         {
-          planId,
-          times: times ?? NO_TIMES,
-          days: serviceDays(times ?? NO_TIMES, planDate, orgTimeZone),
-          orgTimeZone,
-        },
-        signal
+          serviceTypes: async () => await loadServiceTypes(queryClient),
+          plans: async (id) =>
+            await readQuietly(queryClient, createPlansQueryOptions(id), signal),
+          times: async (id, otherPlanId) =>
+            await readQuietly(
+              queryClient,
+              createPlanTimesQueryOptions(id, otherPlanId),
+              signal
+            ),
+          groups: async (id, plan) =>
+            await readQuietly(
+              queryClient,
+              createTeamPositionsQueryOptions(
+                id,
+                plan.id,
+                plan.seriesId ?? null
+              ),
+              signal
+            ),
+        }
       ),
     enabled: ready && times !== undefined,
   });

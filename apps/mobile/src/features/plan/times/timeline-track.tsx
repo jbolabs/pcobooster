@@ -24,8 +24,8 @@ export const TimelineTrack = ({
   zone: string;
   onSelect: (time: PlanTime) => void;
 }) => {
-  const dimensions = useWindowDimensions();
-  const [width, setWidth] = useState(dimensions.width - 64);
+  // A guess until the card, which fills its pane, says how wide it is.
+  const [width, setWidth] = useState(useWindowDimensions().width - 64);
   const layout = dayTimeline(times, zone);
   const height = layout.laneCount * 22 + (layout.laneCount - 1) * 3 + 6;
   const ticks = layout.ticks.filter(

@@ -6,6 +6,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlansQueryOptions } from "@/hooks/use-plans";
 import { orderPlansFromToday } from "@/lib/command-search";
 import { isWaiting } from "@/lib/is-waiting";
+import { readFailureOf } from "@/lib/load-failure";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { readCachedPlansEntry } from "@/lib/schedule-catalog-cache";
 
@@ -41,13 +42,6 @@ export const useUpcomingPlans = (
     plans: upcoming,
     loading: lists.some(isWaiting),
     /** Only some service types loaded, so the list may be missing plans. */
-    failed: lists.some((list) => list.isError),
-    retry: () => {
-      for (const list of lists) {
-        if (list.isError) {
-          void list.refetch();
-        }
-      }
-    },
+    failure: readFailureOf(lists),
   };
 };

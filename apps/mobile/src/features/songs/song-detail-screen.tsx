@@ -58,7 +58,7 @@ const headerItems = (
     ? [
         {
           type: "button" as const,
-          label: "Chord Chart",
+          label: "Chord chart",
           accessibilityLabel: "Chord chart",
           icon: { type: "sfSymbol" as const, name: "doc.richtext" as const },
           onPress: openChart,
@@ -78,7 +78,7 @@ const headerItems = (
           : [
               {
                 type: "action" as const,
-                label: "Copy Title",
+                label: "Copy title",
                 icon: {
                   type: "sfSymbol" as const,
                   name: "doc.on.doc" as const,

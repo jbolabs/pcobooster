@@ -13,6 +13,7 @@ import {
   recentLabel,
   sectionEnd,
   summaryCounts,
+  timeFacts,
 } from "./formatting";
 import { ItemDraft } from "./item-draft";
 import { OneAtATime } from "./one-at-a-time";
@@ -33,6 +34,21 @@ describe("run sheet rules", () => {
     ]);
     expect(itemTitle({ ...item, title: "" })).toBe("Untitled item");
     expect(editorTitle(item)).toBe("Item");
+  });
+
+  it("says how long an item is, when it sits outside the service, and how long it ran", () => {
+    expect(timeFacts({ ...item, length: 1920 })).toStrictEqual(["32:00"]);
+    expect(
+      timeFacts({
+        ...item,
+        length: null,
+        servicePosition: "pre",
+        liveLengths: [240, 260],
+      })
+    ).toStrictEqual(["-:--", "before", "ran 4:10"]);
+    expect(
+      timeFacts({ ...item, length: 60, servicePosition: "post" })
+    ).toStrictEqual(["1:00", "after"]);
   });
 
   it("counts songs and items as Swift's summary does", () => {

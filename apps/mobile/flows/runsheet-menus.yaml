@@ -3,15 +3,15 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Countdown"
     timeout: 60000
-# Move Down and Move Up change the order.
+# Move down and Move up change the order.
 - longPressOn: "Countdown"
-- tapOn: "Move Down"
+- tapOn: "Move down"
 - assertVisible:
     text: "Countdown"
     below:
       text: "Worship"
 - longPressOn: "Countdown"
-- tapOn: "Move Up"
+- tapOn: "Move up"
 - assertVisible:
     text: "Countdown"
     above:
@@ -66,8 +66,8 @@ appId: com.pcobooster.ios
     maxRetries: 2
     commands:
       - tapOn: "More"
-      - assertVisible: "Done Reordering"
-- tapOn: "Done Reordering"
+      - assertVisible: "Done reordering"
+- tapOn: "Done reordering"
 - retry:
     maxRetries: 2
     commands:

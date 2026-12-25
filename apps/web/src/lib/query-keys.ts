@@ -1,9 +1,6 @@
-export const scheduleMutationKey = ["schedule-write"] as const;
+import type { BlockedTimesWindow } from "@pcobooster/client/blocked-times";
 
-interface BlockedTimesWindow {
-  readonly from: string;
-  readonly to: string;
-}
+export const scheduleMutationKey = ["schedule-write"] as const;
 
 export const queryKeys = {
   accounts: () => ["planning-center-accounts"] as const,
@@ -38,6 +35,8 @@ export const queryKeys = {
     planId: string | null,
     _seriesId: string | null
   ) => ["team-positions", serviceTypeId, planId] as const,
+  serviceTypePositions: (serviceTypeId: string) =>
+    ["service-type-positions", serviceTypeId] as const,
   /** Candidates for one slot, with the selected plan's roster; schedule writes patch these. */
   positionCandidates: (
     serviceTypeId: string | null,

@@ -38,6 +38,7 @@ import type { ComponentProps } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
+import { ItemMissingSections } from "@/components/schedule/missing-sections";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { SongHistory } from "@/components/schedule/song-history";
@@ -465,6 +466,7 @@ const SongChoices = ({
           {hint}
         </p>
       )}
+      <ItemMissingSections item={item} className="col-span-full -mt-1" />
     </div>
   );
 };

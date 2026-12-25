@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
 import { Fragment, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PlanAccessNotice } from "@/components/access/access-notices";
@@ -449,6 +449,10 @@ const DashboardPlanHeader = ({
     plan.title,
     plan.seriesTitle
   );
+  // Letters average over 0.4em, so a short title is never given more room than it fills.
+  const titleRoom: CSSProperties & { "--title-room": string } = {
+    "--title-room": `min(${(planSubtitle ?? "").length * 0.4}em, 9em)`,
+  };
   const planDate = formatHeaderPlanDate(sortDate, orgTimeZone);
   return (
     <>
@@ -480,21 +484,27 @@ const DashboardPlanHeader = ({
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            {/* Long service types and titles truncate; the date always shows, below them when narrow. */}
+            {/*
+             * The plan's title gives way first, down to a few words, then the service type.
+             * The date always shows, below them when narrow.
+             */}
             <h1 className="flex min-w-0 flex-col text-xl leading-tight font-semibold tracking-tight @3xl:flex-row @3xl:text-2xl">
-              <span className="truncate">
+              <span className="flex min-w-0">
                 <Link
                   to="/services/$serviceTypeId"
                   params={{ serviceTypeId: neighbors.serviceTypeId }}
                   activeOptions={{ exact: true }}
-                  className="underline-offset-4 hover:underline"
+                  className="truncate underline-offset-4 hover:underline"
                 >
                   {serviceTypeName}
                 </Link>
                 {isNonEmptyString(planSubtitle) ? (
-                  <span className="text-muted-foreground font-normal">
-                    {" "}
-                    / {planSubtitle}
+                  <span
+                    className="text-muted-foreground min-w-(--title-room) shrink-[100000] truncate font-normal"
+                    style={titleRoom}
+                  >
+                    {"\u00A0/ "}
+                    {planSubtitle}
                   </span>
                 ) : null}
               </span>
@@ -610,7 +620,7 @@ export const DashboardPage = ({
     handleSlotSelect,
     handleSlotClear,
     getSlotIntentProps,
-    handleAddCustomPosition,
+    handleAddPosition,
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const orgTimeZone = useOrganizationTimeZone();
@@ -731,7 +741,7 @@ export const DashboardPage = ({
                 onSelectSlot={handleSlotSelect}
                 onClearSlot={handleSlotClear}
                 getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddCustomPosition}
+                onAddPosition={handleAddPosition}
                 onScheduleError={handleScheduleError}
               />
             </QueryDataBoundary>
@@ -760,7 +770,7 @@ export const DashboardPage = ({
                 onToggleTeam={toggleTeamCollapsed}
                 onSelectPosition={handleSlotSelect}
                 getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddCustomPosition}
+                onAddPosition={handleAddPosition}
               />
             </QueryDataBoundary>
           </TabsContent>

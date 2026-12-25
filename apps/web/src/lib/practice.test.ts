@@ -6,7 +6,13 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { arrangementWithChart, chartView, practiceFiles } from "@/lib/practice";
+import {
+  arrangementWithChart,
+  chartView,
+  instrumentKeyLabel,
+  practiceFiles,
+  readSongChart,
+} from "@/lib/practice";
 
 const item = (
   id: string,
@@ -114,6 +120,7 @@ describe(chartView, () => {
         planKeyId: "k-a",
         chosenKey: undefined,
         capo: 2,
+        instrument: undefined,
       })
     ).toStrictEqual({ kind: "text", reason: "numbers" });
   });
@@ -128,6 +135,7 @@ describe(chartView, () => {
     planKeyId: "k-a",
     chosenKey: undefined,
     capo: 0,
+    instrument: undefined,
   } as const;
 
   it("shows Planning Center's PDF for the plan's key, another saved key, and the lyrics", () => {
@@ -139,6 +147,13 @@ describe(chartView, () => {
     expect(chartView({ ...base, mode: "lyrics", capo: 3 })).toStrictEqual({
       kind: "pdf",
       keyId: null,
+    });
+  });
+
+  it("draws the chart as text for a B♭ instrument, even in a key Services renders", () => {
+    expect(chartView({ ...base, instrument: "Bb" })).toStrictEqual({
+      kind: "text",
+      reason: "instrument",
     });
   });
 
@@ -217,5 +232,74 @@ describe(arrangementWithChart, () => {
         (id) => arrangementWithChart(song, planned(id))?.chordChart ?? null
       )
     ).toStrictEqual(["[D]Morning", null, null]);
+  });
+});
+
+const planKey = (startingKey: string, endingKey: string) =>
+  item("1", "song", { key: { id: "k", name: "", startingKey, endingKey } });
+
+describe(instrumentKeyLabel, () => {
+  it("names the key a horn reads, through a key change", () => {
+    const labels = [
+      instrumentKeyLabel(planKey("F", "F"), null, "Bb"),
+      instrumentKeyLabel(planKey("F", "G"), { chordChartKey: "D" }, "Bb"),
+      instrumentKeyLabel(item("2", "song"), { chordChartKey: "C" }, "Eb"),
+    ];
+    expect(labels).toStrictEqual(["G", "G to A", "A"]);
+  });
+
+  it("names none for a chart that stays in concert pitch, or a song without a key", () => {
+    const labels = [
+      instrumentKeyLabel(planKey("F", "F"), { chordChartKey: null }, "Bb"),
+      instrumentKeyLabel(item("2", "song"), null, "Bb"),
+      instrumentKeyLabel(planKey("Bb", "Bb"), null, "Eb"),
+    ];
+    expect(labels).toStrictEqual([null, null, "G"]);
+  });
+});
+
+/** `Rise up` with a chord over each word. */
+const riseUp = (first: string, second: string) => [
+  {
+    kind: "lyric",
+    segments: [
+      { chord: first, text: "Rise " },
+      { chord: second, text: "up" },
+    ],
+  },
+];
+
+describe(readSongChart, () => {
+  // Written in D, planned in F.
+  const inF = item("1", "song", {
+    key: { id: "k-f", name: "", startingKey: "F", endingKey: null },
+  });
+  const read = (
+    instrument: "Bb" | "Eb",
+    mode: "chords" | "numbers",
+    chordChartKey: string | null = "D"
+  ) =>
+    readSongChart({
+      arrangement: { chordChart: "[D]Rise [A/C#]up", chordChartKey },
+      item: inF,
+      song: { capo: 0 },
+      instrument,
+      mode,
+    });
+
+  it("writes a song in F in G for a trumpet and in D for an alto sax", () => {
+    expect(read("Bb", "chords").lines).toStrictEqual(riseUp("G", "D/F#"));
+    expect(read("Eb", "chords").lines).toStrictEqual(riseUp("D", "A/C#"));
+  });
+
+  it("leaves numbers alone, which read the same on every instrument", () => {
+    expect(read("Bb", "numbers").lines).toStrictEqual(riseUp("1", "5/7"));
+  });
+
+  it("says the chords are in concert pitch when the chart has no key", () => {
+    expect(read("Bb", "chords", null)).toStrictEqual({
+      lines: riseUp("D", "A/C#"),
+      note: "Planning Center has no key for this chart, so its chords show as written, in concert pitch.",
+    });
   });
 });

@@ -342,7 +342,7 @@ export const AssignList = ({
           description={failureMessage(candidates.candidatesError)}
           actions={
             <PillButton
-              title="Try Again"
+              title="Try again"
               kind="secondary"
               onPress={() => {
                 void candidates.retryCandidates();

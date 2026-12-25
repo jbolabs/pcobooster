@@ -59,7 +59,7 @@ describe(computeTeamCoverage, () => {
       "1 of 2 positions rests on one person."
     );
     expect(coverage.map(describePositionDepth)).toStrictEqual([
-      "One person",
+      "1 of 2 served lately",
       "2 people",
       "Not served lately",
     ]);

@@ -1,11 +1,9 @@
 import { speculativeQuery } from "@pcobooster/client/query";
-import { buildPlanMemberPositionId } from "@pcobooster/planning-center-models/custom-position";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   Plan,
   ServiceType,
-  TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,6 +40,8 @@ import type {
   PlanSlotSelection,
 } from "@/lib/schedule-navigation";
 import { planSlotLink } from "@/lib/schedule-navigation";
+import { addPosition } from "@/lib/schedule/add-position";
+import type { AddPosition } from "@/lib/schedule/add-position";
 import {
   findFirstPosition,
   findNextOpenPosition,
@@ -556,81 +556,27 @@ export const useDashboardController = ({
     );
   };
 
-  const handleAddCustomPosition = (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ): SlotRef | null => {
-    if (!routeServiceTypeId || !routePlanId) {
+  const handleAddPosition: AddPosition = (added) => {
+    if (
+      !routeServiceTypeId ||
+      !routePlanId ||
+      !added.name.trim() ||
+      teamPositionGroups === undefined
+    ) {
       return null;
     }
-    const trimmedName = positionName.trim();
-    if (!trimmedName) {
-      return null;
-    }
-
-    const existingPosition = teamPositionGroups
-      ?.find((group) => group.teamId === team.teamId)
-      ?.positions.find(
-        (position) =>
-          position.name.trim().toLowerCase() === trimmedName.toLowerCase()
-      );
-    if (existingPosition) {
-      return {
-        teamId: team.teamId,
-        teamName: team.teamName,
-        positionId: existingPosition.id,
-        positionName: existingPosition.name,
-        source: existingPosition.source,
-      };
-    }
-
-    const positionId = buildPlanMemberPositionId(team.teamId, trimmedName);
-    const slot: SlotRef = {
-      teamId: team.teamId,
-      teamName: team.teamName,
-      positionId,
-      positionName: trimmedName,
-      source: "custom",
-    };
-
+    const { groups, position } = addPosition(teamPositionGroups, added);
     queryClient.setQueryData<TeamPositionGroup[]>(
       queryKeys.teamPositions(routeServiceTypeId, routePlanId, null),
-      (groups) => {
-        if (!groups) {
-          return groups;
-        }
-        return groups.map((group) => {
-          if (group.teamId !== team.teamId) {
-            return group;
-          }
-          const duplicate = group.positions.some(
-            (position) =>
-              position.name.trim().toLowerCase() === trimmedName.toLowerCase()
-          );
-          if (duplicate) {
-            return group;
-          }
-
-          const position: TeamPosition = {
-            id: positionId,
-            name: trimmedName,
-            teamId: team.teamId,
-            teamName: team.teamName,
-            source: "custom",
-            neededCount: 0,
-          };
-
-          return {
-            ...group,
-            positions: [...group.positions, position].toSorted((a, b) =>
-              a.name.localeCompare(b.name)
-            ),
-          };
-        });
-      }
+      groups
     );
-
-    return slot;
+    return {
+      teamId: added.teamId,
+      teamName: added.teamName,
+      positionId: position.id,
+      positionName: position.name,
+      source: position.source,
+    };
   };
 
   const toggleTeamCollapsed = (teamId: string) => {
@@ -674,7 +620,7 @@ export const useDashboardController = ({
     handleSlotSelect,
     handleSlotClear,
     getSlotIntentProps,
-    handleAddCustomPosition,
+    handleAddPosition,
     planTimes,
   };
 };

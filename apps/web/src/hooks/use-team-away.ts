@@ -2,6 +2,7 @@ import {
   readRetryDelay,
   retryTransientReadFailure,
 } from "@pcobooster/client/query";
+import { orNoAccess } from "@pcobooster/client/quiet-reads";
 import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import type { PeopleDashboardRoster } from "@pcobooster/contracts/http/people-schemas";
 import {
@@ -26,7 +27,7 @@ import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { queryKeys } from "@/lib/query-keys";
-import { orNoAccess, readAllQuietly, readQuietly } from "@/lib/read-quietly";
+import { readAllQuietly, readQuietly } from "@/lib/read-quietly";
 
 /** Windows a large team waits through; each lets about forty more people be checked. */
 const MAX_RATE_LIMITED_RETRIES = 8;

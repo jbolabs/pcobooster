@@ -385,6 +385,11 @@ const OpenPositionRow = ({
   );
 };
 
+const describeStaffing = (staffing: PlanStaffing): string | null =>
+  staffing.total === 0
+    ? null
+    : `${staffing.confirmed + staffing.pending} of ${staffing.total} filled`;
+
 export const PeopleCard = ({
   plan,
   staffing,
@@ -401,11 +406,7 @@ export const PeopleCard = ({
       icon={<Users />}
       title="People"
       summary={
-        staffing === null ? (
-          <SummarySkeleton />
-        ) : (
-          `${staffing.confirmed + staffing.pending} of ${staffing.total} filled`
-        )
+        staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
       }
       action={<OpenViewLink plan={plan} view="lineup" />}
     />
@@ -452,7 +453,7 @@ export const PeopleCard = ({
             );
           })}
           {staffing.teams.length === 0 ? (
-            <EmptyRow>No positions requested yet.</EmptyRow>
+            <EmptyRow>No positions yet.</EmptyRow>
           ) : null}
         </>
       )}
@@ -460,8 +461,11 @@ export const PeopleCard = ({
   </Panel>
 );
 
-const describeOrder = (order: PlanOrder): string => {
+const describeOrder = (order: PlanOrder): string | null => {
   const length = formatDuration(order.serviceLength);
+  if (order.songs.length === 0) {
+    return length === null ? null : `${length} service`;
+  }
   const songs =
     order.songs.length === 1 ? "1 song" : `${order.songs.length} songs`;
   return length === null ? songs : `${songs} · ${length} service`;
@@ -483,9 +487,7 @@ export const SongsCard = ({
     />
     <PanelBody render={<ol />}>
       {order === null ? <RowsSkeleton rows={3} /> : null}
-      {order?.songs.length === 0 ? (
-        <EmptyRow>No songs in the order of service yet.</EmptyRow>
-      ) : null}
+      {order?.songs.length === 0 ? <EmptyRow>No songs yet.</EmptyRow> : null}
       {order?.songs.map((song, index) => (
         <li
           key={song.id}
@@ -544,7 +546,7 @@ export const TimesCard = ({
       <PanelBody render={<ul />}>
         {schedule === null ? <RowsSkeleton rows={2} /> : null}
         {schedule?.times.length === 0 ? (
-          <EmptyRow>No times on this plan yet.</EmptyRow>
+          <EmptyRow>No times yet.</EmptyRow>
         ) : null}
         {schedule?.times.map((time) => (
           <li

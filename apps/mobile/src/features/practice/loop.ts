@@ -47,7 +47,7 @@ export const loopSeek = (mark: LoopMark, time: number): number | null =>
 
 /** The button's words; short, so the recording's name keeps its room. */
 export const loopLabel = (mark: LoopMark): string =>
-  mark.kind === "marking" ? "End Loop" : "Loop";
+  mark.kind === "marking" ? "End loop" : "Loop";
 
 /** The passage repeating, or null when none is. */
 export const loopPassage = (mark: LoopMark): string | null =>

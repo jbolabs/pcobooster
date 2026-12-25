@@ -215,7 +215,7 @@ const RememberedAccounts = ({
                   title: "Remove this account?",
                   message:
                     "This signs the account out of this device. You can add it again through Planning Center.",
-                  action: "Remove Account",
+                  action: "Remove account",
                   onConfirm: () => {
                     void session.forget(account);
                   },

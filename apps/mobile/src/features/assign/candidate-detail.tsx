@@ -240,7 +240,7 @@ export const CandidatePane = ({
         )}
         {showsPersonLink ? (
           <PillButton
-            title="View Person"
+            title="View person"
             kind="outline"
             onPress={() => {
               onClose?.();

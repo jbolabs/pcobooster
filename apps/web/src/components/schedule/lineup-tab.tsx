@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { PageScrollArea } from "@/components/page-shell";
 import { TeamRoster } from "@/components/schedule/team-roster";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import type { AddPosition } from "@/lib/schedule/add-position";
 
 interface LineupTabProps {
   /** Shown above the teams, such as the button that suggests a lineup. */
@@ -26,10 +27,7 @@ interface LineupTabProps {
   onToggleTeam: (teamId: string) => void;
   onSelectPosition: (slot: SlotRef) => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
-  onAddPosition?: (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ) => SlotRef | null;
+  onAddPosition?: AddPosition;
 }
 
 /** Every team's roster at once, side by side in one row that scrolls sideways. */

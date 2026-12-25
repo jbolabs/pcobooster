@@ -1,3 +1,5 @@
+import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   DeclinedPositionPerson,
   FilledPositionPerson,
@@ -404,18 +406,26 @@ const PositionRow = ({
 
 const PersonRow = ({
   person,
+  conflict,
   onPress,
 }: {
   person: FilledPositionPerson;
+  /** Why they may not make it, under their name. */
+  conflict: RosterConflict | undefined;
   onPress: () => void;
 }) => {
   const status = personStatus(person);
   const declined = status === "declined";
+  const warning = conflict === undefined ? null : rosterConflictLabel(conflict);
   return (
     <RowPressable
       onPress={onPress}
       minHeight={Metrics.minimumTapTarget}
-      accessibilityLabel={`${person.name}, Status: ${scheduleStatusLabel[status]}`}
+      accessibilityLabel={[
+        person.name,
+        `Status: ${scheduleStatusLabel[status]}`,
+        ...(warning === null ? [] : [warning]),
+      ].join(", ")}
     >
       <View style={styles.personRow}>
         <PersonAvatar
@@ -423,17 +433,21 @@ const PersonRow = ({
           photoUrl={person.photoThumbnailUrl}
           status={status}
         />
-        <AppText
-          font="rowTitle"
-          color={declined ? colors.inkSecondary : colors.ink}
-          numberOfLines={1}
-          style={[
-            { flex: 1 },
-            declined ? { textDecorationLine: "line-through" } : null,
-          ]}
-        >
-          {person.name}
-        </AppText>
+        <View style={{ flex: 1 }}>
+          <AppText
+            font="rowTitle"
+            color={declined ? colors.inkSecondary : colors.ink}
+            numberOfLines={1}
+            style={declined ? { textDecorationLine: "line-through" } : null}
+          >
+            {person.name}
+          </AppText>
+          {warning === null ? null : (
+            <AppText font="meta" color={colors.statusPendingText}>
+              {warning}
+            </AppText>
+          )}
+        </View>
       </View>
     </RowPressable>
   );
@@ -514,6 +528,7 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
 
 export const TeamSection = ({
   group,
+  conflicts,
   collapsed,
   onToggle,
   onSlots,
@@ -522,6 +537,8 @@ export const TeamSection = ({
   canSchedule,
 }: {
   group: TeamPositionGroup;
+  /** People who may not make it, by person id. */
+  conflicts: ReadonlyMap<string, RosterConflict>;
   collapsed: boolean;
   onToggle: () => void;
   onSlots: OpenSlotActions;
@@ -563,6 +580,7 @@ export const TeamSection = ({
                   <PersonRow
                     key={person.personId ?? person.id}
                     person={person}
+                    conflict={conflicts.get(person.personId ?? "")}
                     onPress={() => {
                       onPerson(person, position);
                     }}

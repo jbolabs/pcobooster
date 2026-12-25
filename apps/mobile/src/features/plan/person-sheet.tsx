@@ -1,5 +1,7 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { disabled, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import { describeRosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { describeSchedulingNotification } from "@pcobooster/planning-center-models/scheduling-notifications";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +16,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
+import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
 import { useOfferUndo } from "../../lib/undo";
@@ -28,16 +31,19 @@ import { personStatus } from "./roster";
 import type { PersonStatus } from "./roster";
 import { useOpenPlanningCenterPerson } from "./roster-links";
 import { usePlanWriter } from "./use-plan-writer";
+import { useRosterConflicts } from "./use-roster-conflicts";
 
 const PersonEditor = ({
   ids,
   assignment,
   caption,
+  conflict,
   canSchedule,
 }: {
   ids: PlanIds;
   assignment: RosterAssignment;
   caption: string;
+  conflict: RosterConflict | undefined;
   canSchedule: boolean;
 }) => {
   const { person } = assignment;
@@ -126,9 +132,24 @@ const PersonEditor = ({
             <AppText font="rowDetail" color={colors.inkSecondary}>
               {caption}
             </AppText>
+            {conflict === undefined
+              ? null
+              : describeRosterConflict(conflict, zone).map((reason) => (
+                  <AppText
+                    key={reason}
+                    font="rowDetail"
+                    color={colors.statusPendingText}
+                  >
+                    {reason}
+                  </AppText>
+                ))}
           </View>
         </View>
-        <AppText font="sectionLabel" color={colors.inkSecondary}>
+        <AppText
+          color={colors.inkSecondary}
+          font="sectionLabel"
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
           Status
         </AppText>
         <SurfaceCard contentStyle={{ gap: 12 }}>
@@ -194,6 +215,7 @@ export const LineupPersonSheet = () => {
     ...planReads.groups(context, ids),
     enabled: plan.data !== undefined,
   });
+  const conflicts = useRosterConflicts(ids, query.data);
   const access = useQuery(planReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
   const { canSchedule } = rosterAccess(
@@ -235,6 +257,7 @@ export const LineupPersonSheet = () => {
       ids={ids}
       assignment={rosterAssignment(ids, { teamId, id: positionId }, person)}
       canSchedule={canSchedule}
+      conflict={conflicts.get(personId)}
       caption={`${group?.teamName ?? ""} · ${position?.name ?? ""}`}
     />
   );

@@ -21,6 +21,7 @@ import type { PlanIds } from "./reads";
 import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
+import { useRosterConflicts } from "./use-roster-conflicts";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
 const showSlotActions = (
@@ -29,10 +30,10 @@ const showSlotActions = (
 ) => {
   const changes = [
     ...(canAddSlot(position)
-      ? [{ change: "add" as const, label: "Add Open Spot" }]
+      ? [{ change: "add" as const, label: "Add open spot" }]
       : []),
     ...(canRemoveSlot(position)
-      ? [{ change: "remove" as const, label: "Remove Open Spot" }]
+      ? [{ change: "remove" as const, label: "Remove open spot" }]
       : []),
   ];
   showActionSheet(
@@ -72,6 +73,7 @@ export const PlanLineup = ({
   const navigationPath = useNavigationPath();
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
+  const conflicts = useRosterConflicts(ids, groups);
   if (groups === undefined) {
     return (
       <View style={{ padding: 16 }}>
@@ -143,6 +145,7 @@ export const PlanLineup = ({
         <TeamSection
           key={group.teamId}
           group={group}
+          conflicts={conflicts}
           // What was asked for is never hidden inside a closed team.
           collapsed={activeFocus === null && collapsed.has(group.teamId)}
           onToggle={() => {

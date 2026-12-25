@@ -13,7 +13,8 @@ appId: com.pcobooster.ios
 - scrollUntilVisible:
     element:
       text: ".*Morning Light.*"
-- tapOn: "Share the brief as a PDF"
+- tapOn: "Share the brief"
+- tapOn: "Share as PDF"
 - extendedWaitUntil:
     visible: ".*PDF Document.*"
     timeout: 30000

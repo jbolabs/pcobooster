@@ -12,17 +12,18 @@ import type { PositionCoverage } from "@pcobooster/planning-center-models/team-c
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { CoverageNote } from "@/components/people/dashboard-progress";
 import {
   CoverageViewSkeleton,
   PositionRowsSkeleton,
 } from "@/components/people/people-skeletons";
-import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item, ItemList } from "@/components/ui/item";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useTeamPositionPeople } from "@/hooks/use-team-position-people";
+import { readFailureOf } from "@/lib/load-failure";
 import type {
   PeopleDashboardData,
   PeopleDashboardRow,
@@ -117,7 +118,9 @@ const TeamCoverage = ({
   todayKey: string;
   getPersonIntentProps: GetPersonIntentProps;
 }) => {
-  const { data, isError, isFetching, refetch } = useTeamPositionPeople(team.id);
+  const positions = useTeamPositionPeople(team.id);
+  const { data } = positions;
+  const failure = readFailureOf([positions]);
   const coverage = useMemo(() => {
     const personIds = new Set(team.personIds);
     return data === undefined
@@ -147,25 +150,14 @@ const TeamCoverage = ({
         summary={settled ? describeTeamCoverage(coverage) : undefined}
       />
       <PanelBody>
-        {shown === undefined && !isError ? <PositionRowsSkeleton /> : null}
-        {shown === undefined && isError ? (
-          <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 text-sm"
-            aria-live="polite"
-          >
-            <span className="text-destructive">Couldn’t load positions.</span>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              {isFetching ? "Trying again…" : "Try again"}
-            </Button>
-          </div>
+        {shown === undefined && failure === null ? (
+          <PositionRowsSkeleton />
         ) : null}
+        {failure === null ? null : (
+          <div className="px-3.5 py-3">
+            <InlineRetry label="Couldn’t load positions." failure={failure} />
+          </div>
+        )}
         {coverage?.length === 0 ? (
           <p className="text-muted-foreground px-3.5 py-3 text-sm">
             This team has no positions.
