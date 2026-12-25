@@ -14,6 +14,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
+import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
 import { useOrgTimeZone } from "../../lib/environment";
 import { rosterAccess } from "./access";
@@ -139,7 +140,11 @@ const PersonEditor = ({
             </AppText>
           </View>
         </View>
-        <AppText font="sectionLabel" color={colors.inkSecondary}>
+        <AppText
+          color={colors.inkSecondary}
+          font="sectionLabel"
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
           Status
         </AppText>
         <SurfaceCard contentStyle={{ gap: 12 }}>

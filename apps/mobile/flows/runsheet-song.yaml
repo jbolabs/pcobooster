@@ -3,7 +3,7 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Morning Light"
     timeout: 60000
-# Details: history with this plan, later plans, and Show All.
+# Details: history with this plan, later plans, and Show all.
 - tapOn: "Morning Light"
 - assertVisible: "Arrangement and key"
 - scrollUntilVisible:
@@ -25,14 +25,14 @@ appId: com.pcobooster.ios
     element:
       id: "song-history-toggle"
     centerElement: true
-- assertVisible: "Show All 14"
+- assertVisible: "Show all 14"
 - tapOn:
     id: "song-history-toggle"
 - scrollUntilVisible:
     element:
       id: "song-history-row-881251005"
     centerElement: true
-- assertVisible: "Show Less"
+- assertVisible: "Show less"
 - tapOn:
     id: "plan-editor-close"
 # Transition facts between two songs.
@@ -53,7 +53,7 @@ appId: com.pcobooster.ios
 # Add a song below Morning Light: the preview shows facts against it, and the song lands.
 - assertNotVisible: "A New Morning"
 - longPressOn: "Morning Light"
-- tapOn: "Add Below"
+- tapOn: "Add below"
 - tapOn: "Song"
 - tapOn:
     id: "song-search-field"
@@ -64,7 +64,7 @@ appId: com.pcobooster.ios
 - assertVisible: "After A"
 - assertVisible: "G, down a whole step"
 - assertVisible: "Not sung in the past year"
-- tapOn: "Add to Plan"
+- tapOn: "Add to plan"
 - extendedWaitUntil:
     visible: "A New Morning"
     timeout: 10000

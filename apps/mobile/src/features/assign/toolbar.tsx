@@ -59,7 +59,7 @@ interface ToolbarProps extends TitleMenuProps {
 
 /**
  * The navigation title as Swift's `toolbarTitleMenu`: a section per team, each position with a
- * checkmark on the open one and how many slots it still needs, then Add Position.
+ * checkmark on the open one and how many slots it still needs, then Add position.
  */
 const TitleMenu = ({
   title,
@@ -147,7 +147,7 @@ const TitleMenu = ({
         {canAddPosition ? (
           <Section>
             <Button
-              label="Add Position…"
+              label="Add position…"
               systemImage="plus"
               onPress={onAddPosition}
             />
@@ -166,7 +166,7 @@ const toolbarOptions = (props: ToolbarProps): NativeStackNavigationOptions => ({
   unstable_headerRightItems: () => [
     {
       type: "button",
-      label: "Show History",
+      label: "Show history",
       icon: { type: "sfSymbol", name: "chart.bar.xaxis" },
       onPress: props.onHistory,
       selected: props.history,
@@ -175,7 +175,7 @@ const toolbarOptions = (props: ToolbarProps): NativeStackNavigationOptions => ({
     },
     {
       type: "button",
-      label: "Next Open Position",
+      label: "Next open position",
       icon: { type: "sfSymbol", name: "forward.end" },
       onPress: () => {
         props.onNext?.();

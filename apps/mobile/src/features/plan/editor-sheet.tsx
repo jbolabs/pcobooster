@@ -1,5 +1,6 @@
+import { GlassView } from "expo-glass-effect";
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "../../components/bottom-action-bar";
@@ -7,7 +8,66 @@ import type { GlassAction } from "../../components/glass-button";
 import { Glyph } from "../../components/glyph";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
+import type { AppTextProps } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { Metrics, Spacing } from "../../design/metrics";
+import { hasLiquidGlass } from "../../design/native-glass";
+
+/** The system header's close button and grabber, for sheets that draw their own header. */
+const CLOSE_ICON_SIZE = 17;
+const CLOSE_SIZE = Metrics.minimumTapTarget;
+const GRABBER = { height: 5, width: 36 } as const;
+
+const styles = StyleSheet.create({
+  close: {
+    alignItems: "center",
+    borderRadius: CLOSE_SIZE / 2,
+    height: CLOSE_SIZE,
+    justifyContent: "center",
+    width: CLOSE_SIZE,
+  },
+  content: {
+    gap: Spacing.xl,
+    padding: Spacing.lg,
+    paddingBottom: Spacing.xxxl,
+  },
+  grabber: {
+    alignSelf: "center",
+    backgroundColor: colors.inkTertiary,
+    borderRadius: GRABBER.height / 2,
+    height: GRABBER.height,
+    opacity: 0.6,
+    position: "absolute",
+    top: GRABBER.height,
+    width: GRABBER.width,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    padding: Spacing.lg,
+  },
+  /** Labels start where the cards' own text does. */
+  label: { paddingHorizontal: Spacing.lg },
+  solidClose: { backgroundColor: colors.surfaceSecondary },
+  title: { flex: 1, textAlign: "center" },
+});
+
+/** A line of text between an editor's cards, in line with the text inside them. */
+export const EditorNote = ({
+  font = "rowDetail",
+  color,
+  children,
+}: Partial<Pick<AppTextProps, "font" | "color">> & {
+  children: ReactNode;
+}) => (
+  <AppText
+    color={color ?? colors.inkSecondary}
+    font={font}
+    style={styles.label}
+  >
+    {children}
+  </AppText>
+);
 
 export const EditorSection = ({
   title,
@@ -17,52 +77,50 @@ export const EditorSection = ({
   children: ReactNode;
 }) => (
   <View style={{ gap: 8 }}>
-    <AppText font="sectionLabel" color={colors.inkSecondary}>
+    <AppText
+      color={colors.inkSecondary}
+      font="sectionLabel"
+      style={styles.label}
+    >
       {title}
     </AppText>
     <SurfaceCard contentStyle={{ gap: 12 }}>{children}</SurfaceCard>
   </View>
 );
 
-const CLOSE_ICON_SIZE = 17;
-const CLOSE_PADDING = 12;
-
-/** A sheet's centered title and its close button. */
+/** A sheet's centered title, its close button, and a grabber while it can be swiped away. */
 export const SheetHeader = ({
   title,
   onClose,
+  showsGrabber = true,
 }: {
   title: string;
   onClose: () => void;
+  showsGrabber?: boolean;
 }) => (
-  <View
-    style={{
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 16,
-      minHeight: 60,
-    }}
-  >
-    {/* As wide as the close button, so the title sits in the middle. */}
-    <View style={{ width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2 }} />
-    <AppText font="cardTitle" style={{ flex: 1, textAlign: "center" }}>
-      {title}
-    </AppText>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Close"
-      testID="plan-editor-close"
-      onPress={onClose}
-      style={{
-        alignItems: "center",
-        padding: CLOSE_PADDING,
-        width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2,
-        borderRadius: 999,
-        backgroundColor: colors.surfaceSecondary,
-      }}
-    >
-      <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
-    </Pressable>
+  <View>
+    {showsGrabber ? <View style={styles.grabber} /> : null}
+    <View style={styles.header}>
+      {/* As wide as the close button, so the title sits in the middle. */}
+      <View style={{ width: CLOSE_SIZE }} />
+      <AppText font="cardTitle" style={styles.title}>
+        {title}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        testID="plan-editor-close"
+        onPress={onClose}
+      >
+        <GlassView
+          glassEffectStyle="regular"
+          isInteractive
+          style={[styles.close, hasLiquidGlass ? undefined : styles.solidClose]}
+        >
+          <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
+        </GlassView>
+      </Pressable>
+    </View>
   </View>
 );
 
@@ -91,13 +149,17 @@ export const EditorSheet = ({
   >
     {/* The sheet covers the tab bar, so it measures its own safe area. */}
     <SafeAreaProvider style={{ backgroundColor: colors.surfaceCanvas }}>
-      <SheetHeader title={title} onClose={onClose} />
+      <SheetHeader
+        title={title}
+        onClose={onClose}
+        showsGrabber={!holdsDismiss}
+      />
       <ScrollView
         // Scrolls the field being typed in above the keyboard.
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}
+        contentContainerStyle={styles.content}
       >
         {children}
       </ScrollView>

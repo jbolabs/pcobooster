@@ -120,9 +120,9 @@ const usePersonActions = () => {
           title: person.name,
           options: [
             "Cancel",
-            "Show Details",
+            "Show details",
             "Open in Planning Center",
-            "Copy Name",
+            "Copy name",
           ],
           cancelButtonIndex: 0,
         },

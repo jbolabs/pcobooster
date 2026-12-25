@@ -72,7 +72,7 @@ export const SomeoneElse = ({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 16, gap: 12 }}
         >
-          <AppText font="pageTitle">Someone Else</AppText>
+          <AppText font="pageTitle">Someone else</AppText>
           <TextInput
             accessibilityLabel="Search people"
             testID="assign-search-people"

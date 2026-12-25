@@ -21,7 +21,7 @@ import { songFilesHref } from "../../songs/preview-reads";
 import { songChartHref, songHref } from "../../songs/reads";
 import { useSongPath } from "../../songs/use-song-path";
 import type { PlanContentWriter } from "../content-writes";
-import { EditorSection, EditorSheet } from "../editor-sheet";
+import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
 import { editorTitle } from "./formatting";
@@ -32,7 +32,7 @@ import { SongHistory, usePlanDate } from "./song-history";
 import { TeamNoteFields } from "./team-note-fields";
 import { UsualLength } from "./usual-length";
 
-/** History rows the item's details show before "Show All". */
+/** History rows the item's details show before "Show all". */
 const DETAIL_HISTORY_ROWS = 6;
 const inputStyle = { color: colors.ink, fontSize: 17, minHeight: 32 } as const;
 
@@ -119,7 +119,7 @@ export const ItemEditor = ({
                 ? []
                 : [
                     {
-                      title: "Replace Song",
+                      title: "Replace song",
                       onPress: onReplace,
                       testID: "plan-item-replace",
                     },
@@ -158,9 +158,7 @@ export const ItemEditor = ({
         </EditorSection>
       ) : (
         <>
-          <AppText font="rowDetail" color={colors.inkSecondary}>
-            {item.song.author}
-          </AppText>
+          <EditorNote>{item.song.author}</EditorNote>
           {features.chordCharts ? (
             <EditorSection title="Prepare">
               <PillButton

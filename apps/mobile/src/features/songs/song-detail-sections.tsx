@@ -57,7 +57,7 @@ import { useSongPath } from "./use-song-path";
 const ACCESSIBILITY_FONT_SCALE = 1.6;
 /** History rows shown before "Show all". */
 const HISTORY_PREVIEW = 8;
-/** Chart lines the card shows before "View Chart". */
+/** Chart lines the card shows before "View chart". */
 const CHART_PREVIEW_LINES = 8;
 
 const styles = StyleSheet.create({
@@ -257,7 +257,7 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
 
 /**
  * The chart of the first arrangement that has one, in its first key, as text drawn from the
- * saved Lyrics & Chords. "View Chart" opens it full screen with every arrangement and key; "PDF"
+ * saved Lyrics & Chords. "View chart" opens it full screen with every arrangement and key; "PDF"
  * opens Planning Center's own render of it, and "Files" the arrangement's attachments.
  */
 export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
@@ -326,7 +326,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
             size="small"
             symbol="chordChart"
             testID="song-view-chart"
-            title="View Chart"
+            title="View chart"
           />
           <PillButton
             accessibilityHint="Opens Planning Center's PDF of this chart"
@@ -379,7 +379,7 @@ const showArrangementActions = (
   const actions: { label: string; run: () => void }[] = [];
   if (model.chartsEnabled) {
     actions.push(
-      { label: "Chord Chart", run: openChart },
+      { label: "Chord chart", run: openChart },
       { label: "Files", run: openFiles }
     );
   }

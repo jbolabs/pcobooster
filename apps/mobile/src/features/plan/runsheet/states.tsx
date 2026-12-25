@@ -111,7 +111,7 @@ export const RunSheetEmptyCard = ({
         }}
       >
         <PillButton
-          title="Add Song"
+          title="Add song"
           symbol="song"
           testID="run-sheet-empty-song"
           onPress={() => {
@@ -119,14 +119,14 @@ export const RunSheetEmptyCard = ({
           }}
         />
         <PillButton
-          title="Add Header"
+          title="Add header"
           kind="outline"
           onPress={() => {
             onAdd("header");
           }}
         />
         <PillButton
-          title="Add Item"
+          title="Add item"
           kind="outline"
           onPress={() => {
             onAdd("item");

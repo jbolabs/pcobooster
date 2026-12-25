@@ -259,7 +259,7 @@ const RowMenu = ({
       />
       {item.song === null || actions.chart === null ? null : (
         <Button
-          label="Chord Chart"
+          label="Chord chart"
           systemImage="music.note.list"
           onPress={() => {
             actions.chart?.(item);
@@ -300,7 +300,7 @@ const RowMenu = ({
             </Menu>
           )}
           <Button
-            label="Replace Song"
+            label="Replace song"
             systemImage="arrow.triangle.2.circlepath"
             onPress={() => {
               actions.replace(item);
@@ -311,7 +311,7 @@ const RowMenu = ({
       {canEdit ? (
         <>
           <Menu
-            label="Add Below"
+            label="Add below"
             systemImage="text.line.first.and.arrowtriangle.forward"
           >
             <InsertMenu actions={actions} afterItemId={item.id} />
@@ -319,7 +319,7 @@ const RowMenu = ({
           <Section>
             {index === 0 ? null : (
               <Button
-                label="Move Up"
+                label="Move up"
                 systemImage="arrow.up"
                 onPress={() => {
                   actions.move(item, -1);
@@ -328,7 +328,7 @@ const RowMenu = ({
             )}
             {index === count - 1 ? null : (
               <Button
-                label="Move Down"
+                label="Move down"
                 systemImage="arrow.down"
                 onPress={() => {
                   actions.move(item, 1);
@@ -449,7 +449,7 @@ export const RunSheetRow = (props: RowProps) => {
           </SwipeActions.Actions>
           <SwipeActions.Actions edge="leading" allowsFullSwipe={false}>
             <Button
-              label="Add Song Below"
+              label="Add song below"
               systemImage="music.note"
               modifiers={[tint(resolvedTokenColor("inkFill", variant))]}
               onPress={() => {

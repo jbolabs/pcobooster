@@ -352,6 +352,7 @@ const NewPlanForm = ({
         </View>
       )}
       <BottomActionBar
+        fadesContent={failure === null}
         actions={[
           {
             title: count > 1 ? `Create ${count} plans` : "Create plan",

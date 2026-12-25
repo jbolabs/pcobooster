@@ -65,6 +65,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     fontSize: 17,
   },
+  note: { paddingHorizontal: Spacing.lg },
   fact: { padding: Spacing.lg, gap: Spacing.sm },
   keyboardAccessory: {
     alignItems: "flex-end",
@@ -92,7 +93,7 @@ export const AccountAccess = () => {
       contentInsetAdjustmentBehavior="automatic"
     >
       <CloseHeader />
-      <AppText font="rowDetail" color={colors.inkSecondary}>
+      <AppText color={colors.inkSecondary} font="rowDetail" style={styles.note}>
         Your Planning Center permissions determine what you can do here.
       </AppText>
       {review.status === "loading" ? (
@@ -167,7 +168,11 @@ export const AccountFeedback = () => {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
       >
-        <AppText font="rowDetail" color={colors.inkSecondary}>
+        <AppText
+          color={colors.inkSecondary}
+          font="rowDetail"
+          style={styles.note}
+        >
           Found a bug or something confusing? Tell us what happened.
         </AppText>
         <TextInput
@@ -188,7 +193,7 @@ export const AccountFeedback = () => {
           placeholderTextColor={colors.inkTertiary}
           style={styles.editor}
         />
-        <AppText font="meta" color={colors.inkSecondary}>
+        <AppText color={colors.inkSecondary} font="meta" style={styles.note}>
           We&apos;ll see the screen you were on, not your data.{" "}
           {draft.text.length}/{FEEDBACK_MESSAGE_MAX_LENGTH}
         </AppText>
@@ -209,6 +214,7 @@ export const AccountFeedback = () => {
         </View>
       ) : null}
       <BottomActionBar
+        fadesContent={!editing}
         actions={[
           {
             title: "Send",

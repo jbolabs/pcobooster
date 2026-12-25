@@ -12,7 +12,7 @@ appId: com.pcobooster.ios
     id: "sign-out-button"
 # The alert's button comes before the one on the sheet behind it.
 - tapOn:
-    text: "Sign Out"
+    text: "Sign out"
     index: 0
 - assertVisible: "Sign in with Planning Center"
 - assertVisible: ".*Riley Brooks.*"

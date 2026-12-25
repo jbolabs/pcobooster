@@ -26,6 +26,7 @@ const ROW_MIN_HEIGHT = 52;
 
 const styles = StyleSheet.create({
   groups: { gap: Spacing.xl },
+  header: { paddingHorizontal: Spacing.lg },
   more: { alignItems: "center" },
   row: {
     alignItems: "center",
@@ -126,7 +127,9 @@ const SourceGroup = ({
 }) =>
   options.length === 0 ? null : (
     <View style={styles.section}>
-      <SectionHeader title={title} />
+      <View style={styles.header}>
+        <SectionHeader title={title} />
+      </View>
       <SurfaceCard padding="none">
         {options.map((option, index) => (
           <Fragment key={optionKey(option)}>

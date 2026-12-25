@@ -41,7 +41,7 @@ export const SongHistory = ({
   ids: PlanIds;
   /** The plan's service date, which "before" and "later" are counted from. */
   planDate: Date;
-  /** Rows shown before "Show All". */
+  /** Rows shown before "Show all". */
   previewRows: number;
 }) => {
   const context = useProductClient();
@@ -127,7 +127,7 @@ export const SongHistory = ({
           }}
         >
           <AppText font="meta" weight="medium">
-            {showsAll ? "Show Less" : `Show All ${entries.length}`}
+            {showsAll ? "Show less" : `Show all ${entries.length}`}
           </AppText>
         </Pressable>
       ) : null}

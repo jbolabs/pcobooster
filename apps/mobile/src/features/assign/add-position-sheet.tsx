@@ -10,9 +10,8 @@ import {
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "../../components/bottom-action-bar";
-import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { SheetHeader } from "../plan/editor-sheet";
+import { EditorNote, SheetHeader } from "../plan/editor-sheet";
 
 export const AddPositionSheet = ({
   onClose,
@@ -39,12 +38,12 @@ export const AddPositionSheet = ({
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <SheetHeader title="Add Position" onClose={onClose} />
+          <SheetHeader title="Add position" onClose={onClose} />
           <View style={{ flex: 1, padding: 16, gap: 16 }}>
-            <AppText font="rowDetail" color={colors.inkSecondary}>
+            <EditorNote>
               For this plan only. Planning Center creates it when you schedule
               someone.
-            </AppText>
+            </EditorNote>
             <TextInput
               accessibilityLabel="Position name"
               testID="assign-position-name"
