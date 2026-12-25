@@ -33,6 +33,7 @@ import type { CSSProperties } from "react";
 
 import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
+import { ItemKey, ItemLength } from "@/components/schedule/plan-item-facts";
 import {
   ItemLengthEditor,
   SongKeyPicker,
@@ -80,6 +81,8 @@ const OFF_CLOCK_LABELS = {
   during: "",
 } as const;
 
+const nameForAction = ({ title }: PlanItem) => title || "plan item";
+
 const RecentPlayHint = ({ days }: { days: number }) => (
   <HoverLabel
     label={`Played ${days === 1 ? "the day" : `${days} days`} before this plan`}
@@ -115,23 +118,57 @@ const HeaderRowContent = ({
   );
 };
 
+/** A key change worth fixing, spelled out under the title with ideas for it. */
+const HardKeyChange = ({
+  item,
+  transition,
+  serviceTypeId,
+  handlers,
+}: {
+  item: PlanItem;
+  transition: KeyTransition | null;
+  serviceTypeId: string | null;
+  handlers: PlanItemRowHandlers;
+}) =>
+  transition === null || transition.level === "smooth" ? null : (
+    <span className="pointer-events-auto -ml-2.5 self-start">
+      <KeyTransitionPopover
+        labeled
+        transition={transition}
+        serviceTypeId={serviceTypeId}
+        songId={item.song?.id ?? null}
+        notes={item.description}
+        onChangeKey={(chosenArrangement, key) => {
+          handlers.onChangeKey(item, chosenArrangement, key);
+        }}
+        onAddNote={(note) => {
+          handlers.onAddNote(item, note);
+        }}
+      />
+    </span>
+  );
+
 const ItemRowContent = ({
   item,
   title,
+  isWarmUp,
   transition,
   recentPlayDays,
   leaders,
   serviceTypeId,
   noteCategory,
+  canEdit,
   handlers,
 }: {
   item: PlanItem;
   title: string;
+  isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   leaders: readonly ItemLeader[];
   serviceTypeId: string | null;
   noteCategory: string | null;
+  canEdit: boolean;
   handlers: PlanItemRowHandlers;
 }) => {
   const tempo = item.arrangement === null ? "" : tempoLabel(item.arrangement);
@@ -162,17 +199,22 @@ const ItemRowContent = ({
               {arrangement}
             </span>
             <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @max-[21rem]/plan-item:min-w-0 @max-[15rem]/plan-item:justify-start @3xl/plan-item:min-w-24">
-              <SongKeyPicker
-                item={item}
-                serviceTypeId={serviceTypeId}
-                transition={transition}
-                onChange={(chosenArrangement, key) => {
-                  handlers.onChangeKey(item, chosenArrangement, key);
-                }}
-                onAddNote={(note) => {
-                  handlers.onAddNote(item, note);
-                }}
-              />
+              {canEdit ? (
+                <SongKeyPicker
+                  item={item}
+                  isNeeded={!isWarmUp}
+                  serviceTypeId={serviceTypeId}
+                  transition={transition}
+                  onChange={(chosenArrangement, key) => {
+                    handlers.onChangeKey(item, chosenArrangement, key);
+                  }}
+                  onAddNote={(note) => {
+                    handlers.onAddNote(item, note);
+                  }}
+                />
+              ) : (
+                <ItemKey item={item} />
+              )}
             </span>
           </>
         ) : null}
@@ -195,23 +237,14 @@ const ItemRowContent = ({
           </span>
         </span>
       )}
-      {transition === null || transition.level === "smooth" ? null : (
-        <span className="pointer-events-auto -ml-2.5 self-start">
-          <KeyTransitionPopover
-            labeled
-            transition={transition}
-            serviceTypeId={serviceTypeId}
-            songId={item.song?.id ?? null}
-            notes={item.description}
-            onChangeKey={(chosenArrangement, key) => {
-              handlers.onChangeKey(item, chosenArrangement, key);
-            }}
-            onAddNote={(note) => {
-              handlers.onAddNote(item, note);
-            }}
-          />
-        </span>
-      )}
+      {canEdit ? (
+        <HardKeyChange
+          item={item}
+          transition={transition}
+          serviceTypeId={serviceTypeId}
+          handlers={handlers}
+        />
+      ) : null}
       {item.description ? (
         <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
           {item.description}
@@ -252,6 +285,8 @@ interface PlanItemRowProps {
   serviceTypeId: string | null;
   /** The one team whose notes show; null shows every team's. */
   noteCategory: string | null;
+  /** Without it the row only reads: no grip, pickers or delete. */
+  canEdit: boolean;
   handlers: PlanItemRowHandlers;
   dragAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragListeners?: ReturnType<typeof useSortable>["listeners"];
@@ -270,6 +305,9 @@ const rowSurfaceClassName = (
   return isHeader ? "bg-muted/40 hover:bg-muted" : "hover:bg-muted/50";
 };
 
+/** A row without controls keeps the space they left at its edges. */
+const readPadding = (isHeader: boolean) => (isHeader ? "px-3" : "pr-3");
+
 /**
  * One run sheet row, laid out like Planning Center's order (grip, length, title and
  * notes) with the key, length, and start time editable in place. The whole row is one
@@ -286,6 +324,7 @@ export const PlanItemRow = ({
   isDragged,
   serviceTypeId,
   noteCategory,
+  canEdit,
   handlers,
   dragAttributes,
   dragListeners,
@@ -293,7 +332,7 @@ export const PlanItemRow = ({
   intentProps,
 }: PlanItemRowProps) => {
   const isHeader = item.itemType === "header";
-  const itemActionLabel = item.title || "plan item";
+  const itemActionLabel = nameForAction(item);
   const displayTitle = item.title || "Untitled item";
   const ran = ranLength(item);
   const timingLabels = [
@@ -328,36 +367,45 @@ export const PlanItemRow = ({
           handlers.onOpen(item.id);
         }}
       />
-      <div
-        className={cn("relative flex shrink-0", !isHeader && "h-12 self-start")}
-      >
-        <DragHandle
-          {...dragAttributes}
-          {...dragListeners}
-          size="sm"
-          disabled={isBusy}
-          aria-label={
-            place === undefined
-              ? `Reorder ${itemActionLabel}`
-              : `Reorder ${itemActionLabel}, ${place}`
-          }
-          onMove={(offset) => {
-            handlers.onMove(item.id, offset);
-          }}
-        />
-      </div>
+      {canEdit ? (
+        <div
+          className={cn(
+            "relative flex shrink-0",
+            !isHeader && "h-12 self-start"
+          )}
+        >
+          <DragHandle
+            {...dragAttributes}
+            {...dragListeners}
+            size="sm"
+            disabled={isBusy}
+            aria-label={
+              place === undefined
+                ? `Reorder ${itemActionLabel}`
+                : `Reorder ${itemActionLabel}, ${place}`
+            }
+            onMove={(offset) => {
+              handlers.onMove(item.id, offset);
+            }}
+          />
+        </div>
+      ) : null}
       {isHeader ? null : (
         <div className="relative flex w-19 shrink-0 flex-col items-start py-2.5 pointer-coarse:py-2">
           <span className="flex min-h-7 items-center pointer-coarse:min-h-8">
-            <ItemLengthEditor
-              item={item}
-              onChange={(length) => {
-                handlers.onChangeLength(item, length);
-              }}
-              onInvalid={(message) => {
-                handlers.onInvalidLength(message);
-              }}
-            />
+            {canEdit ? (
+              <ItemLengthEditor
+                item={item}
+                onChange={(length) => {
+                  handlers.onChangeLength(item, length);
+                }}
+                onInvalid={(message) => {
+                  handlers.onInvalidLength(message);
+                }}
+              />
+            ) : (
+              <ItemLength item={item} />
+            )}
           </span>
           {timingLabels.map((label) => (
             <span
@@ -369,7 +417,12 @@ export const PlanItemRow = ({
           ))}
         </div>
       )}
-      <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2.5 pr-2 pointer-coarse:py-2">
+      <div
+        className={cn(
+          "pointer-events-none relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2.5 pr-2 pointer-coarse:py-2",
+          !canEdit && readPadding(isHeader)
+        )}
+      >
         {isHeader ? (
           <HeaderRowContent
             title={displayTitle}
@@ -379,35 +432,39 @@ export const PlanItemRow = ({
           <ItemRowContent
             item={item}
             title={displayTitle}
+            isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
             leaders={leaders}
             serviceTypeId={serviceTypeId}
             noteCategory={noteCategory}
+            canEdit={canEdit}
             handlers={handlers}
           />
         )}
       </div>
-      <div
-        className={cn(
-          "relative flex items-center pr-1.5 max-sm:hidden",
-          !isHeader && "h-12 self-start",
-          revealWithRow(isDragged)
-        )}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => {
-            handlers.onRemove(item.id);
-          }}
-          disabled={isBusy}
-          aria-label={`Remove ${itemActionLabel}`}
+      {canEdit ? (
+        <div
+          className={cn(
+            "relative flex items-center pr-1.5 max-sm:hidden",
+            !isHeader && "h-12 self-start",
+            revealWithRow(isDragged)
+          )}
         >
-          <Trash2 className="size-3.5" />
-        </Button>
-      </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => {
+              handlers.onRemove(item.id);
+            }}
+            disabled={isBusy}
+            aria-label={`Remove ${itemActionLabel}`}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 };
@@ -514,7 +571,11 @@ const SortablePlanItem = ({
     isDragging: isSortableDragging,
     index,
     items,
-  } = useSortable({ id: item.id, transition: sortableTransition });
+  } = useSortable({
+    id: item.id,
+    disabled: !rowProps.canEdit,
+    transition: sortableTransition,
+  });
 
   const motion = sortableMotion({ transform, transition });
   const style: CSSProperties & {
@@ -566,6 +627,7 @@ interface PlanItemListProps {
   pendingItemId: string | null;
   serviceTypeId: string | null;
   noteCategory: string | null;
+  canEdit: boolean;
   handlers: PlanItemRowHandlers;
   getItemIntentProps?: (itemId: string) => IntentPrefetchProps;
 }
@@ -586,6 +648,7 @@ export const PlanItemList = ({
   pendingItemId,
   serviceTypeId,
   noteCategory,
+  canEdit,
   handlers,
   getItemIntentProps,
 }: PlanItemListProps) => {
@@ -616,9 +679,10 @@ export const PlanItemList = ({
                 selected={selectedItemId === item.id}
                 isBusy={pendingItemId === item.id}
                 isDragging={activeItemId === item.id}
-                canInsert={!touchScreen}
+                canInsert={canEdit && !touchScreen}
                 serviceTypeId={serviceTypeId}
                 noteCategory={noteCategory}
+                canEdit={canEdit}
                 handlers={handlers}
                 intentProps={getItemIntentProps?.(item.id)}
               />

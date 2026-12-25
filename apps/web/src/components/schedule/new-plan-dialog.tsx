@@ -332,7 +332,7 @@ const NewPlanForm = ({
             return;
           }
           if (first.hasTimes) {
-            void navigate(planWorkspaceLink(serviceTypeId, first.id));
+            void navigate(planWorkspaceLink(serviceTypeId, first.id, "plan"));
             return;
           }
           // Without earlier times to repeat, Planning Center leaves the plan undated.

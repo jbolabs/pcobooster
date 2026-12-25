@@ -354,6 +354,37 @@ describe("the rest of the brief", () => {
     expect(opener?.arrangement).toBe("72 bpm");
   });
 
+  it("keeps the arrangement and key a song is played in, to open its chart", () => {
+    const [opener, welcome] = briefOrder(
+      [
+        song("opener", "G", {
+          song: {
+            id: "s1",
+            title: "Opener",
+            author: "",
+            themes: "",
+            lastScheduledAt: null,
+          },
+          arrangement: {
+            archivedAt: null,
+            id: "a1",
+            name: "",
+            length: null,
+            sequence: [],
+          },
+        }),
+        item("welcome", { sequence: 2 }),
+      ],
+      []
+    );
+    expect(opener?.song).toStrictEqual({
+      id: "s1",
+      arrangementId: "a1",
+      keyId: "opener-key",
+    });
+    expect(welcome?.song).toBeNull();
+  });
+
   it("lists who is serving and what is still open, without unrequested positions", () => {
     expect(briefTeams([band])).toStrictEqual([
       {

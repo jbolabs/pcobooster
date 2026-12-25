@@ -34,16 +34,19 @@ export interface StaffingNeed {
   readonly tone: Extract<StatusTone, "declined" | "pending">;
 }
 
-/** The one thing a plan needs most: open spots, then declines, then answers. Null when it's set. */
+/**
+ * The one thing a plan needs most: someone who said no, then open spots, then answers. A decline
+ * is news; many churches leave some spots open every week. Null when it's set.
+ */
 export const staffingNeed = (
   groups: readonly TeamPositionGroup[]
 ): StaffingNeed | null => {
   const counts = staffing(groups);
-  if (counts.open > 0) {
-    return { label: `${counts.open} open`, tone: "declined" };
-  }
   if (counts.declined > 0) {
     return { label: `${counts.declined} declined`, tone: "declined" };
+  }
+  if (counts.open > 0) {
+    return { label: `${counts.open} open`, tone: "declined" };
   }
   return counts.pending > 0
     ? { label: `${counts.pending} pending`, tone: "pending" }

@@ -18,8 +18,9 @@ export interface RotationService {
 export interface RotationRow {
   readonly songId: string;
   readonly title: string;
-  /** The arrangement its latest service used. */
+  /** The arrangement of the next service that has it, else its last one's, and that key. */
   readonly arrangementId: string | null;
+  readonly keyId: string | null;
   /** Services already held that had the song, however many times each. */
   readonly playedCount: number;
   readonly lastPlayed: Date | null;
@@ -31,6 +32,7 @@ export interface RotationRow {
 interface SongUse {
   readonly title: string;
   readonly arrangementId: string | null;
+  readonly keyId: string | null;
   readonly keys: readonly string[];
 }
 
@@ -42,9 +44,13 @@ const songUses = (items: readonly PlanItem[]): Map<string, SongUse> => {
       const known = uses.get(song.id);
       const label = keyLabelOf(key);
       const keys = known?.keys ?? [];
+      const chosen =
+        known === undefined || known.arrangementId === null
+          ? { arrangementId: arrangement?.id ?? null, keyId: key?.id ?? null }
+          : { arrangementId: known.arrangementId, keyId: known.keyId };
       uses.set(song.id, {
         title: song.title,
-        arrangementId: known?.arrangementId ?? arrangement?.id ?? null,
+        ...chosen,
         keys: label === null || keys.includes(label) ? keys : [...keys, label],
       });
     }
@@ -53,8 +59,8 @@ const songUses = (items: readonly PlanItem[]): Map<string, SongUse> => {
 };
 
 /**
- * One row per song, most played first, then most recently played. Services come latest first,
- * and `upcomingCount` of them, at the front, are still ahead.
+ * One row per song, most played first, then most recently played. The first `upcomingCount`
+ * services are still ahead, soonest first; the rest were held, latest first.
  */
 export const buildSongRotation = (
   services: readonly RotationService[],
@@ -65,21 +71,21 @@ export const buildSongRotation = (
   return [...songIds]
     .map((songId): RotationRow => {
       const uses = usesByService.map((service) => service.get(songId));
-      const latest = uses.find((use) => use !== undefined);
+      const nearest = uses.find((use) => use !== undefined);
       const dates = services.flatMap(({ sortDate }, index) =>
         uses[index] === undefined
           ? []
           : [{ sortDate, isPlayed: index >= upcomingCount }]
       );
       const played = dates.filter(({ isPlayed }) => isPlayed);
-      const planned = dates.filter(({ isPlayed }) => !isPlayed);
       return {
         songId,
-        title: latest?.title ?? "",
-        arrangementId: latest?.arrangementId ?? null,
+        title: nearest?.title ?? "",
+        arrangementId: nearest?.arrangementId ?? null,
+        keyId: nearest?.keyId ?? null,
         playedCount: played.length,
         lastPlayed: played[0]?.sortDate ?? null,
-        nextPlanned: planned.at(-1)?.sortDate ?? null,
+        nextPlanned: dates.find(({ isPlayed }) => !isPlayed)?.sortDate ?? null,
         cells: uses.map((use) => use?.keys ?? null),
       };
     })
@@ -117,7 +123,7 @@ const windowCount = (pageIndex: number) =>
   1 + (pageIndex + 1) * ROTATION_WINDOWS_PER_PAGE;
 
 /**
- * Each page's services, latest first, later pages holding the earlier ones too. `windows` are
+ * Each page's services, nearest to today first, later pages holding the earlier ones too. `windows` are
  * the plans of each `setWindows` window, undefined until read.
  */
 export const rotationPages = (
@@ -133,7 +139,7 @@ export const rotationPages = (
       timeZone
     );
     return {
-      upcoming: upcoming.toReversed(),
+      upcoming,
       past: past.slice(0, (index + 1) * SERVICES_PER_PAGE),
     };
   });
@@ -145,7 +151,7 @@ export interface RunSheetRead {
 }
 
 export interface SongRotation {
-  /** Latest first; the first `upcomingCount` are still ahead. */
+  /** The first `upcomingCount` are still ahead, soonest first; the rest were held, latest first. */
   readonly services: readonly DatedPlan[];
   readonly upcomingCount: number;
   readonly rows: readonly RotationRow[];

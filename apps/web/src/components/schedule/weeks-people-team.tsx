@@ -1,5 +1,6 @@
 import { weekConflicts } from "@pcobooster/client/team-away";
 import type { AwayMember } from "@pcobooster/client/team-away";
+import type { PlanControls } from "@pcobooster/planning-center-models/access";
 import {
   openingsFor,
   positionIdsOf,
@@ -36,6 +37,7 @@ import { Item } from "@/components/ui/item";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
@@ -82,13 +84,35 @@ const Assignment = ({
   planId,
   assignment: { onTeam, person, position, teamName },
   conflict,
+  canSchedule,
 }: {
   serviceTypeId: string;
   planId: string;
   assignment: WeekAssignment;
   conflict: RosterConflict | undefined;
+  canSchedule: boolean;
 }) => {
   const labelId = useId();
+  const content = (
+    <>
+      <ScheduleStatusDot
+        status={getPlanPersonStatusValue(person)}
+        className="size-2"
+      />
+      <span id={labelId} className="flex min-w-0 flex-col">
+        <span className="truncate text-sm">
+          {position.name}
+          {onTeam ? null : (
+            <span className="text-muted-foreground">, {teamName}</span>
+          )}
+        </span>
+        <RosterConflictLine conflict={conflict} />
+      </span>
+    </>
+  );
+  if (!canSchedule) {
+    return <Item size="row">{content}</Item>;
+  }
   return (
     <WeeksPersonMenu
       serviceTypeId={serviceTypeId}
@@ -100,19 +124,7 @@ const Assignment = ({
           size="row"
           render={<button type="button" aria-labelledby={labelId} />}
         >
-          <ScheduleStatusDot
-            status={getPlanPersonStatusValue(person)}
-            className="size-2"
-          />
-          <span id={labelId} className="flex min-w-0 flex-col">
-            <span className="truncate text-sm">
-              {position.name}
-              {onTeam ? null : (
-                <span className="text-muted-foreground">, {teamName}</span>
-              )}
-            </span>
-            <RosterConflictLine conflict={conflict} />
-          </span>
+          {content}
         </Item>
       }
     />
@@ -128,6 +140,7 @@ const PersonCell = ({
   away,
   positionIds,
   times,
+  canScheduleTeam,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
@@ -139,6 +152,7 @@ const PersonCell = ({
   positionIds: ReadonlySet<string>;
   /** The plan's times; undefined until who is away is known. */
   times: readonly PlanTime[] | undefined;
+  canScheduleTeam: PlanControls["canScheduleTeam"];
 }) => {
   if (week.groups === undefined) {
     return <MissingWeekCell failed={week.failed} />;
@@ -156,6 +170,7 @@ const PersonCell = ({
           planId={week.plan.id}
           assignment={assignment}
           conflict={conflict}
+          canSchedule={canScheduleTeam(assignment.position.teamId)}
         />
       ))}
       {declined ? (
@@ -196,6 +211,7 @@ export const WeeksPeopleTeam = ({
   weeks: readonly WeekPlan[];
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLTableCellElement>();
   const query = useTeamAway({
     serviceTypeId,
@@ -203,10 +219,13 @@ export const WeeksPeopleTeam = ({
     weeks,
     onScreen: beenOnScreen,
   });
-  // Who can take what waits for who is away, so nobody is offered a week they can't make.
+  // Only whoever schedules this team is offered its open positions. Who can take what waits for who is away, so nobody is offered a week they can't make.
   const positions = useQuery({
     ...teamPositionPeopleQueryOptions(teamId),
-    enabled: query.data !== undefined && query.data !== null,
+    enabled:
+      canScheduleTeam(teamId) &&
+      query.data !== undefined &&
+      query.data !== null,
   });
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
@@ -246,7 +265,9 @@ export const WeeksPeopleTeam = ({
       />
       {rows.map(({ person, served, cells }) => {
         const positionIds = new Set(
-          query.data === undefined || query.data === null
+          !canScheduleTeam(teamId) ||
+            query.data === undefined ||
+            query.data === null
             ? []
             : positionIdsOf(positions.data?.positions ?? [], person.id)
         );
@@ -278,6 +299,7 @@ export const WeeksPeopleTeam = ({
                       positionIds={positionIds}
                       conflict={conflicts[index]?.get(person.id)}
                       away={away[index]?.get(person.id)}
+                      canScheduleTeam={canScheduleTeam}
                       times={query.data?.timesByPlanId.get(week.plan.id)}
                     />
                   )}

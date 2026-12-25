@@ -1,6 +1,6 @@
 import {
-  isPracticeStep,
   practiceSetlist,
+  practiceSteps,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
@@ -29,12 +29,9 @@ export const PracticeSetlist = ({
   intentFor: (item: PlanItem) => IntentPrefetchProps | null;
 }) => {
   const groups = practiceSetlist(items);
-  const numbers = new Map<string, number>();
-  for (const item of items) {
-    if (isPracticeStep(item)) {
-      numbers.set(item.id, numbers.size + 1);
-    }
-  }
+  const numbers = new Map(
+    practiceSteps(items).map(({ id }, index) => [id, index + 1])
+  );
   return (
     <Panel render={<nav aria-label="Setlist" />}>
       {groups.map((group) => (

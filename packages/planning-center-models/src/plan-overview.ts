@@ -110,9 +110,10 @@ export const summarizeStaffing = (
 
 export interface PlanSong {
   id: string;
-  /** The song in the library, and the arrangement the plan uses; null for an unlinked item. */
+  /** The song in the library, and the arrangement and key the plan uses; null for an unlinked item. */
   songId: string | null;
   arrangementId: string | null;
+  keyId: string | null;
   title: string;
   /** "G", or "G to A" when the song modulates; null when the item has no key. */
   keyLabel: string | null;
@@ -181,6 +182,7 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
         id: item.id,
         songId: item.song?.id ?? null,
         arrangementId: item.arrangement?.id ?? null,
+        keyId: item.key?.id ?? null,
         title: item.song?.title ?? item.title,
         keyLabel: keyLabelOf(item.key),
         length: item.length,
@@ -264,6 +266,7 @@ export interface ReadinessCheck {
     | "songs"
     | "keys"
     | "files"
+    | "length"
     | "times"
     | "conflicts";
   state: ReadinessState;
@@ -385,6 +388,48 @@ const fileChecks = (songsWithoutFiles: number): ReadinessCheck[] =>
         },
       ];
 
+/** "1:05:00" or "42:10"; null for no length. */
+export const formatDuration = (seconds: number): string | null => {
+  const total = Math.max(0, Math.floor(seconds));
+  if (total === 0) {
+    return null;
+  }
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}`
+    : `${minutes}:${rest}`;
+};
+
+/** A service whose order is longer than the time it has. */
+export interface ServiceOverrun {
+  /** "6:00 PM", when the order holds several services. */
+  readonly service: string | null;
+  readonly seconds: number;
+}
+
+/** Shown only when something has to be cut. */
+const lengthChecks = (tooLong: readonly ServiceOverrun[]): ReadinessCheck[] => {
+  const [first] = tooLong;
+  if (first === undefined) {
+    return [];
+  }
+  const name =
+    first.service === null ? "The service" : `The ${first.service} service`;
+  return [
+    {
+      id: "length",
+      state: "todo",
+      label:
+        tooLong.length > 1
+          ? `${tooLong.length} services are too long`
+          : `${name} is ${formatDuration(first.seconds) ?? ""} too long`,
+      view: "plan",
+    },
+  ];
+};
+
 /** Shown only when there is something to look at, and last, so arriving late moves nothing. */
 const conflictChecks = (peopleInConflict: number): ReadinessCheck[] =>
   peopleInConflict === 0
@@ -406,12 +451,15 @@ export const buildReadinessChecks = ({
   staffing,
   order,
   schedule,
+  tooLong = [],
   songsWithoutFiles = 0,
   peopleInConflict = 0,
 }: {
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
   schedule: PlanSchedule | null;
+  /** The services that don't fit their time. */
+  tooLong?: readonly ServiceOverrun[];
   /** Songs known to have no chart, recording or other file. */
   songsWithoutFiles?: number;
   /** People found so far who blocked the day out or serve elsewhere at the same time. */
@@ -420,23 +468,10 @@ export const buildReadinessChecks = ({
   ...(staffing ? staffingChecks(staffing) : []),
   ...(order ? orderChecks(order) : []),
   ...(schedule ? timeChecks(schedule) : []),
+  ...lengthChecks(tooLong),
   ...fileChecks(songsWithoutFiles),
   ...conflictChecks(peopleInConflict),
 ];
-
-/** "1:05:00" or "42:10"; null for no length. */
-export const formatDuration = (seconds: number): string | null => {
-  const total = Math.max(0, Math.floor(seconds));
-  if (total === 0) {
-    return null;
-  }
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const rest = String(total % 60).padStart(2, "0");
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}`
-    : `${minutes}:${rest}`;
-};
 
 const timeOfDayFormatters = new Map<string, Intl.DateTimeFormat>();
 

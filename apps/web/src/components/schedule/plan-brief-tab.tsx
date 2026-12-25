@@ -44,6 +44,7 @@ import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
+import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -171,20 +172,34 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
   );
 };
 
-/** A song opens in Practice, where its chart and recordings are. */
+/**
+ * A song opens in Practice, where its chart and recordings are, or on its song page in the
+ * plan's key while Practice is off.
+ */
 const ItemTitle = ({ item, plan }: { item: BriefItem; plan: PlanRef }) => {
   const practiceEnabled = useFeatureEnabled("practice");
-  return item.kind === "song" && practiceEnabled ? (
-    <Link
-      to="/services/$serviceTypeId/plans/$planId/$view"
-      params={{ ...plan, view: "practice" }}
-      search={{ item: item.id }}
-      className="underline-offset-4 hover:underline"
+  if (item.kind === "song" && practiceEnabled) {
+    return (
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/$view"
+        params={{ ...plan, view: "practice" }}
+        search={{ item: item.id }}
+        className="underline-offset-4 hover:underline"
+      >
+        {item.title}
+      </Link>
+    );
+  }
+  return item.song === null ? (
+    item.title
+  ) : (
+    <SongLink
+      songId={item.song.id}
+      arrangementId={item.song.arrangementId}
+      keyId={item.song.keyId}
     >
       {item.title}
-    </Link>
-  ) : (
-    item.title
+    </SongLink>
   );
 };
 

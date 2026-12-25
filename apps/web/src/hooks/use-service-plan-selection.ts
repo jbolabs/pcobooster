@@ -1,7 +1,10 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { joinPositions } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  joinPositions,
+  statusByPlan,
+} from "@pcobooster/planning-center-models/my-schedule";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
@@ -204,11 +207,6 @@ export const useServicePlanSelection = ({
     setWindows((current) => ({ ...current, history: current.history + 1 }));
   }, [setWindows]);
 
-  const myScheduledPlanIdSet = useMemo(
-    () => new Set(scheduledRows.map((row) => row.planId)),
-    [scheduledRows]
-  );
-
   const plansLoading = planQueries.some(isWaiting);
   const failedQueries = [
     serviceTypesQuery,
@@ -339,7 +337,7 @@ export const useServicePlanSelection = ({
     myPendingRequestCount: joinPositions(myScheduledPlansQuery.entries).filter(
       ({ service }) => service.status === "pending"
     ).length,
-    myScheduledPlanIdSet,
+    myStatusByPlan: statusByPlan(myScheduledPlansQuery.entries),
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,

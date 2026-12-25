@@ -19,6 +19,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanTimes } from "@/hooks/use-plan-times";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import {
   ADJACENT_PLANS_LIMIT,
   usePlanDetails,
@@ -387,11 +388,14 @@ export const useDashboardController = ({
     view,
   ]);
 
-  // Phones have no Assign tab: without a position, Assign is Lineup's position list.
-  const phoneAssignWithoutPosition =
-    isPhone && view === "assign" && !isNonEmptyString(routeIds.positionId);
+  // Phones have no Assign tab: without a position, Assign is Lineup's position list. Neither
+  // does someone who can't schedule anyone.
+  const { schedule: canSchedule } = usePlanControls(serviceTypeId);
+  const assignIsLineup =
+    view === "assign" &&
+    (!canSchedule || (isPhone && !isNonEmptyString(routeIds.positionId)));
   useEffect(() => {
-    if (phoneAssignWithoutPosition) {
+    if (assignIsLineup) {
       void navigate({
         ...planSlotLink({
           serviceTypeId,
@@ -403,7 +407,7 @@ export const useDashboardController = ({
         replace: true,
       });
     }
-  }, [navigate, phoneAssignWithoutPosition, planId, serviceTypeId]);
+  }, [assignIsLineup, navigate, planId, serviceTypeId]);
 
   // What the other tabs need waits in the speculative lane, behind the view on screen: the
   // Plan tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view

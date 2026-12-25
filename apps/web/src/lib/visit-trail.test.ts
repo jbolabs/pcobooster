@@ -71,6 +71,24 @@ describe(visitTrailOf, () => {
     expect(trail.stepsUpTo("/services")).toBe(-3);
   });
 
+  it("counts the steps from a plan up to My schedule", () => {
+    const { history, trail } = openAt("/my-schedule");
+    visit(
+      history,
+      "/services/501/plans/9/brief",
+      "/services/501/plans/10/brief"
+    );
+    expect(trail.stepsUpTo("/my-schedule")).toBe(-2);
+    expect(trail.stepsUpTo("/services")).toBeNull();
+  });
+
+  it("leaves My schedule behind once a plan is opened from Services", () => {
+    const { history, trail } = openAt("/my-schedule");
+    visit(history, "/services", "/services/501/plans/9/overview");
+    expect(trail.stepsUpTo("/my-schedule")).toBeNull();
+    expect(trail.stepsUpTo("/services")).toBe(-1);
+  });
+
   it("has no way back up when another section came between", () => {
     const { history, trail } = openAt("/songs");
     visit(history, "/songs/7", "/services/501/plans/9/plan", "/songs/8");

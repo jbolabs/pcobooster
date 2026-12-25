@@ -14,10 +14,10 @@ import {
   planningCenterSongUrl,
   serviceTypeLabel,
   songCreditParts,
-  songFacts,
   songFileGroups,
   songNotes,
   splitSongHistory,
+  sungInPastYearLabel,
 } from "@pcobooster/planning-center-models/song-detail";
 import type {
   SongNote,
@@ -30,7 +30,6 @@ import {
   AudioLines,
   CalendarDays,
   Clapperboard,
-  Clock3,
   ExternalLink,
   File,
   FileMusic,
@@ -122,20 +121,27 @@ const ChartLink = ({
   </Link>
 );
 
-/** One of the page's cards (Files, Schedule, Rotation, a note), titled as a person's are. */
+/** One of the page's cards (Files, Schedule, a note), titled as a person's are. */
 const SectionCard = ({
   label,
   icon: Icon,
+  summary,
   action,
   children,
 }: {
   label: string;
   icon: LucideIcon;
+  summary?: string;
   action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel aria-label={label}>
-    <PanelHeading icon={<Icon />} title={label} action={action} />
+    <PanelHeading
+      icon={<Icon />}
+      title={label}
+      summary={summary}
+      action={action}
+    />
     <PanelBody>{children}</PanelBody>
   </Panel>
 );
@@ -352,14 +358,14 @@ const AttachmentRow = ({
 /** Edge-to-edge rows under a quiet label, capped with "Show all N". */
 const RowGroup = <Row,>({
   label,
-  accessibleLabel,
+  accessibleLabel = label,
   rows,
   previewRows,
   rowKey,
   renderRow,
 }: {
   label: string;
-  accessibleLabel: string;
+  accessibleLabel?: string;
   rows: readonly Row[];
   previewRows: number;
   rowKey: (row: Row) => string;
@@ -681,6 +687,7 @@ const ScheduleCard = ({
   const history = useSongHistory(songId);
   const timeZone = useOrganizationTimeZone();
   let body: ReactNode = <RowsSkeleton label="Loading schedule" />;
+  let summary: string | undefined;
   const failure = readFailureOf([history]);
   if (failure !== null) {
     body = (
@@ -689,13 +696,17 @@ const ScheduleCard = ({
       </div>
     );
   } else if (history.data !== undefined) {
-    const { entries } = history.data;
+    const { entries, truncated } = history.data;
     const { upcoming, past } = splitSongHistory(entries, now);
     const namesArrangement = historyNamesArrangements(entries);
     const lists = [
       { label: "Upcoming", rows: upcoming, previewRows: UPCOMING_PREVIEW_ROWS },
       { label: "Past year", rows: past, previewRows: PAST_PREVIEW_ROWS },
     ].filter((list) => list.rows.length > 0);
+    summary =
+      lists.length === 0
+        ? undefined
+        : sungInPastYearLabel(entries, now, truncated);
     body =
       lists.length === 0 ? (
         <p className="text-muted-foreground px-3.5 py-3 text-sm">
@@ -706,8 +717,7 @@ const ScheduleCard = ({
           {lists.map((list) => (
             <RowGroup
               key={list.label}
-              label={`${list.label} · ${list.rows.length}`}
-              accessibleLabel={list.label}
+              label={list.label}
               rows={list.rows}
               previewRows={list.previewRows}
               rowKey={scheduleRowKey}
@@ -725,59 +735,20 @@ const ScheduleCard = ({
       );
   }
   return (
-    <SectionCard label="Schedule" icon={CalendarDays} action={action}>
+    <SectionCard
+      label="Schedule"
+      icon={CalendarDays}
+      summary={summary}
+      action={action}
+    >
       {body}
     </SectionCard>
   );
 };
 
 /**
- * When the song was last and next sung and how often in the past year, laid out as a person's
- * Rotation is. It shares the Schedule's history read, whose card carries the Retry.
- */
-const RotationCard = ({ songId, now }: { songId: string; now: Date }) => {
-  const history = useSongHistory(songId);
-  const timeZone = useOrganizationTimeZone();
-  if (history.data === undefined && history.isError) {
-    return null;
-  }
-  return (
-    <SectionCard label="Rotation" icon={Clock3}>
-      {history.data === undefined ? (
-        <RowsSkeleton label="Loading rotation" />
-      ) : (
-        <dl className="divide-border/60 flex flex-col divide-y">
-          {songFacts(
-            history.data.entries,
-            now,
-            timeZone,
-            history.data.truncated
-          ).map((fact) => (
-            <div
-              key={fact.label}
-              className="flex items-baseline justify-between gap-3 px-3.5 py-2.5"
-            >
-              <dt className="text-muted-foreground text-sm">{fact.label}</dt>
-              <dd className="min-w-0 text-right text-sm tabular-nums">
-                <span aria-hidden>{fact.value}</span>
-                <span className="sr-only">{fact.accessibilityValue}</span>
-                {fact.caption === null ? null : (
-                  <span className="text-muted-foreground block truncate text-xs">
-                    {fact.caption}
-                  </span>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </SectionCard>
-  );
-};
-
-/**
  * Everything under the title. The arrangement and key picked first scope what follows them
- * (the chart, the numbers, the files, the notes); when the song was sung and where sits beside.
+ * (the chart, the numbers, the files, the notes); the schedule covers every arrangement.
  */
 const SongBody = ({
   song,
@@ -794,7 +765,6 @@ const SongBody = ({
   now: Date;
 }) => {
   const { arrangement, key: chartKey } = selection;
-  const rotation = <RotationCard songId={song.id} now={now} />;
   if (arrangement === null) {
     return (
       <SongPageLayout
@@ -804,10 +774,12 @@ const SongBody = ({
             <ScheduleCard songId={song.id} now={now} />
           </>
         }
-        rail={rotation}
+        rail={null}
       />
     );
   }
+  const hasRail =
+    arrangement.sequence.length > 0 || songNotes(arrangement, song).length > 0;
   // Beside the pickers where they have room, and beside the chart on phones.
   const clickButton = <ClickButton arrangement={arrangement} size="default" />;
   return (
@@ -861,11 +833,12 @@ const SongBody = ({
           </>
         }
         rail={
-          <>
-            {rotation}
-            <SequenceCard sections={arrangement.sequence} />
-            <NoteCards arrangement={arrangement} song={song} />
-          </>
+          hasRail ? (
+            <>
+              <SequenceCard sections={arrangement.sequence} />
+              <NoteCards arrangement={arrangement} song={song} />
+            </>
+          ) : null
         }
       />
     </>

@@ -17,19 +17,32 @@ const relatedId = (resource: PCResource, name: string): string | null => {
 const isConfirmed = (status: JsonValue | undefined): boolean =>
   isString(status) && ["c", "confirmed"].includes(status.trim().toLowerCase());
 
-/** The sideloaded service times a schedule lists; its rehearsals are not sideloaded. */
-const serviceTimesOf = (
+const listedTimeIds = (schedule: PCResource): string[] => {
+  const data = schedule.relationships?.times?.data;
+  return Array.isArray(data) ? data.map(({ id }) => id) : [];
+};
+
+/** What a schedule's listed times are: Planning Center sideloads only the service times. */
+const timesOf = (
   schedule: PCResource,
   startsAtById: ReadonlyMap<string, Date>
-): Date[] => {
-  const data = schedule.relationships?.times?.data;
-  const listed = Array.isArray(data) ? data : [];
-  return listed
-    .flatMap(({ id }) => {
-      const startsAt = startsAtById.get(id);
-      return startsAt === undefined ? [] : [startsAt];
-    })
-    .toSorted((left, right) => left.getTime() - right.getTime());
+): Pick<MySchedulePage["entries"][number], "serviceTimes" | "otherTimeIds"> => {
+  const serviceTimes: Date[] = [];
+  const otherTimeIds: string[] = [];
+  for (const id of listedTimeIds(schedule)) {
+    const startsAt = startsAtById.get(id);
+    if (startsAt === undefined) {
+      otherTimeIds.push(id);
+    } else {
+      serviceTimes.push(startsAt);
+    }
+  }
+  return {
+    serviceTimes: serviceTimes.toSorted(
+      (left, right) => left.getTime() - right.getTime()
+    ),
+    otherTimeIds,
+  };
 };
 
 const indexServiceTimes = (
@@ -78,7 +91,7 @@ export const getMySchedulePage = (
       ) {
         continue;
       }
-      const serviceTimes = serviceTimesOf(schedule, startsAtById);
+      const { serviceTimes, otherTimeIds } = timesOf(schedule, startsAtById);
       // The person's own first service: a plan may start on a day they are not on.
       const sortDate = serviceTimes[0] ?? new Date(attrs.sort_date);
       if (Number.isNaN(sortDate.getTime())) {
@@ -89,6 +102,7 @@ export const getMySchedulePage = (
         status: isConfirmed(attrs.status) ? "confirmed" : "pending",
         canAnswerByTime: attrs.can_accept_partial === true,
         serviceTimes,
+        otherTimeIds,
         planId,
         serviceTypeId,
         sortDate,

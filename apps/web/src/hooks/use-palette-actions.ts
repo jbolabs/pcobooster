@@ -205,9 +205,9 @@ export const useSongViewActions = (): readonly PaletteAction[] => {
   return songsEnabled
     ? [
         {
-          id: "go:recent-sets",
-          label: "Recent sets",
-          keywords: "go to songs setlists",
+          id: "go:sets",
+          label: "Sets",
+          keywords: "go to songs setlists recent coming up",
           icon: MusicNote03Icon,
           run: open("sets"),
         },

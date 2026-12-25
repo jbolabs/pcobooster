@@ -13,8 +13,7 @@ interface PlanTabToolbarProps {
   canUndo: boolean;
   onUndo: () => void;
   onAddSong: () => void;
-  onAddHeader: () => void;
-  onAddItem: () => void;
+  onAddBasic: (kind: "header" | "item") => void;
 }
 
 const bindingOf = (
@@ -56,8 +55,7 @@ export const PlanTabToolbar = ({
   canUndo,
   onUndo,
   onAddSong,
-  onAddHeader,
-  onAddItem,
+  onAddBasic,
 }: PlanTabToolbarProps) => (
   <div className="@container pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-2 max-md:fixed max-md:bottom-[calc(env(safe-area-inset-bottom)+1rem)]">
     <div
@@ -90,7 +88,9 @@ export const PlanTabToolbar = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onAddHeader}
+            onClick={() => {
+              onAddBasic("header");
+            }}
             disabled={disabled || isCreatingBasicItem}
           />
         }
@@ -106,7 +106,9 @@ export const PlanTabToolbar = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onAddItem}
+            onClick={() => {
+              onAddBasic("item");
+            }}
             disabled={disabled || isCreatingBasicItem}
           />
         }

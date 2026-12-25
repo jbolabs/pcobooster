@@ -3,7 +3,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 
-import { timeTypeOptions } from "@/components/schedule/plan-time-display";
+import {
+  planTimeRangeParts,
+  timeTypeOptions,
+} from "@/components/schedule/plan-time-display";
 import {
   PlanTimeAssignmentField,
   PlanTimeNameField,
@@ -14,6 +17,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { timeAssignmentLabel } from "@/lib/time-assignment-label";
 
 interface PlanTimeRowProps {
   planTimeId: string;
@@ -26,6 +30,41 @@ interface PlanTimeRowProps {
   onPersist: () => void;
   onDelete: () => void;
 }
+
+/** One time in the plan, for someone who can’t change it. */
+export const PlanTimeReadRow = ({
+  edit,
+  assignmentGroups,
+}: Pick<PlanTimeRowProps, "edit" | "assignmentGroups">) => {
+  const { day, time } = planTimeRangeParts(edit);
+  const type = timeTypeOptions.find(({ value }) => value === edit.timeType);
+  const assigned =
+    assignmentGroups === undefined
+      ? null
+      : timeAssignmentLabel(assignmentGroups, {
+          teamIds: edit.assignedTeamIds,
+          positionIds: edit.assignedPositionIds,
+          neededPositionIds: edit.assignedNeededPositionIds,
+          planPersonIds: edit.assignedPlanPersonIds,
+        });
+  return (
+    <li className="grid min-h-12 grid-cols-1 items-center gap-x-1 gap-y-0.5 px-4.5 py-2.5 text-sm @3xl:grid-cols-[18rem_minmax(0,1fr)_8rem_10rem]">
+      <span className="flex flex-wrap gap-x-3 tabular-nums">
+        {day === null ? null : (
+          <span className="w-23 shrink-0 font-medium">{day}</span>
+        )}
+        <span className="text-muted-foreground">{time}</span>
+      </span>
+      <span className="font-medium">{edit.name || type?.label}</span>
+      <span className="text-muted-foreground flex gap-x-3 @3xl:contents">
+        <span className="empty:hidden @3xl:empty:inline">
+          {edit.name === "" ? null : type?.label}
+        </span>
+        <span className="min-w-0 truncate">{assigned}</span>
+      </span>
+    </li>
+  );
+};
 
 /** One time in the plan, edited in place: when, its name, its type, and who it's for. */
 export const PlanTimeRow = ({

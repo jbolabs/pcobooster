@@ -1,6 +1,7 @@
 import {
   deriveFeatureAccess,
   hasRestrictedAccess,
+  planControls,
   serviceTypeAbilities,
   servicesPermissionLevelSchema,
 } from "@pcobooster/planning-center-models/access";
@@ -222,5 +223,73 @@ describe(serviceTypeAbilities, () => {
   it("falls back to the organization-wide level for unknown service types", () => {
     expect(serviceTypeAbilities(access, "kids").level).toBe("Viewer");
     expect(serviceTypeAbilities(access, "missing").level).toBe("Viewer");
+  });
+});
+
+const summary = (from: PlanningCenterAccessSnapshot, id: string) => {
+  const controls = planControls(from, id);
+  return {
+    editPlan: controls.editPlan,
+    schedule: controls.schedule,
+    band: controls.canScheduleTeam("band"),
+    tech: controls.canScheduleTeam("tech"),
+    service: controls.canChangeTime("service"),
+    rehearsal: controls.canChangeTime("rehearsal"),
+  };
+};
+
+describe(planControls, () => {
+  const access = snapshot({
+    planLevel: "Viewer",
+    maxPlanLevel: "Editor",
+    ledTeamCount: 1,
+    ledTeamIds: ["band"],
+    serviceTypes: [
+      { id: "sunday", name: "Sunday", level: "Editor" },
+      { id: "youth", name: "Youth", level: "Scheduler" },
+      { id: "kids", name: "Kids", level: "Scheduled Viewer" },
+    ],
+  });
+
+  it("keeps every control for an Editor", () => {
+    expect(summary(access, "sunday")).toStrictEqual({
+      editPlan: true,
+      schedule: true,
+      band: true,
+      tech: true,
+      service: true,
+      rehearsal: true,
+    });
+  });
+
+  it("keeps a Scheduler's controls to the teams they lead and times besides services", () => {
+    expect(summary(access, "youth")).toStrictEqual({
+      editPlan: false,
+      schedule: true,
+      band: true,
+      tech: false,
+      service: false,
+      rehearsal: true,
+    });
+  });
+
+  it("keeps a Scheduler's controls on every team when the ones they lead aren't named", () => {
+    const unnamed = snapshot({ planLevel: "Scheduler", ledTeamCount: 1 });
+
+    expect(summary(unnamed, "sunday")).toMatchObject({
+      band: true,
+      tech: true,
+    });
+  });
+
+  it("leaves a volunteer nothing to change", () => {
+    expect(summary(access, "kids")).toStrictEqual({
+      editPlan: false,
+      schedule: false,
+      band: false,
+      tech: false,
+      service: false,
+      rehearsal: false,
+    });
   });
 });

@@ -50,6 +50,8 @@ import { useSongsToLearn } from "./use-songs-to-learn";
 
 /** Lets the last blocked days scroll clear of the Undo bar over the tab bar. */
 const UNDO_BAR_CLEARANCE = 92;
+/** At least the rows a screen shows before it is scrolled. */
+const FIRST_ROWS = 6;
 
 const styles = StyleSheet.create({
   belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
@@ -100,10 +102,13 @@ const Failure = ({
 const Entries = ({
   services,
   model,
+  onScreen,
   onSeparate,
 }: {
   services: readonly MyScheduleService<MyScheduleEntry>[];
   model: MyScheduleModel;
+  /** How many of the rows are on screen, or have been. */
+  onScreen: number;
   onSeparate: (planId: string) => void;
 }) => {
   const router = useRouter();
@@ -123,6 +128,7 @@ const Entries = ({
       <ScheduleEntryRow
         service={entry}
         positions={positions}
+        isOnScreen={index < onScreen}
         note={
           entry.status === "pending"
             ? requestNote(
@@ -175,6 +181,8 @@ export const MyScheduleScreen = () => {
   const separatePlan = (planId: string) => {
     setSeparate(new Set([...separate, planId]));
   };
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const firstRows = hasScrolled ? Number.POSITIVE_INFINITY : FIRST_ROWS;
   const requests = joinPositions(model.pending, separate);
   const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
@@ -242,6 +250,9 @@ export const MyScheduleScreen = () => {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl {...pull} />}
+        onScrollBeginDrag={() => {
+          setHasScrolled(true);
+        }}
         style={styles.scroll}
         testID={myScheduleTestIds.screen}
       >
@@ -260,6 +271,7 @@ export const MyScheduleScreen = () => {
             <Entries
               services={requests}
               model={model}
+              onScreen={firstRows}
               onSeparate={separatePlan}
             />
           </Section>
@@ -312,6 +324,7 @@ export const MyScheduleScreen = () => {
             <Entries
               services={upcoming}
               model={model}
+              onScreen={firstRows - requests.length}
               onSeparate={separatePlan}
             />
             {model.confirmed.length === 0 ? (

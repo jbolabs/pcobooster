@@ -102,6 +102,7 @@ import {
 import { useSongTitle } from "@/hooks/use-chord-chart-song";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePersonName } from "@/hooks/use-people-dashboard-person";
+import { usePlanParent } from "@/hooks/use-plan-parent";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import {
@@ -223,17 +224,18 @@ const DetailBreadcrumbLabel = ({ detail }: { detail: DetailRoute }) => {
 const AppTopBar = () => {
   const pathname = usePathname();
   const planRoute = usePlanRoute();
+  const planParent = usePlanParent();
   const detail = parseDetailRoute(pathname);
   const section = getAppSection(pathname);
 
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        {/* This narrow only beside the open sidebar, which has Services too. */}
+        {/* This narrow only beside the open sidebar, which has the same link. */}
         <div className="flex shrink-0 items-center gap-1 @max-2xl:hidden">
-          <ParentLink to="/services" className={headerTabClass(false)}>
+          <ParentLink to={planParent.to} className={headerTabClass(false)}>
             <ChevronLeft className="size-4" aria-hidden />
-            <span>Services</span>
+            <span>{planParent.label}</span>
           </ParentLink>
           <span aria-hidden className="bg-border mx-1 h-4 w-px" />
         </div>

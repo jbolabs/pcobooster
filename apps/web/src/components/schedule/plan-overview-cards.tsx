@@ -3,6 +3,7 @@ import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type {
   PlanOrder,
   PlanSchedule,
+  PlanSong,
   PlanStaffing,
   ReadinessCheck,
   PlanView,
@@ -13,6 +14,7 @@ import {
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { Link, linkOptions } from "@tanstack/react-router";
 import {
@@ -25,7 +27,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PackedColumns } from "@/components/packed-columns";
@@ -34,6 +36,7 @@ import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
+import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
@@ -46,6 +49,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
 import type { PeopleToCheck } from "@/lib/route-search";
@@ -344,6 +348,9 @@ const OpenPositionRow = ({
   seat: PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => {
+  const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
+    position.teamId
+  );
   const slot: SlotRef = {
     teamId: position.teamId,
     teamName: position.teamName,
@@ -358,7 +365,7 @@ const OpenPositionRow = ({
         aria-hidden
         className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
-        <UserPlus className="size-3" />
+        {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
       <span className="min-w-0 flex-1 truncate font-medium">
         {position.positionName}
@@ -372,6 +379,13 @@ const OpenPositionRow = ({
       </span>
     </>
   );
+  if (!canSchedule) {
+    return (
+      <Item size="flush" className="flex-nowrap">
+        {content}
+      </Item>
+    );
+  }
   if (seat !== null) {
     return (
       <SeatPicker
@@ -506,8 +520,13 @@ export const PeopleCard = ({
   );
 };
 
-const describeOrder = (order: PlanOrder): string | null => {
-  const length = formatDuration(order.serviceLength);
+/** "3 songs · 54:00 service"; services with an order of their own say their length over their songs. */
+const describeOrder = (
+  order: PlanOrder,
+  services: readonly ServiceLength[] | null
+): string | null => {
+  const length =
+    services?.length === 1 ? formatDuration(order.serviceLength) : null;
   if (order.songs.length === 0) {
     return length === null ? null : `${length} service`;
   }
@@ -516,62 +535,123 @@ const describeOrder = (order: PlanOrder): string | null => {
   return length === null ? songs : `${songs} · ${length} service`;
 };
 
+/** "6:00 PM", and how long that service is planned to run, over its songs. */
+const ServiceRow = ({ length }: { length: ServiceLength }) => {
+  const timeZone = useOrganizationTimeZone();
+  const planned = formatDuration(length.planned);
+  return length.time === null ? null : (
+    <li className="bg-muted/40 flex min-h-9 items-center justify-between gap-3 px-3.5 text-sm tabular-nums">
+      <h3 className="font-medium">
+        {formatTimeOfDay(length.time.startsAt, timeZone)}
+      </h3>
+      {planned === null ? null : (
+        <span className="text-muted-foreground">{planned}</span>
+      )}
+    </li>
+  );
+};
+
+const SongRow = ({
+  song,
+  number,
+  isWithoutFiles,
+}: {
+  song: PlanSong;
+  number: number;
+  isWithoutFiles: boolean;
+}) => (
+  <li className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm">
+    <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
+      {number}
+    </span>
+    <span className="min-w-0 flex-1 truncate font-medium">
+      {song.songId === null ? (
+        song.title
+      ) : (
+        <SongLink
+          songId={song.songId}
+          arrangementId={song.arrangementId}
+          keyId={song.keyId}
+          wholeRow
+        >
+          {song.title}
+        </SongLink>
+      )}
+    </span>
+    {isWithoutFiles ? (
+      <span className="text-status-scheduled shrink-0">No files</span>
+    ) : null}
+    {song.keyLabel === null ? (
+      <span className="text-status-scheduled">No key</span>
+    ) : (
+      <span className="w-10 text-right font-semibold">{song.keyLabel}</span>
+    )}
+  </li>
+);
+
 export const SongsCard = ({
   plan,
   order,
+  services,
   withoutFiles,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
+  /** Each service's own items, or one with the whole order; null until the times are known. */
+  services: readonly ServiceLength[] | null;
   /** Songs with nothing to practice from. */
   withoutFiles?: ReadonlySet<string>;
-}) => (
-  <Panel>
-    <PanelHeading
-      icon={<ListMusic />}
-      title="Songs"
-      summary={order === null ? <SummarySkeleton /> : describeOrder(order)}
-      action={<OpenViewLink plan={plan} view="plan" />}
-    />
-    <PanelBody render={<ol />}>
-      {order === null ? <RowsSkeleton rows={3} /> : null}
-      {order?.songs.length === 0 ? <EmptyRow>No songs yet.</EmptyRow> : null}
-      {order?.songs.map((song, index) => (
-        <li
-          key={song.id}
-          className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm"
-        >
-          <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
-            {index + 1}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {song.songId === null ? (
-              song.title
-            ) : (
-              <SongLink
-                songId={song.songId}
-                arrangementId={song.arrangementId}
-                wholeRow
-              >
-                {song.title}
-              </SongLink>
-            )}
-          </span>
-          {withoutFiles?.has(song.id) === true ? (
-            <span className="text-status-scheduled shrink-0">No files</span>
-          ) : null}
-          {song.keyLabel === null ? (
-            <span className="text-status-scheduled">No key</span>
-          ) : (
-            <span className="w-10 text-right font-semibold">
-              {song.keyLabel}
-            </span>
-          )}
-        </li>
-      ))}
-    </PanelBody>
-  </Panel>
-);
+}) => {
+  const serviceOf = new Map(
+    services?.flatMap((service) =>
+      service.items.map(({ id }) => [id, service] as const)
+    )
+  );
+  return (
+    <Panel>
+      <PanelHeading
+        icon={<ListMusic />}
+        title="Songs"
+        summary={
+          order === null ? <SummarySkeleton /> : describeOrder(order, services)
+        }
+        action={
+          <div className="flex">
+            <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
+              Sets
+              <ChevronRight
+                className="size-4"
+                aria-hidden
+                data-icon="inline-end"
+              />
+            </SetsLink>
+            <OpenViewLink plan={plan} view="plan" />
+          </div>
+        }
+      />
+      <PanelBody render={<ol />}>
+        {order === null ? <RowsSkeleton rows={3} /> : null}
+        {order?.songs.length === 0 ? <EmptyRow>No songs yet.</EmptyRow> : null}
+        {order?.songs.map((song, index, songs) => {
+          const service = serviceOf.get(song.id);
+          const isFirst =
+            service !== undefined &&
+            service !== serviceOf.get(songs[index - 1]?.id ?? "");
+          return (
+            <Fragment key={song.id}>
+              {isFirst ? <ServiceRow length={service} /> : null}
+              <SongRow
+                song={song}
+                number={index + 1}
+                isWithoutFiles={withoutFiles?.has(song.id) === true}
+              />
+            </Fragment>
+          );
+        })}
+      </PanelBody>
+    </Panel>
+  );
+};
 
 const timeTypeLabel: Record<PlanTime["timeType"], string> = {
   service: "Service",
@@ -646,6 +726,7 @@ export const OverviewLayout = ({
   notes = null,
   files,
 }: {
+  /** Null for someone who can't act on any of it. */
   readiness: ReactNode;
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
@@ -721,7 +802,7 @@ export const PlanOverviewSkeleton = ({ plan }: { plan: PlanRef }) => (
         getSlotIntentProps={noIntent}
       />
     }
-    songs={<SongsCard plan={plan} order={null} />}
+    songs={<SongsCard plan={plan} order={null} services={null} />}
     times={<TimesCard plan={plan} schedule={null} />}
     files={null}
   />

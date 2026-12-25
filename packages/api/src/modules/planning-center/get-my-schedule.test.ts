@@ -58,6 +58,7 @@ describe("personal schedule pages", () => {
             new Date("2027-12-25T19:00:00Z"),
             new Date("2027-12-26T01:00:00Z"),
           ],
+          otherTimeIds: ["rehearsal"],
           planId: "plan-9",
           serviceTypeId: "type-2",
           serviceTypeName: "Christmas",

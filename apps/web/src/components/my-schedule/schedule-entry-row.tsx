@@ -1,6 +1,11 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import {
+  otherTimeIdsOf,
+  rehearsalLines,
+} from "@pcobooster/planning-center-models/my-schedule";
 import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
 import { useId, useState } from "react";
@@ -18,8 +23,11 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useAnswerRequest } from "@/hooks/use-my-schedule-mutations";
+import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const DeclineButton = ({
@@ -97,6 +105,44 @@ const DeclineButton = ({
   );
 };
 
+/** When the person rehearses. Planning Center lists these per plan, so each row reads its own. */
+const Rehearsals = ({
+  service,
+  timeIds,
+  orgTimeZone,
+}: {
+  service: MyScheduleEntry;
+  timeIds: readonly string[];
+  orgTimeZone: string;
+}) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLSpanElement>();
+  const { data, isError } = useQuery({
+    ...createPlanTimesQueryOptions(service.serviceTypeId, service.planId),
+    enabled: beenOnScreen,
+  });
+  return (
+    <span ref={ref} className="text-muted-foreground block">
+      {data === undefined
+        ? timeIds.map((id) => (
+            <span key={id} className="flex h-lh items-center">
+              {isError ? (
+                "Couldn’t load a rehearsal time"
+              ) : (
+                <Skeleton variant="text" className="h-3 w-44" />
+              )}
+            </span>
+          ))
+        : rehearsalLines(service, timeIds, data, orgTimeZone).map(
+            ({ id, text }) => (
+              <span key={id} className="block">
+                {text}
+              </span>
+            )
+          )}
+    </span>
+  );
+};
+
 /** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
   service: entry,
@@ -133,6 +179,7 @@ export const ScheduleEntryRow = ({
   const details = isJoined
     ? [...assignments, times]
     : [[...assignments, times].filter((part) => part !== "").join(" · ")];
+  const otherTimeIds = otherTimeIdsOf(positions);
   const label = [entry.serviceTypeName, ...assignments].join(", ");
   const date = (style: "weekday" | "monthDay") =>
     formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
@@ -147,7 +194,7 @@ export const ScheduleEntryRow = ({
       }}
     >
       <Link
-        {...planWorkspaceLink(entry.serviceTypeId, entry.planId)}
+        {...planWorkspaceLink(entry.serviceTypeId, entry.planId, "brief")}
         className="focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2"
       >
         <span className="w-14 shrink-0 text-sm tabular-nums">
@@ -161,6 +208,13 @@ export const ScheduleEntryRow = ({
               {detail}
             </span>
           ))}
+          {otherTimeIds.length === 0 ? null : (
+            <Rehearsals
+              service={entry}
+              timeIds={otherTimeIds}
+              orgTimeZone={orgTimeZone}
+            />
+          )}
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
           )}
