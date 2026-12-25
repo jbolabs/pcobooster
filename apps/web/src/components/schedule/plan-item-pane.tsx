@@ -34,7 +34,9 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Music, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
@@ -73,6 +75,8 @@ import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
 import { isWaiting } from "@/lib/is-waiting";
+import { loadFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import { runQuietly } from "@/lib/run-quietly";
 import { cn } from "@/lib/utils";
 
@@ -285,11 +289,52 @@ const SheetActions = ({
   );
 };
 
+/** The song's saved arrangement and key, while what else it could use is unknown. */
+const SavedSongFields = ({
+  item,
+  failure,
+}: {
+  item: PlanItem;
+  failure: LoadFailure | null;
+}) => (
+  <div className="grid grid-cols-2 gap-3">
+    <Field>
+      <FieldLabel htmlFor={`pane-arrangement-${item.id}`}>
+        Arrangement
+      </FieldLabel>
+      <NativeSelect
+        id={`pane-arrangement-${item.id}`}
+        className="w-full"
+        disabled
+      >
+        <NativeSelectOption>
+          {item.arrangement?.name ?? "None"}
+        </NativeSelectOption>
+      </NativeSelect>
+    </Field>
+    <Field>
+      <FieldLabel htmlFor={`pane-key-${item.id}`}>Key</FieldLabel>
+      <NativeSelect id={`pane-key-${item.id}`} className="w-full" disabled>
+        <NativeSelectOption>
+          {item.key === null ? "No key" : keyOptionLabelOf(item.key)}
+        </NativeSelectOption>
+      </NativeSelect>
+    </Field>
+    {failure === null ? null : (
+      <div className="col-span-full -mt-1">
+        <InlineRetry
+          label="Couldn’t load arrangements and keys."
+          failure={failure}
+        />
+      </div>
+    )}
+  </div>
+);
+
 /** Arrangement and key as dropdowns, saved as soon as one is picked. */
-const SongFields = ({
+const SongChoices = ({
   item,
   songOptions,
-  isLoading,
   serviceTypeId,
   previousSong,
   transition,
@@ -300,11 +345,10 @@ const SongFields = ({
   "item" | "serviceTypeId" | "previousSong" | "transition" | "onChangeKey"
 > & {
   onSave: (input: PlanItemEdit) => void;
-  songOptions: SongOptionSet | undefined;
-  isLoading: boolean;
+  songOptions: SongOptionSet;
 }) => {
   const draft = synchronizeDraftWithSongOptions(buildDraft(item), songOptions);
-  const arrangements = songOptions?.arrangements ?? [];
+  const { arrangements } = songOptions;
   const arrangementOf = (arrangementId: string) =>
     arrangements.find((arrangement) => arrangement.id === arrangementId);
   const selectedArrangement = arrangementOf(draft.arrangementId);
@@ -329,11 +373,7 @@ const SongFields = ({
     const keyId =
       arrangement === undefined
         ? ""
-        : pickKeyId(
-            arrangement,
-            draft.keyId,
-            songOptions?.suggestedKeyId ?? null
-          );
+        : pickKeyId(arrangement, draft.keyId, songOptions.suggestedKeyId);
     onSave({
       item,
       draft: { ...draft, arrangementId, keyId },
@@ -342,15 +382,6 @@ const SongFields = ({
       optimisticKey: arrangement?.keys.find((key) => key.id === keyId) ?? null,
     });
   };
-
-  if (isLoading && songOptions === undefined) {
-    return (
-      <div className="grid grid-cols-2 gap-3">
-        <Skeleton variant="control" className="h-9 w-full" />
-        <Skeleton variant="control" className="h-9 w-full" />
-      </div>
-    );
-  }
 
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -438,6 +469,30 @@ const SongFields = ({
         </p>
       )}
     </div>
+  );
+};
+
+/** The song's arrangement and key: to pick from, or as saved when the choices didn't load. */
+const SongFields = ({
+  songOptions,
+  isLoading,
+  failure,
+  ...choices
+}: Omit<ComponentProps<typeof SongChoices>, "songOptions"> & {
+  songOptions: SongOptionSet | undefined;
+  isLoading: boolean;
+  failure: LoadFailure | null;
+}) => {
+  if (songOptions !== undefined) {
+    return <SongChoices songOptions={songOptions} {...choices} />;
+  }
+  return isLoading ? (
+    <div className="grid grid-cols-2 gap-3">
+      <Skeleton variant="control" className="h-9 w-full" />
+      <Skeleton variant="control" className="h-9 w-full" />
+    </div>
+  ) : (
+    <SavedSongFields item={choices.item} failure={failure} />
   );
 };
 
@@ -673,6 +728,7 @@ export const PlanItemPane = ({
               item={item}
               songOptions={songOptions.data ?? undefined}
               isLoading={isWaiting(songOptions)}
+              failure={loadFailureOf([songOptions])}
               serviceTypeId={serviceTypeId}
               previousSong={previousSong}
               transition={transition}

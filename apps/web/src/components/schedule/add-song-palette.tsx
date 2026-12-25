@@ -12,6 +12,7 @@ import { useDeferredValue, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
+import { InlineRetry } from "@/components/inline-retry";
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { SongHistory } from "@/components/schedule/song-history";
 import { Badge } from "@/components/ui/badge";
@@ -107,6 +108,7 @@ const SongPreview = ({
     planDate,
   });
   const optionsPending = isWaiting(options);
+  const optionsFailure = loadFailureOf([options]);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
@@ -145,6 +147,12 @@ const SongPreview = ({
             </Property>
           )}
         </dl>
+      )}
+      {optionsFailure === null ? null : (
+        <InlineRetry
+          label="Couldn’t load arrangements and keys."
+          failure={optionsFailure}
+        />
       )}
       <SongHistory
         songId={song.id}
