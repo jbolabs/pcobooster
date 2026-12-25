@@ -51,6 +51,7 @@ import {
   showFailedSave,
 } from "@/lib/failed-save-toast";
 import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { createPlanHistory, noteContent, stepOf } from "@/lib/plan-history";
 import type { HistoryDirection, PlanChange } from "@/lib/plan-history";
@@ -125,7 +126,8 @@ export const usePlanTabController = ({
   const planItemsQuery = usePlanItems(serviceTypeId, planId);
   // Ahead of the songs' options: one or two requests serve every item's files.
   usePrefetchPlanFiles(serviceTypeId, planId);
-  const { data: itemsData, isLoading } = planItemsQuery;
+  const { data: itemsData } = planItemsQuery;
+  const isLoading = isWaiting(planItemsQuery);
   const planScope = JSON.stringify([serviceTypeId, planId]);
   // Writes to one plan run one after another, so quick keyboard edits land in order.
   const mutationScope = { id: `plan-items:${planScope}` };
