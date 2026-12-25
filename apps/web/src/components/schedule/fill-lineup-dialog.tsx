@@ -53,6 +53,7 @@ import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
+import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -452,6 +453,7 @@ export const FillLineupButton = ({
   dateKey: string | null;
 }) => {
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const isCounting = useIsCountingOpen(serviceTypeId);
   const openSeats = useMemo(
     () => openRosterSeats(planId, groups ?? []),
     [groups, planId]
@@ -473,6 +475,8 @@ export const FillLineupButton = ({
           type="button"
           variant="secondary"
           className="w-full md:w-fit"
+          // Suggestions keep the seats they open with, so they wait for the final count.
+          disabled={isCounting}
           onClick={() => {
             setSeats(openSeats);
             setOpen(true);

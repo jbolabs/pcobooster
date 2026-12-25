@@ -39,6 +39,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
+import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
 import { parseWeeksView } from "@/lib/weeks-view";
@@ -265,6 +266,7 @@ export const WeeksPage = ({
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
   /** The open seats as they were when suggestions were asked for, so cells stay put. */
@@ -286,6 +288,7 @@ export const WeeksPage = ({
     view === "positions" &&
     fillable.length > 0 &&
     weeks.every(({ current }) => current) &&
+    !isCounting &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
