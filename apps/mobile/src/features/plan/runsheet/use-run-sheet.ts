@@ -25,6 +25,7 @@ import { isPlaceholderId } from "../placeholder-ids";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { usePlanWriter } from "../use-plan-writer";
+import { useRememberSongs } from "../use-seen-songs";
 import { isCurrentKey, pickedSong } from "./formatting";
 import { OneAtATime } from "./one-at-a-time";
 import { songReads } from "./reads";
@@ -56,6 +57,13 @@ export const useRunSheet = (ids: PlanIds) => {
   const planWriter = usePlanWriter(ids);
   const writer = planWriter.content;
   const access = useContentAccess(ids.serviceTypeId);
+  // Someone who builds the plan here has no need to be told what changed on it.
+  useRememberSongs(
+    access.canEdit && query.data !== undefined
+      ? [{ planId: ids.planId, items: query.data }]
+      : [],
+    true
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [palette, setPalette] = useState<PaletteRequest | null>(null);
   const [transition, setTransition] = useState<{

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { Ref } from "react";
 import { StyleSheet, View } from "react-native";
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -20,6 +24,17 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
   },
 });
+
+const PageNumber = ({ page }: { page: PdfPage }) => {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <View style={[styles.page, { marginBottom: bottom }]}>
+      <AppText color={colors.inkSecondary} font="meta">
+        {pdfPageLabel(page)}
+      </AppText>
+    </View>
+  );
+};
 
 /**
  * A saved PDF in PDFKit (Swift `PDFKitView`): continuous pages that fit the width, pinch to zoom,
@@ -55,7 +70,8 @@ export const PreviewPdfView = ({
     return <PreviewRenderFailure render={render} />;
   }
   return (
-    <View style={styles.fill} testID={testID}>
+    // Its own safe area ends above the tab bar, where the page's number belongs.
+    <SafeAreaProvider style={styles.fill} testID={testID}>
       <NativePdfPreview
         accessibilityLabel={accessibilityLabel}
         key={render.key}
@@ -67,13 +83,7 @@ export const PreviewPdfView = ({
         style={styles.fill}
         uri={uri}
       />
-      {page === null ? null : (
-        <View style={styles.page}>
-          <AppText color={colors.inkSecondary} font="meta">
-            {pdfPageLabel(page)}
-          </AppText>
-        </View>
-      )}
-    </View>
+      {page === null ? null : <PageNumber page={page} />}
+    </SafeAreaProvider>
   );
 };

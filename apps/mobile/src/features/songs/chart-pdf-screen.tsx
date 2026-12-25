@@ -6,6 +6,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 import {
@@ -15,6 +16,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import type { HostInstance } from "react-native";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
@@ -23,7 +25,9 @@ import {
   useVisibleQuery,
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
+import { HeaderAnchor } from "../../components/header-anchor";
 import { PillButton } from "../../components/pill-button";
+import { anchorRect } from "../../components/share-anchor";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -411,6 +415,8 @@ const useChartPdf = (
 export const ChartPdfScreen = () => {
   const visible = useReadVisibility();
   const finder = useRef<PdfPreviewHandle>(null);
+  const anchor = useRef<HostInstance>(null);
+  const headerHeight = useHeaderHeight();
   const params = useLocalSearchParams<{
     songId: string;
     arrangement?: string;
@@ -454,7 +460,8 @@ export const ChartPdfScreen = () => {
   const share = (file: PreviewFile) => {
     void (async () => {
       try {
-        if (!(await sharePreviewFile(file, PDF_FILE_TYPE))) {
+        const rect = anchorRect(anchor.current);
+        if (!(await sharePreviewFile(file, PDF_FILE_TYPE, rect))) {
           toasts.showError("Sharing isn’t available on this device.");
         }
       } catch {
@@ -502,7 +509,11 @@ export const ChartPdfScreen = () => {
           ],
         }}
       />
-      <View style={styles.fill} testID={`chart-pdf-${songId}`}>
+      <View
+        // A PDF opens at its very top, which the header would cover.
+        style={[styles.fill, { paddingTop: headerHeight }]}
+        testID={`chart-pdf-${songId}`}
+      >
         {pdf.isPlaceholderData && pdf.isFetching ? (
           <View
             accessibilityLabel="Rendering in Planning Center"
@@ -522,6 +533,8 @@ export const ChartPdfScreen = () => {
           target={target}
           title={title}
         />
+        {/* Print and the arrangement menu follow Share. */}
+        <HeaderAnchor buttonsAfter={2} ref={anchor} />
       </View>
     </>
   );
