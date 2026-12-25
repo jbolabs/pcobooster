@@ -61,7 +61,7 @@ const BlockDaysForm = ({
         <ResponsiveDialogTitle>Block days</ResponsiveDialogTitle>
       </ResponsiveDialogHeader>
       <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-[22rem]:grid-cols-1">
           <Field>
             <FieldLabel htmlFor={`${id}-start`}>First day</FieldLabel>
             <Input

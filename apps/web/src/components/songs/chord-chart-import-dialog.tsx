@@ -190,7 +190,7 @@ export const ChordChartImportDialog = ({
             chord sheet, or copy another arrangement.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex min-h-0 flex-col gap-3 max-md:px-4">
+        <div className="flex min-h-0 flex-col gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:*:shrink-0">
           <Tabs
             value={state.tab}
             onValueChange={(value: string) => {

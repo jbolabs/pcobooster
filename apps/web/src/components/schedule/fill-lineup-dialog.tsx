@@ -120,7 +120,7 @@ const SeatRowContent = ({
           {seat.positionName}
         </span>
       ) : (
-        <span className="truncate text-sm font-medium">
+        <span className="text-sm font-medium max-[19rem]:text-wrap min-[19rem]:truncate">
           <ReplayMask>{person.fullName}</ReplayMask>
         </span>
       )}
