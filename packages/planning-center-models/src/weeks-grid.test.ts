@@ -1,6 +1,8 @@
+import {
+  buildWeeksGrid,
+  countWeek,
+} from "@pcobooster/planning-center-models/weeks-grid";
 import { describe, expect, it } from "vitest";
-
-import { buildWeeksGrid, countWeek } from "@/lib/schedule/weeks-grid";
 
 const band = (
   positions: {

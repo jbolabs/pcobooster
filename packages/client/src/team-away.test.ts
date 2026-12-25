@@ -1,10 +1,9 @@
+import { weekConflicts } from "@pcobooster/client/team-away";
 import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
-
-import { weekConflicts } from "@/hooks/use-team-away";
 
 const ZONE = "America/Los_Angeles";
 

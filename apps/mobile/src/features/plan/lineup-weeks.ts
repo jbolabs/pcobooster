@@ -1,6 +1,9 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
-import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import type {
+  Plan,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import type { PlanSeats } from "@pcobooster/planning-center-models/weeks-lineup";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -19,6 +22,20 @@ export interface LineupWeek {
   seats: readonly OpenRosterSeat[];
 }
 
+/** The next plans with a date, soonest first, starting with one at `from`. */
+export const nextPlans = (
+  plans: readonly Plan[],
+  from: Date
+): { readonly plan: Plan; readonly date: Date }[] =>
+  plans
+    .flatMap((plan) =>
+      plan.sortDate === undefined || plan.sortDate < from
+        ? []
+        : [{ plan, date: plan.sortDate }]
+    )
+    .toSorted((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, WEEKS_FILLED);
+
 /** This plan and the service type's next ones, leaving out any with nothing open. */
 export const loadLineupWeeks = async (
   context: PlanReadContext,
@@ -27,23 +44,14 @@ export const loadLineupWeeks = async (
   from: Date
 ): Promise<LineupWeek[]> => {
   const plans = await cache.query(planReads.plans(context, serviceTypeId));
-  const upcoming = plans
-    .flatMap(({ id, seriesId, sortDate }) =>
-      sortDate === undefined || sortDate < from
-        ? []
-        : [
-            {
-              ids: {
-                serviceTypeId,
-                planId: id,
-                seriesId: seriesId ?? undefined,
-              },
-              date: sortDate,
-            },
-          ]
-    )
-    .toSorted((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, WEEKS_FILLED);
+  const upcoming = nextPlans(plans, from).map(({ plan, date }) => ({
+    ids: {
+      serviceTypeId,
+      planId: plan.id,
+      seriesId: plan.seriesId ?? undefined,
+    },
+    date,
+  }));
   const weeks = await Promise.all(
     upcoming.map(async ({ ids, date }) => {
       const groups = await cache.query(planReads.groups(context, ids));

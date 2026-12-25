@@ -1,4 +1,6 @@
+import { weekConflicts } from "@pcobooster/client/team-away";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import type { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 import type { ReactNode } from "react";
 
 import {
@@ -8,9 +10,8 @@ import {
 import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
+import { useTeamAway } from "@/hooks/use-team-away";
 import type { WeekPlan } from "@/hooks/use-weeks";
-import type { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 type WeeksGridTeam = ReturnType<typeof buildWeeksGrid>[number];
 

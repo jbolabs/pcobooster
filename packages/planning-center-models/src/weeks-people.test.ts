@@ -1,7 +1,9 @@
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import {
+  buildWeeksPeople,
+  keepOrder,
+} from "@pcobooster/planning-center-models/weeks-people";
 import { describe, expect, it } from "vitest";
-
-import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
 
 const member = (id: string, name: string) => ({
   id,
