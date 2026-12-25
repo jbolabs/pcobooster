@@ -628,7 +628,7 @@ const ScheduleViewContent = ({
               Choose a team position for this plan.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-4">
+          <div className="flex min-h-0 flex-1 flex-col px-4 pt-4">
             {positionList({ reorderable: false })}
           </div>
         </DrawerContent>

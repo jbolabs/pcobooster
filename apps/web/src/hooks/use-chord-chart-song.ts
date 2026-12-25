@@ -14,8 +14,9 @@ import type {
 import type { SongLibrary } from "@pcobooster/contracts/http/songs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo } from "react";
 
+import { useQueryCacheValue } from "@/hooks/use-query-cache-value";
 import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
 import { queryKeys } from "@/lib/query-keys";
 import { savedSongs } from "@/lib/song-page-cache";
@@ -64,20 +65,14 @@ const readCachedSongTitle = (
     ?.songs.find((song) => song.id === songId)?.title ??
   null;
 
-const noTitle = () => null;
-
 /** A song's title for breadcrumbs, once the song or the library has it. */
 export const useSongTitle = (songId: string | null): string | null => {
-  const queryClient = useQueryClient();
-  const subscribe = useCallback(
-    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
-    [queryClient]
-  );
   const read = useCallback(
-    () => (songId === null ? null : readCachedSongTitle(queryClient, songId)),
-    [songId, queryClient]
+    (queryClient: QueryClient) =>
+      songId === null ? null : readCachedSongTitle(queryClient, songId),
+    [songId]
   );
-  return useSyncExternalStore(subscribe, read, noTitle);
+  return useQueryCacheValue(read);
 };
 
 /** A copy of the song read this recently when an arrangement opens counts as read on opening. */

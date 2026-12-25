@@ -117,7 +117,8 @@ export class OptimisticList<T> {
 
   async write(
     change: ListChange<T>,
-    perform: (base: T[], followUpFailed: FollowUpReport) => Promise<T[] | null>
+    perform: (base: T[], followUpFailed: FollowUpReport) => Promise<T[] | null>,
+    onSaved: (() => void) | null = this.onSuccess
   ): Promise<boolean> {
     const transaction = this.stage(change);
     return await this.enqueue(async () => {
@@ -132,7 +133,7 @@ export class OptimisticList<T> {
         if (saved !== null) {
           this.base = saved;
           if (followUp === null) {
-            this.onSuccess();
+            onSaved?.();
           } else {
             this.onError(followUp);
           }

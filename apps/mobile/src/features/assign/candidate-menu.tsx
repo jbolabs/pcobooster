@@ -1,16 +1,8 @@
-import {
-  Button,
-  ContextMenu,
-  Divider,
-  Host,
-  RNHostView,
-  Toggle,
-} from "@expo/ui/swift-ui";
+import { Button, Divider, RNHostView, Toggle } from "@expo/ui/swift-ui";
 import { disabled } from "@expo/ui/swift-ui/modifiers";
-import { useState } from "react";
 import type { ReactElement } from "react";
-import { View } from "react-native";
 
+import { RowContextMenu } from "../../components/row-context-menu";
 import {
   scheduleStatusLabel,
   scheduleStatusSymbol,
@@ -60,85 +52,70 @@ export const CandidateMenu = ({
   onOpenPlanningCenter: () => void;
 }) => {
   const current = presentation.status ?? "pending";
-  // The hosted row sizes to its content, so it gets the list's width explicitly.
-  const [width, setWidth] = useState<number | undefined>();
   return (
-    <View
-      onLayout={(event) => {
-        setWidth(event.nativeEvent.layout.width);
-      }}
-    >
-      {width === undefined ? null : (
-        <Host matchContents>
-          <ContextMenu>
-            <ContextMenu.Trigger>
-              <RNHostView matchContents>
-                <View style={{ width }}>{children}</View>
-              </RNHostView>
-            </ContextMenu.Trigger>
-            <ContextMenu.Items>
-              {presentation.scheduled ? (
-                <>
-                  {scheduleStatuses.map((status) => (
-                    <Toggle
-                      key={status}
-                      label={scheduleStatusLabel[status]}
-                      systemImage={systemImage(scheduleStatusSymbol[status])}
-                      isOn={status === current}
-                      modifiers={[disabled(!canSchedule)]}
-                      onIsOnChange={() => {
-                        if (status !== current) {
-                          onStatus(status);
-                        }
-                      }}
-                    />
-                  ))}
-                  <Divider />
-                  <Button
-                    label="Unschedule"
-                    systemImage="trash"
-                    role={destructiveRole}
-                    modifiers={[disabled(!canSchedule)]}
-                    onPress={onRemove}
-                  />
-                </>
-              ) : (
-                <Button
-                  label={`Add to ${positionName}`}
-                  systemImage="calendar.badge.plus"
-                  modifiers={[
-                    disabled(
-                      !canSchedule || presentation.disabledReason !== undefined
-                    ),
-                  ]}
-                  onPress={onAdd}
+    <RowContextMenu
+      preview={<RNHostView matchContents>{preview}</RNHostView>}
+      items={
+        <>
+          {presentation.scheduled ? (
+            <>
+              {scheduleStatuses.map((status) => (
+                <Toggle
+                  key={status}
+                  label={scheduleStatusLabel[status]}
+                  systemImage={systemImage(scheduleStatusSymbol[status])}
+                  isOn={status === current}
+                  modifiers={[disabled(!canSchedule)]}
+                  onIsOnChange={() => {
+                    if (status !== current) {
+                      onStatus(status);
+                    }
+                  }}
                 />
-              )}
+              ))}
               <Divider />
               <Button
-                label="Show details"
-                systemImage="info.circle"
-                onPress={onDetails}
+                label="Unschedule"
+                systemImage="trash"
+                role={destructiveRole}
+                modifiers={[disabled(!canSchedule)]}
+                onPress={onRemove}
               />
-              {showsPersonLink ? (
-                <Button
-                  label="View person"
-                  systemImage="person.2"
-                  onPress={onViewPerson}
-                />
-              ) : null}
-              <Button
-                label="Open in Planning Center"
-                systemImage="arrow.up.right.square"
-                onPress={onOpenPlanningCenter}
-              />
-            </ContextMenu.Items>
-            <ContextMenu.Preview>
-              <RNHostView matchContents>{preview}</RNHostView>
-            </ContextMenu.Preview>
-          </ContextMenu>
-        </Host>
-      )}
-    </View>
+            </>
+          ) : (
+            <Button
+              label={`Add to ${positionName}`}
+              systemImage="calendar.badge.plus"
+              modifiers={[
+                disabled(
+                  !canSchedule || presentation.disabledReason !== undefined
+                ),
+              ]}
+              onPress={onAdd}
+            />
+          )}
+          <Divider />
+          <Button
+            label="Show details"
+            systemImage="info.circle"
+            onPress={onDetails}
+          />
+          {showsPersonLink ? (
+            <Button
+              label="View person"
+              systemImage="person.2"
+              onPress={onViewPerson}
+            />
+          ) : null}
+          <Button
+            label="Open in Planning Center"
+            systemImage="arrow.up.right.square"
+            onPress={onOpenPlanningCenter}
+          />
+        </>
+      }
+    >
+      {children}
+    </RowContextMenu>
   );
 };

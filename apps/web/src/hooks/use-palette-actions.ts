@@ -48,6 +48,7 @@ import {
   readStoredServiceTypeIds,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
 } from "@/lib/service-plan-selection";
+import type { SongsView } from "@/lib/songs-view";
 import type { ThemePreference } from "@/lib/theme";
 
 export interface PaletteAction {
@@ -196,6 +197,33 @@ export const useSectionActions = (): readonly PaletteAction[] => {
     });
   }
   return actions;
+};
+
+/** The Songs page's other views; they appear once someone types for them. */
+export const useSongViewActions = (): readonly PaletteAction[] => {
+  const navigate = useNavigate();
+  const songsEnabled = useFeatureEnabled("chordCharts");
+  const open = (view: SongsView) => () => {
+    void navigate({ to: "/songs", search: { view } });
+  };
+  return songsEnabled
+    ? [
+        {
+          id: "go:recent-sets",
+          label: "Recent sets",
+          keywords: "go to songs setlists",
+          icon: MusicNote03Icon,
+          run: open("sets"),
+        },
+        {
+          id: "go:rotation",
+          label: "Song rotation",
+          keywords: "go to songs how often played overused",
+          icon: MusicNote03Icon,
+          run: open("rotation"),
+        },
+      ]
+    : [];
 };
 
 /** What this account can add; the palette lists these once someone types for them. */

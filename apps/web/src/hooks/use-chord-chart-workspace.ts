@@ -302,8 +302,6 @@ export const useChordChartWorkspace = ({
     committing,
     /** What leaving (an explicit request to save) needs now, for guarding navigation away. */
     exit: chordChartExit(session, { saveAsYouType, attemptLeft: true }),
-    /** The last save didn't reach Planning Center, so typing no longer saves on its own. */
-    saveFailed: session?.paused ?? false,
     /** Saving waits for the person: the setting is off, paused, or yet to see an edit. */
     needsSave: canSave && !autosaving,
     conflict: session?.conflict ?? null,

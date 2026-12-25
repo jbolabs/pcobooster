@@ -309,6 +309,26 @@ describe(buildReadinessChecks, () => {
   });
 });
 
+describe("people who may not make it", () => {
+  const parts = { staffing: null, order: null, schedule: null };
+
+  it("counts them in one check that opens Lineup", () => {
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 2 })
+    ).toStrictEqual([
+      {
+        id: "conflicts",
+        state: "todo",
+        label: "2 people may not make it",
+        view: "lineup",
+      },
+    ]);
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 1 }).at(0)?.label
+    ).toBe("1 person may not make it");
+  });
+});
+
 describe(formatDuration, () => {
   it("formats minutes and hours", () => {
     expect(formatDuration(0)).toBeNull();
