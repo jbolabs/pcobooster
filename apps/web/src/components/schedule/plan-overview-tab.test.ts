@@ -73,6 +73,7 @@ const renderOverview = async (
         selectedPlan: null,
         teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([]),
         planTimesQuery: loadedQuery<PlanTime[]>([]),
+        conflicts: { byPersonId: new Map(), status: "checked" },
         getSlotIntentProps: () => ({
           onPointerEnter: () => {},
           onPointerLeave: () => {},
@@ -174,5 +175,83 @@ describe("plan Overview failed reads", () => {
       /Couldn’t check everything|data-slot="skeleton"/u
     );
     expect(markup).toContain("No songs in the order of service yet.");
+  });
+});
+
+describe("plan Overview when everything else is ready", () => {
+  const readyPlan = {
+    teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([
+      {
+        teamId: "band",
+        teamName: "Band",
+        positions: [
+          {
+            id: "keys",
+            name: "Keys",
+            teamId: "band",
+            source: "team_position",
+            filledConfirmedCount: 1,
+          },
+        ],
+      },
+    ]),
+    planTimesQuery: loadedQuery<PlanTime[]>([
+      {
+        id: "service",
+        name: "Service",
+        startsAt: new Date("2027-01-03T17:00:00Z"),
+        endsAt: null,
+        timeType: "service",
+        teamReminders: null,
+        assignedTeamIds: [],
+        assignedPositionIds: [],
+        splitTeamRehearsalAssignmentIds: [],
+      },
+    ]),
+  };
+  const render = async (
+    conflicts: ComponentProps<typeof PlanOverviewTab>["conflicts"]
+  ) => {
+    const client = createClient();
+    client.setQueryData<PlanItem[]>(queryKeys.planItems("service", "plan"), [
+      {
+        id: "song",
+        title: "Kindle",
+        itemType: "song",
+        sequence: 1,
+        servicePosition: "during",
+        length: 300,
+        description: "",
+        htmlDetails: "",
+        customArrangementSequence: [],
+        song: null,
+        arrangement: null,
+        key: { id: "key", name: "", startingKey: "G", endingKey: "G" },
+        layout: null,
+      },
+    ]);
+    return await renderOverview(client, { ...readyPlan, conflicts });
+  };
+
+  it("says Ready only once everyone has been checked", async () => {
+    const nobody = new Map();
+    await expect(
+      render({ byPersonId: nobody, status: "checked" })
+    ).resolves.toContain("Ready<");
+    await expect(
+      render({ byPersonId: nobody, status: "checking" })
+    ).resolves.not.toContain("Ready<");
+    await expect(
+      render({ byPersonId: nobody, status: "failed" })
+    ).resolves.toContain("Couldn’t check everything");
+  });
+
+  it("counts the people found so far", async () => {
+    const markup = await render({
+      byPersonId: new Map([["ben", { blockedOut: true, sameTime: [] }]]),
+      status: "checking",
+    });
+    expect(markup).toContain("1 person may not make it");
+    expect(markup).toContain("1 thing left to do");
   });
 });

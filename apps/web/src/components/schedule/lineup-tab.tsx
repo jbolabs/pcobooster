@@ -1,3 +1,4 @@
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   PlanTime,
@@ -20,6 +21,7 @@ interface LineupTabProps {
   /** The plan's sort instant as an ISO string. */
   dateKey: string | null;
   planTimes: PlanTime[];
+  conflicts: ReadonlyMap<string, RosterConflict>;
   collapsedTeams: Record<string, boolean>;
   onToggleTeam: (teamId: string) => void;
   onSelectPosition: (slot: SlotRef) => void;
