@@ -1,5 +1,6 @@
+import { LoadErrorAlert } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
-import { describeCoverage } from "@/lib/people-dashboard";
+import { describeCoverage, noSchedulesLoaded } from "@/lib/people-dashboard";
 import type { PeopleDashboardCoverage } from "@/lib/people-dashboard";
 
 /** "Based on the first 48 of 230 people · Load more", or nothing once everyone is in. */
@@ -36,7 +37,9 @@ export const CoverageNote = ({
 interface PeopleDashboardProgressProps {
   coverage: PeopleDashboardCoverage | undefined;
   isLoadingActivity: boolean;
-  failedBatchCount: number;
+  /** Why some schedules are missing; null when none failed. */
+  error: Error | null;
+  retrying: boolean;
   onRetry: () => void;
 }
 
@@ -44,18 +47,26 @@ interface PeopleDashboardProgressProps {
 export const PeopleDashboardProgress = ({
   coverage,
   isLoadingActivity,
-  failedBatchCount,
+  error,
+  retrying,
   onRetry,
 }: PeopleDashboardProgressProps) => {
-  if (
-    coverage === undefined ||
-    (!isLoadingActivity && failedBatchCount === 0)
-  ) {
+  if (coverage === undefined || (!isLoadingActivity && error === null)) {
     return null;
   }
-  if (failedBatchCount === 0) {
+  if (error === null) {
     // The loading bar and the summary's "16 of 40 people" already show this.
     return <output className="sr-only">Loading schedules</output>;
+  }
+  if (noSchedulesLoaded(coverage) && !isLoadingActivity) {
+    return (
+      <LoadErrorAlert
+        title="Couldn’t load schedules"
+        error={error}
+        retrying={retrying}
+        onRetry={onRetry}
+      />
+    );
   }
   return (
     <div
@@ -63,7 +74,7 @@ export const PeopleDashboardProgress = ({
       aria-live="polite"
     >
       <span className="text-destructive">Couldn’t load some schedules.</span>
-      <Button variant="outline" size="xs" onClick={onRetry}>
+      <Button variant="outline" size="xs" disabled={retrying} onClick={onRetry}>
         Try again
       </Button>
     </div>

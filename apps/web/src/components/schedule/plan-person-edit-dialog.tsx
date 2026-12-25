@@ -1,12 +1,14 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { formatWallTimeInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { describeRosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   FilledPositionPerson,
   PlanTime,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { CircleAlert, Trash2 } from "lucide-react";
 import { startTransition, useState } from "react";
 
 import {
@@ -48,6 +50,8 @@ import { productClient } from "@/product-client";
 
 interface PlanPersonEditDialogProps {
   person: FilledPositionPerson;
+  /** Why the person may not make it, when something says so. */
+  conflict?: RosterConflict;
   teamName: string;
   positionName: string;
   planTimes: PlanTime[];
@@ -177,8 +181,28 @@ const PlanPersonTimesPicker = ({
   );
 };
 
+const RosterConflictNote = ({
+  conflict,
+  timeZone,
+}: {
+  conflict: RosterConflict;
+  timeZone: string;
+}) => (
+  <div className="text-status-scheduled flex items-start gap-2 text-xs">
+    <span aria-hidden className="flex h-lh shrink-0 items-center">
+      <CircleAlert className="size-3.5" />
+    </span>
+    <div>
+      {describeRosterConflict(conflict, timeZone).map((reason) => (
+        <p key={reason}>{reason}</p>
+      ))}
+    </div>
+  </div>
+);
+
 const PlanPersonEditDialogBody = ({
   person,
+  conflict,
   teamName,
   positionName,
   planTimes,
@@ -312,7 +336,7 @@ const PlanPersonEditDialogBody = ({
           </div>
         </div>
       </ResponsiveDialogHeader>
-      <div className="flex min-h-0 flex-col gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:pt-4">
+      <div className="flex min-h-0 flex-col gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <PlanPersonStatusPicker
@@ -321,6 +345,9 @@ const PlanPersonEditDialogBody = ({
               onChange={setDraftStatus}
             />
             <SchedulingNotificationNote notification={person.notification} />
+            {conflict === undefined ? null : (
+              <RosterConflictNote conflict={conflict} timeZone={timeZone} />
+            )}
           </div>
           {planTimes.length > 0 ? (
             <PlanPersonTimesPicker
@@ -341,7 +368,7 @@ const PlanPersonEditDialogBody = ({
         ) : null}
       </div>
       {/* Phones stack Save, Unschedule, Cancel; wider screens put Unschedule on the left. */}
-      <ResponsiveDialogFooter className="max-md:mt-4">
+      <ResponsiveDialogFooter>
         <Button
           type="button"
           variant="outline"

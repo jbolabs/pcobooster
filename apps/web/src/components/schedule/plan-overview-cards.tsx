@@ -44,6 +44,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { cn } from "@/lib/utils";
@@ -168,7 +169,8 @@ const READINESS_CHECK_COUNT = 6;
 const renderReadinessDescription = (
   checks: readonly ReadinessCheck[],
   isLoading: boolean,
-  incomplete: boolean
+  incomplete: boolean,
+  conflictStatus: RosterConflicts["status"]
 ): ReactNode => {
   if (incomplete) {
     return "Couldn’t check everything";
@@ -176,6 +178,15 @@ const renderReadinessDescription = (
   // "Ready" and the count wait for every check, or one early answer would call the plan ready.
   if (isLoading) {
     return <SummarySkeleton />;
+  }
+  // Only "Ready" also promises that everyone can make it, so only it waits for that check.
+  if (checks.every(({ state }) => state === "done")) {
+    if (conflictStatus === "failed") {
+      return "Couldn’t check everything";
+    }
+    if (conflictStatus === "checking") {
+      return <SummarySkeleton />;
+    }
   }
   return describeReadiness(checks);
 };
@@ -185,6 +196,7 @@ export const ReadinessCard = ({
   checks,
   isLoading,
   incomplete,
+  conflictStatus = "checked",
   planningCenterUrl,
   onOpenPlanningCenter,
 }: {
@@ -192,6 +204,8 @@ export const ReadinessCard = ({
   checks: ReadinessCheck[];
   isLoading: boolean;
   incomplete: boolean;
+  /** Whether everyone's blocked days and other plans have been checked. */
+  conflictStatus?: RosterConflicts["status"];
   planningCenterUrl: string | null;
   onOpenPlanningCenter: () => void;
 }) => (
@@ -199,12 +213,21 @@ export const ReadinessCard = ({
     <PanelHeading
       icon={<CircleCheck />}
       title="Readiness"
-      summary={renderReadinessDescription(checks, isLoading, incomplete)}
+      summary={renderReadinessDescription(
+        checks,
+        isLoading,
+        incomplete,
+        conflictStatus
+      )}
     />
     <PanelBody>
       <PanelCells className="sm:grid-cols-2 xl:grid-cols-3">
         {checks.map((check) => (
-          <li key={check.id} className="flex min-w-0">
+          // A check left alone on the last row takes the whole row.
+          <li
+            key={check.id}
+            className="flex min-w-0 sm:max-xl:last:odd:col-span-full xl:last:nth-[3n+1]:col-span-full"
+          >
             <ReadinessCheckItem
               plan={plan}
               check={check}

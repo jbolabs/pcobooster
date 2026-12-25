@@ -169,6 +169,7 @@ const STATUS_LABELS: Record<SaveStatusLabel, { short: string; full: string }> =
     checking: { short: "Checking…", full: "Checking Planning Center…" },
     saving: { short: "Saving…", full: "Saving…" },
     unsaved: { short: "Unsaved", full: "Unsaved changes" },
+    failed: { short: "Not saved", full: "The last save didn’t go through" },
     keyless: { short: "Pick a key", full: "Pick the key to save" },
     saved: { short: "Saved", full: "Saved to Planning Center" },
   };
@@ -527,6 +528,9 @@ const statusIcon = (status: SaveStatusLabel) => {
   if (status === "saving" || status === "checking") {
     return <Spinner aria-hidden />;
   }
+  if (status === "failed") {
+    return <TriangleAlert className="text-destructive" aria-hidden />;
+  }
   return status === "saved" ? (
     <Check aria-hidden />
   ) : (
@@ -688,7 +692,7 @@ const SaveControls = ({ workspace }: { workspace: ChordChartWorkspace }) => (
     <SaveStatusMenu workspace={workspace} />
     {workspace.needsSave ? (
       <Button size="sm" onClick={workspace.handleSave}>
-        Save
+        {workspace.status === "failed" ? "Try again" : "Save"}
       </Button>
     ) : null}
   </>

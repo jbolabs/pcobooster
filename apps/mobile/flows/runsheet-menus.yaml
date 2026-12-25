@@ -31,7 +31,7 @@ appId: com.pcobooster.ios
     id: "run-sheet-row-88126100402"
 # A new section takes its name.
 - tapOn: "Add to order"
-- tapOn: "Section"
+- tapOn: "Header"
 - assertVisible:
     id: "plan-item-title-field"
 - tapOn:

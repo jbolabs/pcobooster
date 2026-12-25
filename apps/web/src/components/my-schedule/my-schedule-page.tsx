@@ -21,6 +21,7 @@ import {
 } from "@/components/my-schedule/my-schedule-skeletons";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
+import { SongsToLearn } from "@/components/my-schedule/songs-to-learn";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { Button } from "@/components/ui/button";
@@ -232,6 +233,11 @@ export const MySchedulePage = () => {
                 </PanelSection>
               ) : null}
             </Section>
+            <SongsToLearn
+              entries={entries}
+              todayKey={todayKey}
+              orgTimeZone={orgTimeZone}
+            />
           </QueryDataBoundary>
           <QueryDataBoundary
             title="Couldn’t load your blocked days"

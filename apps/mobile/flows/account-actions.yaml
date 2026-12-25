@@ -9,7 +9,6 @@ appId: com.pcobooster.ios
 - takeScreenshot: account-context-menu
 - tapOn: "Remove from This Device"
 - assertVisible: "Remove Riley Brooks from this device?"
-- tapOn:
-    id: "cancel-destructive"
+- tapOn: "Cancel"
 - assertVisible:
     id: "device-account-usr_4b81d0c2aa"

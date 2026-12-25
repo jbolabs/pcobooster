@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { RecentSetsPage } from "@/components/songs/recent-sets-page";
+import { RotationPage } from "@/components/songs/rotation-page";
 import { SongsPage } from "@/components/songs/songs-page";
 import { SongsPageSkeleton } from "@/components/songs/songs-skeletons";
 import { featureGuard } from "@/lib/features";
@@ -14,9 +15,14 @@ import { parseSongsView } from "@/lib/songs-view";
 
 const SongsRoute = () => {
   const { view, type, show, sort } = Route.useSearch();
-  return parseSongsView(view) === "sets" ? (
-    <RecentSetsPage type={type} />
-  ) : (
+  const songsView = parseSongsView(view);
+  if (songsView === "sets") {
+    return <RecentSetsPage type={type} />;
+  }
+  if (songsView === "rotation") {
+    return <RotationPage type={type} />;
+  }
+  return (
     <SongsPage
       show={parseSongLibraryFilter(show)}
       sort={parseSongLibrarySort(sort)}
