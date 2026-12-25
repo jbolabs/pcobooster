@@ -54,6 +54,8 @@ const song = (id: string, startingKey: string | null): PlanItem =>
     },
   });
 
+const at = (id: string, planItem: PlanItem) => ({ ...planItem, id });
+
 const summary = (plans: Parameters<typeof songsToLearn>[0]) =>
   songsToLearn(plans, ZONE).map(({ dayKey, songs }) => ({
     dayKey,
@@ -248,6 +250,48 @@ describe("songs to learn", () => {
       listsEverySong(days, [], removed),
       listsEverySong(days.slice(0, 1), [], [{ ref: "9", title: "Song 9" }]),
     ]).toStrictEqual([true, false]);
+  });
+
+  it("puts a day’s backups last and says where a later day differs", () => {
+    const backup = (id: string) =>
+      at(id, item({ itemType: "header", title: "Backup" }));
+    const days = songsToLearn(
+      [
+        {
+          sortDate: SUNDAY,
+          items: [
+            at("a", song("1", "G")),
+            backup("b"),
+            at("c", song("2", "C")),
+            at("d", song("3", "D")),
+          ],
+        },
+        // The night has one of them in its set.
+        { sortDate: SUNDAY_NIGHT, items: [at("e", song("3", "D"))] },
+        {
+          sortDate: NEXT_SUNDAY,
+          items: [
+            at("f", song("2", "C")),
+            backup("g"),
+            at("h", song("1", "G")),
+          ],
+        },
+      ],
+      ZONE
+    );
+    expect(
+      days.flatMap(({ songs }) =>
+        songs.map((listed) => [
+          listed.title,
+          listed.isBackup,
+          songAgainNote(listed, (date) => date.toISOString().slice(5, 10)),
+        ])
+      )
+    ).toStrictEqual([
+      ["Song 1", false, "Also 01-11 as a backup"],
+      ["Song 3", false, null],
+      ["Song 2", true, "Also 01-11 in the set"],
+    ]);
   });
 
   it("opens a song in the key of the first day it is needed", () => {

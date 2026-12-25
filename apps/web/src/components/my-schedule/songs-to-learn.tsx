@@ -65,6 +65,7 @@ const SongRow = ({
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, orgTimeZone, "monthDay");
   const notes = [
+    { text: song.isBackup ? "Backup" : null, changed: false },
     { text: songChangeNote(song.seen), changed: true },
     {
       text:
