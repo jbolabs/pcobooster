@@ -42,6 +42,8 @@ import { toast } from "sonner";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
+import { useRememberOwnSongs } from "@/hooks/use-seen-songs";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
@@ -128,6 +130,9 @@ export const usePlanTabController = ({
   usePrefetchPlanFiles(serviceTypeId, planId);
   const { data: itemsData } = planItemsQuery;
   const isLoading = isWaiting(planItemsQuery);
+  const { editPlan } = usePlanControls(serviceTypeId);
+  // Someone who builds the plan here has no need to be told what changed on it.
+  useRememberOwnSongs(planId, editPlan ? itemsData : undefined);
   const planScope = JSON.stringify([serviceTypeId, planId]);
   // Writes to one plan run one after another, so quick keyboard edits land in order.
   const mutationScope = { id: `plan-items:${planScope}` };
