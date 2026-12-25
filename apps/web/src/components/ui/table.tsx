@@ -2,10 +2,7 @@ import { cn } from "cn";
 import * as React from "react";
 
 const Table = ({ className, ...props }: React.ComponentProps<"table">) => (
-  <div
-    data-slot="table-container"
-    className="relative w-full overflow-x-auto overscroll-x-contain"
-  >
+  <div data-slot="table-container" className="relative w-full">
     <table
       data-slot="table"
       className={cn("w-full caption-bottom text-sm", className)}
@@ -14,13 +11,17 @@ const Table = ({ className, ...props }: React.ComponentProps<"table">) => (
   </div>
 );
 
+/** Opaque, so it can be made sticky over the rows. */
 const TableHeader = ({
   className,
   ...props
 }: React.ComponentProps<"thead">) => (
   <thead
     data-slot="table-header"
-    className={cn("bg-muted/40 [&_tr]:border-b", className)}
+    className={cn(
+      "bg-card from-muted/40 to-muted/40 bg-linear-to-r [&_tr]:border-b",
+      className
+    )}
     {...props}
   />
 );

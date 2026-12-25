@@ -22,6 +22,8 @@ export const PEOPLE_DASHBOARD_TEAM_SCOPE_LIMIT = 160;
 export const PEOPLE_DASHBOARD_BATCH_CONCURRENCY = 2;
 /** Service days the month matrix shows at once. */
 export const MATRIX_DAY_COUNT = 5;
+/** As many as a phone fits beside the names. */
+export const PHONE_MATRIX_DAY_COUNT = 3;
 const DAYS_IN_LONGEST_MONTH = 31;
 
 /** How many people serve on one day of the month. */
@@ -170,16 +172,17 @@ export const serviceDays = (monthDays: readonly PeopleDashboardDay[]) =>
   monthDays.flatMap((day) => (day.serviceCount > 0 ? [day.day] : []));
 
 /**
- * Where the page of `MATRIX_DAY_COUNT` service days starts that holds `selectedDay`, or the next
+ * Where the page of `dayCount` service days starts that holds `selectedDay`, or the next
  * service day after it; the last page when no service day follows.
  */
 export const matrixPageStart = (
   days: readonly number[],
-  selectedDay: number
+  selectedDay: number,
+  dayCount: number
 ) => {
   const index = days.findIndex((day) => day >= selectedDay);
   const pageIndex = index === -1 ? Math.max(0, days.length - 1) : index;
-  return Math.floor(pageIndex / MATRIX_DAY_COUNT) * MATRIX_DAY_COUNT;
+  return Math.floor(pageIndex / dayCount) * dayCount;
 };
 
 /** The scope a leader lands on: their own teams when they lead any. */
