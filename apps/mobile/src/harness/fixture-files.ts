@@ -9,6 +9,7 @@ import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
 import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
 import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
+import catalogPositions from "./fixtures/catalog.positions.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import catalogUpdatePlan from "./fixtures/catalog.updatePlan.json";
@@ -109,6 +110,7 @@ export const fixtureFiles = {
   "catalog.planTemplates": catalogPlanTemplates,
   "catalog.planWindow": catalogPlanWindow,
   "catalog.plans": catalogPlans,
+  "catalog.positions": catalogPositions,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
   "catalog.updatePlan": catalogUpdatePlan,

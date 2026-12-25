@@ -18,6 +18,7 @@ import {
   findAllIncluded,
   findIncluded,
 } from "@pcobooster/api/planning-center/utils";
+import { buildPlanMemberPositionId } from "@pcobooster/planning-center-models/add-position";
 import {
   isNonEmptyString,
   isNumber,
@@ -128,12 +129,6 @@ const getTeamInfo = (
 
 const buildTeamPositionKey = (teamId: string, positionName: string): string =>
   buildSlotKey(teamId, positionName);
-
-const buildPlanMemberOnlyPositionId = (
-  teamId: string,
-  positionName: string
-): string =>
-  `plan-member-position:${teamId}:${encodeURIComponent(positionName.trim().toLowerCase())}`;
 
 const buildNeededPositionSlotId = (neededPositionId: string): string =>
   `needed-position:${neededPositionId}`;
@@ -269,7 +264,7 @@ const addPlanMemberOnlyPositions = (
     }
 
     const slot: TeamPosition = {
-      id: buildPlanMemberOnlyPositionId(
+      id: buildPlanMemberPositionId(
         rosterEntry.teamId,
         rosterEntry.positionName
       ),

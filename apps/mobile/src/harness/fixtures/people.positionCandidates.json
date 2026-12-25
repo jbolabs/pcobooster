@@ -695,6 +695,23 @@
       }
     },
     {
+      "match": {"positionId": "3318"},
+      "output": {
+        "generatedAt": "2026-10-01T17:00:00.000Z",
+        "timeZone": "America/Los_Angeles",
+        "match": {"teamId": "2205", "selectedPositionName": "Prayer Team", "selectedTeamName": "Prayer"},
+        "candidates": [
+          {"id": "4100154", "firstName": "June", "lastName": "Albright", "fullName": "June Albright", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100132", "firstName": "Cameron", "lastName": "Bell", "fullName": "Cameron Bell", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100129", "firstName": "Drew", "lastName": "Cole", "fullName": "Drew Cole", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100119", "firstName": "Casey", "lastName": "Monroe", "fullName": "Casey Monroe", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100160", "firstName": "Elise", "lastName": "Moreau", "fullName": "Elise Moreau", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100131", "firstName": "Harper", "lastName": "Quinn", "fullName": "Harper Quinn", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}},
+          {"id": "4100158", "firstName": "Clara", "lastName": "Voss", "fullName": "Clara Voss", "photoUrl": null, "photoThumbnailUrl": null, "archived": false, "selectedPlanRosterLabels": [], "selectedPlanSlot": null, "schedulingPreferences": {"schedulePreference": "Every week", "preferredWeeks": [], "timePreferenceOptionIds": [], "maxPlansPerDay": null, "maxPlansPerMonth": null}}
+        ]
+      }
+    },
+    {
       "match": {"positionId": "3314"},
       "output": {
         "generatedAt": "2026-10-01T17:00:00.000Z",

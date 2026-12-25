@@ -49,6 +49,7 @@ interface TitleMenuProps {
   canAddPosition: boolean;
   onSelect: (slot: ResolvedSlot) => void;
   onAddPosition: () => void;
+  onAddTeam: () => void;
 }
 interface ToolbarProps extends TitleMenuProps {
   history: boolean;
@@ -59,7 +60,7 @@ interface ToolbarProps extends TitleMenuProps {
 
 /**
  * The navigation title as Swift's `toolbarTitleMenu`: a section per team, each position with a
- * checkmark on the open one and how many slots it still needs, then Add position.
+ * checkmark on the open one and how many slots it still needs, then Add position and Add team.
  */
 const TitleMenu = ({
   title,
@@ -69,6 +70,7 @@ const TitleMenu = ({
   canAddPosition,
   onSelect,
   onAddPosition,
+  onAddTeam,
 }: TitleMenuProps) => {
   const variant = useColorVariant();
   const ink = resolvedTokenColor("ink", variant);
@@ -150,6 +152,11 @@ const TitleMenu = ({
               label="Add position…"
               systemImage="plus"
               onPress={onAddPosition}
+            />
+            <Button
+              label="Add team…"
+              systemImage="person.2.badge.plus"
+              onPress={onAddTeam}
             />
           </Section>
         ) : null}

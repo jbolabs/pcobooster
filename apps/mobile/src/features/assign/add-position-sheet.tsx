@@ -1,84 +1,204 @@
-import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { positionsToAdd } from "@pcobooster/planning-center-models/add-position";
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
+import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { Fragment, useState } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { BottomActionBar } from "../../components/bottom-action-bar";
+import { useProductClient } from "../../app-shell/queries";
+import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
+import { Glyph } from "../../components/glyph";
+import { Hairline } from "../../components/hairline";
+import { SurfaceCard } from "../../components/surface-card";
+import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { EditorNote, SheetHeader } from "../plan/editor-sheet";
+import { Metrics, Spacing } from "../../design/metrics";
+import type { AppSymbolName } from "../../design/symbols";
+import { EditorNote, EditorSheet } from "../plan/editor-sheet";
+import { positionSymbol } from "../plan/position-symbol";
+import { ReadStatus } from "../plan/read-status";
+import { planReads } from "../plan/reads";
 
+const SYMBOL_SIZE = 18;
+/** Wide enough for every position's symbol, so the names line up. */
+const SYMBOL_WIDTH = 24;
+
+const styles = StyleSheet.create({
+  field: {
+    backgroundColor: colors.surfaceSecondary,
+    borderRadius: 12,
+    color: colors.ink,
+    fontSize: 17,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
+  name: { flex: 1 },
+  row: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.md,
+    minHeight: Metrics.minimumTapTarget,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  symbol: { alignItems: "center", width: SYMBOL_WIDTH },
+  team: { gap: Spacing.sm },
+});
+
+const ChoiceRow = ({
+  title,
+  symbol,
+  testID,
+  onPress,
+}: {
+  title: string;
+  symbol: AppSymbolName;
+  testID?: string;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityLabel={title}
+    accessibilityRole="button"
+    onPress={onPress}
+    style={({ pressed }) => [
+      styles.row,
+      pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+    ]}
+    testID={testID}
+  >
+    <View style={styles.symbol}>
+      <Glyph color={colors.inkSecondary} size={SYMBOL_SIZE} symbol={symbol} />
+    </View>
+    <AppText font="rowTitle" style={styles.name}>
+      {title}
+    </AppText>
+  </Pressable>
+);
+
+/**
+ * Picks a position the plan doesn't have yet: one of `team`'s or a typed name, or without a
+ * team, one from any team that isn't on the plan.
+ */
 export const AddPositionSheet = ({
+  serviceTypeId,
+  groups,
+  team,
   onClose,
   onAdd,
 }: {
+  serviceTypeId: string;
+  groups: readonly TeamPositionGroup[];
+  team?: Pick<TeamPositionGroup, "teamId" | "teamName">;
   onClose: () => void;
-  onAdd: (name: string) => void;
+  onAdd: (position: NewPosition) => void;
 }) => {
-  const [name, setName] = useState("");
-  const add = () => {
-    if (name.trim() !== "") {
-      onAdd(name);
-    }
-  };
+  const context = useProductClient();
+  const positions = useQuery(planReads.positions(context, serviceTypeId));
+  const [text, setText] = useState("");
+  const typed = text.trim();
+  const offered = positionsToAdd(positions.data ?? [], groups, {
+    teamId: team?.teamId ?? null,
+    search: text,
+  });
+  const listed = offered.flatMap((group) =>
+    group.positions.map(({ id, name }): NewPosition => ({
+      teamId: group.teamId,
+      teamName: group.teamName,
+      name,
+      id,
+    }))
+  );
+  const exact = listed.find(
+    ({ name }) => name.toLowerCase() === typed.toLowerCase()
+  );
+  const custom =
+    team === undefined || typed === "" || exact !== undefined
+      ? undefined
+      : { teamId: team.teamId, teamName: team.teamName, name: typed };
+  const submitted = exact ?? custom;
+  const isEmpty =
+    positions.data !== undefined &&
+    offered.length === 0 &&
+    custom === undefined;
   return (
-    <Modal
-      visible
-      presentationStyle="pageSheet"
-      animationType="slide"
-      onRequestClose={onClose}
+    <EditorSheet
+      title={team === undefined ? "Add team" : "Add position"}
+      onClose={onClose}
     >
-      <SafeAreaProvider style={{ backgroundColor: colors.surfaceCanvas }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <SheetHeader title="Add position" onClose={onClose} />
-          <View style={{ flex: 1, padding: 16, gap: 16 }}>
-            <EditorNote>
-              For this plan only. Planning Center creates it when you schedule
-              someone.
-            </EditorNote>
-            <TextInput
-              accessibilityLabel="Position name"
-              testID="assign-position-name"
-              value={name}
-              onChangeText={setName}
-              onSubmitEditing={add}
-              autoCapitalize="words"
-              returnKeyType="done"
-              placeholder="Position name"
-              placeholderTextColor={colors.inkTertiary}
-              style={{
-                minHeight: 48,
-                paddingHorizontal: 16,
-                paddingVertical: 12,
-                borderRadius: 14,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: colors.hairline,
-                backgroundColor: colors.surfaceCard,
-                color: colors.ink,
-                fontSize: 17,
-              }}
-            />
-          </View>
-          <BottomActionBar
-            actions={[
-              {
-                title: "Add",
-                onPress: add,
-                disabled: name.trim() === "",
-                testID: "assign-position-add",
-              },
-            ]}
+      <TextInput
+        accessibilityLabel={
+          team === undefined ? "Search positions" : "Position name"
+        }
+        autoCapitalize="words"
+        autoCorrect={false}
+        onChangeText={setText}
+        onSubmitEditing={() => {
+          if (submitted !== undefined) {
+            onAdd(submitted);
+          }
+        }}
+        placeholder={team === undefined ? "Search positions" : "Position name"}
+        placeholderTextColor={colors.inkTertiary}
+        returnKeyType="done"
+        style={styles.field}
+        testID="assign-position-name"
+        value={text}
+      />
+      {offered.map((group) => (
+        <View key={group.teamId} style={styles.team}>
+          {team === undefined ? (
+            <EditorNote font="sectionLabel">{group.teamName}</EditorNote>
+          ) : null}
+          <SurfaceCard padding="none">
+            {group.positions.map(({ id, name }, index) => (
+              <Fragment key={id}>
+                {index === 0 ? null : (
+                  <Hairline inset={Spacing.lg + SYMBOL_WIDTH + Spacing.md} />
+                )}
+                <ChoiceRow
+                  onPress={() => {
+                    onAdd({
+                      teamId: group.teamId,
+                      teamName: group.teamName,
+                      name,
+                      id,
+                    });
+                  }}
+                  symbol={positionSymbol(name, group.teamName)}
+                  testID={`add-position-${id}`}
+                  title={name}
+                />
+              </Fragment>
+            ))}
+          </SurfaceCard>
+        </View>
+      ))}
+      {custom === undefined ? null : (
+        <SurfaceCard padding="none">
+          <ChoiceRow
+            onPress={() => {
+              onAdd(custom);
+            }}
+            symbol="add"
+            testID="assign-position-add"
+            title={`Add “${typed}”`}
           />
-        </KeyboardAvoidingView>
-      </SafeAreaProvider>
-    </Modal>
+        </SurfaceCard>
+      )}
+      {positions.data === undefined ? (
+        <ReadStatus
+          error={positions.error}
+          retry={() => {
+            void positions.refetch();
+          }}
+        />
+      ) : null}
+      {isEmpty ? (
+        <EditorNote>
+          {typed === ""
+            ? `Every ${team === undefined ? "team" : "position"} is on this plan`
+            : "No positions found"}
+        </EditorNote>
+      ) : null}
+    </EditorSheet>
   );
 };

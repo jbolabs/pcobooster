@@ -26,7 +26,7 @@ import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SkeletonRow } from "../../components/skeleton";
+import { Skeleton, SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -43,6 +43,9 @@ import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
 import { useSongsToLearn } from "./use-songs-to-learn";
+
+/** About the month card's height at the default text size. */
+const MONTH_SKELETON_HEIGHT = 360;
 
 const styles = StyleSheet.create({
   content: {
@@ -172,6 +175,28 @@ export const MyScheduleScreen = () => {
     });
   };
 
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (!model.isLoaded && model.scheduleError === null) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "My schedule" }} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.scroll}
+        >
+          <LoadingOrOffline>
+            <SurfaceCard>
+              <SkeletonRow detailWidth={180} titleWidth={140} />
+              <SkeletonRow detailWidth={120} titleWidth={100} />
+            </SurfaceCard>
+            <Skeleton height={MONTH_SKELETON_HEIGHT} />
+          </LoadingOrOffline>
+        </ScrollView>
+      </>
+    );
+  }
+
   return (
     <>
       <Stack.Screen options={{ title: "My schedule" }} />
@@ -245,19 +270,10 @@ export const MyScheduleScreen = () => {
             )}
           </SurfaceCard>
         </View>
-        {model.scheduleError !== null && !model.isLoaded ? null : (
+        {model.isLoaded ? (
           <Section count={model.confirmed.length} title="Coming up">
-            {model.isLoaded ? (
-              <Entries entries={model.confirmed} model={model} />
-            ) : (
-              <View style={styles.plain}>
-                <LoadingOrOffline compact>
-                  <SkeletonRow detailWidth={180} titleWidth={140} />
-                  <SkeletonRow detailWidth={120} titleWidth={100} />
-                </LoadingOrOffline>
-              </View>
-            )}
-            {model.isLoaded && model.confirmed.length === 0 ? (
+            <Entries entries={model.confirmed} model={model} />
+            {model.confirmed.length === 0 ? (
               <AppText
                 color={colors.inkSecondary}
                 font="rowDetail"
@@ -267,7 +283,7 @@ export const MyScheduleScreen = () => {
               </AppText>
             ) : null}
           </Section>
-        )}
+        ) : null}
         <SongsToLearn model={songs} todayKey={todayKey} />
         {model.blockoutsError === null ? null : (
           <Failure

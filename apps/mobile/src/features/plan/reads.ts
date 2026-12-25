@@ -108,6 +108,16 @@ export const planReads = {
       },
       staleTime: 60_000,
     }),
+  /** Every team's positions at a service type, on a plan or not. Churches rarely change them. */
+  positions: ({ client, scope }: PlanReadContext, serviceTypeId: string) =>
+    queryOptions({
+      queryKey: [scope, "catalog.positions", serviceTypeId],
+      queryFn: async (context) =>
+        await callForQuery(context, client, (api) =>
+          api.catalog.positions({ params: { serviceTypeId } })
+        ),
+      staleTime: 600_000,
+    }),
   items: ({ client, scope }: PlanReadContext, ids: PlanIds) =>
     queryOptions({
       queryKey: [scope, "planItems.list", ids.serviceTypeId, ids.planId],
