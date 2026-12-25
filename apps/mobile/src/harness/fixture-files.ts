@@ -22,12 +22,18 @@ import demoStart from "./fixtures/demo.start.json";
 import featuresStatus from "./fixtures/features.status.json";
 import feedbackSubmit from "./fixtures/feedback.submit.json";
 import health from "./fixtures/health.json";
+import myScheduleAddBlockout from "./fixtures/mySchedule.addBlockout.json";
+import myScheduleAnswer from "./fixtures/mySchedule.answer.json";
+import myScheduleBlockoutDates from "./fixtures/mySchedule.blockoutDates.json";
+import myScheduleBlockouts from "./fixtures/mySchedule.blockouts.json";
+import myScheduleRemoveBlockout from "./fixtures/mySchedule.removeBlockout.json";
 import neededPositionsAdjust from "./fixtures/neededPositions.adjust.json";
 import peopleBlockouts from "./fixtures/people.blockouts.json";
 import peopleCandidateDetails from "./fixtures/people.candidateDetails.json";
 import peopleDashboardActivity from "./fixtures/people.dashboardActivity.json";
 import peopleDashboardPerson from "./fixtures/people.dashboardPerson.json";
 import peopleDashboardRoster from "./fixtures/people.dashboardRoster.json";
+import peopleMySchedule from "./fixtures/people.mySchedule.json";
 import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
@@ -113,12 +119,18 @@ export const fixtureFiles = {
   "features.status": featuresStatus,
   "feedback.submit": feedbackSubmit,
   "health.get": health,
+  "mySchedule.addBlockout": myScheduleAddBlockout,
+  "mySchedule.answer": myScheduleAnswer,
+  "mySchedule.blockoutDates": myScheduleBlockoutDates,
+  "mySchedule.blockouts": myScheduleBlockouts,
+  "mySchedule.removeBlockout": myScheduleRemoveBlockout,
   "neededPositions.adjust": neededPositionsAdjust,
   "people.blockouts": peopleBlockouts,
   "people.candidateDetails": peopleCandidateDetails,
   "people.dashboardActivity": peopleDashboardActivity,
   "people.dashboardPerson": peopleDashboardPerson,
   "people.dashboardRoster": peopleDashboardRoster,
+  "people.mySchedule": peopleMySchedule,
   "people.myScheduledPlans": peopleMyScheduledPlans,
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,

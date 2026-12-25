@@ -4,17 +4,14 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { AppText } from "../design/app-text";
 import { colors } from "../design/colors";
 import { Metrics, Spacing } from "../design/metrics";
+import { useIsAccessibilitySize } from "../design/use-accessibility-size";
 import { useOrgTimeZone } from "../lib/environment";
 
 /** The column grows with the text size up to this width. */
 const MAX_COLUMN_WIDTH = 112;
 
-/** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
-const ACCESSIBILITY_FONT_SCALE = 1.6;
-
 /** At accessibility text sizes the day goes above its row's text instead of beside it. */
-export const useStacksDay = (): boolean =>
-  useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
+export const useStacksDay = useIsAccessibilitySize;
 
 /** The day column's width at the current text size, for hairlines that line up past it. */
 export const useDayColumnWidth = (): number => {
