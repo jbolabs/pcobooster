@@ -645,6 +645,7 @@ export const SongsCard = ({
   services,
   withoutFiles,
   newSongs,
+  changedSongs = 0,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
@@ -654,6 +655,8 @@ export const SongsCard = ({
   withoutFiles?: ReadonlySet<string>;
   /** Songs the church hasn't sung in the past year. */
   newSongs?: ReadonlySet<string>;
+  /** How many changed since the person last looked at them; the Plan tab says how. */
+  changedSongs?: number;
 }) => {
   const serviceOf = new Map(
     services?.flatMap((service) =>
@@ -669,7 +672,17 @@ export const SongsCard = ({
           order === null ? (
             <SummarySkeleton />
           ) : (
-            describeOrder(order, services, newSongs)
+            <>
+              {describeOrder(order, services, newSongs)}
+              {changedSongs === 0 ? null : (
+                <Link
+                  {...viewLink(plan, "plan")}
+                  className="text-status-scheduled relative ml-2 whitespace-nowrap underline-offset-4 after:absolute after:-inset-2 hover:underline"
+                >
+                  {changedSongs} changed
+                </Link>
+              )}
+            </>
           )
         }
         action={

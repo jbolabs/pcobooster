@@ -18,6 +18,8 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import { keyTransitions } from "@pcobooster/planning-center-models/plan-set-insights";
+import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import {
   itemChangeNote,
   removedSongs,
@@ -44,6 +46,7 @@ import { PrintedPages } from "@/components/printed-pages";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
 import { ItemLeaders } from "@/components/schedule/item-leaders";
+import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
@@ -214,12 +217,33 @@ const ItemTitle = ({ item, plan }: { item: BriefItem; plan: PlanRef }) => {
   );
 };
 
+/** A hard key change, with ideas for it behind it on screen. */
+const KeyChange = ({
+  note,
+  transition,
+}: {
+  note: string | null;
+  transition: KeyTransition | null;
+}) => {
+  if (note === null) {
+    return null;
+  }
+  return transition === null ? (
+    <p className="text-status-scheduled text-xs">{note}</p>
+  ) : (
+    <span className="-ml-2.5 self-start">
+      <KeyTransitionPopover labeled transition={transition} />
+    </span>
+  );
+};
+
 const OrderItem = ({
   item,
   plan,
   change,
   isNew,
   ownNote,
+  transition,
   chartMissing,
   surface,
 }: {
@@ -231,6 +255,8 @@ const OrderItem = ({
   isNew: boolean;
   /** "You last did this in G, Oct 4", or that it is the reader's first time. */
   ownNote: string | null;
+  /** The key change into the song, to open ideas for it; null on paper, which only names it. */
+  transition: KeyTransition | null;
   chartMissing: boolean;
   surface: Surface;
 }) => {
@@ -280,9 +306,7 @@ const OrderItem = ({
         {ownNote === null ? null : (
           <p className="text-muted-foreground text-xs">{ownNote}</p>
         )}
-        {item.keyChange === null ? null : (
-          <p className="text-status-scheduled text-xs">{item.keyChange}</p>
-        )}
+        <KeyChange note={item.keyChange} transition={transition} />
         {chartMissing ? (
           <p className="text-status-scheduled text-xs">No chart to print</p>
         ) : null}
@@ -311,6 +335,7 @@ const Order = ({
   changes,
   newSongs,
   ownNotes,
+  transitions,
 }: {
   items: readonly BriefItem[];
   plan: PlanRef;
@@ -323,6 +348,8 @@ const Order = ({
   newSongs?: ReadonlySet<string>;
   /** What a song is to the reader, by item; never on paper either. */
   ownNotes?: ReadonlyMap<string, string>;
+  /** The key change into each song, by item; never on paper, where nothing opens. */
+  transitions?: ReadonlyMap<string, KeyTransition>;
 }) =>
   items.length === 0 ? (
     <Nothing row={surface === "screen"}>Nothing in the order yet</Nothing>
@@ -342,6 +369,7 @@ const Order = ({
           change={changes?.get(item.id) ?? null}
           isNew={newSongs?.has(item.id) === true}
           ownNote={ownNotes?.get(item.id) ?? null}
+          transition={transitions?.get(item.id) ?? null}
           chartMissing={missingCharts?.has(item.id) === true}
         />
       ))}
@@ -367,6 +395,11 @@ const ScreenOrder = ({
     beenOnScreen && planDate !== null && isUpcoming(planDate.toISOString())
   );
   const seen = useSeenSongs(plan.serviceTypeId, plan.planId, beenOnScreen);
+  const transitions = new Map(
+    keyTransitions(items.toSorted((a, b) => a.sequence - b.sequence)).map(
+      (transition) => [transition.toItemId, transition]
+    )
+  );
   const changes = new Map(
     items.flatMap((item): [string, string][] => {
       const note = itemChangeNote(item, seen);
@@ -382,6 +415,7 @@ const ScreenOrder = ({
         changes={changes}
         newSongs={newSongs}
         ownNotes={ownNotes}
+        transitions={transitions}
       />
       <RemovedSongs
         songs={removedSongs(seen)}

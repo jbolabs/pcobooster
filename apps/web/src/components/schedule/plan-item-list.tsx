@@ -145,14 +145,16 @@ const HardKeyChange = ({
       <KeyTransitionPopover
         labeled
         transition={transition}
-        serviceTypeId={serviceTypeId}
-        songId={item.song?.id ?? null}
-        notes={item.description}
-        onChangeKey={(chosenArrangement, key) => {
-          handlers.onChangeKey(item, chosenArrangement, key);
-        }}
-        onAddNote={(note) => {
-          handlers.onAddNote(item, note);
+        edits={{
+          serviceTypeId,
+          songId: item.song?.id ?? null,
+          notes: item.description,
+          onChangeKey: (chosenArrangement, key) => {
+            handlers.onChangeKey(item, chosenArrangement, key);
+          },
+          onAddNote: (note) => {
+            handlers.onAddNote(item, note);
+          },
         }}
       />
     </span>
