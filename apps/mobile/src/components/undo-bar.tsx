@@ -80,7 +80,7 @@ export const UndoBar = ({
         ]}
       >
         <View style={styles.message}>
-          <AppText font="rowTitle" color={colors.onInkFill} numberOfLines={1}>
+          <AppText font="rowTitle" color={colors.onInkFill} numberOfLines={3}>
             {message}
           </AppText>
         </View>
@@ -172,10 +172,10 @@ export const UndoProvider = ({ children }: { children: ReactNode }) => {
   return (
     <UndoContext value={show}>
       <UndoClearanceContext value={clear}>{children}</UndoClearanceContext>
-      {presses === 0 ? null : <TapShield key={presses} />}
+      {presses === 0 ? null : <TapShield key={`shield-${presses}`} />}
       {offer === null ? null : (
         <UndoBar
-          key={offer.id}
+          key={`offer-${offer.id}`}
           message={offer.message}
           testID="undo"
           aboveButtons={buttonBars > 0}

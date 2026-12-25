@@ -1,20 +1,8 @@
+import { Button, HStack, Image, Section, VStack } from "@expo/ui/swift-ui";
 import {
-  Button,
-  ContextMenu,
-  HStack,
-  Image,
-  RNHostView,
-  Section,
-  SwipeActions,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityIdentifier,
   background,
   foregroundStyle,
   frame,
-  listRowBackground,
-  listRowSeparatorTint,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
@@ -22,11 +10,19 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { Glyph } from "../../../components/glyph";
 import { PersonAvatar } from "../../../components/person-avatar";
+import { RowContextMenu } from "../../../components/row-context-menu";
+import {
+  SwipeActionButton,
+  SwipeActionContainer,
+} from "../../../components/swipe-action";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
@@ -61,7 +57,7 @@ const styles = StyleSheet.create({
   overlap: { marginLeft: -8 },
 });
 
-export const TimeRowContent = ({
+const TimeRowContent = ({
   time,
   groups,
   zone,
@@ -83,8 +79,10 @@ export const TimeRowContent = ({
       disabled={isPlaceholderId(time.id)}
       style={{
         flexDirection: "row",
+        backgroundColor: colors.surfaceCard,
         gap: 12,
-        paddingVertical: 4,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
         opacity: isPlaceholderId(time.id) ? 0.55 : 1,
       }}
     >
@@ -224,31 +222,32 @@ export const TimeRow = ({
   onDuplicate: () => void;
   onDelete: () => void;
 }) => {
-  const variant = useColorVariant();
+  const swipe = useRef<SwipeableMethods>(null);
+  const saved = !isPlaceholderId(time.id);
   return (
-    <SwipeActions
-      modifiers={[
-        listRowBackground(resolvedTokenColor("surfaceCard", variant)),
-        listRowSeparatorTint(resolvedTokenColor("hairlineSubtle", variant)),
-        accessibilityIdentifier(`times-row-${time.id}`),
-      ]}
+    <ReanimatedSwipeable
+      ref={swipe}
+      enabled={canChange}
+      overshootRight={false}
+      renderRightActions={(progress) => (
+        <SwipeActionContainer progress={progress}>
+          <SwipeActionButton
+            testID={`time-swipe-delete-${time.id}`}
+            title="Delete"
+            symbol="delete"
+            tint={colors.destructive}
+            onPress={() => {
+              swipe.current?.close();
+              onDelete();
+            }}
+          />
+        </SwipeActionContainer>
+      )}
     >
-      <ContextMenu>
-        <ContextMenu.Trigger>
-          <RNHostView matchContents>
-            <TimeRowContent
-              time={time}
-              groups={groups}
-              zone={zone}
-              onOpen={onOpen}
-            />
-          </RNHostView>
-        </ContextMenu.Trigger>
-        <ContextMenu.Preview>
-          <TimePreview time={time} groups={groups} zone={zone} />
-        </ContextMenu.Preview>
-        <ContextMenu.Items>
-          {isPlaceholderId(time.id) ? null : (
+      <RowContextMenu
+        preview={<TimePreview time={time} groups={groups} zone={zone} />}
+        items={
+          saved ? (
             <>
               <Button
                 label={canChange ? "Edit time" : "View time"}
@@ -273,16 +272,16 @@ export const TimeRow = ({
                 </Section>
               ) : null}
             </>
-          )}
-        </ContextMenu.Items>
-      </ContextMenu>
-      {canChange ? (
-        <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
-          <Button {...destructive} onPress={onDelete}>
-            <NativeLabel>Delete</NativeLabel>
-          </Button>
-        </SwipeActions.Actions>
-      ) : null}
-    </SwipeActions>
+          ) : null
+        }
+      >
+        <TimeRowContent
+          time={time}
+          groups={groups}
+          zone={zone}
+          onOpen={onOpen}
+        />
+      </RowContextMenu>
+    </ReanimatedSwipeable>
   );
 };
