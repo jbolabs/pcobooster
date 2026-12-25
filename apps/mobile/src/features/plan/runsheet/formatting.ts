@@ -1,3 +1,4 @@
+import { ranLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
@@ -14,6 +15,17 @@ export const itemTitle = (item: PlanItem): string =>
   item.title === "" ? "Untitled item" : item.title;
 export const lengthLabel = (seconds: number | null): string =>
   seconds === null ? "-:--" : (formatDuration(seconds) ?? "-:--");
+/** An item's length, then whether it is outside the service and how long it really ran. */
+export const timeFacts = (item: PlanItem): [string, ...string[]] => {
+  const ran = ranLength(item);
+  return [
+    lengthLabel(item.length),
+    ...(item.servicePosition === "during"
+      ? []
+      : [item.servicePosition === "pre" ? "before" : "after"]),
+    ...(ran === null ? [] : [`ran ${lengthLabel(ran)}`]),
+  ];
+};
 export const songUrl = (songId: string): string =>
   `https://services.planningcenteronline.com/songs/${songId}`;
 /** A song's arrangement and key after a pick: undefined keeps the current one, null clears it. */
