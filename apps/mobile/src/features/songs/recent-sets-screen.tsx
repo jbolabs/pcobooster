@@ -12,6 +12,7 @@ import {
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
+import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { AppText } from "../../design/app-text";
@@ -117,7 +118,7 @@ export const RecentSetsScreen = () => {
     <>
       <Stack.Screen
         options={{
-          title: current?.name ?? "Sets",
+          ...pageTitleOptions("Sets", current?.name),
           unstable_headerRightItems: () => serviceTypeMenu(model),
         }}
       />

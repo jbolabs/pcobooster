@@ -82,7 +82,12 @@ const OrganizationGlyph = ({ name }: { name: string }) => (
       backgroundColor: colors.surfaceMuted,
     }}
   >
-    <AppText font="meta" weight="semibold" color={colors.inkSecondary}>
+    <AppText
+      allowFontScaling={false}
+      font="meta"
+      weight="semibold"
+      color={colors.inkSecondary}
+    >
       {initials(name)}
     </AppText>
   </View>

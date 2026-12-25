@@ -1,3 +1,4 @@
+import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,10 +8,13 @@ import {
   removedSongs,
   removedSongsNote,
   seeOneSong,
+  seenPlansSchema,
+  seenSongsOf,
   seeSongs,
   songChangeNote,
+  withSeenSongs,
 } from "./seen-songs";
-import type { SeenSongs } from "./seen-songs";
+import type { SeenPlans, SeenSongs } from "./seen-songs";
 
 type Songs = Parameters<typeof seeSongs>[1];
 
@@ -54,6 +58,19 @@ const notesFor = (known: SeenSongs, morning: string, evening: string) => {
   ];
   const seen = seeSongs(known, songs, FRIDAY);
   return songs.map((item) => itemChangeNote(item, seen));
+};
+
+const storedPlans = Schema.fromJsonString(seenPlansSchema);
+
+/** The plans as they come back from where a device keeps them. */
+const savedPlans = (plans: SeenPlans): SeenPlans =>
+  Schema.decodeUnknownSync(storedPlans)(Schema.encodeSync(storedPlans)(plans));
+
+/** Whether looking at the plan again, once a look is saved, leaves nothing to save. */
+const isSettled = (seen: SeenSongs, songs: Songs, day: string) => {
+  const plans = savedPlans([{ planId: "sunday", songs: seen }]);
+  const again = seeSongs(seenSongsOf(plans, "sunday"), songs, day);
+  return withSeenSongs(plans, "sunday", again) === plans;
 };
 
 describe("songs since the last look", () => {
@@ -176,6 +193,25 @@ describe("songs since the last look", () => {
     ]);
   });
 
+  it("has nothing new to keep when a cache reorders the same songs", () => {
+    const plans = [
+      {
+        planId: "sunday",
+        songs: {
+          Mercy: { change: null, key: "D", title: "Mercy" },
+          Grace: { title: "Grace", key: "G", change: null },
+        },
+      },
+    ];
+    const look = (key: string) =>
+      withSeenSongs(plans, "sunday", {
+        Grace: { key, title: "Grace", change: null },
+        Mercy: { key: "D", title: "Mercy", change: null },
+      }) === plans;
+
+    expect([look("G"), look("A")]).toStrictEqual([true, false]);
+  });
+
   it("marks only the service whose key changed when a song is in both", () => {
     const start = seeSongs(
       undefined,
@@ -292,5 +328,18 @@ describe("songs since the last look", () => {
       null,
       "Now in A, was G",
     ]);
+  });
+
+  it("has nothing new to keep after the same look is saved and read again", () => {
+    const items = [song("Grace", "G"), song("Mercy", null)];
+    const later = [song("Grace", "A"), song("Hope", "E")];
+    const first = seeSongs(undefined, items, TUESDAY);
+    const changed = seeSongs(first, later, FRIDAY);
+
+    expect([
+      isSettled(first, items, TUESDAY),
+      isSettled(changed, later, FRIDAY),
+      isSettled(first, later, FRIDAY),
+    ]).toStrictEqual([true, true, false]);
   });
 });

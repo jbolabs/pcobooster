@@ -54,6 +54,7 @@ export const RunSheetToolbar = ({
               type: "menu" as const,
               label: "Add",
               accessibilityLabel: "Add to order",
+              icon: { type: "sfSymbol" as const, name: "plus" as const },
               menu: {
                 // An action isn't a choice: a single-choice menu ticks the last one used.
                 multiselectable: true,

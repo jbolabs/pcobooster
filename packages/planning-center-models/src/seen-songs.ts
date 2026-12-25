@@ -1,7 +1,7 @@
 /** What is different on a plan since the person last looked at its songs. */
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Schema } from "effect";
+import { Equal, Schema } from "effect";
 
 const seenTimeFields = {
   /** The item it was; missing where an older version saved it. */
@@ -422,13 +422,32 @@ export const changedSongCount = (
   items.filter((item) => itemChangeNote(item, seen) !== null).length +
   removedSongs(seen).length;
 
+const storedSongs = Schema.fromJsonString(seenSongsSchema);
+const encodeSongs = Schema.encodeSync(storedSongs);
+const decodeSongs = Schema.decodeSync(storedSongs);
+
+/**
+ * Whether two looks save the same thing. A query cache keeps an equal value's first field order and
+ * storage drops undefined fields; taking either for something new would save it again on every
+ * render.
+ */
+const savesTheSame = (
+  known: SeenSongs | undefined,
+  songs: SeenSongs
+): boolean =>
+  known !== undefined &&
+  Equal.equals(
+    decodeSongs(encodeSongs(known)),
+    decodeSongs(encodeSongs(songs))
+  );
+
 /** The plans with one plan's songs replaced, or the same list when nothing is new to keep. */
 export const withSeenSongs = (
   plans: SeenPlans,
   planId: string,
   songs: SeenSongs
 ): SeenPlans =>
-  JSON.stringify(seenSongsOf(plans, planId)) === JSON.stringify(songs)
+  savesTheSame(seenSongsOf(plans, planId), songs)
     ? plans
     : [
         { planId, songs },
