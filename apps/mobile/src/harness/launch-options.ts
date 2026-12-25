@@ -15,7 +15,7 @@
  * | `-PCOBRoute <path>` | Opens a path at launch (`/account`). |
  * | `-PCOBTab services\|people\|songs\|search` | Selects a tab at launch. |
  * | `-PCOBOfflineAfter <seconds>` | Drops the connection that long after launch (mock mode). |
- * | `-PCOBPlanEditAfter <seconds>` | Someone else edits the next Sunday plan's songs that long after launch (mock mode). |
+ * | `-PCOBPlanEditAfter <seconds>` | Someone else edits the next Sunday plan that long after launch (mock mode). |
  * | `-PCOBGallery YES` | Shows the design system gallery instead of the app. |
  */
 /** Thu Oct 1 2026, 10 AM in Los Angeles (Swift `MockFixtures.anchorNow`). */

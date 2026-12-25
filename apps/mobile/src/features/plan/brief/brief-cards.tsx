@@ -10,6 +10,11 @@ import {
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  removedTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
+import type { SeenTimes } from "@pcobooster/planning-center-models/seen-times";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -88,7 +93,16 @@ const Nothing = ({ children }: { children: string }) => (
   </CardBody>
 );
 
-const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
+const TimeRow = ({
+  time,
+  change,
+  divided,
+}: {
+  time: BriefTime;
+  /** "Moved from 7:00 PM", when it did since the reader last looked. */
+  change: string | null;
+  divided: boolean;
+}) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
   return (
@@ -98,6 +112,11 @@ const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
       </AppText>
       <View style={styles.fill}>
         <AppText font="rowDetail">{time.name}</AppText>
+        {change === null ? null : (
+          <AppText color={colors.statusPendingText} font="meta" tabular>
+            {change}
+          </AppText>
+        )}
         {time.called.length === 0 ? null : (
           <AppText color={colors.inkSecondary} font="meta">
             {time.called.join(", ")}
@@ -108,12 +127,16 @@ const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
   );
 };
 
-export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
+export const BriefTimes = ({
+  times,
+  seen,
+}: {
+  times: readonly BriefTime[];
+  /** What changed since the reader last looked. */
+  seen: SeenTimes;
+}) => {
   const timeZone = useOrgTimeZone();
-  if (times.length === 0) {
-    return <Nothing>No times yet</Nothing>;
-  }
-  return briefDays(times, timeZone).map((day) => (
+  const days = briefDays(times, timeZone).map((day) => (
     <View key={day.label ?? "day"}>
       {day.label === null ? null : (
         <View style={styles.section}>
@@ -123,10 +146,30 @@ export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
         </View>
       )}
       {day.times.map((time, index) => (
-        <TimeRow key={time.id} divided={index > 0} time={time} />
+        <TimeRow
+          key={time.id}
+          change={timeChangeNote(seen[time.id], timeZone)}
+          divided={index > 0}
+          time={time}
+        />
       ))}
     </View>
   ));
+  return (
+    <>
+      {times.length === 0 ? <Nothing>No times yet</Nothing> : days}
+      {removedTimeNotes(seen, timeZone).map(({ id, text }) => (
+        <AppText
+          key={id}
+          color={colors.statusPendingText}
+          font="meta"
+          style={styles.removed}
+        >
+          {text}
+        </AppText>
+      ))}
+    </>
+  );
 };
 
 const itemLabel = (item: BriefItem): string =>

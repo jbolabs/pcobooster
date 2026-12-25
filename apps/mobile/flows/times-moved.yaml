@@ -1,0 +1,34 @@
+appId: com.pcobooster.ios
+---
+# Launch with -PCOBRoute /services/my-schedule -PCOBPlanEditAfter 25: once this has opened, another
+# leader starts the next Sunday's rehearsal and second service half an hour off.
+- extendedWaitUntil:
+    visible: "Waiting for your answer.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*Rehearsal, Thu, Oct 1, 7:00 PM.*"
+    centerElement: true
+- assertNotVisible: ".*oved from.*"
+# Back to the top, where a pull reads the times again.
+- repeat:
+    while:
+      notVisible: "Waiting for your answer.*"
+    times: 8
+    commands:
+      - swipe:
+          start: 50%, 35%
+          end: 50%, 85%
+          duration: 500
+- waitForAnimationToEnd:
+    timeout: 25000
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 4000
+- scrollUntilVisible:
+    element: ".*Moved from 7:00 PM.*"
+    centerElement: true
+- assertVisible: ".*11:30 AM service moved from 11:00 AM.*"
+- takeScreenshot: times-moved-schedule

@@ -18,6 +18,7 @@ import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planHeader } from "../header";
 import { planReads } from "../reads";
 import { useSeenSongs } from "../use-seen-songs";
+import { useSeenTimes } from "../use-seen-times";
 import type { Brief } from "./brief-page";
 
 export interface ShareableBrief {
@@ -52,6 +53,7 @@ export const useBrief = () => {
     enabled: plan.data !== undefined && plan.data !== null,
   });
   const seen = useSeenSongs(planIds.planId, items.data);
+  const seenTimes = useSeenTimes(planIds.planId, times.data, { shown: true });
   const changes = new Map(
     (items.data ?? []).flatMap((item): [string, string][] => {
       const note = itemChangeNote(item, seen);
@@ -111,6 +113,7 @@ export const useBrief = () => {
     groups,
     changes,
     removed: removedSongs(seen),
+    seenTimes,
     shareable,
     ...refresh,
   };

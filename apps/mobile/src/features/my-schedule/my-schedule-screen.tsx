@@ -11,6 +11,7 @@ import type {
   DaySpan,
   MyScheduleService,
 } from "@pcobooster/planning-center-models/my-schedule";
+import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment, useRef, useState } from "react";
@@ -26,6 +27,7 @@ import {
 import type { ScrollViewInstance } from "react-native";
 
 import { usePullToRefresh } from "../../app-shell/connection";
+import { useProductClient } from "../../app-shell/queries";
 import { CardHeader } from "../../components/card-header";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
@@ -47,6 +49,7 @@ import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
 import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { refreshRowTimes } from "./use-row-times";
 import { useSongsToLearn } from "./use-songs-to-learn";
 
 /** Lets the last blocked days scroll clear of the Undo bar over the tab bar. */
@@ -189,6 +192,8 @@ const Entries = ({
 /** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
+  const cache = useQueryClient();
+  const { scope } = useProductClient();
   const songs = useSongsToLearn(model.entries, model.orgTimeZone);
   const now = useClock().now();
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
@@ -206,7 +211,12 @@ export const MyScheduleScreen = () => {
   const requests = joinPositions(model.pending, separate);
   const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
-    async () => await Promise.all([model.refresh(), songs.refresh()])
+    async () =>
+      await Promise.all([
+        model.refresh(),
+        songs.refresh(),
+        refreshRowTimes(cache, scope),
+      ])
   );
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);

@@ -144,7 +144,7 @@ const queryInput = (url: URL) => {
 export interface FixtureFetchOptions {
   /** Delay before every reply, so loading states show (Swift `-PCOBMockLatency`, default 250). */
   readonly latencyMs: number;
-  /** When someone else edits the next Sunday's songs (`-PCOBPlanEditAfter`); never by default. */
+  /** When someone else edits the next Sunday (`-PCOBPlanEditAfter`); never by default. */
   readonly planEditAfterMs?: number;
   /** Outputs that replace a procedure's fixture, such as `features.status` (`-PCOBFeatures`). */
   readonly overrides?: Readonly<Record<string, Json>>;

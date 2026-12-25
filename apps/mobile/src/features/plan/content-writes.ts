@@ -35,6 +35,7 @@ import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import type { PlanReconciler } from "./reconcile";
 import { rememberOwnChange } from "./seen-songs";
+import { rememberOwnTimeChange } from "./seen-times";
 import {
   applyTimeAssignments,
   replaceTimeAssignments,
@@ -124,7 +125,11 @@ export class PlanContentWriter {
         { queryKey: planReads.groups(context, ids).queryKey, exact: true },
         // Blockouts are judged against the plan's times.
         { queryKey: [scope, "people.candidateDetails"] },
-      ]
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnTimeChange(cache, scope, ids.planId, before, after);
+      }
     );
   }
 
