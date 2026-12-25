@@ -4,7 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
+import { BackToServices } from "@/components/back-to-services";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { NotFoundMessage } from "@/components/not-found-message";
 import {
   PageScrollArea,
   PageShell,
@@ -62,11 +64,52 @@ const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   );
 };
 
+/** Whether the church has no such service type. Unsure counts as no: a saved list can be old. */
+const useServiceTypeMissing = (serviceTypeId: string): boolean => {
+  const { data, error, fetchStatus } = useServiceTypes();
+  return (
+    data !== undefined &&
+    error === null &&
+    fetchStatus === "idle" &&
+    data.every(({ id }) => id !== serviceTypeId)
+  );
+};
+
 const useWeeksTitle = (serviceTypeId: string): void => {
   const { data: serviceTypes } = useServiceTypes();
   const name = serviceTypes?.find(({ id }) => id === serviceTypeId)?.name;
   usePageTitle(name === undefined ? null : `Weeks · ${name}`);
 };
+
+/** No weeks to show, because the service type is gone or its plans didn't load. */
+const WeeksUnavailable = ({
+  missing,
+  plansQuery,
+}: {
+  missing: boolean;
+  plansQuery: ReturnType<typeof useWeeks>["plansQuery"];
+}) => (
+  <PageShell layout="center">
+    {missing ? (
+      <NotFoundMessage
+        title="Service type not found"
+        action={<BackToServices />}
+      />
+    ) : (
+      <>
+        <h1 className="sr-only">Weeks</h1>
+        <LoadErrorPage
+          title="Couldn’t load plans"
+          error={plansQuery.error}
+          retrying={plansQuery.isFetching}
+          onRetry={() => {
+            void plansQuery.refetch();
+          }}
+        />
+      </>
+    )}
+  </PageShell>
+);
 
 /** Every week's open seats that have a roster to suggest from. */
 const openWeeks = (weeks: readonly WeekPlan[]): ReviewWeek[] =>
@@ -83,6 +126,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
   /** The open seats as they were when suggestions were asked for, so cells stay put. */
   const [reviewWeeks, setReviewWeeks] = useState(NOTHING_TO_REVIEW);
@@ -113,19 +157,9 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
           teamId === position?.teamId && positionId === position.id
       ) ?? [];
 
-  if (plansQuery.error !== null && weeks.length === 0) {
+  if (weeks.length === 0 && (serviceTypeMissing || plansQuery.isError)) {
     return (
-      <PageShell layout="center">
-        <h1 className="sr-only">Weeks</h1>{" "}
-        <LoadErrorPage
-          title="Couldn’t load plans"
-          error={plansQuery.error}
-          retrying={plansQuery.isFetching}
-          onRetry={() => {
-            void plansQuery.refetch();
-          }}
-        />
-      </PageShell>
+      <WeeksUnavailable missing={serviceTypeMissing} plansQuery={plansQuery} />
     );
   }
 
