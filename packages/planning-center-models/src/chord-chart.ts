@@ -6,8 +6,10 @@
  */
 import {
   isChord,
+  parseKey,
   semitonesBetween,
   transposeChordText,
+  transposeKey,
 } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 
@@ -45,6 +47,9 @@ const SECTION_PATTERN = new RegExp(
   `^(?:${SECTION_NAMES.join("|")})(?:\\s*\\d+[a-z]?)?\\s*:?(?:\\s*[(]?\\s*(?:[x×]\\s*\\d+|\\d+\\s*[x×])\\s*[)]?)?(?:\\s*[(][^)]*[)])?\\s*:?$`,
   "iu"
 );
+/** A key named in a heading: `(KEY OF B)`, `(key: F#m)`, `(Key change to C)`, or `(KEY B)`. */
+const NAMED_KEY_PATTERN =
+  /(?<lead>\bkey(?:\s+change)?(?:\s*[:=]|\s+(?:of|in|to)(?=\s))?\s*)(?<root>[a-g])(?<rest>[#b♯♭]?m?)(?=\s*(?:[),;:.]|major\b|$))/giu;
 const BRACKETED_CHORD_PATTERN = /\[(?<chord>[^\]]*)\]/gu;
 const PLAIN_TEXT_TAG_PATTERN = /<t>/iu;
 /**
@@ -104,9 +109,24 @@ export const mapChordLine = (
   return `${result}${trailing}`;
 };
 
+/** A heading that names a key, such as `CHORUS (KEY OF B)`, moved along with the chords. */
+export const transposeHeading = (heading: string, semitones: number): string =>
+  semitones === 0
+    ? heading
+    : heading.replaceAll(
+        NAMED_KEY_PATTERN,
+        (match, lead: string, root: string, rest: string) => {
+          const key = parseKey(`${root.toUpperCase()}${rest.toLowerCase()}`);
+          return key === null
+            ? match
+            : `${lead}${transposeKey(key, semitones).name}`;
+        }
+      );
+
 /**
  * Moves every chord in the chart by `semitones`, spelled for `spellingKey` (or Planning
- * Center's neutral names when the key is unknown). Chord lines keep their columns.
+ * Center's neutral names when the key is unknown). Chord lines keep their columns, and a key named in a
+ * section heading moves too.
  */
 export const transposeChordChartBy = (
   text: string,
@@ -119,6 +139,9 @@ export const transposeChordChartBy = (
   return text
     .split("\n")
     .map((line) => {
+      if (isSectionHeading(line)) {
+        return transposeHeading(line, semitones);
+      }
       if (isChordLine(line)) {
         return mapChordLine(line, (token) =>
           transposeChordText(token, semitones, spellingKey)
