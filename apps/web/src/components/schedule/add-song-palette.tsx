@@ -149,10 +149,7 @@ const SongPreview = ({
         </dl>
       )}
       {optionsFailure === null ? null : (
-        <InlineRetry
-          label="Couldn’t load arrangements and keys."
-          failure={optionsFailure}
-        />
+        <InlineRetry label="Couldn’t load keys." failure={optionsFailure} />
       )}
       <SongHistory
         songId={song.id}

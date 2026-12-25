@@ -9,12 +9,14 @@ export const InlineRetry = ({
   label: string;
   failure: LoadFailure;
 }) => (
-  <output className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-sm">
+  <output className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm">
     {label}
+    {/* The link’s own padding hangs outside, so it lines up with the text when it wraps. */}
     <Button
       type="button"
       variant="link"
       size="xs"
+      className="-mx-2.5 pointer-coarse:-mx-3"
       disabled={failure.retrying}
       onClick={failure.handleRetry}
     >

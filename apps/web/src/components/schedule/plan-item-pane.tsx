@@ -322,10 +322,7 @@ const SavedSongFields = ({
     </Field>
     {failure === null ? null : (
       <div className="col-span-full -mt-1">
-        <InlineRetry
-          label="Couldn’t load arrangements and keys."
-          failure={failure}
-        />
+        <InlineRetry label="Couldn’t load other options." failure={failure} />
       </div>
     )}
   </div>

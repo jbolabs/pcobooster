@@ -92,10 +92,7 @@ const SimilarSongs = ({
   const similar = songs.slice(0, MAX_SIMILAR_SONGS);
   if (searchable && failure !== null) {
     return (
-      <InlineRetry
-        label="Couldn’t check whether you already have this song."
-        failure={failure}
-      />
+      <InlineRetry label="Couldn’t check for duplicates." failure={failure} />
     );
   }
   if (!searchable || similar.length === 0) {
