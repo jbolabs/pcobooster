@@ -245,7 +245,8 @@ const readEarlierPlays = (items: readonly PlanItem[], planDate: Date) =>
       (songId) =>
         Effect.map(
           getSongHistory(songId, now, { songs, resolveTimeZone }),
-          (history) => [songId, history] as const
+          // A review tells how recent a song is, not whether it is new.
+          (history) => [songId, { ...history, lastBefore: null }] as const
         ),
       { concurrency: HISTORY_CONCURRENCY }
     );

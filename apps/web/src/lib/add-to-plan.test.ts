@@ -21,6 +21,7 @@ describe("adding a song to a plan", () => {
     const history = {
       entries: [sungOn("feb", "2027-02-07"), sungOn("nov", "2026-11-01")],
       truncated: false,
+      lastBefore: null,
     };
     expect(
       planIds(withPlannedSong(history, sungOn("jan", "2027-01-03")).entries)
@@ -31,6 +32,7 @@ describe("adding a song to a plan", () => {
     const history = {
       entries: [sungOn("jan", "2027-01-03")],
       truncated: false,
+      lastBefore: null,
     };
     expect(
       planIds(withPlannedSong(history, sungOn("jan", "2027-01-03")).entries)

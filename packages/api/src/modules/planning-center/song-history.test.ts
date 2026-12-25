@@ -1,5 +1,6 @@
 import {
   getSongHistory,
+  getSongSchedule,
   toSongHistory,
 } from "@pcobooster/api/modules/planning-center/song-history";
 import type { SongHistoryDependencies } from "@pcobooster/api/modules/planning-center/song-history";
@@ -108,5 +109,39 @@ describe(getSongHistory, () => {
       plans: history.entries.map((entry) => entry.planId),
       truncated: history.truncated,
     }).toStrictEqual({ plans: ["p1"], truncated: true });
+  });
+});
+
+const readSchedule = async (...plans: PCResource[]) => {
+  const { entries, lastBefore } = await Effect.runPromise(
+    getSongSchedule("song-1", new Date("2026-12-20T18:00:00Z"), {
+      songs: {
+        getSongSchedules: () =>
+          Effect.succeed({ data: plans, truncated: false }),
+        getLastSongSchedule: () =>
+          Effect.succeed(schedule("old", "2024-12-25T02:00:00Z", "G")),
+      },
+      resolveTimeZone: Effect.succeed("America/Los_Angeles"),
+    })
+  );
+  return [entries.map(({ planId }) => planId), lastBefore];
+};
+
+describe(getSongSchedule, () => {
+  it("looks further back only for a song nobody sang in the past year", async () => {
+    const coming = schedule("coming", "2026-12-25T02:00:00Z", "G");
+    const sung = schedule("sung", "2026-12-13T18:00:00Z", "G");
+    await expect(
+      Promise.all([readSchedule(coming), readSchedule(coming, sung)])
+    ).resolves.toStrictEqual([
+      [["coming"], new Date("2024-12-25T02:00:00Z")],
+      [["coming", "sung"], null],
+    ]);
+  });
+
+  it("doesn't take this morning's own service for an earlier one", async () => {
+    await expect(
+      readSchedule(schedule("today", "2026-12-20T17:00:00Z", "G"))
+    ).resolves.toStrictEqual([["today"], new Date("2024-12-25T02:00:00Z")]);
   });
 });

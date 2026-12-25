@@ -60,6 +60,11 @@ export const songHistorySchema = Schema.Struct({
    * ones (and every upcoming one) are always read, so last and next stay right.
    */
   truncated: Schema.Boolean,
+  /**
+   * The last time any service sang it, for a song none has in the past year. Null when none ever
+   * did, or when `entries` or `truncated` already say it was sung.
+   */
+  lastBefore: Schema.NullOr(Schema.Date),
 });
 
 export const songsSuggestionsOutputSchema = Schema.Struct({
