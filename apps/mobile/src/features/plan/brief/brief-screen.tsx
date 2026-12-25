@@ -6,7 +6,7 @@ import {
 } from "@pcobooster/planning-center-models/plan-brief";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, Share, View } from "react-native";
 
 import { useFeatures } from "../../../app-shell/features";
 import { EmptyState } from "../../../components/empty-state";
@@ -25,9 +25,9 @@ import {
   BriefTimes,
   CardBody,
 } from "./brief-cards";
-import type { Brief } from "./brief-page";
 import { shareBrief } from "./share-brief";
 import { useBrief } from "./use-brief";
+import type { ShareableBrief } from "./use-brief";
 
 /** One read's place in the brief until it answers. */
 const Pending = ({
@@ -42,35 +42,44 @@ const Pending = ({
   </CardBody>
 );
 
-/** Shares the brief as a PDF; null until there is a whole brief to share. */
+/** The ways to share the brief; null until there is a whole brief to share. */
 const useShareBrief = (
-  brief: Brief | null,
+  shareable: ShareableBrief | null,
   timeZone: string,
   scope: string
 ) => {
   const toasts = useToasts();
   const [sharing, setSharing] = useState(false);
-  if (brief === null || sharing) {
+  if (shareable === null || sharing) {
     return null;
   }
-  return () => {
+  const run = (open: () => Promise<void>) => () => {
     setSharing(true);
     void (async () => {
       try {
-        if (!(await shareBrief(brief, timeZone, scope))) {
-          toasts.showError("Sharing isn’t available on this device.");
-        }
+        await open();
       } catch {
         toasts.showError("Couldn’t share this brief.");
       }
       setSharing(false);
     })();
   };
+  return {
+    text: run(async () => {
+      await Share.share({ message: shareable.writeText() });
+    }),
+    pdf: run(async () => {
+      if (!(await shareBrief(shareable.page, timeZone, scope))) {
+        toasts.showError("Sharing isn’t available on this device.");
+      }
+    }),
+  };
 };
 
 /**
  * Everything someone who steps in late to lead needs, read-only and in one place: the times,
- * the order with its keys and cues, and the team. Share sends it as a one-page PDF.
+ * the order with its keys and cues, and the team. Share sends it as text for a
+ * group chat, or as a one-page PDF.
  */
 export const PlanBriefScreen = () => {
   const {
@@ -81,14 +90,14 @@ export const PlanBriefScreen = () => {
     times,
     items,
     groups,
-    brief,
+    shareable,
     refreshing,
     onRefresh,
   } = useBrief();
   const router = useRouter();
   const songPath = useSongPath();
   const { chordCharts } = useFeatures();
-  const share = useShareBrief(brief, timeZone, scope);
+  const share = useShareBrief(shareable, timeZone, scope);
 
   const openChart = (itemId: string) => {
     const item = items.data?.find(({ id }) => id === itemId);
@@ -110,16 +119,31 @@ export const PlanBriefScreen = () => {
     headerStyle: { backgroundColor: colors.surfaceCanvas },
     unstable_headerRightItems: () => [
       {
-        type: "button" as const,
+        type: "menu" as const,
         label: "Share",
-        accessibilityLabel: "Share the brief as a PDF",
+        accessibilityLabel: "Share the brief",
         icon: {
           type: "sfSymbol" as const,
           name: "square.and.arrow.up" as const,
         },
         disabled: share === null,
-        onPress: () => {
-          share?.();
+        menu: {
+          items: [
+            {
+              type: "action" as const,
+              label: "Share as text",
+              onPress: () => {
+                share?.text();
+              },
+            },
+            {
+              type: "action" as const,
+              label: "Share as PDF",
+              onPress: () => {
+                share?.pdf();
+              },
+            },
+          ],
         },
       },
     ],

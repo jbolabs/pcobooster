@@ -2,6 +2,7 @@ import {
   briefClockLabel,
   briefOrder,
   briefTeams,
+  briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import { useLocalSearchParams } from "expo-router";
@@ -13,6 +14,12 @@ import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planHeader } from "../header";
 import { planReads } from "../reads";
 import type { Brief } from "./brief-page";
+
+export interface ShareableBrief {
+  readonly page: Brief;
+  /** The times, songs, and team as plain text. It names people, so it is written only on a press. */
+  readonly writeText: () => string;
+}
 
 /** The plan's own reads, shared with its tabs, and the brief made from them once all are in. */
 export const useBrief = () => {
@@ -52,14 +59,24 @@ export const useBrief = () => {
     times.data !== undefined &&
     items.data !== undefined &&
     groups.data !== undefined;
-  const brief: Brief | null = isReady
+  const shareable: ShareableBrief | null = isReady
     ? {
-        title: header.title,
-        detail: header.subtitle,
-        clock: briefClockLabel(times.data, timeZone),
-        times: briefTimes(times.data, groups.data),
-        order: briefOrder(items.data, times.data),
-        teams: briefTeams(groups.data),
+        page: {
+          title: header.title,
+          detail: header.subtitle,
+          clock: briefClockLabel(times.data, timeZone),
+          times: briefTimes(times.data, groups.data),
+          order: briefOrder(items.data, times.data),
+          teams: briefTeams(groups.data),
+        },
+        writeText: () =>
+          briefText(
+            { title: header.title, detail: header.subtitle },
+            items.data,
+            times.data,
+            groups.data,
+            timeZone
+          ),
       }
     : null;
   const refresh = usePullToRefresh(
@@ -80,7 +97,7 @@ export const useBrief = () => {
     times,
     items,
     groups,
-    brief,
+    shareable,
     ...refresh,
   };
 };
