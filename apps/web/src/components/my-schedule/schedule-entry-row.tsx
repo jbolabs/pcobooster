@@ -2,10 +2,16 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import {
   formatDayKey,
   otherTimeIdsOf,
+  ownTimeIds,
   rehearsalLines,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  removedTimeNotes,
+  serviceTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
@@ -32,6 +38,7 @@ import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useAnswerRequest } from "@/hooks/use-my-schedule-mutations";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
+import { useSeenTimes } from "@/hooks/use-seen-times";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const DeclineButton = ({
@@ -132,13 +139,21 @@ const DeclineButton = ({
   );
 };
 
-/** When the person rehearses. Planning Center lists these per plan, so each row reads its own. */
-const Rehearsals = ({
+const ChangedTime = ({ children }: { children: string }) => (
+  <span className="text-status-scheduled block">{children}</span>
+);
+
+/**
+ * When the person rehearses, and which of their times changed since they last looked. Planning
+ * Center lists times per plan, so each row reads its own once it is on screen.
+ */
+const PlanTimes = ({
   service,
   timeIds,
   orgTimeZone,
 }: {
   service: MyScheduleEntry;
+  /** Their rehearsals and other times besides the services. */
   timeIds: readonly string[];
   orgTimeZone: string;
 }) => {
@@ -147,8 +162,16 @@ const Rehearsals = ({
     ...createPlanTimesQueryOptions(service.serviceTypeId, service.planId),
     enabled: beenOnScreen,
   });
+  const ownIds = ownTimeIds(service.serviceTimes, timeIds, data ?? []);
+  const seen = useSeenTimes(service.planId, data, {
+    shown: beenOnScreen,
+    ownIds,
+  });
   return (
     <span ref={ref} className="text-muted-foreground block">
+      {serviceTimeNotes(seen, ownIds, orgTimeZone).map(({ id, text }) => (
+        <ChangedTime key={id}>{text}</ChangedTime>
+      ))}
       {data === undefined
         ? timeIds.map((id) => (
             <span key={id} className="flex h-lh items-center">
@@ -160,12 +183,21 @@ const Rehearsals = ({
             </span>
           ))
         : rehearsalLines(service, timeIds, data, orgTimeZone).map(
-            ({ id, text }) => (
-              <span key={id} className="block">
-                {text}
-              </span>
-            )
+            ({ id, text }) => {
+              const change = timeChangeNote(seen[id], orgTimeZone);
+              return (
+                <span key={id} className="block">
+                  {text}
+                  {change === null ? null : <ChangedTime>{change}</ChangedTime>}
+                </span>
+              );
+            }
           )}
+      {removedTimeNotes(seen, orgTimeZone, ({ isTheirs }) => isTheirs).map(
+        ({ id, text }) => (
+          <ChangedTime key={id}>{text}</ChangedTime>
+        )
+      )}
     </span>
   );
 };
@@ -239,13 +271,11 @@ export const ScheduleEntryRow = ({
               {detail}
             </span>
           ))}
-          {otherTimeIds.length === 0 ? null : (
-            <Rehearsals
-              service={entry}
-              timeIds={otherTimeIds}
-              orgTimeZone={orgTimeZone}
-            />
-          )}
+          <PlanTimes
+            service={entry}
+            timeIds={otherTimeIds}
+            orgTimeZone={orgTimeZone}
+          />
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
           )}

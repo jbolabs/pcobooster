@@ -33,6 +33,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { putBack } from "@/lib/schedule/put-back";
+import { rememberOwnTime, rememberOwnTimeRemoval } from "@/lib/seen-times";
 import { productClient } from "@/product-client";
 
 interface UseTimesTabControllerProps {
@@ -145,7 +146,7 @@ export const useTimesTabController = ({
         timeZone,
         teamPositionsQuery.data
       );
-      await productClient.run((api) =>
+      const saved = await productClient.run((api) =>
         api.planTimes.update({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
           payload: {
@@ -162,6 +163,7 @@ export const useTimesTabController = ({
           },
         })
       );
+      rememberOwnTime(planId, saved);
       await invalidatePlanTimeQueries();
       clearEdit();
     } catch (error) {
@@ -207,6 +209,7 @@ export const useTimesTabController = ({
           },
         })
       );
+      rememberOwnTime(planId, created);
       queryClient.setQueryData<PlanTime[]>(
         planTimesQueryKey,
         (current = emptyPlanTimes) => {
@@ -253,6 +256,7 @@ export const useTimesTabController = ({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
         })
       );
+      rememberOwnTimeRemoval(planId, planTime.id);
       await invalidateRelatedPlanTimeQueries();
     } catch (error) {
       queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>

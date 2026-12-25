@@ -42,6 +42,7 @@
     "./song-detail": "./src/song-detail.ts",
     "./song-library": "./src/song-library.ts",
     "./seen-songs": "./src/seen-songs.ts",
+    "./seen-times": "./src/seen-times.ts",
     "./songs-to-learn": "./src/songs-to-learn.ts",
     "./search-text": "./src/search-text.ts",
     "./song-search": "./src/song-search.ts",

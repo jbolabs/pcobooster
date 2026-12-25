@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  knowOwnTime,
+  knowOwnTimeRemoval,
+  removedTimeNotes,
+  seeTimes,
+  serviceTimeNotes,
+  timeChangeNote,
+  withOwnTimes,
+} from "./seen-times";
+import type { SeenTimes } from "./seen-times";
+import type { PlanTime } from "./types";
+
+const PACIFIC = "America/Los_Angeles";
+const TUESDAY = "2026-12-22";
+const WEDNESDAY = "2026-12-23";
+const THURSDAY = "2026-12-24";
+
+const planTime = (
+  id: string,
+  startsAt: string,
+  overrides: Partial<PlanTime> = {}
+): PlanTime => ({
+  id,
+  name: "",
+  startsAt: new Date(startsAt),
+  endsAt: null,
+  timeType: "rehearsal",
+  teamReminders: [],
+  assignedTeamIds: [],
+  assignedPositionIds: [],
+  splitTeamRehearsalAssignmentIds: [],
+  ...overrides,
+});
+
+/** 7 PM Pacific on Thursday, already Friday in UTC. */
+const AT_SEVEN = planTime("band", "2026-12-25T03:00:00Z");
+const AT_SIX_THIRTY = planTime("band", "2026-12-25T02:30:00Z");
+const DAY_BEFORE = planTime("band", "2026-12-24T03:00:00Z");
+const SERVICE = planTime("nine", "2026-12-27T17:00:00Z", {
+  timeType: "service",
+});
+
+const noteOf = (seen: SeenTimes, id = "band") =>
+  timeChangeNote(seen[id], PACIFIC);
+
+describe("times since the last look", () => {
+  it("says where a time moved from, for the rest of that day", () => {
+    const first = seeTimes(undefined, [AT_SEVEN], TUESDAY);
+    const moved = seeTimes(first, [AT_SIX_THIRTY], WEDNESDAY);
+    expect([
+      noteOf(first),
+      noteOf(moved),
+      noteOf(seeTimes(moved, [AT_SIX_THIRTY], WEDNESDAY)),
+      noteOf(seeTimes(moved, [DAY_BEFORE], WEDNESDAY)),
+      noteOf(seeTimes(moved, [AT_SEVEN], WEDNESDAY)),
+      noteOf(seeTimes(moved, [AT_SIX_THIRTY], THURSDAY)),
+    ]).toStrictEqual([
+      null,
+      "Moved from 7:00 PM",
+      "Moved from 7:00 PM",
+      "Moved from Thu, Dec 24, 7:00 PM",
+      null,
+      null,
+    ]);
+  });
+
+  it("names an added time, and one removed for the day that is first seen", () => {
+    const first = seeTimes(undefined, [SERVICE], TUESDAY);
+    const added = seeTimes(first, [SERVICE, AT_SEVEN], WEDNESDAY);
+    const removed = seeTimes(added, [SERVICE], WEDNESDAY);
+    expect([
+      noteOf(added),
+      removedTimeNotes(removed, PACIFIC).map(({ text }) => text),
+      removedTimeNotes(seeTimes(removed, [SERVICE], THURSDAY), PACIFIC),
+    ]).toStrictEqual(["Added", ["Rehearsal on Thu, Dec 24 was removed"], []]);
+  });
+
+  it("tells someone only about the times they are on", () => {
+    const own = new Set(["nine", "band"]);
+    const known = withOwnTimes(
+      seeTimes(
+        undefined,
+        [SERVICE, AT_SEVEN, planTime("choir", "2026-12-23T03:00:00Z")],
+        TUESDAY
+      ),
+      own
+    );
+    const later = seeTimes(
+      known,
+      [
+        planTime("nine", "2026-12-27T17:30:00Z", { timeType: "service" }),
+        planTime("noon", "2026-12-27T20:00:00Z", { timeType: "service" }),
+      ],
+      WEDNESDAY
+    );
+    expect([
+      serviceTimeNotes(later, own, PACIFIC).map(({ text }) => text),
+      removedTimeNotes(later, PACIFIC, ({ isTheirs }) => isTheirs).map(
+        ({ text }) => text
+      ),
+    ]).toStrictEqual([
+      ["9:30 AM service · Moved from 9:00 AM"],
+      ["Rehearsal on Thu, Dec 24 was removed"],
+    ]);
+  });
+
+  it("keeps the person’s own changes out, and everyone else’s in", () => {
+    const first = seeTimes(undefined, [SERVICE, AT_SEVEN], TUESDAY);
+    const moved = seeTimes(
+      knowOwnTime(first, AT_SIX_THIRTY),
+      [AT_SIX_THIRTY],
+      WEDNESDAY
+    );
+    const removed = seeTimes(
+      knowOwnTimeRemoval(first, "nine"),
+      [AT_SIX_THIRTY],
+      WEDNESDAY
+    );
+    expect([
+      noteOf(moved),
+      removedTimeNotes(moved, PACIFIC).map(({ text }) => text),
+      noteOf(removed),
+      removedTimeNotes(removed, PACIFIC),
+    ]).toStrictEqual([
+      null,
+      ["Service on Sun, Dec 27 was removed"],
+      "Moved from 7:00 PM",
+      [],
+    ]);
+  });
+});

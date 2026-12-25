@@ -1,0 +1,208 @@
+/** Which of a plan's times moved, were added or removed since the person last looked at them. */
+import {
+  formatCalendarDateLabel,
+  formatCalendarDayInTimeZone,
+} from "@pcobooster/planning-center-models/calendar";
+import { planTimeName } from "@pcobooster/planning-center-models/plan-brief";
+import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
+import { Schema } from "effect";
+
+const seenTimeSchema = Schema.Struct({
+  startsAt: Schema.Date,
+  name: Schema.String,
+  timeType: Schema.Literals(["service", "rehearsal", "other"]),
+  /** Whether the person was on it when their own schedule last showed it. */
+  isTheirs: Schema.Boolean,
+  /** The day the person first saw that it was gone; null while it is on the plan. */
+  removedOn: Schema.NullOr(Schema.String),
+  change: Schema.NullOr(
+    Schema.Struct({
+      /** The day the person first saw it. */
+      seenOn: Schema.String,
+      /** When it started before that; null when it wasn't on the plan. */
+      before: Schema.NullOr(Schema.Date),
+    })
+  ),
+});
+export type SeenTime = typeof seenTimeSchema.Type;
+
+/** One plan's times as the person last saw them, by id. */
+const seenTimesSchema = Schema.Record(Schema.String, seenTimeSchema);
+export type SeenTimes = typeof seenTimesSchema.Type;
+
+/** Plans as this device last showed their times, the one that changed most recently first. */
+export const seenTimePlansSchema = Schema.Array(
+  Schema.Struct({ planId: Schema.String, times: seenTimesSchema })
+);
+export type SeenTimePlans = typeof seenTimePlansSchema.Type;
+
+/** Past plans are never looked at again, so the ones changed longest ago make room. */
+const MAX_PLANS = 60;
+
+const seenNow = (
+  time: PlanTime,
+  isTheirs: boolean,
+  change: SeenTime["change"]
+): SeenTime => ({
+  startsAt: time.startsAt,
+  name: planTimeName(time),
+  timeType: time.timeType,
+  isTheirs,
+  removedOn: null,
+  change,
+});
+
+const seeAgain = (
+  known: SeenTime | undefined,
+  time: PlanTime,
+  today: string
+): SeenTime => {
+  if (known === undefined) {
+    return seenNow(time, false, { seenOn: today, before: null });
+  }
+  // A change stays marked for the rest of the day it was seen, so one glance doesn't lose it.
+  const change = known.change?.seenOn === today ? known.change : null;
+  const isSame = time.startsAt.getTime() === known.startsAt.getTime();
+  if (isSame || (change !== null && change.before === null)) {
+    return seenNow(time, known.isTheirs, change);
+  }
+  const before = change?.before ?? known.startsAt;
+  const isBack = before.getTime() === time.startsAt.getTime();
+  return seenNow(
+    time,
+    known.isTheirs,
+    isBack ? null : { seenOn: today, before }
+  );
+};
+
+/**
+ * The plan's times as seen today, each with what changed since the last look, then the ones taken
+ * off since. The first look at a plan has nothing to compare with, so nothing is marked.
+ */
+export const seeTimes = (
+  known: SeenTimes | undefined,
+  times: readonly PlanTime[],
+  today: string
+): SeenTimes => {
+  if (known === undefined || Object.keys(known).length === 0) {
+    return Object.fromEntries(
+      times.map((time) => [time.id, seenNow(time, false, null)])
+    );
+  }
+  const seen = new Map(
+    times.map((time) => [time.id, seeAgain(known[time.id], time, today)])
+  );
+  for (const [id, time] of Object.entries(known)) {
+    // A removed one is named for the day the person first sees that it is gone.
+    if (!seen.has(id) && (time.removedOn ?? today) === today) {
+      seen.set(id, { ...time, removedOn: today, change: null });
+    }
+  }
+  return Object.fromEntries(seen);
+};
+
+/** The times with the ones the person is on now marked as theirs; a removed one stays as it was. */
+export const withOwnTimes = (
+  seen: SeenTimes,
+  ownIds: ReadonlySet<string>
+): SeenTimes =>
+  Object.fromEntries(
+    Object.entries(seen).map(([id, time]) => [
+      id,
+      time.removedOn === null ? { ...time, isTheirs: ownIds.has(id) } : time,
+    ])
+  );
+
+/** What the person knows once they added or changed a time themselves, which is no news to them. */
+export const knowOwnTime = (known: SeenTimes, time: PlanTime): SeenTimes => ({
+  ...known,
+  [time.id]: seenNow(time, known[time.id]?.isTheirs ?? false, null),
+});
+
+/** The same once they removed one. */
+export const knowOwnTimeRemoval = (
+  known: SeenTimes,
+  timeId: string
+): SeenTimes =>
+  Object.fromEntries(Object.entries(known).filter(([id]) => id !== timeId));
+
+/** "Added", "Moved from 7:00 PM" with its day when that changed too, or null when it is as it was. */
+export const timeChangeNote = (
+  time: SeenTime | undefined,
+  timeZone: string
+): string | null => {
+  if (time === undefined || time.change === null) {
+    return null;
+  }
+  const { before } = time.change;
+  if (before === null) {
+    return "Added";
+  }
+  const clock = formatTimeOfDay(before, timeZone);
+  return formatCalendarDayInTimeZone(before, timeZone) ===
+    formatCalendarDayInTimeZone(time.startsAt, timeZone)
+    ? `Moved from ${clock}`
+    : `Moved from ${formatCalendarDateLabel(before, timeZone, "weekdayMonthDay")}, ${clock}`;
+};
+
+export interface TimeNote {
+  readonly id: string;
+  readonly text: string;
+}
+
+/** "Band rehearsal on Thu, Dec 24 was removed", for each time taken off since the last look. */
+export const removedTimeNotes = (
+  seen: SeenTimes,
+  timeZone: string,
+  isShown: (time: SeenTime) => boolean = () => true
+): TimeNote[] =>
+  Object.entries(seen).flatMap(([id, time]) =>
+    time.removedOn === null || !isShown(time)
+      ? []
+      : [
+          {
+            id,
+            text: `${time.name} on ${formatCalendarDateLabel(time.startsAt, timeZone, "weekdayMonthDay")} was removed`,
+          },
+        ]
+  );
+
+/**
+ * What changed about the services someone is at, for a row that lists their times without names:
+ * "9:30 AM service · Moved from 9:00 AM".
+ */
+export const serviceTimeNotes = (
+  seen: SeenTimes,
+  ownIds: ReadonlySet<string>,
+  timeZone: string
+): TimeNote[] =>
+  Object.entries(seen).flatMap(([id, time]) => {
+    const note = timeChangeNote(time, timeZone);
+    return note === null || time.timeType !== "service" || !ownIds.has(id)
+      ? []
+      : [
+          {
+            id,
+            text: `${formatTimeOfDay(time.startsAt, timeZone)} service · ${note}`,
+          },
+        ];
+  });
+
+export const seenTimesOf = (
+  plans: SeenTimePlans,
+  planId: string
+): SeenTimes | undefined => plans.find((plan) => plan.planId === planId)?.times;
+
+/** The plans with one plan's times replaced, or the same list when nothing is new to keep. */
+export const withSeenTimes = (
+  plans: SeenTimePlans,
+  planId: string,
+  times: SeenTimes
+): SeenTimePlans =>
+  JSON.stringify(seenTimesOf(plans, planId)) === JSON.stringify(times)
+    ? plans
+    : [
+        { planId, times },
+        ...plans.filter((plan) => plan.planId !== planId),
+      ].slice(0, MAX_PLANS);
