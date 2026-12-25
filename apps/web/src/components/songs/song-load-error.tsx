@@ -38,7 +38,7 @@ export const SongLoadError = ({
     return (
       <PageShell layout="center">
         <LoadErrorPage
-          title="Couldn't load this song"
+          title="Couldn’t load this song"
           error={error}
           retrying={retrying}
           onRetry={onRetry}

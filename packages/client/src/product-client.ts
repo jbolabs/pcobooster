@@ -83,7 +83,7 @@ export const SERVER_FAILURE_MESSAGE =
 
 /** What a person sees when a call never reached the API. */
 export const TRANSPORT_FAILURE_MESSAGE =
-  "Couldn't reach pcobooster. Check your connection and try again.";
+  "Couldn’t reach pcobooster. Check your connection and try again.";
 
 /**
  * The call never produced a product answer: the network failed, or the response was not one the

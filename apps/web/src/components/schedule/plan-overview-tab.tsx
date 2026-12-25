@@ -145,7 +145,7 @@ export const PlanOverviewTab = ({
       people={
         <QueryDataBoundary
           query={teamPositionsQuery}
-          title="Couldn't load people"
+          title="Couldn’t load people"
         >
           <PeopleCard
             plan={plan}
@@ -156,12 +156,12 @@ export const PlanOverviewTab = ({
         </QueryDataBoundary>
       }
       songs={
-        <QueryDataBoundary query={planItemsQuery} title="Couldn't load songs">
+        <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
           <SongsCard plan={plan} order={order} />
         </QueryDataBoundary>
       }
       times={
-        <QueryDataBoundary query={planTimesQuery} title="Couldn't load times">
+        <QueryDataBoundary query={planTimesQuery} title="Couldn’t load times">
           <TimesCard plan={plan} schedule={schedule} />
         </QueryDataBoundary>
       }

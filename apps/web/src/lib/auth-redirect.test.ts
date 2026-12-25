@@ -36,13 +36,13 @@ describe(describeSignInError, () => {
 
   it("explains a declined Planning Center consent", () => {
     expect(describeSignInError("access_denied")).toBe(
-      "Planning Center access wasn't granted. Try again when you're ready."
+      "Planning Center access wasn’t granted. Try again when you’re ready."
     );
   });
 
   it("explains an organization that could not be linked", () => {
     expect(describeSignInError("account_not_linked")).toBe(
-      "We couldn't add this Planning Center organization to your account. Please try again."
+      "We couldn’t add this Planning Center organization to your account. Please try again."
     );
   });
 

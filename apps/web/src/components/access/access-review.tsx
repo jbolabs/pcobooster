@@ -133,7 +133,7 @@ const AccessReviewDialog = ({
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {restricted
-              ? "pcobooster.com can only do what your Planning Center permissions allow. Some of it won't work for you yet."
+              ? "pcobooster.com can only do what your Planning Center permissions allow. Some of it won’t work for you yet."
               : "Your Planning Center permissions let you use everything here."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>

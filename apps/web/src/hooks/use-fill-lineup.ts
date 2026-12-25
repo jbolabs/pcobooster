@@ -102,7 +102,7 @@ export const useFillLineup = ({
     const failed = people.length - removed.length;
     if (failed > 0) {
       toast.error(
-        `Couldn't remove ${failed} ${failed === 1 ? "person" : "people"}`
+        `Couldn’t remove ${failed} ${failed === 1 ? "person" : "people"}`
       );
       return;
     }
@@ -154,7 +154,7 @@ export const useFillLineup = ({
             message:
               error instanceof Error
                 ? formatScheduleClientError(error)
-                : "Couldn't schedule them.",
+                : "Couldn’t schedule them.",
           });
         }
       }
@@ -165,7 +165,7 @@ export const useFillLineup = ({
     if (failures.size > 0) {
       // The rows say why, but the dialog may be closed by now.
       toast.error(
-        `Couldn't add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
+        `Couldn’t add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
       );
       return;
     }

@@ -311,7 +311,7 @@ const scoreTimePreference = (
   }
   reasoning.push(
     "Prefers other service times",
-    "Ranked lower: not this slot's service time"
+    "Ranked lower: not this slot’s service time"
   );
   return TIME_PREFERENCE_PENALTY;
 };

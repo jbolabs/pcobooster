@@ -276,7 +276,7 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
       );
     } catch {
       setPending(null);
-      toast.error("Couldn't load that plan.");
+      toast.error("Couldn’t load that plan.");
       return;
     }
     setPending(null);
@@ -625,7 +625,7 @@ export const DashboardPage = ({
     return (
       <PlanMessage>
         <LoadErrorPage
-          title="Couldn't load this plan"
+          title="Couldn’t load this plan"
           error={workspaceFailure.error}
           retrying={workspaceFailure.isRetrying}
           onRetry={workspaceFailure.handleRetry}
@@ -705,7 +705,7 @@ export const DashboardPage = ({
           >
             <QueryDataBoundary
               query={teamPositionsQuery}
-              title="Couldn't load people"
+              title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
               <ScheduleViewTab
@@ -737,7 +737,7 @@ export const DashboardPage = ({
           >
             <QueryDataBoundary
               query={teamPositionsQuery}
-              title="Couldn't load people"
+              title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
               <LineupTab

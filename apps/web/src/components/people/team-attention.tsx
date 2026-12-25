@@ -165,7 +165,7 @@ export const WaitingOnReplyList = ({
     <PersonList
       entries={entries}
       progress={progress}
-      empty="Everyone has answered this week's requests."
+      empty="Everyone has answered this week’s requests."
       personOf={(entry) => entry.member}
       renderDetail={(entry) =>
         entry.member.roles.length > 0
