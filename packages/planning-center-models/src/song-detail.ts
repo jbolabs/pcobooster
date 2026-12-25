@@ -110,7 +110,10 @@ export const compactDate = (date: Date, now: Date, timeZone: string): string =>
     sameOrgYear(date, now, timeZone) ? "monthDay" : "monthDayYear"
   );
 
-/** "Sun, Oct 4" this year, "Nov 9, 2025" in another, for history rows. */
+/** Dates this close need no year to be understood, even across New Year. */
+const YEARLESS_DAYS = 183;
+
+/** "Sun, Oct 4" this year or within half a year, "Nov 9, 2025" further off, for history rows. */
 export const historyDateLabel = (
   date: Date,
   now: Date,
@@ -119,7 +122,10 @@ export const historyDateLabel = (
   formatCalendarDateLabel(
     date,
     timeZone,
-    sameOrgYear(date, now, timeZone) ? "weekdayMonthDay" : "monthDayYear"
+    sameOrgYear(date, now, timeZone) ||
+      Math.abs(orgCalendarDaysBetween(date, now, timeZone)) <= YEARLESS_DAYS
+      ? "weekdayMonthDay"
+      : "monthDayYear"
   );
 
 /**

@@ -183,13 +183,16 @@ describe("song history facts", () => {
     );
   });
 
-  it("dates history rows with the weekday this year and the year otherwise", () => {
+  it("dates history rows with the weekday, and the year only when it is needed", () => {
     expect(
       historyDateLabel(new Date("2026-10-04T03:30:00.000Z"), now, zone)
     ).toBe("Sat, Oct 3");
     expect(
       historyDateLabel(new Date("2025-12-21T17:00:00.000Z"), now, zone)
     ).toBe("Dec 21, 2025");
+    expect(
+      historyDateLabel(new Date("2027-01-24T17:00:00.000Z"), now, zone)
+    ).toBe("Sun, Jan 24");
   });
 });
 

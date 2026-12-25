@@ -479,15 +479,14 @@ export const FillLineupButton = ({
         <Button
           type="button"
           variant="secondary"
-          className="w-full md:w-fit"
+          className="flex-1 md:flex-none"
           onClick={() => {
             setSeats(openSeats);
             setOpen(true);
           }}
         >
           <Sparkles aria-hidden />
-          Fill {openSeats.length} open{" "}
-          {openSeats.length === 1 ? "position" : "positions"}
+          Fill {openSeats.length} open
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>

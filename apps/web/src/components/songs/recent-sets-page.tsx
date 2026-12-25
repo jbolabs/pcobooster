@@ -158,7 +158,7 @@ const SetsSection = ({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="-ml-2.5 self-start"
+                      className="-ml-3 self-start pointer-coarse:ml-0"
                       aria-label={`Add song to ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
                       onClick={() => {
                         onAddSong(plan);
