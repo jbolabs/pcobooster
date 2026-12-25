@@ -501,18 +501,21 @@ export const TeamSection = ({
       <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
       {collapsed
         ? null
-        : group.positions.map((position) => {
+        : group.positions.map((position, index) => {
             const open = openSlots(position);
             const people = position.filledPeople ?? [];
             return (
               <View key={position.id} style={styles.position}>
-                <Hairline
-                  inset={Spacing.lg + PERSON_INSET}
-                  trailing={Spacing.lg}
-                  thickness={1}
-                  color={LIST_SEPARATOR}
-                  overlap
-                />
+                {/* The header's tinted edge already divides the first row. */}
+                {index === 0 ? null : (
+                  <Hairline
+                    inset={Spacing.lg + PERSON_INSET}
+                    trailing={Spacing.lg}
+                    thickness={1}
+                    color={LIST_SEPARATOR}
+                    overlap
+                  />
+                )}
                 <PositionRow
                   group={group}
                   position={position}
