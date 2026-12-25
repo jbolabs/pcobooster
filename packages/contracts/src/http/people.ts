@@ -2,6 +2,7 @@
 import { read } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
+  blockedTimesBatchSchema,
   blockoutSchema,
   candidateDetailsBatchSchema,
   myScheduledPlansDataSchema,
@@ -27,6 +28,7 @@ import {
   nonNegativeInteger,
 } from "@pcobooster/contracts/http/schema";
 import {
+  PEOPLE_BLOCKED_TIMES_BATCH_SIZE,
   PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE,
   PEOPLE_DASHBOARD_ACTIVITY_BATCH_SIZE,
 } from "@pcobooster/contracts/people";
@@ -89,6 +91,12 @@ export const peopleCandidateDetailsInputSchema = Schema.Struct({
   ),
 });
 
+export const peopleBlockedTimesInputSchema = Schema.Struct({
+  personIds: personBatchSchema(PEOPLE_BLOCKED_TIMES_BATCH_SIZE),
+  from: isoDateTimeWithOffset,
+  to: isoDateTimeWithOffset,
+});
+
 export const peopleSearchInputSchema = Schema.Struct({
   query: Schema.Trim.check(
     Schema.isMinLength(PEOPLE_SEARCH_MIN_LENGTH),
@@ -148,6 +156,11 @@ export const people = planningCenterGroup(
     payload: Struct.omit(peopleCandidateDetailsInputSchema.fields, ["planId"]),
     success: candidateDetailsBatchSchema,
   }),
+  /** Partial with a continuation cursor: `deferredPersonIds`. */
+  read("blockedTimes", "/people/blocked-times", {
+    query: peopleBlockedTimesInputSchema.fields,
+    success: blockedTimesBatchSchema,
+  }),
   read("search", "/people", {
     query: peopleSearchInputSchema.fields,
     success: mutableArray(peopleSearchResultSchema),
@@ -196,6 +209,7 @@ export type PeoplePlanWindowHistoryInput =
   typeof peoplePlanWindowHistoryInputSchema.Type;
 export type PeopleCandidateDetailsInput =
   typeof peopleCandidateDetailsInputSchema.Type;
+export type PeopleBlockedTimesInput = typeof peopleBlockedTimesInputSchema.Type;
 export type PeopleSearchInput = typeof peopleSearchInputSchema.Type;
 export type PeopleBlockoutsInput = typeof peopleBlockoutsInputSchema.Type;
 export type PeopleDashboardActivityInput =

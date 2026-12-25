@@ -4,6 +4,7 @@ import {
   chartSections,
   chordsOverWords,
   lyricsOnly,
+  missingSectionsNote,
   parseChartLines,
   readChart,
   readNumberChart,
@@ -203,13 +204,55 @@ describe(sequenceSections, () => {
     ).toStrictEqual([0, 1, 2, 1, 3, 1, 1]);
     expect(
       sequenceSections(sections, ["Verse 2", "Verse 1", "Verse 3", "Chorus 2"])
-    ).toStrictEqual([2, 0, 0, 1]);
+    ).toStrictEqual([2, 0, -1, 1]);
   });
 
   it("finds nothing the chart lacks", () => {
     expect(sequenceSections(sections, ["Tag", "Welcome"])).toStrictEqual([
       -1, -1,
     ]);
+  });
+});
+
+describe(missingSectionsNote, () => {
+  const chart = "VERSE 1\na\nCHORUS\nb\nVERSE 2\nc";
+
+  it("names each section the chart lacks once", () => {
+    expect(
+      missingSectionsNote(chart, ["V1", "C", "V3", "B", "Chorus 2", "Bridge"])
+    ).toBe("Verse 3 and Bridge aren’t in the chart");
+    expect(missingSectionsNote(chart, ["Verse 1", "Pre-Chorus", "C"])).toBe(
+      "Pre-chorus isn’t in the chart"
+    );
+  });
+
+  it("stays quiet about parts the chart names another way", () => {
+    const notes = [
+      missingSectionsNote("CHORUS\na\nBridge - softly\nb", ["C", "Bridge"]),
+      missingSectionsNote("CHORUS\na\nVerses 1 and 2\nb", ["V1", "C"]),
+      missingSectionsNote("CHORUS\na\nENDING\nb", ["C", "Outro"]),
+      missingSectionsNote("CHORUS\na\nOUTRO\nIn joy I sing", [
+        "Intro",
+        "C",
+        "Outro",
+        "Bridge",
+      ]),
+    ];
+    expect(notes).toStrictEqual([
+      null,
+      null,
+      null,
+      "Intro and Bridge aren’t in the chart",
+    ]);
+  });
+
+  it("stays quiet when the chart has no headings, or the label is the church's own", () => {
+    const notes = [
+      missingSectionsNote("[G]Amazing grace", ["V1", "C"]),
+      missingSectionsNote(chart, ["Welcome", "V1"]),
+      missingSectionsNote(chart, ["Tag"]),
+    ];
+    expect(notes).toStrictEqual([null, null, "Tag isn’t in the chart"]);
   });
 });
 

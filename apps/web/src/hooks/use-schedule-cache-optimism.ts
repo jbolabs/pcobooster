@@ -25,7 +25,10 @@ import type {
 import { clearSavedMySchedule } from "@/lib/agenda-cache";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
 import { savedTeamPositions } from "@/lib/plan-cache";
-import { clearCachedCandidateSchedules } from "@/lib/position-candidates-cache";
+import {
+  clearCachedCandidateSchedules,
+  clearCachedPositionCandidates,
+} from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
@@ -394,7 +397,7 @@ interface ScheduleMutationQueryFilters extends InvalidateQueryFilters {
 
 /** Candidate details that carry schedule history; blockouts do not change on schedule writes. */
 const hasScheduleHistory = ({ queryKey }: { queryKey: QueryKey }) =>
-  queryKey[2] !== null;
+  queryKey[3] === true;
 
 const getScheduleMutationQueryFilters = (
   context: ScheduleMutationInvalidateContext
@@ -466,19 +469,16 @@ export const invalidateScheduleMutationQueries = (
 
 /**
  * Plan person time and plan time writes change the rosters and plan times that candidate history
- * is built from: plan-window histories and schedule-history candidate details go stale, and only
- * the ones on screen refetch now. Blockout-only details are untouched.
+ * is built from, and the times blockouts are judged against: plan-window histories and every
+ * candidate detail go stale, and only the ones on screen refetch now.
  */
 export const invalidateCandidateHistoryQueries = async (
   queryClient: QueryClient
 ): Promise<void> => {
-  clearCachedCandidateSchedules();
+  clearCachedPositionCandidates();
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: WINDOW_HISTORY_QUERY_KEY }),
-    queryClient.invalidateQueries({
-      queryKey: CANDIDATE_DETAILS_QUERY_KEY,
-      predicate: hasScheduleHistory,
-    }),
+    queryClient.invalidateQueries({ queryKey: CANDIDATE_DETAILS_QUERY_KEY }),
   ]);
 };
 

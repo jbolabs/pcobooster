@@ -45,6 +45,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { PageShell } from "@/components/page-shell";
 import { AddToPlanButton } from "@/components/songs/add-to-plan-button";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
@@ -84,6 +85,7 @@ import {
 import type { SongAttachment } from "@/hooks/use-song-attachments";
 import { useSongHistory } from "@/hooks/use-song-history";
 import { currentDate } from "@/lib/clock";
+import { readFailureOf } from "@/lib/load-failure";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
 /** Plans ahead shown before "Show all". */
@@ -94,24 +96,6 @@ const PAST_PREVIEW_ROWS = 5;
 const FILE_PREVIEW_ROWS = 6;
 /** What a number shows when Planning Center doesn't set it, as on a person's page. */
 const UNSET = "-";
-
-/** One line saying a section didn't load, with a way to try again. */
-const SectionRetry = ({
-  message,
-  busy,
-  onRetry,
-}: {
-  message: string;
-  busy: boolean;
-  onRetry: () => void;
-}) => (
-  <div className="text-muted-foreground flex items-center gap-3 px-3.5 py-3 text-sm">
-    <span>{message}</span>
-    <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
-      Try again
-    </Button>
-  </div>
-);
 
 /** "Chart in G": the song's main action, to Planning Center's chart in the chosen key. */
 const ChartLink = ({
@@ -451,19 +435,14 @@ const FilesCard = ({
   const openAttachment = useOpenSongAttachment(songId, arrangement.id);
   const [viewing, setViewing] = useState<SongAttachment | null>(null);
   let body: ReactNode = <RowsSkeleton label="Loading files" />;
-  if (files.data === undefined) {
-    if (files.isError) {
-      body = (
-        <SectionRetry
-          message="Couldn’t load files."
-          busy={files.isFetching}
-          onRetry={() => {
-            void files.refetch();
-          }}
-        />
-      );
-    }
-  } else {
+  const failure = readFailureOf([files]);
+  if (failure !== null) {
+    body = (
+      <div className="px-3.5 py-3">
+        <InlineRetry label="Couldn’t load files." failure={failure} />
+      </div>
+    );
+  } else if (files.data !== undefined) {
     const groups = songFileGroups(
       files.data.attachments,
       arrangement.keys,
@@ -702,19 +681,14 @@ const ScheduleCard = ({
   const history = useSongHistory(songId);
   const timeZone = useOrganizationTimeZone();
   let body: ReactNode = <RowsSkeleton label="Loading schedule" />;
-  if (history.data === undefined) {
-    if (history.isError) {
-      body = (
-        <SectionRetry
-          message="Couldn’t load history."
-          busy={history.isFetching}
-          onRetry={() => {
-            void history.refetch();
-          }}
-        />
-      );
-    }
-  } else {
+  const failure = readFailureOf([history]);
+  if (failure !== null) {
+    body = (
+      <div className="px-3.5 py-3">
+        <InlineRetry label="Couldn’t load history." failure={failure} />
+      </div>
+    );
+  } else if (history.data !== undefined) {
     const { entries } = history.data;
     const { upcoming, past } = splitSongHistory(entries, now);
     const namesArrangement = historyNamesArrangements(entries);

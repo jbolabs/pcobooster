@@ -4,10 +4,11 @@ import {
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
 
-import { Button } from "@/components/ui/button";
+import { InlineRetry } from "@/components/inline-retry";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
 import { currentDate } from "@/lib/clock";
+import { readFailureOf } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 
 /** Dates they can't serve, soonest first; a repeating blockout is one row. */
@@ -20,27 +21,12 @@ export const PersonBlockouts = ({
   orgTimeZone: string;
   todayKey: string;
 }) => {
+  const failure = readFailureOf([query]);
+  if (failure !== null) {
+    return <InlineRetry label="Couldn’t load blockouts." failure={failure} />;
+  }
   if (query.data === undefined) {
-    return query.isError ? (
-      <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
-        aria-live="polite"
-      >
-        <span className="text-muted-foreground">Couldn’t load blockouts.</span>
-        <Button
-          variant="outline"
-          size="xs"
-          disabled={query.isFetching}
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    ) : (
-      <Skeleton variant="control" className="h-9" />
-    );
+    return <Skeleton variant="control" className="h-9" />;
   }
   const rows = upcomingBlockouts(query.data);
   if (rows.length === 0) {

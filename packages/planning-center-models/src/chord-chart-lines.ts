@@ -285,11 +285,18 @@ export const sectionCode = (label: string): string => {
   return section.number === null ? code : `${code}${String(section.number)}`;
 };
 
+/** Whether a chart's heading for a section also covers `wanted`: one `CHORUS` is every chorus. */
+const headingCovers = (heading: SectionName, wanted: SectionName): boolean =>
+  heading.name === wanted.name &&
+  (heading.number === null ||
+    wanted.number === null ||
+    heading.number === wanted.number);
+
 /**
  * The chart section each sequence entry plays, or -1 when the chart has no such section. A
- * numbered entry (`Verse 2`) finds its own heading. An unnumbered one finds the next heading of
- * its name in turn (`V`, `V` reach `VERSE 1`, then `VERSE 2`), staying on the last when the
- * chart writes fewer (one `CHORUS` for every chorus).
+ * numbered entry (`Verse 2`) finds its own heading, else an unnumbered one of its name. An
+ * unnumbered entry finds the next heading of its name in turn (`V`, `V` reach `VERSE 1`, then
+ * `VERSE 2`), staying on the last when the chart writes fewer (one `CHORUS` for every chorus).
  */
 export const sequenceSections = (
   sections: readonly ChartSection[],
@@ -298,18 +305,18 @@ export const sequenceSections = (
   const named = sections.map((section) =>
     section.heading === null ? null : sectionName(section.heading)
   );
-  const headingsNamed = (name: string) =>
-    named.flatMap((section, index) => (section?.name === name ? [index] : []));
   const turns = new Map<string, number>();
   return sequence.map((label) => {
     const wanted = sectionName(label);
     if (wanted === null) {
       return -1;
     }
-    const candidates = headingsNamed(wanted.name);
+    const candidates = named.flatMap((heading, index) =>
+      heading !== null && headingCovers(heading, wanted) ? [index] : []
+    );
     if (wanted.number !== null) {
       const exact = candidates.find(
-        (index) => (named[index]?.number ?? 1) === wanted.number
+        (index) => named[index]?.number === wanted.number
       );
       return exact ?? candidates[0] ?? -1;
     }
@@ -317,6 +324,90 @@ export const sequenceSections = (
     turns.set(wanted.name, turn + 1);
     return candidates[Math.min(turn, candidates.length - 1)] ?? -1;
   });
+};
+
+/** Names churches use for the same part, so one in the chart answers for the other. */
+const SAME_PART: readonly (readonly string[])[] = [
+  ["interlude", "instrumental", "turnaround", "solo", "breakdown"],
+  ["outro", "ending", "tag"],
+];
+
+const samePart = (left: string, right: string): boolean =>
+  left === right ||
+  SAME_PART.some((names) => names.includes(left) && names.includes(right));
+
+/** A section's full name opening a line. Codes don't count: `I sing` isn't an intro. */
+const NAMED_AT_START = new RegExp(
+  `^(?<name>(?:pre|post)[- ]?chorus|${SECTION_CODES.map(([name]) => name).join("|")})s?\\b`,
+  "iu"
+);
+
+/** What a line such as `Bridge - softly` names without being a heading Services formats. */
+const looseHeading = (line: ChartLine): string | null => {
+  if (line.kind !== "comment" && line.kind !== "lyric") {
+    return null;
+  }
+  const text =
+    line.kind === "comment"
+      ? line.text
+      : line.segments.map((segment) => segment.text).join("");
+  const name = NAMED_AT_START.exec(text.trim())?.groups?.name;
+  return name === undefined ? null : (sectionName(name)?.name ?? null);
+};
+
+const sectionLabel = ({ name, number }: SectionName): string => {
+  const title = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  return number === null ? title : `${title} ${String(number)}`;
+};
+
+/**
+ * Sections the sequence calls for that the chart never writes out, each named once, such as
+ * `Bridge` or `Verse 3`. It only speaks when sure: a chart without headings, a label Services
+ * doesn't know, and a section the chart may name some other way all count as present.
+ */
+export const missingSections = (
+  chordChart: string,
+  sequence: readonly string[]
+): string[] => {
+  const lines = parseChartLines(chordChart);
+  const headings = lines.flatMap((line) => {
+    const heading = line.kind === "heading" ? sectionName(line.text) : null;
+    return heading === null ? [] : [heading];
+  });
+  if (headings.length === 0) {
+    return [];
+  }
+  const loose = new Set(lines.map(looseHeading));
+  const missing = sequence.flatMap((label) => {
+    const wanted = sectionName(label);
+    const present =
+      wanted === null ||
+      loose.has(wanted.name) ||
+      headings.some(
+        (heading) =>
+          headingCovers(heading, wanted) ||
+          (heading.name !== wanted.name && samePart(heading.name, wanted.name))
+      );
+    return present ? [] : [sectionLabel(wanted)];
+  });
+  return [...new Set(missing)];
+};
+
+/** What to tell someone about them: `Bridge isn’t in the chart`; null when nothing is missing. */
+export const missingSectionsNote = (
+  chordChart: string,
+  sequence: readonly string[]
+): string | null => {
+  const missing = missingSections(chordChart, sequence);
+  if (missing.length === 0) {
+    return null;
+  }
+  const last = missing.at(-1) ?? "";
+  const names =
+    missing.length === 1
+      ? last
+      : `${missing.slice(0, -1).join(", ")} and ${last}`;
+  return `${names} ${missing.length === 1 ? "isn’t" : "aren’t"} in the chart`;
 };
 
 /** Frets a capo can sit on for a song's chords to stay sensible. */

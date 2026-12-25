@@ -18,24 +18,27 @@ export const SongsHeader = ({
   return (
     <header className="flex flex-wrap items-center justify-between gap-2">
       <SongsTitle />
-      <Tabs
-        value={view}
-        onValueChange={(value) => {
-          const next = parseSongsView(String(value));
-          void navigate({
-            // The service type holds from one view to the next.
-            search:
-              next === "library" ? {} : ({ type }) => ({ view: next, type }),
-            replace: true,
-          });
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="library">Library</TabsTrigger>
-          <TabsTrigger value="sets">Recent sets</TabsTrigger>
-          <TabsTrigger value="rotation">Rotation</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {/* Large text can make the three wider than a phone. */}
+      <div className="no-scrollbar max-w-full overflow-x-auto overscroll-x-contain rounded-full">
+        <Tabs
+          value={view}
+          onValueChange={(value) => {
+            const next = parseSongsView(String(value));
+            void navigate({
+              // The service type holds from one view to the next.
+              search:
+                next === "library" ? {} : ({ type }) => ({ view: next, type }),
+              replace: true,
+            });
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="library">Library</TabsTrigger>
+            <TabsTrigger value="sets">Recent sets</TabsTrigger>
+            <TabsTrigger value="rotation">Rotation</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
       {children}
     </header>
   );

@@ -1,12 +1,27 @@
+import type { PlanSegment } from "./reads";
+
 /** What every plan tab's More menu ends with. */
 export const planMenuItems = ({
+  segment,
+  onCollapse,
+  onExpand,
   onOpenBrief,
   onOpenPlanningCenter,
 }: {
+  /** The open tab; beside the order, the one next to it. */
+  segment: PlanSegment;
+  onCollapse: () => void;
+  onExpand: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
 }) =>
   [
+    ...(segment === "Lineup"
+      ? [
+          { label: "Collapse all teams", onPress: onCollapse },
+          { label: "Expand all teams", onPress: onExpand },
+        ]
+      : []),
     { label: "Brief", onPress: onOpenBrief },
     { label: "Open in Planning Center", onPress: onOpenPlanningCenter },
   ].flatMap(({ label, onPress }) =>

@@ -187,7 +187,7 @@ export const ScheduleCalendar = ({
             })}
           </div>
         </div>
-        <div className="flex gap-1 p-1.5">
+        <div className="flex flex-wrap gap-1 p-1.5">
           <Button
             variant="ghost"
             className="flex-1"

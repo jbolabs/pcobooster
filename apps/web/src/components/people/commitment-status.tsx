@@ -37,7 +37,7 @@ export const CommitmentStatus = ({
     serviceTypeAbilities(snapshot, plan.serviceTypeId).scheduleLedTeams;
   if (planPersonId === undefined || !canChange) {
     return (
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
         <span
           aria-hidden
           className={cn(
@@ -58,8 +58,8 @@ export const CommitmentStatus = ({
     personId: person.id,
   };
   return (
-    // Above the link that covers the whole row on touch, and centered on its first line there.
-    <span className="relative z-10 -mr-3 max-sm:-my-4">
+    // Above the link that covers the whole row on touch.
+    <span className="relative z-10 -my-1 -mr-3 shrink-0 pointer-coarse:-mr-2">
       <PlanPersonStatusMenu
         planPersonId={planPersonId}
         currentStatus={

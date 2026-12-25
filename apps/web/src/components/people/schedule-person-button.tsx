@@ -6,6 +6,7 @@ import { CalendarPlus, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import {
@@ -110,7 +111,7 @@ const Openings = ({
   const [scheduled, setScheduled] = useState<
     ReadonlyMap<string, PersonOpening>
   >(new Map());
-  const { openings, loading, failed, hasMorePlans, retry } = usePersonOpenings(
+  const { openings, loading, failure, hasMorePlans } = usePersonOpenings(
     person,
     { blockouts, planLimit, now }
   );
@@ -183,15 +184,12 @@ const Openings = ({
             </div>
           ))
         : null}
-      {failed ? (
-        <div className="text-muted-foreground flex items-center justify-between gap-3 px-1.5 py-2 text-sm">
-          Couldn’t load every plan.
-          <Button type="button" variant="outline" size="sm" onClick={retry}>
-            Try again
-          </Button>
+      {failure === null ? null : (
+        <div className="px-1.5 py-2">
+          <InlineRetry label="Couldn’t load every plan." failure={failure} />
         </div>
-      ) : null}
-      {rows.length === 0 && !loading && !failed ? (
+      )}
+      {rows.length === 0 && !loading && failure === null ? (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
           No open positions they can fill
         </p>

@@ -40,9 +40,14 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { useToasts } from "../../lib/toasts";
+import { useOfferUndo } from "../../lib/undo";
 import { TirednessMeter } from "../assign/candidate-row";
 import { tirednessPresentation } from "../assign/presentation";
 import { EditorSheet } from "./editor-sheet";
+import { HeldWrite } from "./held-write";
+import { spotsNotReopened, untouchedAssignment } from "./lineup-undo";
+import type { AddedPerson } from "./lineup-undo";
 import {
   loadLineupWeeks,
   loadWeeksCandidates,
@@ -334,21 +339,22 @@ const SeatRow = ({
 
 interface LineupPick {
   ids: PlanIds;
+  groups: readonly TeamPositionGroup[];
   seat: OpenRosterSeat;
   person: PersonWithAvailability;
   position: TeamPosition;
 }
 
 /** One at a time across plans: each write edits the same cached history. */
-const addInTurn = async (
-  [pick, ...rest]: readonly LineupPick[],
-  add: (pick: LineupPick) => Promise<void>
+const inTurn = async <T,>(
+  [item, ...rest]: readonly T[],
+  run: (item: T) => Promise<void>
 ): Promise<void> => {
-  if (pick === undefined) {
+  if (item === undefined) {
     return;
   }
-  await add(pick);
-  await addInTurn(rest, add);
+  await run(item);
+  await inTurn(rest, run);
 };
 
 const ScopePicker = ({
@@ -379,6 +385,62 @@ const ScopePicker = ({
   </Host>
 );
 
+/** Offers Undo for everyone a lineup added, and says which open spots didn't come back. */
+const useOfferLineupUndo = () => {
+  const context = useProductClient();
+  const cache = useQueryClient();
+  const writerFor = usePlanWriters();
+  const toasts = useToasts();
+  const offerUndo = useOfferUndo();
+  return async (added: readonly AddedPerson[]) => {
+    const held = new HeldWrite();
+    offerUndo(
+      `Added ${added.length} ${added.length === 1 ? "person" : "people"}`,
+      held
+    );
+    if (await held.released) {
+      return;
+    }
+    const removed: AddedPerson[] = [];
+    await inTurn(added, async (person) => {
+      const current = cache.getQueryData(
+        planReads.groups(context, person.ids).queryKey
+      );
+      const assignment = untouchedAssignment(current ?? [], person.identity);
+      // One Planning Center refuses stays on, and the writer says why.
+      if (
+        assignment !== undefined &&
+        (await writerFor(person.ids).remove(assignment))
+      ) {
+        removed.push(person);
+      }
+    });
+    try {
+      const names = await spotsNotReopened(
+        added,
+        removed,
+        async ({ serviceTypeId, planId }) =>
+          await context.client.run((api) =>
+            api.catalog.teamPositions({
+              params: { serviceTypeId, planId },
+              query: {},
+            })
+          )
+      );
+      if (names.length > 0) {
+        toasts.showError(`Check open spots: ${names.join(", ")}`, {
+          detail:
+            "Planning Center shows fewer than before you added people. Add them again there if you still need them.",
+        });
+      }
+    } catch {
+      toasts.showError("Couldn't check that the open spots came back.", {
+        detail: "Look at the plan in Planning Center.",
+      });
+    }
+  };
+};
+
 const FillLineupSheet = ({
   plan,
   onClose,
@@ -388,6 +450,7 @@ const FillLineupSheet = ({
 }) => {
   const [scope, setScope] = useState<LineupScope>("plan");
   const writerFor = usePlanWriters();
+  const offerLineupUndo = useOfferLineupUndo();
   const timeZone = useOrgTimeZone();
   const { query, choices, personFor, choose } = useSuggestedLineup(plan, scope);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -403,7 +466,7 @@ const FillLineupSheet = ({
         ?.positions.find(({ id }) => id === seat.positionId);
       return person === undefined || position === undefined
         ? []
-        : [{ ids, seat, person, position }];
+        : [{ ids, groups, seat, person, position }];
     })
   );
   const canAdd = !isAdding && picks.length > 0;
@@ -414,12 +477,34 @@ const FillLineupSheet = ({
   const add = async () => {
     setExpandedKey(null);
     setAddedCount(0);
+    const people: AddedPerson[] = [];
     // A refused one stays open on its plan, and the writer says why.
-    await addInTurn(picks, async ({ ids, seat, person, position }) => {
-      await writerFor(ids).assign(person, position, seat.teamName, false);
+    await inTurn(picks, async ({ ids, groups, seat, person, position }) => {
+      const result = await writerFor(ids).assign(
+        person,
+        position,
+        seat.teamName,
+        false
+      );
+      if (result === "scheduled") {
+        people.push({
+          ids,
+          seat,
+          before: groups,
+          identity: {
+            planId: ids.planId,
+            teamId: position.teamId,
+            positionId: position.id,
+            personId: person.id,
+          },
+        });
+      }
       setAddedCount((count) => (count ?? 0) + 1);
     });
     onClose();
+    if (people.length > 0) {
+      await offerLineupUndo(people);
+    }
   };
   return (
     <EditorSheet

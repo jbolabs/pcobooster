@@ -1,9 +1,7 @@
 import { failureMessage } from "@pcobooster/client/product-client";
-import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useAccessReview } from "@/components/access/access-review";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +11,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { useRefusedReview } from "@/hooks/use-refused-review";
 
 const LOAD_FAILED_MESSAGE =
   "Planning Center didn’t answer. Try again in a moment.";
@@ -39,8 +38,8 @@ const NextStepButton = ({
 }: Pick<LoadErrorProps, "error" | "retrying" | "onRetry"> & {
   size: "sm" | "default";
 }) => {
-  const { openReview, restricted, demo } = useAccessReview();
-  if (error instanceof Forbidden && restricted && !demo) {
+  const openReview = useRefusedReview(error);
+  if (openReview !== null) {
     return (
       <Button type="button" variant="outline" size={size} onClick={openReview}>
         Your access

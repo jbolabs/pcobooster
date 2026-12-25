@@ -156,15 +156,23 @@ export const writeCachedPlanWindowHistory = (
   }
 };
 
-const availabilityKey = (dateKey: string, personId: string) =>
-  `${dateKey}|${personId}`;
+/** Blockouts are judged against one plan's times on its date. */
+interface AvailabilityPlan {
+  readonly planId: string;
+  readonly dateKey: string;
+}
+
+const availabilityKey = (
+  { planId, dateKey }: AvailabilityPlan,
+  personId: string
+) => `${dateKey}|${planId}|${personId}`;
 
 const readAvailabilityPayload = (): CachedAvailability =>
   readJson(AVAILABILITY_KEY, cachedAvailability) ?? {};
 
-/** Saved blocked flags for every one of `personIds` on the date, or nothing if any is missing. */
+/** Saved blocked flags for every one of `personIds` for the plan, or nothing if any is missing. */
 export const readCachedCandidateAvailability = (
-  dateKey: string,
+  plan: AvailabilityPlan,
   personIds: readonly string[]
 ):
   | CacheEntry<{ personId: string; isBlockedForDate: boolean }[]>
@@ -172,7 +180,7 @@ export const readCachedCandidateAvailability = (
   try {
     const payload = readAvailabilityPayload();
     const entries = personIds.flatMap((personId) => {
-      const entry = payload[availabilityKey(dateKey, personId)];
+      const entry = payload[availabilityKey(plan, personId)];
       return entry === undefined ? [] : [{ personId, ...entry }];
     });
     if (entries.length === 0 || entries.length !== personIds.length) {
@@ -191,7 +199,7 @@ export const readCachedCandidateAvailability = (
 };
 
 export const writeCachedCandidateAvailability = (
-  dateKey: string,
+  plan: AvailabilityPlan,
   details: readonly { personId: string; isBlockedForDate: boolean }[]
 ): void => {
   try {
@@ -203,7 +211,7 @@ export const writeCachedCandidateAvailability = (
         )
       );
     for (const { personId, isBlockedForDate } of details) {
-      payload[availabilityKey(dateKey, personId)] = {
+      payload[availabilityKey(plan, personId)] = {
         savedAt,
         isBlockedForDate,
       };
@@ -231,7 +239,7 @@ const removeKeys = (matches: (key: string) => boolean): void => {
   }
 };
 
-/** Everything saved, for account changes. */
+/** Everything saved, for account changes and new plan times. */
 export const clearCachedPositionCandidates = (): void => {
   removeKeys((key) => key.startsWith(STORAGE_PREFIX));
 };
