@@ -1,12 +1,8 @@
-import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import {
-  blockoutEffects,
-  formatDayKey,
-  spanDayCount,
-} from "@pcobooster/planning-center-models/my-schedule";
+import { spanDayCount } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { useId, useState } from "react";
 
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,33 +16,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useAddBlockout } from "@/hooks/use-my-schedule-mutations";
-
-const EffectList = ({
-  title,
-  entries,
-  orgTimeZone,
-}: {
-  title: string;
-  entries: readonly MyScheduleEntry[];
-  orgTimeZone: string;
-}) =>
-  entries.length === 0 ? null : (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="font-medium">{title}</p>
-      <ul className="text-muted-foreground flex flex-col gap-0.5">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            {formatDayKey(
-              formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone)
-            )}
-            {" · "}
-            {entry.serviceTypeName}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+import { useAddBlockouts } from "@/hooks/use-my-schedule-mutations";
 
 const BlockDaysForm = ({
   span,
@@ -69,15 +39,10 @@ const BlockDaysForm = ({
   const [startDay, setStartDay] = useState(span.startDay);
   const [endDay, setEndDay] = useState(span.endDay);
   const id = useId();
-  const addBlockout = useAddBlockout(orgTimeZone);
-  const addBlockoutOnce = useMutateOnce(addBlockout);
+  const addBlockouts = useAddBlockouts(orgTimeZone);
+  const addBlockoutsOnce = useMutateOnce(addBlockouts);
   const valid = startDay >= todayKey && endDay >= startDay;
   const days = valid ? spanDayCount({ startDay, endDay }) : 0;
-  const { declined, kept } = blockoutEffects(
-    { startDay, endDay },
-    entries,
-    orgTimeZone
-  );
 
   return (
     <form
@@ -85,8 +50,8 @@ const BlockDaysForm = ({
       onSubmit={(event) => {
         event.preventDefault();
         if (valid) {
-          addBlockoutOnce(
-            { startDay, endDay, reason: reason.trim() || undefined },
+          addBlockoutsOnce(
+            [{ startDay, endDay, reason: reason.trim() || undefined }],
             { onSuccess: onFinish }
           );
         }
@@ -142,18 +107,9 @@ const BlockDaysForm = ({
             }}
           />
         </Field>
-        <EffectList
-          title={
-            declined.length === 1
-              ? "This declines a request"
-              : `This declines ${declined.length} requests`
-          }
-          entries={declined}
-          orgTimeZone={orgTimeZone}
-        />
-        <EffectList
-          title="You’ll still be serving"
-          entries={kept}
+        <BlockoutEffects
+          spans={[{ startDay, endDay }]}
+          entries={entries}
           orgTimeZone={orgTimeZone}
         />
       </div>
@@ -161,8 +117,8 @@ const BlockDaysForm = ({
         <Button type="button" variant="outline" onClick={onFinish}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!valid || addBlockout.isPending}>
-          {addBlockout.isPending ? <Spinner /> : null}
+        <Button type="submit" disabled={!valid || addBlockouts.isPending}>
+          {addBlockouts.isPending ? <Spinner /> : null}
           {days > 1 ? `Block ${days} days` : "Block day"}
         </Button>
       </ResponsiveDialogFooter>

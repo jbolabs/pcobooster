@@ -14,6 +14,7 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
   MySchedulePageSkeleton,
   PAGE_GRID,
@@ -200,6 +201,15 @@ export const MySchedulePage = () => {
             onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
+            importAction={
+              <ImportCalendar
+                disabled={!loaded || blockoutsQuery.data === undefined}
+                todayKey={todayKey}
+                entries={entries}
+                blocked={blockedDates}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           />
         </div>
 

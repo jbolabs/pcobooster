@@ -173,3 +173,50 @@ export const pickDay = (
     ? null
     : spanBetween(picked.startDay, dayKey);
 };
+
+/** An event from the person's own calendar that lasts a day or longer. */
+export interface AwayEvent extends DaySpan {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** Whether every day of a span is blocked, by one stretch or several. */
+export const isFullyBlocked = (
+  { startDay, endDay }: DaySpan,
+  blocked: readonly DaySpan[]
+): boolean => {
+  for (
+    let day = startDay;
+    day <= endDay;
+    day = addCalendarDaysToDayKey(day, 1)
+  ) {
+    if (!blocked.some((span) => spanCoversDay(span, day))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+/** Joins spans that share days, so no day is blocked twice. */
+export const mergeAwayEvents = (
+  events: readonly AwayEvent[]
+): (DaySpan & { titles: string[] })[] => {
+  const merged: (DaySpan & { titles: string[] })[] = [];
+  for (const { startDay, endDay, title } of events.toSorted((left, right) =>
+    left.startDay.localeCompare(right.startDay)
+  )) {
+    const last = merged.at(-1);
+    if (last === undefined || startDay > last.endDay) {
+      merged.push({ startDay, endDay, titles: [title] });
+    } else {
+      merged[merged.length - 1] = {
+        startDay: last.startDay,
+        endDay: endDay > last.endDay ? endDay : last.endDay,
+        titles: last.titles.includes(title)
+          ? last.titles
+          : [...last.titles, title],
+      };
+    }
+  }
+  return merged;
+};
