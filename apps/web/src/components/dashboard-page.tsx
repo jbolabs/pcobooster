@@ -783,6 +783,7 @@ export const DashboardPage = ({
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               planDate={planReferenceDate}
+              teamPositionsQuery={teamPositionsQuery}
             />
           </TabsContent>
 

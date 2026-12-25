@@ -1,4 +1,5 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import { ranLabel } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
@@ -28,6 +29,7 @@ import type {
   PlanItem,
   PlanItemArrangement,
   SongOptionSet,
+  TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { isOffUsualLength } from "@pcobooster/planning-center-models/usual-length";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -37,6 +39,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
+import type { ReadQueryState } from "@/components/query-data-boundary";
+import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { ItemMissingSections } from "@/components/schedule/missing-sections";
 import { NotSaved } from "@/components/schedule/not-saved";
@@ -93,11 +97,13 @@ interface PlanItemPaneProps {
   item: PlanItem;
   serviceTypeId: string | null;
   planId: string | null;
-  /** The song this one follows in its section. */
   /** The plan's service date, which the song's history is counted from. */
   planDate: Date;
+  /** The song this one follows in its section. */
   previousSong: PreviousSong | null;
   transition: KeyTransition | null;
+  /** The plan's team, which names who leads the item. */
+  teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
   /** Rejects when Planning Center refuses the change. */
@@ -495,6 +501,27 @@ const SongFields = ({
   );
 };
 
+/** Who leads the item, as Planning Center has it. Nothing to show when nobody was chosen. */
+const Leader = ({
+  item,
+  teamPositionsQuery,
+}: Pick<PlanItemPaneProps, "item" | "teamPositionsQuery">) => {
+  const failure = loadFailureOf([teamPositionsQuery]);
+  const leaders = itemLeaders(item, teamPositionsQuery.data ?? null);
+  if ((item.leaders ?? []).length === 0) {
+    return null;
+  }
+  if (failure !== null) {
+    return <InlineRetry label="Couldn’t load who leads." failure={failure} />;
+  }
+  return leaders.length === 0 ? null : (
+    <p className="flex gap-3 text-sm">
+      <span className="text-muted-foreground">Leader</span>
+      <ItemLeaders labeled leaders={leaders} />
+    </p>
+  );
+};
+
 /** What the item really takes, offered while the plan can still change. */
 const UsualLength = ({
   item,
@@ -656,6 +683,7 @@ export const PlanItemPane = ({
   planDate,
   previousSong,
   transition,
+  teamPositionsQuery,
   focusTitle,
   onSave,
   refused,
@@ -722,6 +750,7 @@ export const PlanItemPane = ({
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-4 pointer-coarse:pt-2">
+          <Leader item={item} teamPositionsQuery={teamPositionsQuery} />
           {item.song ? (
             <SongFields
               item={item}

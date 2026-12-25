@@ -3,6 +3,8 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
+import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
   notesFor,
   ranLength,
@@ -15,6 +17,7 @@ import type {
   ArrangementOption,
   KeyOption,
   PlanItem,
+  TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import {
   AlignLeft,
@@ -28,6 +31,7 @@ import {
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
+import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import {
   ItemLengthEditor,
@@ -116,6 +120,7 @@ const ItemRowContent = ({
   title,
   transition,
   recentPlayDays,
+  leaders,
   serviceTypeId,
   noteCategory,
   handlers,
@@ -124,6 +129,7 @@ const ItemRowContent = ({
   title: string;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  leaders: readonly ItemLeader[];
   serviceTypeId: string | null;
   noteCategory: string | null;
   handlers: PlanItemRowHandlers;
@@ -138,8 +144,14 @@ const ItemRowContent = ({
     <span className="flex min-w-0 flex-col gap-0.5">
       {/* One line tall enough for the key, so the length and grip can center on it too. */}
       <span className="flex min-h-7 min-w-0 items-center gap-4 pointer-coarse:min-h-8">
-        <span className="min-w-0 flex-1 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
-          {title}
+        <span className="flex min-w-0 flex-1 items-baseline gap-2 text-sm">
+          <span className="min-w-0 font-medium max-sm:line-clamp-2 sm:truncate">
+            {title}
+          </span>
+          <ItemLeaders
+            leaders={leaders}
+            className="text-muted-foreground max-w-1/2 shrink-0 truncate @max-5xl/plan-item:hidden"
+          />
         </span>
         {item.itemType === "song" ? (
           <>
@@ -165,12 +177,22 @@ const ItemRowContent = ({
           </>
         ) : null}
       </span>
-      {tempo === "" && recentPlay === null ? null : (
-        <span className="flex min-w-0 items-center gap-2 @3xl/plan-item:hidden">
-          <span className="text-muted-foreground truncate text-xs">
-            {tempo}
+      {tempo === "" && recentPlay === null && leaders.length === 0 ? null : (
+        <span
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5",
+            leaders.length === 0
+              ? "@3xl/plan-item:hidden"
+              : "@5xl/plan-item:hidden"
+          )}
+        >
+          <ItemLeaders leaders={leaders} className="text-xs" />
+          <span className="flex shrink-0 items-center gap-2 @3xl/plan-item:hidden">
+            {tempo === "" ? null : (
+              <span className="text-muted-foreground text-xs">{tempo}</span>
+            )}
+            {recentPlay}
           </span>
-          {recentPlay}
         </span>
       )}
       {transition === null || transition.level === "smooth" ? null : (
@@ -222,6 +244,8 @@ interface PlanItemRowProps {
   entry: RunSheetEntry | undefined;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  /** Who leads it; empty until the plan's team has loaded. */
+  leaders: readonly ItemLeader[];
   selected: boolean;
   isBusy: boolean;
   isDragged: boolean;
@@ -256,6 +280,7 @@ export const PlanItemRow = ({
   entry,
   transition,
   recentPlayDays,
+  leaders,
   selected,
   isBusy,
   isDragged,
@@ -356,6 +381,7 @@ export const PlanItemRow = ({
             title={displayTitle}
             transition={transition}
             recentPlayDays={recentPlayDays}
+            leaders={leaders}
             serviceTypeId={serviceTypeId}
             noteCategory={noteCategory}
             handlers={handlers}
@@ -533,6 +559,8 @@ interface PlanItemListProps {
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   transitions: ReadonlyMap<string, KeyTransition>;
   recentPlays: ReadonlyMap<string, number>;
+  /** Null until it has loaded. */
+  team: readonly TeamPositionGroup[] | null;
   selectedItemId: string | null;
   activeItemId: string | null;
   pendingItemId: string | null;
@@ -552,6 +580,7 @@ export const PlanItemList = ({
   runSheet,
   transitions,
   recentPlays,
+  team,
   selectedItemId,
   activeItemId,
   pendingItemId,
@@ -583,6 +612,7 @@ export const PlanItemList = ({
                 entry={runSheet.get(item.id)}
                 transition={transitions.get(item.id) ?? null}
                 recentPlayDays={recentPlays.get(item.id) ?? null}
+                leaders={itemLeaders(item, team)}
                 selected={selectedItemId === item.id}
                 isBusy={pendingItemId === item.id}
                 isDragging={activeItemId === item.id}

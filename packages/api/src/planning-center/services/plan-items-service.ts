@@ -14,7 +14,8 @@ import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
 const log = moduleLog("planning-center/plan-items");
-const PLAN_ITEM_INCLUDES = "song,arrangement,key,item_notes,item_times";
+const PLAN_ITEM_INCLUDES =
+  "song,arrangement,key,item_notes,item_times,item_assignments";
 
 interface PlanItemsResponse {
   data: PCResource[];

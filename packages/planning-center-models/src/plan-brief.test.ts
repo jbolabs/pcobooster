@@ -314,6 +314,31 @@ Alto: Ben Cole, 2 open`
     );
   });
 
+  it("says who leads a song, but not a leader who declined or left the plan", () => {
+    const [, songs] = briefText(
+      heading,
+      [
+        song("Kindle", "G", {
+          leaders: [
+            { kind: "position", id: "keys" },
+            { kind: "position", id: "drums" },
+          ],
+        }),
+        song("Harbor", "D", {
+          sequence: 2,
+          leaders: [{ kind: "person", id: "gone" }],
+        }),
+      ],
+      [],
+      [band],
+      zone
+    ).split("\n\n");
+
+    expect(songs).toBe(`Songs
+Kindle (G), led by Ana Ruiz and Drums (open)
+Harbor (D)`);
+  });
+
   it("leaves out what the plan doesn't have yet", () => {
     expect(briefText(heading, [], [time({})], [], zone)).toBe(
       `Come and See
