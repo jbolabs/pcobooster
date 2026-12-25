@@ -29,6 +29,7 @@
     "./item-leaders": "./src/item-leaders.ts",
     "./musicians": "./src/musicians.ts",
     "./song-newcomers": "./src/song-newcomers.ts",
+    "./past-songs": "./src/past-songs.ts",
     "./json": "./src/json.ts",
     "./nearby-plays": "./src/nearby-plays.ts",
     "./new-plan": "./src/new-plan.ts",

@@ -116,6 +116,7 @@ describe("the procedures route table", () => {
       ["people.planWindowHistory", "POST", "body"],
       ["people.candidateDetails", "POST", "body"],
       ["people.dashboardPerson", "POST", "body"],
+      ["planItems.pastSongs", "POST", "body"],
     ]);
     expect(
       procedureRoutes
@@ -277,6 +278,12 @@ const addedSinceCutover = [
     tag: "songs.attachments",
     kind: "read",
     feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.pastSongs",
+    kind: "read",
+    feature: null,
     planningCenter: true,
   },
   {

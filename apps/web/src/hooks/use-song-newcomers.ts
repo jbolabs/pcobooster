@@ -19,6 +19,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePastSongs } from "@/hooks/use-past-songs";
 import { usePeoplePastPlans } from "@/hooks/use-people-past-plans";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useSongHistories } from "@/hooks/use-song-histories";
@@ -85,13 +86,15 @@ export const useSongNewcomers = ({
     items.flatMap(({ song }) => (song === null ? [] : [song.id])),
     musicians
   );
-  return songNewcomers(
-    { items, times: team.times ?? [], musicians },
-    histories,
-    plans,
-    formatCalendarDayInTimeZone(currentDate(), timeZone),
-    timeZone
-  );
+  return usePastSongs(histories.values(), (orderOf) =>
+    songNewcomers(
+      { items, times: team.times ?? [], musicians },
+      histories,
+      { plans, orderOf },
+      formatCalendarDayInTimeZone(currentDate(), timeZone),
+      timeZone
+    )
+  ).result;
 };
 
 /** Who would play a song added to the plan after that item. */
@@ -116,18 +119,23 @@ export const useNewcomersTo = (
   const timeZone = useOrganizationTimeZone();
   const { histories, plans } = usePasts(songIds, players);
   const todayKey = formatCalendarDayInTimeZone(currentDate(), timeZone);
-  return new Map(
-    songIds.flatMap((songId): [string, SongNewcomers][] => {
-      const found = newcomersTo(
-        histories.get(songId),
-        players,
-        plans,
-        todayKey,
-        timeZone
-      );
-      return found === null ? [] : [[songId, found]];
-    })
-  );
+  return usePastSongs(
+    histories.values(),
+    (orderOf) =>
+      new Map(
+        songIds.flatMap((songId): [string, SongNewcomers][] => {
+          const found = newcomersTo(
+            songId,
+            histories,
+            players,
+            { plans, orderOf },
+            todayKey,
+            timeZone
+          );
+          return found === null ? [] : [[songId, found]];
+        })
+      )
+  ).result;
 };
 
 /**
@@ -155,20 +163,22 @@ export const useRehearseFirst = ({
   const histories = useSongHistories(wanted ? songIds : []);
   const musicians = useMusicians(team);
   const { plans, isSettled } = usePasts(songIds, musicians);
-  if (!wanted || !isSettled) {
-    return null;
-  }
   const todayKey = formatCalendarDayInTimeZone(currentDate(), timeZone);
-  return rehearseFirst(
-    items,
-    histories,
+  const newcomers = usePastSongs(histories.values(), (orderOf) =>
     songNewcomers(
-      { items, times, musicians },
+      { items, times: times ?? [], musicians },
       histories,
-      plans,
+      { plans, orderOf },
       todayKey,
       timeZone
-    ),
-    { serviceTypeId, todayKey, orgTimeZone: timeZone }
+    )
   );
+  if (!wanted || !isSettled || !newcomers.isSettled) {
+    return null;
+  }
+  return rehearseFirst(items, histories, newcomers.result, {
+    serviceTypeId,
+    todayKey,
+    orgTimeZone: timeZone,
+  });
 };
