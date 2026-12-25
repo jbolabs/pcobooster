@@ -4,7 +4,8 @@ import {
   decodeRosterPerson,
 } from "@pcobooster/api/modules/planning-center/people/resource-schemas";
 import { findIncluded } from "@pcobooster/api/planning-center/utils";
-import { blockoutCoversPlanSortInstant } from "@pcobooster/planning-center-models/calendar-day";
+import { timeAway } from "@pcobooster/planning-center-models/blocked-times";
+import type { MeetingTime } from "@pcobooster/planning-center-models/blocked-times";
 import {
   isNonEmptyString,
   isString,
@@ -208,14 +209,22 @@ export const isRepeatingBlockout = (parent: PCResource): boolean => {
   return frequency !== undefined && frequency !== "no_repeat";
 };
 
+/** When a plan meets, for judging blockouts against it. */
+export interface PlanMeetings {
+  readonly meetings: readonly MeetingTime[];
+  readonly planDate: Date;
+  readonly orgTimeZone: string;
+}
+
 /**
  * Whether a blockout date (a one-time blockout, or a date a repeating one generated) touches
- * the plan's calendar day in the blockout's own time zone, falling back to its parent's.
+ * one of the plan's meetings, or its calendar day when it has no times. The date's own time
+ * zone falls back to its parent's.
  */
-export const blockoutDateCoversPlanDate = (
+export const blockoutDateTouchesPlan = (
   date: PCResource,
   parentTimeZone: string | null,
-  planSortAt: Date
+  plan: PlanMeetings
 ): boolean => {
   const blockout = toBlockout(date, {
     type: "Blockout",
@@ -223,6 +232,8 @@ export const blockoutDateCoversPlanDate = (
     attributes: { time_zone: parentTimeZone },
   });
   return (
-    blockout !== null && blockoutCoversPlanSortInstant(planSortAt, blockout)
+    blockout !== null &&
+    timeAway([{ ...blockout, timeZone: blockout.timeZone ?? null }], plan) !==
+      null
   );
 };

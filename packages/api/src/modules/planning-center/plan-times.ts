@@ -228,7 +228,7 @@ const parseOptionalDate = (value: JsonValue | undefined): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const normalizePlanTime = (raw: PCResource): PlanTime | null => {
+export const normalizePlanTime = (raw: PCResource): PlanTime | null => {
   const startsAt = parseRequiredDate(raw.attributes.starts_at);
   if (!startsAt) {
     return null;

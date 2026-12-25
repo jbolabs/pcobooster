@@ -1007,7 +1007,7 @@ describe("schedule cache optimism", () => {
       "plan-1",
       candidates([person()])
     );
-    writeCachedCandidateAvailability(dateKey, [
+    writeCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
       { personId: "person-1", isBlockedForDate: true },
     ]);
     savedTeamPositions.write("service-type-1", "plan-1", teamGroups());
@@ -1030,22 +1030,30 @@ describe("schedule cache optimism", () => {
     ).toBeUndefined();
     // Blockouts do not change when someone is scheduled.
     expect(
-      readCachedCandidateAvailability(dateKey, ["person-1"])?.data
+      readCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
+        "person-1",
+      ])?.data
     ).toStrictEqual([{ personId: "person-1", isBlockedForDate: true }]);
     expect(savedTeamPositions.read("service-type-1", "plan-1")).toBeUndefined();
   });
 
-  it("marks candidate history stale after plan time writes and leaves blockouts alone", async () => {
+  it("marks candidate history stale and blockouts stale after plan time writes", async () => {
     installLocalStorageMock();
     const queryClient = createQueryClient();
     const dateKey = "2026-05-24T10:00:00.000Z";
     const windowKey = queryKeys.planWindowHistory(dateKey);
-    const historyDetailsKey = queryKeys.candidateDetails(dateKey, "plan-1", [
-      "person-1",
-    ]);
-    const blockoutDetailsKey = queryKeys.candidateDetails(dateKey, null, [
-      "person-1",
-    ]);
+    const historyDetailsKey = queryKeys.candidateDetails(
+      dateKey,
+      "plan-1",
+      true,
+      ["person-1"]
+    );
+    const blockoutDetailsKey = queryKeys.candidateDetails(
+      dateKey,
+      "plan-1",
+      false,
+      ["person-1"]
+    );
     const slotKey = queryKeys.positionCandidates(
       "service-type-1",
       "team-1",
@@ -1063,7 +1071,7 @@ describe("schedule cache optimism", () => {
       "plan-1",
       candidates([person()])
     );
-    writeCachedCandidateAvailability(dateKey, [
+    writeCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
       { personId: "person-1", isBlockedForDate: false },
     ]);
 
@@ -1081,14 +1089,16 @@ describe("schedule cache optimism", () => {
         "position-1",
         "plan-1"
       ),
-      savedAvailability: readCachedCandidateAvailability(dateKey, ["person-1"])
-        ?.data,
+      savedAvailability: readCachedCandidateAvailability(
+        { planId: "plan-1", dateKey },
+        ["person-1"]
+      )?.data,
     }).toStrictEqual({
       window: true,
       historyDetails: true,
-      blockoutDetails: false,
+      blockoutDetails: true,
       savedCandidates: undefined,
-      savedAvailability: [{ personId: "person-1", isBlockedForDate: false }],
+      savedAvailability: undefined,
     });
   });
 });

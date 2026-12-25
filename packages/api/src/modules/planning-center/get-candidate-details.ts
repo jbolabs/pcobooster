@@ -12,10 +12,12 @@ import type {
 import { decodeScheduleResource } from "@pcobooster/api/modules/planning-center/people/resource-schemas";
 import { selectedPlanAssignmentsFor } from "@pcobooster/api/modules/planning-center/people/selected-plan-assignments";
 import {
-  blockoutDateCoversPlanDate,
+  blockoutDateTouchesPlan,
   isRepeatingBlockout,
   repeatingBlockoutMayCover,
 } from "@pcobooster/api/modules/planning-center/people/transforms";
+import type { PlanMeetings } from "@pcobooster/api/modules/planning-center/people/transforms";
+import { normalizePlanTime } from "@pcobooster/api/modules/planning-center/plan-times";
 import { PLANNING_CENTER_PAGE_SIZE } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { readPagesWithinBudget } from "@pcobooster/api/planning-center/page-budget";
@@ -26,8 +28,10 @@ import {
   PROGRESSIVE_REQUEST_BUDGET,
   withPlanningCenterRequestCount,
 } from "@pcobooster/api/planning-center/request-budget";
+import { readEveryPage } from "@pcobooster/api/planning-center/services/people-service";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import { MAX_PENDING_BLOCKOUTS } from "@pcobooster/contracts/http/people-schemas";
+import { meetingTimes } from "@pcobooster/planning-center-models/blocked-times";
 import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
@@ -84,11 +88,11 @@ export interface PendingBlockout {
 /** What earlier calls learned about a person they left unfinished. */
 export interface CandidatePersonProgress {
   personId: string;
-  /** A blockout covers the plan day; no more blockout pages are needed. */
+  /** A blockout touches the plan; no more blockout pages are needed. */
   blocked: boolean;
   /** The next page of the person's blockout list, or `null` once it is all read. */
   blockoutsOffset: number | null;
-  /** Repeating blockouts from the list read so far whose dates may still cover the day. */
+  /** Repeating blockouts from the list read so far whose dates may still touch the plan. */
   pendingBlockouts: PendingBlockout[];
   /** For schedule history: the rehearsal plans whose times were read, and the times found. */
   rehearsalTimes: PlanTimesProgress;
@@ -178,7 +182,7 @@ const relationshipIds = (data: PCRelationship["data"]): string[] => {
   return Array.isArray(data) ? data.map(({ id }) => id) : [data.id];
 };
 
-/** Every blockout page is read, or a blockout covers the plan day. */
+/** Every blockout page is read, or a blockout touches the plan. */
 const availabilityDone = (state: PersonState): boolean =>
   state.blocked ||
   (state.blockoutsOffset === null && state.pendingBlockouts.size === 0);
@@ -194,7 +198,7 @@ const historyDone = (state: PersonState): boolean =>
 const done = (state: PersonState): boolean =>
   availabilityDone(state) && historyDone(state);
 
-/** A covering blockout settles availability: no other blockout page can change it. */
+/** A blockout that touches the plan settles availability: no other blockout page can change it. */
 const markBlocked = (state: PersonState): void => {
   state.blocked = true;
   state.blockoutsOffset = null;
@@ -265,14 +269,39 @@ const scheduleHistoryFrom = (
   };
 };
 
+/** The plan's own times, one cached request, read before anyone's blockouts. */
+const readPlanMeetings = (
+  planId: string,
+  planDate: Date,
+  orgTimeZone: string,
+  people: CandidateDetailsDependencies["people"]
+): Effect.Effect<PlanMeetings, PlanningCenterError> =>
+  Effect.map(
+    readEveryPage(
+      (offset) => people.getPlanPlanTimesPage(planId, offset),
+      `/services/v2/plans/${planId}/plan_times`
+    ),
+    (resources) => ({
+      meetings: meetingTimes(
+        resources.flatMap((resource) => normalizePlanTime(resource) ?? []),
+        planDate,
+        orgTimeZone
+      ),
+      planDate,
+      orgTimeZone,
+    })
+  );
+
 /**
- * Whether a blockout covers the plan date for a batch of candidates, and, when the plan window
- * has no plans, their history from their own schedules. Each call plans its page reads against
+ * Whether a blockout touches the plan for a batch of candidates, and, when the plan window has
+ * no plans, their history from their own schedules. Blockouts go by the plan's services and
+ * same-day rehearsals, so someone away for a morning is free that evening; a plan without
+ * services goes by its whole day. Each call plans its page reads against
  * `PROGRESSIVE_REQUEST_BUDGET` Planning Center requests, counting what was really sent.
  *
  * A person's blockout list, each repeating blockout's generated dates, and each rehearsal
  * plan's times are read a page at a time, so a person costs one request per page actually
- * needed: a repeating blockout stops at the first date page that covers the plan day, and a
+ * needed: a repeating blockout stops at the first date page that touches the plan, and a
  * person found blocked reads no more blockout pages. Blockout lists are read unfiltered:
  * Planning Center's `future` filter is not verified for repeating blockouts that started in the
  * past. A list page is read only while the cursor can hold the repeating blockouts it may add;
@@ -302,6 +331,18 @@ export const getCandidateDetails = (
   Effect.gen(function* readCandidateDetails() {
     const planSortAt = new Date(date);
     const orgTimeZone = yield* resolveTimeZone;
+    const plan = yield* readPlanMeetings(
+      planId,
+      planSortAt,
+      orgTimeZone,
+      people
+    );
+    const firstMeetingAt = new Date(
+      Math.min(
+        planSortAt.getTime(),
+        ...plan.meetings.map(({ startsAt }) => startsAt.getTime())
+      )
+    );
     const planDayKey = formatCalendarDayInTimeZone(planSortAt, orgTimeZone);
     const windowStartDayKey = addCalendarDaysToDayKey(
       planDayKey,
@@ -364,11 +405,11 @@ export const getCandidateDetails = (
           }
           for (const parent of page.data) {
             if (!isRepeatingBlockout(parent)) {
-              if (blockoutDateCoversPlanDate(parent, null, planSortAt)) {
+              if (blockoutDateTouchesPlan(parent, null, plan)) {
                 markBlocked(state);
                 return;
               }
-            } else if (repeatingBlockoutMayCover(parent, planSortAt)) {
+            } else if (repeatingBlockoutMayCover(parent, firstMeetingAt)) {
               const { time_zone: timeZone } = parent.attributes;
               state.pendingBlockouts.set(parent.id, {
                 blockoutId: parent.id,
@@ -401,11 +442,7 @@ export const getCandidateDetails = (
           }
           if (
             page.data.some((blockoutDate) =>
-              blockoutDateCoversPlanDate(
-                blockoutDate,
-                pending.timeZone,
-                planSortAt
-              )
+              blockoutDateTouchesPlan(blockoutDate, pending.timeZone, plan)
             )
           ) {
             markBlocked(state);

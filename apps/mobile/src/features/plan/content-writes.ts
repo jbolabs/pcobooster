@@ -115,7 +115,11 @@ export class PlanContentWriter {
       onError,
       onSuccess,
       reconciler,
-      [{ queryKey: planReads.groups(context, ids).queryKey, exact: true }]
+      [
+        { queryKey: planReads.groups(context, ids).queryKey, exact: true },
+        // Blockouts are judged against the plan's times.
+        { queryKey: [scope, "people.candidateDetails"] },
+      ]
     );
   }
 
