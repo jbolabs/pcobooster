@@ -17,7 +17,7 @@ import { hasLiquidGlass } from "../../design/native-glass";
 /** The system header's close button and grabber, for sheets that draw their own header. */
 const CLOSE_ICON_SIZE = 22;
 const CLOSE_SIZE = Metrics.minimumTapTarget;
-const GRABBER = { height: 5, width: 60 } as const;
+const GRABBER = { height: 4, top: 6, width: 60 } as const;
 
 const styles = StyleSheet.create({
   bar: { zIndex: 1 },
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     height: GRABBER.height,
     opacity: 0.6,
     position: "absolute",
-    top: GRABBER.height,
+    top: GRABBER.top,
     width: GRABBER.width,
   },
   header: {
@@ -121,7 +121,12 @@ export const SheetHeader = ({
           isInteractive
           style={[styles.close, hasLiquidGlass ? undefined : styles.solidClose]}
         >
-          <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
+          <Glyph
+            symbol="close"
+            size={CLOSE_ICON_SIZE}
+            color={colors.ink}
+            weight="medium"
+          />
         </GlassView>
       </Pressable>
     </View>
