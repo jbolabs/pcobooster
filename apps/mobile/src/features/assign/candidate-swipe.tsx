@@ -1,37 +1,26 @@
-import type { ReactNode } from "react";
 import { useRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import type { ColorValue } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, {
-  useAnimatedReaction,
-  useAnimatedStyle,
-} from "react-native-reanimated";
+import { useAnimatedReaction } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { Glyph } from "../../components/glyph";
-import { AppText } from "../../design/app-text";
+import {
+  SwipeActionButton,
+  SwipeActionContainer,
+} from "../../components/swipe-action";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { scheduleStatusSymbol } from "../../design/status";
 import type { ScheduleStatus } from "../../design/status";
 import type { AppSymbolName } from "../../design/symbols";
 
-const ACTION_WIDTH = 88;
 /** How far, in its own widths (about 40% of the row), a lone leading action is dragged to run. */
 const FULL_SWIPE_PROGRESS = 1.6;
-/** iOS draws swipe action titles and symbols white on their tint, in both appearances. */
-const ACTION_LABEL = "#FFFFFF";
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row" },
-  action: {
-    width: ACTION_WIDTH,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 4,
-  },
   /** Fills the gap a full swipe opens beyond the lone leading action. */
   backdrop: { position: "absolute", top: 0, bottom: 0, right: 0, width: 1000 },
 });
@@ -53,40 +42,17 @@ const ActionButton = ({
   action: SwipeAction;
   close: () => void;
 }) => (
-  <Pressable
+  <SwipeActionButton
     testID={`assign-swipe-${action.key}-${id}`}
-    accessibilityRole="button"
-    accessibilityLabel={`${action.title} with swipe`}
+    title={action.title}
+    symbol={action.symbol}
+    tint={action.tint}
     onPress={() => {
       close();
       action.onPress();
     }}
-    style={[styles.action, { backgroundColor: action.tint }]}
-  >
-    <Glyph symbol={action.symbol} size={20} color={ACTION_LABEL} />
-    <AppText font="footnote" weight="semibold" color={ACTION_LABEL}>
-      {action.title}
-    </AppText>
-  </Pressable>
+  />
 );
-
-/** Gesture Handler 3 keeps both action containers mounted; closed actions must stay invisible. */
-const ActionContainer = ({
-  progress,
-  children,
-}: {
-  progress: SharedValue<number>;
-  children: ReactNode;
-}) => {
-  const visibility = useAnimatedStyle(() => ({
-    opacity: progress.value > 0 ? 1 : 0,
-  }));
-  return (
-    <Animated.View style={[styles.actions, visibility]}>
-      {children}
-    </Animated.View>
-  );
-};
 
 /** The lone leading Add, which runs on a full swipe as Swift's `allowsFullSwipe` does. */
 const FullSwipeAction = ({
@@ -112,10 +78,10 @@ const FullSwipeAction = ({
     }
   );
   return (
-    <ActionContainer progress={progress}>
+    <SwipeActionContainer progress={progress}>
       <View style={[styles.backdrop, { backgroundColor: action.tint }]} />
       <ActionButton id={id} action={action} close={close} />
-    </ActionContainer>
+    </SwipeActionContainer>
   );
 };
 
@@ -228,7 +194,7 @@ export const CandidateSwipe = ({
           );
         }
         return leading.length === 0 ? null : (
-          <ActionContainer progress={progress}>
+          <SwipeActionContainer progress={progress}>
             {leading.map((action) => (
               <ActionButton
                 key={action.key}
@@ -237,12 +203,12 @@ export const CandidateSwipe = ({
                 close={close}
               />
             ))}
-          </ActionContainer>
+          </SwipeActionContainer>
         );
       }}
       renderRightActions={(progress) =>
         trailing.length === 0 ? null : (
-          <ActionContainer progress={progress}>
+          <SwipeActionContainer progress={progress}>
             {trailing.map((action) => (
               <ActionButton
                 key={action.key}
@@ -251,7 +217,7 @@ export const CandidateSwipe = ({
                 close={close}
               />
             ))}
-          </ActionContainer>
+          </SwipeActionContainer>
         )
       }
     >

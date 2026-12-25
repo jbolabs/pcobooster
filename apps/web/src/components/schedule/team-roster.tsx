@@ -20,7 +20,6 @@ import {
   openSlotCount,
   usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
-import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
@@ -57,6 +56,7 @@ import {
   PositionPickerIcon,
   TeamPickerIcon,
 } from "@/components/schedule/position-picker-icon";
+import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { TeamRosterSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
 import { SeatPicker } from "@/components/schedule/seat-picker";
@@ -218,8 +218,6 @@ const PersonRowContent = ({
   positionName?: string;
 }) => {
   const status = getStatusDotStatus(person);
-  const conflictLabel =
-    conflict === undefined ? null : rosterConflictLabel(conflict);
   const avatar = (
     <Avatar>
       <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
@@ -258,12 +256,7 @@ const PersonRowContent = ({
             {describePerson(person, otherAssignments)}
           </span>
         </span>
-        {conflictLabel === null ? null : (
-          <span className="text-status-scheduled truncate text-xs">
-            <span className="sr-only">, </span>
-            {conflictLabel}
-          </span>
-        )}
+        <RosterConflictLine conflict={conflict} />
       </span>
       {isUnsent(person) ? <UnsentNotificationMark /> : null}
     </>

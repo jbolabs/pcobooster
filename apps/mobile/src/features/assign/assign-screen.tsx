@@ -12,7 +12,6 @@ import {
 } from "../../app-shell/two-pane";
 import { LIST_PANE_WIDTH } from "../../app-shell/two-pane-layout";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
-import { ConfirmationSheet } from "../../components/confirmation-sheet";
 import { EmptyState } from "../../components/empty-state";
 import { FloatingGlassBar } from "../../components/floating-glass-bar";
 import { ReadStatus } from "../plan/read-status";
@@ -103,7 +102,7 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
     );
   }
   // Narrowed once for the callbacks below.
-  const { next, detail, removing } = model;
+  const { next, detail } = model;
   // Stable, so the search options and the offer's timer keep them across renders.
   const { setFilter: handleSearch, dismissNext: handleDismissNext } = model;
   const detailProps =
@@ -128,7 +127,7 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
             if (!beside) {
               model.setSelected(null);
             }
-            model.setRemoving(model.rosterPerson(detail) ?? null);
+            model.unschedule(model.rosterPerson(detail));
           },
         };
   return (
@@ -209,21 +208,6 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
           }}
         />
       ) : null}
-      <ConfirmationSheet
-        visible={removing !== null}
-        title={`Unschedule ${removing?.person.name ?? "this person"}?`}
-        message="They come off this position in Planning Center."
-        action="Unschedule"
-        onCancel={() => {
-          model.setRemoving(null);
-        }}
-        onConfirm={() => {
-          if (removing !== null) {
-            void model.editCandidate(removing, "remove");
-          }
-          model.setRemoving(null);
-        }}
-      />
     </>
   );
 };

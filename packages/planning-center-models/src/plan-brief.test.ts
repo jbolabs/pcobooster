@@ -1,6 +1,7 @@
 import {
   briefOrder,
   briefTeams,
+  briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import type {
@@ -238,5 +239,87 @@ describe("the rest of the brief", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("the brief as a message", () => {
+  const heading = {
+    title: "Come and See",
+    detail: "Sunday Service · Sun, Dec 27",
+  };
+  const zone = "America/Los_Angeles";
+
+  it("lists the times, the songs with their keys, and the team", () => {
+    const vocals: TeamPositionGroup = {
+      teamId: "vocals",
+      teamName: "Vocals",
+      positions: [
+        {
+          id: "alto",
+          name: "Alto",
+          teamId: "vocals",
+          neededCount: 2,
+          filledPeople: [
+            {
+              id: "p2",
+              planPersonId: "pp2",
+              name: "Ben Cole",
+              status: "confirmed",
+              rawStatus: "C",
+              notification: null,
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      briefText(
+        heading,
+        [
+          song("Kindle", "G", { sequence: 2 }),
+          item("Welcome", { sequence: 3 }),
+          item("Worship", { sequence: 1, itemType: "header" }),
+          item("Morning Light", { sequence: 4, itemType: "song" }),
+        ],
+        [
+          time({}),
+          time({
+            id: "rehearsal",
+            timeType: "rehearsal",
+            // Thursday evening in Los Angeles, already Friday in UTC.
+            startsAt: new Date("2026-12-25T03:00:00Z"),
+            assignedTeamIds: ["band"],
+          }),
+        ],
+        [band, vocals],
+        zone
+      )
+    ).toBe(
+      `Come and See
+Sunday Service · Sun, Dec 27
+
+Thu, Dec 24, 7:00 PM Rehearsal (Band)
+Sun, Dec 27, 10:00 AM Service
+
+Songs
+Kindle (G)
+Morning Light
+
+Band
+Keys: Ana Ruiz (not confirmed)
+Drums: 1 open
+
+Vocals
+Alto: Ben Cole, 2 open`
+    );
+  });
+
+  it("leaves out what the plan doesn't have yet", () => {
+    expect(briefText(heading, [], [time({})], [], zone)).toBe(
+      `Come and See
+Sunday Service · Sun, Dec 27
+
+10:00 AM Service`
+    );
   });
 });

@@ -13,6 +13,7 @@ import { PlanningCenterPlans } from "@pcobooster/api/application/planning-center
 import { requestPresentationDependencies } from "@pcobooster/api/application/presentation";
 import { loadDevBypassIdentity } from "@pcobooster/api/auth/dev-bypass";
 import { getPlanningCenterIdentityForAccount } from "@pcobooster/api/auth/planning-center-account-identity";
+import { getBlockedTimes } from "@pcobooster/api/modules/planning-center/get-blocked-times";
 import { getCandidateDetails } from "@pcobooster/api/modules/planning-center/get-candidate-details";
 import type {
   CandidateDetailsBatch,
@@ -57,7 +58,11 @@ import {
 import { searchPeople } from "@pcobooster/api/modules/planning-center/search-people";
 import type { PeopleSearchResult } from "@pcobooster/api/modules/planning-center/search-people";
 import { Server } from "@pcobooster/api/server";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import type { PeopleBlockedTimesInput } from "@pcobooster/contracts/http/people";
+import type {
+  BlockedTimesBatch,
+  MySchedulePage,
+} from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import type { Blockout } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
@@ -165,6 +170,19 @@ export const getPeopleCandidateDetails = (
       resolveTimeZone: organizationTimeZone,
     });
     return presentCandidateDetails(batch, access.presentation);
+  }).pipe(withPlanningCenterFaults);
+
+export const getPeopleBlockedTimes = (
+  input: PeopleBlockedTimesInput
+): Effect.Effect<
+  BlockedTimesBatch,
+  ApplicationFault,
+  PlanningCenterAccess | PlanningCenterPeople
+> =>
+  Effect.gen(function* listBlockedTimes() {
+    return yield* getBlockedTimes(input, {
+      people: yield* PlanningCenterPeople,
+    });
   }).pipe(withPlanningCenterFaults);
 
 export const getPeopleSearch = (input: {

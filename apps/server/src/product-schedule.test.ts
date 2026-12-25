@@ -20,6 +20,7 @@ import {
   createPlanningCenterReadCaches,
   createPlanningCenterServices,
 } from "@pcobooster/api/planning-center/services/factory";
+import { Server } from "@pcobooster/api/server";
 import type { SuccessOf } from "@pcobooster/api/testing/effect";
 import { unreachableHttpClient } from "@pcobooster/api/testing/http-client";
 import { testServer } from "@pcobooster/api/testing/server";
@@ -194,13 +195,13 @@ describe("schedule writes", () => {
       services.people,
       "invalidatePlanWindowRosters"
     );
+    const server = testServer();
     const withRequestContext = <Value, Failure>(
-      program: Effect.Effect<Value, Failure, RequestContext>
+      program: Effect.Effect<Value, Failure, RequestContext | Server>
     ) =>
-      Effect.provideService(
-        program,
-        RequestContext,
-        createRequestContext(request)
+      program.pipe(
+        Effect.provideService(RequestContext, createRequestContext(request)),
+        Effect.provideService(Server, server)
       );
     const prepareAssignment = async () =>
       await Effect.runPromise(

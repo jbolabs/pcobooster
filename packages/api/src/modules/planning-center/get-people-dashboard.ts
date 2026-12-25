@@ -109,6 +109,7 @@ export interface ScheduleItem {
   planTitle?: string;
   status: string;
   planUrl?: string;
+  planPersonId?: string;
   timeType?: "service" | "rehearsal" | "other";
 }
 
@@ -171,6 +172,7 @@ const mapScheduleWithPlanTimeLookup = (
       ? schedule.attributes.status
       : "",
     planUrl,
+    planPersonId: getSingleRelationshipId(schedule.relationships?.plan_person),
     timeType,
   });
 
@@ -240,6 +242,7 @@ export const buildPersonMonthDays = (
       statuses: Set<string>;
       serviceStatuses: Set<string>;
       planUrls: Set<string>;
+      planPersonIds: Set<string>;
     }
   >();
   for (const item of items) {
@@ -262,6 +265,7 @@ export const buildPersonMonthDays = (
       statuses: new Set<string>(),
       serviceStatuses: new Set<string>(),
       planUrls: new Set<string>(),
+      planPersonIds: new Set<string>(),
     };
     if (kind === "service") {
       next.kind = "service";
@@ -281,6 +285,9 @@ export const buildPersonMonthDays = (
     if (isNonEmptyString(item.planUrl)) {
       next.planUrls.add(item.planUrl);
     }
+    if (isNonEmptyString(item.planPersonId)) {
+      next.planPersonIds.add(item.planPersonId);
+    }
     byDay.set(key, next);
   }
   return [...byDay.values()]
@@ -293,6 +300,10 @@ export const buildPersonMonthDays = (
         value.kind === "service" ? value.serviceStatuses : value.statuses
       ),
       planUrl: [...value.planUrls][0],
+      planPersonId:
+        value.planPersonIds.size === 1
+          ? [...value.planPersonIds][0]
+          : undefined,
     }))
     .toSorted(
       (a, b) => a.day - b.day || dayKindRank(a.kind) - dayKindRank(b.kind)

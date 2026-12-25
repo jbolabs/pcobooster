@@ -137,9 +137,6 @@ const Openings = ({
           photoThumbnailUrl: person.photoThumbnailUrl,
         },
       });
-      void queryClient.invalidateQueries({
-        queryKey: ["people-dashboard-person", person.id],
-      });
     } catch (error) {
       setScheduled(
         (current) => new Map([...current].filter(([other]) => other !== key))

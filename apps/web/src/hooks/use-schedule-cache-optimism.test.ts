@@ -1,4 +1,5 @@
 import type {
+  PeopleDashboardPersonDetail,
   PlanWindowHistoryBatch,
   PositionCandidates,
 } from "@pcobooster/contracts/http/people-schemas";
@@ -60,6 +61,69 @@ const candidates = (people: PositionCandidate[]): PositionCandidates => ({
   match: { planId: "plan-1", teamId: "team-1" },
   candidates: people,
 });
+
+const personDetail = (): PeopleDashboardPersonDetail => {
+  const assignment = {
+    positionName: "Sound",
+    serviceTypeName: "Sunday",
+    status: "U",
+    planUrl: "/services/service-type-1/plans/plan-1/lineup",
+    planPersonId: "plan-person-1",
+  } as const;
+  return {
+    generatedAt: "2026-05-20T00:00:00.000Z",
+    month: {
+      year: 2026,
+      monthIndex: 4,
+      label: "May 2026",
+      daysInMonth: 31,
+      startsOnWeekday: 5,
+    },
+    previousMonth: "2026-04",
+    nextMonth: "2026-06",
+    requestBudget: {
+      limit: 36,
+      planningCenterRequests: 4,
+      unresolvedRehearsalTimes: 0,
+    },
+    continuation: null,
+    person: {
+      id: "person-1",
+      name: "Andrew Hinea",
+      initials: "AH",
+      photoThumbnailUrl: null,
+      teams: ["Band"],
+      roles: ["Sound"],
+      servedPositions: [],
+      tirednessDays: [],
+      rhythm: {
+        lastServedOn: null,
+        nextServingOn: "2026-05-24",
+        servedDays30: 0,
+        servedDays90: 0,
+        servedDays180: 0,
+        upcomingDays30: 2,
+        typicalGapDays: null,
+        requests180: 2,
+        declined180: 0,
+        pendingUpcoming: 2,
+        nextPendingOn: "2026-05-24",
+        declinedAhead: [],
+      },
+      monthDays: [
+        { ...assignment, day: 21, kind: "rehearsal" },
+        { ...assignment, day: 24, kind: "service" },
+        { ...assignment, day: 24, kind: "rehearsal" },
+        {
+          ...assignment,
+          day: 31,
+          kind: "service",
+          planPersonId: "plan-person-2",
+        },
+      ],
+    },
+  };
+};
 
 const peopleKey = queryKeys.positionCandidates(
   "service-type-1",
@@ -527,6 +591,42 @@ describe("schedule cache optimism", () => {
     });
   });
 
+  it("changes, removes and restores an assignment on the person's own page", () => {
+    const queryClient = createQueryClient();
+    const detailKey = ["people-dashboard-person", "person-1", "2026-05"];
+    queryClient.setQueryData(detailKey, personDetail());
+    const statuses = () =>
+      queryClient
+        .getQueryData<PeopleDashboardPersonDetail>(detailKey)
+        ?.person.monthDays.map(({ day, kind, status }) => [day, kind, status]);
+
+    optimisticallyUpdatePlanPersonStatus(queryClient, "plan-person-1", "C");
+    const confirmed = statuses();
+    const declined = optimisticallyUpdatePlanPersonStatus(
+      queryClient,
+      "plan-person-1",
+      "D"
+    );
+    const afterDecline = statuses();
+    restoreScheduleCaches(queryClient, declined);
+
+    expect({ confirmed, afterDecline, restored: statuses() }).toStrictEqual({
+      confirmed: [
+        [21, "rehearsal", "C"],
+        [24, "service", "C"],
+        [24, "rehearsal", "C"],
+        [31, "service", "U"],
+      ],
+      afterDecline: [[31, "service", "U"]],
+      restored: [
+        [21, "rehearsal", "C"],
+        [24, "service", "C"],
+        [24, "rehearsal", "C"],
+        [31, "service", "U"],
+      ],
+    });
+  });
+
   it("restores a declined person to the sidebar when they accept again", () => {
     const queryClient = createQueryClient();
     const key = queryKeys.teamPositions("service-type-1", "plan-1", null);
@@ -907,7 +1007,7 @@ describe("schedule cache optimism", () => {
       "plan-1",
       candidates([person()])
     );
-    writeCachedCandidateAvailability(dateKey, [
+    writeCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
       { personId: "person-1", isBlockedForDate: true },
     ]);
     savedTeamPositions.write("service-type-1", "plan-1", teamGroups());
@@ -930,22 +1030,30 @@ describe("schedule cache optimism", () => {
     ).toBeUndefined();
     // Blockouts do not change when someone is scheduled.
     expect(
-      readCachedCandidateAvailability(dateKey, ["person-1"])?.data
+      readCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
+        "person-1",
+      ])?.data
     ).toStrictEqual([{ personId: "person-1", isBlockedForDate: true }]);
     expect(savedTeamPositions.read("service-type-1", "plan-1")).toBeUndefined();
   });
 
-  it("marks candidate history stale after plan time writes and leaves blockouts alone", async () => {
+  it("marks candidate history stale and blockouts stale after plan time writes", async () => {
     installLocalStorageMock();
     const queryClient = createQueryClient();
     const dateKey = "2026-05-24T10:00:00.000Z";
     const windowKey = queryKeys.planWindowHistory(dateKey);
-    const historyDetailsKey = queryKeys.candidateDetails(dateKey, "plan-1", [
-      "person-1",
-    ]);
-    const blockoutDetailsKey = queryKeys.candidateDetails(dateKey, null, [
-      "person-1",
-    ]);
+    const historyDetailsKey = queryKeys.candidateDetails(
+      dateKey,
+      "plan-1",
+      true,
+      ["person-1"]
+    );
+    const blockoutDetailsKey = queryKeys.candidateDetails(
+      dateKey,
+      "plan-1",
+      false,
+      ["person-1"]
+    );
     const slotKey = queryKeys.positionCandidates(
       "service-type-1",
       "team-1",
@@ -963,7 +1071,7 @@ describe("schedule cache optimism", () => {
       "plan-1",
       candidates([person()])
     );
-    writeCachedCandidateAvailability(dateKey, [
+    writeCachedCandidateAvailability({ planId: "plan-1", dateKey }, [
       { personId: "person-1", isBlockedForDate: false },
     ]);
 
@@ -981,14 +1089,16 @@ describe("schedule cache optimism", () => {
         "position-1",
         "plan-1"
       ),
-      savedAvailability: readCachedCandidateAvailability(dateKey, ["person-1"])
-        ?.data,
+      savedAvailability: readCachedCandidateAvailability(
+        { planId: "plan-1", dateKey },
+        ["person-1"]
+      )?.data,
     }).toStrictEqual({
       window: true,
       historyDetails: true,
-      blockoutDetails: false,
+      blockoutDetails: true,
       savedCandidates: undefined,
-      savedAvailability: [{ personId: "person-1", isBlockedForDate: false }],
+      savedAvailability: undefined,
     });
   });
 });

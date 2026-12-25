@@ -38,6 +38,8 @@ export interface PlanPersonStatusMenuProps {
   trigger?: ReactElement;
   /** More menu items, above Unschedule. */
   children?: ReactNode;
+  /** Declines them in place of a plain status change, for a page they then leave. */
+  onDecline?: () => void;
   onSuccess?: () => void;
   onError?: (message: string) => void;
 }
@@ -53,6 +55,7 @@ export const PlanPersonStatusMenu = ({
   personName,
   trigger,
   children,
+  onDecline,
   onSuccess,
   onError,
 }: PlanPersonStatusMenuProps) => {
@@ -112,6 +115,10 @@ export const PlanPersonStatusMenu = ({
             key={value}
             disabled={isUpdating || currentStatus === value}
             onSelect={() => {
+              if (value === "declined" && onDecline !== undefined) {
+                onDecline();
+                return;
+              }
               handleUpdate(planPersonId, STATUS_TO_CODE[value], context);
             }}
           >

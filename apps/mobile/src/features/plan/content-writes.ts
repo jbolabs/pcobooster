@@ -27,6 +27,7 @@ import type {
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { AppClient } from "../../app-shell/app-client";
+import type { HeldWrite } from "./held-write";
 import { OptimisticList } from "./optimistic-list";
 import { requireSavedRequestIds } from "./placeholder-ids";
 import type { PlaceholderIds } from "./placeholder-ids";
@@ -114,7 +115,11 @@ export class PlanContentWriter {
       onError,
       onSuccess,
       reconciler,
-      [{ queryKey: planReads.groups(context, ids).queryKey, exact: true }]
+      [
+        { queryKey: planReads.groups(context, ids).queryKey, exact: true },
+        // Blockouts are judged against the plan's times.
+        { queryKey: [scope, "people.candidateDetails"] },
+      ]
     );
   }
 
@@ -557,7 +562,7 @@ export class PlanContentWriter {
     );
   }
 
-  async deleteTime(planTimeId: string): Promise<boolean> {
+  async deleteTime(planTimeId: string, held?: HeldWrite): Promise<boolean> {
     const remove = (times: PlanTime[]) =>
       times.filter((time) => time.id !== this.placeholders.resolve(planTimeId));
     const clear = (groups: TeamPositionGroup[]) =>
@@ -566,24 +571,32 @@ export class PlanContentWriter {
         assignedPlanPersonIds: [],
       });
     const roster = this.roster.stage(clear);
-    return await this.times.write(remove, async (times) => {
-      let landed = false;
-      try {
-        await roster.ready;
-        const targetClientNative10 = this.client;
-        const requestInputNative10 = {
-          ...this.ids,
-          planTimeId: this.placeholders.require(planTimeId),
-        };
-        requireSavedRequestIds(requestInputNative10);
-        await targetClientNative10.run((api) =>
-          api.planTimes.delete({ params: requestInputNative10 })
-        );
-        landed = true;
-        return remove(times);
-      } finally {
-        roster.finish(landed ? clear : null);
-      }
-    });
+    return await this.times.write(
+      remove,
+      async (times) => {
+        let landed = false;
+        try {
+          if (held !== undefined && !(await held.released)) {
+            return null;
+          }
+          await roster.ready;
+          const targetClientNative10 = this.client;
+          const requestInputNative10 = {
+            ...this.ids,
+            planTimeId: this.placeholders.require(planTimeId),
+          };
+          requireSavedRequestIds(requestInputNative10);
+          await targetClientNative10.run((api) =>
+            api.planTimes.delete({ params: requestInputNative10 })
+          );
+          landed = true;
+          return remove(times);
+        } finally {
+          roster.finish(landed ? clear : null);
+        }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
+    );
   }
 }

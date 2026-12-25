@@ -53,7 +53,10 @@ export const blockoutDayRange = (blockout: Blockout, orgZone: string) => {
 };
 
 /** Starts at midnight and ends at the last minute of a day, as Planning Center writes all-day blockouts. */
-const isAllDay = (blockout: Blockout, zone: string): boolean =>
+export const isAllDay = (
+  blockout: Pick<Blockout, "startsAt" | "endsAt">,
+  zone: string
+): boolean =>
   formatWallTimeInTimeZone(blockout.startsAt, zone).timeValue === "00:00" &&
   ["23:59", "00:00"].includes(
     formatWallTimeInTimeZone(blockout.endsAt, zone).timeValue

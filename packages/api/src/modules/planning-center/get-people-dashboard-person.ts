@@ -74,7 +74,7 @@ const MISSING_PLAN_TIMES_CONCURRENCY = 4;
  */
 const DIRECT_PLAN_TIME_READS_RESERVE = 5;
 const PEOPLE_DASHBOARD_PERSON_CACHE_TTL_MS = 2 * 60 * 1000;
-const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v13";
+const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v14";
 
 type PeopleDashboardPersonReader = Pick<
   PlanningCenterPeopleService,
@@ -689,6 +689,19 @@ const buildPeopleDashboardPerson = ({
     };
   });
 
+const personDetailKeyPrefix = (scope: string, personId: string): string =>
+  `${PEOPLE_DASHBOARD_PERSON_CACHE_VERSION}:people-dashboard-person:${scope}:${personId}:`;
+
+/** A write to someone's schedule makes every month built for them out of date. */
+export const forgetPersonDetail = (
+  detailCache: PeopleDashboardPersonDependencies["detailCache"],
+  scope: string,
+  personId: string
+): void => {
+  const prefix = personDetailKeyPrefix(scope, personId);
+  detailCache.deleteWhere((key) => key.startsWith(prefix));
+};
+
 /**
  * A person's detail page. When rehearsal times do not fit one call, the detail comes back with
  * `continuation`, and a follow-up call passing it back reads the remaining plan pages. Only
@@ -725,14 +738,7 @@ export const getPeopleDashboardPerson = ({
       if (continuation !== undefined) {
         return build();
       }
-      const cacheKey = [
-        PEOPLE_DASHBOARD_PERSON_CACHE_VERSION,
-        "people-dashboard-person",
-        dependencies.peopleService.getCacheScope(),
-        personId,
-        monthKey,
-        orgTimeZone,
-      ].join(":");
+      const cacheKey = `${personDetailKeyPrefix(dependencies.peopleService.getCacheScope(), personId)}${monthKey}:${orgTimeZone}`;
       return cachedRead(
         dependencies.detailCache,
         cacheKey,

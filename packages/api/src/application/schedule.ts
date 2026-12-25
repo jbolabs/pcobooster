@@ -8,11 +8,13 @@ import {
 } from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
+import { forgetPersonDetail } from "@pcobooster/api/modules/planning-center/get-people-dashboard-person";
 import {
   matchesScheduleTarget,
   resolveScheduleTarget,
 } from "@pcobooster/api/modules/planning-center/schedule-person";
 import type { PlanPersonLocation } from "@pcobooster/api/planning-center/services/people-service";
+import { Server } from "@pcobooster/api/server";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
@@ -32,6 +34,19 @@ export interface ScheduleAssignmentPreparation {
     readonly positionName: string;
   };
 }
+
+const forgetPerson = (
+  personId: string | undefined
+): Effect.Effect<void, never, PlanningCenterPeople | Server> =>
+  Effect.gen(function* forgetDetail() {
+    if (personId !== undefined) {
+      forgetPersonDetail(
+        (yield* Server).moduleReadCaches.peopleDashboardPerson,
+        (yield* PlanningCenterPeople).getCacheScope(),
+        personId
+      );
+    }
+  });
 
 /** Read-only validation remains in the request's interruptible phase. */
 export const prepareScheduledPerson = (
@@ -66,6 +81,7 @@ export const commitScheduledPerson = (
   | PlanningCenterCatalog
   | PlanningCenterPeople
   | RequestContext
+  | Server
 > =>
   Effect.gen(function* commitPerson() {
     const access = yield* PlanningCenterAccess;
@@ -113,6 +129,7 @@ export const commitScheduledPerson = (
       input.planId
     );
     peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(input.personId);
     const name = created.attributes.team_position_name;
     const createdPositionName = isString(name) ? name : "";
 
@@ -173,7 +190,7 @@ export const removeScheduledPerson = (
 ): Effect.Effect<
   { readonly success: true },
   ApplicationFault,
-  PlanningCenterCatalog | PlanningCenterPeople | RequestContext
+  PlanningCenterCatalog | PlanningCenterPeople | RequestContext | Server
 > =>
   Effect.gen(function* removePerson() {
     const peopleService = yield* PlanningCenterPeople;
@@ -190,6 +207,7 @@ export const removeScheduledPerson = (
       );
     }
     peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(input.personId);
     return { success: true as const };
   }).pipe(withPlanningCenterFaults);
 
@@ -198,7 +216,7 @@ export const updateScheduledPersonStatus = (
 ): Effect.Effect<
   { readonly success: true },
   ApplicationFault,
-  PlanningCenterCatalog | PlanningCenterPeople | RequestContext
+  PlanningCenterCatalog | PlanningCenterPeople | RequestContext | Server
 > =>
   Effect.gen(function* updateStatus() {
     const peopleService = yield* PlanningCenterPeople;
@@ -219,5 +237,6 @@ export const updateScheduledPersonStatus = (
       );
     }
     peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(input.personId);
     return { success: true as const };
   }).pipe(withPlanningCenterFaults);

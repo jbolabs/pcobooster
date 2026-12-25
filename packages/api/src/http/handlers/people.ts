@@ -1,6 +1,7 @@
 import {
   getMyScheduledPlans,
   getMySchedule,
+  getPeopleBlockedTimes,
   getPeopleBlockouts,
   getPeopleCandidateDetails,
   getPeopleDashboardActivity,
@@ -28,6 +29,7 @@ export const PeopleHandlers = HttpApiBuilder.group(
       .handle("candidateDetails", ({ params, payload }) =>
         getPeopleCandidateDetails({ ...params, ...payload })
       )
+      .handle("blockedTimes", ({ query }) => getPeopleBlockedTimes(query))
       .handle("search", ({ query }) => getPeopleSearch(query))
       .handle("blockouts", ({ params }) => getPeopleBlockouts(params))
       .handle("dashboardRoster", () => getPeopleDashboardRoster())

@@ -117,6 +117,8 @@ import {
 import { useChordChartSong } from "@/hooks/use-chord-chart-song";
 import { useChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import type { ChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
+import { useCopyText } from "@/hooks/use-copy-text";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
@@ -142,7 +144,8 @@ const STYLE_HOTKEYS = [
   label: string;
   binding: RegisterableHotkey;
 }[];
-const COPIED_LABEL_MS = 2000;
+const COPY_BLOCKED_MESSAGE =
+  "Your browser blocked copying. Select the text and copy it.";
 const KEYS_PER_MODE = 12;
 
 const SECTION_SNIPPETS = [
@@ -291,35 +294,6 @@ const toggleStyleAtSelection = (
   textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
 };
 
-const scheduleReset = (reset: () => void): (() => void) => {
-  const timeout = window.setTimeout(reset, COPIED_LABEL_MS);
-  return () => {
-    window.clearTimeout(timeout);
-  };
-};
-
-const useCopyChart = (chart: string) => {
-  const [copied, setCopied] = useState(false);
-  useEffect(
-    () =>
-      copied
-        ? scheduleReset(() => {
-            setCopied(false);
-          })
-        : undefined,
-    [copied]
-  );
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(chart);
-      setCopied(true);
-    } catch {
-      toast.error("Your browser blocked copying. Select the text and copy it.");
-    }
-  };
-  return { copied, copy };
-};
-
 /** Copies the chart's text and says so; the browser may refuse. */
 const copyChartText = async (chart: string) => {
   try {
@@ -328,7 +302,7 @@ const copyChartText = async (chart: string) => {
       "Chart text copied. Paste it into Lyrics & Chords in Planning Center."
     );
   } catch {
-    toast.error("Your browser blocked copying. Select the text and copy it.");
+    toast.error(COPY_BLOCKED_MESSAGE);
   }
 };
 
@@ -630,7 +604,7 @@ const SaveStatusMenu = ({ workspace }: { workspace: ChordChartWorkspace }) => {
 const ConflictNotice = ({ workspace }: { workspace: ChordChartWorkspace }) => {
   const [confirming, setConfirming] = useState(false);
   // Taking theirs discards this editor's text, so it can be copied out first.
-  const { copied, copy } = useCopyChart(workspace.draft.chart);
+  const { copied, copy } = useCopyText(COPY_BLOCKED_MESSAGE);
   const theirsLoaded = (workspace.conflict?.theirs ?? null) !== null;
   return (
     <>
@@ -648,7 +622,7 @@ const ConflictNotice = ({ workspace }: { workspace: ChordChartWorkspace }) => {
               size="sm"
 
               onClick={() => {
-                void copy();
+                void copy(workspace.draft.chart);
               }}
             >
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
@@ -1045,7 +1019,8 @@ const EditorPane = ({
   const editable = workspace.ready && !workspace.committing;
   const empty = draft.chart.trim() === "";
   const isMobile = useIsMobile();
-  const wraps = isMobile && chartWraps(draft.chart);
+  const isTouch = useMediaQuery("(pointer: coarse)");
+  const wraps = (isMobile || isTouch) && chartWraps(draft.chart);
   return (
     <ChartPane
       label="Chart text"
@@ -1681,7 +1656,7 @@ const ChartEditor = ({
               The chord chart as Planning Center renders it.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+          <div className="flex min-h-0 flex-1 flex-col px-2 pt-4 pb-2">
             {preview}
           </div>
         </DrawerContent>

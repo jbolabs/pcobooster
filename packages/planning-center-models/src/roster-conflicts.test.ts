@@ -1,9 +1,9 @@
+import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
 import {
   describeRosterConflict,
   findRosterConflicts,
   rosterConflictLabel,
   scheduledPersonIds,
-  serviceDays,
   sharesServiceStart,
 } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
@@ -70,7 +70,15 @@ const sunday = {
     time("late", ELEVEN),
   ],
   groups: roster(person("ben"), person("ana")),
+  planDate: new Date(NINE),
+  orgTimeZone: ZONE,
 };
+
+/** On one service only. */
+const on = (service: string) => ({
+  assignedTimeIds: [service],
+  serviceTimeIds: [service],
+});
 
 const kidsAt = (startsAt: string, ...people: FilledPositionPerson[]) => ({
   serviceTypeName: "Kids",
@@ -78,7 +86,16 @@ const kidsAt = (startsAt: string, ...people: FilledPositionPerson[]) => ({
   groups: roster(...people),
 });
 
-const nobodyBlocked = new Set<string>();
+const nobodyBlocked = new Map<string, BlockedTime[]>();
+
+const blocked = (startsAt: string, endsAt: string): BlockedTime => ({
+  startsAt: new Date(startsAt),
+  endsAt: new Date(endsAt),
+  timeZone: ZONE,
+});
+const ALL_DAY = blocked("2027-01-03T08:00:00Z", "2027-01-04T07:59:59Z");
+/** 8:00 to 10:30 in the morning. */
+const EARLY_MORNING = blocked("2027-01-03T16:00:00Z", "2027-01-03T18:30:00Z");
 
 describe(scheduledPersonIds, () => {
   it("lists each person once, without those who declined", () => {
@@ -93,32 +110,6 @@ describe(scheduledPersonIds, () => {
         )
       )
     ).toStrictEqual(["ana", "cal"]);
-  });
-});
-
-describe(serviceDays, () => {
-  it("names each service's day in the organization's zone", () => {
-    // 2 AM UTC on December 25 is 6 PM on December 24 in Los Angeles.
-    expect([
-      ...serviceDays(
-        [
-          time("eve", "2026-12-25T02:00:00Z"),
-          time("day", "2026-12-25T18:00:00Z"),
-        ],
-        new Date("2026-12-25T02:00:00Z"),
-        ZONE
-      ),
-    ]).toStrictEqual(["2026-12-24", "2026-12-25"]);
-  });
-
-  it("uses the plan's own date when it has only a rehearsal", () => {
-    expect([
-      ...serviceDays(
-        [time("rehearsal", "2027-01-01T03:00:00Z", "rehearsal")],
-        new Date(NINE),
-        ZONE
-      ),
-    ]).toStrictEqual(["2027-01-03"]);
   });
 });
 
@@ -139,16 +130,43 @@ describe(findRosterConflicts, () => {
   it("names who blocked the day out", () => {
     expect(
       findRosterConflicts(sunday, {
-        blockedPersonIds: new Set(["ana", "someone-else"]),
+        blockedByPersonId: new Map([
+          ["ana", [ALL_DAY]],
+          ["someone-else", [ALL_DAY]],
+        ]),
         otherPlans: [],
       })
-    ).toStrictEqual(new Map([["ana", { blockedOut: true, sameTime: [] }]]));
+    ).toStrictEqual(
+      new Map([["ana", { away: { hours: null }, sameTime: [] }]])
+    );
+  });
+
+  it("weighs part of a day against the services each person is on", () => {
+    expect(
+      findRosterConflicts(
+        {
+          ...sunday,
+          groups: roster(person("ana", on("early")), person("ben", on("late"))),
+        },
+        {
+          blockedByPersonId: new Map([
+            ["ana", [EARLY_MORNING]],
+            ["ben", [EARLY_MORNING]],
+          ]),
+          otherPlans: [],
+        }
+      )
+    ).toStrictEqual(
+      new Map([
+        ["ana", { away: { hours: "8:00 AM to 10:30 AM" }, sameTime: [] }],
+      ])
+    );
   });
 
   it("names who serves on another plan at the same time", () => {
     expect(
       findRosterConflicts(sunday, {
-        blockedPersonIds: nobodyBlocked,
+        blockedByPersonId: nobodyBlocked,
         otherPlans: [kidsAt(NINE, person("ben"), person("eve"))],
       })
     ).toStrictEqual(
@@ -156,7 +174,7 @@ describe(findRosterConflicts, () => {
         [
           "ben",
           {
-            blockedOut: false,
+            away: null,
             sameTime: [{ serviceTypeName: "Kids", startsAt: new Date(NINE) }],
           },
         ],
@@ -167,7 +185,7 @@ describe(findRosterConflicts, () => {
   it("leaves out people who are only on the other service here", () => {
     const conflicts = findRosterConflicts(
       {
-        times: sunday.times,
+        ...sunday,
         groups: roster(
           person("ben", {
             assignedTimeIds: ["rehearsal", "late"],
@@ -180,7 +198,7 @@ describe(findRosterConflicts, () => {
         ),
       },
       {
-        blockedPersonIds: nobodyBlocked,
+        blockedByPersonId: nobodyBlocked,
         otherPlans: [kidsAt(NINE, person("ben"), person("ana"))],
       }
     );
@@ -189,7 +207,7 @@ describe(findRosterConflicts, () => {
 
   it("ignores a request declined on the other plan", () => {
     const conflicts = findRosterConflicts(sunday, {
-      blockedPersonIds: nobodyBlocked,
+      blockedByPersonId: nobodyBlocked,
       otherPlans: [
         kidsAt(NINE, person("ben", { rawStatus: "D" }), person("ana")),
       ],
@@ -200,7 +218,7 @@ describe(findRosterConflicts, () => {
 
 describe(describeRosterConflict, () => {
   const both = {
-    blockedOut: true,
+    away: { hours: null },
     sameTime: [{ serviceTypeName: "Kids", startsAt: new Date(NINE) }],
   };
 
@@ -211,10 +229,16 @@ describe(describeRosterConflict, () => {
     ]);
   });
 
+  it("gives the hours when only part of the day is blocked", () => {
+    const partDay = { away: { hours: "8:00 AM to 10:30 AM" }, sameTime: [] };
+    expect(rosterConflictLabel(partDay)).toBe("Away 8 AM to 10:30 AM");
+    expect(describeRosterConflict(partDay, ZONE)).toStrictEqual([
+      "Blocked out 8:00 AM to 10:30 AM",
+    ]);
+  });
+
   it("puts the blockout first where only one reason fits", () => {
     expect(rosterConflictLabel(both)).toBe("Blocked out that day");
-    expect(rosterConflictLabel({ ...both, blockedOut: false })).toBe(
-      "Also on Kids"
-    );
+    expect(rosterConflictLabel({ ...both, away: null })).toBe("Also on Kids");
   });
 });

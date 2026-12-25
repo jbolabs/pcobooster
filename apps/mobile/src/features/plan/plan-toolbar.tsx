@@ -12,6 +12,7 @@ import type { PlanSegment } from "./reads";
 const secondary = PlatformColor("secondaryLabel");
 const styles = StyleSheet.create({
   inHeader: { maxWidth: 240 },
+  loading: { opacity: 0 },
   title: { justifyContent: "center" },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   chevron: {
@@ -41,7 +42,14 @@ export const PlanTitle = ({
     accessibilityLabel={`${title}, ${subtitle}`}
     accessibilityHint="Switch plans"
     onPress={onMenu}
-    style={[styles.title, isPad ? null : styles.inHeader]}
+    // Holds its place, unseen, until the name loads.
+    disabled={title === ""}
+    accessibilityElementsHidden={title === ""}
+    style={[
+      styles.title,
+      isPad ? null : styles.inHeader,
+      title === "" ? styles.loading : null,
+    ]}
   >
     <View style={styles.titleRow}>
       <AppText font="subheadline" weight="semibold" numberOfLines={1}>

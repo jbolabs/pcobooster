@@ -1,13 +1,13 @@
-import { failureStatus } from "@pcobooster/client/product-client";
-import { speculativeQuery } from "@pcobooster/client/query";
-import { PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE } from "@pcobooster/contracts/people";
+import {
+  blockedTimesWindow,
+  serviceDays,
+} from "@pcobooster/planning-center-models/blocked-times";
+import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { chunkPersonIds } from "@pcobooster/planning-center-models/candidate-list";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import {
   findRosterConflicts,
   scheduledPersonIds,
-  serviceDays,
   sharesServiceStart,
 } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
@@ -22,13 +22,10 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type {
-  QueryClient,
-  QueryFunctionContext,
-  QueryKey,
-} from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { readBlockedTimes } from "@/hooks/use-blocked-times";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import {
@@ -36,73 +33,11 @@ import {
   useServiceTypeAbilities,
 } from "@/hooks/use-planning-center-access";
 import { createPlansQueryOptions } from "@/hooks/use-plans";
-import { createCandidateDetailsQueryOptions } from "@/hooks/use-position-candidates";
 import { loadServiceTypes } from "@/hooks/use-service-types";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { queryKeys } from "@/lib/query-keys";
-import { requestScheduler } from "@/lib/request-priority";
+import { inTurn, orNoAccess, readQuietly } from "@/lib/read-quietly";
 import { isUpcoming } from "@/lib/schedule/upcoming";
-
-const FORBIDDEN_STATUS = 403;
-const NOT_FOUND_STATUS = 404;
-
-interface ReadOptions<Data> {
-  queryKey: QueryKey;
-  queryFn: (context: QueryFunctionContext) => Promise<Data>;
-  staleTime: number;
-}
-
-/**
- * One read in the speculative lane, sharing the cache with the screens that show it. Nothing
- * observes the read itself, so it stays behind what the user is waiting on. A held-back read
- * fails, and the query that needs it tries again once Planning Center's window has passed.
- */
-const readQuietly = async <Data>(
-  queryClient: QueryClient,
-  options: ReadOptions<Data>,
-  signal: AbortSignal
-): Promise<Data> => {
-  const quiet = speculativeQuery({ ...options, retry: false });
-  if (isQueryFresh(queryClient, options.queryKey, options.staleTime)) {
-    return await queryClient.query(quiet);
-  }
-  // The scheduler swallows failures and drops the read once the page is left.
-  const reads: Promise<Data>[] = [];
-  await requestScheduler.runSpeculative(async () => {
-    const read = queryClient.query(quiet);
-    reads.push(read);
-    await read;
-  }, signal);
-  const [read] = reads;
-  if (read === undefined) {
-    signal.throwIfAborted();
-    throw new Error("The read was dropped before its turn.");
-  }
-  return await read;
-};
-
-/** Each result in turn, so one page's checks never fan out. */
-const inTurn = async <Item, Result>(
-  [first, ...rest]: readonly Item[],
-  read: (item: Item) => Promise<Result>
-): Promise<Result[]> =>
-  first === undefined ? [] : [await read(first), ...(await inTurn(rest, read))];
-
-/** A service type the person can't open has nothing to say; every other failure is one. */
-const orNoAccess = async <Data>(
-  read: Promise<Data>
-): Promise<Data | undefined> => {
-  try {
-    return await read;
-  } catch (error) {
-    const status = error instanceof Error ? failureStatus(error) : undefined;
-    if (status === FORBIDDEN_STATUS || status === NOT_FOUND_STATUS) {
-      return undefined;
-    }
-    throw error;
-  }
-};
 
 interface PlanToCheck {
   planId: string;
@@ -177,13 +112,14 @@ export interface RosterConflicts {
 const NO_GROUPS: TeamPositionGroup[] = [];
 const NO_TIMES: PlanTime[] = [];
 const NO_PLANS: OtherPlanRoster[] = [];
+const NOBODY_BLOCKED: ReadonlyMap<string, readonly BlockedTime[]> = new Map();
 const NO_CONFLICTS: RosterConflicts = {
   byPersonId: new Map(),
   status: "checked",
 };
 
 /**
- * Who on an upcoming plan blocked the day out or serves elsewhere at the same time, for people
+ * Who on an upcoming plan blocked out one of their times or serves elsewhere at the same time, for people
  * who can schedule. It loads after everything on screen, and fills in as each part answers.
  */
 export const useRosterConflicts = ({
@@ -218,35 +154,22 @@ export const useRosterConflicts = ({
 
   // Both read again on every visit: their parts are cached, and other screens' writes keep
   // those current, so a fixed conflict is gone when the scheduler comes back.
+  const planDate = useMemo(() => new Date(dateKey ?? 0), [dateKey]);
+  const blockedWindow = useMemo(
+    () =>
+      times === undefined ? null : blockedTimesWindow([{ planDate, times }]),
+    [planDate, times]
+  );
   const blockouts = useQuery({
-    queryKey: queryKeys.rosterBlockouts(planId, dateKey, personIds),
-    queryFn: async ({ signal }) => {
-      const details = await inTurn(
-        chunkPersonIds(personIds, PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE),
-        async (batch) =>
-          await readQuietly(
-            queryClient,
-            createCandidateDetailsQueryOptions({
-              personIds: batch,
-              planId,
-              dateKey: dateKey ?? "",
-              scheduleHistory: false,
-            }),
-            signal
-          )
-      );
-      return details
-        .flat()
-        .flatMap(({ personId, isBlockedForDate }) =>
-          isBlockedForDate ? [personId] : []
-        );
-    },
-    enabled: ready,
+    queryKey: queryKeys.rosterBlockouts(planId, blockedWindow, personIds),
+    queryFn: async ({ signal }) =>
+      blockedWindow === null
+        ? NOBODY_BLOCKED
+        : await readBlockedTimes(queryClient, personIds, blockedWindow, signal),
+    enabled: ready && blockedWindow !== null,
     // Someone added or removed leaves what is known about everyone else.
     placeholderData: (previous, query) =>
-      query?.queryKey[1] === planId && query.queryKey[2] === dateKey
-        ? previous
-        : undefined,
+      query?.queryKey[1] === planId ? previous : undefined,
   });
   const sameTime = useQuery({
     queryKey: queryKeys.sameTimePlans(
@@ -262,11 +185,7 @@ export const useRosterConflicts = ({
         {
           planId,
           times: times ?? NO_TIMES,
-          days: serviceDays(
-            times ?? NO_TIMES,
-            new Date(dateKey ?? ""),
-            orgTimeZone
-          ),
+          days: serviceDays(times ?? NO_TIMES, planDate, orgTimeZone),
           orgTimeZone,
         },
         signal
@@ -274,15 +193,15 @@ export const useRosterConflicts = ({
     enabled: ready && times !== undefined,
   });
 
-  const blocked = blockouts.data;
+  const blockedByPersonId = blockouts.data ?? NOBODY_BLOCKED;
   const otherPlans = sameTime.data ?? NO_PLANS;
   const byPersonId = useMemo(
     () =>
       findRosterConflicts(
-        { groups, times: times ?? NO_TIMES },
-        { blockedPersonIds: new Set(blocked), otherPlans }
+        { groups, times: times ?? NO_TIMES, planDate, orgTimeZone },
+        { blockedByPersonId, otherPlans }
       ),
-    [blocked, groups, otherPlans, times]
+    [blockedByPersonId, groups, orgTimeZone, otherPlans, planDate, times]
   );
   if (!wanted) {
     return NO_CONFLICTS;

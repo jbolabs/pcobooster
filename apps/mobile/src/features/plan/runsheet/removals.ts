@@ -1,6 +1,6 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-const UNDO_WINDOW_MS = 8000;
+import { UNDO_WINDOW_MS } from "../../../lib/undo";
 
 /** An undo window as long as the web's; leaving or making another write sends the chosen deletes. */
 export class RunSheetRemovals {

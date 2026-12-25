@@ -7,6 +7,9 @@ export const positionColumnWidth = "w-28 min-w-28 md:w-44 md:min-w-44";
 export const weekColumnWidth =
   "w-44 max-w-44 min-w-44 md:w-52 md:max-w-52 md:min-w-52";
 
+export const positionColumnClassName = `${positionColumnWidth} sticky left-0 z-10 px-3.5 text-left align-top`;
+export const weekColumnClassName = `${weekColumnWidth} px-1 align-top`;
+
 export const CellSkeleton = () => (
   <span className="flex min-h-10 items-center gap-2 px-1.5">
     <Skeleton variant="round" className="size-6 shrink-0" />
