@@ -9,6 +9,7 @@ import { clearRecentPeople } from "@/lib/recent-people";
 import { clearRecentSongs } from "@/lib/recent-songs";
 import { clearSavedAnswers, removeStoredKeys } from "@/lib/saved-answer-cache";
 import { clearCachedScheduleCatalog } from "@/lib/schedule-catalog-cache";
+import { clearSeenSongs } from "@/lib/seen-songs";
 
 /** Forgets every saved API answer; what the person wrote or chose stays. */
 const clearCachedApiAnswers = (): void => {
@@ -26,6 +27,7 @@ export const clearAccountScopedCaches = (): void => {
   clearCachedApiAnswers();
   clearRecentPeople();
   clearRecentSongs();
+  clearSeenSongs();
   clearChordChartDrafts();
 };
 

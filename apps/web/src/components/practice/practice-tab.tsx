@@ -256,6 +256,7 @@ export const PracticeTab = ({
       : getIntentProps({ item: target, songId: target.song.id });
   const setlist = (
     <PracticeSetlist
+      planId={planId}
       items={items}
       currentId={current.id}
       onSelect={select}

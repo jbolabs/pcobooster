@@ -9,6 +9,7 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
+import { useCompareSongs } from "@/hooks/use-seen-songs";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { savedPlanItems } from "@/lib/plan-cache";
@@ -20,6 +21,7 @@ export const useSongsToLearn = (
   orgTimeZone: string
 ) => {
   const queryClient = useQueryClient();
+  const compareSongs = useCompareSongs();
   const plans = nextPlans(entries);
   const reads = useQueries({
     queries: plans.map(({ serviceTypeId, planId }) => {
@@ -39,22 +41,23 @@ export const useSongsToLearn = (
   // Without a plan's times, all its songs are listed.
   const loading =
     reads.some(isWaiting) || times.some(({ isLoading }) => isLoading);
+  const toLearn = plans.map((plan, index) => ({
+    planId: plan.planId,
+    sortDate: plan.sortDate,
+    /** The whole plan, null until it is read; `items` are the ones this person needs. */
+    allItems: reads[index]?.data ?? null,
+    items: itemsToLearn(
+      plan,
+      reads[index]?.data ?? [],
+      times[index]?.data ?? []
+    ),
+    seen: compareSongs(plan.planId, reads[index]?.data ?? []),
+  }));
   return {
     loading,
     failure: loadFailureOf(reads),
+    plans: toLearn,
     // A song belongs under its first day, so a list missing a plan would move rows as it loads.
-    days: loading
-      ? []
-      : songsToLearn(
-          plans.map((plan, index) => ({
-            sortDate: plan.sortDate,
-            items: itemsToLearn(
-              plan,
-              reads[index]?.data ?? [],
-              times[index]?.data ?? []
-            ),
-          })),
-          orgTimeZone
-        ),
+    days: loading ? [] : songsToLearn(toLearn, orgTimeZone),
   };
 };

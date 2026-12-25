@@ -18,6 +18,10 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  songChangeNote,
+  songRefOf,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type {
   PlanItem,
   PlanTime,
@@ -60,11 +64,13 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useCopyText } from "@/hooks/use-copy-text";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
+import { useSeenSongs } from "@/hooks/use-seen-songs";
 import { useSetCharts } from "@/hooks/use-set-charts";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
@@ -206,11 +212,14 @@ const ItemTitle = ({ item, plan }: { item: BriefItem; plan: PlanRef }) => {
 const OrderItem = ({
   item,
   plan,
+  change,
   chartMissing,
   surface,
 }: {
   item: BriefItem;
   plan: PlanRef;
+  /** "Now in A, was G", when the song changed since the reader last looked. */
+  change: string | null;
   chartMissing: boolean;
   surface: Surface;
 }) => {
@@ -253,6 +262,9 @@ const OrderItem = ({
           )}
           <ItemLeaders leaders={item.leaders} className="text-xs" />
         </p>
+        {change === null ? null : (
+          <p className="text-status-scheduled text-xs">{change}</p>
+        )}
         {item.keyChange === null ? null : (
           <p className="text-status-scheduled text-xs">{item.keyChange}</p>
         )}
@@ -281,12 +293,15 @@ const Order = ({
   plan,
   surface,
   missingCharts,
+  changes,
 }: {
   items: readonly BriefItem[];
   plan: PlanRef;
   surface: Surface;
   /** On paper with the charts behind it: the songs whose chart couldn't come along. */
   missingCharts?: ReadonlySet<string>;
+  /** What changed since the reader last looked, by item; never on paper. */
+  changes?: ReadonlyMap<string, string>;
 }) =>
   items.length === 0 ? (
     <Nothing row={surface === "screen"}>Nothing in the order yet</Nothing>
@@ -303,11 +318,43 @@ const Order = ({
           item={item}
           plan={plan}
           surface={surface}
+          change={changes?.get(item.id) ?? null}
           chartMissing={missingCharts?.has(item.id) === true}
         />
       ))}
     </ol>
   );
+
+/** The order on screen, with what changed since the reader last looked. */
+const ScreenOrder = ({
+  items,
+  briefItems,
+  plan,
+}: {
+  items: readonly PlanItem[];
+  briefItems: readonly BriefItem[];
+  plan: PlanRef;
+}) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
+  const seen = useSeenSongs(plan.planId, items, beenOnScreen);
+  const changes = new Map(
+    items.flatMap((item): [string, string][] => {
+      const note =
+        item.itemType === "song" ? songChangeNote(seen[songRefOf(item)]) : null;
+      return note === null ? [] : [[item.id, note]];
+    })
+  );
+  return (
+    <div ref={ref}>
+      <Order
+        items={briefItems}
+        plan={plan}
+        surface="screen"
+        changes={changes}
+      />
+    </div>
+  );
+};
 
 const Position = ({ position }: { position: BriefPosition }) => (
   <div className="col-span-full grid grid-cols-subgrid">
@@ -663,10 +710,11 @@ export const PlanBriefTab = ({
                 {items === undefined ? (
                   <RowsSkeleton />
                 ) : (
-                  <Order
-                    items={briefOrder(items, times ?? [], groups)}
+                  <ScreenOrder
+                    key={planId}
+                    items={items}
+                    briefItems={briefOrder(items, times ?? [], groups)}
                     plan={plan}
-                    surface="screen"
                   />
                 )}
               </QueryDataBoundary>
