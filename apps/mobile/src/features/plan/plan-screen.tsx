@@ -59,12 +59,14 @@ const PlanContent = () => {
       animated: false,
     });
   };
+  const hasPlan = shell.plan.data !== undefined && shell.plan.data !== null;
   const toolbar = {
     header: shell.header,
     segment: shell.segment,
     onTitleMenu: shell.handleTitleMenu,
     onCollapse: shell.handleCollapse,
     onExpand: shell.handleExpand,
+    onOpenBrief: hasPlan ? shell.handleBrief : undefined,
     onOpenPlanningCenter: shell.handleSend,
   };
   const content = () => {
@@ -136,9 +138,7 @@ const PlanContent = () => {
   };
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}>
-      {shell.segment === "Plan" &&
-      shell.plan.data !== undefined &&
-      shell.plan.data !== null ? null : (
+      {shell.segment === "Plan" && hasPlan ? null : (
         <PlanToolbar {...toolbar} />
       )}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>

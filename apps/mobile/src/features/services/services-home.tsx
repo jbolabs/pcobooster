@@ -19,6 +19,8 @@ import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
 import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
+import { newPlanHref } from "../new-plan/reads";
+import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -169,6 +171,9 @@ export const ServicesHome = () => {
   const pendingCount = usePendingRequestCount(!isDemo);
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
+  const editable = useEditableServiceTypes(agenda.serviceTypes.all);
+  const newPlanType =
+    editable.find(({ id }) => agenda.selectedIds.has(id)) ?? editable[0];
   const weekPlanIds = useWeekStaffing(agenda.upcomingRows);
   const pull = usePullToRefresh(agenda.refresh);
   const online = useIsOnline();
@@ -305,6 +310,19 @@ export const ServicesHome = () => {
           },
           unstable_headerRightItems: () => [
             accountHeaderItem(),
+            ...(newPlanType === undefined
+              ? []
+              : [
+                  {
+                    type: "button" as const,
+                    label: "New plan",
+                    accessibilityLabel: "New plan",
+                    icon: { type: "sfSymbol" as const, name: "plus" as const },
+                    onPress: () => {
+                      router.push(newPlanHref(newPlanType.id));
+                    },
+                  },
+                ]),
             servicesFilterItem(agenda),
           ],
         }}

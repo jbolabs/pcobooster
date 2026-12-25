@@ -2,9 +2,13 @@ import accessMe from "./fixtures/access.me.json";
 import accountsList from "./fixtures/accounts.list.json";
 import accountsSelect from "./fixtures/accounts.select.json";
 import catalogAdjacentPlans from "./fixtures/catalog.adjacentPlans.json";
+import catalogCreatePlan from "./fixtures/catalog.createPlan.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
+import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
+import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
+import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
@@ -44,7 +48,9 @@ import planFilesList from "./fixtures/planFiles.list.json";
 import planItemsCreate from "./fixtures/planItems.create.json";
 import planItemsDelete from "./fixtures/planItems.delete.json";
 import planItemsList from "./fixtures/planItems.list.json";
+import planItemsNoteCategories from "./fixtures/planItems.noteCategories.json";
 import planItemsReorder from "./fixtures/planItems.reorder.json";
+import planItemsSetNote from "./fixtures/planItems.setNote.json";
 import planItemsUpdate from "./fixtures/planItems.update.json";
 import planPeopleUpdateTimes from "./fixtures/planPeople.updateTimes.json";
 import planTimesCreate from "./fixtures/planTimes.create.json";
@@ -93,8 +99,12 @@ export const fixtureFiles = {
   "accounts.list": accountsList,
   "accounts.select": accountsSelect,
   "catalog.adjacentPlans": catalogAdjacentPlans,
+  "catalog.createPlan": catalogCreatePlan,
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
+  "catalog.planHistory": catalogPlanHistory,
+  "catalog.planTemplates": catalogPlanTemplates,
+  "catalog.planWindow": catalogPlanWindow,
   "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
@@ -128,7 +138,9 @@ export const fixtureFiles = {
   "planItems.create": planItemsCreate,
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
+  "planItems.noteCategories": planItemsNoteCategories,
   "planItems.reorder": planItemsReorder,
+  "planItems.setNote": planItemsSetNote,
   "planItems.update": planItemsUpdate,
   "planPeople.updateTimes": planPeopleUpdateTimes,
   "planTimes.create": planTimesCreate,

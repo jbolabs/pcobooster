@@ -39,11 +39,26 @@ const RootStack = () => {
             name="lineup-person"
             options={{
               presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
+              // Tall enough for everything above the pinned Unschedule button.
+              sheetAllowedDetents: [0.6, 1],
               sheetGrabberVisible: true,
               headerShown: true,
               headerShadowVisible: false,
               headerTintColor: colors.ink,
+              contentStyle: { backgroundColor: colors.surfaceCanvas },
+            }}
+          />
+          <Stack.Screen
+            name="new-plan"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: true,
+              title: "New plan",
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { color: colors.ink },
               contentStyle: { backgroundColor: colors.surfaceCanvas },
             }}
           />
