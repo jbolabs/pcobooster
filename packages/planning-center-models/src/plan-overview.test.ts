@@ -309,6 +309,25 @@ describe(buildReadinessChecks, () => {
   });
 });
 
+describe("songs with no files", () => {
+  it("counts them in one check that opens the plan", () => {
+    const parts = { staffing: null, order: null, schedule: null };
+    expect(
+      buildReadinessChecks({ ...parts, songsWithoutFiles: 1 })
+    ).toStrictEqual([
+      {
+        id: "files",
+        state: "todo",
+        label: "1 song has no files",
+        view: "plan",
+      },
+    ]);
+    expect(
+      buildReadinessChecks({ ...parts, songsWithoutFiles: 2 }).at(0)?.label
+    ).toBe("2 songs have no files");
+  });
+});
+
 describe("people who may not make it", () => {
   const parts = { staffing: null, order: null, schedule: null };
 

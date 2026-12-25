@@ -36,6 +36,7 @@ const brief: Brief = {
       sequence: [],
       keyChange: null,
       description: "",
+      leaders: [],
       notes: [],
     },
     {
@@ -49,6 +50,7 @@ const brief: Brief = {
       sequence: ["Verse 1", "Chorus 1"],
       keyChange: null,
       description: "<script>alert(1)</script> Start & build",
+      leaders: [],
       notes: [],
     },
   ],

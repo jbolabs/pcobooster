@@ -139,22 +139,28 @@ export const statusByDay = (
   return days;
 };
 
-/** Blockouts in order, each repeating one listed under its next dates once those are read. */
+/**
+ * Blockouts in order, each repeating one under its next dates. One whose dates aren't read yet
+ * is left out: its own days are its first ones, often long past.
+ */
 export const listBlockouts = <
-  Blockout extends DaySpan & { readonly id: string },
+  Blockout extends DaySpan & { readonly id: string; readonly repeats: boolean },
   Dates extends DaySpan,
 >(
   blockouts: readonly Blockout[],
   datesById: ReadonlyMap<string, readonly Dates[]>
 ): (Blockout & DaySpan)[] =>
   blockouts
-    .map((blockout) => {
+    .flatMap((blockout) => {
+      if (!blockout.repeats) {
+        return [blockout];
+      }
       const [next] = (datesById.get(blockout.id) ?? []).toSorted(
         (left, right) => left.startDay.localeCompare(right.startDay)
       );
       return next === undefined
-        ? blockout
-        : { ...blockout, ...next, id: blockout.id };
+        ? []
+        : [{ ...blockout, ...next, id: blockout.id }];
     })
     .toSorted((left, right) => left.startDay.localeCompare(right.startDay));
 

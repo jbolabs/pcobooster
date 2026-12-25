@@ -95,8 +95,8 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Type className="size-4 opacity-70 @max-[22rem]:hidden" />
-        Header
+        <Type className="size-4 opacity-70 @min-[16rem]:@max-[22rem]:hidden" />
+        <span className="@max-[16rem]:sr-only">Header</span>
       </ShortcutButton>
       <ShortcutButton
         label="Add an item"
@@ -111,8 +111,8 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Plus className="size-4 opacity-70 @max-[22rem]:hidden" />
-        Item
+        <Plus className="size-4 opacity-70 @min-[16rem]:@max-[22rem]:hidden" />
+        <span className="@max-[16rem]:sr-only">Item</span>
       </ShortcutButton>
       <ShortcutButton
         label="Add a song"

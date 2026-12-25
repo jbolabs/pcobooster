@@ -62,10 +62,11 @@ const setup = async (timer?: ReconcileTimer) => {
 describe("plan writes through the product client", () => {
   it("creates a plan-only position locally and persists its first one-off assignment", async () => {
     const { writer, position, cache, context, client } = await setup();
-    const custom = writer.addPosition(position.teamId, "Banjo");
-    if (custom === undefined) {
-      throw new Error("Expected custom position");
-    }
+    const custom = writer.addPosition({
+      teamId: position.teamId,
+      teamName: "Band",
+      name: "Banjo",
+    });
     expect(
       cache
         .getQueryData<TeamPositionGroup[]>(
@@ -93,6 +94,48 @@ describe("plan writes through the product client", () => {
       groups[0].positions.find((slot) => slot.id === custom.id)
         ?.filledPeople?.[0].personId
     ).toBe("4100111");
+  });
+
+  it("brings a team onto a plan that has none, and keeps it once someone is on it", async () => {
+    const { client, cache, context } = await setup();
+    const empty = { serviceTypeId: "1101", planId: "881261206" };
+    const { queryKey } = planReads.groups(context, empty);
+    await expect(
+      cache.query(planReads.groups(context, empty))
+    ).resolves.toStrictEqual([]);
+    const writer = new PlanWriter(
+      client,
+      cache,
+      context.scope,
+      empty,
+      vi.fn<(error: Error) => void>(),
+      vi.fn<() => void>()
+    );
+    const drums = writer.addPosition({
+      teamId: "2201",
+      teamName: "Band",
+      name: "Drums",
+      id: "3303",
+    });
+    // A refetch drops a position nobody is on.
+    await cache.refetchQueries({ queryKey });
+    await writer.assign(
+      { id: "4100111", fullName: "Avery Woods", photoThumbnailUrl: null },
+      drums,
+      "Band",
+      false
+    );
+    await cache.refetchQueries({ queryKey });
+    const groups = cache.getQueryData<TeamPositionGroup[]>(queryKey) ?? [];
+    expect(
+      groups.map(({ teamName, positions }) => [
+        teamName,
+        ...positions.map(({ id, filledPeople }) => [
+          id,
+          ...(filledPeople ?? []).map(({ name }) => name),
+        ]),
+      ])
+    ).toStrictEqual([["Band", ["3303", "Avery Woods"]]]);
   });
 
   it("serializes rapid adjustments and preserves their result on refetch", async () => {

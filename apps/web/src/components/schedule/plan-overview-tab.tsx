@@ -1,4 +1,7 @@
-import type { Plan } from "@pcobooster/contracts/http/catalog";
+import type {
+  Plan,
+  PlanNoteCategory,
+} from "@pcobooster/contracts/http/catalog";
 import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import {
   buildReadinessChecks,
@@ -18,6 +21,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
 import { PlanFilesBrowser } from "@/components/schedule/plan-files-browser";
+import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import {
   OverviewLayout,
   PeopleCard,
@@ -29,8 +33,10 @@ import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -71,6 +77,49 @@ const useRecheckRosterOnReturn = (
   };
 };
 
+/** About how much of a note fits on one line of its card. */
+const NOTE_LINE_LENGTH = 60;
+
+/** How tall the notes are, counted in the other cards' rows: two lines of a note fill one. */
+const noteRows = (categories: readonly PlanNoteCategory[]): number => {
+  const lines = categories.flatMap(({ notes }) => [
+    2,
+    ...notes.map(
+      ({ content, teams }) =>
+        (teams.length === 0 ? 0 : 1) +
+        content
+          .split("\n")
+          .reduce(
+            (total, line) =>
+              total + Math.max(1, Math.ceil(line.length / NOTE_LINE_LENGTH)),
+            0
+          )
+    ),
+  ]);
+  return Math.ceil(lines.reduce((total, count) => total + count, 0) / 2);
+};
+
+/** The Notes card, or null when the plan has none; a failed read keeps its place. */
+const usePlanNotesCard = ({ serviceTypeId, planId }: PlanRef) => {
+  const notesQuery = usePlanNotes(serviceTypeId, planId);
+  const categories = notesQuery.data ?? [];
+  if (notesQuery.error === null && categories.length === 0) {
+    return null;
+  }
+  return {
+    rows: noteRows(categories),
+    card: (
+      <QueryDataBoundary query={notesQuery} title="Couldn’t load notes">
+        {categories.length === 0 ? null : (
+          <PlanNotesPanel>
+            <PlanNotes categories={categories} surface="screen" />
+          </PlanNotesPanel>
+        )}
+      </QueryDataBoundary>
+    ),
+  };
+};
+
 interface PlanOverviewTabProps {
   serviceTypeId: string;
   planId: string;
@@ -98,6 +147,7 @@ export const PlanOverviewTab = ({
   });
   const planningCenterUrl = selectedPlan?.planningCenterUrl ?? null;
   const planItemsQuery = usePlanItems(serviceTypeId, planId);
+  const notes = usePlanNotesCard(plan);
   const { data: planItems } = planItemsQuery;
   const { data: teamPositionGroups } = teamPositionsQuery;
   const { data: planTimes } = planTimesQuery;
@@ -107,6 +157,12 @@ export const PlanOverviewTab = ({
       ? null
       : summarizeStaffing(teamPositionGroups);
   const dateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  const upcoming = dateKey !== null && isUpcoming(dateKey);
+  const withoutFiles = useSongsWithoutFiles({
+    ...plan,
+    items: planItems,
+    upcoming,
+  });
   const seatFor = ({
     teamId,
     positionId,
@@ -114,10 +170,7 @@ export const PlanOverviewTab = ({
     const position = teamPositionGroups
       ?.find((group) => group.teamId === teamId)
       ?.positions.find(({ id }) => id === positionId);
-    return dateKey !== null &&
-      isUpcoming(dateKey) &&
-      position !== undefined &&
-      usesRoster(position)
+    return upcoming && position !== undefined && usesRoster(position)
       ? { ...plan, dateKey, position }
       : null;
   };
@@ -127,6 +180,7 @@ export const PlanOverviewTab = ({
     staffing,
     order,
     schedule,
+    songsWithoutFiles: withoutFiles.itemIds.size,
     peopleInConflict: conflicts.byPersonId.size,
   });
   const queries = [teamPositionsQuery, planItemsQuery, planTimesQuery];
@@ -143,7 +197,7 @@ export const PlanOverviewTab = ({
           checks={checks}
           isLoading={isLoading}
           incomplete={incomplete}
-          conflictStatus={conflicts.status}
+          lateChecks={[conflicts.status, withoutFiles.status]}
           planningCenterUrl={planningCenterUrl}
           onOpenPlanningCenter={armRosterRecheck}
         />
@@ -166,7 +220,11 @@ export const PlanOverviewTab = ({
       }
       songs={
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
-          <SongsCard plan={plan} order={order} />
+          <SongsCard
+            plan={plan}
+            order={order}
+            withoutFiles={withoutFiles.itemIds}
+          />
         </QueryDataBoundary>
       }
       times={
@@ -174,6 +232,7 @@ export const PlanOverviewTab = ({
           <TimesCard plan={plan} schedule={schedule} />
         </QueryDataBoundary>
       }
+      notes={notes}
       files={
         <PlanFilesBrowser
           key={`${serviceTypeId}:${planId}`}

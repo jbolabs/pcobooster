@@ -9,6 +9,8 @@ const NO_FILES: readonly PlanFile[] = [];
 export interface AllPlanFiles {
   readonly files: readonly PlanFile[];
   readonly loading: boolean;
+  /** Read since the view opened, or fresh from before: a song just added has its files here. */
+  readonly current: boolean;
   readonly failure: LoadFailure | null;
 }
 
@@ -18,9 +20,10 @@ export interface AllPlanFiles {
  */
 export const useAllPlanFiles = (
   serviceTypeId: string,
-  planId: string
+  planId: string,
+  enabled = true
 ): AllPlanFiles => {
-  const query = usePlanFiles(serviceTypeId, planId);
+  const query = usePlanFiles(serviceTypeId, planId, enabled);
   const {
     data,
     error,
@@ -32,10 +35,10 @@ export const useAllPlanFiles = (
     refetch,
   } = query;
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) {
+    if (enabled && hasNextPage && !isFetchingNextPage && !isError) {
       void fetchNextPage();
     }
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  }, [enabled, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
   const files = useMemo(
     () => data?.pages.flatMap((page) => page.files) ?? NO_FILES,
     [data]
@@ -55,6 +58,7 @@ export const useAllPlanFiles = (
     files,
     /** Some pages are still on their way. */
     loading: query.isPending || (hasNextPage && !isError),
+    current: query.isFetchedAfterMount || !query.isStale,
     failure,
   };
 };

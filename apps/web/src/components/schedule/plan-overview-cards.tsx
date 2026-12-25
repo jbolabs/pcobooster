@@ -163,6 +163,10 @@ const ReadinessCheckItem = ({
   );
 };
 
+/** Everyone's blocked days and other plans, and the songs' files. */
+type LateCheck = RosterConflicts["status"];
+const NO_LATE_CHECKS: readonly LateCheck[] = [];
+
 /** The checks a plan usually shows, so loading fills whole rows of cells. */
 const READINESS_CHECK_COUNT = 6;
 
@@ -170,7 +174,7 @@ const renderReadinessDescription = (
   checks: readonly ReadinessCheck[],
   isLoading: boolean,
   incomplete: boolean,
-  conflictStatus: RosterConflicts["status"]
+  lateChecks: readonly LateCheck[]
 ): ReactNode => {
   if (incomplete) {
     return "Couldn’t check everything";
@@ -179,12 +183,12 @@ const renderReadinessDescription = (
   if (isLoading) {
     return <SummarySkeleton />;
   }
-  // Only "Ready" also promises that everyone can make it, so only it waits for that check.
+  // Only "Ready" also promises what the late checks look for, so only it waits for them.
   if (checks.every(({ state }) => state === "done")) {
-    if (conflictStatus === "failed") {
+    if (lateChecks.includes("failed")) {
       return "Couldn’t check everything";
     }
-    if (conflictStatus === "checking") {
+    if (lateChecks.includes("checking")) {
       return <SummarySkeleton />;
     }
   }
@@ -196,7 +200,7 @@ export const ReadinessCard = ({
   checks,
   isLoading,
   incomplete,
-  conflictStatus = "checked",
+  lateChecks = NO_LATE_CHECKS,
   planningCenterUrl,
   onOpenPlanningCenter,
 }: {
@@ -204,8 +208,8 @@ export const ReadinessCard = ({
   checks: ReadinessCheck[];
   isLoading: boolean;
   incomplete: boolean;
-  /** Whether everyone's blocked days and other plans have been checked. */
-  conflictStatus?: RosterConflicts["status"];
+  /** How far the checks that fill in after the rest have come. */
+  lateChecks?: readonly LateCheck[];
   planningCenterUrl: string | null;
   onOpenPlanningCenter: () => void;
 }) => (
@@ -217,7 +221,7 @@ export const ReadinessCard = ({
         checks,
         isLoading,
         incomplete,
-        conflictStatus
+        lateChecks
       )}
     />
     <PanelBody>
@@ -474,9 +478,12 @@ const describeOrder = (order: PlanOrder): string | null => {
 export const SongsCard = ({
   plan,
   order,
+  withoutFiles,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
+  /** Songs with nothing to practice from. */
+  withoutFiles?: ReadonlySet<string>;
 }) => (
   <Panel>
     <PanelHeading
@@ -509,6 +516,9 @@ export const SongsCard = ({
               </SongLink>
             )}
           </span>
+          {withoutFiles?.has(song.id) === true ? (
+            <span className="text-status-scheduled shrink-0">No files</span>
+          ) : null}
           {song.keyLabel === null ? (
             <span className="text-status-scheduled">No key</span>
           ) : (
@@ -592,6 +602,7 @@ export const OverviewLayout = ({
   people,
   songs,
   times,
+  notes = null,
   files,
 }: {
   readiness: ReactNode;
@@ -601,6 +612,8 @@ export const OverviewLayout = ({
   people: ReactNode;
   songs: ReactNode;
   times: ReactNode;
+  /** Null while there are none to show, so an ordinary plan has no empty card. */
+  notes?: { rows: number; card: ReactNode } | null;
   files: ReactNode;
 }) => {
   // The staffing bar and its legend take a row of their own.
@@ -617,6 +630,7 @@ export const OverviewLayout = ({
             { key: "people", rows: peopleRows, card: people },
             { key: "songs", rows: order?.songs.length ?? 4, card: songs },
             { key: "times", rows: schedule?.times.length ?? 3, card: times },
+            ...(notes === null ? [] : [{ key: "notes", ...notes }]),
             { key: "files", rows: 0, card: files },
           ]}
         />

@@ -1,8 +1,10 @@
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import type { RequestContext } from "@pcobooster/api/application/context";
 import type { ApplicationFault } from "@pcobooster/api/application/errors";
-import type { PlanningCenterAccess } from "@pcobooster/api/application/planning-center-access";
-import { withPlanningCenterFaults } from "@pcobooster/api/application/planning-center-access";
+import {
+  PlanningCenterAccess,
+  withPlanningCenterFaults,
+} from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { OrganizationTimeZone } from "@pcobooster/api/application/planning-center/organization-time-zone";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
@@ -13,6 +15,7 @@ import {
   getPlanDetails,
 } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
 import type { PlanDirection } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
+import { getPlanNotes } from "@pcobooster/api/modules/planning-center/get-plan-notes";
 import { getPlansForServiceType } from "@pcobooster/api/modules/planning-center/get-plans";
 import { getServiceTypes } from "@pcobooster/api/modules/planning-center/get-service-types";
 import {
@@ -32,6 +35,8 @@ import type {
   CreatedPlan,
   CreatePlanInput,
   PlanHistoryPage,
+  PlanInput,
+  PlanNoteCategory,
   PlanTemplate,
   PlanTitles,
   UpdatePlanInput,
@@ -136,6 +141,23 @@ export const getCatalogPlan = (input: {
       })
     );
   });
+
+/** Notes can name anyone in free text, which no alias covers, so a presentation shows none. */
+export const getCatalogPlanNotes = (
+  input: PlanInput
+): Effect.Effect<
+  PlanNoteCategory[],
+  ApplicationFault,
+  PlanningCenterAccess | PlanningCenterCatalog | PlanningCenterPlans
+> =>
+  Effect.gen(function* listPlanNotes() {
+    const access = yield* PlanningCenterAccess;
+    const plansService = yield* PlanningCenterPlans;
+    const catalogService = yield* PlanningCenterCatalog;
+    return access.presentation
+      ? []
+      : yield* getPlanNotes(input, { catalogService, plansService });
+  }).pipe(withPlanningCenterFaults);
 
 export const getCatalogAdjacentPlans = (input: {
   readonly serviceTypeId: string;

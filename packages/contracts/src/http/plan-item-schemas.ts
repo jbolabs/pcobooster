@@ -53,6 +53,12 @@ export const planItemNoteSchema = Schema.Struct({
   content: Schema.String,
 });
 
+/** Who leads an item: a person, or a position that whoever is scheduled in it leads from. */
+export const planItemLeaderSchema = Schema.Struct({
+  kind: Schema.Literals(["person", "position"]),
+  id: Schema.String,
+});
+
 export const planItemSchema = Schema.Struct({
   song: Schema.NullOr(planItemSongSchema),
   arrangement: Schema.NullOr(planItemArrangementSchema),
@@ -71,6 +77,8 @@ export const planItemSchema = Schema.Struct({
   notes: Schema.optional(mutableArray(planItemNoteSchema)),
   /** Seconds the item really took each time Services LIVE ran it, in the order it ran. */
   liveLengths: Schema.optional(mutableArray(finiteNumber)),
+  /** Absent, too, from answers saved before they were read. */
+  leaders: Schema.optional(mutableArray(planItemLeaderSchema)),
 });
 
 export type PlanItemSong = typeof planItemSongSchema.Type;
@@ -79,5 +87,6 @@ export type PlanItemType = typeof planItemTypeSchema.Type;
 export type PlanItemServicePosition = typeof planItemServicePositionSchema.Type;
 export type PlanItemKey = typeof planItemKeySchema.Type;
 export type PlanItemNote = typeof planItemNoteSchema.Type;
+export type PlanItemLeader = typeof planItemLeaderSchema.Type;
 export type LayoutOption = typeof layoutOptionSchema.Type;
 export type PlanItem = typeof planItemSchema.Type;

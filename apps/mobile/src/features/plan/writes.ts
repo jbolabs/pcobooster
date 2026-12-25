@@ -1,5 +1,10 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
-import { insertCustomPosition } from "@pcobooster/planning-center-models/custom-position";
+import {
+  addPosition,
+  emptyPosition,
+  withPosition,
+} from "@pcobooster/planning-center-models/add-position";
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import type {
   FilledPositionPerson,
   PlanItem,
@@ -91,21 +96,6 @@ const entries = <Data>(pairs: [QueryKey, Data | undefined][]): Entries<Data> =>
       data === undefined ? [] : [[JSON.stringify(key), [key, data]] as const]
     )
   );
-
-/** A custom position a refetch dropped before its first assignment comes back with it. */
-const withCustomPosition = (
-  groups: TeamPositionGroup[],
-  position: TeamPosition
-): TeamPositionGroup[] =>
-  position.source !== "custom" ||
-  groups.some(
-    (group) =>
-      group.teamId === position.teamId &&
-      group.positions.some((slot) => slot.id === position.id)
-  )
-    ? groups
-    : (insertCustomPosition(groups, position.teamId, position.name)?.groups ??
-      groups);
 
 /**
  * Optimistic edits apply immediately; transport writes share one ordered queue. Each edit
@@ -496,13 +486,13 @@ export class PlanWriter {
     return outcome;
   }
 
-  addPosition(teamId: string, name: string): TeamPosition | undefined {
-    const result = insertCustomPosition(this.roster.acknowledged, teamId, name);
-    if (result === undefined) {
-      return undefined;
-    }
-    this.roster.commit((groups) => withCustomPosition(groups, result.position));
-    return result.position;
+  /** Shows a position on the plan, bringing in its team when it isn't there. */
+  addPosition(added: NewPosition): TeamPosition {
+    const { position } = addPosition(this.roster.acknowledged, added);
+    this.roster.commit((groups) =>
+      withPosition(groups, position, added.teamName)
+    );
+    return position;
   }
 
   async adjust(
@@ -588,7 +578,8 @@ export class PlanWriter {
       {
         roster: (groups) =>
           addRosterPerson(
-            withCustomPosition(groups, position),
+            // A position nobody was on yet may have left with a refetch.
+            withPosition(groups, emptyPosition(position), teamName),
             position,
             person,
             state.location.person.planPersonId

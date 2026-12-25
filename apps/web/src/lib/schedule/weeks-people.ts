@@ -139,3 +139,17 @@ export const buildWeeksPeople = (
         b.served - a.served || a.person.name.localeCompare(b.person.name)
     );
 };
+
+/**
+ * The rows in the order they first had, so scheduling someone doesn't move another person under
+ * the pointer. Anyone new comes last.
+ */
+export const keepOrder = (
+  rows: readonly WeeksPeopleRow[],
+  personIds: readonly string[] | null
+): WeeksPeopleRow[] => {
+  const places = new Map(personIds?.map((id, index) => [id, index]));
+  const placeOf = ({ person }: WeeksPeopleRow) =>
+    places.get(person.id) ?? places.size;
+  return rows.toSorted((a, b) => placeOf(a) - placeOf(b));
+};

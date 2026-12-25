@@ -1,3 +1,4 @@
+import { PLAN_FILE_SAMPLES } from "@pcobooster/contracts/http/plan-files.fixture";
 import type {
   PlanItem,
   PlanTime,
@@ -17,7 +18,7 @@ import {
 import { createElement } from "react";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PlanOverviewTab } from "@/components/schedule/plan-overview-tab";
 import { queryKeys } from "@/lib/query-keys";
@@ -178,6 +179,35 @@ describe("plan Overview failed reads", () => {
   });
 });
 
+const song = (id: string, title: string): PlanItem => ({
+  id,
+  title,
+  itemType: "song",
+  sequence: 1,
+  servicePosition: "during",
+  length: 300,
+  description: "",
+  htmlDetails: "",
+  customArrangementSequence: [],
+  song: null,
+  arrangement: null,
+  key: { id: "key", name: "", startingKey: "G", endingKey: "G" },
+  layout: null,
+});
+
+/** A page whose one file belongs to song "a"; more pages follow when it has a next offset. */
+const pageOfFiles = (nextOffset: number | null) => ({
+  pages: [
+    {
+      files: [
+        { ...PLAN_FILE_SAMPLES[0].file, ownerType: "Item", ownerId: "a" },
+      ],
+      nextOffset,
+    },
+  ],
+  pageParams: [0],
+});
+
 describe("plan Overview when everything else is ready", () => {
   const readyPlan = {
     teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([
@@ -214,21 +244,7 @@ describe("plan Overview when everything else is ready", () => {
   ) => {
     const client = createClient();
     client.setQueryData<PlanItem[]>(queryKeys.planItems("service", "plan"), [
-      {
-        id: "song",
-        title: "Kindle",
-        itemType: "song",
-        sequence: 1,
-        servicePosition: "during",
-        length: 300,
-        description: "",
-        htmlDetails: "",
-        customArrangementSequence: [],
-        song: null,
-        arrangement: null,
-        key: { id: "key", name: "", startingKey: "G", endingKey: "G" },
-        layout: null,
-      },
+      song("song", "Kindle"),
     ]);
     return await renderOverview(client, { ...readyPlan, conflicts });
   };
@@ -244,6 +260,42 @@ describe("plan Overview when everything else is ready", () => {
     await expect(
       render({ byPersonId: nobody, status: "failed" })
     ).resolves.toContain("Couldn’t check everything");
+  });
+
+  it("says which song has no files, once they have all been read", async () => {
+    vi.useFakeTimers({
+      now: new Date("2027-01-01T18:00:00Z"),
+      toFake: ["Date"],
+    });
+    const client = createClient();
+    client.setQueryData<PlanItem[]>(queryKeys.planItems("service", "plan"), [
+      song("a", "Kindle"),
+      song("b", "Quiet Harbor"),
+    ]);
+    const renderUpcoming = async () =>
+      await renderOverview(client, {
+        ...readyPlan,
+        selectedPlan: {
+          id: "plan",
+          title: "January 3",
+          createdAt: new Date("2026-12-01T18:00:00Z"),
+          sortDate: new Date("2027-01-03T17:00:00Z"),
+        },
+      });
+    client.setQueryData(
+      queryKeys.planFiles("service", "plan"),
+      pageOfFiles(100)
+    );
+    const reading = await renderUpcoming();
+    expect(reading).not.toMatch(/No files|Ready</u);
+    client.setQueryData(
+      queryKeys.planFiles("service", "plan"),
+      pageOfFiles(null)
+    );
+    const read = await renderUpcoming();
+    expect(read).toContain("1 song has no files");
+    expect(read).toMatch(/Quiet Harbor.*No files/u);
+    vi.useRealTimers();
   });
 
   it("counts the people found so far", async () => {
