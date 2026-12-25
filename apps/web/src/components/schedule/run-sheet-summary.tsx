@@ -101,7 +101,7 @@ const LengthLine = ({
   return (
     <p className="text-muted-foreground text-sm tabular-nums">
       {time === null ? null : (
-        <span className="text-foreground mr-2 font-medium">
+        <span className="text-foreground inline-block w-18 font-medium">
           {formatTimeOfDay(time.startsAt, timeZone)}
         </span>
       )}
