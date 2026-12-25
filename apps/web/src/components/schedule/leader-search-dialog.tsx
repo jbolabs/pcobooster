@@ -2,7 +2,10 @@ import {
   formatCalendarDateLabel,
   orgCalendarDaysBetween,
 } from "@pcobooster/planning-center-models/calendar";
-import { keysStartTicked } from "@pcobooster/planning-center-models/plan-leaders";
+import {
+  keysStartTicked,
+  positionForAnyService,
+} from "@pcobooster/planning-center-models/plan-leaders";
 import type { LedSong } from "@pcobooster/planning-center-models/plan-leaders";
 import {
   formatTimeOfDay,
@@ -581,7 +584,7 @@ const LeaderSearchDialog = ({
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Find a leader</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            {`${formatCalendarDateLabel(new Date(seat.dateKey), timeZone, "weekdayMonthDay")}. “Led” is a song on a plan where they were ${seat.position.name}, in the past year.`}
+            {`${formatCalendarDateLabel(new Date(seat.dateKey), timeZone, "weekdayMonthDay")}. “Led” is a song on a plan where they were ${positionForAnyService(seat.position.name)}, in the past year.`}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <LeaderSearch

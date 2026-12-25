@@ -23,6 +23,13 @@ export const mayLeadSongs = (positionName: string, teamName: string): boolean =>
   LEADS_SONGS.test(positionName.trim()) ||
   resolvePositionIconId(positionName, teamName) === "mic-vocal";
 
+const WHICH_SERVICE =
+  /[\s\p{Pd}(,:/]+(?:am|a\.m\.|pm|p\.m\.|morning|evening)\)?$/iu;
+
+/** "Leader-Am" and "Leader - PM" are both "Leader": one position, kept apart for each service. */
+export const positionForAnyService = (name: string): string =>
+  name.trim().replace(WHICH_SERVICE, "");
+
 export interface SongToLead {
   readonly item: PlanItem;
   readonly songId: string;
@@ -155,8 +162,8 @@ const changeTo = (
 };
 
 /**
- * Each song as this person would lead it. "Led" means they were in this very position on a past
- * plan with the song: churches rarely say who led which one.
+ * Each song as this person would lead it. "Led" means they were in this position, for any service,
+ * on a past plan with the song: churches rarely say who led which one.
  */
 export const ledSongsOf = ({
   songs,
@@ -180,11 +187,16 @@ export const ledSongsOf = ({
   options: ReadonlyMap<string, SongOptionSet>;
   now: Date;
 }): LedSong[] => {
+  const teamName = positionForAnyService(position.teamName);
+  const positionName = positionForAnyService(position.name);
   const planIds = new Set(
-    pastPositions.flatMap(({ planId, teamName, positionName }) =>
-      teamName === position.teamName &&
-      matchesAssignmentPosition(positionName, position.name)
-        ? [planId]
+    pastPositions.flatMap((past) =>
+      positionForAnyService(past.teamName) === teamName &&
+      matchesAssignmentPosition(
+        positionForAnyService(past.positionName),
+        positionName
+      )
+        ? [past.planId]
         : []
     )
   );
