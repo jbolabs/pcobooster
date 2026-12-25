@@ -1,7 +1,8 @@
-import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
+import {
+  computeNewVolunteers,
+  nextOpenPlan,
+} from "@pcobooster/planning-center-models/new-volunteers";
 import { describe, expect, it } from "vitest";
-
-import { computeNewVolunteers, nextOpenPlan } from "@/lib/new-volunteers";
 
 const TODAY = "2026-12-24";
 
@@ -9,31 +10,7 @@ const member = (
   id: string,
   servedDays180: number,
   nextServingOn: string | null = null
-): PeopleDashboardPerson => ({
-  id,
-  name: id,
-  initials: id,
-  photoThumbnailUrl: null,
-  teams: ["Band"],
-  rhythm: {
-    lastServedOn: null,
-    nextServingOn,
-    servedDays30: 0,
-    servedDays90: 0,
-    servedDays180,
-    upcomingDays30: 0,
-    typicalGapDays: null,
-    requests180: 0,
-    declined180: 0,
-    pendingUpcoming: 0,
-    nextPendingOn: null,
-    declinedAhead: [],
-  },
-  roles: [],
-  servedPositions: [],
-  tirednessDays: [],
-  monthDays: [],
-});
+) => ({ id, name: id, rhythm: { nextServingOn, servedDays180 } });
 
 const team = (
   id: string,
