@@ -37,10 +37,18 @@ export interface WriteBody {
   readonly relationships?: Attributes;
 }
 
+/** What a read answered, refused or not. */
+export interface Peek {
+  readonly status: number;
+  /** The first page’s records, then anything included with them. */
+  readonly rows: readonly Resource[];
+}
+
 /** Planning Center's own API, past every cache pcobooster keeps. */
 export interface ChurchApi {
   readonly get: (path: string) => Promise<Resource | null>;
   readonly list: (path: string) => Promise<Resource[]>;
+  readonly peek: (path: string) => Promise<Peek>;
   readonly write: (
     method: "POST" | "PATCH" | "DELETE",
     path: string,
@@ -113,6 +121,16 @@ export const makeChurchApi = (
       }
       throw new CheckFailureError(`${path} has more than ${MAX_PAGES} pages`);
     },
+    peek: async (path) => {
+      const response = await send("GET", path);
+      const document = response.ok
+        ? Schema.decodeUnknownSync(documentSchema)(await response.json())
+        : null;
+      return {
+        status: response.status,
+        rows: [...[document?.data ?? []].flat(), ...(document?.included ?? [])],
+      };
+    },
     write: async (method, path, body) => {
       const response = await send(method, path, body);
       const decoded = Schema.decodeUnknownOption(documentSchema)(
@@ -162,6 +180,8 @@ export interface CheckContext {
   readonly place: Place;
   /** The plan and songs every step but the first two writes to. */
   readonly scratch: Scratch;
+  /** Planning Center as the lowest-access volunteer sees it; it can only read. */
+  readonly viewer: Pick<ChurchApi, "peek"> | null;
   /** Waits for a person to change a setting only the browser has; null when nobody is there. */
   readonly pause: ((instruction: string) => Promise<void>) | null;
 }

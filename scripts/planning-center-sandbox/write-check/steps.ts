@@ -5,13 +5,15 @@
  * they report what Planning Center did.
  */
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
+import { servicesPermissionLevelSchema } from "@pcobooster/planning-center-models/access";
 import {
   addCalendarDaysToDayKey,
   zonedWallTimeToUtcIso,
 } from "@pcobooster/planning-center-models/calendar";
+import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
-import { sandboxPeople } from "../roster";
+import { sandboxPeople, sandboxViewer } from "../roster";
 import {
   assign,
   CheckFailureError,
@@ -28,7 +30,7 @@ import {
   titlesInOrder,
   unassign,
 } from "./church";
-import type { CheckContext, WriteBody } from "./church";
+import type { CheckContext, Peek, WriteBody } from "./church";
 import { relatedId, relatedIds } from "./guard";
 
 export type StepResult =
@@ -839,6 +841,71 @@ const lastSung: Step = {
   },
 };
 
+const say = (what: string, read: Peek, seen: boolean): string =>
+  `${what}: ${seen ? "yes" : "no"} (${read.status})`;
+
+const VIEWER_CHART = "VERSE 1\n[D]Evening [G]falls";
+
+/** Decides whether volunteers get the People and Songs tabs, and links from a plan to its songs. */
+const viewerReads: Step = {
+  name: "What can a Scheduled Viewer read?",
+  run: async (context) => {
+    const { church, scratch, viewer } = context;
+    if (viewer === null) {
+      return skipped("run with --viewer and a Scheduled Viewer’s token");
+    }
+    const { rows } = await viewer.peek("me");
+    const me = required(rows[0], "signed-in viewer");
+    expectSame(me.id, sandboxPeople[sandboxViewer], "The viewer’s person");
+    const level = Schema.decodeUnknownSync(servicesPermissionLevelSchema);
+    expectSame(
+      [
+        level(me.attributes.max_plan_permissions),
+        level(me.attributes.song_permissions),
+      ],
+      ["Scheduled Viewer", "Scheduled Viewer"],
+      "The viewer’s plan and song access"
+    );
+
+    const [planned, unplanned] = scratch.songs;
+    const arrangement = `songs/${planned.id}/arrangements/${planned.arrangementId}`;
+    await church.write("PATCH", arrangement, {
+      type: "Arrangement",
+      attributes: { chord_chart: VIEWER_CHART, chord_chart_key: "D" },
+    });
+    const charted = required(await church.get(arrangement), "arrangement");
+    expectSame(charted.attributes.chord_chart, VIEWER_CHART, "Chart");
+
+    const person = await assign(context, sandboxViewer, "Guitar");
+    const songs = await viewer.peek("songs");
+    const song = await viewer.peek(`songs/${planned.id}`);
+    const chart = await viewer.peek(arrangement);
+    const items = await viewer.peek(
+      `${planPath(context)}/items?include=song,arrangement`
+    );
+    const other = await viewer.peek(`songs/${unplanned.id}`);
+    const people = await viewer.peek("people");
+    await unassign(context, sandboxViewer, person);
+
+    const hasChart = (read: Peek): boolean =>
+      read.rows.some((row) => row.attributes.chord_chart === VIEWER_CHART);
+    return answered(
+      [
+        say("a song on their plan", song, song.rows.length > 0),
+        say("its chart", chart, hasChart(chart)),
+        say("its chart read with the plan’s items", items, hasChart(items)),
+        say("a song on no plan of theirs", other, other.rows.length > 0),
+        say("the Songs list", songs, songs.rows.length > 0),
+        say(
+          "other people in the People list",
+          people,
+          people.rows.some(({ id }) => id !== me.id)
+        ),
+      ].join("; ")
+    );
+  },
+};
+
 const signUp: Step = {
   name: "Can a volunteer take an open spot? (PR 541)",
   run: async (context) => {
@@ -917,5 +984,6 @@ export const steps: readonly Step[] = [
   blockSomeoneElse,
   reminders,
   lastSung,
+  viewerReads,
   signUp,
 ];
