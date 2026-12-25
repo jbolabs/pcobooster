@@ -5,13 +5,17 @@ import {
   parseMusicalKey,
 } from "@pcobooster/planning-center-models/key-theory";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import { songRefOf } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  seenItemOf,
+  songRefOf,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type {
   RemovedSong,
   SeenSong,
   SeenSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
+import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanTime,
@@ -84,6 +88,8 @@ interface SongDay {
   readonly date: Date;
   /** Every key it is in that day, usually one; empty while none is chosen. */
   readonly keys: readonly string[];
+  /** Kept in reserve that day, so it may not be sung. */
+  readonly isBackup: boolean;
   /** What changed that day since the person last looked, where that is remembered. */
   readonly seen?: SeenSong;
 }
@@ -117,6 +123,7 @@ type PlanWithItems = Pick<ScheduledPlan, "sortDate"> & {
 interface FoundDay {
   readonly date: Date;
   readonly keys: Set<string>;
+  isBackup: boolean;
   seen: SeenSong | undefined;
 }
 
@@ -155,12 +162,14 @@ const withRemoved = (
     .map(([dayKey, { date }]) => ({
       dayKey,
       date,
-      songs: days.get(dayKey)?.songs ?? [],
+      songs: (days.get(dayKey)?.songs ?? []).toSorted(
+        (a, b) => Number(a.isBackup) - Number(b.isBackup)
+      ),
       removed: removed.get(dayKey)?.songs ?? [],
     }))
     .toSorted((a, b) => a.date.getTime() - b.date.getTime());
 
-/** Songs by the day they are first needed, soonest first, in the order they are played. */
+/** Songs by the day they are first needed, soonest first, in the order they are played, backups last. */
 export const songsToLearn = (
   plans: readonly PlanWithItems[],
   orgTimeZone: string
@@ -170,6 +179,7 @@ export const songsToLearn = (
     (a, b) => a.sortDate.getTime() - b.sortDate.getTime()
   )) {
     const dayKey = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+    const spareIds = spareIdsOf(items);
     for (const item of items) {
       if (item.itemType !== "song") {
         continue;
@@ -180,12 +190,14 @@ export const songsToLearn = (
       const day: FoundDay = song.days.get(dayKey) ?? {
         date: sortDate,
         keys: new Set(),
+        isBackup: true,
         seen: undefined,
       };
       song.days.set(dayKey, day);
+      day.isBackup &&= spareIds.has(item.id);
       // Of two services on one day, the one that changed is the one to tell about.
       if (day.seen === undefined || day.seen.change === null) {
-        day.seen = seen?.[id];
+        day.seen = seen === undefined ? undefined : seenItemOf(item, seen);
       }
       const key = keyLabelOf(item.key);
       if (key !== null) {
@@ -200,7 +212,7 @@ export const songsToLearn = (
     if (first === undefined) {
       continue;
     }
-    const [dayKey, { date, keys, seen }] = first;
+    const [dayKey, { date, keys, isBackup, seen }] = first;
     const day = days.get(dayKey) ?? { date, songs: [] };
     days.set(dayKey, day);
     day.songs.push({
@@ -210,10 +222,12 @@ export const songsToLearn = (
       title: item.title,
       date,
       keys: [...keys],
+      isBackup,
       seen,
       again: later.map(([, next]) => ({
         date: next.date,
         keys: [...next.keys],
+        isBackup: next.isBackup,
         seen: next.seen,
       })),
     });
@@ -233,10 +247,11 @@ export const hasLaterChange = ({ again }: Pick<SongToLearn, "again">) =>
 
 /**
  * "Also Jan 4, Jan 11", or with each day's key once any differs: "Also Jan 4 in A". A key that
- * changed since the last look says so: "Also Jan 4 in A (was G)".
+ * changed since the last look says so: "Also Jan 4 in A (was G)", and so does a day it is only a
+ * backup, or no longer is: "Also Jan 4 as a backup".
  */
 export const songAgainNote = (
-  { keys, again }: SongToLearn,
+  { keys, isBackup, again }: SongToLearn,
   formatDay: (date: Date) => string
 ): string | null => {
   if (again.length === 0) {
@@ -248,8 +263,14 @@ export const songAgainNote = (
       day.keys.length > 0 &&
       (keysLabel(day.keys) !== usual || formerKeyOf(day) !== null)
   );
+  const roleOf = (day: SongDay): string => {
+    if (day.isBackup === isBackup) {
+      return "";
+    }
+    return day.isBackup ? " as a backup" : " in the set";
+  };
   const days = again.map((day) => {
-    const label = formatDay(day.date);
+    const label = `${formatDay(day.date)}${roleOf(day)}`;
     if (!saysKeys || day.keys.length === 0) {
       return label;
     }
