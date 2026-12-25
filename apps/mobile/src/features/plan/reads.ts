@@ -1,4 +1,5 @@
 import { callForQuery } from "@pcobooster/client/query";
+import type { SetWindow } from "@pcobooster/planning-center-models/recent-sets";
 import { queryOptions } from "@tanstack/react-query";
 
 import type { ProductClientContextValue } from "../../app-shell/queries";
@@ -132,6 +133,23 @@ export const planReads = {
       queryFn: async (context) =>
         await callForQuery(context, client, (api) =>
           api.catalog.serviceTypes()
+        ),
+      staleTime: 600_000,
+    }),
+  /** One service type's plans over a stretch of days. */
+  window: (
+    { client, scope }: PlanReadContext,
+    serviceTypeId: string,
+    { startDay, days }: SetWindow
+  ) =>
+    queryOptions({
+      queryKey: [scope, "catalog.planWindow", serviceTypeId, startDay, days],
+      queryFn: async (context) =>
+        await callForQuery(context, client, (api) =>
+          api.catalog.planWindow({
+            params: { serviceTypeId },
+            query: { startDay, days },
+          })
         ),
       staleTime: 600_000,
     }),

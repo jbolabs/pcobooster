@@ -56,6 +56,7 @@
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
     "./custom-position": "./src/custom-position.ts",
     "./planning-center-person-url": "./src/planning-center-person-url.ts",
+    "./recent-sets": "./src/recent-sets.ts",
     "./usual-length": "./src/usual-length.ts"
   },
   "scripts": {

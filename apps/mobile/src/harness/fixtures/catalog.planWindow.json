@@ -2,12 +2,19 @@
   "default": [],
   "cases": [
     {
-      "match": {"serviceTypeId": "1101"},
+      "match": {"serviceTypeId": "1101", "startDay": "2026-09-01"},
       "output": [
         {"id": "881260906", "title": "Good Soil", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260906", "createdAt": "2026-06-28T18:22:00.000Z", "sortDate": "2026-09-06T16:00:00.000Z", "seriesTitle": "Rooted"},
         {"id": "881260913", "title": "Through Dry Seasons", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260913", "createdAt": "2026-07-05T18:22:00.000Z", "sortDate": "2026-09-13T16:00:00.000Z", "seriesTitle": "Rooted"},
         {"id": "881260920", "title": "Branches", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260920", "createdAt": "2026-07-12T18:22:00.000Z", "sortDate": "2026-09-20T16:00:00.000Z", "seriesTitle": "Rooted"},
         {"id": "881260927", "title": "Fruit That Lasts", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881260927", "createdAt": "2026-07-19T18:22:00.000Z", "sortDate": "2026-09-27T16:00:00.000Z", "seriesTitle": "Rooted"}
+      ]
+    },
+    {
+      "match": {"serviceTypeId": "1101", "startDay": "2026-10-01"},
+      "output": [
+        {"id": "881261004", "title": "Deep Roots", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881261004", "createdAt": "2026-07-26T18:22:00.000Z", "sortDate": "2026-10-04T16:00:00.000Z", "seriesTitle": "Rooted"},
+        {"id": "881261011", "title": "Rooted Together", "seriesId": "77006", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881261011", "createdAt": "2026-08-02T18:22:00.000Z", "sortDate": "2026-10-11T16:00:00.000Z", "seriesTitle": "Rooted"}
       ]
     }
   ]

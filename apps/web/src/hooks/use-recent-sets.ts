@@ -1,5 +1,10 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import {
+  setWindows,
+  splitSets,
+} from "@pcobooster/planning-center-models/recent-sets";
+import type { SetWindow } from "@pcobooster/planning-center-models/recent-sets";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQueries } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
@@ -10,8 +15,6 @@ import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
 import { savedSetPlans } from "@/lib/agenda-cache";
 import { currentDate } from "@/lib/clock";
 import { queryKeys } from "@/lib/query-keys";
-import { setWindows, splitSets } from "@/lib/recent-sets";
-import type { SetWindow } from "@/lib/recent-sets";
 import { productClient } from "@/product-client";
 
 export const planWindowQueryOptions = (

@@ -10,7 +10,7 @@ import {
   PanelHeader,
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { parseSongsView } from "@/lib/recent-sets";
+import { parseSongsView } from "@/lib/songs-view";
 
 export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
   <output className="block shrink-0" aria-busy aria-label="Loading songs">
