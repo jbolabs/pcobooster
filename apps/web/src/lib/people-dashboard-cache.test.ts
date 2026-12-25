@@ -100,6 +100,7 @@ const roster = (): PeopleDashboardRoster => ({
     },
   ],
   ledTeamIds: ["team-1"],
+  ledTeams: [],
 });
 
 const activity = (id: string): PeopleDashboardActivity => {

@@ -1,4 +1,3 @@
-import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 
 import { PhoneSideScroll } from "@/components/page-shell";
@@ -17,6 +16,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
+import { weekDateLabels } from "@/lib/schedule/week-date-labels";
 import type { WeeksView } from "@/lib/weeks-view";
 
 /** Waits for every week's teams, so it isn't said too early. */
@@ -35,23 +35,22 @@ const NoWeekPositions = ({ weeks }: { weeks: readonly WeekPlan[] }) =>
   ) : null;
 
 /** The weeks' dates in one line, for the top of a phone. */
-const WeekDates = ({ weeks }: { weeks: readonly WeekPlan[] }) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  return (
-    <div className="flex py-2 text-sm font-semibold">
-      <span className={`${positionColumnWidth} bg-card sticky left-0`} />
-      {weeks.map(({ plan, dateKey }) => (
-        <span key={plan.id} className={`${weekColumnWidth} px-3`}>
-          {formatCalendarDateLabel(
-            new Date(dateKey),
-            orgTimeZone,
-            "weekdayMonthDay"
-          )}
-        </span>
-      ))}
-    </div>
-  );
-};
+const WeekDates = ({
+  weeks,
+  dateLabels,
+}: {
+  weeks: readonly WeekPlan[];
+  dateLabels: readonly string[];
+}) => (
+  <div className="flex py-2 text-sm font-semibold">
+    <span className={`${positionColumnWidth} bg-card sticky left-0`} />
+    {weeks.map(({ plan }, index) => (
+      <span key={plan.id} className={`${weekColumnWidth} px-3`}>
+        {dateLabels[index]}
+      </span>
+    ))}
+  </div>
+);
 
 /** One service type's coming weeks side by side, with all its teams or only some. */
 export const WeeksTable = ({
@@ -72,6 +71,10 @@ export const WeeksTable = ({
   fill?: WeeksFill;
 }) => {
   const { canScheduleTeam } = usePlanControls(serviceTypeId);
+  const dateLabels = weekDateLabels(
+    weeks.map(({ dateKey }) => dateKey),
+    useOrganizationTimeZone()
+  );
   const shown = weeks.map((week): WeekPlan => ({
     ...week,
     groups:
@@ -80,7 +83,9 @@ export const WeeksTable = ({
         : week.groups?.filter(({ teamId }) => teamIds.has(teamId)),
   }));
   return (
-    <PhoneSideScroll headings={<WeekDates weeks={weeks} />}>
+    <PhoneSideScroll
+      headings={<WeekDates weeks={weeks} dateLabels={dateLabels} />}
+    >
       {isPending ? <WeeksGridSkeleton /> : null}
       {!isPending && weeks.length === 0 ? (
         <Empty>
@@ -103,13 +108,17 @@ export const WeeksTable = ({
                     {view === "people" ? "Person" : "Position"}
                   </span>
                 </th>
-                {shown.map((week) => (
+                {shown.map((week, index) => (
                   <th
                     key={week.plan.id}
                     scope="col"
                     className={`${weekColumnClassName} bg-card top-0 z-[15] snap-start scroll-ml-28 py-2 text-left md:sticky`}
                   >
-                    <WeekHeading serviceTypeId={serviceTypeId} week={week} />
+                    <WeekHeading
+                      serviceTypeId={serviceTypeId}
+                      week={week}
+                      dateLabel={dateLabels[index] ?? ""}
+                    />
                   </th>
                 ))}
               </tr>

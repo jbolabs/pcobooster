@@ -63,6 +63,7 @@ const roster = (
     },
   ],
   ledTeamIds,
+  ledTeams: [],
 });
 
 const activity = (

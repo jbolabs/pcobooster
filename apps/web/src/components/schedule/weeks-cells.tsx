@@ -1,4 +1,3 @@
-import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import {
@@ -42,7 +41,6 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { useFillLineup } from "@/hooks/use-fill-lineup";
-import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
@@ -306,12 +304,13 @@ const SuggestedSeat = ({
 export const WeekHeading = ({
   serviceTypeId,
   week,
+  dateLabel,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
+  dateLabel: string;
 }) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  const { plan, dateKey, groups } = week;
+  const { plan, groups } = week;
   const title = plan.seriesTitle ?? plan.title;
   const counts = groups === undefined ? null : countWeek(groups);
   return (
@@ -330,13 +329,7 @@ export const WeekHeading = ({
       }
     >
       <span className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold tabular-nums">
-          {formatCalendarDateLabel(
-            new Date(dateKey),
-            orgTimeZone,
-            "weekdayMonthDay"
-          )}
-        </span>
+        <span className="text-sm font-semibold tabular-nums">{dateLabel}</span>
         <span className="text-muted-foreground truncate text-xs font-normal">
           {isNonEmptyString(title) ? title : "Untitled"}
         </span>

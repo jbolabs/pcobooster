@@ -421,6 +421,13 @@ export const peopleDashboardRosterSchema = Schema.Struct({
   teams: mutableArray(peopleDashboardTeamSchema),
   /** Teams the signed-in person leads; empty when they lead none or are unknown. */
   ledTeamIds: mutableArray(Schema.String),
+  /** Every active team they lead, also those with no members, which `teams` leaves out. */
+  ledTeams: mutableArray(
+    Schema.Struct({
+      id: Schema.String,
+      serviceTypeId: Schema.NullOr(Schema.String),
+    })
+  ),
 });
 
 export const peopleDashboardActivityBatchSchema = Schema.Struct({

@@ -1,4 +1,4 @@
-import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import type { ReactNode, Ref } from "react";
 
 import { BackToServices } from "@/components/back-to-services";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -17,24 +17,44 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { usePeopleDashboardRoster } from "@/hooks/use-people-dashboard";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useWeeks } from "@/hooks/use-weeks";
-import { ledTeamsByServiceType } from "@/lib/schedule/led-teams";
+import {
+  hasNothingPlanned,
+  ledTeamsByServiceType,
+} from "@/lib/schedule/led-teams";
+import type { LedTeamsInServiceType } from "@/lib/schedule/led-teams";
 import type { WeeksView } from "@/lib/weeks-view";
 
+const SectionFrame = ({
+  name,
+  ref,
+  children,
+}: {
+  name: string;
+  ref?: Ref<HTMLElement>;
+  children: ReactNode;
+}) => (
+  <section ref={ref} aria-label={name} className="flex flex-col gap-2">
+    <h2 className="sticky left-0 w-fit px-1 text-base font-semibold">{name}</h2>
+    {children}
+  </section>
+);
+
+/** Nothing at all once these teams turn out to have nothing coming up. */
 const ServiceTypeWeeks = ({
-  serviceTypeId,
+  serviceType: { id, name },
   teamIds,
   view,
-}: {
-  serviceTypeId: string;
-  teamIds: ReadonlySet<string>;
-  view: WeeksView;
-}) => {
-  const { weeks, plansQuery, error, isRetrying, retryFailed } =
-    useWeeks(serviceTypeId);
+}: LedTeamsInServiceType & { view: WeeksView }) => {
+  const { weeks, plansQuery, error, isRetrying, retryFailed } = useWeeks(id);
   const plansFailed = weeks.length === 0 && plansQuery.isError;
   const failure = plansFailed ? plansQuery.error : error;
+  // Saved plans read as last updated at time zero.
+  const plansKnown = plansQuery.dataUpdatedAt > 0 && !plansFailed;
+  if (plansKnown && hasNothingPlanned(weeks, teamIds)) {
+    return null;
+  }
   return (
-    <>
+    <SectionFrame name={name}>
       {failure === null ? null : (
         <LoadErrorAlert
           title={
@@ -53,39 +73,28 @@ const ServiceTypeWeeks = ({
       )}
       {plansFailed ? null : (
         <WeeksTable
-          serviceTypeId={serviceTypeId}
+          serviceTypeId={id}
           view={view}
           weeks={weeks}
           isPending={plansQuery.isPending}
           teamIds={teamIds}
         />
       )}
-    </>
+    </SectionFrame>
   );
 };
 
 /** One service type's weeks, read once they are scrolled to. */
-const ServiceTypeSection = ({
-  serviceType: { id, name },
-  teamIds,
-  view,
-}: {
-  serviceType: ServiceType;
-  teamIds: ReadonlySet<string>;
-  view: WeeksView;
-}) => {
+const ServiceTypeSection = (
+  props: LedTeamsInServiceType & { view: WeeksView }
+) => {
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLElement>();
-  return (
-    <section ref={ref} aria-label={name} className="flex flex-col gap-2">
-      <h2 className="sticky left-0 w-fit px-1 text-base font-semibold">
-        {name}
-      </h2>
-      {beenOnScreen ? (
-        <ServiceTypeWeeks serviceTypeId={id} teamIds={teamIds} view={view} />
-      ) : (
-        <WeeksGridSkeleton />
-      )}
-    </section>
+  return beenOnScreen ? (
+    <ServiceTypeWeeks {...props} />
+  ) : (
+    <SectionFrame ref={ref} name={props.serviceType.name}>
+      <WeeksGridSkeleton />
+    </SectionFrame>
   );
 };
 
@@ -100,7 +109,10 @@ export const LedTeamsWeeksPage = ({ view }: { view: WeeksView }) => {
   const sections =
     rosterQuery.data === undefined || serviceTypesQuery.data === undefined
       ? null
-      : ledTeamsByServiceType(rosterQuery.data, serviceTypesQuery.data);
+      : ledTeamsByServiceType(
+          rosterQuery.data.ledTeams,
+          serviceTypesQuery.data
+        );
   if (failed !== undefined) {
     return (
       <PageShell layout="center">
@@ -135,18 +147,25 @@ export const LedTeamsWeeksPage = ({ view }: { view: WeeksView }) => {
             <BackToServices />
           </Empty>
         ) : null}
-        <PersonHighlightProvider>
-          <div className="flex flex-col gap-8">
-            {sections?.map(({ serviceType, teamIds }) => (
-              <ServiceTypeSection
-                key={serviceType.id}
-                serviceType={serviceType}
-                teamIds={teamIds}
-                view={view}
-              />
-            ))}
-          </div>
-        </PersonHighlightProvider>
+        {sections === null || sections.length === 0 ? null : (
+          <PersonHighlightProvider>
+            <div className="peer flex flex-col gap-8">
+              {sections.map((section) => (
+                <ServiceTypeSection
+                  key={section.serviceType.id}
+                  {...section}
+                  view={view}
+                />
+              ))}
+            </div>
+            {/* Shown once every section turned out to have nothing coming up. */}
+            <Empty className="hidden peer-empty:flex">
+              <EmptyHeader>
+                <EmptyTitle>Nothing coming up for your teams</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          </PersonHighlightProvider>
+        )}
       </PageScrollArea>
     </PageShell>
   );
