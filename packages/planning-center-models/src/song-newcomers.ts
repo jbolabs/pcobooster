@@ -81,28 +81,28 @@ export interface SongPast extends Pick<SongPlays, "truncated"> {
   }[];
 }
 
-/** The plans that sang it before the day; null when that can't be told for sure. */
-const plansBefore = (
+/** The plans that sang it before the day, and when; null when that can't be told for sure. */
+export const plansBefore = (
   past: SongPast | undefined,
   dayKey: string,
   orgTimeZone: string
-): ReadonlySet<string> | null => {
+): ReadonlyMap<string, Date> | null => {
   if (past === undefined || past.truncated) {
     return null;
   }
-  const planIds = new Set<string>();
+  const plans = new Map<string, Date>();
   for (const { planId, sortDate } of past.entries) {
     if (formatCalendarDayInTimeZone(sortDate, orgTimeZone) < dayKey) {
       if (planId === null) {
         return null;
       }
-      planIds.add(planId);
+      plans.set(planId, sortDate);
     }
   }
-  return planIds;
+  return plans;
 };
 
-interface PastSeat {
+export interface PastSeat {
   readonly planId: string;
   readonly teamName: string;
   readonly positionName: string;
@@ -111,7 +111,7 @@ interface PastSeat {
 type PastPlans = ReadonlyMap<string, readonly PastSeat[]>;
 
 /** Whether they played, sang or led there: running a camera that day teaches nobody the songs. */
-const learnedSongs = ({ positionName, teamName }: PastSeat): boolean =>
+export const learnedSongs = ({ positionName, teamName }: PastSeat): boolean =>
   playsMusic(positionName, teamName) || mayLeadSongs(positionName, teamName);
 
 /**
