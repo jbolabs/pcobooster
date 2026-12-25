@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button-variants";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 
-/** A service type's sets side by side; nothing where songs have no pages. */
+/** A service type's sets side by side; nothing for someone who can’t open Songs. */
 export const SetsLink = ({
   serviceTypeId,
   size,
@@ -14,7 +14,7 @@ export const SetsLink = ({
   size?: "sm";
   children: ReactNode;
 }) =>
-  useFeatureEnabled("chordCharts") ? (
+  useSectionAccess().songs ? (
     <Link
       to="/songs"
       search={{ view: "sets", type: serviceTypeId }}

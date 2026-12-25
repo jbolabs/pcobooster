@@ -48,6 +48,7 @@ import {
   useAccountsQuery,
 } from "@/hooks/use-account-panel";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { getAppSection } from "@/lib/app-routes";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
@@ -98,8 +99,7 @@ interface MenuEntry {
 const useMenuEntries = (): MenuEntry[] => {
   const pathname = useLocation({ select: (location) => location.pathname });
   const section = getAppSection(pathname);
-  const peopleEnabled = useFeatureEnabled("people");
-  const songsEnabled = useFeatureEnabled("chordCharts");
+  const { people: peopleEnabled, songs: songsEnabled } = useSectionAccess();
   const demo = useAccountsQuery().data?.demo === true;
   const entries: MenuEntry[] = [
     {

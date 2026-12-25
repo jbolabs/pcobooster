@@ -441,6 +441,35 @@ export const planControls = (
   };
 };
 
+/** Which of the app's sections Planning Center lets the person open. */
+export interface SectionAccess {
+  readonly people: boolean;
+  readonly songs: boolean;
+}
+
+/** Nothing is held back, for when the person's access isn't known. */
+export const ALL_SECTIONS: SectionAccess = { people: true, songs: true };
+
+/**
+ * Services hides People and Songs from Scheduled Viewers, who see only the plans they serve on.
+ * A level Planning Center didn't say holds nothing back.
+ */
+export const sectionAccess = ({
+  services,
+}: PlanningCenterAccessSnapshot): SectionAccess => {
+  if (services.status === "none") {
+    return { people: false, songs: false };
+  }
+  const canView = (level: ServicesPermissionLevel | null): boolean =>
+    services.organizationAdministrator ||
+    level === null ||
+    hasServicesLevel(level, "Viewer");
+  return {
+    people: services.canViewAllPeople || canView(services.maxPlanLevel),
+    songs: canView(services.songLevel),
+  };
+};
+
 /** Whether anything in the product is less than fully available to this person. */
 export const hasRestrictedAccess = (features: readonly FeatureAccess[]) =>
   features.some((entry) => entry.availability !== "full");

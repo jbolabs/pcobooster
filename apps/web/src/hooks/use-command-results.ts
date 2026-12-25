@@ -12,10 +12,10 @@ import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { peopleDashboardRosterQueryOptions } from "@/hooks/use-people-dashboard";
 import { usePeopleSearch } from "@/hooks/use-people-search";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { createPlansQueryOptions } from "@/hooks/use-plans";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSettledValue } from "@/hooks/use-settled-value";
@@ -154,7 +154,7 @@ export const useSongResults = (
   query: string,
   now: Date
 ): CommandResults<SongResult> => {
-  const enabled = useFeatureEnabled("chordCharts");
+  const { songs: enabled } = useSectionAccess();
   const [storedRecent] = useBrowserStorage(RECENT_SONGS_STORAGE_KEY);
   const { songId: openSongId } = useParams({ strict: false });
   const searching = query !== "";
@@ -242,7 +242,7 @@ const useRecentPeople = (
 export const usePersonResults = (
   query: string
 ): CommandResults<PersonResult> => {
-  const enabled = useFeatureEnabled("people");
+  const { people: enabled } = useSectionAccess();
   const searching = enabled && query !== "";
   useHydrateQueryFromCache(
     peopleDashboardRosterQueryOptions.queryKey,

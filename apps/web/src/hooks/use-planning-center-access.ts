@@ -2,13 +2,16 @@ import { callForQuery } from "@pcobooster/client/query";
 import type { AccessSnapshot } from "@pcobooster/contracts/http/access";
 import {
   ALL_PLAN_CONTROLS,
+  ALL_SECTIONS,
   deriveFeatureAccess,
   planControls,
+  sectionAccess,
   serviceTypeAbilities,
 } from "@pcobooster/planning-center-models/access";
 import type {
   FeatureAccess,
   PlanControls,
+  SectionAccess,
   ServiceTypeAbilities,
 } from "@pcobooster/planning-center-models/access";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
@@ -16,6 +19,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useAccountsQuery } from "@/hooks/use-account-panel";
+import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { featuresQueryOptions } from "@/lib/features";
 import { visibleFeatureAccess } from "@/lib/planning-center-access";
 import {
@@ -150,4 +154,21 @@ export const usePlanControls = (serviceTypeId: string | null): PlanControls => {
         : planControls(snapshot, serviceTypeId),
     [demo, serviceTypeId, snapshot]
   );
+};
+
+/**
+ * The sections the app offers: turned on, and open to this person in Planning Center. Links to
+ * People and Songs ask this, so nobody is sent to a page that only refuses them. Both show until
+ * access is known, and in the read-only demo.
+ */
+export const useSectionAccess = (): SectionAccess => {
+  const { data: snapshot } = usePlanningCenterAccessQuery();
+  const { data: accounts } = useAccountsQuery();
+  const peopleOn = useFeatureEnabled("people");
+  const songsOn = useFeatureEnabled("chordCharts");
+  const { people, songs } =
+    snapshot === undefined || accounts?.demo === true
+      ? ALL_SECTIONS
+      : sectionAccess(snapshot);
+  return { people: peopleOn && people, songs: songsOn && songs };
 };
