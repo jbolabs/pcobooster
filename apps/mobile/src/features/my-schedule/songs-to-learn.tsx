@@ -1,11 +1,11 @@
+import type { SongHistory } from "@pcobooster/contracts/http/songs";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { songChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import {
   hasLaterChange,
   listsEverySong,
-  ownSongNote,
+  pastSongNote,
   songAgainNote,
-  wasPlayedBefore,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type {
   OwnPlan,
@@ -16,7 +16,10 @@ import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
-import { useVisibleQuery } from "../../app-shell/visible-queries";
+import {
+  useVisibleQueries,
+  useVisibleQuery,
+} from "../../app-shell/visible-queries";
 import { CardHeader } from "../../components/card-header";
 import { DayLabel, useStacksDay } from "../../components/day-label";
 import { Hairline } from "../../components/hairline";
@@ -84,45 +87,27 @@ interface OwnPlans {
 
 const SongRow = ({
   song,
+  history,
   own,
-  isReadingOwn,
   todayKey,
   onOpen,
 }: {
   song: SongToLearn;
+  /** Undefined until it is known, or when the person may not read it. */
+  history: SongHistory | undefined;
   own: OwnPlans | null;
-  /** Their past year is still to come. */
-  isReadingOwn: boolean;
   todayKey: string;
   onOpen: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
   const { songId, title, keys, date } = song;
-  // Someone may not be allowed to read a song's history; the row then says nothing about it.
-  const { data: history, isLoading } = useVisibleQuery({
-    ...songsReads.schedule(useProductClient(), songId ?? ""),
-    enabled: songId !== null,
-  });
-  // Most songs get a note, so its line is held until it is known.
-  const mayGetNote = isLoading || (history !== undefined && isReadingOwn);
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, timeZone, "monthDay");
   const notes = [
     { text: song.isBackup ? "Backup" : null, changed: false },
     { text: songChangeNote(song.seen), changed: true },
     {
-      text:
-        history === undefined ||
-        wasPlayedBefore(history.entries, todayKey, timeZone)
-          ? null
-          : "Not sung in the past year",
-      changed: false,
-    },
-    {
-      text:
-        history === undefined || own === null
-          ? null
-          : ownSongNote(song, history, own, todayKey, timeZone, formatDay),
+      text: pastSongNote(song, history, own, todayKey, timeZone, formatDay),
       changed: false,
     },
     { text: songAgainNote(song, formatDay), changed: hasLaterChange(song) },
@@ -147,9 +132,8 @@ const SongRow = ({
     >
       <View style={styles.text}>
         <AppText font="rowTitle">{title}</AppText>
-        {notes.length === 0 && !mayGetNote ? null : (
+        {notes.length === 0 ? null : (
           <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-            {notes.length === 0 ? " " : null}
             {notes.map(({ text, changed }, index) => (
               <Fragment key={text}>
                 {index === 0 ? null : " · "}
@@ -172,6 +156,48 @@ const SongRow = ({
       )}
     </Pressable>
   );
+};
+
+/**
+ * A day's songs. What the past year says about them arrives late and adds lines, so it waits until
+ * all of it is in and the rows move once, not one after the other.
+ */
+const SongRows = ({
+  songs,
+  own,
+  isReadingOwn,
+  todayKey,
+  onOpen,
+}: {
+  songs: readonly SongToLearn[];
+  own: OwnPlans | null;
+  /** Their past year is still to come. */
+  isReadingOwn: boolean;
+  todayKey: string;
+  onOpen: (song: SongToLearn) => void;
+}) => {
+  const context = useProductClient();
+  // Someone may not be allowed to read a song's history; its row then says nothing about it.
+  const histories = useVisibleQueries({
+    queries: songs.map(({ songId }) => ({
+      ...songsReads.schedule(context, songId ?? ""),
+      enabled: songId !== null,
+    })),
+  });
+  const isPastKnown =
+    !isReadingOwn && histories.every(({ isLoading }) => !isLoading);
+  return songs.map((song, index) => (
+    <SongRow
+      key={song.songId ?? song.title}
+      history={isPastKnown ? histories[index]?.data : undefined}
+      onOpen={() => {
+        onOpen(song);
+      }}
+      own={own}
+      song={song}
+      todayKey={todayKey}
+    />
+  ));
 };
 
 /** What to practice for the next few services. Absent when their plans have no songs. */
@@ -245,23 +271,20 @@ export const SongsToLearn = ({
               <View
                 style={[styles.songs, stacked ? styles.songsStacked : null]}
               >
-                {songs.map((song) => (
-                  <SongRow
-                    key={song.songId ?? song.title}
-                    onOpen={() => {
-                      router.push(
-                        songPathInPlan(
-                          songHref(song.songId ?? "", song),
-                          planOf(song)
-                        )
-                      );
-                    }}
-                    isReadingOwn={own === null && !isError}
-                    own={own}
-                    song={song}
-                    todayKey={todayKey}
-                  />
-                ))}
+                <SongRows
+                  isReadingOwn={own === null && !isError}
+                  onOpen={(song) => {
+                    router.push(
+                      songPathInPlan(
+                        songHref(song.songId ?? "", song),
+                        planOf(song)
+                      )
+                    );
+                  }}
+                  own={own}
+                  songs={songs}
+                  todayKey={todayKey}
+                />
                 <RemovedSongs songs={removed} style={styles.removed} />
               </View>
             </View>

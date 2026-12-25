@@ -414,3 +414,26 @@ export const ownSongNote = (
     ? null
     : `You last did this in ${lastKey}, ${formatDay(last.sortDate)}`;
 };
+
+/**
+ * What the past year says about a song: that the church hasn't sung it, else what `ownSongNote`
+ * says once the person's own plans are read. Null while there is nothing to say.
+ */
+export const pastSongNote = (
+  song: Parameters<typeof ownSongNote>[0],
+  history: Parameters<typeof ownSongNote>[1] | undefined,
+  own: Parameters<typeof ownSongNote>[2] | null,
+  todayKey: string,
+  orgTimeZone: string,
+  formatDay: (date: Date) => string
+): string | null => {
+  if (history === undefined) {
+    return null;
+  }
+  if (!wasPlayedBefore(history.entries, todayKey, orgTimeZone)) {
+    return "Not sung in the past year";
+  }
+  return own === null
+    ? null
+    : ownSongNote(song, history, own, todayKey, orgTimeZone, formatDay);
+};
