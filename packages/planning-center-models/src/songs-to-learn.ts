@@ -80,6 +80,8 @@ export interface SongToLearn extends SongDay {
   /** Null for a song typed into the plan without picking one from the library. */
   readonly songId: string | null;
   readonly arrangementId: string | null;
+  /** The key to open it in: the first of the day's. */
+  readonly keyId: string | null;
   readonly title: string;
   /** Later days with the same song. */
   readonly again: readonly SongDay[];
@@ -144,6 +146,7 @@ export const songsToLearn = (
     day.songs.push({
       songId: item.song?.id ?? null,
       arrangementId: item.arrangement?.id ?? null,
+      keyId: item.key?.id ?? null,
       title: item.title,
       date,
       keys: [...keys],

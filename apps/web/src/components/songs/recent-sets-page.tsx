@@ -64,6 +64,7 @@ const SetSongs = ({
             <SongLink
               songId={item.song.id}
               arrangementId={item.arrangement?.id ?? null}
+              keyId={item.key?.id ?? null}
               wholeRow
             >
               {item.title}
