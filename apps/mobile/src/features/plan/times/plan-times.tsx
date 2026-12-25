@@ -157,7 +157,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
                     ),
                   ]}
                 >
-                  <RNHostView matchContents>
+                  <RNHostView matchContents={{ vertical: true }}>
                     <TimelineTrack
                       times={day.times}
                       zone={zone}

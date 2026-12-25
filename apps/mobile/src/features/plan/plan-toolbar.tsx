@@ -2,6 +2,7 @@ import type { NativeStackNavigationOptions } from "expo-router";
 import { Stack } from "expo-router";
 import { PlatformColor, Pressable, StyleSheet, View } from "react-native";
 
+import { isPad } from "../../app-shell/is-pad";
 import { Glyph } from "../../components/glyph";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -10,7 +11,8 @@ import type { PlanSegment } from "./reads";
 
 const secondary = PlatformColor("secondaryLabel");
 const styles = StyleSheet.create({
-  title: { justifyContent: "center", maxWidth: 240 },
+  inHeader: { maxWidth: 240 },
+  title: { justifyContent: "center" },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   chevron: {
     alignItems: "center",
@@ -21,7 +23,11 @@ const styles = StyleSheet.create({
     width: 17,
   },
 });
-const PlanTitle = ({
+/**
+ * The plan's name and date, which open the plan menu. iPhone shows it in the header; iPad on the
+ * page, because the tabs share the header there and push it out.
+ */
+export const PlanTitle = ({
   title,
   subtitle,
   onMenu,
@@ -35,7 +41,7 @@ const PlanTitle = ({
     accessibilityLabel={`${title}, ${subtitle}`}
     accessibilityHint="Switch plans"
     onPress={onMenu}
-    style={styles.title}
+    style={[styles.title, isPad ? null : styles.inHeader]}
   >
     <View style={styles.titleRow}>
       <AppText font="subheadline" weight="semibold" numberOfLines={1}>
@@ -78,13 +84,16 @@ const toolbarOptions = ({
   title: "",
   headerStyle: { backgroundColor: colors.surfaceCanvas },
   headerBackVisible: true,
-  unstable_headerLeftItems: () => [
-    {
-      type: "custom",
-      hidesSharedBackground: true,
-      element: <PlanTitle {...header} onMenu={onTitleMenu} />,
-    },
-  ],
+  unstable_headerLeftItems: () =>
+    isPad
+      ? []
+      : [
+          {
+            type: "custom",
+            hidesSharedBackground: true,
+            element: <PlanTitle {...header} onMenu={onTitleMenu} />,
+          },
+        ],
   unstable_headerRightItems:
     rightItems ??
     (() =>

@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 
+import { isPad } from "../../app-shell/is-pad";
 import { useProductClient } from "../../app-shell/queries";
 import { useTwoPanes } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
@@ -16,7 +17,7 @@ import { Metrics } from "../../design/metrics";
 import { PlanFiles } from "./files/plan-files";
 import { PlanLineup } from "./lineup";
 import { planPanes } from "./panes";
-import { PlanToolbar } from "./plan-toolbar";
+import { PlanTitle, PlanToolbar } from "./plan-toolbar";
 import { ReadStatus } from "./read-status";
 import { planReads, segmentLabels } from "./reads";
 import type { PlanIds, PlanSegment } from "./reads";
@@ -28,6 +29,11 @@ const styles = StyleSheet.create({
   // Order and the tab beside it share the width evenly.
   pane: { flex: 1 },
   panes: { flex: 1, flexDirection: "row" },
+  title: {
+    alignItems: "flex-start",
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+  },
   picker: { paddingBottom: 8, paddingHorizontal: 16 },
   tabBeside: {
     borderLeftColor: colors.hairlineSubtle,
@@ -121,6 +127,11 @@ const PlanContent = () => {
       </ScrollView>
     );
   };
+  const title = isPad ? (
+    <View style={styles.title}>
+      <PlanTitle {...shell.header} onMenu={shell.handleTitleMenu} />
+    </View>
+  ) : null;
   const picker = (
     <View style={styles.picker}>
       <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
@@ -176,6 +187,7 @@ const PlanContent = () => {
       <View style={styles.panes}>
         {panes.order ? (
           <View key="order" style={styles.pane}>
+            {beside ? title : null}
             {beside ? (
               <PlanOfflineNotice ids={shell.ids} segment="Plan" />
             ) : null}
@@ -200,6 +212,7 @@ const PlanContent = () => {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}>
       {panes.order && hasPlan ? null : <PlanToolbar {...toolbar} />}
+      {beside && hasPlan ? null : title}
       {/* In two panes the picker sits over the pane it switches. */}
       {beside ? null : picker}
       {shell.plan.data === undefined || beside ? null : (
