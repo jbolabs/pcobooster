@@ -8,19 +8,20 @@ type HighlightedTextareaProps = Omit<
   value: string;
   /** Colored copy of `value`. It must keep every character so the layers stay aligned. */
   highlight: React.ReactNode;
+  /** Wraps long lines. Without it they scroll sideways, so a chord line stays over its lyrics. */
+  wraps?: boolean;
 };
 
 /**
  * Metrics both layers share; any difference drifts the highlight off the caret. Both inherit
- * the font family from the surrounding element, so callers pick the face. Lines never wrap,
- * so a chord line stays over the lyric line it belongs to; long lines scroll sideways.
+ * the font family from the surrounding element, so callers pick the face.
  * Kerning and ligatures are off because the colored copy is split into spans, where a pair
  * across two spans would set differently. Both keep a scrollbar gutter so the textarea's
  * scrollbars cannot shift only one of them. Touch screens get 16px text, below which iOS
  * zooms the page when the text box takes focus.
  */
 const LAYER_CLASS =
-  "absolute inset-0 m-0 size-full border-0 px-4 py-3 [font-family:inherit] text-base leading-6 tracking-normal whitespace-pre [font-kerning:none] [font-variant-ligatures:none] [scrollbar-gutter:stable] [tab-size:4] md:pointer-fine:text-[15px]";
+  "absolute inset-0 m-0 size-full border-0 px-4 py-3 [font-family:inherit] text-base leading-6 tracking-normal [font-kerning:none] [font-variant-ligatures:none] [scrollbar-gutter:stable] [tab-size:4] md:pointer-fine:text-[15px]";
 
 /** A trailing newline needs a character after it to take up a line. */
 const TRAILING_LINE_FILLER = "\u200B";
@@ -34,10 +35,15 @@ const HighlightedTextarea = ({
   className,
   value,
   highlight,
+  wraps = false,
   onScroll,
   ref,
   ...props
 }: HighlightedTextareaProps) => {
+  const layerClass = cn(
+    LAYER_CLASS,
+    wraps ? "wrap-break-word whitespace-pre-wrap" : "whitespace-pre"
+  );
   const highlightRef = React.useRef<HTMLDivElement>(null);
 
   const syncScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
@@ -60,7 +66,7 @@ const HighlightedTextarea = ({
       <div
         ref={highlightRef}
         aria-hidden
-        className={cn(LAYER_CLASS, "text-foreground overflow-hidden")}
+        className={cn(layerClass, "text-foreground overflow-hidden")}
       >
         {highlight}
         {TRAILING_LINE_FILLER}
@@ -70,13 +76,13 @@ const HighlightedTextarea = ({
         data-slot="highlighted-textarea-input"
         value={value}
         spellCheck={false}
-        wrap="off"
+        wrap={wraps ? "soft" : "off"}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
         onScroll={syncScroll}
         className={cn(
-          LAYER_CLASS,
+          layerClass,
           "caret-foreground selection:bg-primary/25 placeholder:text-muted-foreground resize-none overflow-auto overscroll-contain bg-transparent text-transparent outline-none"
         )}
         {...props}
