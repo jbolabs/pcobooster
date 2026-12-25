@@ -2,7 +2,6 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import {
   formatDayKey,
   otherTimeIdsOf,
-  ownTimeIds,
   rehearsalLines,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
@@ -162,14 +161,13 @@ const PlanTimes = ({
     ...createPlanTimesQueryOptions(service.serviceTypeId, service.planId),
     enabled: beenOnScreen,
   });
-  const ownIds = ownTimeIds(service.serviceTimes, timeIds, data ?? []);
   const seen = useSeenTimes(service.planId, data, {
     shown: beenOnScreen,
-    ownIds,
+    own: { serviceTimes: service.serviceTimes, otherTimeIds: timeIds },
   });
   return (
     <span ref={ref} className="text-muted-foreground block">
-      {serviceTimeNotes(seen, ownIds, orgTimeZone).map(({ id, text }) => (
+      {serviceTimeNotes(seen, orgTimeZone).map(({ id, text }) => (
         <ChangedTime key={id}>{text}</ChangedTime>
       ))}
       {data === undefined

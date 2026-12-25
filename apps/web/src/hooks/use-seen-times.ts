@@ -3,7 +3,10 @@ import {
   seeTimes,
   withOwnTimes,
 } from "@pcobooster/planning-center-models/seen-times";
-import type { SeenTimes } from "@pcobooster/planning-center-models/seen-times";
+import type {
+  OwnTimes,
+  SeenTimes,
+} from "@pcobooster/planning-center-models/seen-times";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useEffect, useMemo } from "react";
 
@@ -15,6 +18,16 @@ import {
   SEEN_TIMES_STORAGE_KEY,
 } from "@/lib/seen-times";
 
+const look = (
+  known: SeenTimes | undefined,
+  times: readonly PlanTime[],
+  today: string,
+  own: OwnTimes | undefined
+): SeenTimes => {
+  const seen = seeTimes(known, times, today);
+  return own === undefined ? seen : withOwnTimes(seen, own);
+};
+
 /**
  * One plan's times with what changed since this browser last showed them, remembered once they
  * have been `shown`. Times that aren't read yet, or couldn't be, change nothing.
@@ -24,11 +37,11 @@ export const useSeenTimes = (
   times: readonly PlanTime[] | undefined,
   {
     shown,
-    ownIds,
+    own,
   }: {
     shown: boolean;
     /** The times the person is on, where the screen knows. */
-    ownIds?: ReadonlySet<string>;
+    own?: OwnTimes;
   }
 ): SeenTimes => {
   const [stored] = useBrowserStorage(SEEN_TIMES_STORAGE_KEY);
@@ -36,13 +49,10 @@ export const useSeenTimes = (
   const today = useSeenSongsDay();
   useEffect(() => {
     if (shown && times !== undefined) {
-      rememberSeenTimes(planId, (known) => {
-        const seen = seeTimes(known, times, today);
-        return ownIds === undefined ? seen : withOwnTimes(seen, ownIds);
-      });
+      rememberSeenTimes(planId, (known) => look(known, times, today, own));
     }
-  }, [ownIds, planId, shown, times, today]);
+  }, [own, planId, shown, times, today]);
   return times === undefined
     ? {}
-    : seeTimes(seenTimesOf(plans, planId), times, today);
+    : look(seenTimesOf(plans, planId), times, today, own);
 };

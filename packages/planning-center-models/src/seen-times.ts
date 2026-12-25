@@ -102,17 +102,40 @@ export const seeTimes = (
   return Object.fromEntries(seen);
 };
 
-/** The times with the ones the person is on now marked as theirs; a removed one stays as it was. */
+/** What a schedule says about the times someone is on. */
+export interface OwnTimes {
+  /** When their services start; empty when Planning Center doesn't say. */
+  readonly serviceTimes: readonly Date[];
+  /** Their rehearsals and other times. */
+  readonly otherTimeIds: readonly string[];
+}
+
+/** The times with the ones someone is on now marked as theirs; a removed one stays as it was. */
 export const withOwnTimes = (
   seen: SeenTimes,
-  ownIds: ReadonlySet<string>
-): SeenTimes =>
-  Object.fromEntries(
+  { serviceTimes, otherTimeIds }: OwnTimes
+): SeenTimes => {
+  const starts = new Set(serviceTimes.map((time) => time.getTime()));
+  const otherIds = new Set(otherTimeIds);
+  // A schedule read before the plan's times still has a moved service where it was.
+  const isTheirService = ({ startsAt, change }: SeenTime) =>
+    starts.size === 0 ||
+    starts.has(startsAt.getTime()) ||
+    starts.has(change?.before?.getTime() ?? Number.NaN);
+  return Object.fromEntries(
     Object.entries(seen).map(([id, time]) => [
       id,
-      time.removedOn === null ? { ...time, isTheirs: ownIds.has(id) } : time,
+      time.removedOn === null
+        ? {
+            ...time,
+            isTheirs:
+              otherIds.has(id) ||
+              (time.timeType === "service" && isTheirService(time)),
+          }
+        : time,
     ])
   );
+};
 
 /** What the person knows once they added or changed a time themselves, which is no news to them. */
 export const knowOwnTime = (known: SeenTimes, time: PlanTime): SeenTimes => ({
@@ -174,12 +197,11 @@ export const removedTimeNotes = (
  */
 export const serviceTimeNotes = (
   seen: SeenTimes,
-  ownIds: ReadonlySet<string>,
   timeZone: string
 ): TimeNote[] =>
   Object.entries(seen).flatMap(([id, time]) => {
     const note = timeChangeNote(time, timeZone);
-    return note === null || time.timeType !== "service" || !ownIds.has(id)
+    return note === null || time.timeType !== "service" || !time.isTheirs
       ? []
       : [
           {

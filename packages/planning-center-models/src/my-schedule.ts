@@ -187,24 +187,6 @@ export const otherTimeIdsOf = (
 ];
 
 /**
- * Every time someone is on: their other times, and the services that start when theirs do. All of
- * the plan's services when Planning Center doesn't say which are theirs.
- */
-export const ownTimeIds = (
-  serviceTimes: readonly Date[],
-  otherTimeIds: readonly string[],
-  times: readonly PlanTime[]
-): ReadonlySet<string> => {
-  const starts = new Set(serviceTimes.map((time) => time.getTime()));
-  const services = times.filter(
-    ({ timeType, startsAt }) =>
-      timeType === "service" &&
-      (starts.size === 0 || starts.has(startsAt.getTime()))
-  );
-  return new Set([...otherTimeIds, ...services.map(({ id }) => id)]);
-};
-
-/**
  * The rehearsals and other times someone is on, earliest first: "Band rehearsal, Thu, Dec 24,
  * 7:00 PM". One on the service's own day leaves the day out.
  */

@@ -78,7 +78,10 @@ describe("times since the last look", () => {
   });
 
   it("tells someone only about the times they are on", () => {
-    const own = new Set(["nine", "band"]);
+    const own = {
+      serviceTimes: [new Date("2026-12-27T17:00:00Z")],
+      otherTimeIds: ["band"],
+    };
     const known = withOwnTimes(
       seeTimes(
         undefined,
@@ -87,16 +90,20 @@ describe("times since the last look", () => {
       ),
       own
     );
-    const later = seeTimes(
-      known,
-      [
-        planTime("nine", "2026-12-27T17:30:00Z", { timeType: "service" }),
-        planTime("noon", "2026-12-27T20:00:00Z", { timeType: "service" }),
-      ],
-      WEDNESDAY
+    // Their schedule may be read a moment before the plan, and still say 9:00.
+    const later = withOwnTimes(
+      seeTimes(
+        known,
+        [
+          planTime("nine", "2026-12-27T17:30:00Z", { timeType: "service" }),
+          planTime("noon", "2026-12-27T20:00:00Z", { timeType: "service" }),
+        ],
+        WEDNESDAY
+      ),
+      own
     );
     expect([
-      serviceTimeNotes(later, own, PACIFIC).map(({ text }) => text),
+      serviceTimeNotes(later, PACIFIC).map(({ text }) => text),
       removedTimeNotes(later, PACIFIC, ({ isTheirs }) => isTheirs).map(
         ({ text }) => text
       ),
