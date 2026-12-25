@@ -25,7 +25,7 @@ done
 case "$suite" in
   session) defaults=(demo-link switch-account sign-out services-filter account-actions feedback) ;;
   features) defaults=(people-detail songs-library search-navigation) ;;
-  plan) defaults=(runsheet-edit runsheet-song runsheet-menus times-edit times-assign times-create plan-content-navigation assign-gestures) ;;
+  plan) defaults=(runsheet-edit runsheet-song runsheet-menus times-edit times-assign times-create plan-content-navigation plan-brief assign-gestures) ;;
   *) echo "Unknown suite: $suite" >&2; exit 64 ;;
 esac
 if [ ${#flows[@]} -eq 0 ]; then flows=("${defaults[@]}"); fi

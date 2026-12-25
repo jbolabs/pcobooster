@@ -1,3 +1,4 @@
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { serviceRanLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   formatDuration,
@@ -5,10 +6,14 @@ import {
   summarizeOrder,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
 
 import { NotesMenu } from "@/components/schedule/notes-menu";
 import { PrintSetButton } from "@/components/schedule/print-set";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
+import { usePastRunSheets } from "@/hooks/use-usual-length";
+import { currentDate } from "@/lib/clock";
 
 /**
  * The planned length against the time the service has, with what doesn't fit called out while
@@ -38,6 +43,46 @@ const PlannedLength = ({
   );
 };
 
+/** What the service will really take, going by the last few, while the plan can still change. */
+const LikelyLength = ({
+  items,
+  serviceTypeId,
+  planDate,
+  slot,
+}: {
+  items: readonly PlanItem[];
+  serviceTypeId: string | null;
+  planDate: Date | null;
+  slot: number | null;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const canStillChange =
+    planDate !== null &&
+    formatCalendarDayInTimeZone(planDate, timeZone) >=
+      formatCalendarDayInTimeZone(currentDate(), timeZone);
+  const past = usePastRunSheets(serviceTypeId, canStillChange);
+  const likely =
+    canStillChange && past !== null ? likelyServiceLength(items, past) : null;
+  if (likely === null) {
+    return null;
+  }
+  const over = slot === null ? 0 : likely - slot;
+  return (
+    <span className="max-sm:block">
+      <span className="max-sm:hidden">{" · "}</span>
+      likely {formatDuration(likely)}
+      {over > 0 ? (
+        <>
+          {", "}
+          <span className="text-status-declined">
+            {formatDuration(over)} too long
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+};
+
 /** Over the run sheet: the service's planned and real length, its charts to print, and whose notes show. */
 export const RunSheetSummary = ({
   items,
@@ -57,6 +102,7 @@ export const RunSheetSummary = ({
   onChooseCategory: (category: string | null) => void;
 }) => {
   const times = usePlanTimes(serviceTypeId, planId);
+  const slot = serviceSlot(times.data ?? []);
   const planned = summarizeOrder(items).serviceLength;
   const ran = serviceRanLength(items);
   const hasSongs = items.some((item) => item.itemType === "song");
@@ -66,10 +112,13 @@ export const RunSheetSummary = ({
   return (
     <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
       <p className="text-muted-foreground text-sm tabular-nums">
-        {planned === 0 ? null : (
-          <PlannedLength
-            planned={planned}
-            slot={serviceSlot(times.data ?? [])}
+        {planned === 0 ? null : <PlannedLength planned={planned} slot={slot} />}
+        {planned === 0 || ran !== null ? null : (
+          <LikelyLength
+            items={items}
+            serviceTypeId={serviceTypeId}
+            planDate={planDate}
+            slot={slot}
           />
         )}
         {planned === 0 || ran === null ? null : " · "}

@@ -46,6 +46,9 @@ export const planHref = (
 ): string =>
   `/services/${serviceTypeId}/plans/${planId}${segment === "Plan" ? "" : `/${segmentLabels[segment].toLowerCase()}`}`;
 
+export const briefHref = (ids: PlanIds): string =>
+  `${planHref(ids, "Plan")}/brief`;
+
 export const assignHref = (
   ids: PlanIds,
   teamId?: string,

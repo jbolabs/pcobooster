@@ -40,7 +40,9 @@ import planFilesList from "./fixtures/planFiles.list.json";
 import planItemsCreate from "./fixtures/planItems.create.json";
 import planItemsDelete from "./fixtures/planItems.delete.json";
 import planItemsList from "./fixtures/planItems.list.json";
+import planItemsNoteCategories from "./fixtures/planItems.noteCategories.json";
 import planItemsReorder from "./fixtures/planItems.reorder.json";
+import planItemsSetNote from "./fixtures/planItems.setNote.json";
 import planItemsUpdate from "./fixtures/planItems.update.json";
 import planPeopleUpdateTimes from "./fixtures/planPeople.updateTimes.json";
 import planTimesCreate from "./fixtures/planTimes.create.json";
@@ -91,8 +93,8 @@ export const fixtureFiles = {
   "catalog.adjacentPlans": catalogAdjacentPlans,
   "catalog.organization": catalogOrganization,
   "catalog.plan": catalogPlan,
-  "catalog.plans": catalogPlans,
   "catalog.planWindow": catalogPlanWindow,
+  "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
   "chordCharts.create": chordChartsCreate,
@@ -120,7 +122,9 @@ export const fixtureFiles = {
   "planItems.create": planItemsCreate,
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
+  "planItems.noteCategories": planItemsNoteCategories,
   "planItems.reorder": planItemsReorder,
+  "planItems.setNote": planItemsSetNote,
   "planItems.update": planItemsUpdate,
   "planPeople.updateTimes": planPeopleUpdateTimes,
   "planTimes.create": planTimesCreate,
