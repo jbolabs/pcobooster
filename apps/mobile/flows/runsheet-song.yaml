@@ -65,7 +65,7 @@ appId: com.pcobooster.ios
 - tapOn: "Song"
 # Before a search: songs rested long enough, then those in use.
 - assertVisible: "Ready to sing again"
-- assertVisible: "Songs in the Night"
+- assertVisible: "Hallelujah Road.*7w"
 - assertVisible: "Recent and coming up"
 - takeScreenshot: add-song-offer
 - tapOn:

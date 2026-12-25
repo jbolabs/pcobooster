@@ -204,12 +204,16 @@ export const SongPalette = ({
       clearTimeout(timer);
     };
   }, [query]);
+  const planItems = items.data ?? [];
+  const planSongIds = new Set(
+    planItems.flatMap((item) => (item.song === null ? [] : [item.song.id]))
+  );
   const { search, suggestions, offer, nearbyPlays, hold } = usePaletteSongs(
     debounced,
     ids,
-    planDate
+    planDate,
+    planSongIds
   );
-  const planItems = items.data ?? [];
   const palette: PaletteContext = {
     ids,
     planDate,
@@ -217,9 +221,7 @@ export const SongPalette = ({
       replacing === undefined
         ? previousSongBefore(planItems, insertion?.afterItemId ?? null)
         : songBeforeItem(planItems, replacing),
-    planSongIds: new Set(
-      planItems.flatMap((item) => (item.song === null ? [] : [item.song.id]))
-    ),
+    planSongIds,
     goesAfter:
       replacing === undefined
         ? goesAfterRow(planItems, insertion?.afterItemId ?? null)
@@ -277,7 +279,7 @@ export const SongPalette = ({
   }
   const row: SongRowContext = {
     planDate,
-    planSongIds: palette.planSongIds,
+    planSongIds,
     nearbyPlays,
   };
   const browsed =

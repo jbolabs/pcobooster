@@ -1,7 +1,7 @@
 import { formatCompactAgo } from "@pcobooster/planning-center-models/song-library";
 import type { NearbyPlay } from "@pcobooster/planning-center-models/song-offer";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Glyph } from "../../../components/glyph";
 import { AppText } from "../../../design/app-text";
@@ -44,12 +44,13 @@ const WhenSung = ({
   row: SongRowContext;
   stacked: boolean;
 }) => {
+  const { fontScale } = useWindowDimensions();
   if (planSongIds.has(song.id)) {
     return (
       <View accessible accessibilityLabel="In plan">
         <Glyph
           symbol="checkmark"
-          size={CHECK_SIZE}
+          size={CHECK_SIZE * Math.max(1, fontScale)}
           color={colors.inkSecondary}
         />
       </View>

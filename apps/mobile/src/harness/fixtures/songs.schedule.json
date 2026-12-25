@@ -618,6 +618,7 @@
       "match": {"songId": "5529"},
       "output": {
         "entries": [
+          {"planId": "881260816", "serviceTypeId": "1101", "serviceTypeName": "Sunday Gathering", "sortDate": "2026-08-16T16:00:00.000Z", "keyName": "Original", "startingKey": "D", "arrangementName": "Default Arrangement"},
           {"planId": "881260222", "serviceTypeId": "1101", "serviceTypeName": "Sunday Gathering", "sortDate": "2026-02-22T17:00:00.000Z", "keyName": "Original", "startingKey": "D", "arrangementName": "Default Arrangement"}
         ],
         "truncated": false,
@@ -628,7 +629,7 @@
       "match": {"songId": "5530"},
       "output": {
         "entries": [
-
+          {"planId": "881260816", "serviceTypeId": "1101", "serviceTypeName": "Sunday Gathering", "sortDate": "2026-08-16T16:00:00.000Z", "keyName": "Original", "startingKey": "C", "arrangementName": "Default Arrangement"}
         ],
         "truncated": false,
   "lastBefore": null

@@ -38,7 +38,8 @@ const NO_SUGGESTIONS: SongSuggestionLists = {
 export const usePaletteSongs = (
   query: string,
   { serviceTypeId, planId }: PlanIds,
-  planDate: Date
+  planDate: Date,
+  planSongIds: ReadonlySet<string>
 ) => {
   const context = useProductClient();
   const cache = useQueryClient();
@@ -65,7 +66,9 @@ export const usePaletteSongs = (
   );
   const lists = suggestions.data ?? NO_SUGGESTIONS;
   const offered = songsReadyAgain(
-    [...lists.recentlyPlayed, ...lists.comingUp, ...lists.resting],
+    [...lists.recentlyPlayed, ...lists.comingUp, ...lists.resting].filter(
+      ({ id }) => !planSongIds.has(id)
+    ),
     // Only the sets this phone has read already; choosing a song reads no more of them.
     knownSetsOf(
       {
