@@ -27,6 +27,9 @@ import {
 import { useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
+import { usePlanServices } from "@/hooks/use-plan-services";
+
+const NO_ITEMS: readonly PlanItem[] = [];
 
 const songIdsOf = (items: readonly PlanItem[]) =>
   new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])));
@@ -70,8 +73,13 @@ const RepeatSetForm = ({
     ({ song }) => choices.get(song.id) ?? !plannedIds.has(song.id)
   );
   const chosenIds = songIdsOf(chosen);
+  const { services, timeId, choose } = usePlanServices(
+    serviceTypeId,
+    target.id,
+    planned ?? NO_ITEMS
+  );
   const add = useAddSongsToSet(
-    { serviceTypeId, planId: target.id },
+    { serviceTypeId, planId: target.id, timeId },
     formatCalendarDateLabel(target.sortDate, timeZone, "monthDay")
   );
   const addOnce = useMutateOnce(add);
@@ -121,6 +129,25 @@ const RepeatSetForm = ({
             ))}
           </NativeSelect>
         </Field>
+        {timeId === null ? null : (
+          <Field>
+            <FieldLabel htmlFor={`${id}-service`}>Service</FieldLabel>
+            <NativeSelect
+              id={`${id}-service`}
+              className="w-full"
+              value={timeId}
+              onChange={(event) => {
+                choose(event.target.value);
+              }}
+            >
+              {services.map((service) => (
+                <NativeSelectOption key={service.timeId} value={service.timeId}>
+                  {service.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
         <ul className="flex flex-col">
           {songs.map(({ id: itemId, title, song, key }) => (
             <li key={itemId}>

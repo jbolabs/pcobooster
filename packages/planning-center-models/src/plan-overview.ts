@@ -121,8 +121,11 @@ export interface PlanSong {
 }
 
 export interface PlanOrder {
-  /** What the church sings: a warm-up kept as a song isn't one of them. */
+  /** What the church sings: a warm-up kept as a song isn't one of them, nor is a backup. */
   songs: PlanSong[];
+  /** Songs kept ready under a header such as "Backup". */
+  backups: PlanSong[];
+  /** Of the songs and the backups, since the team has to know both. */
   songsWithoutKey: number;
   /** Songs during the service whose length nobody has set, so `serviceLength` leaves them out. */
   songsWithoutLength: number;
@@ -175,10 +178,12 @@ export const keyOptionLabelOf = (key: NonNullable<PlanItem["key"]>): string => {
 export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
   const warmUpId = warmUpIdOf(ordered);
+  const spareIds = spareIdsOf(ordered);
   const songs: PlanSong[] = [];
+  const backups: PlanSong[] = [];
   for (const item of ordered) {
     if (item.itemType === "song" && item.id !== warmUpId) {
-      songs.push({
+      (spareIds.has(item.id) ? backups : songs).push({
         id: item.id,
         songId: item.song?.id ?? null,
         arrangementId: item.arrangement?.id ?? null,
@@ -189,7 +194,6 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
       });
     }
   }
-  const spareIds = spareIdsOf(ordered);
   const during = ordered.filter(
     (item) =>
       item.servicePosition === "during" &&
@@ -198,7 +202,10 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
   );
   return {
     songs,
-    songsWithoutKey: songs.filter((song) => song.keyLabel === null).length,
+    backups,
+    songsWithoutKey: [...songs, ...backups].filter(
+      (song) => song.keyLabel === null
+    ).length,
     songsWithoutLength: during.filter(
       (item) =>
         item.itemType === "song" &&

@@ -40,8 +40,9 @@ describe(warmUpIdOf, () => {
       [entry("Kindle", "song", inG), worship],
       [entry("Kindle", "song", { length: 200 }), worship],
       [worship, entry("new", "song", { sequence: 2 })],
+      [entry("new", "song"), entry("Backup", "header", { sequence: 1 })],
       [entry("scales", "song"), worship],
     ].map((items) => warmUpIdOf(items));
-    expect(found).toStrictEqual([null, null, null, null, "scales"]);
+    expect(found).toStrictEqual([null, null, null, null, null, "scales"]);
   });
 });
