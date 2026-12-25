@@ -9,6 +9,7 @@ import {
   seeOneSong,
   seeSongs,
   songChangeNote,
+  withSeenSongs,
 } from "./seen-songs";
 import type { SeenSongs } from "./seen-songs";
 
@@ -292,5 +293,24 @@ describe("songs since the last look", () => {
       null,
       "Now in A, was G",
     ]);
+  });
+
+  it("has nothing new to keep when a cache reorders the same songs", () => {
+    const plans = [
+      {
+        planId: "sunday",
+        songs: {
+          Mercy: { change: null, key: "D", title: "Mercy" },
+          Grace: { title: "Grace", key: "G", change: null },
+        },
+      },
+    ];
+    const look = (key: string) =>
+      withSeenSongs(plans, "sunday", {
+        Grace: { key, title: "Grace", change: null },
+        Mercy: { key: "D", title: "Mercy", change: null },
+      }) === plans;
+
+    expect([look("G"), look("A")]).toStrictEqual([true, false]);
   });
 });
