@@ -5,9 +5,9 @@ import type {
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import { notFound } from "@tanstack/react-router";
 
+/** The views with a tab, in tab order. */
 export const planViews: readonly PlanView[] = [
   "overview",
-  "assign",
   "lineup",
   "plan",
   "times",
@@ -15,13 +15,8 @@ export const planViews: readonly PlanView[] = [
   "brief",
 ];
 
-/**
- * Phones fold Assign into Lineup, as the iOS app does: Lineup is the position list there,
- * and Assign only opens for one position's candidates.
- */
-export const phonePlanViews: readonly PlanView[] = planViews.filter(
-  (view) => view !== "assign"
-);
+/** Views without a tab: `assign` is Lineup with one position open. */
+const untabbedPlanViews: readonly PlanView[] = ["assign"];
 
 /** Views still behind a feature flag: they're listed and open only where it's on. */
 export const planViewFeatures: Partial<Record<PlanView, FeatureFlagName>> = {
@@ -37,13 +32,13 @@ export const planViewEnabled = (
   return flag === undefined || features?.[flag] === true;
 };
 
-/** The phone tab a view lives under. */
-export const phonePlanViewTab = (view: PlanView): PlanView =>
+/** The tab a view lives under. */
+export const planViewTab = (view: PlanView): PlanView =>
   view === "assign" ? "lineup" : view;
 
 const planViewLabels: Record<PlanView, string> = {
   overview: "Overview",
-  assign: "Assign",
+  assign: "Lineup",
   lineup: "Lineup",
   plan: "Plan",
   times: "Times",
@@ -55,7 +50,7 @@ export const getPlanViewLabel = (view: PlanView): string =>
   planViewLabels[view];
 
 export const isPlanView = (value: string): value is PlanView =>
-  planViews.some((view) => view === value);
+  [...planViews, ...untabbedPlanViews].some((view) => view === value);
 
 type AssertPlanView = (value: string) => asserts value is PlanView;
 

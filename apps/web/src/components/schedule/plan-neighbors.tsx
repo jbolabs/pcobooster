@@ -115,6 +115,7 @@ export const PlanNeighborList = ({
                   planId: plan.id,
                   view: neighbors.view,
                 }}
+                search={neighbors.slot}
                 {...getIntentProps(planTarget(neighbors.serviceTypeId, plan))}
                 onClick={() => {
                   onOpenPlan(plan);

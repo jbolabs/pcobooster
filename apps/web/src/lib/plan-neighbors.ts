@@ -10,6 +10,8 @@ export interface PlanNeighbors {
   serviceTypeName: string;
   planId: string;
   view: DashboardView;
+  /** The position open on this plan, to open on the next one too. */
+  slot: { teamId?: string; positionId?: string };
   /** Listed plans on each side, nearest first; short where the loaded list ends. */
   previousPlans: readonly Plan[];
   nextPlans: readonly Plan[];

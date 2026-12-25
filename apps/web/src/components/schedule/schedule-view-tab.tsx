@@ -35,11 +35,7 @@ import { UnsentNotificationMark } from "@/components/schedule/scheduling-notific
 import { SectionLabel } from "@/components/schedule/section-label";
 import { SelectedPositionHeader } from "@/components/schedule/selected-position-header";
 import { SomeoneElseRow } from "@/components/schedule/someone-else-row";
-import {
-  AddTeamButton,
-  NoPositions,
-  TeamRoster,
-} from "@/components/schedule/team-roster";
+import { TeamRoster } from "@/components/schedule/team-roster";
 import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -79,7 +75,7 @@ interface ScheduleViewTabProps {
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
   onToggleTeam: (teamId: string) => void;
-  onSelectSlot: (slot: SlotRef, options?: { replace?: boolean }) => void;
+  onSelectSlot: (slot: SlotRef) => void;
   onClearSlot: () => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   onAddPosition?: AddPosition;
@@ -519,14 +515,8 @@ const ScheduleViewContent = ({
     [teamPositionGroups, selectedTeam, selectedPosition]
   );
 
-  const hasSelectedPosition =
-    selectedPosition !== null && selectedPosition !== "";
-
   const handleSelectSlot = (slot: SlotRef) => {
-    // Switching from the phone sheet replaces the slot so Back still returns to the list.
-    onSelectSlot(slot, {
-      replace: !isWidePickerLayout && hasSelectedPosition,
-    });
+    onSelectSlot(slot);
     if (!isWidePickerLayout) {
       setPickerOpen(false);
     }
@@ -580,78 +570,61 @@ const ScheduleViewContent = ({
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 sm:gap-4 lg:h-full">
-        {hasSelectedPosition ? (
-          <>
-            <SelectedPositionHeader
-              slotControls={
-                selectedSlotInfo &&
-                selectedServiceTypeId !== null &&
-                selectedPlanId !== null ? (
-                  <NeededSlotsStepper
-                    serviceTypeId={selectedServiceTypeId}
-                    planId={selectedPlanId}
-                    position={selectedSlotInfo.position}
-                  />
-                ) : null
-              }
-              info={selectedSlotInfo}
-              tiredness={teamTiredness}
-              showHistory={showHistory}
-              onShowHistoryChange={setShowHistory}
-              onOpenPicker={() => {
-                setPickerOpen(true);
-              }}
-              onBack={onClearSlot}
-              hasSlots={hasSlots}
-              teamPositionsLoading={teamPositionsLoading}
-              filter={filter}
-              onFilterChange={setFilter}
-            />
-
-            <PageScrollArea besidePane>
-              <SchedulePeopleList
-                groups={teamPositionGroups}
-                onSelectSlot={handleSelectSlot}
-                getSlotIntentProps={getSlotIntentProps}
-                showHistory={showHistory}
-                candidateList={candidateList}
-                selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
-                position={selectedSlotInfo?.position ?? null}
-                notificationStates={notificationStates}
-                onSlot={onSlot}
-                candidates={filteredCandidates}
-                exceptions={filteredExceptions}
-                filter={deferredFilter.trim()}
-                selectedServiceTypeId={selectedServiceTypeId}
-                selectedPlanId={selectedPlanId}
-                planReferenceDate={planReferenceDate}
-                selectedTeam={selectedTeam}
-                selectedPosition={selectedPosition}
-                teamName={selectedSlotInfo?.teamName}
-                positionName={selectedSlotInfo?.positionName}
-                onScheduleSuccess={onScheduleSuccess}
-                onScheduleError={onScheduleError}
+        <SelectedPositionHeader
+          slotControls={
+            selectedSlotInfo &&
+            selectedServiceTypeId !== null &&
+            selectedPlanId !== null ? (
+              <NeededSlotsStepper
+                serviceTypeId={selectedServiceTypeId}
+                planId={selectedPlanId}
+                position={selectedSlotInfo.position}
               />
-            </PageScrollArea>
-          </>
-        ) : (
-          <>
-            <section
-              aria-label="Positions"
-              className="flex min-h-0 flex-1 flex-col lg:hidden"
-            >
-              {positionList({ reorderable: false })}
-            </section>
-            {/* Wide layouts open the first position as soon as positions load. */}
-            <div className="max-lg:hidden">
-              <CandidateListSkeleton />
-            </div>
-          </>
-        )}
+            ) : null
+          }
+          info={selectedSlotInfo}
+          tiredness={teamTiredness}
+          showHistory={showHistory}
+          onShowHistoryChange={setShowHistory}
+          onOpenPicker={() => {
+            setPickerOpen(true);
+          }}
+          onBack={onClearSlot}
+          hasSlots={hasSlots}
+          teamPositionsLoading={teamPositionsLoading}
+          filter={filter}
+          onFilterChange={setFilter}
+        />
+
+        <PageScrollArea besidePane>
+          <SchedulePeopleList
+            groups={teamPositionGroups}
+            onSelectSlot={handleSelectSlot}
+            getSlotIntentProps={getSlotIntentProps}
+            showHistory={showHistory}
+            candidateList={candidateList}
+            selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
+            position={selectedSlotInfo?.position ?? null}
+            notificationStates={notificationStates}
+            onSlot={onSlot}
+            candidates={filteredCandidates}
+            exceptions={filteredExceptions}
+            filter={deferredFilter.trim()}
+            selectedServiceTypeId={selectedServiceTypeId}
+            selectedPlanId={selectedPlanId}
+            planReferenceDate={planReferenceDate}
+            selectedTeam={selectedTeam}
+            selectedPosition={selectedPosition}
+            teamName={selectedSlotInfo?.teamName}
+            positionName={selectedSlotInfo?.positionName}
+            onScheduleSuccess={onScheduleSuccess}
+            onScheduleError={onScheduleError}
+          />
+        </PageScrollArea>
       </div>
 
       <Drawer
-        open={pickerOpen && !isWidePickerLayout && hasSelectedPosition}
+        open={pickerOpen && !isWidePickerLayout}
         onOpenChange={setPickerOpen}
         showSwipeHandle
       >
@@ -671,32 +644,10 @@ const ScheduleViewContent = ({
   );
 };
 
-export const ScheduleViewTab = (props: ScheduleViewTabProps) => {
-  const { selectedPosition, teamPositionGroups, teamPositionsLoading } = props;
-  const hasPosition = selectedPosition !== null && selectedPosition !== "";
-  if (
-    !teamPositionsLoading &&
-    !hasPosition &&
-    (teamPositionGroups ?? []).length === 0
-  ) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1">
-        {props.rosterAction}
-        <NoPositions>
-          <AddTeamButton
-            serviceTypeId={props.selectedServiceTypeId}
-            groups={teamPositionGroups ?? []}
-            onAddPosition={props.onAddPosition}
-            onSelectPosition={props.onSelectSlot}
-          />
-        </NoPositions>
-      </div>
-    );
-  }
-  return (
-    <ScheduleViewContent
-      key={`${props.selectedTeam}:${props.selectedPosition}`}
-      {...props}
-    />
-  );
-};
+/** One position's people, with the rest of the lineup beside them. */
+export const ScheduleViewTab = (props: ScheduleViewTabProps) => (
+  <ScheduleViewContent
+    key={`${props.selectedTeam}:${props.selectedPosition}`}
+    {...props}
+  />
+);

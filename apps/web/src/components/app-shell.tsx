@@ -118,6 +118,7 @@ import {
   getPlanViewLabel,
   parseDetailRoute,
   planViews,
+  planViewTab,
 } from "@/lib/app-routes";
 import { presentationMode } from "@/lib/build-settings";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -172,7 +173,7 @@ const PlanViewTabs = () => {
       className="flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain"
     >
       {views.map((view) => {
-        const active = planRoute.view === view;
+        const active = planViewTab(planRoute.view) === view;
         return (
           <Link
             key={view}

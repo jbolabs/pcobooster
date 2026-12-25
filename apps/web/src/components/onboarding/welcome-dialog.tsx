@@ -51,12 +51,9 @@ const planViewGuide: readonly {
     description: "The run sheet. Songs, keys, and items, edited in place.",
   },
   {
-    view: "assign",
-    description: "Fill an open position with who’s available and rested.",
-  },
-  {
     view: "lineup",
-    description: "Every team’s filled and open roles, with responses.",
+    description:
+      "Every team’s positions. Fill an open one with who’s available and rested.",
   },
   {
     view: "times",
@@ -202,11 +199,6 @@ const planViewMocks: Partial<
     { label: "Morning Light", detail: "G · 5:00", accent: true },
     { label: "Steady Ground", detail: "Eb · 6:00", accent: true },
     { label: "Welcome and announcements", detail: "4:00" },
-  ],
-  assign: [
-    { label: "Sam Rivera", detail: "Available, rested", accent: true },
-    { label: "Jordan Lee", detail: "Served last week" },
-    { label: "Avery Chen", detail: "Blocked out" },
   ],
   lineup: [
     { label: "Vocals", detail: "3 of 4 filled", accent: true },

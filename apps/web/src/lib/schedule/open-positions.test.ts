@@ -1,10 +1,7 @@
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import {
-  findFirstPosition,
-  findNextOpenPosition,
-} from "@/lib/schedule/open-positions";
+import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 
 const groups: TeamPositionGroup[] = [
   {
@@ -66,24 +63,5 @@ describe(findNextOpenPosition, () => {
 
   it("returns null when everything is filled", () => {
     expect(findNextOpenPosition([], null)).toBeNull();
-  });
-});
-
-describe(findFirstPosition, () => {
-  it("returns the first position even when it is filled", () => {
-    expect(
-      findFirstPosition([
-        { teamId: "empty", teamName: "Empty", positions: [] },
-        {
-          teamId: "av",
-          teamName: "Audio/Visual",
-          positions: [{ id: "sound", name: "Sound", teamId: "av" }],
-        },
-      ])?.positionId
-    ).toBe("sound");
-  });
-
-  it("returns null without positions", () => {
-    expect(findFirstPosition([])).toBeNull();
   });
 });

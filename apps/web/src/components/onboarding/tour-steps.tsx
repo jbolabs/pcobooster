@@ -56,15 +56,9 @@ export const planTourSteps: readonly TourStep[] = [
     side: "bottom",
   },
   {
-    target: "plan-view-assign",
-    title: "Assign",
-    body: "Pick an open position to see who’s available and who’s tired, then schedule them in one click.",
-    side: "bottom",
-  },
-  {
     target: "plan-view-lineup",
     title: "Lineup",
-    body: "Every team’s filled and open roles. Open a role to fill it, or mark responses, remove someone, and swap in someone else.",
+    body: "Every team’s filled and open positions. Press one to see who’s available and who’s tired, then schedule them in one click.",
     side: "bottom",
   },
   {

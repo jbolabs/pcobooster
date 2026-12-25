@@ -72,7 +72,7 @@ export const SelectedPositionHeader = ({
           size="icon-lg"
           className="-ml-2 shrink-0 max-md:hidden"
           onClick={onBack}
-          aria-label="Back to positions"
+          aria-label="Back to the whole lineup"
         >
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
@@ -178,6 +178,16 @@ export const SelectedPositionHeader = ({
           />
           History
         </Label>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0 max-lg:hidden"
+          onClick={onBack}
+          aria-label="Back to the whole lineup"
+        >
+          <X aria-hidden />
+        </Button>
       </div>
     </div>
   );

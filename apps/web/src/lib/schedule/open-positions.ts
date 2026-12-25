@@ -23,19 +23,6 @@ const toRef = (
   source: position.source,
 });
 
-/** The first position in list order, filled or not. */
-export const findFirstPosition = (
-  groups: readonly TeamPositionGroup[]
-): OpenPositionRef | null => {
-  for (const group of groups) {
-    const [position] = group.positions;
-    if (position !== undefined) {
-      return toRef(group, position);
-    }
-  }
-  return null;
-};
-
 /**
  * The next position, in list order after `current`, that still has open slots, wrapping
  * past the end; the first open position when nothing is selected. Null when every other

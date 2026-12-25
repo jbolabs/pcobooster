@@ -108,6 +108,16 @@ const planTitleOf = (
         serviceType.name,
       ].join(" · ");
 
+/** The position open beside the lineup, which stepping to another plan keeps open. */
+const openSlotOf = (
+  view: DashboardView,
+  teamId: string | null,
+  positionId: string | null
+): PlanNeighbors["slot"] =>
+  view === "assign" && teamId !== null && positionId !== null
+    ? { teamId, positionId }
+    : {};
+
 const handleScheduleError = (message: string) => {
   toast.error(message);
 };
@@ -218,6 +228,7 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
     void navigate({
       to: "/services/$serviceTypeId/plans/$planId/$view",
       params: { serviceTypeId, planId: plan.id, view },
+      search: neighbors.slot,
     });
   };
 
@@ -319,6 +330,7 @@ const PlanStepButton = ({
           planId: nearest.id,
           view: neighbors.view,
         }}
+        search={neighbors.slot}
         aria-label={`${label}, ${formatHeaderPlanDate(nearest.sortDate, orgTimeZone)}`}
         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
         {...getIntentProps(planTarget(neighbors.serviceTypeId, nearest))}
@@ -653,6 +665,7 @@ export const DashboardPage = ({
           serviceTypeName: selectedServiceType?.name ?? "",
           planId: routePlanId,
           view: activeView,
+          slot: openSlotOf(activeView, selectedTeam, selectedPosition),
           previousPlans,
           nextPlans,
         }}

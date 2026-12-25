@@ -44,7 +44,7 @@ import {
   SHORTCUTS_PALETTE_HOTKEY,
   SIDEBAR_TOGGLE_HOTKEY,
 } from "@/lib/app-hotkeys";
-import { getPlanViewLabel, phonePlanViews, planViews } from "@/lib/app-routes";
+import { getPlanViewLabel, planViews, planViewTab } from "@/lib/app-routes";
 import { readBrowserStorage } from "@/lib/browser-storage";
 import {
   defaultServiceTypeId,
@@ -73,7 +73,7 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
   const navigate = useNavigate();
   const planRoute = usePlanRoute();
   const { isMobile } = useSidebar();
-  const views = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
+  const views = useEnabledPlanViews(planViews);
   if (planRoute === null) {
     return [];
   }
@@ -84,7 +84,7 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
     keywords: view === "brief" ? "this plan view print" : "this plan view",
     icon: planViewIcons[view],
     binding: isMobile ? undefined : PLAN_VIEW_HOTKEYS[index],
-    current: view === planRoute.view,
+    current: view === planViewTab(planRoute.view),
     run: () => {
       void navigate({
         to: "/services/$serviceTypeId/plans/$planId/$view",

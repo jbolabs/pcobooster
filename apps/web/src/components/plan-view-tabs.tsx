@@ -4,11 +4,7 @@ import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
-import {
-  getPlanViewLabel,
-  phonePlanViews,
-  phonePlanViewTab,
-} from "@/lib/app-routes";
+import { getPlanViewLabel, planViews, planViewTab } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 
 /** With large text the row scrolls, and the open view may sit past its edge. */
@@ -18,16 +14,15 @@ const showTab = (tab: HTMLAnchorElement | null) => {
 
 /**
  * The phone's plan view switcher: one even row of icon-over-label tabs pinned
- * under the plan header, so every view is a single tap away. Assign has no tab:
- * it opens from a Lineup position and keeps Lineup selected.
+ * under the plan header, so every view is a single tap away.
  */
 export const MobilePlanViewTabs = () => {
   const planRoute = usePlanRoute();
-  const views = useEnabledPlanViews(phonePlanViews);
+  const views = useEnabledPlanViews(planViews);
   if (planRoute === null) {
     return null;
   }
-  const activeTab = phonePlanViewTab(planRoute.view);
+  const activeTab = planViewTab(planRoute.view);
   return (
     <nav
       aria-label="Plan views"
