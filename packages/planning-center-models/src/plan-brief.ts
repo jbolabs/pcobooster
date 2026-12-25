@@ -39,6 +39,12 @@ export interface BriefItem {
   id: string;
   kind: "header" | "song" | "item";
   title: string;
+  /** The library song and the arrangement and key it is played in; null when it isn't one. */
+  song: {
+    id: string;
+    arrangementId: string | null;
+    keyId: string | null;
+  } | null;
   /** When it starts, in the first service that has it; null when that can't be worked out. */
   startsAt: Date | null;
   /** Whether that is a guess, because a song before it has no length. */
@@ -245,6 +251,14 @@ export const briefOrder = (
     id: item.id,
     kind: kindOf(item),
     title: titleOf(item),
+    song:
+      item.song === null
+        ? null
+        : {
+            id: item.song.id,
+            arrangementId: item.arrangement?.id ?? null,
+            keyId: item.key?.id ?? null,
+          },
     startsAt: starts.get(item.id)?.at ?? null,
     isStartAbout: starts.get(item.id)?.isAbout ?? false,
     length: secondsOf(item) || null,
