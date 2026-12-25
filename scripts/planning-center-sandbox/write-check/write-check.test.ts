@@ -6,7 +6,7 @@ import type { Attributes } from "../api";
 import { makeGuard } from "./guard";
 import { runWriteCheck } from "./run";
 import type { Outcome } from "./run";
-import { makeStandIn } from "./stand-in";
+import { makeStandIn, standInViewer } from "./stand-in";
 
 const ignoreReport = (): void => undefined;
 
@@ -14,6 +14,7 @@ const rehearse = async (behavior: Parameters<typeof makeStandIn>[0]) => {
   const church = makeStandIn(behavior);
   const check = await runWriteCheck({
     credentials: { applicationId: "stand-in", secret: "stand-in" },
+    viewerCredentials: standInViewer,
     transport: church.fetch,
     spacingMs: 0,
     pause: null,
@@ -59,6 +60,13 @@ describe("write check", () => {
         kind: "answered",
         answer: "Yes. Open Keys spots: 1, 0 once scheduled, 1 once removed.",
       });
+      expect(
+        named(outcomes, "What can a Scheduled Viewer read?")
+      ).toStrictEqual({
+        kind: "answered",
+        answer:
+          "a song on their plan: yes (200); its chart: yes (200); its chart read with the plan’s items: yes (200); a song on no plan of theirs: no (403); the Songs list: no (403); other people in the People list: no (403)",
+      });
     },
     LOCAL_WORKER_TEST_TIMEOUT_MS
   );
@@ -91,6 +99,7 @@ describe("write check", () => {
       await expect(
         runWriteCheck({
           credentials: { applicationId: "church", secret: "church" },
+          viewerCredentials: null,
           transport: church.fetch,
           spacingMs: 0,
           pause: null,
