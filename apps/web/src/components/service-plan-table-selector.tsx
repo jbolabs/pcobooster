@@ -11,7 +11,7 @@ import {
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Columns3, Search } from "lucide-react";
+import { CalendarDays, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -54,6 +54,7 @@ interface PlanListProps {
   visibleRows: ServicePlanRow[];
   /** The last day listed so far; null when no service type is selected. */
   searchedThrough: string | null;
+  searching: boolean;
   selectedPlanId: string | null;
   /** The person's own answer on each plan that has them. */
   myStatusByPlan: ReadonlyMap<string, MyScheduleStatus>;
@@ -231,7 +232,7 @@ const PlanAgendaDay = ({
   orgTimeZone,
 }: Omit<
   PlanListProps,
-  "isInitialLoading" | "visibleRows" | "searchedThrough"
+  "isInitialLoading" | "visibleRows" | "searchedThrough" | "searching"
 > & {
   day: PlanDayGroup;
   todayKey: string;
@@ -262,15 +263,21 @@ const PlanAgendaDay = ({
   );
 };
 
-const PlanListEmpty = ({ title }: { title: string }) => (
+const PlanListEmpty = ({
+  title,
+  searching,
+}: {
+  title: string;
+  searching: boolean;
+}) => (
   <div className="py-10">
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Search />
+          {searching ? <Search /> : <CalendarDays />}
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
-        <NoResultsNotice />
+        {searching ? <NoResultsNotice /> : null}
       </EmptyHeader>
     </Empty>
   </div>
@@ -278,7 +285,7 @@ const PlanListEmpty = ({ title }: { title: string }) => (
 
 type AgendaDayProps = Omit<
   PlanListProps,
-  "isInitialLoading" | "visibleRows" | "searchedThrough"
+  "isInitialLoading" | "visibleRows" | "searchedThrough" | "searching"
 >;
 
 const PlanMonths = ({
@@ -314,6 +321,7 @@ const PlanAgenda = ({
   isInitialLoading,
   visibleRows,
   searchedThrough,
+  searching,
   ...dayProps
 }: PlanListProps) => {
   if (isInitialLoading) {
@@ -322,10 +330,11 @@ const PlanAgenda = ({
   if (visibleRows.length === 0) {
     return (
       <PlanListEmpty
+        searching={searching}
         title={
           searchedThrough === null
             ? "No service types selected"
-            : `No matching plans through ${formatDayKey(searchedThrough)}`
+            : `No ${searching ? "matching " : ""}plans through ${formatDayKey(searchedThrough)}`
         }
       />
     );
@@ -346,6 +355,7 @@ const PastServices = ({
   if (rows.length === 0) {
     return (
       <PlanListEmpty
+        searching
         title={
           since === null
             ? "No matching past services"
@@ -483,6 +493,7 @@ export const ServicePlanTableSelector = ({
     isRetrying,
     retryFailed,
     visibleRows,
+    searching,
     pastSearch,
     requestsToAnswer,
     myStatusByPlan,
@@ -685,6 +696,7 @@ export const ServicePlanTableSelector = ({
                 isInitialLoading={isInitialLoading}
                 visibleRows={visibleRows}
                 searchedThrough={searchedThrough}
+                searching={searching}
                 {...dayProps}
               />
             ) : null}

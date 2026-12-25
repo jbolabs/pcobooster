@@ -81,5 +81,11 @@ export const useRecentSets = (
     );
     return { upcoming: setsAhead(upcoming, todayKey, timeZone), past };
   }, [opening, isPending, readSavedPlans, plans, timeZone, todayKey]);
-  return { ...sets, ...state, timeZone };
+  return {
+    ...sets,
+    ...state,
+    timeZone,
+    /** The first day looked at. */
+    since: setWindows(todayKey, pastWindows).at(-1)?.startDay ?? todayKey,
+  };
 };

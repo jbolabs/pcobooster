@@ -32,8 +32,8 @@ import { queryKeys } from "@/lib/query-keys";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
   lastDayOfWindows,
+  loadsMoreAtEnd,
   readStoredServiceTypeIds,
-  SEARCH_WINDOWS_AHEAD,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
   servicePlanWindows,
 } from "@/lib/service-plan-selection";
@@ -191,14 +191,25 @@ export const useServicePlanSelection = ({
     selectedServiceTypeIdSet
   );
   const lastWindowQueries = planQueries.slice(-selectedTypes.length);
+  const normalizedSearch = deferredSearchValue.trim().toLowerCase();
+  const lastRequestedDay = lastDayOfWindows(requestedWindows) ?? todayKey;
   const canAutoLoadMore =
-    (deferredSearchValue.trim() === "" ||
-      futureWindows < SEARCH_WINDOWS_AHEAD) &&
     selectedTypes.length > 0 &&
     lastWindowQueries.every(
       (query) => query.data !== undefined && !query.isError
     ) &&
-    lastWindowQueries.some((query) => (query.data?.length ?? 0) > 0);
+    loadsMoreAtEnd({
+      windowsAhead: futureWindows,
+      searching: normalizedSearch !== "",
+      lastWindowHasPlans: lastWindowQueries.some(
+        (query) => (query.data?.length ?? 0) > 0
+      ),
+      servesLater: myScheduledPlansQuery.entries.some(
+        ({ serviceTypeId, sortDate }) =>
+          selectedServiceTypeIdSet.has(serviceTypeId) &&
+          formatCalendarDayInTimeZone(sortDate, orgTimeZone) > lastRequestedDay
+      ),
+    });
   const loadLaterWeeks = useCallback(() => {
     setWindows((current) => ({ ...current, future: current.future + 1 }));
   }, [setWindows]);
@@ -233,7 +244,6 @@ export const useServicePlanSelection = ({
   const isInitialLoading = !hasLoaded;
   const isRefreshing = hasLoaded && plansLoading;
 
-  const normalizedSearch = deferredSearchValue.trim().toLowerCase();
   const matchesSearch = (row: ServicePlanRow) =>
     normalizedSearch === "" ||
     matchesPlanSearch(row, normalizedSearch, orgTimeZone);
@@ -309,6 +319,7 @@ export const useServicePlanSelection = ({
     isRetrying,
     retryFailed,
     visibleRows,
+    searching: normalizedSearch !== "",
     /** Past services are read only when a search asks for them. */
     pastSearch: {
       offered: normalizedSearch !== "" && selectedTypes.length > 0,
