@@ -27,12 +27,13 @@
       {"lastScheduledAt": "2026-07-12T16:00:00.000Z", "id": "5519", "title": "Rest for the Weary", "author": "Traditional, arranged by Lena Ortiz", "themes": "Hymn, Rest", "hidden": false},
       {"lastScheduledAt": "2026-07-05T16:00:00.000Z", "id": "5514", "title": "Old Stone Hymn", "author": "Traditional, arranged by Theo Park", "themes": "Hymn, Faith", "hidden": false}
     ],
-    "comingUp": [],
+    "comingUp": [
+      {"lastScheduledAt": "2026-11-26T17:00:00.000Z", "id": "5518", "title": "Thankful Heart", "author": "Iris Calder", "themes": "Thanksgiving, Gratitude", "hidden": false}
+    ],
     "resting": [
       {"lastScheduledAt": "2026-02-22T17:00:00.000Z", "id": "5529", "title": "Hallelujah Road", "author": "Iris Calder", "themes": "Journey, Praise", "hidden": false},
       {"lastScheduledAt": "2025-12-25T01:00:00.000Z", "id": "5517", "title": "Light the Way", "author": "Noah Whitfield", "themes": "Guidance, Advent", "hidden": false},
       {"lastScheduledAt": "2025-12-25T01:00:00.000Z", "id": "5522", "title": "Waiting Season", "author": "Theo Park", "themes": "Advent, Hope", "hidden": false},
-      {"lastScheduledAt": "2025-11-23T17:00:00.000Z", "id": "5518", "title": "Thankful Heart", "author": "Iris Calder", "themes": "Thanksgiving, Gratitude", "hidden": false},
       {"lastScheduledAt": "2025-02-16T17:00:00.000Z", "id": "5530", "title": "Mountains Move", "author": "Caleb Rhodes", "themes": "Faith, Prayer", "hidden": false},
       {"lastScheduledAt": "2024-03-10T16:00:00.000Z", "id": "5531", "title": "Into the Quiet", "author": "Iris Calder", "themes": "Rest, Prayer", "hidden": false},
       {"lastScheduledAt": "2023-11-05T17:00:00.000Z", "id": "5532", "title": "Sound of Many Waters", "author": "Ruth Okafor", "themes": "Majesty, Revelation", "hidden": false}

@@ -63,6 +63,11 @@ appId: com.pcobooster.ios
 - longPressOn: "Morning Light"
 - tapOn: "Add below"
 - tapOn: "Song"
+# Before a search: songs rested long enough, then those in use.
+- assertVisible: "Ready to sing again"
+- assertVisible: "Songs in the Night"
+- assertVisible: "Recent and coming up"
+- takeScreenshot: add-song-offer
 - tapOn:
     id: "song-search-field"
 - inputText: "new morning"
