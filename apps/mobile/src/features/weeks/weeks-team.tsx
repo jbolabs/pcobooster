@@ -19,6 +19,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { weekLines, weekMark } from "./presentation";
 import type { PersonWeek, WeekLine, WeekMark } from "./presentation";
@@ -47,6 +48,8 @@ const styles = StyleSheet.create({
   },
   lines: { paddingBottom: Spacing.sm },
   lineText: { flex: 1, gap: Spacing.xxs },
+  stacked: { flexDirection: "column", gap: Spacing.xs },
+  stackedText: { gap: Spacing.xxs },
   name: { flex: 1, paddingRight: Spacing.sm },
   row: {
     alignItems: "center",
@@ -74,37 +77,44 @@ const Mark = ({ mark }: { mark: WeekMark }) => {
 };
 
 /** One week in words; a week they serve opens their status on that plan. */
-const Line = ({ line, onOpen }: { line: WeekLine; onOpen: () => void }) => (
-  <Pressable
-    accessibilityRole={line.assignment === null ? "text" : "button"}
-    disabled={line.assignment === null}
-    onPress={onOpen}
-    style={(state) => [styles.line, pressedFill(state)]}
-    testID={weeksTestIds.line(line.key)}
-  >
-    <View style={styles.lineText}>
-      <AppText
-        color={line.assignment === null ? colors.inkSecondary : colors.ink}
-        font="rowDetail"
-      >
-        {line.text}
-      </AppText>
-      <AppText color={colors.inkSecondary} font="meta" tabular>
-        {line.date}
-      </AppText>
-      {line.warning === null ? null : (
-        <AppText color={toneColors.pending.text} font="meta">
-          {line.warning}
+const Line = ({ line, onOpen }: { line: WeekLine; onOpen: () => void }) => {
+  const stacked = useAccessibilityTextSize();
+  return (
+    <Pressable
+      accessibilityRole={line.assignment === null ? "text" : "button"}
+      disabled={line.assignment === null}
+      onPress={onOpen}
+      style={(state) => [
+        styles.line,
+        stacked ? styles.stacked : null,
+        pressedFill(state),
+      ]}
+      testID={weeksTestIds.line(line.key)}
+    >
+      <View style={stacked ? styles.stackedText : styles.lineText}>
+        <AppText
+          color={line.assignment === null ? colors.inkSecondary : colors.ink}
+          font="rowDetail"
+        >
+          {line.text}
+        </AppText>
+        <AppText color={colors.inkSecondary} font="meta" tabular>
+          {line.date}
+        </AppText>
+        {line.warning === null ? null : (
+          <AppText color={toneColors.pending.text} font="meta">
+            {line.warning}
+          </AppText>
+        )}
+      </View>
+      {line.status === null ? null : (
+        <AppText color={toneColors[line.status].text} font="meta">
+          {scheduleStatusLabel[line.status]}
         </AppText>
       )}
-    </View>
-    {line.status === null ? null : (
-      <AppText color={toneColors[line.status].text} font="meta">
-        {scheduleStatusLabel[line.status]}
-      </AppText>
-    )}
-  </Pressable>
-);
+    </Pressable>
+  );
+};
 
 const PersonRow = ({
   serviceTypeId,
@@ -215,7 +225,8 @@ export const WeeksTeam = ({
     ),
     order
   );
-  if (order === null && away !== undefined) {
+  // Kept from the start: who else is on the team arrives later, and goes last.
+  if (order === null) {
     setOrder(rows.map(({ person }) => person.id));
   }
   return (

@@ -12,6 +12,7 @@ import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
+import { PinnedHeader } from "../../components/pinned-header";
 import { ProgressCapsule } from "../../components/progress-capsule";
 import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
@@ -331,6 +332,7 @@ export const ServicesHome = () => {
         }}
       />
       <ScrollView
+        StickyHeaderComponent={PinnedHeader}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl {...pull} />}
