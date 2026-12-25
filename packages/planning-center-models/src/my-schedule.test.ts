@@ -13,6 +13,7 @@ import {
   spanCoversDay,
   spanDayCount,
   statusByDay,
+  statusByPlan,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { describe, expect, it } from "vitest";
 
@@ -298,6 +299,21 @@ describe("choosing what to block", () => {
         titles: ["Trip", "Flight"],
       },
       { startDay: "2026-10-13", endDay: "2026-10-14", titles: ["Camp"] },
+    ]);
+  });
+});
+
+describe(statusByPlan, () => {
+  it("leaves a plan to answer while any position there is unanswered", () => {
+    expect([
+      ...statusByPlan([
+        { planId: "sunday", status: "pending" },
+        { planId: "sunday", status: "confirmed" },
+        { planId: "midweek", status: "confirmed" },
+      ]),
+    ]).toStrictEqual([
+      ["sunday", "pending"],
+      ["midweek", "confirmed"],
     ]);
   });
 });
