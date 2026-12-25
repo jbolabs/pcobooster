@@ -258,6 +258,8 @@ export const useTimesTabController = ({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
         })
       );
+      // Again, in case a page read the old list meanwhile.
+      rememberOwnTimeRemoval(planId, planTime.id);
       await invalidateRelatedPlanTimeQueries();
     } catch (error) {
       queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
