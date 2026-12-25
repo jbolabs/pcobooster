@@ -39,7 +39,8 @@ const RootStack = () => {
             name="lineup-person"
             options={{
               presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
+              // Tall enough for everything above the pinned Unschedule button.
+              sheetAllowedDetents: [0.6, 1],
               sheetGrabberVisible: true,
               headerShown: true,
               headerShadowVisible: false,

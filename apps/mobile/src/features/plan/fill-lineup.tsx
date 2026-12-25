@@ -406,6 +406,11 @@ const FillLineupSheet = ({
         : [{ ids, seat, person, position }];
     })
   );
+  const canAdd = !isAdding && picks.length > 0;
+  let addTitle = query.data === undefined ? "Add" : `Add ${picks.length}`;
+  if (isAdding) {
+    addTitle = `Adding ${Math.min(addedCount + 1, picks.length)} of ${picks.length}`;
+  }
   const add = async () => {
     setExpandedKey(null);
     setAddedCount(0);
@@ -420,25 +425,18 @@ const FillLineupSheet = ({
     <EditorSheet
       title="Suggested lineup"
       onClose={onClose}
-      actions={
-        query.data === undefined
-          ? []
-          : [
-              {
-                title: isAdding
-                  ? `Adding ${Math.min(addedCount + 1, picks.length)} of ${picks.length}`
-                  : `Add ${picks.length}`,
-                // Plain glass keeps the count readable while the button is off.
-                role: isAdding ? "secondary" : "prominent",
-                isBusy: isAdding,
-                disabled: picks.length === 0,
-                onPress: () => {
-                  void add();
-                },
-                testID: "fill-lineup-add",
-              },
-            ]
-      }
+      actions={[
+        {
+          title: addTitle,
+          // Plain glass keeps the title readable while the button is off.
+          role: canAdd ? "prominent" : "secondary",
+          disabled: !canAdd,
+          onPress: () => {
+            void add();
+          },
+          testID: "fill-lineup-add",
+        },
+      ]}
     >
       <ScopePicker
         scope={scope}

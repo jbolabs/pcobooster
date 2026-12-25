@@ -25,16 +25,16 @@ appId: com.pcobooster.ios
     timeout: 60000
 - takeScreenshot: lineup-weeks
 - tapOn: "This plan"
+# Acoustic Guitar was left open by hand, and each view keeps its own changes.
 - extendedWaitUntil:
-    visible: "Add [1-4]"
+    visible: "Add 3"
     timeout: 30000
 - tapOn:
     id: "fill-lineup-add"
 - extendedWaitUntil:
     notVisible: "Suggested lineup"
     timeout: 30000
-- assertNotVisible:
-    id: "fill-lineup"
+- assertVisible: "Fill 1 open position"
 - takeScreenshot: lineup-added
 - tapOn: "Frankie Turner, Status: Confirmed"
 - tapOn: "Declined"
