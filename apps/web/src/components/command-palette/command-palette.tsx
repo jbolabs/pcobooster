@@ -39,6 +39,7 @@ import {
   usePlanViewActions,
   useSectionActions,
   useSettingActions,
+  useSongViewActions,
 } from "@/hooks/use-palette-actions";
 import type { PaletteAction } from "@/hooks/use-palette-actions";
 import { usePlanRoute } from "@/hooks/use-plan-route";
@@ -133,6 +134,7 @@ const usePaletteGroups = (query: string) => {
   const now = useMemo(() => currentDate(), []);
   const views = usePlanViewActions().filter(({ current }) => !current);
   const sections = useSectionActions();
+  const songViews = useSongViewActions();
   const creates = useCreateActions();
   const settings = useSettingActions();
   const plans = usePlanResults(query, now);
@@ -226,7 +228,7 @@ const usePaletteGroups = (query: string) => {
         ]
       : [
           actionGroup("This plan", views, query),
-          actionGroup("Go to", sections, query),
+          actionGroup("Go to", [...sections, ...songViews], query),
           planGroup,
           songGroup,
           personGroup,
