@@ -36,6 +36,7 @@ import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -156,6 +157,12 @@ export const PlanOverviewTab = ({
       ? null
       : summarizeStaffing(teamPositionGroups);
   const dateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  const upcoming = dateKey !== null && isUpcoming(dateKey);
+  const withoutFiles = useSongsWithoutFiles({
+    ...plan,
+    items: planItems,
+    upcoming,
+  });
   const seatFor = ({
     teamId,
     positionId,
@@ -163,10 +170,7 @@ export const PlanOverviewTab = ({
     const position = teamPositionGroups
       ?.find((group) => group.teamId === teamId)
       ?.positions.find(({ id }) => id === positionId);
-    return dateKey !== null &&
-      isUpcoming(dateKey) &&
-      position !== undefined &&
-      usesRoster(position)
+    return upcoming && position !== undefined && usesRoster(position)
       ? { ...plan, dateKey, position }
       : null;
   };
@@ -176,6 +180,7 @@ export const PlanOverviewTab = ({
     staffing,
     order,
     schedule,
+    songsWithoutFiles: withoutFiles.itemIds.size,
     peopleInConflict: conflicts.byPersonId.size,
   });
   const queries = [teamPositionsQuery, planItemsQuery, planTimesQuery];
@@ -192,7 +197,7 @@ export const PlanOverviewTab = ({
           checks={checks}
           isLoading={isLoading}
           incomplete={incomplete}
-          conflictStatus={conflicts.status}
+          lateChecks={[conflicts.status, withoutFiles.status]}
           planningCenterUrl={planningCenterUrl}
           onOpenPlanningCenter={armRosterRecheck}
         />
@@ -215,7 +220,11 @@ export const PlanOverviewTab = ({
       }
       songs={
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
-          <SongsCard plan={plan} order={order} />
+          <SongsCard
+            plan={plan}
+            order={order}
+            withoutFiles={withoutFiles.itemIds}
+          />
         </QueryDataBoundary>
       }
       times={

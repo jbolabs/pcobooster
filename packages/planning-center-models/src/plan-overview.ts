@@ -221,6 +221,7 @@ export interface ReadinessCheck {
     | "responses"
     | "songs"
     | "keys"
+    | "files"
     | "times"
     | "conflicts";
   state: ReadinessState;
@@ -326,6 +327,19 @@ const timeChecks = (schedule: PlanSchedule): ReadinessCheck[] => [
       },
 ];
 
+/** Shown only when there is something to look at, like the people who may not make it. */
+const fileChecks = (songsWithoutFiles: number): ReadinessCheck[] =>
+  songsWithoutFiles === 0
+    ? []
+    : [
+        {
+          id: "files",
+          state: "todo",
+          label: `${plural(songsWithoutFiles, "song has", "songs have")} no files`,
+          view: "plan",
+        },
+      ];
+
 /** Shown only when there is something to look at, and last, so arriving late moves nothing. */
 const conflictChecks = (peopleInConflict: number): ReadinessCheck[] =>
   peopleInConflict === 0
@@ -347,17 +361,21 @@ export const buildReadinessChecks = ({
   staffing,
   order,
   schedule,
+  songsWithoutFiles = 0,
   peopleInConflict = 0,
 }: {
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
   schedule: PlanSchedule | null;
+  /** Songs known to have no chart, recording or other file. */
+  songsWithoutFiles?: number;
   /** People found so far who blocked the day out or serve elsewhere at the same time. */
   peopleInConflict?: number;
 }): ReadinessCheck[] => [
   ...(staffing ? staffingChecks(staffing) : []),
   ...(order ? orderChecks(order) : []),
   ...(schedule ? timeChecks(schedule) : []),
+  ...fileChecks(songsWithoutFiles),
   ...conflictChecks(peopleInConflict),
 ];
 
