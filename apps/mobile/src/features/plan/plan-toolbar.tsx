@@ -62,6 +62,7 @@ const toolbarOptions = ({
   onTitleMenu,
   onCollapse,
   onExpand,
+  onEditTitles,
   onOpenBrief,
   onOpenPlanningCenter,
   rightItems,
@@ -71,6 +72,7 @@ const toolbarOptions = ({
   onTitleMenu: () => void;
   onCollapse: () => void;
   onExpand: () => void;
+  onEditTitles?: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
   rightItems?: NativeStackNavigationOptions["unstable_headerRightItems"];
@@ -89,6 +91,7 @@ const toolbarOptions = ({
     rightItems ??
     (() =>
       segment !== "Lineup" &&
+      onEditTitles === undefined &&
       onOpenBrief === undefined &&
       onOpenPlanningCenter === undefined
         ? []
@@ -114,7 +117,11 @@ const toolbarOptions = ({
                         },
                       ]
                     : []),
-                  ...planMenuItems({ onOpenBrief, onOpenPlanningCenter }),
+                  ...planMenuItems({
+                    onEditTitles,
+                    onOpenBrief,
+                    onOpenPlanningCenter,
+                  }),
                 ],
               },
             },

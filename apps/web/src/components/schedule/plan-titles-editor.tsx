@@ -2,6 +2,10 @@ import {
   PLAN_TITLE_MAX_LENGTH,
   SERIES_TITLE_MAX_LENGTH,
 } from "@pcobooster/contracts/http/catalog";
+import {
+  planTitlesEdit,
+  planTitlesOf,
+} from "@pcobooster/planning-center-models/plan-titles";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -14,7 +18,6 @@ import {
 } from "@/components/ui/responsive-popover";
 import { usePersistOnClosePopover } from "@/hooks/use-persist-on-close-popover";
 import { useUpdatePlanTitles } from "@/hooks/use-update-plan-titles";
-import { planTitlesEdit, planTitlesOf } from "@/lib/plan-titles";
 
 /** A plan's title and series as they are typed, saved as the editor closes. */
 export const usePlanTitlesEditor = (serviceTypeId: string, plan: Plan) => {

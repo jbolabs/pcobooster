@@ -11,6 +11,7 @@ import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
 import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
 import catalogServiceTypes from "./fixtures/catalog.serviceTypes.json";
 import catalogTeamPositions from "./fixtures/catalog.teamPositions.json";
+import catalogUpdatePlan from "./fixtures/catalog.updatePlan.json";
 import chordChartsCreate from "./fixtures/chordCharts.create.json";
 import chordChartsCreateSong from "./fixtures/chordCharts.createSong.json";
 import chordChartsLyricsSearch from "./fixtures/chordCharts.lyricsSearch.json";
@@ -109,6 +110,7 @@ export const fixtureFiles = {
   "catalog.plans": catalogPlans,
   "catalog.serviceTypes": catalogServiceTypes,
   "catalog.teamPositions": catalogTeamPositions,
+  "catalog.updatePlan": catalogUpdatePlan,
   "chordCharts.create": chordChartsCreate,
   "chordCharts.createSong": chordChartsCreateSong,
   "chordCharts.lyricsSearch": chordChartsLyricsSearch,

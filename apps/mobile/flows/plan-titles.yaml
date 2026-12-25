@@ -1,0 +1,17 @@
+appId: com.pcobooster.ios
+---
+# Launch on a plan. Fixture writes only: change the plan's title and series, then clear the title.
+- extendedWaitUntil:
+    visible: "More"
+    timeout: 60000
+- tapOn: "More"
+- tapOn: "Edit title"
+- takeScreenshot: plan-titles-sheet
+- tapOn:
+    id: "plan-title-field"
+- eraseText
+- inputText: "Harvest Sunday"
+- tapOn:
+    id: "plan-editor-close"
+- assertVisible: "Harvest Sunday.*"
+- takeScreenshot: plan-titles-saved
