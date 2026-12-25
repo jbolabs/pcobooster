@@ -22,6 +22,7 @@ import { Effect } from "effect";
 const log = moduleLog("planning-center/plans");
 const PLANS_RANGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_PLAN_TEMPLATE_PAGES = 5;
+const MAX_PLAN_NOTE_PAGES = 2;
 /** Pages of 100 plans `getPlansWithIncludedInDateRange` reads, at most. */
 export const PLAN_RANGE_MAX_PAGES = 3;
 
@@ -404,6 +405,18 @@ export class PlanningCenterPlansService {
     return Effect.map(
       this.core.fetch(`/services/v2/plans/${planId}`),
       (response) => response.data
+    );
+  }
+
+  /** The notes on the plan itself, oldest first, with the categories they are filed under. */
+  getPlanNotes(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<ResourceCollection, PlanningCenterError> {
+    return this.core.fetchAllWithIncluded(
+      `/services/v2/service_types/${serviceTypeId}/plans/${planId}/notes`,
+      { include: "plan_note_category", order: "created_at", per_page: "100" },
+      MAX_PLAN_NOTE_PAGES
     );
   }
 

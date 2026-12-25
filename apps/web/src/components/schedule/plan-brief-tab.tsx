@@ -1,3 +1,4 @@
+import type { PlanNoteCategory } from "@pcobooster/contracts/http/catalog";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
   briefClockLabel,
@@ -37,6 +38,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { PrintedPages } from "@/components/printed-pages";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
@@ -59,6 +61,7 @@ import { useCopyText } from "@/hooks/use-copy-text";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { useSetCharts } from "@/hooks/use-set-charts";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
@@ -373,17 +376,36 @@ const TeamSection = ({
   </Panel>
 );
 
+const NotesSection = ({
+  query,
+}: {
+  query: ReadQueryState<PlanNoteCategory[]>;
+}) => {
+  const categories = query.data ?? [];
+  return query.error === null && categories.length === 0 ? null : (
+    <PlanNotesPanel>
+      <QueryDataBoundary query={query} title="Couldn’t load notes">
+        {categories.length === 0 ? null : (
+          <PlanNotes categories={categories} surface="screen" />
+        )}
+      </QueryDataBoundary>
+    </PlanNotesPanel>
+  );
+};
+
 interface BriefData {
   items: readonly PlanItem[];
   times: readonly PlanTime[];
   groups: readonly TeamPositionGroup[];
+  /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
+  notes: readonly PlanNoteCategory[] | null;
 }
 
 /** The brief laid out for one sheet of paper. */
 const PaperBrief = ({
   heading,
   plan,
-  data: { items, times, groups },
+  data: { items, times, groups, notes },
   missingCharts,
 }: {
   heading: BriefHeading;
@@ -401,14 +423,26 @@ const PaperBrief = ({
         <p className="text-muted-foreground text-sm">{heading.detail}</p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-x-8">
-        <Section title="Order" detail={briefClockLabel(times, timeZone)}>
-          <Order
-            items={briefOrder(items, times)}
-            plan={plan}
-            surface="paper"
-            missingCharts={missingCharts}
-          />
-        </Section>
+        {/* The order is usually the shorter column, so notes under it keep the brief on one page. */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <Section title="Order" detail={briefClockLabel(times, timeZone)}>
+            <Order
+              items={briefOrder(items, times)}
+              plan={plan}
+              surface="paper"
+              missingCharts={missingCharts}
+            />
+          </Section>
+          {notes?.length === 0 ? null : (
+            <Section title="Notes">
+              {notes === null ? (
+                <Nothing>Couldn’t load the notes</Nothing>
+              ) : (
+                <PlanNotes categories={notes} surface="paper" />
+              )}
+            </Section>
+          )}
+        </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Times">
             <Times times={briefTimes(times, groups)} />
@@ -545,6 +579,9 @@ export const PlanBriefTab = ({
   const { data: items } = planItemsQuery;
   const { data: times } = planTimesQuery;
   const { data: groups } = teamPositionsQuery;
+  const notesQuery = usePlanNotes(serviceTypeId, planId);
+  const notes =
+    notesQuery.data ?? (notesQuery.error === null ? undefined : null);
   return (
     <PageScrollArea>
       <div className="@container">
@@ -567,6 +604,7 @@ export const PlanBriefTab = ({
                 </QueryDataBoundary>
               </PanelBody>
             </Panel>
+            <NotesSection query={notesQuery} />
             <div className="@max-3xl:hidden">
               <TeamSection query={teamPositionsQuery} />
             </div>
@@ -580,16 +618,17 @@ export const PlanBriefTab = ({
                 heading !== null &&
                 items !== undefined &&
                 times !== undefined &&
-                groups !== undefined ? (
+                groups !== undefined &&
+                notes !== undefined ? (
                   <div className="flex shrink-0 items-center gap-1">
                     <CopyBrief
                       heading={heading}
-                      data={{ items, times, groups }}
+                      data={{ items, times, groups, notes }}
                     />
                     <PrintBrief
                       heading={heading}
                       plan={plan}
-                      data={{ items, times, groups }}
+                      data={{ items, times, groups, notes }}
                     />
                   </div>
                 ) : undefined

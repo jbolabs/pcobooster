@@ -224,6 +224,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "catalog.planNotes",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "catalog.positions",
     kind: "read",
     feature: null,

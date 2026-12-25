@@ -592,6 +592,7 @@ export const OverviewLayout = ({
   people,
   songs,
   times,
+  notes = null,
   files,
 }: {
   readiness: ReactNode;
@@ -601,6 +602,8 @@ export const OverviewLayout = ({
   people: ReactNode;
   songs: ReactNode;
   times: ReactNode;
+  /** Null while there are none to show, so an ordinary plan has no empty card. */
+  notes?: { rows: number; card: ReactNode } | null;
   files: ReactNode;
 }) => {
   // The staffing bar and its legend take a row of their own.
@@ -617,6 +620,7 @@ export const OverviewLayout = ({
             { key: "people", rows: peopleRows, card: people },
             { key: "songs", rows: order?.songs.length ?? 4, card: songs },
             { key: "times", rows: schedule?.times.length ?? 3, card: times },
+            ...(notes === null ? [] : [{ key: "notes", ...notes }]),
             { key: "files", rows: 0, card: files },
           ]}
         />

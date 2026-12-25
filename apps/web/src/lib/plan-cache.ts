@@ -1,4 +1,5 @@
 import {
+  planNoteCategorySchema,
   planSchema,
   teamPositionGroupSchema,
 } from "@pcobooster/contracts/http/catalog";
@@ -40,6 +41,12 @@ export const savedPlanItems = createPlanPartCache(
 export const savedPlanTimes = createPlanPartCache(
   "plan-times-v1",
   mutableArray(planTimeSchema)
+);
+
+/** Nothing here writes notes, so nothing clears them. */
+export const savedPlanNotes = createPlanPartCache(
+  "plan-notes-v1",
+  mutableArray(planNoteCategorySchema)
 );
 
 export const savedPlanDetails = createPlanPartCache(
