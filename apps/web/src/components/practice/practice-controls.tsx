@@ -127,7 +127,10 @@ export const KeyMenu = ({
   chosen: string | undefined;
   onChoose: (key: string | undefined) => void;
   instrument: TransposingInstrument | undefined;
-  onInstrument: (instrument: TransposingInstrument | undefined) => void;
+  /** Absent when the chart has no key of its own, so it can’t move to an instrument’s. */
+  onInstrument:
+    | ((instrument: TransposingInstrument | undefined) => void)
+    | undefined;
 }) => {
   const label =
     instrument === undefined
@@ -165,12 +168,17 @@ export const KeyMenu = ({
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 w-52">
-        <InstrumentChoice
-          sounding={sounding}
-          instrument={instrument}
-          onInstrument={onInstrument}
-        />
-        <DropdownMenuSeparator />
+        {onInstrument === undefined ? null : (
+          <>
+            {" "}
+            <InstrumentChoice
+              sounding={sounding}
+              instrument={instrument}
+              onInstrument={onInstrument}
+            />
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuRadioGroup
           value={chosen ?? PLAN_KEY}
           onValueChange={(value: string) => {

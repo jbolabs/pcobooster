@@ -282,7 +282,9 @@ const StageSong = ({
   };
 
   const position = stepPosition(items, item);
-  const detail = cues(item, song, prefs.instrument);
+  // Files, and charts without a key of their own, stay in concert pitch.
+  const canMove = parseKey(arrangement?.chordChartKey) !== null;
+  const detail = cues(item, song, canMove ? prefs.instrument : undefined);
   return (
     <DialogContent
       variant="stage"

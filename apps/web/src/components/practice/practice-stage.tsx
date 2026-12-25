@@ -349,8 +349,8 @@ const ChordControls = ({
           onChoose={(key) => {
             onSong({ ...song, key });
           }}
-          instrument={instrument}
-          onInstrument={onInstrument}
+          instrument={written === null ? undefined : instrument}
+          onInstrument={written === null ? undefined : onInstrument}
         />
       )}
       {showCapo && instrument === undefined ? (
