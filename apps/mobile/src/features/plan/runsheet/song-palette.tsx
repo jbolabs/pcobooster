@@ -21,6 +21,7 @@ import { EmptyState } from "../../../components/empty-state";
 import { KeyBadge } from "../../../components/key-badge";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
+import { useClock } from "../../../lib/environment";
 import type { PlanContentWriter } from "../content-writes";
 import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
@@ -58,6 +59,7 @@ const SongPreview = ({
   onClose: () => void;
 }) => {
   const context = useProductClient();
+  const now = useClock().now();
   const { ids } = palette;
   const options = useQuery(
     songReads.options(context, ids.serviceTypeId, song.id)
@@ -70,6 +72,7 @@ const SongPreview = ({
       serviceTypeId: ids.serviceTypeId,
       previousSong: palette.previousSong,
       planDate: palette.planDate,
+      now,
     }),
     palette.previousSong
   );

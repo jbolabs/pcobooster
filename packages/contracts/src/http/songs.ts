@@ -65,6 +65,8 @@ export const songHistorySchema = Schema.Struct({
 export const songsSuggestionsOutputSchema = Schema.Struct({
   /** Played most recently first. */
   recentlyPlayed: mutableArray(songCatalogEntrySchema),
+  /** Planned ahead, soonest first. */
+  comingUp: mutableArray(songCatalogEntrySchema),
   /** Played before, but not in the last few months. */
   resting: mutableArray(songCatalogEntrySchema),
 });

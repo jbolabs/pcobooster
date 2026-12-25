@@ -28,6 +28,7 @@
     "./chord-chart-style": "./src/chord-chart-style.ts",
     "./item-leaders": "./src/item-leaders.ts",
     "./json": "./src/json.ts",
+    "./nearby-plays": "./src/nearby-plays.ts",
     "./new-plan": "./src/new-plan.ts",
     "./people-to-check": "./src/people-to-check.ts",
     "./plan-clock": "./src/plan-clock.ts",

@@ -59,6 +59,7 @@ export const songsReadyAgain = (
       const here = (datesHere.get(song.id) ?? []).toSorted(
         (a, b) => b.getTime() - a.getTime()
       );
+      // A last date still to come is another service's plan: the song stays, and its row says so.
       const lastSung = here[0] ?? song.lastScheduledAt;
       if (lastSung === null || lastSung > now) {
         return [];
