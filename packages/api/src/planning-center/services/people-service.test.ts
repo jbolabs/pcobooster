@@ -1015,7 +1015,7 @@ describe("the plans a person was on", () => {
         filter: "after,not_across_organizations",
         after: "2025-10-30",
         order: "-starts_at",
-        "fields[Schedule]": "status,team_name,plan",
+        "fields[Schedule]": "status,team_name,team_position_name,plan",
         per_page: "100",
       },
     ]);

@@ -17,6 +17,7 @@ const decodeReadOperation = Schema.decodeUnknownOption(
     "people",
     "people-plan-window-history",
     "people-candidate-details",
+    "people-past-plans",
     "people-search",
     "people-dashboard-roster",
     "people-dashboard-activity",

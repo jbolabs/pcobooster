@@ -280,6 +280,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.pastPlans",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "people.blockedTimes",
     kind: "read",
     feature: null,

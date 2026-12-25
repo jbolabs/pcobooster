@@ -121,7 +121,7 @@ describe("personal schedule pages", () => {
 const schedule = (id: string, status: string, planId: string | null) => ({
   type: "Schedule",
   id,
-  attributes: { status, team_name: "Band" },
+  attributes: { status, team_name: "Band", team_position_name: "Drums" },
   relationships: {
     plan: { data: planId === null ? null : { type: "Plan", id: planId } },
   },
@@ -148,9 +148,15 @@ describe("the plans of the past year", () => {
         {
           planId: "person-7:2025-10-30:100",
           teamName: "Band",
+          positionName: "Drums",
           status: "confirmed",
         },
-        { planId: "plan-2", teamName: "Band", status: "pending" },
+        {
+          planId: "plan-2",
+          teamName: "Band",
+          positionName: "Drums",
+          status: "pending",
+        },
       ],
       nextOffset: 200,
     });
