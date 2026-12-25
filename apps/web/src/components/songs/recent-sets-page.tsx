@@ -94,7 +94,7 @@ const SetBody = ({
   if (data === undefined && isError) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        Couldn&apos;t load these songs.
+        Couldn’t load these songs.
         <Button
           type="button"
           variant="ghost"

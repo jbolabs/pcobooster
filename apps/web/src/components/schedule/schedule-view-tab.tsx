@@ -20,6 +20,7 @@ import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
@@ -232,6 +233,40 @@ interface SchedulePeopleListProps {
   onScheduleError: (message: string) => void;
 }
 
+/** What a candidate's row can't show yet, or at all. */
+const missingPartsOf = (list: PositionCandidateList | null) => ({
+  scorePending: list !== null && !list.complete && list.failedPartCount === 0,
+  historyUnknown: list?.historyUnknown ?? false,
+});
+
+/** How the list is coming along, or that it didn't load. */
+const CandidateListStatus = ({
+  list,
+}: {
+  list: PositionCandidateList | null;
+}) => {
+  if (list === null) {
+    return null;
+  }
+  const { retryFailed: handleRetry } = list;
+  return list.loadError === null ? (
+    <CandidateListProgress
+      progress={list.progress}
+      isFetching={list.isFetching}
+      isEnriching={list.isEnriching}
+      failedPartCount={list.failedPartCount}
+      onRetry={handleRetry}
+    />
+  ) : (
+    <LoadErrorAlert
+      title="Couldn’t load people for this position"
+      error={list.loadError}
+      retrying={list.isFetching}
+      onRetry={handleRetry}
+    />
+  );
+};
+
 const SchedulePeopleList = ({
   groups,
   onSelectSlot,
@@ -255,14 +290,8 @@ const SchedulePeopleList = ({
   showHistory,
 }: SchedulePeopleListProps) => {
   const peopleLoading = candidateList?.isLoading ?? false;
-  const scorePending =
-    candidateList !== null &&
-    !candidateList.complete &&
-    candidateList.failedPartCount === 0;
+  const missingParts = missingPartsOf(candidateList);
   const revealClassName = useRevealOnLoad(peopleLoading);
-  const handleRetryCandidateList = () => {
-    candidateList?.retryFailed();
-  };
   const personTileKey = (person: PersonWithAvailability) =>
     [
       person.id,
@@ -300,7 +329,7 @@ const SchedulePeopleList = ({
       teamName={teamName}
       positionName={positionName}
       oneOff={selectedSlotUsesCustomPosition}
-      scorePending={scorePending}
+      {...missingParts}
       showHistory={showHistory}
       onScheduleSuccess={onScheduleSuccess}
       onScheduleError={onScheduleError}
@@ -314,15 +343,7 @@ const SchedulePeopleList = ({
         revealClassName
       )}
     >
-      {candidateList === null ? null : (
-        <CandidateListProgress
-          progress={candidateList.progress}
-          isFetching={candidateList.isFetching}
-          isEnriching={candidateList.isEnriching}
-          failedPartCount={candidateList.failedPartCount}
-          onRetry={handleRetryCandidateList}
-        />
-      )}
+      <CandidateListStatus list={candidateList} />
 
       {filledCount === 0 ? null : (
         <section className="flex flex-col">
