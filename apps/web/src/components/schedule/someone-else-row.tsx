@@ -31,6 +31,8 @@ import type { LoadFailure } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 
 interface SomeoneElseRowProps {
+  /** A name nobody on the position has, which the search opens with. */
+  missingName: string;
   serviceTypeId?: string | null;
   planId?: string | null;
   teamId?: string | null;
@@ -224,6 +226,7 @@ const SomeoneElseSearchContent = ({
 };
 
 export const SomeoneElseRow = ({
+  missingName,
   serviceTypeId,
   planId,
   teamId,
@@ -254,19 +257,9 @@ export const SomeoneElseRow = ({
   }, [open]);
 
   const search = usePeopleSearch(debouncedQuery);
-  const canSchedule =
-    serviceTypeId !== null &&
-    serviceTypeId !== undefined &&
-    serviceTypeId !== "" &&
-    planId !== null &&
-    planId !== undefined &&
-    planId !== "" &&
-    teamId !== null &&
-    teamId !== undefined &&
-    teamId !== "" &&
-    positionId !== null &&
-    positionId !== undefined &&
-    positionId !== "";
+  const canSchedule = [serviceTypeId, planId, teamId, positionId].every(
+    (id) => id !== null && id !== undefined && id !== ""
+  );
   const searchResults = search.data ?? [];
   const normalizedQuery = query.trim();
   const normalizedDebouncedQuery = debouncedQuery.trim();
@@ -288,17 +281,32 @@ export const SomeoneElseRow = ({
     setDebouncedQuery("");
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && missingName !== "") {
+      setQuery(missingName);
+      setDebouncedQuery(missingName);
+    }
+    setOpen(nextOpen);
+  };
+
   const handleSuccess = () => {
     onScheduleSuccess?.();
   };
 
   return (
-    <ResponsivePopover open={open} onOpenChange={setOpen}>
+    <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
       <ResponsivePopoverTrigger
         render={
           <Item
             size="sm"
-            render={<button type="button" aria-label="Schedule someone else" />}
+            render={
+              <button
+                type="button"
+                aria-label={
+                  missingName === "" ? "Schedule someone else" : undefined
+                }
+              />
+            }
           />
         }
       >
@@ -306,7 +314,13 @@ export const SomeoneElseRow = ({
           <UserPlus className="size-4" aria-hidden />
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-          Someone else…
+          {missingName === "" ? (
+            "Someone else…"
+          ) : (
+            <>
+              Search everyone for “<ReplayMask>{missingName}</ReplayMask>”
+            </>
+          )}
         </span>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
