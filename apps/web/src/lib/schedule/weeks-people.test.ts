@@ -1,7 +1,7 @@
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { buildWeeksPeople } from "@/lib/schedule/weeks-people";
+import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
 
 const member = (id: string, name: string) => ({
   id,
@@ -90,5 +90,24 @@ describe(buildWeeksPeople, () => {
       false,
       false,
     ]);
+  });
+});
+
+describe(keepOrder, () => {
+  it("keeps people where they were when one starts serving more, with new people last", () => {
+    const rows = buildWeeksPeople(
+      "band",
+      [[group("band", "Keys", { filledPeople: [filled("cal", "Cal")] })]],
+      [member("ana", "Ana"), member("ben", "Ben"), member("dee", "Dee")]
+    );
+    const names = (order: readonly string[] | null) =>
+      keepOrder(rows, order).map(({ person }) => person.name);
+    expect(names(["ana", "ben", "cal"])).toStrictEqual([
+      "Ana",
+      "Ben",
+      "Cal",
+      "Dee",
+    ]);
+    expect(names(null)).toStrictEqual(["Cal", "Ana", "Ben", "Dee"]);
   });
 });
