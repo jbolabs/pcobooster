@@ -45,6 +45,7 @@ import {
 import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
+import { SavesFieldOnLeave } from "@/components/saves-field-on-leave";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
@@ -822,6 +823,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
             <SkipToPage />
             <FocusKeeper />
             <WaitingChangesGuard />
+            <SavesFieldOnLeave />
             <SidebarToggleHotkey />
             <AppSidebar
               myScheduleNavEnabled={myScheduleNavEnabled}
