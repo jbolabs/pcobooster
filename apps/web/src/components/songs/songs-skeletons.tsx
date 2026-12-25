@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseSongsView } from "@/lib/songs-view";
+import type { SongsView } from "@/lib/songs-view";
 
 export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
   <output className="block shrink-0" aria-busy aria-label="Loading songs">
@@ -76,6 +77,46 @@ export const RecentSetsSkeleton = () => (
   </Panel>
 );
 
+/** The rotation's column widths, shared so the loading grid lines up with the loaded one. */
+export const rotationSongWidth = "md:w-56 md:min-w-56 md:max-w-56";
+export const rotationDateWidth = "w-16 min-w-16";
+
+const rotationColumns = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+/** The rotation before its services load: songs down the side, a key here and there. */
+export const RotationSkeleton = () => (
+  <output className="block pt-1" aria-busy aria-label="Loading songs">
+    <Panel>
+      <div className="h-16" />
+      <PanelBody>
+        {Array.from({ length: 12 }, (_, row) => (
+          <div
+            key={row}
+            className="flex min-h-14 items-center md:min-h-11 md:overflow-hidden"
+          >
+            <span className={`${rotationSongWidth} px-3.5 max-md:flex-1`}>
+              <Skeleton variant="text" className="h-3.5 w-36" />
+            </span>
+            <span className={`${rotationDateWidth} px-2.5`}>
+              <Skeleton variant="text" className="ml-auto h-3.5 w-4" />
+            </span>
+            {rotationColumns.map((column, index) => (
+              <span
+                key={column}
+                className={`${rotationDateWidth} px-2 max-md:hidden`}
+              >
+                {(row + index) % 3 === 0 ? (
+                  <Skeleton variant="text" className="h-3.5 w-5" />
+                ) : null}
+              </span>
+            ))}
+          </div>
+        ))}
+      </PanelBody>
+    </Panel>
+  </output>
+);
+
 const LibrarySkeleton = () => (
   <>
     <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_9rem_10rem]">
@@ -89,19 +130,29 @@ const LibrarySkeleton = () => (
   </>
 );
 
+const viewSkeletons: Record<SongsView, ReactNode> = {
+  library: <LibrarySkeleton />,
+  sets: <RecentSetsSkeleton />,
+  rotation: <RotationSkeleton />,
+};
+
 export const SongsPageSkeleton = () => {
   const view = useSearch({
     strict: false,
     select: (search) => parseSongsView(search.view),
   });
   return (
-    <PageShell label="Loading songs" busy>
+    <PageShell
+      label="Loading songs"
+      busy
+      layout={view === "rotation" ? "fill" : "scroll"}
+    >
       <SongsTitle />
       <div className="flex items-center justify-between gap-2">
         <Skeleton variant="round" className="h-9 w-48 pointer-coarse:h-11" />
         <Skeleton variant="round" className="h-9 w-28 pointer-coarse:h-11" />
       </div>
-      {view === "sets" ? <RecentSetsSkeleton /> : <LibrarySkeleton />}
+      {viewSkeletons[view]}
     </PageShell>
   );
 };

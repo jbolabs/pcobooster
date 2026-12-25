@@ -13,6 +13,8 @@ export interface KeptState {
   "people.loadedMore": { scope: PeopleDashboardScope; count: number };
   "people.day": number | null;
   "songs.search": string;
+  /** How far back the rotation goes, in pages of services. */
+  "songs.rotation": number;
   "songs.shown": { view: string; count: number };
 }
 

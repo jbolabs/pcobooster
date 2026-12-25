@@ -1,5 +1,5 @@
-/** The Songs page's views: the library, or the sets planned and played lately. */
-export type SongsView = "library" | "sets";
+/** The Songs page's views: the library, the sets around today, or how often songs come around. */
+export type SongsView = "library" | "sets" | "rotation";
 
 export const parseSongsView = (value: string | undefined): SongsView =>
-  value === "sets" ? "sets" : "library";
+  value === "sets" || value === "rotation" ? value : "library";
