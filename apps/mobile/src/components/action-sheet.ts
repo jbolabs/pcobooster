@@ -6,7 +6,7 @@ import type {
 
 /** React Native's number for the view under the finger last. */
 let touchedView: number | undefined;
-/** Whether an action sheet is up. */
+/** Whether an action sheet or a share window is up. */
 let isOpen = false;
 
 /**
@@ -41,4 +41,16 @@ export const showActionSheet = (
       onChoose(index);
     }
   );
+};
+
+/** Runs `share`, whose window closes on a tap outside it as an action sheet does. */
+export const whileSharing = async <Answer>(
+  share: () => Promise<Answer>
+): Promise<Answer> => {
+  isOpen = true;
+  try {
+    return await share();
+  } finally {
+    isOpen = false;
+  }
 };

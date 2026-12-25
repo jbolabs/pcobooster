@@ -129,6 +129,10 @@ const panelScrollers = new Map([
     "a dialog body",
   ],
   [
+    "apps/web/src/components/songs/repeat-set-dialog.tsx",
+    "the dialog's list of songs from a played set",
+  ],
+  [
     "apps/web/src/components/onboarding/welcome-dialog.tsx",
     "the welcome guide's body on short screens",
   ],

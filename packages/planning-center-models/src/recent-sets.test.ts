@@ -5,6 +5,7 @@ import {
   setsAhead,
   setWindows,
   songsOnOtherSets,
+  songsSung,
   splitSets,
 } from "./recent-sets";
 
@@ -39,6 +40,18 @@ const songItem = (songId: string): PlanItem => ({
   arrangement: null,
   key: null,
   layout: null,
+});
+
+const orderRow = (
+  sequence: number,
+  title: string,
+  itemType: PlanItem["itemType"] = "song"
+): PlanItem => ({
+  ...songItem(title),
+  id: `row-${sequence}`,
+  itemType,
+  sequence,
+  ...(itemType === "song" ? { length: 300 } : { song: null }),
 });
 
 describe("recent sets", () => {
@@ -145,5 +158,24 @@ describe("recent sets", () => {
     );
     expect(upcoming.map(({ id }) => id)).toStrictEqual(["tonight"]);
     expect(past.map(({ id }) => id)).toStrictEqual(["last night"]);
+  });
+
+  it("lists what a set sang once each, without its warm-up and backups", () => {
+    const set = [
+      { ...orderRow(1, "Vocal warm-up"), length: 0 },
+      orderRow(2, "Morning", "header"),
+      orderRow(4, "Second"),
+      orderRow(3, "First"),
+      orderRow(5, "Evening", "header"),
+      orderRow(6, "First"),
+      orderRow(7, "Last"),
+      orderRow(8, "Backup", "header"),
+      orderRow(9, "Just in case"),
+    ];
+    expect(songsSung(set).map(({ id, title }) => [id, title])).toStrictEqual([
+      ["row-3", "First"],
+      ["row-4", "Second"],
+      ["row-7", "Last"],
+    ]);
   });
 });
