@@ -6,6 +6,7 @@ import {
   usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   FilledPositionPerson,
   PersonWithAvailability,
@@ -21,6 +22,7 @@ import { ReplaceDeclined } from "@/components/schedule/declined-person";
 import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
+import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
@@ -45,11 +47,13 @@ const FilledPerson = ({
   planId,
   position,
   person,
+  conflict,
 }: {
   serviceTypeId: string;
   planId: string;
   position: TeamPosition;
   person: FilledPositionPerson;
+  conflict: RosterConflict | undefined;
 }) => {
   const { isHighlighted, highlightProps } = usePersonHighlight(
     person.personId ?? null
@@ -82,8 +86,11 @@ const FilledPerson = ({
               <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
             </Avatar>
           </AvatarStatus>
-          <span id={nameId} className="min-w-0 truncate text-sm">
-            <ReplayMask>{person.name}</ReplayMask>
+          <span id={nameId} className="flex min-w-0 flex-col">
+            <span className="truncate text-sm">
+              <ReplayMask>{person.name}</ReplayMask>
+            </span>
+            <RosterConflictLine conflict={conflict} />
           </span>
         </Item>
       }
@@ -322,6 +329,7 @@ export const WeekCell = ({
   serviceTypeId,
   week,
   position,
+  conflicts,
   seats,
   review,
   added,
@@ -331,6 +339,8 @@ export const WeekCell = ({
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition | null;
+  /** Scheduled people who are away that week, by person id. */
+  conflicts: ReadonlyMap<string, RosterConflict> | undefined;
   /** This position's seats in the lineup under review; empty when there is none. */
   seats: readonly OpenRosterSeat[];
   review: WeeksReview;
@@ -354,6 +364,7 @@ export const WeekCell = ({
           planId={week.plan.id}
           position={position}
           person={person}
+          conflict={conflicts?.get(person.personId ?? "")}
         />
       ))}
       {seats.length === 0

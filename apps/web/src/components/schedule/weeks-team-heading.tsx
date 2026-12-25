@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import type { Ref } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import {
@@ -13,10 +14,8 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useTeamAway } from "@/hooks/use-team-away";
-import type { AwayMember } from "@/hooks/use-team-away";
+import type { AwayMember, useTeamAway } from "@/hooks/use-team-away";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
@@ -91,23 +90,16 @@ const AwayPeople = ({
 
 /** A team's name, with how many of its people are blocked out each week. */
 export const WeeksTeamHeading = ({
-  serviceTypeId,
-  teamId,
+  ref,
   teamName,
   weeks,
+  query,
 }: {
-  serviceTypeId: string;
-  teamId: string;
+  ref: Ref<HTMLTableCellElement>;
   teamName: string;
   weeks: readonly WeekPlan[];
+  query: ReturnType<typeof useTeamAway>;
 }) => {
-  const { ref, beenOnScreen } = useBeenOnScreen<HTMLTableCellElement>();
-  const query = useTeamAway({
-    serviceTypeId,
-    teamId,
-    weeks,
-    onScreen: beenOnScreen,
-  });
   const failure = loadFailureOf([query]);
   return (
     <tr>
@@ -120,7 +112,7 @@ export const WeeksTeamHeading = ({
       </th>
       {failure === null ? (
         weeks.map(({ plan, dateKey }) => {
-          const people = query.data?.get(plan.id) ?? [];
+          const people = query.data?.byPlanId.get(plan.id) ?? [];
           return (
             <td
               key={plan.id}

@@ -15,11 +15,11 @@ import {
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import {
-  positionColumnWidth,
-  weekColumnWidth,
+  positionColumnClassName,
+  weekColumnClassName,
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
-import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
+import { WeeksTeam } from "@/components/schedule/weeks-team";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -36,9 +36,6 @@ import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
 import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
-
-const stickyColumnClassName = `${positionColumnWidth} sticky left-0 z-10 px-3.5 text-left align-top`;
-const weekColumnClassName = `${weekColumnWidth} px-1 align-top`;
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const navigate = useNavigate();
@@ -244,7 +241,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                     <tr>
                       <th
                         scope="col"
-                        className={`${stickyColumnClassName} bg-card top-0 z-20`}
+                        className={`${positionColumnClassName} bg-card top-0 z-20`}
                       >
                         <span className="sr-only">Position</span>
                       </th>
@@ -264,44 +261,25 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                   </thead>
                   {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
                     (team) => (
-                      <tbody key={team.teamId}>
-                        <WeeksTeamHeading
-                          serviceTypeId={serviceTypeId}
-                          teamId={team.teamId}
-                          teamName={team.teamName}
-                          weeks={weeks}
-                        />
-                        {team.rows.map((row) => (
-                          <tr key={row.key}>
-                            <th
-                              scope="row"
-                              className={`${stickyColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
-                            >
-                              {row.positionName}
-                            </th>
-                            {weeks.map((week, index) => (
-                              <td
-                                key={week.plan.id}
-                                className={`${weekColumnClassName} border-border/60 border-t py-1`}
-                              >
-                                <WeekCell
-                                  serviceTypeId={serviceTypeId}
-                                  week={week}
-                                  position={row.cells[index] ?? null}
-                                  seats={seatsFor(
-                                    week.plan.id,
-                                    row.cells[index] ?? null
-                                  )}
-                                  review={review}
-                                  added={added}
-                                  failures={failures}
-                                  adding={adding}
-                                />
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
+                      <WeeksTeam
+                        key={team.teamId}
+                        serviceTypeId={serviceTypeId}
+                        team={team}
+                        weeks={weeks}
+                        renderCell={({ week, position, conflicts }) => (
+                          <WeekCell
+                            serviceTypeId={serviceTypeId}
+                            week={week}
+                            position={position}
+                            conflicts={conflicts}
+                            seats={seatsFor(week.plan.id, position)}
+                            review={review}
+                            added={added}
+                            failures={failures}
+                            adding={adding}
+                          />
+                        )}
+                      />
                     )
                   )}
                 </table>
