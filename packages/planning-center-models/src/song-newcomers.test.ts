@@ -1,5 +1,6 @@
 import {
   musiciansOf,
+  playersAfter,
   songNewcomers,
 } from "@pcobooster/planning-center-models/song-newcomers";
 import type { SongPast } from "@pcobooster/planning-center-models/song-newcomers";
@@ -231,5 +232,52 @@ describe(songNewcomers, () => {
         { ana: [], ben: ["p1"] }
       )
     ).toStrictEqual(["s1: ana of 2"]);
+  });
+});
+
+describe(playersAfter, () => {
+  const musicians = musiciansOf(
+    [
+      team("Band", {
+        Drums: [person("max", { serviceTimeIds: ["am"] })],
+        Keys: [person("eve", { serviceTimeIds: ["pm"] }), person("ana")],
+      }),
+    ],
+    TIMES
+  );
+  const namesAfter = (items: readonly PlanItem[], itemId: string | null) =>
+    playersAfter({ items, times: TIMES, musicians }, itemId).map(
+      ({ name }) => name
+    );
+  const TWO_SERVICES = [
+    row("h1", "header", "Morning service", 1),
+    row("s1", "song", "River", 2),
+    row("h2", "header", "Evening service", 3),
+    row("s2", "song", "Dawn", 4),
+  ];
+
+  it("counts the service the song would land in, and anyone whose service isn't known", () => {
+    expect([
+      namesAfter(TWO_SERVICES, "s1"),
+      namesAfter(
+        [
+          { ...row("w", "song", "Vocal warm-up", 0), length: null },
+          ...TWO_SERVICES,
+        ],
+        "s1"
+      ),
+      namesAfter(TWO_SERVICES, "h2"),
+    ]).toStrictEqual([
+      ["max", "ana"],
+      ["max", "ana"],
+      ["eve", "ana"],
+    ]);
+  });
+
+  it("counts everyone where one order serves the whole plan", () => {
+    expect([namesAfter([RIVER], "s1"), namesAfter([], null)]).toStrictEqual([
+      ["max", "eve", "ana"],
+      ["max", "eve", "ana"],
+    ]);
   });
 });

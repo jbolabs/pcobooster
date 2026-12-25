@@ -5,6 +5,10 @@ import {
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
+import type {
+  Musician,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
 import {
   recentHeading,
   songsOnOffer,
@@ -46,6 +50,7 @@ import { useNearbyPlays } from "@/hooks/use-nearby-plays";
 import type { ServiceChoice } from "@/hooks/use-plan-services";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
+import { useNewcomersTo } from "@/hooks/use-song-newcomers";
 import {
   createSongOptionsQueryOptions,
   useSongOptions,
@@ -192,6 +197,7 @@ const WhenSung = ({
 const PaletteSongRow = ({
   song,
   sungAt,
+  newcomers,
   inPlan,
   nearby,
   pending,
@@ -201,6 +207,8 @@ const PaletteSongRow = ({
 }: {
   song: SongCatalogEntry;
   sungAt: Date | null;
+  /** How many of the plan's players would be new to it. */
+  newcomers?: SongNewcomers;
   inPlan: boolean;
   /** Another plan close by that has the song, such as "Midweek, Jan 27". */
   nearby: string | null;
@@ -218,6 +226,11 @@ const PaletteSongRow = ({
     }}
   >
     <span className="min-w-0 flex-1 truncate">{song.title}</span>
+    {newcomers === undefined || inPlan ? null : (
+      <span className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums">
+        New to {newcomers.people.length} of {newcomers.total}
+      </span>
+    )}
     <span
       data-slot="command-shortcut"
       className="text-muted-foreground max-w-1/2 shrink-0 truncate text-xs font-normal tabular-nums"
@@ -234,18 +247,30 @@ const PaletteSongRow = ({
 /** The songs to lead with: rested, and still known. */
 const ReadySongs = ({
   ready,
+  players,
   rowProps,
 }: {
   ready: readonly ReadySong[];
+  players: readonly Musician[];
   rowProps: (song: SongCatalogEntry) => ComponentProps<typeof PaletteSongRow>;
-}) =>
-  ready.length === 0 ? null : (
+}) => {
+  const newcomers = useNewcomersTo(
+    ready.map(({ song }) => song.id),
+    players
+  );
+  return ready.length === 0 ? null : (
     <CommandGroup heading="Ready to sing again">
       {ready.map(({ song, lastSung }) => (
-        <PaletteSongRow key={song.id} {...rowProps(song)} sungAt={lastSung} />
+        <PaletteSongRow
+          key={song.id}
+          {...rowProps(song)}
+          sungAt={lastSung}
+          newcomers={newcomers.get(song.id)}
+        />
       ))}
     </CommandGroup>
   );
+};
 
 /**
  * cmdk leaves nothing highlighted when results change under it, so Enter would do
@@ -509,6 +534,8 @@ interface AddSongPaletteProps {
   /** The song a new one would follow, for how its key sits against it. */
   previousSong: PreviousSong | null;
   planSongIds: ReadonlySet<string>;
+  /** Who would play the song. */
+  players: readonly Musician[];
   /** Songs other sets being planned already have, with the day of the nearest one. */
   otherSets?: ReadonlyMap<string, string>;
   /** The set's day, such as "Jan 10", where the page behind shows several. */
@@ -533,6 +560,7 @@ export const AddSongPalette = ({
   planDate,
   previousSong,
   planSongIds,
+  players,
   otherSets,
   dayLabel,
   service,
@@ -700,7 +728,11 @@ export const AddSongPalette = ({
                   <NoSongs query={deferredQuery} />
                 ) : null}
                 {failure === null ? (
-                  <ReadySongs ready={ready} rowProps={rowProps} />
+                  <ReadySongs
+                    ready={ready}
+                    players={players}
+                    rowProps={rowProps}
+                  />
                 ) : null}
                 <CommandGroup heading={heading}>
                   {failure === null ? null : (

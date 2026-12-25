@@ -10,6 +10,8 @@ import { useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanServices } from "@/hooks/use-plan-services";
 import { usePlanTimes } from "@/hooks/use-plan-times";
+import { useSongPlayers } from "@/hooks/use-song-newcomers";
+import { useTeamPositions } from "@/hooks/use-team-positions";
 
 /** Choosing songs for one of the sets coming up, marking those another of them already has. */
 export const AddSongToSet = ({
@@ -53,6 +55,19 @@ export const AddSongToSet = ({
   const { data: times } = usePlanTimes(serviceTypeId, plan.id);
   const { timeId } = service;
   const { afterItemId } = songPlaceOf(items, { times: times ?? [], timeId });
+  const { data: groups } = useTeamPositions(
+    serviceTypeId,
+    plan.id,
+    plan.seriesId ?? null
+  );
+  const players = useSongPlayers({
+    serviceTypeId,
+    planDate: plan.sortDate,
+    items,
+    groups,
+    times,
+    afterItemId,
+  });
   const add = useAddSongsToSet(
     { serviceTypeId, planId: plan.id, timeId },
     dayLabel
@@ -70,6 +85,7 @@ export const AddSongToSet = ({
       planSongIds={
         new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])))
       }
+      players={players}
       otherSets={otherSets}
       dayLabel={dayLabel}
       service={service}
