@@ -220,7 +220,7 @@ const SomeoneElseSearchContent = ({
         placeholder="Search people"
       />
       <LoadingBar active={showRefreshing} className="-mt-0.5" />
-      <CommandList className="max-h-72">{searchContent}</CommandList>
+      <CommandList>{searchContent}</CommandList>
     </Command>
   );
 };

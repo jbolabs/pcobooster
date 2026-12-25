@@ -108,7 +108,9 @@ export const SeatChoices = ({
             // The value is written to the page unmasked, so names go in the keywords.
             value={person.id}
             keywords={[person.fullName]}
-            data-checked={person.id === chosenId}
+            data-checked={
+              chosenId === null ? undefined : person.id === chosenId
+            }
             onSelect={() => {
               onChoose(person.id);
             }}
