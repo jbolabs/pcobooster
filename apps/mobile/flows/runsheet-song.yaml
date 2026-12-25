@@ -68,6 +68,7 @@ appId: com.pcobooster.ios
 - inputText: "new morning"
 - tapOn:
     id: "song-palette-row-5534"
+- assertVisible: "Goes after"
 - assertVisible: "Keys"
 - assertVisible: "After A"
 - assertVisible: "G, down a whole step"
