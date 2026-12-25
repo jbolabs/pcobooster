@@ -104,26 +104,29 @@ const onPlans = (plans: Record<string, readonly string[]>) =>
     ])
   );
 
-/** "River: ana, ben of 3", for each song some are new to. */
+/** "River: ana, ben of 3", for each marked song, then who is new to every song. */
 const summary = (
   items: readonly PlanItem[],
   groups: readonly TeamPositionGroup[],
   histories: Record<string, SongPast>,
   plans: Record<string, readonly string[]>,
   times: readonly PlanTime[] = []
-) =>
-  [
-    ...songNewcomers(
-      { items, times, musicians: musiciansOf(groups, times) },
-      new Map(Object.entries(histories)),
-      onPlans(plans),
-      TODAY,
-      ZONE
-    ),
-  ].map(
-    ([id, { people, total }]) =>
-      `${id}: ${people.map(({ name }) => name).join(", ")} of ${total}`
+) => {
+  const { bySong, toEverySong } = songNewcomers(
+    { items, times, musicians: musiciansOf(groups, times) },
+    new Map(Object.entries(histories)),
+    onPlans(plans),
+    TODAY,
+    ZONE
   );
+  return [
+    ...[...bySong].map(
+      ([id, { people, total }]) =>
+        `${id}: ${people.map(({ name }) => name).join(", ")} of ${total}`
+    ),
+    ...toEverySong.map(({ name }) => `every song: ${name}`),
+  ];
+};
 
 const BAND = team("Band", { Drums: [person("ana")], Keys: [person("ben")] });
 const RIVER = row("s1", "song", "River", 1);
@@ -240,6 +243,64 @@ describe(songNewcomers, () => {
         summary([RIVER], [BAND], { River: known }, { ana: [], ben: [] }),
       ].map((marks) => marks.length)
     ).toStrictEqual([0, 0, 0, 0, 1]);
+  });
+
+  it("says once who is new to every song, and marks only the songs new to someone else too", () => {
+    const songs = ["River", "Dawn", "Hill"].map((title, index) =>
+      row(`s${index + 1}`, "song", title, index + 1)
+    );
+    const known = past({ "2026-11-01": "p1" });
+    const pasts = {
+      River: known,
+      Dawn: known,
+      Hill: past({ "2026-06-07": "p2" }),
+    };
+    const plans = { ana: [], ben: ["p1"] };
+    expect([
+      summary(songs, [BAND], pasts, plans),
+      // The church hasn't sung it in a year either, so it is new to ana too.
+      summary(
+        [...songs, row("s4", "song", "Stone", 4)],
+        [BAND],
+        { ...pasts, Stone: past({}) },
+        plans
+      ),
+      // Whether ana was on it can't be told.
+      summary([...songs, row("s4", "song", "Stone", 4)], [BAND], pasts, plans),
+      summary(songs.slice(0, 2), [BAND], pasts, plans),
+    ]).toStrictEqual([
+      ["s3: ana, ben of 2", "every song: ana"],
+      ["s3: ana, ben of 2", "every song: ana"],
+      ["s1: ana of 2", "s2: ana of 2", "s3: ana, ben of 2"],
+      ["s1: ana of 2", "s2: ana of 2"],
+    ]);
+  });
+
+  it("goes by each person's own service", () => {
+    const known = past({ "2026-11-01": "p1" });
+    expect(
+      summary(
+        [
+          row("h1", "header", "Morning service", 1),
+          row("s1", "song", "River", 2),
+          row("s2", "song", "Dawn", 3),
+          row("s3", "song", "Hill", 4),
+          row("h2", "header", "Evening service", 5),
+          row("s4", "song", "Stone", 6),
+        ],
+        [
+          team("Band", {
+            Drums: [
+              person("max", { serviceTimeIds: ["am"] }),
+              person("eve", { serviceTimeIds: ["pm"] }),
+            ],
+          }),
+        ],
+        { River: known, Dawn: known, Hill: known, Stone: known },
+        { max: [], eve: [] },
+        TIMES
+      )
+    ).toStrictEqual(["s4: eve of 1", "every song: max"]);
   });
 
   it("leaves out backups, and songs nobody sang in the past year", () => {

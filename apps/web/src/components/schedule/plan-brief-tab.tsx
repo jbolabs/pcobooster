@@ -20,8 +20,8 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import { keyTransitions } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
-import { rehearseLine } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import { rehearsalLines } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   itemChangeNote,
   removedSongs,
@@ -103,7 +103,6 @@ export interface BriefHeading {
 }
 
 const NO_ITEMS: readonly PlanItem[] = [];
-const NO_REHEARSAL: readonly RehearseSong[] = [];
 
 /** Where the brief is read: in panels like the plan's other views, or as plain type on paper. */
 type Surface = "screen" | "paper";
@@ -584,14 +583,14 @@ interface BriefData {
   groups: readonly TeamPositionGroup[];
   /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
   notes: readonly PlanNoteCategory[] | null;
-  rehearse: readonly RehearseSong[];
+  rehearsal: Rehearsal | null;
 }
 
 /** The brief laid out for one sheet of paper. */
 const PaperBrief = ({
   heading,
   plan,
-  data: { items, times, groups, notes, rehearse },
+  data: { items, times, groups, notes, rehearsal },
   missingCharts,
 }: {
   heading: BriefHeading;
@@ -636,9 +635,9 @@ const PaperBrief = ({
           <Section title="Times">
             <Times times={briefTimes(times, groups)} />
           </Section>
-          {rehearse.length === 0 ? null : (
+          {rehearsal === null ? null : (
             <Section title="Rehearse first">
-              <RehearseList songs={rehearse} surface="paper" />
+              <RehearseList rehearsal={rehearsal} surface="paper" />
             </Section>
           )}
           <Section title="Team">
@@ -653,7 +652,7 @@ const PaperBrief = ({
 /** Copies the times, songs, and team as plain text, ready for a group chat. */
 const CopyBrief = ({
   heading,
-  data: { items, times, groups, rehearse },
+  data: { items, times, groups, rehearsal },
 }: {
   heading: BriefHeading;
   data: BriefData;
@@ -672,7 +671,7 @@ const CopyBrief = ({
             times,
             groups,
             timeZone,
-            rehearse.map(rehearseLine)
+            rehearsal === null ? [] : rehearsalLines(rehearsal)
           )
         );
       }}
@@ -785,14 +784,13 @@ export const PlanBriefTab = ({
   const { data: items } = planItemsQuery;
   const { data: times } = planTimesQuery;
   const { data: groups } = teamPositionsQuery;
-  const rehearse =
-    useRehearseFirst({
-      serviceTypeId,
-      planDate,
-      items: items ?? NO_ITEMS,
-      groups,
-      times,
-    }) ?? NO_REHEARSAL;
+  const rehearsal = useRehearseFirst({
+    serviceTypeId,
+    planDate,
+    items: items ?? NO_ITEMS,
+    groups,
+    times,
+  });
   const notesQuery = usePlanNotes(serviceTypeId, planId);
   const notes =
     notesQuery.data ?? (notesQuery.error === null ? undefined : null);
@@ -823,7 +821,7 @@ export const PlanBriefTab = ({
               </PanelBody>
             </Panel>
             <div className="empty:hidden @max-3xl:hidden">
-              <RehearsePanel songs={rehearse} />
+              <RehearsePanel rehearsal={rehearsal} />
             </div>
             <NotesSection query={notesQuery} />
             <div className="@max-3xl:hidden">
@@ -846,12 +844,12 @@ export const PlanBriefTab = ({
                   <div className="flex shrink-0 items-center gap-1">
                     <CopyBrief
                       heading={heading}
-                      data={{ items, times, groups, notes, rehearse }}
+                      data={{ items, times, groups, notes, rehearsal }}
                     />
                     <PrintBrief
                       heading={heading}
                       plan={plan}
-                      data={{ items, times, groups, notes, rehearse }}
+                      data={{ items, times, groups, notes, rehearsal }}
                     />
                   </div>
                 ) : undefined
@@ -878,7 +876,7 @@ export const PlanBriefTab = ({
           </Panel>
           {/* Read after the page, so on a phone it comes under the order rather than pushing it down. */}
           <div className="flex min-w-0 flex-col gap-3 @3xl:hidden">
-            <RehearsePanel songs={rehearse} />
+            <RehearsePanel rehearsal={rehearsal} />
             <TeamSection query={teamPositionsQuery} />
           </div>
         </div>

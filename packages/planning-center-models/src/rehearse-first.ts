@@ -9,7 +9,12 @@ import {
   keyChangeNote,
   keyTransitions,
 } from "@pcobooster/planning-center-models/plan-set-insights";
-import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
+import type {
+  Musician,
+  PlanNewcomers,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
 import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
@@ -26,6 +31,12 @@ export interface RehearseSong {
   readonly newcomers: SongNewcomers | null;
   /** The other reasons, such as "Last time in Bb". */
   readonly notes: readonly string[];
+}
+
+export interface Rehearsal {
+  readonly songs: readonly RehearseSong[];
+  /** Who needs the time for all of them. */
+  readonly newToEverySong: readonly Musician[];
 }
 
 export interface SungBefore {
@@ -73,12 +84,12 @@ const byRank = (a: readonly number[], b: readonly number[]): number =>
 /**
  * At most three songs: the ones nobody has sung in a year, then those new to the most people,
  * then those in another key than last time, then those a hard key change leads into. Null until
- * every song's past is known.
+ * every song's past is known, and when nothing stands out.
  */
 export const rehearseFirst = (
   items: readonly PlanItem[],
   histories: ReadonlyMap<string, SungBefore>,
-  newcomers: ReadonlyMap<string, SongNewcomers>,
+  { bySong, toEverySong }: PlanNewcomers,
   {
     serviceTypeId,
     todayKey,
@@ -89,7 +100,7 @@ export const rehearseFirst = (
     readonly todayKey: string;
     readonly orgTimeZone: string;
   }
-): RehearseSong[] | null => {
+): Rehearsal | null => {
   const dayOf = (date: Date) => formatCalendarDayInTimeZone(date, orgTimeZone);
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
   const spares = sparesOf(ordered);
@@ -127,7 +138,7 @@ export const rehearseFirst = (
       history.lastBefore === null ? "Never sung here" : "Not sung in a year";
     const keyNote = lastKeyNote(item, held, serviceTypeId, dayOf);
     const jump = jumps.get(id) ?? null;
-    const newTo = newcomers.get(id) ?? null;
+    const newTo = bySong.get(id) ?? null;
     const notes = [isUnsung ? unsungNote : null, keyNote, jump].filter(
       (note) => note !== null
     );
@@ -151,13 +162,16 @@ export const rehearseFirst = (
     }
   }
   const first = ranked.toSorted((a, b) => byRank(a.rank, b.rank));
-  return first
+  const songs = first
     .filter(
       ({ songId }, index) =>
         first.findIndex((other) => other.songId === songId) === index
     )
     .slice(0, MOST_SONGS)
     .map(({ song }) => song);
+  return songs.length === 0 && toEverySong.length === 0
+    ? null
+    : { songs, newToEverySong: toEverySong };
 };
 
 /** Why, without naming anyone: "New to 4 of 11 · Last time in Bb". */
@@ -169,6 +183,17 @@ export const rehearseReasons = ({ newcomers, notes }: RehearseSong): string =>
     ...notes,
   ].join(" · ");
 
-/** The same for a message: "Way Maker (E): New to 4 of 11 · Last time in Bb". */
-export const rehearseLine = (song: RehearseSong): string =>
+/** "Way Maker (E): New to 4 of 11 · Last time in Bb". */
+const rehearseLine = (song: RehearseSong): string =>
   `${song.key === null ? song.title : `${song.title} (${song.key})`}: ${rehearseReasons(song)}`;
+
+/** The whole list for a message, without naming anyone. */
+export const rehearsalLines = ({
+  songs,
+  newToEverySong,
+}: Rehearsal): string[] => [
+  ...songs.map(rehearseLine),
+  ...(newToEverySong.length === 0
+    ? []
+    : [newToEverySongLabel(newToEverySong.length)]),
+];

@@ -3,10 +3,7 @@ import {
   MusicNote03Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import {
-  formatCalendarDateLabel,
-  orgCalendarDaysBetween,
-} from "@pcobooster/planning-center-models/calendar";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -52,8 +49,6 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const ACTION_LIMIT = 6;
-/** A plan this many days away could be read as another year's, so its date says which. */
-const YEAR_SHOWN_AFTER_DAYS = 180;
 
 const PaletteRow = ({
   entry,
@@ -125,46 +120,49 @@ const usePaletteGroups = (query: string) => {
   const planGroup: PaletteGroup = {
     heading: query === "" ? "Upcoming" : "Plans",
     score: plans.results[0]?.score ?? 0,
-    // The open plan's own views are listed instead.
-    entries: plans.results.flatMap(({ item }) =>
-      item.planId === planRoute?.planId
-        ? []
-        : [
-            {
-              id: `plan:${item.planId}`,
-              icon: Calendar04Icon,
-              label: item.serviceTypeName,
-              detail: formatPlanDetail(item),
-              meta: formatCalendarDateLabel(
-                item.sortDate,
-                orgTimeZone,
-                Math.abs(
-                  orgCalendarDaysBetween(now, item.sortDate, orgTimeZone)
-                ) < YEAR_SHOWN_AFTER_DAYS
-                  ? "weekdayMonthDay"
-                  : "weekdayMonthDayYear"
-              ),
-              target: {
-                page: "plan" as const,
-                serviceTypeId: item.serviceTypeId,
-                planId: item.planId,
-                seriesId: item.seriesId,
-              },
-              run: () => {
-                const link = planWorkspaceLink(item.serviceTypeId, item.planId);
-                // From another plan, stay on the view being compared.
-                void navigate(
-                  planRoute === null
-                    ? link
-                    : {
-                        ...link,
-                        params: { ...link.params, view: planRoute.view },
-                      }
-                );
-              },
-            },
-          ]
-    ),
+    entries: plans.results.flatMap(({ item }): PaletteEntry[] => {
+      const row = {
+        id: `plan:${item.planId}`,
+        icon: Calendar04Icon,
+        label: item.serviceTypeName,
+        detail: formatPlanDetail(item),
+      };
+      if (item.planId === planRoute?.planId) {
+        // With nothing typed, its own views are listed instead. Found by a search, choosing it
+        // closes the palette on it.
+        return query === "" ? [] : [{ ...row, meta: "This plan" }];
+      }
+      return [
+        {
+          ...row,
+          meta: formatNearbyDateLabel(
+            item.sortDate,
+            now,
+            orgTimeZone,
+            "weekdayMonthDay",
+            "weekdayMonthDayYear"
+          ),
+          target: {
+            page: "plan",
+            serviceTypeId: item.serviceTypeId,
+            planId: item.planId,
+            seriesId: item.seriesId,
+          },
+          run: () => {
+            const link = planWorkspaceLink(item.serviceTypeId, item.planId);
+            // From another plan, stay on the view being compared.
+            void navigate(
+              planRoute === null
+                ? link
+                : {
+                    ...link,
+                    params: { ...link.params, view: planRoute.view },
+                  }
+            );
+          },
+        },
+      ];
+    }),
   };
   const songGroup: PaletteGroup = {
     heading: query === "" ? "Recent songs" : "Songs",
@@ -277,7 +275,7 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
                 entry={entry}
                 onChoose={(chosen) => {
                   onClose();
-                  chosen.run();
+                  chosen.run?.();
                 }}
               />
             ))}

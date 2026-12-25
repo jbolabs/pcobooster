@@ -1,6 +1,6 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { rehearseFirst } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   musiciansOf,
   newcomersTo,
@@ -9,6 +9,7 @@ import {
 } from "@pcobooster/planning-center-models/song-newcomers";
 import type {
   Musician,
+  PlanNewcomers,
   SongNewcomers,
 } from "@pcobooster/planning-center-models/song-newcomers";
 import type {
@@ -70,15 +71,14 @@ const usePasts = (
 };
 
 /**
- * By item id, who on a coming plan's band and vocals hasn't been on a plan with the song in the
- * past year. Empty until the order, the team, the times and everyone's past are known.
+ * Who on a coming plan's band and vocals is new to which songs. Empty until the order, the team, the times and everyone's past are known.
  */
 export const useSongNewcomers = ({
   items = NO_ITEMS,
   ...team
 }: PlanTeam & {
   items: readonly PlanItem[] | undefined;
-}): ReadonlyMap<string, SongNewcomers> => {
+}): PlanNewcomers => {
   const timeZone = useOrganizationTimeZone();
   const musicians = useMusicians(team);
   const { histories, plans } = usePasts(
@@ -140,7 +140,7 @@ export const useRehearseFirst = ({
 }: PlanTeam & {
   serviceTypeId: string;
   items: readonly PlanItem[];
-}): readonly RehearseSong[] | null => {
+}): Rehearsal | null => {
   const { serviceTypeId, planDate, groups, times } = team;
   const timeZone = useOrganizationTimeZone();
   const abilities = useServiceTypeAbilities(serviceTypeId);

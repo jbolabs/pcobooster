@@ -16,7 +16,10 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
-import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
+import type {
+  PlanNewcomers,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { Link, linkOptions } from "@tanstack/react-router";
 import {
@@ -41,7 +44,10 @@ import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { NewSongMark } from "@/components/songs/new-song-mark";
 import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
-import { SongNewcomersMark } from "@/components/songs/song-newcomers-mark";
+import {
+  NewToEverySongMark,
+  SongNewcomersMark,
+} from "@/components/songs/song-newcomers-mark";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
@@ -663,8 +669,8 @@ export const SongsCard = ({
   withoutFiles?: ReadonlySet<string>;
   /** Songs the church has never sung. */
   newSongs?: ReadonlySet<string>;
-  /** By item id, who hasn't been on a plan with the song in the past year. */
-  newcomers?: ReadonlyMap<string, SongNewcomers>;
+  /** Who the songs are new to. */
+  newcomers?: PlanNewcomers;
   /** How many changed since the person last looked at them; the Plan tab says how. */
   changedSongs?: number;
 }) => {
@@ -696,7 +702,7 @@ export const SongsCard = ({
           )
         }
         action={
-          <div className="flex">
+          <div className="flex pointer-coarse:gap-1.5">
             <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
               Sets
               <ChevronRight
@@ -727,11 +733,17 @@ export const SongsCard = ({
                 number={index + 1}
                 isWithoutFiles={withoutFiles?.has(song.id) === true}
                 isNew={newSongs?.has(song.id) === true}
-                newcomers={newcomers?.get(song.id)}
+                newcomers={newcomers?.bySong.get(song.id)}
               />
             </Fragment>
           );
         })}
+        {newcomers === undefined ||
+        newcomers.toEverySong.length === 0 ? null : (
+          <li className="flex min-h-11 items-center px-3.5 pl-10.5">
+            <NewToEverySongMark people={newcomers.toEverySong} />
+          </li>
+        )}
         {order?.spares.map(({ reason, songs }) => (
           <Fragment key={reason}>
             <li className="bg-muted/40 flex min-h-9 items-center px-3.5 text-sm">

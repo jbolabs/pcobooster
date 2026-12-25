@@ -21,6 +21,10 @@ import { ScheduleCandidateAvatar } from "@/components/schedule/schedule-candidat
 import type { CandidateStatus } from "@/components/schedule/schedule-candidate-details";
 import { ScheduleDayBars } from "@/components/schedule/schedule-day-bars";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import {
+  SongsDoneMark,
+  SongsDoneSlot,
+} from "@/components/schedule/songs-done-count";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
@@ -28,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
+import type { SongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
 
@@ -222,11 +227,47 @@ export interface ScheduleCandidateTileProps {
   scorePending?: boolean;
   /** History didn't load. */
   historyUnknown?: boolean;
+  /** What each has done of the plan's songs, where that matters. */
+  songsDone: SongsDone | null;
   /** Show the day bars of their schedule around the plan. */
   showHistory?: boolean;
   onScheduleSuccess?: () => void;
   onScheduleError?: (message: string) => void;
 }
+
+/** When they last serve, the songs they have done, then the rest where it fits whole. */
+const ServedAndSongs = ({
+  served: [first, ...rest],
+  personId,
+  songsDone,
+}: {
+  served: readonly string[];
+  personId: string;
+  songsDone: SongsDone;
+}) => (
+  <div className="flex">
+    {first === undefined ? null : (
+      <span className="min-w-0 truncate">{first}</span>
+    )}
+    <SongsDoneSlot personId={personId} songsDone={songsDone}>
+      {(songs) => (
+        <>
+          {first === undefined ? null : (
+            <span className="whitespace-pre"> · </span>
+          )}
+          <SongsDoneMark songs={songs} />
+        </>
+      )}
+    </SongsDoneSlot>
+    {rest.length === 0 ? null : (
+      // The strut lets text that is too wide wrap out of sight instead of being cut.
+      <span className="flex h-lh min-w-0 flex-1 flex-wrap overflow-hidden">
+        <span className="h-lh w-px" aria-hidden />
+        <span className="whitespace-pre"> · {rest.join(" · ")}</span>
+      </span>
+    )}
+  </div>
+);
 
 /**
  * Under a name: other positions on this plan and Planning Center preferences this plan goes
@@ -238,12 +279,14 @@ const CandidateFacts = ({
   alsoOn,
   onThisPlan,
   pending,
+  songsDone,
 }: {
   person: PersonWithAvailability;
   planReferenceDate: Date | null;
   alsoOn: string[];
   onThisPlan: boolean;
   pending: boolean;
+  songsDone: SongsDone | null;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   if (pending && person.frequency === undefined) {
@@ -277,8 +320,14 @@ const CandidateFacts = ({
           ))}
         </p>
       )}
-      {served.length === 0 ? null : (
+      {songsDone === null ? (
         <p className="truncate">{served.join(" · ")}</p>
+      ) : (
+        <ServedAndSongs
+          served={served}
+          personId={person.id}
+          songsDone={songsDone}
+        />
       )}
     </div>
   );
@@ -414,6 +463,7 @@ export const ScheduleCandidateTile = ({
   oneOff = false,
   scorePending = false,
   historyUnknown = false,
+  songsDone,
   showHistory = true,
   onScheduleSuccess,
   onScheduleError,
@@ -502,6 +552,7 @@ export const ScheduleCandidateTile = ({
               alsoOn={alsoOn}
               onThisPlan={isScheduled || isScheduledElsewhereOnPlan}
               pending={scorePending}
+              songsDone={isUnavailableForSlot ? null : songsDone}
             />
           }
         />

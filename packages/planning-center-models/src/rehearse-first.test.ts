@@ -1,9 +1,12 @@
 import {
   rehearseFirst,
-  rehearseLine,
+  rehearsalLines,
 } from "@pcobooster/planning-center-models/rehearse-first";
 import type { SungBefore } from "@pcobooster/planning-center-models/rehearse-first";
-import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
+import type {
+  Musician,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -68,18 +71,21 @@ const newTo = (count: number): SongNewcomers => ({
 const lines = (
   items: readonly PlanItem[],
   histories: Record<string, SungBefore>,
-  newcomers: Record<string, SongNewcomers> = {}
-) =>
-  rehearseFirst(
+  newcomers: Record<string, SongNewcomers> = {},
+  toEverySong: readonly Musician[] = []
+) => {
+  const rehearsal = rehearseFirst(
     items,
     new Map(Object.entries(histories)),
-    new Map(Object.entries(newcomers)),
+    { bySong: new Map(Object.entries(newcomers)), toEverySong },
     {
       serviceTypeId: "501",
       todayKey: "2026-12-25",
       orgTimeZone: "America/Los_Angeles",
     }
-  )?.map(rehearseLine);
+  );
+  return rehearsal === null ? [] : rehearsalLines(rehearsal);
+};
 
 const IN_G = sung({ "2026-11-01": "G" });
 
@@ -158,6 +164,18 @@ describe(rehearseFirst, () => {
     expect([
       lines(items, { Dawn: sung({}) }),
       lines(items, { Dawn: sung({}), Hill: IN_G }),
-    ]).toStrictEqual([undefined, ["Dawn (G): Never sung here"]]);
+    ]).toStrictEqual([[], ["Dawn (G): Never sung here"]]);
+  });
+
+  it("says once, after the songs, that people are new to all of them, and lists no song for it", () => {
+    const { people } = newTo(1);
+    const items = [row("a", "Dawn", 1, "G"), row("b", "Hill", 2, "G")];
+    expect([
+      lines(items, { Dawn: IN_G, Hill: sung({}) }, {}, people),
+      lines(items, { Dawn: IN_G, Hill: IN_G }, {}, newTo(2).people),
+    ]).toStrictEqual([
+      ["Hill (G): Never sung here", "1 person is new to every song"],
+      ["2 people are new to every song"],
+    ]);
   });
 });

@@ -1,7 +1,3 @@
-import {
-  formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
 import type {
   PreviousSong,
   SongPreviewFacts,
@@ -9,21 +5,6 @@ import type {
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { displayKey } from "../../../lib/song-keys";
-
-/** A history date in the org's zone: "Dec 27", with the year when it isn't the plan's year. */
-export const historyDateLabel = (
-  at: Date,
-  planDate: Date,
-  zone: string
-): string =>
-  formatCalendarDateLabel(
-    at,
-    zone,
-    formatCalendarDayInTimeZone(at, zone).slice(0, 4) ===
-      formatCalendarDayInTimeZone(planDate, zone).slice(0, 4)
-      ? "monthDay"
-      : "monthDayYear"
-  );
 
 export interface PreviewFactRow {
   label: string;

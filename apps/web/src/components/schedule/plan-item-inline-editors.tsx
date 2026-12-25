@@ -81,7 +81,9 @@ const KeyTrigger = ({
           variant={label === null || isQuiet ? "ghost" : "outline"}
           size={isQuiet ? "sm" : "xs"}
           className={
-            isQuiet ? "relative -my-2 -mr-3 pointer-coarse:-my-1" : undefined
+            isQuiet
+              ? "relative -my-2 -mr-3 pointer-coarse:my-0 pointer-coarse:mr-0 pointer-coarse:h-8"
+              : undefined
           }
           aria-label={
             label === null

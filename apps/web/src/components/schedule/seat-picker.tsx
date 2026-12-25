@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
+import { useSongsDone } from "@/hooks/use-songs-done";
 import { queryKeys } from "@/lib/query-keys";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
@@ -79,6 +80,16 @@ const PickerChoices = ({
       ],
       planId
     ).get(key) ?? [];
+  const songsDone = useSongsDone(
+    {
+      serviceTypeId,
+      planId,
+      planDate: new Date(dateKey),
+      teamName: position.teamName ?? "",
+      positionName: position.name,
+    },
+    choices.map(({ id }) => id)
+  );
   return (
     <QueryDataBoundary query={query} title="Couldn’t load who is free">
       {query.data === undefined ? (
@@ -88,6 +99,7 @@ const PickerChoices = ({
           chosenId={null}
           choices={choices}
           dateKey={dateKey}
+          songsDone={songsDone}
           onChoose={(personId) => {
             const person = choices.find(({ id }) => id === personId);
             if (person !== undefined) {
