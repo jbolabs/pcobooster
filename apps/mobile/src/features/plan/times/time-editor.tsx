@@ -33,11 +33,13 @@ import { ReadStatus } from "../read-status";
 import { TimeAssignmentPicker } from "./assignment-picker";
 import { requestTimeDelete } from "./confirm-delete";
 import {
+  assignmentSummary,
   draftInstant,
   kindLabel,
   moveTimeStart,
   newTimeDraft,
   timeKinds,
+  zoneLabel,
 } from "./logic";
 import { TimeEditSession } from "./time-session";
 
@@ -143,7 +145,7 @@ const TimeWhen = ({
         </Host>
       )}
       <AppText font="meta" color={colors.inkSecondary}>
-        Times are in {zone}.
+        Times are in {zoneLabel(zone)}.
       </AppText>
     </EditorSection>
   );
@@ -354,10 +356,7 @@ export const TimeEditor = (props: TimeEditorProps) => {
           >
             <AppText font="rowTitle">Assigned to</AppText>
             <AppText font="rowDetail" color={colors.inkSecondary}>
-              {draft.assignedTeamIds.length} teams,{" "}
-              {draft.assignedPositionIds.length +
-                draft.assignedNeededPositionIds.length}{" "}
-              positions, {draft.assignedPlanPersonIds.length} people
+              {assignmentSummary(draft)}
             </AppText>
           </Pressable>
         )}

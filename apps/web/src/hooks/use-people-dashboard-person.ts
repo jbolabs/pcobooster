@@ -6,9 +6,10 @@ import type {
 } from "@pcobooster/contracts/http/people-schemas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo } from "react";
 
 import { readPeopleDashboardFromQueryCache } from "@/hooks/use-people-dashboard";
+import { useQueryCacheValue } from "@/hooks/use-query-cache-value";
 import {
   readCachedPeopleDashboardPerson,
   writeCachedPeopleDashboardPerson,
@@ -144,19 +145,12 @@ const readCachedPersonName = (
   );
 };
 
-const noName = () => null;
-
 /** A person's name for breadcrumbs, once a person detail or the roster has it. */
 export const usePersonName = (personId: string | null): string | null => {
-  const queryClient = useQueryClient();
-  const subscribe = useCallback(
-    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
-    [queryClient]
-  );
   const read = useCallback(
-    () =>
+    (queryClient: QueryClient) =>
       personId === null ? null : readCachedPersonName(queryClient, personId),
-    [personId, queryClient]
+    [personId]
   );
-  return useSyncExternalStore(subscribe, read, noName);
+  return useQueryCacheValue(read);
 };

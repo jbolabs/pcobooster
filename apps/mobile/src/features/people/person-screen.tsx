@@ -34,6 +34,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { planHref } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
@@ -86,7 +87,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  factDetail: { textAlign: "right" },
+  factText: {
+    alignItems: "center",
+    columnGap: Spacing.md,
+    flex: 1,
+    flexDirection: "row",
+  },
+  /** With a second line under the value, the label stays beside the first. */
+  factTextDetailed: { alignItems: "flex-start" },
+  factTextStacked: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    rowGap: Spacing.xxs,
+  },
   factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
   groupTitle: {
     borderTopColor: colors.hairlineSubtle,
@@ -152,7 +165,10 @@ const Card = ({
   </SurfaceCard>
 );
 
-/** A label and its value on one line; pressable when it opens something. */
+/**
+ * A label and its value on one line, or the value under the label at accessibility text sizes;
+ * pressable when it opens something.
+ */
 const Fact = ({
   label,
   value,
@@ -164,24 +180,30 @@ const Fact = ({
   detail?: string;
   onPress?: () => void;
 }) => {
+  const stacked = useAccessibilityTextSize();
+  const align = { textAlign: stacked ? "left" : "right" } as const;
   const body = (
     <>
-      <AppText color={colors.inkSecondary} font="rowDetail">
-        {label}
-      </AppText>
-      <View style={styles.factValue}>
-        <AppText color={colors.ink} font="rowDetail" tabular>
-          {value}
+      <View
+        style={[
+          styles.factText,
+          detail === undefined ? null : styles.factTextDetailed,
+          stacked ? styles.factTextStacked : null,
+        ]}
+      >
+        <AppText color={colors.inkSecondary} font="rowDetail">
+          {label}
         </AppText>
-        {detail === undefined ? null : (
-          <AppText
-            color={colors.inkSecondary}
-            font="meta"
-            style={styles.factDetail}
-          >
-            {detail}
+        <View style={stacked ? null : styles.factValue}>
+          <AppText color={colors.ink} font="rowDetail" style={align} tabular>
+            {value}
           </AppText>
-        )}
+          {detail === undefined ? null : (
+            <AppText color={colors.inkSecondary} font="meta" style={align}>
+              {detail}
+            </AppText>
+          )}
+        </View>
       </View>
       {onPress === undefined ? null : <Chevron />}
     </>

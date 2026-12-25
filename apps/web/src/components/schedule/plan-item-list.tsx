@@ -34,6 +34,7 @@ import {
   SongKeyPicker,
 } from "@/components/schedule/plan-item-inline-editors";
 import { TeamNotes } from "@/components/schedule/team-notes";
+import { ScreenfulFirst } from "@/components/screenful-first";
 import { Button } from "@/components/ui/button";
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
@@ -52,6 +53,9 @@ import { HoverLabel } from "@/components/ui/hover-card";
 import { Item } from "@/components/ui/item";
 import { Panel, PanelBody } from "@/components/ui/panel";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useIsReturn } from "@/hooks/use-is-return";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { sortableMotion, sortableTransition } from "@/lib/sortable-motion";
 import { cn } from "@/lib/utils";
 
@@ -404,7 +408,7 @@ const InsertAfter = ({
     []
   );
   return (
-    <div className="absolute inset-x-0 -bottom-2 z-10 flex h-4 opacity-0 hover:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100 max-sm:hidden pointer-coarse:hidden">
+    <div className="absolute inset-x-0 -bottom-2 z-10 flex h-4 opacity-0 hover:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100 max-sm:hidden">
       <DropdownMenu>
         {/* The whole strip opens the menu; the plus only marks where it is. */}
         <DropdownMenuTrigger
@@ -465,11 +469,14 @@ interface SortablePlanItemProps extends Omit<
   "dragAttributes" | "dragListeners" | "place" | "isDragged"
 > {
   isDragging: boolean;
+  /** A pointer can hover between rows to add something there; touch can't. */
+  canInsert: boolean;
 }
 
 const SortablePlanItem = ({
   item,
   isDragging,
+  canInsert,
   ...rowProps
 }: SortablePlanItemProps) => {
   const {
@@ -509,12 +516,14 @@ const SortablePlanItem = ({
         dragListeners={listeners}
         place={`${index + 1} of ${items.length}`}
       />
-      <InsertAfter
-        itemTitle={item.title || "this item"}
-        onInsert={(kind) => {
-          rowProps.handlers.onInsert(kind, item.id);
-        }}
-      />
+      {canInsert ? (
+        <InsertAfter
+          itemTitle={item.title || "this item"}
+          onInsert={(kind) => {
+            rowProps.handlers.onInsert(kind, item.id);
+          }}
+        />
+      ) : null}
     </div>
   );
 };
@@ -533,6 +542,10 @@ interface PlanItemListProps {
   getItemIntentProps?: (itemId: string) => IntentPrefetchProps;
 }
 
+/** More items than any screen shows before scrolling. */
+const ITEMS_ON_SCREEN = 20;
+const ITEMS_ON_PHONE = 12;
+
 /** The run sheet's rows. The drag context lives in the builder. */
 export const PlanItemList = ({
   items,
@@ -546,34 +559,46 @@ export const PlanItemList = ({
   noteCategory,
   handlers,
   getItemIntentProps,
-}: PlanItemListProps) => (
-  <SortableContext
-    items={items.map((item) => item.id)}
-    strategy={verticalListSortingStrategy}
-  >
-    {/* Sized by the page, not by long titles, so truncation holds. */}
-    <Panel className="contain-inline-size">
-      <PanelBody>
-        {items.map((item) => (
-          <SortablePlanItem
-            key={item.id}
-            item={item}
-            entry={runSheet.get(item.id)}
-            transition={transitions.get(item.id) ?? null}
-            recentPlayDays={recentPlays.get(item.id) ?? null}
-            selected={selectedItemId === item.id}
-            isBusy={pendingItemId === item.id}
-            isDragging={activeItemId === item.id}
-            serviceTypeId={serviceTypeId}
-            noteCategory={noteCategory}
-            handlers={handlers}
-            intentProps={getItemIntentProps?.(item.id)}
-          />
-        ))}
-      </PanelBody>
-    </Panel>
-  </SortableContext>
-);
+}: PlanItemListProps) => {
+  const isReturn = useIsReturn();
+  const isMobile = useIsMobile();
+  const touchScreen = useMediaQuery("(pointer: coarse)");
+  return (
+    <SortableContext
+      items={items.map((item) => item.id)}
+      strategy={verticalListSortingStrategy}
+    >
+      {/* Sized by the page, not by long titles, so truncation holds. */}
+      <Panel className="contain-inline-size">
+        <PanelBody>
+          <ScreenfulFirst
+            items={items}
+            count={isMobile ? ITEMS_ON_PHONE : ITEMS_ON_SCREEN}
+            whole={isReturn || selectedItemId !== null}
+          >
+            {(item) => (
+              <SortablePlanItem
+                key={item.id}
+                item={item}
+                entry={runSheet.get(item.id)}
+                transition={transitions.get(item.id) ?? null}
+                recentPlayDays={recentPlays.get(item.id) ?? null}
+                selected={selectedItemId === item.id}
+                isBusy={pendingItemId === item.id}
+                isDragging={activeItemId === item.id}
+                canInsert={!touchScreen}
+                serviceTypeId={serviceTypeId}
+                noteCategory={noteCategory}
+                handlers={handlers}
+                intentProps={getItemIntentProps?.(item.id)}
+              />
+            )}
+          </ScreenfulFirst>
+        </PanelBody>
+      </Panel>
+    </SortableContext>
+  );
+};
 
 /** The toolbar under it adds the first song, header, or item. */
 export const PlanItemListEmpty = () => (

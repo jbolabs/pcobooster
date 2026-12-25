@@ -86,6 +86,13 @@ export interface PeopleDashboardCoverage {
   loadedPeopleCount: number;
 }
 
+/** Whether there are people to cover and none of their schedules are in. */
+export const noSchedulesLoaded = ({
+  samplePeopleCount,
+  loadedPeopleCount,
+}: PeopleDashboardCoverage): boolean =>
+  samplePeopleCount > 0 && loadedPeopleCount === 0;
+
 const peopleCount = (count: number) =>
   `${count} ${count === 1 ? "person" : "people"}`;
 

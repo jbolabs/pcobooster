@@ -82,7 +82,8 @@ const SEARCH_SKELETON_WIDTHS = [
 interface ResultRow {
   readonly key: string;
   readonly title: string;
-  readonly detail: string;
+  /** Left out where the section's title already says it. */
+  readonly detail?: string;
   readonly route: string;
   readonly recent: SearchRecent;
 }
@@ -138,7 +139,9 @@ const SearchSection = ({
         {rows.map((row) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${row.title}, ${row.detail}`}
+            accessibilityLabel={[row.title, row.detail]
+              .filter((part) => part !== undefined)
+              .join(", ")}
             key={row.key}
             testID={`search-result-${row.key}`}
             onPress={() => {
@@ -147,9 +150,11 @@ const SearchSection = ({
             style={styles.row}
           >
             <AppText font="rowTitle">{row.title}</AppText>
-            <AppText font="rowDetail" color={colors.inkSecondary}>
-              {row.detail}
-            </AppText>
+            {row.detail === undefined ? null : (
+              <AppText font="rowDetail" color={colors.inkSecondary}>
+                {row.detail}
+              </AppText>
+            )}
           </Pressable>
         ))}
       </SurfaceCard>
@@ -525,7 +530,6 @@ const ScopedSearch = () => {
                 rows={(people.data ?? []).map((person) => ({
                   key: person.id,
                   title: person.fullName,
-                  detail: "Person",
                   route: resultRoute("people", person.id),
                   recent: {
                     kind: "people" as const,

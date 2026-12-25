@@ -17,7 +17,7 @@ import {
 } from "../../app-shell/device-accounts";
 import { useSession } from "../../app-shell/session";
 import { BrandLockup } from "../../components/brand-lockup";
-import { ConfirmationSheet } from "../../components/confirmation-sheet";
+import { confirmDestructive } from "../../components/confirm-destructive";
 import { Entrance } from "../../components/entrance";
 import { GlassButton } from "../../components/glass-button";
 import { Glyph } from "../../components/glyph";
@@ -179,7 +179,6 @@ const RememberedAccounts = ({
   accounts: readonly DeviceAccount[];
 }) => {
   const session = useSession();
-  const [removing, setRemoving] = useState<DeviceAccount | null>(null);
   const now = useClock().now();
   const [only] = accounts;
   const firstName =
@@ -212,7 +211,15 @@ const RememberedAccounts = ({
               account={account}
               now={now}
               onForget={() => {
-                setRemoving(account);
+                confirmDestructive({
+                  title: "Remove this account?",
+                  message:
+                    "This signs the account out of this device. You can add it again through Planning Center.",
+                  action: "Remove Account",
+                  onConfirm: () => {
+                    void session.forget(account);
+                  },
+                });
               }}
               onSelect={() => {
                 session.continueAs(account);
@@ -221,21 +228,6 @@ const RememberedAccounts = ({
           </Fragment>
         ))}
       </SurfaceCard>
-      <ConfirmationSheet
-        visible={removing !== null}
-        title="Remove this account?"
-        message="This signs the account out of this device. You can add it again through Planning Center."
-        action="Remove Account"
-        onCancel={() => {
-          setRemoving(null);
-        }}
-        onConfirm={() => {
-          if (removing !== null) {
-            void session.forget(removing);
-          }
-          setRemoving(null);
-        }}
-      />
     </View>
   );
 };

@@ -1,26 +1,9 @@
+import { DatePicker, Host, VStack } from "@expo/ui/swift-ui";
 import {
-  DatePicker,
-  Host,
-  HStack,
-  Image,
-  Menu,
-  Picker,
-  Spacer,
-  Text,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityHidden,
   accessibilityIdentifier,
-  accessibilityLabel,
   datePickerStyle,
   environment,
-  font,
-  frame,
   labelsHidden,
-  lineLimit,
-  pickerStyle,
-  tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { createPlansInOrder } from "@pcobooster/client/create-plans";
@@ -35,7 +18,6 @@ import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -50,6 +32,7 @@ import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
+import { FieldRow, MenuRow } from "../../components/menu-row";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import {
@@ -59,7 +42,6 @@ import {
 } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Radius, Spacing } from "../../design/metrics";
-import { useAccessibilityTextSize } from "../../design/text-size";
 import { useToasts } from "../../lib/toasts";
 import { ReadStatus } from "../plan/read-status";
 import { planHref, planReads } from "../plan/reads";
@@ -71,9 +53,6 @@ import { useEditableServiceTypes } from "./use-editable-service-types";
 import { usePlanSources } from "./use-plan-sources";
 
 const PLAN_COUNTS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-/** As tall as the date's control, so the rows are evenly spaced. */
-const MENU_MIN_HEIGHT = 34;
 
 /** A full-height sheet starts below the status bar; the keyboard is measured from the screen's top. */
 const SHEET_TOP = initialWindowMetrics?.insets.top ?? 0;
@@ -117,87 +96,6 @@ const useCreatePlans = () => {
       }
     },
   });
-};
-
-/** A label and its control, on two lines when the text is too large to share one. */
-const FieldRow = ({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) => {
-  const title = <Text modifiers={[accessibilityHidden()]}>{label}</Text>;
-  return useAccessibilityTextSize() ? (
-    <VStack
-      alignment="leading"
-      modifiers={[
-        frame({ maxWidth: Number.POSITIVE_INFINITY, alignment: "leading" }),
-      ]}
-      spacing={Spacing.xs}
-    >
-      {title}
-      {children}
-    </VStack>
-  ) : (
-    <HStack>
-      {title}
-      <Spacer />
-      {children}
-    </HStack>
-  );
-};
-
-/** A menu with its own label: a menu picker's wraps long names and grows out of the card. */
-const MenuRow = <Value extends string | number>({
-  label,
-  options,
-  selection,
-  onSelect,
-  testID,
-}: {
-  label: string;
-  options: readonly { readonly value: Value; readonly title: string }[];
-  selection: Value;
-  onSelect: (value: Value) => void;
-  testID: string;
-}) => {
-  const chosen = options.find(({ value }) => value === selection)?.title ?? "";
-  return (
-    <FieldRow label={label}>
-      <Menu
-        label={
-          <HStack
-            modifiers={[frame({ minHeight: MENU_MIN_HEIGHT })]}
-            spacing={Spacing.xs}
-          >
-            <Text modifiers={[lineLimit(1)]}>{chosen}</Text>
-            <Image
-              modifiers={[font({ textStyle: "footnote", weight: "medium" })]}
-              systemName="chevron.up.chevron.down"
-            />
-          </HStack>
-        }
-        modifiers={[
-          accessibilityLabel(`${label}, ${chosen}`),
-          accessibilityIdentifier(testID),
-        ]}
-      >
-        <Picker
-          label={label}
-          modifiers={[pickerStyle("inline"), labelsHidden()]}
-          onSelectionChange={onSelect}
-          selection={selection}
-        >
-          {options.map(({ value, title }) => (
-            <Text key={value} modifiers={[tag(value)]}>
-              {title}
-            </Text>
-          ))}
-        </Picker>
-      </Menu>
-    </FieldRow>
-  );
 };
 
 const PlanFields = ({

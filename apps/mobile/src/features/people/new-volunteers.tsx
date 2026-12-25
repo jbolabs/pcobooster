@@ -35,6 +35,7 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.lg,
   },
   card: { marginHorizontal: Spacing.lg },
+  highlighted: { backgroundColor: colors.surfaceHighlight },
   more: { alignItems: "flex-start", paddingHorizontal: Spacing.lg },
   person: {
     alignItems: "center",
@@ -98,13 +99,14 @@ const VolunteerRow = ({
   volunteer: NewVolunteer;
   separated: boolean;
 }) => {
-  const { open } = useOpenPerson();
+  const { open, selectedId } = useOpenPerson();
   const {
     member,
     joinedOn,
     nextServingOn,
     position: { serviceTypeId },
   } = volunteer;
+  const selected = selectedId === member.id;
   const serving = describeNewVolunteer(volunteer);
   const dates = [
     `Joined ${formatDayKey(joinedOn)}`,
@@ -115,7 +117,7 @@ const VolunteerRow = ({
     .filter((part) => part !== null)
     .join(SEPARATOR);
   return (
-    <View>
+    <View style={selected ? styles.highlighted : null}>
       {separated ? (
         <Hairline color={colors.hairlineSubtle} inset={AVATAR_INSET} />
       ) : null}
@@ -123,12 +125,13 @@ const VolunteerRow = ({
         accessibilityHint="Shows their serving, month, and blockouts"
         accessibilityLabel={`${member.name}, ${serving}, ${dates}`}
         accessibilityRole="button"
+        accessibilityState={{ selected }}
         onPress={() => {
           open(member.id);
         }}
         style={({ pressed }) => [
           styles.person,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          pressed ? styles.highlighted : null,
         ]}
       >
         <PersonAvatar name={member.name} photoUrl={member.photoThumbnailUrl} />

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { paneBarClassName } from "@/components/schedule/plan-file-pane-bar";
@@ -532,18 +533,16 @@ export const PlanItemFiles = ({
     return (
       <Field>
         <FieldTitle>Files</FieldTitle>
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          Couldn’t load files.
-          <Button
-            variant="link"
-            size="xs"
-            onClick={() => {
+        <InlineRetry
+          label="Couldn’t load files."
+          failure={{
+            error: query.error,
+            retrying: query.isFetching,
+            handleRetry: () => {
               void query.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
+            },
+          }}
+        />
       </Field>
     );
   }

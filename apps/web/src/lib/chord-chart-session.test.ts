@@ -250,6 +250,23 @@ describe("saving", () => {
     expect(failed.conflict).toBeNull();
   });
 
+  it("says the save failed until one lands, however much is typed since", () => {
+    const edited = typeChart(
+      startChordChartSession(version("VERSE", V1), null),
+      "A"
+    );
+    const failed = typeChart(
+      chordChartSaveFailed(beginChordChartSave(edited, edited.draft), false),
+      "AB"
+    );
+    const retried = beginChordChartSave(failed, failed.draft);
+    expect(
+      [failed, retried, chordChartSaveSucceeded(retried, V2)].map(
+        chordChartSaveStatus
+      )
+    ).toStrictEqual(["failed", "saving", "saved"]);
+  });
+
   it("waits for a key before saving a chart that has none, since Planning Center refuses it", () => {
     const keyless = startChordChartSession(
       { draft: draft("", null), updatedAt: V1 },

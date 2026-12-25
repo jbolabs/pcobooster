@@ -64,8 +64,8 @@ describe(computeTeamCoverage, () => {
       "Not served lately",
     ]);
     expect(coverage[0]?.people.map(describePositionPerson)).toStrictEqual([
-      "Last served this Sep 27",
-      "Last served this Jul 11",
+      "Last in this position Sep 27",
+      "Last in this position Jul 11",
     ]);
   });
 

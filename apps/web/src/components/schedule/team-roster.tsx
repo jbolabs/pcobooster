@@ -20,6 +20,8 @@ import {
   openSlotCount,
   usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
+import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { getSchedulingNotificationState } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
@@ -130,6 +132,8 @@ interface SelectedSlot {
 /** What the roster needs from the plan, shared by every panel and row. */
 interface RosterContext {
   assignments: ReadonlyMap<string, PlanAssignment[]>;
+  /** People who may not make it, by person id. */
+  conflicts: ReadonlyMap<string, RosterConflict>;
   serviceTypeId: string | null;
   planId: string | null;
   seriesId: string | null;
@@ -201,17 +205,21 @@ const describePerson = (
 const PersonRowContent = ({
   person,
   otherAssignments,
+  conflict,
   labelId,
   positionName,
 }: {
   person: FilledPositionPerson;
   otherAssignments: readonly PlanAssignment[];
+  conflict?: RosterConflict;
   /** Names the row's button: the person, then what their dots and marks show. */
   labelId: string;
   /** Read before the name where the row opens the position. */
   positionName?: string;
 }) => {
   const status = getStatusDotStatus(person);
+  const conflictLabel =
+    conflict === undefined ? null : rosterConflictLabel(conflict);
   const avatar = (
     <Avatar>
       <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
@@ -234,21 +242,28 @@ const PersonRowContent = ({
       ) : (
         <AvatarStatus status={status}>{avatar}</AvatarStatus>
       )}
-      <span
-        id={labelId}
-        className={cn(
-          "min-w-0 flex-1 truncate text-sm",
-          status === "declined" && "text-muted-foreground line-through"
-        )}
-      >
-        {positionName === undefined ? null : (
-          <span className="sr-only">{`${positionName}: `}</span>
-        )}
-        {/* The name is text, not an `aria-label`, which session replay would record unmasked. */}
-        <ReplayMask>{person.name}</ReplayMask>
-        <span className="sr-only">
-          {describePerson(person, otherAssignments)}
+      <span id={labelId} className="flex min-w-0 flex-1 flex-col">
+        <span
+          className={cn(
+            "truncate text-sm",
+            status === "declined" && "text-muted-foreground line-through"
+          )}
+        >
+          {positionName === undefined ? null : (
+            <span className="sr-only">{`${positionName}: `}</span>
+          )}
+          {/* The name is text, not an `aria-label`, which session replay would record unmasked. */}
+          <ReplayMask>{person.name}</ReplayMask>
+          <span className="sr-only">
+            {describePerson(person, otherAssignments)}
+          </span>
         </span>
+        {conflictLabel === null ? null : (
+          <span className="text-status-scheduled truncate text-xs">
+            <span className="sr-only">, </span>
+            {conflictLabel}
+          </span>
+        )}
       </span>
       {isUnsent(person) ? <UnsentNotificationMark /> : null}
     </>
@@ -268,6 +283,7 @@ const EditablePersonRow = ({
 }) => {
   const [editOpen, setEditOpen] = useState(false);
   const labelId = useId();
+  const conflict = context.conflicts.get(person.personId ?? "");
 
   return (
     <>
@@ -289,11 +305,13 @@ const EditablePersonRow = ({
         <PersonRowContent
           person={person}
           otherAssignments={otherAssignments}
+          conflict={conflict}
           labelId={labelId}
         />
       </Item>
       <PlanPersonEditDialog
         person={person}
+        conflict={conflict}
         teamName={slot.teamName}
         positionName={slot.positionName}
         planTimes={context.planTimes}
@@ -865,6 +883,7 @@ interface TeamRosterProps {
   /** The plan's sort instant as an ISO string. */
   dateKey: string | null;
   planTimes?: PlanTime[];
+  conflicts?: RosterContext["conflicts"];
   collapsedTeams: Record<string, boolean>;
   onToggleTeam: (teamId: string) => void;
   selected?: SelectedSlot | null;
@@ -877,9 +896,11 @@ interface TeamRosterProps {
 }
 
 const NO_PLAN_TIMES: PlanTime[] = [];
+const NO_CONFLICTS: RosterContext["conflicts"] = new Map();
 
 /** More teams than any screen shows before scrolling. */
 const TEAMS_ON_SCREEN = 8;
+const TEAMS_ON_PHONE = 4;
 
 /** A plan whose teams have no positions to fill. */
 export const NoPositions = () => (
@@ -903,6 +924,7 @@ export const TeamRoster = ({
   seriesId = null,
   dateKey,
   planTimes = NO_PLAN_TIMES,
+  conflicts = NO_CONFLICTS,
   collapsedTeams,
   onToggleTeam,
   selected = null,
@@ -976,6 +998,7 @@ export const TeamRoster = ({
 
   const context: RosterContext = {
     assignments,
+    conflicts,
     serviceTypeId,
     planId,
     seriesId,
@@ -993,7 +1016,7 @@ export const TeamRoster = ({
       <div className={cn(teamRosterLayoutClassNames[layout], revealClassName)}>
         <ScreenfulFirst
           items={orderedGroups}
-          count={TEAMS_ON_SCREEN}
+          count={isMobile ? TEAMS_ON_PHONE : TEAMS_ON_SCREEN}
           whole={isReturn}
         >
           {(group) => (

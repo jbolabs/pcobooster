@@ -15,7 +15,8 @@ import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { planWindowQueryOptions } from "@/hooks/use-recent-sets";
 import { currentDate } from "@/lib/clock";
 
-const PAST_ITEMS_STALE_TIME_MS = 60 * 60 * 1000;
+/** A run sheet hardly changes once its service is over. */
+export const PAST_ITEMS_STALE_TIME_MS = 60 * 60 * 1000;
 
 /**
  * The run sheets of the last few plans at this service type, for what LIVE recorded in them.

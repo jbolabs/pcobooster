@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,6 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useCreateSong } from "@/hooks/use-chord-chart-song";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useSongSearch } from "@/hooks/use-song-search";
+import { loadFailureOf } from "@/lib/load-failure";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
 const CCLI_NUMBER_PATTERN = /^\d{1,9}$/u;
@@ -84,8 +86,15 @@ const SimilarSongs = ({
   const query = useDeferredValue(title.trim());
   // A CCLI number is looked up by Services, not matched against titles.
   const searchable = query !== "" && parseCcliNumber(query) === undefined;
-  const { data: songs = [] } = useSongSearch(searchable ? query : "");
+  const search = useSongSearch(searchable ? query : "");
+  const { data: songs = [] } = search;
+  const failure = loadFailureOf([search]);
   const similar = songs.slice(0, MAX_SIMILAR_SONGS);
+  if (searchable && failure !== null) {
+    return (
+      <InlineRetry label="Couldn’t check for duplicates." failure={failure} />
+    );
+  }
   if (!searchable || similar.length === 0) {
     return null;
   }
