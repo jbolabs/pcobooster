@@ -15,7 +15,8 @@ export interface PaletteEntry {
   readonly binding?: RegisterableHotkey;
   /** The page it opens, loaded early once someone rests on it. */
   readonly target?: PageTarget;
-  readonly run: () => void;
+  /** Left out for the plan already on screen, where closing the palette is enough. */
+  readonly run?: () => void;
 }
 
 export interface PaletteGroup {
