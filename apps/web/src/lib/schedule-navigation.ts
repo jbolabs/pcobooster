@@ -13,11 +13,15 @@ export interface PlanSlotSelection {
   positionId: string | null;
 }
 
-/** Opens a plan on its Plan items. */
-export const planWorkspaceLink = (serviceTypeId: string, planId: string) =>
+/** Opens a plan on Overview, which says what it still needs, unless a view suits better. */
+export const planWorkspaceLink = (
+  serviceTypeId: string,
+  planId: string,
+  view: DashboardView = "overview"
+) =>
   linkOptions({
     to: "/services/$serviceTypeId/plans/$planId/$view",
-    params: { serviceTypeId, planId, view: "plan" },
+    params: { serviceTypeId, planId, view },
   });
 
 /**
