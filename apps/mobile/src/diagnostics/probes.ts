@@ -12,7 +12,7 @@
  * | `startup` | Throws while `index.ts` evaluates: a fatal before the app starts, sent on the next launch |
  * | `handled` | Reports a handled error |
  * | `rejection` | Leaves a promise rejection unhandled |
- * | `render` | Throws once while rendering the root stack; Try Again recovers |
+ * | `render` | Throws once while rendering the root stack; Try again recovers |
  * | `api-5xx`, `api-undecodable`, `api-network`, `api-5xx-transient` | See `probe-transport.ts` |
  *
  * There is no remote trigger and no hidden control in the app; a production build has none of

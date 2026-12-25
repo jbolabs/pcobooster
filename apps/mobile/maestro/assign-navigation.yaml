@@ -3,7 +3,7 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Avery Woods"
     timeout: 30000
-- tapOn: "Next Open Position"
+- tapOn: "Next open position"
 - assertVisible: "Electric Guitar"
 - tapOn:
     id: "assign-position-menu"

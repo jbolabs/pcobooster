@@ -64,11 +64,18 @@ export const AppearanceSection = () => {
   );
 };
 
+const ORGANIZATION_GLYPH = 32;
+/** Lines the row's icon and text up with the church rows above it. */
+const organizationIconStyle = {
+  alignItems: "center",
+  width: ORGANIZATION_GLYPH,
+} as const;
+
 const OrganizationGlyph = ({ name }: { name: string }) => (
   <View
     style={{
-      width: 32,
-      height: 32,
+      width: ORGANIZATION_GLYPH,
+      height: ORGANIZATION_GLYPH,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
@@ -156,7 +163,11 @@ export const PlanningCenterSection = () => {
         }}
         testID="your-access-row"
       >
-        <Glyph symbol="access" size={20} color={colors.ink} />
+        <View
+          style={organizations.length > 1 ? organizationIconStyle : undefined}
+        >
+          <Glyph symbol="access" size={20} color={colors.ink} />
+        </View>
         <AppText font="rowTitle" style={textStyle}>
           Your access
         </AppText>

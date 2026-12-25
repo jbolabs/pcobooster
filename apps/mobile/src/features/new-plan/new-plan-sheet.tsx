@@ -67,7 +67,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.control,
     color: colors.ink,
     fontSize: 17,
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   section: { gap: Spacing.sm },
 });
@@ -352,6 +353,7 @@ const NewPlanForm = ({
         </View>
       )}
       <BottomActionBar
+        fadesContent={failure === null}
         actions={[
           {
             title: count > 1 ? `Create ${count} plans` : "Create plan",

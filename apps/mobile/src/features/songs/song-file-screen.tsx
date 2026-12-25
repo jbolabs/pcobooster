@@ -423,7 +423,7 @@ const ShareOnly = ({
               }}
               symbol="importFile"
               testID="song-file-share"
-              title={isDownloading ? "Downloading…" : "Share File"}
+              title={isDownloading ? "Downloading…" : "Share file"}
             />
             {openInPlanningCenter(planningCenterUrl)}
           </View>
@@ -477,7 +477,7 @@ const PreviewBody = ({
                   void WebBrowser.openBrowserAsync(preview.url);
                 }}
                 symbol="arrowUpRight"
-                title="Open Link"
+                title="Open link"
               />
             }
             artwork="link"
