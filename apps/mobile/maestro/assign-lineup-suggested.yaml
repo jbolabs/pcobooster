@@ -42,6 +42,10 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     notVisible: "Added 3 people. Undo"
     timeout: 30000
+# The fixture, like Planning Center may, leaves the spots closed when people come off.
+- extendedWaitUntil:
+    visible: "Check open spots: .*"
+    timeout: 30000
 - takeScreenshot: lineup-undone
 - tapOn: "Frankie Turner, Status: Confirmed"
 - tapOn: "Declined"
