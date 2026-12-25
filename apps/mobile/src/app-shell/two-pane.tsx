@@ -1,10 +1,11 @@
 import type { ReactElement, ReactNode } from "react";
-import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { EmptyState } from "../components/empty-state";
 import { colors } from "../design/colors";
 import { Metrics } from "../design/metrics";
 import type { AppSymbolName } from "../design/symbols";
+import { isPad } from "./is-pad";
 import { fitsTwoPanes, LIST_PANE_WIDTH } from "./two-pane-layout";
 
 const styles = StyleSheet.create({
@@ -24,7 +25,7 @@ const styles = StyleSheet.create({
 /** Whether this window shows a list and its detail side by side (iPad only). */
 export const useTwoPanes = (): boolean => {
   const window = useWindowDimensions();
-  return Platform.OS === "ios" && Platform.isPad && fitsTwoPanes(window);
+  return isPad && fitsTwoPanes(window);
 };
 
 /**

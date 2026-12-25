@@ -3,23 +3,43 @@ import { controlSize, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 
+import { isPad } from "../../app-shell/is-pad";
 import { useProductClient } from "../../app-shell/queries";
+import { useTwoPanes } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
 import { OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
+import { Metrics } from "../../design/metrics";
 import { PlanFiles } from "./files/plan-files";
 import { PlanLineup } from "./lineup";
-import { PlanToolbar } from "./plan-toolbar";
+import { planPanes } from "./panes";
+import { PlanTitle, PlanToolbar } from "./plan-toolbar";
 import { ReadStatus } from "./read-status";
-import { planReads, segments, segmentLabels } from "./reads";
+import { planReads, segmentLabels } from "./reads";
 import type { PlanIds, PlanSegment } from "./reads";
 import { PlanRunSheet } from "./runsheet/run-sheet";
 import { PlanTimes } from "./times/plan-times";
 import { usePlanShell } from "./use-plan-shell";
+
+const styles = StyleSheet.create({
+  // Order and the tab beside it share the width evenly.
+  pane: { flex: 1 },
+  panes: { flex: 1, flexDirection: "row" },
+  title: {
+    alignItems: "flex-start",
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+  },
+  picker: { paddingBottom: 8, paddingHorizontal: 16 },
+  tabBeside: {
+    borderLeftColor: colors.hairlineSubtle,
+    borderLeftWidth: Metrics.hairline,
+  },
+});
 
 /** Offline, when the open tab's part of the plan was last read. */
 const PlanOfflineNotice = ({
@@ -49,6 +69,8 @@ const PlanOfflineNotice = ({
 
 const PlanContent = () => {
   const shell = usePlanShell();
+  const beside = useTwoPanes();
+  const panes = planPanes(shell.segment, beside);
   const router = useRouter();
   const scroll = useRef<ScrollViewInstance>(null);
   const offsets = useRef<Partial<Record<PlanSegment, number>>>({});
@@ -59,16 +81,76 @@ const PlanContent = () => {
       animated: false,
     });
   };
+  const openTab: PlanSegment = panes.tab ?? "Plan";
   const hasPlan = shell.plan.data !== undefined && shell.plan.data !== null;
   const toolbar = {
     header: shell.header,
-    segment: shell.segment,
+    segment: openTab,
     onTitleMenu: shell.handleTitleMenu,
     onCollapse: shell.handleCollapse,
     onExpand: shell.handleExpand,
     onOpenBrief: hasPlan ? shell.handleBrief : undefined,
     onOpenPlanningCenter: shell.handleSend,
   };
+  const tabContent = () => {
+    if (panes.tab === "Files") {
+      return <PlanFiles ids={shell.ids} />;
+    }
+    if (panes.tab === "Times") {
+      return <PlanTimes ids={shell.ids} />;
+    }
+    return (
+      <ScrollView
+        ref={scroll}
+        style={{ backgroundColor: colors.surfaceCanvas }}
+        contentContainerStyle={{ paddingBottom: 32 }}
+        onScroll={(event) => {
+          offsets.current.Lineup = event.nativeEvent.contentOffset.y;
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={shell.refreshing}
+            onRefresh={shell.handleRefresh}
+            tintColor={colors.inkSecondary}
+          />
+        }
+        scrollEventThrottle={100}
+      >
+        <PlanLineup
+          ids={shell.ids}
+          collapsed={shell.collapsed}
+          onToggle={shell.handleToggle}
+          onSend={shell.handleSend}
+          canSchedule={shell.canSchedule}
+          notice={shell.notice}
+        />
+      </ScrollView>
+    );
+  };
+  const title = isPad ? (
+    <View style={styles.title}>
+      <PlanTitle {...shell.header} onMenu={shell.handleTitleMenu} />
+    </View>
+  ) : null;
+  const picker = (
+    <View style={styles.picker}>
+      <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
+        <Picker
+          selection={openTab}
+          onSelectionChange={(value: PlanSegment) => {
+            onSegment(value);
+          }}
+          modifiers={[pickerStyle("segmented"), controlSize("large")]}
+        >
+          {panes.choices.map((name) => (
+            <SwiftText key={name} modifiers={[tag(name)]}>
+              {segmentLabels[name]}
+            </SwiftText>
+          ))}
+        </Picker>
+      </Host>
+    </View>
+  );
   const content = () => {
     if (shell.plan.data === undefined) {
       return (
@@ -99,66 +181,41 @@ const PlanContent = () => {
         />
       );
     }
-    if (shell.segment === "Plan") {
-      return <PlanRunSheet ids={shell.ids} toolbar={toolbar} />;
-    }
-    if (shell.segment === "Files") {
-      return <PlanFiles ids={shell.ids} />;
-    }
-    if (shell.segment === "Times") {
-      return <PlanTimes ids={shell.ids} />;
-    }
+    // The order is the same element in one pane and two, so turning the iPad keeps its place
+    // and whatever is open on it.
     return (
-      <ScrollView
-        ref={scroll}
-        style={{ backgroundColor: colors.surfaceCanvas }}
-        contentContainerStyle={{ paddingBottom: 32 }}
-        onScroll={(event) => {
-          offsets.current[shell.segment] = event.nativeEvent.contentOffset.y;
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={shell.refreshing}
-            onRefresh={shell.handleRefresh}
-            tintColor={colors.inkSecondary}
-          />
-        }
-        scrollEventThrottle={100}
-      >
-        <PlanLineup
-          ids={shell.ids}
-          collapsed={shell.collapsed}
-          onToggle={shell.handleToggle}
-          onSend={shell.handleSend}
-          canSchedule={shell.canSchedule}
-          notice={shell.notice}
-        />
-      </ScrollView>
+      <View style={styles.panes}>
+        {panes.order ? (
+          <View key="order" style={styles.pane}>
+            {beside ? title : null}
+            {beside ? (
+              <PlanOfflineNotice ids={shell.ids} segment="Plan" />
+            ) : null}
+            <PlanRunSheet ids={shell.ids} toolbar={toolbar} />
+          </View>
+        ) : null}
+        {panes.tab === null ? null : (
+          <View
+            key="tab"
+            style={[styles.pane, beside ? styles.tabBeside : null]}
+          >
+            {beside ? picker : null}
+            {beside ? (
+              <PlanOfflineNotice ids={shell.ids} segment={panes.tab} />
+            ) : null}
+            {tabContent()}
+          </View>
+        )}
+      </View>
     );
   };
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}>
-      {shell.segment === "Plan" && hasPlan ? null : (
-        <PlanToolbar {...toolbar} />
-      )}
-      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-        <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
-          <Picker
-            selection={shell.segment}
-            onSelectionChange={(value: PlanSegment) => {
-              onSegment(value);
-            }}
-            modifiers={[pickerStyle("segmented"), controlSize("large")]}
-          >
-            {segments.map((name) => (
-              <SwiftText key={name} modifiers={[tag(name)]}>
-                {segmentLabels[name]}
-              </SwiftText>
-            ))}
-          </Picker>
-        </Host>
-      </View>
-      {shell.plan.data === undefined ? null : (
+      {panes.order && hasPlan ? null : <PlanToolbar {...toolbar} />}
+      {beside && hasPlan ? null : title}
+      {/* In two panes the picker sits over the pane it switches. */}
+      {beside ? null : picker}
+      {shell.plan.data === undefined || beside ? null : (
         <PlanOfflineNotice ids={shell.ids} segment={shell.segment} />
       )}
       {content()}
