@@ -7,6 +7,7 @@ import {
   formatPlanRelativeDay,
   groupPlansByMonthAndDay,
   isInDateWindow,
+  orderPlansFromToday,
 } from "@pcobooster/planning-center-models/service-plans";
 import type {
   ServicePlanRow,
@@ -225,5 +226,39 @@ describe(formatPlanDetail, () => {
       "Rooted"
     );
     expect(formatPlanDetail({ planTitle: "", seriesTitle: null })).toBeNull();
+  });
+});
+
+const planOn = (planId: string, sortDate: string): ServicePlanRow => ({
+  serviceTypeId: "st-1",
+  serviceTypeName: "Sunday Gathering",
+  serviceTypeSequence: 0,
+  planId,
+  planTitle: "Deep Roots",
+  seriesTitle: "Rooted",
+  seriesId: null,
+  sortDate: new Date(sortDate),
+});
+
+describe(orderPlansFromToday, () => {
+  it("keeps a plan from earlier today upcoming and lists past plans latest first", () => {
+    const { upcoming, past } = orderPlansFromToday(
+      [
+        planOn("two-weeks-ago", "2026-12-13T17:00:00.000Z"),
+        planOn("last-week", "2026-12-20T17:00:00.000Z"),
+        planOn("this-morning", "2026-12-27T17:00:00.000Z"),
+        planOn("next-week", "2027-01-03T17:00:00.000Z"),
+      ],
+      ORG_TIME_ZONE,
+      new Date("2026-12-28T03:00:00.000Z")
+    );
+    expect(upcoming.map((row) => row.planId)).toStrictEqual([
+      "this-morning",
+      "next-week",
+    ]);
+    expect(past.map((row) => row.planId)).toStrictEqual([
+      "last-week",
+      "two-weeks-ago",
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import { speculativeQuery } from "@pcobooster/client/query";
+import { addPosition } from "@pcobooster/planning-center-models/add-position";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
@@ -11,6 +12,7 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { useCollapsedTeams } from "@/hooks/use-collapsed-teams";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -40,8 +42,6 @@ import type {
   PlanSlotSelection,
 } from "@/lib/schedule-navigation";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import { addPosition } from "@/lib/schedule/add-position";
-import type { AddPosition } from "@/lib/schedule/add-position";
 import {
   findFirstPosition,
   findNextOpenPosition,

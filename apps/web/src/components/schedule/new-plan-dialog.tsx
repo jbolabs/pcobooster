@@ -9,6 +9,7 @@ import {
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
@@ -152,7 +153,7 @@ const SourceList = ({
   const suggestions = searching ? [] : suggestPlanSources(pastPlans, day);
   const suggestedIds = new Set(suggestions.map(({ plan }) => plan.id));
   const shownTemplates = templates.filter(({ name }) =>
-    name.toLowerCase().includes(search.toLowerCase())
+    matchesSearchText(search, name)
   );
   const shownPlans = plans.filter(
     (dated) =>
@@ -368,8 +369,8 @@ const NewPlanForm = ({
           Copies the order and notes. No one is scheduled.
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
-      <div className="flex min-h-0 flex-col gap-4 max-md:px-4">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+      <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
+        <div className="grid grid-cols-2 gap-3 max-[19rem]:*:col-span-2 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
           <Field className="max-md:col-span-2">
             <FieldLabel htmlFor={`${id}-service`}>Service</FieldLabel>
             <NativeSelect
@@ -437,7 +438,7 @@ const NewPlanForm = ({
             }
           }}
         />
-        <div className="-mx-3 flex h-72 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
+        <div className="-mx-3 flex h-72 min-h-40 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
           <QueryDataBoundary
             title="Couldn’t load earlier plans"
             query={history}

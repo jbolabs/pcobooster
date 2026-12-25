@@ -1,12 +1,14 @@
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
+import { WeeksSchedulePerson } from "@/components/schedule/weeks-schedule-person";
 import {
   CellSkeleton,
   positionColumnClassName,
@@ -20,9 +22,11 @@ import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
 import type { AwayMember } from "@/hooks/use-team-away";
+import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
+import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 import { ReplayMask } from "@/lib/replay-mask";
-import { buildWeeksPeople } from "@/lib/schedule/weeks-people";
+import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
 import type {
   WeekAssignment,
   WeekPerson,
@@ -110,19 +114,28 @@ const Assignment = ({
 const PersonCell = ({
   serviceTypeId,
   week,
+  person,
   cell: { assignments, declined },
   conflict,
   away,
+  positionIds,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
+  person: WeekPerson;
   cell: WeekPersonCell;
   conflict: RosterConflict | undefined;
   away: AwayMember["away"] | undefined;
+  /** The team's positions they are on the roster for; empty until who is away is known. */
+  positionIds: ReadonlySet<string>;
 }) => {
   if (week.groups === undefined) {
     return <CellSkeleton />;
   }
+  const openings =
+    away === undefined && !declined
+      ? openingsFor(week.groups, person.id, positionIds)
+      : [];
   return (
     <div className="flex flex-col gap-0.5">
       {assignments.map((assignment) => (
@@ -145,6 +158,14 @@ const PersonCell = ({
             ? "Away"
             : rosterConflictLabel({ away, sameTime: [] })}
         </span>
+      )}
+      {openings.length === 0 ? null : (
+        <WeeksSchedulePerson
+          serviceTypeId={serviceTypeId}
+          week={week}
+          person={person}
+          openings={openings}
+        />
       )}
     </div>
   );
@@ -170,6 +191,11 @@ export const WeeksPeopleTeam = ({
     weeks,
     onScreen: beenOnScreen,
   });
+  // Who can take what waits for who is away, so nobody is offered a week they can't make.
+  const positions = useQuery({
+    ...teamPositionPeopleQueryOptions(teamId),
+    enabled: query.data !== undefined && query.data !== null,
+  });
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
@@ -181,11 +207,22 @@ export const WeeksPeopleTeam = ({
           ?.map((member) => [member.person.id, member.away])
       )
   );
-  const rows = buildWeeksPeople(
-    teamId,
-    weeks.map(({ groups }) => groups),
-    query.data?.members ?? NO_MEMBERS
+  const [order, setOrder] = useState<readonly string[] | null>(null);
+  const rows = keepOrder(
+    buildWeeksPeople(
+      teamId,
+      weeks.map(({ groups }) => groups),
+      query.data?.members ?? NO_MEMBERS
+    ),
+    order
   );
+  if (
+    order === null &&
+    query.data !== undefined &&
+    weeks.every(({ groups }) => groups !== undefined)
+  ) {
+    setOrder(rows.map(({ person }) => person.id));
+  }
   return (
     <tbody>
       <WeeksTeamHeading
@@ -193,40 +230,50 @@ export const WeeksPeopleTeam = ({
         teamName={teamName}
         weeks={weeks}
         query={query}
+        openingsQuery={positions}
       />
-      {rows.map(({ person, served, cells }) => (
-        <tr key={person.id}>
-          <th
-            scope="row"
-            className={`${positionColumnClassName} bg-card border-border/60 max-w-28 border-t py-1 md:max-w-44`}
-          >
-            <PersonName
-              person={person}
-              served={served}
-              weekCount={weeks.length}
-            />
-          </th>
-          {weeks.map((week, index) => {
-            const cell = cells[index];
-            return (
-              <td
-                key={week.plan.id}
-                className={`${weekColumnClassName} border-border/60 border-t py-1`}
-              >
-                {cell === undefined ? null : (
-                  <PersonCell
-                    serviceTypeId={serviceTypeId}
-                    week={week}
-                    cell={cell}
-                    conflict={conflicts[index]?.get(person.id)}
-                    away={away[index]?.get(person.id)}
-                  />
-                )}
-              </td>
-            );
-          })}
-        </tr>
-      ))}
+      {rows.map(({ person, served, cells }) => {
+        const positionIds = new Set(
+          query.data === undefined || query.data === null
+            ? []
+            : positionIdsOf(positions.data?.positions ?? [], person.id)
+        );
+        return (
+          <tr key={person.id}>
+            <th
+              scope="row"
+              className={`${positionColumnClassName} bg-card border-border/60 max-w-28 border-t py-1 md:max-w-44`}
+            >
+              <PersonName
+                person={person}
+                served={served}
+                weekCount={weeks.length}
+              />
+            </th>
+            {weeks.map((week, index) => {
+              const cell = cells[index];
+              return (
+                <td
+                  key={week.plan.id}
+                  className={`${weekColumnClassName} border-border/60 border-t py-1`}
+                >
+                  {cell === undefined ? null : (
+                    <PersonCell
+                      serviceTypeId={serviceTypeId}
+                      week={week}
+                      person={person}
+                      cell={cell}
+                      positionIds={positionIds}
+                      conflict={conflicts[index]?.get(person.id)}
+                      away={away[index]?.get(person.id)}
+                    />
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        );
+      })}
     </tbody>
   );
 };

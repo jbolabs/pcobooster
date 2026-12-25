@@ -80,6 +80,49 @@ export const monthDays = (monthKey: string): (string | null)[] => {
   ];
 };
 
+interface PositionOnService extends MyScheduleItem {
+  readonly planId: string;
+  readonly serviceTimes: readonly Date[];
+}
+
+/** One service the person is on, with every position they hold there. */
+export interface MyScheduleService<Item> {
+  /** The first position, which speaks for the service: its plan, day, times, and status. */
+  readonly service: Item;
+  readonly positions: readonly Item[];
+}
+
+/**
+ * Joins the positions someone holds at one service, so it is answered once. Positions at
+ * different times, or with different answers so far, stay apart, and so do those on a plan in
+ * `separate`.
+ */
+export const joinPositions = <Item extends PositionOnService>(
+  entries: readonly Item[],
+  separate: ReadonlySet<string> = new Set()
+): MyScheduleService<Item>[] => {
+  const services = new Map<string, Item[]>();
+  for (const entry of entries) {
+    const key = separate.has(entry.planId)
+      ? entry.id
+      : [
+          entry.planId,
+          entry.status,
+          ...entry.serviceTimes.map((time) => time.toISOString()),
+        ].join(" ");
+    const positions = services.get(key);
+    if (positions === undefined) {
+      services.set(key, [entry]);
+    } else {
+      positions.push(entry);
+    }
+  }
+  return [...services.values()].flatMap((positions) => {
+    const [service] = positions;
+    return service === undefined ? [] : [{ service, positions }];
+  });
+};
+
 interface BlockoutEffects<Item> {
   readonly declined: Item[];
   readonly kept: Item[];
@@ -139,22 +182,28 @@ export const statusByDay = (
   return days;
 };
 
-/** Blockouts in order, each repeating one listed under its next dates once those are read. */
+/**
+ * Blockouts in order, each repeating one under its next dates. One whose dates aren't read yet
+ * is left out: its own days are its first ones, often long past.
+ */
 export const listBlockouts = <
-  Blockout extends DaySpan & { readonly id: string },
+  Blockout extends DaySpan & { readonly id: string; readonly repeats: boolean },
   Dates extends DaySpan,
 >(
   blockouts: readonly Blockout[],
   datesById: ReadonlyMap<string, readonly Dates[]>
 ): (Blockout & DaySpan)[] =>
   blockouts
-    .map((blockout) => {
+    .flatMap((blockout) => {
+      if (!blockout.repeats) {
+        return [blockout];
+      }
       const [next] = (datesById.get(blockout.id) ?? []).toSorted(
         (left, right) => left.startDay.localeCompare(right.startDay)
       );
       return next === undefined
-        ? blockout
-        : { ...blockout, ...next, id: blockout.id };
+        ? []
+        : [{ ...blockout, ...next, id: blockout.id }];
     })
     .toSorted((left, right) => left.startDay.localeCompare(right.startDay));
 

@@ -1,4 +1,3 @@
-import { buildPlanMemberPositionId } from "@pcobooster/planning-center-models/custom-position";
 import { describe, expect, it } from "vitest";
 
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
@@ -39,13 +38,5 @@ describe(planSlotLink, () => {
         positionId: null,
       }).search
     ).toStrictEqual({ teamId: undefined, positionId: undefined });
-  });
-});
-
-describe(buildPlanMemberPositionId, () => {
-  it("normalizes the position name", () => {
-    expect(buildPlanMemberPositionId("5", "  Lead Vocals ")).toBe(
-      "plan-member-position:5:lead%20vocals"
-    );
   });
 });

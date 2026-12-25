@@ -7,9 +7,12 @@ export const myScheduleTestIds = {
   screen: "my-schedule",
   accept: (entryId: string) => `my-schedule-accept-${entryId}`,
   decline: (entryId: string) => `my-schedule-decline-${entryId}`,
+  more: (entryId: string) => `my-schedule-more-${entryId}`,
   day: (dayKey: string) => `my-schedule-day-${dayKey}`,
   monthNext: "my-schedule-month-next",
   reason: "my-schedule-reason",
   block: "my-schedule-block",
+  allSongs: "my-schedule-all-songs",
+  song: (songId: string) => `my-schedule-song-${songId}`,
   unblock: (blockoutId: string) => `my-schedule-unblock-${blockoutId}`,
 } as const;

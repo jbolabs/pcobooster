@@ -2,11 +2,15 @@ import type { MyBlockout } from "@pcobooster/contracts/http/my-schedule";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
   formatDaySpan,
+  joinPositions,
   monthKeyOf,
   requestNote,
   statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
-import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import type {
+  DaySpan,
+  MyScheduleService,
+} from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
@@ -33,8 +37,9 @@ import {
 } from "@/components/ui/panel";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useRemoveBlockout } from "@/hooks/use-my-schedule-mutations";
+import { useUnblockWithUndo } from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
 import { ReplayMask } from "@/lib/replay-mask";
 
@@ -60,7 +65,7 @@ const Section = ({
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
-  const removeBlockout = useRemoveBlockout();
+  const unblock = useUnblockWithUndo();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const days = formatDaySpan(blockout);
   const detail = [
@@ -90,7 +95,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
           size="sm"
           aria-label={`Unblock ${days}`}
           onClick={() => {
-            removeBlockout.mutate(blockout.id);
+            unblock(blockout);
           }}
         >
           Unblock
@@ -102,6 +107,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
 
 /** Requests to answer, what is coming up, and the days the person is away. */
 export const MySchedulePage = () => {
+  useSendHeldRemovals();
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
   const {
@@ -117,6 +123,10 @@ export const MySchedulePage = () => {
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const [pointedDay, setPointedDay] = useState<string | null>(null);
+  /** Plans whose positions the person chose to answer one by one. */
+  const [separate, setSeparate] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const closeDialog = useCallback(() => {
     setPicked(null);
   }, []);
@@ -154,12 +164,13 @@ export const MySchedulePage = () => {
     return <MySchedulePageSkeleton />;
   }
 
-  const rows = (listed: readonly MyScheduleEntry[]) => (
+  const rows = (listed: readonly MyScheduleService<MyScheduleEntry>[]) => (
     <PanelBody render={<ul />}>
-      {listed.map((entry) => (
+      {listed.map(({ service: entry, positions }) => (
         <ScheduleEntryRow
           key={entry.id}
-          entry={entry}
+          service={entry}
+          positions={positions}
           orgTimeZone={orgTimeZone}
           note={
             entry.status === "pending"
@@ -169,22 +180,28 @@ export const MySchedulePage = () => {
           onPoint={(pointed) => {
             setPointedDay(pointed ? dayOf(entry) : null);
           }}
+          onSeparate={() => {
+            setSeparate(new Set([...separate, entry.planId]));
+          }}
         />
       ))}
     </PanelBody>
   );
 
+  const requests = joinPositions(pending, separate);
+  const upcoming = joinPositions(confirmed, separate);
+
   return (
     <PageShell>
       <h1 className="sr-only">My schedule</h1>
       <div className={PAGE_GRID}>
-        {pending.length > 0 ? (
+        {requests.length > 0 ? (
           <Section
             icon={<MailQuestionMark />}
             title="Waiting for your answer"
-            count={pending.length}
+            count={requests.length}
           >
-            {rows(pending)}
+            {rows(requests)}
           </Section>
         ) : null}
 
@@ -222,9 +239,9 @@ export const MySchedulePage = () => {
             <Section
               icon={<CalendarCheck />}
               title="Coming up"
-              count={confirmed.length}
+              count={upcoming.length}
             >
-              {rows(confirmed)}
+              {rows(upcoming)}
               {loaded && confirmed.length === 0 ? (
                 <PanelSection>
                   <span className="text-muted-foreground">

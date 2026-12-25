@@ -1,0 +1,317 @@
+{
+  "default": [],
+  "cases": [
+    {
+      "match": {
+        "serviceTypeId": "1101"
+      },
+      "output": [
+        {
+          "teamId": "2201",
+          "teamName": "Band",
+          "positions": [
+            {
+              "id": "3301",
+              "name": "Acoustic Guitar",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3302",
+              "name": "Bass Guitar",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3303",
+              "name": "Drums",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3304",
+              "name": "Electric Guitar",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3305",
+              "name": "Keys",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3316",
+              "name": "Percussion",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3315",
+              "name": "Strings",
+              "teamId": "2201",
+              "teamName": "Band",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2204",
+          "teamName": "Hospitality",
+          "positions": [
+            {
+              "id": "3313",
+              "name": "Coffee",
+              "teamId": "2204",
+              "teamName": "Hospitality",
+              "source": "team_position"
+            },
+            {
+              "id": "3314",
+              "name": "Greeter",
+              "teamId": "2204",
+              "teamName": "Hospitality",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2205",
+          "teamName": "Prayer",
+          "positions": [
+            {
+              "id": "3317",
+              "name": "Host",
+              "teamId": "2205",
+              "teamName": "Prayer",
+              "source": "team_position"
+            },
+            {
+              "id": "3318",
+              "name": "Prayer Team",
+              "teamId": "2205",
+              "teamName": "Prayer",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2203",
+          "teamName": "Production",
+          "positions": [
+            {
+              "id": "3311",
+              "name": "Camera",
+              "teamId": "2203",
+              "teamName": "Production",
+              "source": "team_position"
+            },
+            {
+              "id": "3312",
+              "name": "Livestream",
+              "teamId": "2203",
+              "teamName": "Production",
+              "source": "team_position"
+            },
+            {
+              "id": "3310",
+              "name": "Lyrics",
+              "teamId": "2203",
+              "teamName": "Production",
+              "source": "team_position"
+            },
+            {
+              "id": "3309",
+              "name": "Sound",
+              "teamId": "2203",
+              "teamName": "Production",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2202",
+          "teamName": "Vocals",
+          "positions": [
+            {
+              "id": "3307",
+              "name": "Alto",
+              "teamId": "2202",
+              "teamName": "Vocals",
+              "source": "team_position"
+            },
+            {
+              "id": "3308",
+              "name": "Tenor",
+              "teamId": "2202",
+              "teamName": "Vocals",
+              "source": "team_position"
+            },
+            {
+              "id": "3306",
+              "name": "Worship Leader",
+              "teamId": "2202",
+              "teamName": "Vocals",
+              "source": "team_position"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "match": {
+        "serviceTypeId": "1102"
+      },
+      "output": [
+        {
+          "teamId": "2211",
+          "teamName": "Youth Band",
+          "positions": [
+            {
+              "id": "3321",
+              "name": "Acoustic Guitar",
+              "teamId": "2211",
+              "teamName": "Youth Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3323",
+              "name": "Drums",
+              "teamId": "2211",
+              "teamName": "Youth Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3322",
+              "name": "Keys",
+              "teamId": "2211",
+              "teamName": "Youth Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3324",
+              "name": "Vocals",
+              "teamId": "2211",
+              "teamName": "Youth Band",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2212",
+          "teamName": "Youth Tech",
+          "positions": [
+            {
+              "id": "3326",
+              "name": "Lyrics",
+              "teamId": "2212",
+              "teamName": "Youth Tech",
+              "source": "team_position"
+            },
+            {
+              "id": "3325",
+              "name": "Sound",
+              "teamId": "2212",
+              "teamName": "Youth Tech",
+              "source": "team_position"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "match": {
+        "serviceTypeId": "1103"
+      },
+      "output": [
+        {
+          "teamId": "2221",
+          "teamName": "Band",
+          "positions": [
+            {
+              "id": "3331",
+              "name": "Acoustic Guitar",
+              "teamId": "2221",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3332",
+              "name": "Bass Guitar",
+              "teamId": "2221",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3333",
+              "name": "Drums",
+              "teamId": "2221",
+              "teamName": "Band",
+              "source": "team_position"
+            },
+            {
+              "id": "3334",
+              "name": "Keys",
+              "teamId": "2221",
+              "teamName": "Band",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2223",
+          "teamName": "Production",
+          "positions": [
+            {
+              "id": "3339",
+              "name": "Livestream",
+              "teamId": "2223",
+              "teamName": "Production",
+              "source": "team_position"
+            },
+            {
+              "id": "3338",
+              "name": "Lyrics",
+              "teamId": "2223",
+              "teamName": "Production",
+              "source": "team_position"
+            },
+            {
+              "id": "3337",
+              "name": "Sound",
+              "teamId": "2223",
+              "teamName": "Production",
+              "source": "team_position"
+            }
+          ]
+        },
+        {
+          "teamId": "2222",
+          "teamName": "Vocals",
+          "positions": [
+            {
+              "id": "3336",
+              "name": "Vocals",
+              "teamId": "2222",
+              "teamName": "Vocals",
+              "source": "team_position"
+            },
+            {
+              "id": "3335",
+              "name": "Worship Leader",
+              "teamId": "2222",
+              "teamName": "Vocals",
+              "source": "team_position"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

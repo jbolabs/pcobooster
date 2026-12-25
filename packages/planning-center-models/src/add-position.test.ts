@@ -1,7 +1,12 @@
-import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { addPosition, positionsToAdd } from "@/lib/schedule/add-position";
+import {
+  addPosition,
+  buildPlanMemberPositionId,
+  positionsToAdd,
+  withPosition,
+} from "./add-position";
+import type { TeamPositionGroup } from "./types";
 
 const group = (
   teamId: string,
@@ -59,6 +64,33 @@ describe(addPosition, () => {
     });
     expect(namesOf(groups)).toStrictEqual([["Band", "Drums", "Keys"]]);
     expect(position.id).toBe("keys");
+  });
+});
+
+describe(buildPlanMemberPositionId, () => {
+  it("matches the id the API gives a position only the plan names", () => {
+    expect(buildPlanMemberPositionId("t", "  Lead Vocals ")).toBe(
+      "plan-member-position:t:lead%20vocals"
+    );
+  });
+});
+
+describe(withPosition, () => {
+  it("brings back a position and its team after a refetch dropped them", () => {
+    const { groups, position } = addPosition([vocals], {
+      teamId: "1",
+      teamName: "Band",
+      name: "Keys",
+      id: "keys",
+    });
+    expect(namesOf(withPosition([vocals], position, "Band"))).toStrictEqual([
+      ["Band", "Keys"],
+      ["Vocals", "Alto", "Tenor"],
+    ]);
+    expect(namesOf(withPosition(groups, position, "Band"))).toStrictEqual([
+      ["Band", "Keys"],
+      ["Vocals", "Alto", "Tenor"],
+    ]);
   });
 });
 

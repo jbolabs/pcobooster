@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { AwayMember, useTeamAway } from "@/hooks/use-team-away";
+import type { useTeamPositionPeople } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
@@ -96,13 +97,19 @@ export const WeeksTeamHeading = ({
   teamName,
   weeks,
   query,
+  openingsQuery,
 }: {
   ref: Ref<HTMLTableCellElement>;
   teamName: string;
   weeks: readonly WeekPlan[];
   query: ReturnType<typeof useTeamAway>;
+  /** Who can take which position, where an empty week offers one. */
+  openingsQuery?: ReturnType<typeof useTeamPositionPeople>;
 }) => {
-  const failure = loadFailureOf([query]);
+  const awayFailure = loadFailureOf([query]);
+  const failure =
+    awayFailure ??
+    loadFailureOf(openingsQuery === undefined ? [] : [openingsQuery]);
   return (
     <tr>
       <th
@@ -135,7 +142,14 @@ export const WeeksTeamHeading = ({
         })
       ) : (
         <td colSpan={weeks.length} className={`${headingClassName} px-3`}>
-          <InlineRetry label="Couldn’t check who’s away" failure={failure} />
+          <InlineRetry
+            label={
+              awayFailure === null
+                ? "Couldn’t check who can serve"
+                : "Couldn’t check who’s away"
+            }
+            failure={failure}
+          />
         </td>
       )}
     </tr>

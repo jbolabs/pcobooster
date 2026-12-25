@@ -251,9 +251,9 @@ const WeekDateLabel = ({
         index === count - 1 && "-translate-x-full",
         // There is only room for a date every other week.
         day.offset % (DAYS_PER_WEEK * 2) !== 0 && "hidden",
-        // Narrow columns keep the plan's day and the two ends.
+        // Narrow columns, and phones with large text, keep the plan's day and the two ends.
         Math.abs(day.offset) === DAYS_PER_WEEK * 2 &&
-          "@2xl/people:@max-3xl/people:hidden"
+          "max-[19rem]:hidden @2xl/people:@max-3xl/people:hidden"
       )}
       style={position}
     >

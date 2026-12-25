@@ -9,6 +9,7 @@ import type {
   SchedulingNotificationState,
   SlotRef,
 } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
@@ -22,6 +23,7 @@ import type { ReactNode } from "react";
 
 import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
@@ -56,7 +58,6 @@ import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
-import type { AddPosition } from "@/lib/schedule/add-position";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
@@ -224,6 +225,8 @@ interface SchedulePeopleListProps {
   onSlot: PersonWithAvailability[];
   candidates: PersonWithAvailability[];
   exceptions: PersonWithAvailability[];
+  /** The name typed above the list. */
+  filter: string;
   selectedServiceTypeId: string | null;
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
@@ -267,6 +270,17 @@ const CandidateListStatus = ({
   );
 };
 
+/** The name typed, when nobody shown for the position has it. */
+const missingNameOf = (
+  filter: string,
+  matches: readonly PersonWithAvailability[],
+  scheduledNames: readonly string[]
+): string =>
+  matches.length > 0 ||
+  scheduledNames.some((name) => matchesSearchText(filter, name))
+    ? ""
+    : filter;
+
 const SchedulePeopleList = ({
   groups,
   onSelectSlot,
@@ -278,6 +292,7 @@ const SchedulePeopleList = ({
   onSlot,
   candidates,
   exceptions,
+  filter,
   selectedServiceTypeId,
   selectedPlanId,
   planReferenceDate = null,
@@ -387,18 +402,28 @@ const SchedulePeopleList = ({
               <span className="text-status-declined">{open} open</span>
             ) : null
           }
-          dates={dates}
+          dates={candidates.length > 0 ? dates : undefined}
         />
         <ItemList bleed="phone">
           <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
             {renderTile}
           </ScreenfulFirst>
-          {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
+          {candidates.length === 0 &&
+          filter === "" &&
+          selectedSlotUsesCustomPosition ? (
             <p className="text-muted-foreground px-4 py-2.5 text-sm">
               This position has no roster. Search for anyone below.
             </p>
           ) : null}
           <SomeoneElseRow
+            missingName={missingNameOf(
+              filter,
+              [...candidates, ...exceptions],
+              [
+                ...onSlot.map((person) => person.fullName),
+                ...offRosterFilled.map((person) => person.name),
+              ]
+            )}
             serviceTypeId={selectedServiceTypeId}
             planId={selectedPlanId}
             teamId={selectedTeam}
@@ -431,14 +456,10 @@ const useNameFilter = (
   people: PersonWithAvailability[],
   filter: string
 ): PersonWithAvailability[] =>
-  useMemo(() => {
-    const normalized = filter.trim().toLowerCase();
-    return normalized
-      ? people.filter((person) =>
-          person.fullName.toLowerCase().includes(normalized)
-        )
-      : people;
-  }, [people, filter]);
+  useMemo(
+    () => people.filter(({ fullName }) => matchesSearchText(filter, fullName)),
+    [people, filter]
+  );
 
 const ScheduleViewContent = ({
   rosterAction,
@@ -588,6 +609,7 @@ const ScheduleViewContent = ({
                 onSlot={onSlot}
                 candidates={filteredCandidates}
                 exceptions={filteredExceptions}
+                filter={deferredFilter.trim()}
                 selectedServiceTypeId={selectedServiceTypeId}
                 selectedPlanId={selectedPlanId}
                 planReferenceDate={planReferenceDate}

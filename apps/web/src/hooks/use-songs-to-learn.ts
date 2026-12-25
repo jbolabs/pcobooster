@@ -1,4 +1,6 @@
 import {
+  itemsToLearn,
+  mayHoldOtherServices,
   nextPlans,
   songsToLearn,
 } from "@pcobooster/planning-center-models/songs-to-learn";
@@ -6,6 +8,7 @@ import type { ScheduledPlan } from "@pcobooster/planning-center-models/songs-to-
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
+import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { savedPlanItems } from "@/lib/plan-cache";
@@ -27,7 +30,15 @@ export const useSongsToLearn = (
       return options;
     }),
   });
-  const loading = reads.some(isWaiting);
+  const times = useQueries({
+    queries: plans.map((plan, index) => ({
+      ...createPlanTimesQueryOptions(plan.serviceTypeId, plan.planId),
+      enabled: mayHoldOtherServices(plan, reads[index]?.data ?? []),
+    })),
+  });
+  // Without a plan's times, all its songs are listed.
+  const loading =
+    reads.some(isWaiting) || times.some(({ isLoading }) => isLoading);
   return {
     loading,
     failure: loadFailureOf(reads),
@@ -35,9 +46,13 @@ export const useSongsToLearn = (
     days: loading
       ? []
       : songsToLearn(
-          plans.map(({ sortDate }, index) => ({
-            sortDate,
-            items: reads[index]?.data ?? [],
+          plans.map((plan, index) => ({
+            sortDate: plan.sortDate,
+            items: itemsToLearn(
+              plan,
+              reads[index]?.data ?? [],
+              times[index]?.data ?? []
+            ),
           })),
           orgTimeZone
         ),

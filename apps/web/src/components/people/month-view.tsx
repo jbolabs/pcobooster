@@ -52,6 +52,7 @@ import {
   buildMonthDays,
   MATRIX_DAY_COUNT,
   matrixPageStart,
+  PHONE_MATRIX_DAY_COUNT,
   serviceDays,
 } from "@/lib/people-dashboard";
 import type { PeopleDashboardDay } from "@/lib/people-dashboard";
@@ -339,7 +340,7 @@ const MatrixDay = ({
   );
   if (marker === null) {
     return (
-      <div className="flex justify-center px-2 py-2">
+      <div className="flex justify-center py-2 md:px-2">
         <span aria-hidden className="bg-border/60 size-2 rounded-full" />
       </div>
     );
@@ -347,7 +348,7 @@ const MatrixDay = ({
   const commitmentSummary = `${formatMonthDay(month, day)}: ${engagementLabel(marker.kind, marker.status)}`;
   if (isMobile) {
     return (
-      <div className="flex justify-center px-2 py-2">
+      <div className="flex justify-center py-2 md:px-2">
         <Dot entry={marker} />
         <span className="sr-only">
           <ReplayMask>{person.name}</ReplayMask>
@@ -393,7 +394,7 @@ type MatrixStyle = CSSProperties & { "--matrix-days": number };
 
 /** A person column, then one column per service day on the page. */
 const matrixGridClassName =
-  "grid grid-cols-[minmax(10.5rem,1.2fr)_repeat(var(--matrix-days),minmax(3.5rem,1fr))]";
+  "grid max-md:pr-1.5 grid-cols-[minmax(0,1fr)_repeat(var(--matrix-days),3.25rem)] max-[19rem]:grid-cols-[minmax(0,1fr)_repeat(var(--matrix-days),2.5rem)] md:grid-cols-[minmax(10.5rem,1.2fr)_repeat(var(--matrix-days),minmax(3.5rem,1fr))]";
 
 /** People against a page of service days, paged with the selected day. */
 const PeopleMonthMatrix = ({
@@ -410,25 +411,27 @@ const PeopleMonthMatrix = ({
   selectedDay: number;
   onSelectDay: (day: number) => void;
 }) => {
-  const start = matrixPageStart(days, selectedDay);
-  const pageDays = days.slice(start, start + MATRIX_DAY_COUNT);
+  const dayCount = useIsMobile() ? PHONE_MATRIX_DAY_COUNT : MATRIX_DAY_COUNT;
+  const start = matrixPageStart(days, selectedDay, dayCount);
+  const pageDays = days.slice(start, start + dayCount);
   const scheduled = people.filter((person) => person.monthDays.length > 0);
   const unscheduledCount = people.length - scheduled.length;
-  const previousDay = days[start - MATRIX_DAY_COUNT];
-  const nextDay = days[start + MATRIX_DAY_COUNT];
+  const previousDay = days[start - dayCount];
+  const nextDay = days[start + dayCount];
   const columns: MatrixStyle = { "--matrix-days": pageDays.length };
 
   return (
-    <Panel>
+    // Clipped rather than hidden, so the dates can stick to the top of the page.
+    <Panel className="overflow-clip">
       <PanelHeading
         title="Who serves when"
         summary={
-          days.length <= MATRIX_DAY_COUNT
+          days.length <= dayCount
             ? `${days.length} service ${days.length === 1 ? "day" : "days"}`
             : `Service days ${start + 1} to ${start + pageDays.length} of ${days.length}`
         }
         action={
-          days.length > MATRIX_DAY_COUNT ? (
+          days.length > dayCount ? (
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -466,66 +469,58 @@ const PeopleMonthMatrix = ({
             No one is scheduled this month.
           </p>
         ) : (
-          // `relative` keeps the cells' absolutely positioned screen-reader text in the scroller.
-          <div
-            className="relative overflow-x-auto overscroll-x-contain"
-            style={columns}
-          >
-            <div className="min-w-fit">
-              <div
-                className={cn(
-                  matrixGridClassName,
-                  "border-border/60 text-muted-foreground border-b text-xs font-medium"
-                )}
-              >
-                <div className="bg-card border-border/40 sticky left-0 z-[1] px-3.5 py-2 max-md:border-r md:static">
-                  Person
+          <div style={columns}>
+            <div
+              className={cn(
+                matrixGridClassName,
+                "bg-card border-border/60 text-muted-foreground sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 border-b text-xs font-medium md:-top-4"
+              )}
+            >
+              <div className="px-3.5 py-2">Person</div>
+              {pageDays.map((day) => (
+                <div
+                  key={day}
+                  className={cn(
+                    "py-2 text-center tabular-nums md:px-2",
+                    day === selectedDay && "text-foreground"
+                  )}
+                >
+                  {formatMonthDay(month, day)}
                 </div>
-                {pageDays.map((day) => (
-                  <div
-                    key={day}
-                    className={cn(
-                      "px-2 py-2 text-center tabular-nums",
-                      day === selectedDay && "text-foreground"
-                    )}
-                  >
-                    {formatMonthDay(month, day)}
-                  </div>
-                ))}
-              </div>
-              <div className="divide-border/60 divide-y">
-                {scheduled.map((person) => (
-                  <div
-                    key={person.id}
-                    className={cn(
-                      matrixGridClassName,
-                      "group/matrix-row hover:bg-muted/50 w-full items-center text-left"
-                    )}
-                  >
-                    <div className="bg-card group-hover/matrix-row:bg-muted/50 border-border/40 sticky left-0 z-[1] min-w-0 max-md:border-r md:static md:bg-transparent">
-                      <PersonRowButton person={person} {...callbacks}>
-                        <PersonAvatar person={person} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">
-                            <ReplayMask>{person.name}</ReplayMask>
-                          </span>
-                          <span className="text-muted-foreground block truncate text-xs">
-                            {person.roles.join(", ")}
-                          </span>
+              ))}
+            </div>
+            <div className="divide-border/60 divide-y">
+              {scheduled.map((person) => (
+                <div
+                  key={person.id}
+                  className={cn(
+                    matrixGridClassName,
+                    "group/matrix-row hover:bg-muted/50 w-full items-center text-left"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <PersonRowButton person={person} {...callbacks}>
+                      <PersonAvatar person={person} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">
+                          <ReplayMask>{person.name}</ReplayMask>
                         </span>
-                      </PersonRowButton>
-                    </div>
-                    {pageDays.map((day) => (
-                      <MatrixDay
-                        key={day}
-                        person={person}
-                        month={month}
-                        day={day}
-                      />
-                    ))}
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {person.roles.join(", ")}
+                        </span>
+                      </span>
+                    </PersonRowButton>
                   </div>
-                ))}
-              </div>
+                  {pageDays.map((day) => (
+                    <MatrixDay
+                      key={day}
+                      person={person}
+                      month={month}
+                      day={day}
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         )}

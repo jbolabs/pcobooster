@@ -7,9 +7,9 @@ import type {
 import type { ReactNode } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { TeamRoster } from "@/components/schedule/team-roster";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import type { AddPosition } from "@/lib/schedule/add-position";
 
 interface LineupTabProps {
   /** Shown above the teams, such as the button that suggests a lineup. */

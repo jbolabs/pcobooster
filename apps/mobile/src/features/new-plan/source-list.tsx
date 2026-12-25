@@ -3,6 +3,7 @@ import {
   matchesPlanSearch,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { Fragment } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -167,7 +168,7 @@ const sourceOptions = (sources: PlanSources, search: string) => {
       ];
   const templates = (sources.templates.data ?? []).flatMap(
     ({ id, name }): SourceOption[] =>
-      name.toLowerCase().includes(search.toLowerCase())
+      matchesSearchText(search, name)
         ? [{ source: { kind: "template", id }, title: name }]
         : []
   );

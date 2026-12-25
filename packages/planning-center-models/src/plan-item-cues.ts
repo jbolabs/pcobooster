@@ -42,6 +42,26 @@ export const withNote = (
   };
 };
 
+/** The song's team notes on another plan, for the teams that still have a category. */
+export const songNotesOn = (
+  items: readonly PlanItem[],
+  songId: string,
+  categories: ReadonlySet<string>
+): readonly PlanItemNote[] => {
+  for (const item of items) {
+    if (item.song?.id === songId) {
+      const notes = (item.notes ?? []).filter(
+        ({ category, content }) =>
+          content.trim() !== "" && categories.has(category)
+      );
+      if (notes.length > 0) {
+        return notes;
+      }
+    }
+  }
+  return [];
+};
+
 /** How long the item ran, averaged over the plan's services; null when LIVE didn't record it. */
 export const ranLength = (item: PlanItem): number | null => {
   const lengths = item.liveLengths ?? [];

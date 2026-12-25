@@ -98,7 +98,6 @@ export const PeopleHealthView = ({
           rows={search.rows}
           signalsById={search.signalsById}
           isLoading={isRosterLoading}
-          empty="No people match this search."
           footer={
             search.rows.length === 0 ? undefined : (
               <>
@@ -209,7 +208,6 @@ export const PeopleHealthView = ({
         rows={sampleRows}
         signalsById={health.signalsById}
         isLoading={isRosterLoading}
-        empty="No one is on these teams."
         footer={
           sampled ? (
             <>

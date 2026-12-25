@@ -1,8 +1,11 @@
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
+import {
+  emptyPosition,
+  samePositionName,
+} from "@pcobooster/planning-center-models/add-position";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
-import { customPositionFromId } from "@pcobooster/planning-center-models/custom-position";
 import {
   otherPlanAssignments,
   positionFromLabel,
@@ -75,28 +78,24 @@ export const resolveSlot = (
   allSlots(groups)[0];
 
 /**
- * The open position for a selection key. A custom position a refetch dropped before anyone
- * filled it is rebuilt from its id, as Swift's `AssignModel.lookup` does.
+ * The opened position as the plan has it now. Filling an open spot can change its id, so the name
+ * finds it too. One nobody is on can leave with a refetch, such as a position just added; it
+ * stays open, empty.
  */
-export const selectedSlot = (
+export const currentSlot = (
   groups: readonly TeamPositionGroup[],
-  selection: string
-): ResolvedSlot | undefined => {
-  const found = allSlots(groups).find((slot) => slotKey(slot) === selection);
-  if (found !== undefined) {
-    return found;
-  }
-  const separator = selection.indexOf("|");
-  const group = groups.find(
-    (entry) => entry.teamId === selection.slice(0, separator)
-  );
+  opened: ResolvedSlot
+): ResolvedSlot => {
+  const group = groups.find(({ teamId }) => teamId === opened.group.teamId);
   const position =
-    group === undefined
-      ? undefined
-      : customPositionFromId(selection.slice(separator + 1), group.teamName);
-  return group === undefined || position === undefined
-    ? undefined
-    : { group, position };
+    group?.positions.find(({ id }) => id === opened.position.id) ??
+    group?.positions.find(({ name }) =>
+      samePositionName(name, opened.position.name)
+    );
+  return {
+    group: group ?? { ...opened.group, positions: [] },
+    position: position ?? emptyPosition(opened.position),
+  };
 };
 
 /**

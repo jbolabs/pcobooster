@@ -1,11 +1,15 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  joinPositions,
   monthKeyOf,
   pickDay,
   requestNote,
   statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
-import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import type {
+  DaySpan,
+  MyScheduleService,
+} from "@pcobooster/planning-center-models/my-schedule";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment, useRef, useState } from "react";
@@ -26,7 +30,7 @@ import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SkeletonRow } from "../../components/skeleton";
+import { Skeleton, SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -39,8 +43,13 @@ import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import { ScheduleMonth } from "./schedule-month";
 import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
+import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { useSongsToLearn } from "./use-songs-to-learn";
+
+/** About the month card's height at the default text size. */
+const MONTH_SKELETON_HEIGHT = 360;
 
 const styles = StyleSheet.create({
   belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
@@ -89,11 +98,13 @@ const Failure = ({
 );
 
 const Entries = ({
-  entries,
+  services,
   model,
+  onSeparate,
 }: {
-  entries: readonly MyScheduleEntry[];
+  services: readonly MyScheduleService<MyScheduleEntry>[];
   model: MyScheduleModel;
+  onSeparate: (planId: string) => void;
 }) => {
   const router = useRouter();
   const toasts = useToasts();
@@ -106,11 +117,12 @@ const Entries = ({
       toasts.showError("Couldn’t open Planning Center.");
     }
   };
-  return entries.map((entry, index) => (
+  return services.map(({ service: entry, positions }, index) => (
     <Fragment key={entry.id}>
       {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
       <ScheduleEntryRow
-        entry={entry}
+        service={entry}
+        positions={positions}
         note={
           entry.status === "pending"
             ? requestNote(
@@ -122,17 +134,23 @@ const Entries = ({
             : null
         }
         onAccept={() => {
-          void model.answer(entry, "accept");
+          void model.answer(positions, "accept");
         }}
         onDecline={() => {
-          requestDecline(entry, {
-            onDecline: (reason) => {
-              void model.answer(entry, "decline", reason);
-            },
-            onOpenPlanningCenter: () => {
-              void openPlanningCenter(entry.planId);
-            },
-          });
+          requestDecline(
+            { service: entry, positions },
+            {
+              onDecline: (reason) => {
+                void model.answer(positions, "decline", reason);
+              },
+              onOpenPlanningCenter: () => {
+                void openPlanningCenter(entry.planId);
+              },
+            }
+          );
+        }}
+        onSeparate={() => {
+          onSeparate(entry.planId);
         }}
         onOpen={() => {
           router.push(`/services/${entry.serviceTypeId}/plans/${entry.planId}`);
@@ -142,14 +160,26 @@ const Entries = ({
   ));
 };
 
-/** Requests to answer, a month to block days on, what is coming up, and the days blocked. */
+/** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
+  const songs = useSongsToLearn(model.entries, model.orgTimeZone);
   const now = useClock().now();
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
-  const pull = usePullToRefresh(model.refresh);
+  /** Plans whose positions the person chose to answer one by one. */
+  const [separate, setSeparate] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const separatePlan = (planId: string) => {
+    setSeparate(new Set([...separate, planId]));
+  };
+  const requests = joinPositions(model.pending, separate);
+  const upcoming = joinPositions(model.confirmed, separate);
+  const pull = usePullToRefresh(
+    async () => await Promise.all([model.refresh(), songs.refresh()])
+  );
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
@@ -167,6 +197,28 @@ export const MyScheduleScreen = () => {
       });
     });
   };
+
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (!model.isLoaded && model.scheduleError === null) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "My schedule" }} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.scroll}
+        >
+          <LoadingOrOffline>
+            <SurfaceCard>
+              <SkeletonRow detailWidth={180} titleWidth={140} />
+              <SkeletonRow detailWidth={120} titleWidth={100} />
+            </SurfaceCard>
+            <Skeleton height={MONTH_SKELETON_HEIGHT} />
+          </LoadingOrOffline>
+        </ScrollView>
+      </>
+    );
+  }
 
   return (
     <>
@@ -196,8 +248,12 @@ export const MyScheduleScreen = () => {
           />
         )}
         {model.pending.length === 0 ? null : (
-          <Section count={model.pending.length} title="Waiting for your answer">
-            <Entries entries={model.pending} model={model} />
+          <Section count={requests.length} title="Waiting for your answer">
+            <Entries
+              services={requests}
+              model={model}
+              onSeparate={separatePlan}
+            />
           </Section>
         )}
         <View
@@ -243,19 +299,14 @@ export const MyScheduleScreen = () => {
             </View>
           </SurfaceCard>
         </View>
-        {model.scheduleError !== null && !model.isLoaded ? null : (
-          <Section count={model.confirmed.length} title="Coming up">
-            {model.isLoaded ? (
-              <Entries entries={model.confirmed} model={model} />
-            ) : (
-              <LoadingOrOffline compact>
-                <View style={styles.plain}>
-                  <SkeletonRow detailWidth={180} titleWidth={140} />
-                  <SkeletonRow detailWidth={120} titleWidth={100} />
-                </View>
-              </LoadingOrOffline>
-            )}
-            {model.isLoaded && model.confirmed.length === 0 ? (
+        {model.isLoaded ? (
+          <Section count={upcoming.length} title="Coming up">
+            <Entries
+              services={upcoming}
+              model={model}
+              onSeparate={separatePlan}
+            />
+            {model.confirmed.length === 0 ? (
               <AppText
                 color={colors.inkSecondary}
                 font="rowDetail"
@@ -265,7 +316,8 @@ export const MyScheduleScreen = () => {
               </AppText>
             ) : null}
           </Section>
-        )}
+        ) : null}
+        <SongsToLearn model={songs} todayKey={todayKey} />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}
@@ -283,7 +335,7 @@ export const MyScheduleScreen = () => {
                 <BlockoutRow
                   blockout={blockout}
                   onUnblock={() => {
-                    void model.unblock(blockout);
+                    model.unblock(blockout);
                   }}
                 />
               </Fragment>

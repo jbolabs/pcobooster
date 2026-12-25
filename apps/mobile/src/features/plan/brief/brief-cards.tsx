@@ -1,3 +1,4 @@
+import { briefStartLabel } from "@pcobooster/planning-center-models/plan-brief";
 import type {
   BriefItem,
   BriefPosition,
@@ -165,13 +166,14 @@ const ItemRow = ({
 }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
+  const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
   const content = (
     <>
       <View style={timeColumn}>
-        {item.startsAt === null ? null : (
+        {start === null ? null : (
           <AppText color={colors.inkSecondary} font="meta" tabular>
-            {formatTimeOfDay(item.startsAt, timeZone)}
+            {start}
           </AppText>
         )}
         {length === null ? null : (

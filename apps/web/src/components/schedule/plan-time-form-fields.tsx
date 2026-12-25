@@ -118,7 +118,7 @@ const TimePickerField = ({
   invalid = false,
   onChange,
 }: TimePickerFieldProps) => (
-  <Field className="min-w-0 flex-1">
+  <Field className="min-w-28 flex-1">
     <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Input
       type="time"
@@ -166,7 +166,7 @@ const PlanTimeRangeInlineFields = ({
         }}
       />
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <TimePickerField
           id={`${idPrefix}-start-time`}
           label="Start"
@@ -319,7 +319,7 @@ export const PlanTimeRangePopoverEditor = ({
           <Button
             type="button"
             variant="ghost"
-            className="w-full justify-start"
+            className="w-full justify-start max-[19rem]:h-auto max-[19rem]:pointer-coarse:h-auto"
             data-invalid={invalid || undefined}
             aria-label={`Edit time, ${[day, time].filter(Boolean).join(", ")}`}
             aria-expanded={open}
@@ -328,14 +328,14 @@ export const PlanTimeRangePopoverEditor = ({
       >
         <span
           className={cn(
-            "flex min-w-0 flex-wrap gap-x-3 text-left leading-tight tabular-nums",
+            "flex min-w-0 flex-wrap gap-x-3 text-left leading-tight tabular-nums max-[19rem]:py-1.5",
             invalid && "text-destructive"
           )}
         >
           {day === null ? null : <span className="w-23 shrink-0">{day}</span>}
           <span
             className={cn(
-              "truncate font-normal",
+              "font-normal max-[19rem]:text-wrap min-[19rem]:truncate",
               !invalid && "text-muted-foreground"
             )}
           >
@@ -371,7 +371,7 @@ export const PlanTimeRangePopoverEditor = ({
               }}
             />
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <TimePickerField
                 id={`${idPrefix}-start-time`}
                 label="Start"

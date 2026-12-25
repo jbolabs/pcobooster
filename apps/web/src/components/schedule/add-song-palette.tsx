@@ -165,9 +165,26 @@ const SongPreview = ({
   );
 };
 
+/** The nearby set that has the song already, or how long since it was sung. */
+const WhenSung = ({
+  song,
+  planDate,
+  otherSet,
+}: {
+  song: SongCatalogEntry;
+  planDate: Date;
+  otherSet: string | null;
+}) =>
+  otherSet === null ? (
+    whenLabel(song, planDate)
+  ) : (
+    <span className="text-status-scheduled">on {otherSet}</span>
+  );
+
 const PaletteSongRow = ({
   song,
   inPlan,
+  otherSet,
   pending,
   planDate,
   intentProps,
@@ -175,6 +192,8 @@ const PaletteSongRow = ({
 }: {
   song: SongCatalogEntry;
   inPlan: boolean;
+  /** Another set that already has the song, such as "Jan 10". */
+  otherSet: string | null;
   pending: boolean;
   planDate: Date;
   intentProps: IntentPrefetchProps;
@@ -196,7 +215,7 @@ const PaletteSongRow = ({
       {inPlan ? (
         <Check className="size-3.5" aria-label="In plan" />
       ) : (
-        whenLabel(song, planDate)
+        <WhenSung song={song} planDate={planDate} otherSet={otherSet} />
       )}
     </span>
   </CommandItem>
@@ -389,6 +408,10 @@ interface AddSongPaletteProps {
   /** The song a new one would follow, for how its key sits against it. */
   previousSong: PreviousSong | null;
   planSongIds: ReadonlySet<string>;
+  /** Songs other sets being planned already have, with the day of the nearest one. */
+  otherSets?: ReadonlyMap<string, string>;
+  /** The set's day, such as "Jan 10", where the page behind shows several. */
+  dayLabel?: string;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
@@ -407,6 +430,8 @@ export const AddSongPalette = ({
   planDate,
   previousSong,
   planSongIds,
+  otherSets,
+  dayLabel,
   pendingSongId,
   onChooseSong,
   onNewSong,
@@ -512,7 +537,11 @@ export const AddSongPalette = ({
           ref={inputRef}
           value={query}
           onValueChange={setQuery}
-          placeholder="Search songs"
+          placeholder={
+            dayLabel === undefined
+              ? "Search songs"
+              : `Search songs for ${dayLabel}`
+          }
           autoFocus
         />
         <div
@@ -554,6 +583,7 @@ export const AddSongPalette = ({
                       key={song.id}
                       song={song}
                       inPlan={planSongIds.has(song.id)}
+                      otherSet={otherSets?.get(song.id) ?? null}
                       pending={pendingSongId === song.id}
                       planDate={serviceDate}
                       intentProps={getIntentProps(song.id)}

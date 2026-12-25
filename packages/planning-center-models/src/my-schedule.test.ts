@@ -3,6 +3,7 @@ import {
   formatDaySpan,
   isFullyBlocked,
   mergeAwayEvents,
+  joinPositions,
   listBlockouts,
   monthDays,
   pickDay,
@@ -147,13 +148,65 @@ describe(statusByDay, () => {
   });
 });
 
+const positionIds = (joined: ReturnType<typeof joinPositions>) =>
+  joined.map(({ positions }) => positions.map(({ id }) => id));
+
+describe(joinPositions, () => {
+  const morning = new Date("2027-01-03T17:00:00Z");
+  const evening = new Date("2027-01-04T02:00:00Z");
+  const keys = {
+    id: "keys",
+    planId: "sunday",
+    status: "pending" as const,
+    sortDate: morning,
+    serviceTimes: [morning],
+  };
+
+  it("joins two positions at one service, in the order they came", () => {
+    const youth = { ...keys, id: "youth", planId: "youth" };
+    expect(
+      positionIds(joinPositions([keys, youth, { ...keys, id: "vocals" }]))
+    ).toStrictEqual([["keys", "vocals"], ["youth"]]);
+  });
+
+  it("keeps positions apart at other times, or once one is answered", () => {
+    expect(
+      positionIds(
+        joinPositions([
+          keys,
+          { ...keys, id: "evening", serviceTimes: [evening] },
+          { ...keys, id: "accepted", status: "confirmed" },
+        ])
+      )
+    ).toStrictEqual([["keys"], ["evening"], ["accepted"]]);
+  });
+
+  it("keeps positions apart on a plan the person answers separately", () => {
+    expect(
+      positionIds(
+        joinPositions([keys, { ...keys, id: "vocals" }], new Set(["sunday"]))
+      )
+    ).toStrictEqual([["keys"], ["vocals"]]);
+  });
+});
+
 describe(listBlockouts, () => {
+  const weekly = {
+    id: "weekly",
+    startDay: "2026-01-06",
+    endDay: "2026-01-06",
+    repeats: true,
+  };
+  const trip = {
+    id: "trip",
+    startDay: "2027-01-02",
+    endDay: "2027-01-04",
+    repeats: false,
+  };
+
   it("lists a repeating blockout under its next dates, in date order", () => {
     const listed = listBlockouts(
-      [
-        { id: "weekly", startDay: "2026-01-06", endDay: "2026-01-06" },
-        { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
-      ],
+      [weekly, trip],
       new Map([
         [
           "weekly",
@@ -165,9 +218,24 @@ describe(listBlockouts, () => {
       ])
     );
     expect(listed).toStrictEqual([
-      { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
-      { id: "weekly", startDay: "2027-01-05", endDay: "2027-01-05" },
+      {
+        id: "trip",
+        startDay: "2027-01-02",
+        endDay: "2027-01-04",
+        repeats: false,
+      },
+      {
+        id: "weekly",
+        startDay: "2027-01-05",
+        endDay: "2027-01-05",
+        repeats: true,
+      },
     ]);
+  });
+
+  it("leaves a repeating blockout out until its next dates are read", () => {
+    const listed = listBlockouts([weekly, trip], new Map());
+    expect(listed.map(({ id }) => id)).toStrictEqual(["trip"]);
   });
 });
 

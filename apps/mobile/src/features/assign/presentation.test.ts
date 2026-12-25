@@ -22,7 +22,7 @@ import {
   reconcileRoster,
   resolveSlot,
   rosterPersonFor,
-  selectedSlot,
+  currentSlot,
 } from "./presentation";
 
 const groups: TeamPositionGroup[] = [
@@ -185,16 +185,52 @@ describe("Swift Assign presentation rules", () => {
     ).toMatchObject({ planPersonId: "pp", rawStatus: "D" });
   });
 
-  it("keeps a custom position open when a refetch drops it before anyone fills it", () => {
-    const custom = "plan-member-position:t:banjo";
-    expect(selectedSlot(groups, `t|${custom}`)?.position).toMatchObject({
-      id: custom,
-      name: "Banjo",
-      source: "custom",
+  it("keeps a position open, empty, when a refetch drops it", () => {
+    const [group] = groups;
+    const drums = {
+      id: "drums",
+      name: "Drums",
+      teamId: "new",
+      teamName: "New team",
+      source: "team_position" as const,
+      neededCount: 2,
+      filledPeople: [],
+    };
+    expect(
+      currentSlot(groups, {
+        group: { teamId: "new", teamName: "New team", positions: [drums] },
+        position: drums,
+      })
+    ).toStrictEqual({
+      group: { teamId: "new", teamName: "New team", positions: [] },
+      position: {
+        id: "drums",
+        name: "Drums",
+        teamId: "new",
+        teamName: "New team",
+        source: "team_position",
+        neededCount: 0,
+      },
     });
-    expect(selectedSlot(groups, "t|p2")?.position.id).toBe("p2");
-    expect(selectedSlot(groups, `missing|${custom}`)).toBeUndefined();
-    expect(selectedSlot(groups, "t|missing")).toBeUndefined();
+    const [position] = group.positions;
+    expect(
+      currentSlot(groups, {
+        group,
+        position: { ...position, name: "Its old name" },
+      }).position.name
+    ).toBe(position.name);
+  });
+
+  it("follows a position whose id changed once its open spot was filled", () => {
+    const usher = { id: "needed-position:9", name: "Usher", teamId: "h" };
+    const team = { teamId: "h", teamName: "Hospitality" };
+    const filled = { ...usher, id: "plan-member-position:h:usher" };
+    expect(
+      currentSlot([{ ...team, positions: [filled] }], {
+        group: { ...team, positions: [usher] },
+        position: usher,
+      }).position.id
+    ).toBe("plan-member-position:h:usher");
   });
 
   it("ports readable Planning Center preferences", () => {

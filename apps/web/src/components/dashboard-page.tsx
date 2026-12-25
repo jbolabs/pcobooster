@@ -148,7 +148,9 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
-          className: "shrink-0 max-md:size-9 max-md:rounded-full",
+          // Large text on a phone leaves the plan's title no room beside it.
+          className:
+            "shrink-0 max-md:size-9 max-md:rounded-full max-[19rem]:hidden",
         })}
       />
     }
@@ -486,30 +488,28 @@ const DashboardPlanHeader = ({
           <div className="flex min-w-0 items-center gap-1.5">
             {/*
              * The plan's title gives way first, down to a few words, then the service type.
-             * The date always shows, below them when narrow.
+             * The date always shows, below them when narrow, where the title follows it.
              */}
-            <h1 className="flex min-w-0 flex-col text-xl leading-tight font-semibold tracking-tight @3xl:flex-row @3xl:text-2xl">
-              <span className="flex min-w-0">
-                <Link
-                  to="/services/$serviceTypeId"
-                  params={{ serviceTypeId: neighbors.serviceTypeId }}
-                  activeOptions={{ exact: true }}
-                  className="truncate underline-offset-4 hover:underline"
+            <h1 className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline text-xl leading-tight font-semibold tracking-tight @4xl:flex @4xl:text-2xl">
+              <Link
+                to="/services/$serviceTypeId"
+                params={{ serviceTypeId: neighbors.serviceTypeId }}
+                activeOptions={{ exact: true }}
+                className="truncate underline-offset-4 hover:underline @max-4xl:col-span-2"
+              >
+                {serviceTypeName}
+              </Link>
+              {isNonEmptyString(planSubtitle) ? (
+                <span
+                  className="text-muted-foreground truncate font-normal @max-4xl:order-last @max-4xl:text-sm @max-4xl:tracking-normal @4xl:min-w-(--title-room) @4xl:shrink-[100000]"
+                  style={titleRoom}
                 >
-                  {serviceTypeName}
-                </Link>
-                {isNonEmptyString(planSubtitle) ? (
-                  <span
-                    className="text-muted-foreground min-w-(--title-room) shrink-[100000] truncate font-normal"
-                    style={titleRoom}
-                  >
-                    {"\u00A0/ "}
-                    {planSubtitle}
-                  </span>
-                ) : null}
-              </span>
-              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @3xl:text-2xl @3xl:font-light @3xl:tracking-tight">
-                <span aria-hidden className="hidden @3xl:inline">
+                  {"\u00A0/ "}
+                  {planSubtitle}
+                </span>
+              ) : null}
+              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @4xl:text-2xl @4xl:font-light @4xl:tracking-tight">
+                <span aria-hidden className="hidden @4xl:inline">
                   {" / "}
                 </span>
                 {planDate}
@@ -783,6 +783,7 @@ export const DashboardPage = ({
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               planDate={planReferenceDate}
+              teamPositionsQuery={teamPositionsQuery}
             />
           </TabsContent>
 

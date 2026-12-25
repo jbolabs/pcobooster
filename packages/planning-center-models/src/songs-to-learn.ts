@@ -1,7 +1,12 @@
 /** The songs on a person's next few services, each once, under the day they first need it. */
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
+import type {
+  PlanItem,
+  PlanTime,
+} from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 const PLANS_AHEAD = 4;
 
@@ -9,16 +14,60 @@ export interface ScheduledPlan {
   readonly serviceTypeId: string;
   readonly planId: string;
   readonly sortDate: Date;
+  /** When the services the person is on start; empty when Planning Center doesn't say. */
+  readonly serviceTimes: readonly Date[];
 }
 
 /** The person's soonest plans, each once: two positions on a plan are two schedule entries. */
 export const nextPlans = (
   entries: readonly ScheduledPlan[]
 ): ScheduledPlan[] => {
-  const byId = new Map(entries.map((entry) => [entry.planId, entry]));
+  const byId = new Map<string, ScheduledPlan>();
+  for (const entry of entries) {
+    const known = byId.get(entry.planId);
+    // One position without times may be at any service, so then none can be left out.
+    const knowsTimes =
+      entry.serviceTimes.length > 0 &&
+      (known === undefined || known.serviceTimes.length > 0);
+    byId.set(entry.planId, {
+      ...entry,
+      serviceTimes: knowsTimes
+        ? [...(known?.serviceTimes ?? []), ...entry.serviceTimes]
+        : [],
+    });
+  }
   return [...byId.values()]
     .toSorted((a, b) => a.sortDate.getTime() - b.sortDate.getTime())
     .slice(0, PLANS_AHEAD);
+};
+
+/** Whether the plan's times could tell which of its songs the person needs. */
+export const mayHoldOtherServices = (
+  { serviceTimes }: Pick<ScheduledPlan, "serviceTimes">,
+  items: readonly PlanItem[]
+): boolean =>
+  serviceTimes.length > 0 &&
+  items.filter(({ itemType }) => itemType === "header").length > 1;
+
+/**
+ * What the person is there for: only their own services' items when the order holds several, such
+ * as the evening's for someone who sings only then. Never the warm-up, which takes no learning.
+ */
+export const itemsToLearn = (
+  { serviceTimes }: Pick<ScheduledPlan, "serviceTimes">,
+  items: readonly PlanItem[],
+  times: readonly PlanTime[]
+): readonly PlanItem[] => {
+  const warmUpId = warmUpIdOf(items);
+  const own = new Set(serviceTimes.map((time) => time.getTime()));
+  const ownParts = servicePartsOf(items, times)?.filter(({ time }) =>
+    own.has(time.startsAt.getTime())
+  );
+  const needed =
+    ownParts === undefined || ownParts.length === 0
+      ? items
+      : ownParts.flatMap((part) => part.items);
+  return needed.filter(({ id }) => id !== warmUpId);
 };
 
 interface SongDay {

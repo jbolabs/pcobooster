@@ -3,6 +3,7 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import {
   briefClockLabel,
   briefOrder,
+  briefStartLabel,
   briefTeams,
   briefText,
   briefTimes,
@@ -38,6 +39,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { PrintedPages } from "@/components/printed-pages";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
@@ -219,9 +221,7 @@ const OrderItem = ({
       )}
     >
       <span className="text-muted-foreground tabular-nums">
-        {item.startsAt === null
-          ? null
-          : formatTimeOfDay(item.startsAt, timeZone)}
+        {briefStartLabel(item, timeZone)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="flex flex-wrap items-baseline gap-x-2">
@@ -236,6 +236,7 @@ const OrderItem = ({
               {item.arrangement}
             </span>
           )}
+          <ItemLeaders leaders={item.leaders} className="text-xs" />
         </p>
         {item.keyChange === null ? null : (
           <p className="text-status-scheduled text-xs">{item.keyChange}</p>
@@ -425,9 +426,12 @@ const PaperBrief = ({
       <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-x-8">
         {/* The order is usually the shorter column, so notes under it keep the brief on one page. */}
         <div className="flex min-w-0 flex-col gap-4">
-          <Section title="Order" detail={briefClockLabel(times, timeZone)}>
+          <Section
+            title="Order"
+            detail={briefClockLabel(items, times, timeZone)}
+          >
             <Order
-              items={briefOrder(items, times)}
+              items={briefOrder(items, times, groups)}
               plan={plan}
               surface="paper"
               missingCharts={missingCharts}
@@ -613,7 +617,9 @@ export const PlanBriefTab = ({
             <PanelHeading
               icon={<ListMusic />}
               title="Order"
-              summary={briefClockLabel(times ?? [], timeZone) ?? undefined}
+              summary={
+                briefClockLabel(items ?? [], times ?? [], timeZone) ?? undefined
+              }
               action={
                 heading !== null &&
                 items !== undefined &&
@@ -643,7 +649,7 @@ export const PlanBriefTab = ({
                   <RowsSkeleton />
                 ) : (
                   <Order
-                    items={briefOrder(items, times ?? [])}
+                    items={briefOrder(items, times ?? [], groups)}
                     plan={plan}
                     surface="screen"
                   />

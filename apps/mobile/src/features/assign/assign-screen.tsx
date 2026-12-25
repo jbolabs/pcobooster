@@ -152,7 +152,10 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
           model.selectSlot(slot);
         }}
         onAddPosition={() => {
-          model.setAddingPosition(true);
+          model.setAdding("position");
+        }}
+        onAddTeam={() => {
+          model.setAdding("team");
         }}
         history={model.history}
         onHistory={() => {
@@ -187,16 +190,19 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
           }}
         />
       )}
-      {model.addingPosition ? (
+      {model.adding === null ? null : (
         <AddPositionSheet
+          serviceTypeId={props.ids.serviceTypeId}
+          groups={model.groups}
+          team={model.adding === "team" ? undefined : model.slot.group}
           onClose={() => {
-            model.setAddingPosition(false);
+            model.setAdding(null);
           }}
-          onAdd={(name) => {
-            model.addPosition(name);
+          onAdd={(position) => {
+            model.addPosition(position);
           }}
         />
-      ) : null}
+      )}
       {model.searching ? (
         <SomeoneElse
           visible

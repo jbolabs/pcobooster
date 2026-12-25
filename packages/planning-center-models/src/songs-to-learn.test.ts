@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  itemsToLearn,
   nextPlans,
   songAgainNote,
   songsToLearn,
   wasPlayedBefore,
 } from "./songs-to-learn";
-import type { PlanItem } from "./types";
+import type { PlanItem, PlanTime } from "./types";
 
 const ZONE = "America/Los_Angeles";
 /** Sunday morning, the same Sunday late evening (already Monday in UTC), and the next Sunday. */
@@ -63,6 +64,19 @@ const entry = (planId: string, day: number) => ({
   serviceTypeId: "1",
   planId,
   sortDate: new Date(Date.UTC(2026, 0, day)),
+  serviceTimes: [],
+});
+
+const service = (startsAt: Date): PlanTime => ({
+  id: startsAt.toISOString(),
+  name: "",
+  startsAt,
+  endsAt: null,
+  timeType: "service",
+  teamReminders: [],
+  assignedTeamIds: [],
+  assignedPositionIds: [],
+  splitTeamRehearsalAssignmentIds: [],
 });
 
 describe("songs to learn", () => {
@@ -77,6 +91,44 @@ describe("songs to learn", () => {
         entry("d", 25),
       ]).map(({ planId }) => planId)
     ).toStrictEqual(["a", "b", "c", "d"]);
+  });
+
+  it("leaves out the songs of a service the person isn’t at, and the warm-up", () => {
+    const order = [
+      { ...song("scales", null), key: null },
+      item({ id: "am", title: "Morning Service", itemType: "header" }),
+      song("1", "G"),
+      item({ id: "pm", title: "Evening Service", itemType: "header" }),
+      song("2", "D"),
+    ].map((entryItem, sequence) => ({
+      ...entryItem,
+      id: `${entryItem.id}-${String(sequence)}`,
+      sequence,
+    }));
+    const songsAt = (...serviceTimes: Date[]) =>
+      itemsToLearn({ serviceTimes }, order, [
+        service(SUNDAY),
+        service(SUNDAY_NIGHT),
+      ])
+        .filter(({ itemType }) => itemType === "song")
+        .map(({ title }) => title);
+    expect([
+      songsAt(SUNDAY_NIGHT),
+      songsAt(SUNDAY, SUNDAY_NIGHT),
+      songsAt(),
+    ]).toStrictEqual([["Song 2"], ["Song 1", "Song 2"], ["Song 1", "Song 2"]]);
+  });
+
+  it("keeps every service someone with two positions is at", () => {
+    const plan = entry("a", 4);
+    const times = (...entries: Date[][]) =>
+      nextPlans(entries.map((serviceTimes) => ({ ...plan, serviceTimes }))).map(
+        ({ serviceTimes }) => serviceTimes
+      );
+    expect([
+      times([SUNDAY], [SUNDAY_NIGHT]),
+      times([SUNDAY], [], [SUNDAY]),
+    ]).toStrictEqual([[[SUNDAY, SUNDAY_NIGHT]], [[]]]);
   });
 
   it("lists a song once, under the first day it is needed", () => {

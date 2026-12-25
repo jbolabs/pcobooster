@@ -1,3 +1,4 @@
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import {
   computeTeamCoverage,
   describePositionDepth,
@@ -192,11 +193,9 @@ const PositionRow = ({
 };
 
 const matchesPosition = (position: PositionCoverage, query: string): boolean =>
-  normalizeQuery(
-    [position.name, ...position.people.map(({ person }) => person.name)].join(
-      " "
-    )
-  ).includes(query);
+  [position.name, ...position.people.map(({ person }) => person.name)].some(
+    (name) => matchesSearchText(query, name)
+  );
 
 const TeamCoverage = ({
   team,
@@ -303,7 +302,7 @@ const TeamChoice = ({
   onChoose: (teamId: string) => void;
 }) => {
   const shown = teams.filter((team) =>
-    normalizeQuery(teamLabel(team)).includes(query)
+    matchesSearchText(query, teamLabel(team))
   );
   if (shown.length === 0) {
     return (

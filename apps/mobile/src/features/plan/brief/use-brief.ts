@@ -64,7 +64,7 @@ export const useBrief = () => {
         page: {
           title: header.title,
           detail: header.subtitle,
-          clock: briefClockLabel(times.data, timeZone),
+          clock: briefClockLabel(items.data, times.data, timeZone),
           times: briefTimes(times.data, groups.data),
           order: briefOrder(items.data, times.data),
           teams: briefTeams(groups.data),

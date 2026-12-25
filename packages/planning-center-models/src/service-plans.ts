@@ -103,6 +103,25 @@ export const formatPlanDetail = (
   return parts.length > 0 ? parts.join(" · ") : null;
 };
 
+/** Upcoming plans soonest first (today's included), then past ones, latest first. */
+export const orderPlansFromToday = (
+  rows: readonly ServicePlanRow[],
+  orgTimeZone: string,
+  now: Date
+) => {
+  const today = formatCalendarDayInTimeZone(now, orgTimeZone);
+  const upcoming: ServicePlanRow[] = [];
+  const past: ServicePlanRow[] = [];
+  for (const row of rows) {
+    if (formatCalendarDayInTimeZone(row.sortDate, orgTimeZone) >= today) {
+      upcoming.push(row);
+    } else {
+      past.push(row);
+    }
+  }
+  return { upcoming, past: past.toReversed() };
+};
+
 /** "Sat, Oct 31, 2026" for the org calendar day a plan falls on. */
 export const formatPlanDate = (date: Date, orgTimeZone: string): string =>
   formatCalendarDateLabel(date, orgTimeZone, "weekdayMonthDayYear");
