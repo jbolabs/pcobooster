@@ -15,6 +15,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import type { HostInstance } from "react-native";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
@@ -23,7 +24,9 @@ import {
   useVisibleQuery,
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
+import { HeaderAnchor } from "../../components/header-anchor";
 import { PillButton } from "../../components/pill-button";
+import { anchorRect } from "../../components/share-anchor";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -411,6 +414,7 @@ const useChartPdf = (
 export const ChartPdfScreen = () => {
   const visible = useReadVisibility();
   const finder = useRef<PdfPreviewHandle>(null);
+  const anchor = useRef<HostInstance>(null);
   const params = useLocalSearchParams<{
     songId: string;
     arrangement?: string;
@@ -454,7 +458,8 @@ export const ChartPdfScreen = () => {
   const share = (file: PreviewFile) => {
     void (async () => {
       try {
-        if (!(await sharePreviewFile(file, PDF_FILE_TYPE))) {
+        const rect = anchorRect(anchor.current);
+        if (!(await sharePreviewFile(file, PDF_FILE_TYPE, rect))) {
           toasts.showError("Sharing isn’t available on this device.");
         }
       } catch {
@@ -522,6 +527,8 @@ export const ChartPdfScreen = () => {
           target={target}
           title={title}
         />
+        {/* Print and the arrangement menu follow Share. */}
+        <HeaderAnchor buttonsAfter={2} ref={anchor} />
       </View>
     </>
   );
