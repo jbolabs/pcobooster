@@ -10,6 +10,7 @@ import {
   isSectionHeading,
   mapChordLine,
   transposeChordChartBy,
+  transposeHeading,
 } from "@pcobooster/planning-center-models/chord-chart";
 import {
   numberChordText,
@@ -454,12 +455,22 @@ export interface ChartReading {
   readonly note: string | null;
 }
 
-/** The chart's chords as Nashville numbers in `key`, the key they are written in. */
+/**
+ * The chart's chords as Nashville numbers in `key`, the key they are written in. A key named in a
+ * heading is still said by name, so it moves to where the band plays it.
+ */
 const numberedLines = (
   lines: readonly ChartLine[],
-  key: MusicalKey
+  key: MusicalKey,
+  sounding: MusicalKey
 ): ChartLine[] =>
   lines.map((line): ChartLine => {
+    if (line.kind === "heading") {
+      return {
+        kind: "heading",
+        text: transposeHeading(line.text, semitonesBetween(key, sounding)),
+      };
+    }
     if (line.kind === "chords") {
       return {
         kind: "chords",
@@ -502,7 +513,7 @@ export const readNumberChart = ({
   }
   const sounding = parseKey(soundingKey) ?? written;
   return {
-    lines: numberedLines(lines, written),
+    lines: numberedLines(lines, written, sounding),
     keys: capoKeys(sounding, 0),
     note: sounding.minor
       ? `1 is ${numberKeyName(sounding)}, the relative major.`

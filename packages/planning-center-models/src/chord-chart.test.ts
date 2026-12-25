@@ -2,6 +2,7 @@ import {
   isChordLine,
   isSectionHeading,
   transposeChordChartText,
+  transposeHeading,
 } from "@pcobooster/planning-center-models/chord-chart";
 import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import { describe, expect, it } from "vitest";
@@ -66,6 +67,19 @@ describe(transposeChordChartText, () => {
     ).toBe("VERSE\n[G]Beyond [Em]all\nG    D\nLyrics here");
   });
 
+  it("moves a key named in a heading, and no other words", () => {
+    if (keyE === null || keyG === null) {
+      throw new Error("Test keys did not parse");
+    }
+    expect(
+      transposeChordChartText(
+        "CHORUS (KEY OF E)\n[E]Beyond\nThe key of E is home",
+        keyE,
+        keyG
+      )
+    ).toBe("CHORUS (KEY OF G)\n[G]Beyond\nThe key of E is home");
+  });
+
   it("transposes chord lines that carry pushes and beat counts", () => {
     if (keyE === null || keyG === null) {
       throw new Error("Test keys did not parse");
@@ -82,5 +96,27 @@ describe(transposeChordChartText, () => {
     expect(
       transposeChordChartText("E    B  \r\n[E]Beyond\r\n", keyE, keyG)
     ).toBe("G    D  \r\n[G]Beyond\r\n");
+  });
+});
+
+describe(transposeHeading, () => {
+  it.each([
+    ["CHORUS (KEY OF B)", "CHORUS (KEY OF Db)"],
+    ["CHORUS 2 (KEY OF BB)", "CHORUS 2 (KEY OF C)"],
+    ["Bridge (key: F#m)", "Bridge (key: G#m)"],
+    ["Verse 3 (key change to C, softly)", "Verse 3 (key change to D, softly)"],
+    ["TAG (KEY E)\r", "TAG (KEY F#)\r"],
+  ])("moves the key named in %s up a tone", (heading, moved) => {
+    expect(transposeHeading(heading, 2)).toBe(moved);
+  });
+
+  it.each([
+    "CHORUS 2",
+    "BRIDGE (keys drop out)",
+    "Verse 2 (same key, a cappella)",
+    "Verse 2 (key a cappella)",
+    "Tag (band only)",
+  ])("leaves %s alone", (heading) => {
+    expect(transposeHeading(heading, 2)).toBe(heading);
   });
 });
