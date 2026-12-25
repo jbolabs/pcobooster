@@ -1,5 +1,6 @@
 import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { positionFromLabel } from "@pcobooster/planning-center-models/plan-assignment-labels";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { UserX } from "lucide-react";
@@ -31,7 +32,10 @@ export const PersonAvatar = ({
   </Avatar>
 );
 
-/** The one thing worth knowing first: a preference this goes against, or when they last served. */
+/**
+ * The one thing worth knowing first: a preference this goes against, a position they are already
+ * on, or when they last served.
+ */
 export const PersonFact = ({
   person,
   dateKey,
@@ -43,6 +47,10 @@ export const PersonFact = ({
   const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
   if (conflict !== undefined) {
     return <span className="text-status-scheduled">{conflict}</span>;
+  }
+  const [onPlan] = person.selectedPlanAssignmentLabels ?? [];
+  if (onPlan !== undefined) {
+    return `also on ${positionFromLabel(onPlan)}`;
   }
   const [fact] = summarizeCandidateSchedule(
     person.frequency,

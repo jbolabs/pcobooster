@@ -1,6 +1,6 @@
-import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { choosePlanSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   Plan,
   TeamPositionGroup,
@@ -143,11 +143,10 @@ const loadWeeksSeats = async (
     return {
       planId,
       date: new Date(dateKey),
-      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
-        key,
-        teamId,
+      seats: seats.map((seat, index) => ({
+        ...seat,
         people: people[index] ?? [],
-        slotTimePreferenceOptionId: timePreferenceOptionId,
+        slotTimePreferenceOptionId: seat.timePreferenceOptionId,
       })),
     };
   };
@@ -207,18 +206,16 @@ export const useWeeksReview = (
     },
     /** Changes one seat; only seats on the same plan can be affected. */
     choose: (seat: OpenRosterSeat, personId: string | null) => {
-      const planKeys = new Set(
-        weeks
-          .find(({ planId }) => planId === seat.planId)
-          ?.seats.map(({ key }) => key)
-      );
+      const seats =
+        weeks.find(({ planId }) => planId === seat.planId)?.seats ?? [];
+      const planKeys = new Set(seats.map(({ key }) => key));
       const planLineup = new Map(
         [...lineup].filter(([key]) => planKeys.has(key))
       );
       setEdited(
         new Map([
           ...lineup,
-          ...chooseForSeat(planLineup, choices, seat.key, personId),
+          ...choosePlanSeat(planLineup, choices, seats, seat.key, personId),
         ])
       );
     },

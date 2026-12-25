@@ -32,6 +32,7 @@
     "./position-candidates": "./src/position-candidates.ts",
     "./roster-conflicts": "./src/roster-conflicts.ts",
     "./schedule-constants": "./src/schedule-constants.ts",
+    "./second-seats": "./src/second-seats.ts",
     "./scheduling-preferences": "./src/scheduling-preferences.ts",
     "./service-plans": "./src/service-plans.ts",
     "./song-detail": "./src/song-detail.ts",

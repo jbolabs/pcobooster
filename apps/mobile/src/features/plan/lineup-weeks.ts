@@ -101,11 +101,10 @@ export const loadWeeksCandidates = async (
     return {
       planId: ids.planId,
       date,
-      seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
-        key,
-        teamId,
+      seats: seats.map((seat, index) => ({
+        ...seat,
         people: people[index] ?? [],
-        slotTimePreferenceOptionId: timePreferenceOptionId,
+        slotTimePreferenceOptionId: seat.timePreferenceOptionId,
       })),
     };
   };

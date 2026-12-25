@@ -1,21 +1,17 @@
 import { summarizeCandidateHistory } from "@pcobooster/planning-center-models/candidate-frequency";
 import { scoreCandidates } from "@pcobooster/planning-center-models/candidate-scoring";
+import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import {
-  suggestablePeople,
-  suggestLineup,
-} from "@pcobooster/planning-center-models/lineup-suggestions";
-import type {
-  OpenSeat,
-  SuggestedLineup,
-} from "@pcobooster/planning-center-models/lineup-suggestions";
+  seatChoices,
+  suggestPlanLineup,
+} from "@pcobooster/planning-center-models/second-seats";
+import type { PositionSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   ServiceHistoryItem,
 } from "@pcobooster/planning-center-models/types";
-import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 
-export interface PlanOpenSeat extends OpenSeat {
-  teamId: string;
+export interface PlanOpenSeat extends PositionSeat {
   /** The service time the seat is needed for, when Planning Center says. */
   slotTimePreferenceOptionId: string | null;
 }
@@ -73,38 +69,36 @@ const servicesElsewhere = (
   return services;
 };
 
-const choicesForPlan = (
+/** A plan's seats with everyone as tired as the rest of the lineup would make them. */
+const tiredSeats = (
   plans: readonly PlanSeats[],
   plan: PlanSeats,
   lineup: SuggestedLineup,
   orgTimeZone: string
-): Map<string, PersonWithAvailability[]> => {
+): PlanOpenSeat[] => {
   const services = servicesElsewhere(plans, lineup, plan.planId);
-  const seats = plan.seats.map(
-    ({ key, people, slotTimePreferenceOptionId }) => ({
-      key,
-      people: people.map((person) => {
-        const added = services.get(person.id);
-        if (added === undefined) {
-          return person;
-        }
-        const busier = {
-          ...person,
-          ...summarizeCandidateHistory(
-            [...(person.serviceHistory ?? []), ...added],
-            plan.date,
-            orgTimeZone
-          ),
-        };
-        scoreCandidates([busier], plan.date, orgTimeZone, {
-          planId: plan.planId,
-          slotTimePreferenceOptionId,
-        });
-        return busier;
-      }),
-    })
-  );
-  return suggestablePeople(seats, plan.planId);
+  return plan.seats.map((seat) => ({
+    ...seat,
+    people: seat.people.map((person) => {
+      const added = services.get(person.id);
+      if (added === undefined) {
+        return person;
+      }
+      const busier = {
+        ...person,
+        ...summarizeCandidateHistory(
+          [...(person.serviceHistory ?? []), ...added],
+          plan.date,
+          orgTimeZone
+        ),
+      };
+      scoreCandidates([busier], plan.date, orgTimeZone, {
+        planId: plan.planId,
+        slotTimePreferenceOptionId: seat.slotTimePreferenceOptionId,
+      });
+      return busier;
+    }),
+  }));
 };
 
 /**
@@ -118,7 +112,7 @@ export const weeksChoices = (
 ): SeatChoices =>
   new Map(
     plans.flatMap((plan) => [
-      ...choicesForPlan(plans, plan, lineup, orgTimeZone),
+      ...seatChoices(tiredSeats(plans, plan, lineup, orgTimeZone), plan.planId),
     ])
   );
 
@@ -138,11 +132,9 @@ export const suggestWeeks = (
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     const next = new Map(lineup);
     for (const plan of plans) {
-      const choices = choicesForPlan(plans, plan, next, orgTimeZone);
-      const suggested = varyPairings(
-        suggestLineup(choices),
-        choices,
-        new Map(plan.seats.map(({ key, teamId }) => [key, teamId]))
+      const suggested = suggestPlanLineup(
+        tiredSeats(plans, plan, next, orgTimeZone),
+        plan.planId
       );
       for (const [key, personId] of suggested) {
         next.set(key, personId);

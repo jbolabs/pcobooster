@@ -1,6 +1,7 @@
 import {
   chooseForSeat,
   keepEarlierTeam,
+  secondSeatsOf,
   suggestablePeople,
   suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
@@ -176,7 +177,7 @@ describe(keepEarlierTeam, () => {
 
     expect([
       ...keepEarlierTeam(
-        suggestablePeople(seats, "plan-1", earlierTeam),
+        suggestablePeople(seats, "plan-1", secondSeatsOf(earlierTeam)),
         earlierTeam
       ),
     ]).toStrictEqual([

@@ -1,5 +1,5 @@
-import { suggestablePeople } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { seatChoices } from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   TeamPosition,
@@ -64,9 +64,18 @@ const PickerChoices = ({
     staleTime: Number.POSITIVE_INFINITY,
   });
   const choices =
-    suggestablePeople([{ key, people: query.data?.[0] ?? [] }], planId).get(
-      key
-    ) ?? [];
+    seatChoices(
+      [
+        {
+          key,
+          teamId: position.teamId,
+          teamName: position.teamName ?? "",
+          positionName: position.name,
+          people: query.data?.[0] ?? [],
+        },
+      ],
+      planId
+    ).get(key) ?? [];
   return (
     <QueryDataBoundary query={query} title="Couldn’t load who is free">
       {query.data === undefined ? (
@@ -148,7 +157,7 @@ export const SeatPicker = ({
                   serviceTypeId,
                   planId,
                   teamId: position.teamId,
-                  teamName: position.teamName,
+                  teamName: position.teamName ?? "",
                   positionId: position.id,
                   positionName: position.name,
                 },

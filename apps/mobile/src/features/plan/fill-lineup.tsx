@@ -7,11 +7,15 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
-import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { positionFromLabel } from "@pcobooster/planning-center-models/plan-assignment-labels";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
+import {
+  alsoOn,
+  choosePlanSeat,
+} from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   TeamPosition,
@@ -124,6 +128,14 @@ const useSuggestedLineup = (plan: LineupWeek, scope: LineupScope) => {
   return {
     query,
     choices,
+    alsoOnFor: (week: LineupWeek, seatKey: string): string[] => {
+      const person = choices
+        .get(seatKey)
+        ?.find(({ id }) => id === lineup.get(seatKey));
+      return person === undefined
+        ? []
+        : alsoOn(person, seatKey, week.seats, lineup);
+    },
     personFor: (seatKey: string): PersonWithAvailability | undefined => {
       const personId = lineup.get(seatKey);
       return choices.get(seatKey)?.find(({ id }) => id === personId);
@@ -138,7 +150,7 @@ const useSuggestedLineup = (plan: LineupWeek, scope: LineupScope) => {
         ...edited,
         [scope]: new Map([
           ...lineup,
-          ...chooseForSeat(planLineup, choices, seatKey, personId),
+          ...choosePlanSeat(planLineup, choices, week.seats, seatKey, personId),
         ]),
       });
     },
@@ -190,7 +202,10 @@ const ChoiceRow = ({
 }) => {
   const zone = useOrgTimeZone();
   const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
-  const [fact] = summarizeCandidateSchedule(person.frequency, date, zone);
+  const [onPlan] = person.selectedPlanAssignmentLabels ?? [];
+  const [served] = summarizeCandidateSchedule(person.frequency, date, zone);
+  const fact =
+    onPlan === undefined ? served : `also on ${positionFromLabel(onPlan)}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -248,6 +263,7 @@ const LeftOpen = ({ children }: { children: ReactNode }) => (
 const SeatRow = ({
   seat,
   person,
+  otherPositions,
   choices,
   date,
   expanded,
@@ -257,6 +273,8 @@ const SeatRow = ({
 }: {
   seat: OpenRosterSeat;
   person: PersonWithAvailability | undefined;
+  /** What else they would be on that day. */
+  otherPositions: readonly string[];
   choices: readonly PersonWithAvailability[];
   date: Date;
   expanded: boolean;
@@ -291,7 +309,15 @@ const SeatRow = ({
           </View>
         </LeftOpen>
       ) : (
-        <PersonContent person={person} caption={seat.positionName} />
+        <PersonContent
+          person={person}
+          caption={[
+            seat.positionName,
+            ...(otherPositions.length === 0
+              ? []
+              : [`also on ${otherPositions.join(", ")}`]),
+          ].join(" · ")}
+        />
       )}
       {choices.length === 0 ? null : (
         <View style={{ opacity: locked ? 0 : 1 }}>
@@ -452,7 +478,10 @@ const FillLineupSheet = ({
   const writerFor = usePlanWriters();
   const offerLineupUndo = useOfferLineupUndo();
   const timeZone = useOrgTimeZone();
-  const { query, choices, personFor, choose } = useSuggestedLineup(plan, scope);
+  const { query, choices, alsoOnFor, personFor, choose } = useSuggestedLineup(
+    plan,
+    scope
+  );
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   /** How many are on their plan so far, once adding starts. */
   const [addedCount, setAddedCount] = useState<number | null>(null);
@@ -559,6 +588,7 @@ const FillLineupSheet = ({
                 <SeatRow
                   seat={seat}
                   person={personFor(seat.key)}
+                  otherPositions={alsoOnFor(week, seat.key)}
                   choices={choices.get(seat.key) ?? []}
                   date={week.date}
                   expanded={expandedKey === seat.key}
