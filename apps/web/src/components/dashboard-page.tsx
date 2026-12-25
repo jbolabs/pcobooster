@@ -147,9 +147,7 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
-          // Large text on a phone leaves the plan's title no room beside it.
-          className:
-            "shrink-0 max-md:size-9 max-md:rounded-full max-[19rem]:hidden",
+          className: "shrink-0",
         })}
       />
     }
@@ -452,9 +450,6 @@ const DashboardPlanHeader = ({
           planId={neighbors.planId}
           sortDate={sortDate}
         />
-        {isNonEmptyString(planningCenterUrl) ? (
-          <PlanningCenterLink href={planningCenterUrl} />
-        ) : null}
       </MobileHeader>
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
