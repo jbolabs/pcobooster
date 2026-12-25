@@ -4,7 +4,7 @@ import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { loadFailureOf } from "@/lib/load-failure";
+import { loadFailureOf, readFailureOf } from "@/lib/load-failure";
 
 /** A query whose reads answer in the order given; an error is a read that fails. */
 const readOf = async (...answers: (string[] | Error)[]) => {
@@ -58,5 +58,23 @@ describe(loadFailureOf, () => {
       loadFailureOf([refreshed.getCurrentResult()]),
       loadFailureOf([hidden.getCurrentResult()]),
     ]).toStrictEqual(["Refresh failed", null, null]);
+  });
+});
+
+describe(readFailureOf, () => {
+  it("reports a refused read when nothing else failed", async () => {
+    const hidden = await readOf(new Forbidden({ message: "No songs access" }));
+    const plans = await readOf(["Dec 27"]);
+    const reads = [hidden.getCurrentResult(), plans.getCurrentResult()];
+
+    expect(readFailureOf(reads)?.error.message).toBe("No songs access");
+  });
+
+  it("puts a read worth trying again before a refused one", async () => {
+    const hidden = await readOf(new Forbidden({ message: "No songs access" }));
+    const songs = await readOf(new Error("Songs failed"));
+    const reads = [hidden.getCurrentResult(), songs.getCurrentResult()];
+
+    expect(readFailureOf(reads)?.error.message).toBe("Songs failed");
   });
 });

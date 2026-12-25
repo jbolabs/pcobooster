@@ -42,7 +42,8 @@ import {
 import { Item } from "@/components/ui/item";
 import { Panel, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAllPlanFiles } from "@/hooks/use-plan-files";
+import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
+import type { LoadFailure } from "@/lib/load-failure";
 import {
   continuingFile,
   fileBelongsToItem,
@@ -357,17 +358,15 @@ const FileList = ({
 };
 
 const NoFile = ({
-  failed,
-  empty,
+  failure,
+  loading,
   closable,
   heading,
-  onRetry,
 }: {
-  failed: boolean;
-  empty: boolean;
+  failure: LoadFailure | null;
+  loading: boolean;
   closable: boolean;
   heading: ViewerHeading | undefined;
-  onRetry: () => void;
 }) => (
   <div className="flex flex-1 flex-col">
     {closable ? (
@@ -382,15 +381,10 @@ const NoFile = ({
       </div>
     ) : null}
     <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-3 text-sm">
-      {failed ? (
-        <>
-          Couldn’t load files.
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Try again
-          </Button>
-        </>
-      ) : null}
-      {empty ? "No files" : null}
+      {failure === null ? null : (
+        <InlineRetry label="Couldn’t load files." failure={failure} />
+      )}
+      {!loading && failure === null ? "No files" : null}
     </div>
   </div>
 );
@@ -406,7 +400,12 @@ export const PlanFilesWorkspace = ({
   continueFrom,
   onChoose,
 }: WorkspaceProps) => {
-  const { query, files: loaded } = useAllPlanFiles(serviceTypeId, planId);
+  const {
+    files: loaded,
+    loading,
+    failure,
+  } = useAllPlanFiles(serviceTypeId, planId);
+  const pending = loading && loaded.length === 0;
   const files = orderedPlanFiles(
     item === undefined
       ? loaded
@@ -424,7 +423,7 @@ export const PlanFilesWorkspace = ({
     setChosen(file);
     onChoose?.(file);
   };
-  const showList = files.length > 1 || query.isPending;
+  const showList = files.length > 1 || pending;
   const title = item ? item.title : "Files";
   const back = () => {
     setChosen(null);
@@ -459,7 +458,7 @@ export const PlanFilesWorkspace = ({
             files={files}
             items={items}
             item={item}
-            pending={query.isPending}
+            pending={pending}
             shown={shown}
             onSelect={choose}
           />
@@ -473,13 +472,10 @@ export const PlanFilesWorkspace = ({
       >
         {shown === null ? (
           <NoFile
-            failed={query.isError}
-            empty={query.isSuccess}
+            failure={failure}
+            loading={loading}
             closable={!embedded}
             heading={heading}
-            onRetry={() => {
-              void query.refetch();
-            }}
           />
         ) : (
           <PlanFileViewer
@@ -515,9 +511,9 @@ export const PlanItemFiles = ({
   item: PlanItem;
   onOpen: (file: PlanFile) => void;
 }) => {
-  const { query, files, complete } = useAllPlanFiles(serviceTypeId, planId);
+  const { files, loading, failure } = useAllPlanFiles(serviceTypeId, planId);
   const own = files.filter((file) => fileBelongsToItem(file, item));
-  if (own.length === 0 && !complete && !query.isError && item.song) {
+  if (own.length === 0 && loading && failure === null && item.song) {
     return (
       <Field>
         <FieldTitle>Files</FieldTitle>
@@ -529,20 +525,11 @@ export const PlanItemFiles = ({
       </Field>
     );
   }
-  if (query.isError) {
+  if (failure !== null) {
     return (
       <Field>
         <FieldTitle>Files</FieldTitle>
-        <InlineRetry
-          label="Couldn’t load files."
-          failure={{
-            error: query.error,
-            retrying: query.isFetching,
-            handleRetry: () => {
-              void query.refetch();
-            },
-          }}
-        />
+        <InlineRetry label="Couldn’t load files." failure={failure} />
       </Field>
     );
   }

@@ -17,6 +17,7 @@ import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useUpcomingPlans } from "@/hooks/use-upcoming-plans";
 import { isWaiting } from "@/lib/is-waiting";
+import { readFailureOf } from "@/lib/load-failure";
 import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 
 const NO_SERVICE_TYPES: ServiceType[] = [];
@@ -120,21 +121,12 @@ export const usePersonOpenings = (
       })
     )
   );
-  const parts = [roster, blockouts, ...teamPositions, ...rosters];
+  const reads = [roster, blockouts, ...teamPositions, ...rosters];
+  const failure = upcoming.failure ?? readFailureOf(reads);
   return {
     openings,
-    loading:
-      (!ready && !parts.some(({ isError }) => isError) && !upcoming.failed) ||
-      rosters.some(isWaiting),
-    failed: upcoming.failed || parts.some(({ isError }) => isError),
+    loading: (!ready && failure === null) || rosters.some(isWaiting),
+    failure,
     hasMorePlans: freePlans.length > planLimit,
-    retry: () => {
-      upcoming.retry();
-      for (const part of parts) {
-        if (part.isError) {
-          void part.refetch();
-        }
-      }
-    },
   };
 };
