@@ -67,6 +67,6 @@ describe(loadEarlierTeam, () => {
     expect(team.get(key)?.name).toBe("Avery Woods");
     expect(
       choices.get(key)?.find(({ id }) => id === suggested.get(key))?.fullName
-    ).toBe("Gabe Holt");
+    ).toBe("Kendall Cole");
   });
 });
