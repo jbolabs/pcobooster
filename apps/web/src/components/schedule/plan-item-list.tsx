@@ -131,66 +131,67 @@ const ItemRowContent = ({
   const recentPlay =
     recentPlayDays === null ? null : <RecentPlayHint days={recentPlayDays} />;
   return (
-    <span className="flex min-w-0 items-center gap-4">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {transition === null || transition.level === "smooth" ? null : (
-          <span className="pointer-events-auto -ml-2.5 self-start">
-            <KeyTransitionPopover
-              labeled
-              transition={transition}
-              serviceTypeId={serviceTypeId}
-              songId={item.song?.id ?? null}
-              notes={item.description}
-              onChangeKey={(chosenArrangement, key) => {
-                handlers.onChangeKey(item, chosenArrangement, key);
-              }}
-              onAddNote={(note) => {
-                handlers.onAddNote(item, note);
-              }}
-            />
-          </span>
-        )}
-        <span className="min-w-0 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
+    <span className="flex min-w-0 flex-col gap-0.5">
+      {/* One line tall enough for the key, so the length and grip can center on it too. */}
+      <span className="flex min-h-7 min-w-0 items-center gap-4 pointer-coarse:min-h-8">
+        <span className="min-w-0 flex-1 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
           {title}
         </span>
-        {tempo === "" && recentPlay === null ? null : (
-          <span className="flex min-w-0 items-center gap-2 @2xl/plan-item:hidden">
-            <span className="text-muted-foreground truncate text-xs">
-              {tempo}
+        {item.itemType === "song" ? (
+          <>
+            <span className="w-24 shrink-0 @max-3xl/plan-item:hidden">
+              {recentPlay}
             </span>
-            {recentPlay}
-          </span>
-        )}
-        {item.description ? (
-          <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
-            {item.description}
-          </span>
+            <span className="text-muted-foreground w-40 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden @4xl/plan-item:w-64">
+              {arrangement}
+            </span>
+            <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @3xl/plan-item:min-w-24">
+              <SongKeyPicker
+                item={item}
+                serviceTypeId={serviceTypeId}
+                transition={transition}
+                onChange={(chosenArrangement, key) => {
+                  handlers.onChangeKey(item, chosenArrangement, key);
+                }}
+                onAddNote={(note) => {
+                  handlers.onAddNote(item, note);
+                }}
+              />
+            </span>
+          </>
         ) : null}
-        <TeamNotes notes={notesFor(item, noteCategory)} />
       </span>
-      {item.itemType === "song" ? (
-        <>
-          <span className="w-24 shrink-0 @max-2xl/plan-item:hidden">
-            {recentPlay}
+      {tempo === "" && recentPlay === null ? null : (
+        <span className="flex min-w-0 items-center gap-2 @3xl/plan-item:hidden">
+          <span className="text-muted-foreground truncate text-xs">
+            {tempo}
           </span>
-          <span className="text-muted-foreground w-48 shrink-0 truncate text-sm tabular-nums @max-2xl/plan-item:hidden">
-            {arrangement}
-          </span>
-          <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end">
-            <SongKeyPicker
-              item={item}
-              serviceTypeId={serviceTypeId}
-              transition={transition}
-              onChange={(chosenArrangement, key) => {
-                handlers.onChangeKey(item, chosenArrangement, key);
-              }}
-              onAddNote={(note) => {
-                handlers.onAddNote(item, note);
-              }}
-            />
-          </span>
-        </>
+          {recentPlay}
+        </span>
+      )}
+      {transition === null || transition.level === "smooth" ? null : (
+        <span className="pointer-events-auto -ml-2.5 self-start">
+          <KeyTransitionPopover
+            labeled
+            transition={transition}
+            serviceTypeId={serviceTypeId}
+            songId={item.song?.id ?? null}
+            notes={item.description}
+            onChangeKey={(chosenArrangement, key) => {
+              handlers.onChangeKey(item, chosenArrangement, key);
+            }}
+            onAddNote={(note) => {
+              handlers.onAddNote(item, note);
+            }}
+          />
+        </span>
+      )}
+      {item.description ? (
+        <span className="text-muted-foreground line-clamp-4 text-xs whitespace-pre-line">
+          {item.description}
+        </span>
       ) : null}
+      <TeamNotes notes={notesFor(item, noteCategory)} />
     </span>
   );
 };
@@ -199,6 +200,7 @@ export interface PlanItemRowHandlers {
   /** Select the row and show its details. */
   onOpen: (itemId: string) => void;
   onRemove: (itemId: string) => void;
+  onMove: (itemId: string, offset: -1 | 1) => void;
   onInsert: (kind: PlanInsertKind, afterItemId: string) => void;
   onChangeKey: (
     item: PlanItem,
@@ -225,6 +227,8 @@ interface PlanItemRowProps {
   handlers: PlanItemRowHandlers;
   dragAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragListeners?: ReturnType<typeof useSortable>["listeners"];
+  /** Where the row is, such as "3 of 11". */
+  place?: string;
   intentProps?: IntentPrefetchProps;
 }
 
@@ -256,6 +260,7 @@ export const PlanItemRow = ({
   handlers,
   dragAttributes,
   dragListeners,
+  place,
   intentProps,
 }: PlanItemRowProps) => {
   const isHeader = item.itemType === "header";
@@ -294,26 +299,37 @@ export const PlanItemRow = ({
           handlers.onOpen(item.id);
         }}
       />
-      <div className="relative flex shrink-0">
+      <div
+        className={cn("relative flex shrink-0", !isHeader && "h-12 self-start")}
+      >
         <DragHandle
           {...dragAttributes}
           {...dragListeners}
           size="sm"
           disabled={isBusy}
-          aria-label={`Reorder ${itemActionLabel}`}
+          aria-label={
+            place === undefined
+              ? `Reorder ${itemActionLabel}`
+              : `Reorder ${itemActionLabel}, ${place}`
+          }
+          onMove={(offset) => {
+            handlers.onMove(item.id, offset);
+          }}
         />
       </div>
       {isHeader ? null : (
-        <div className="relative flex w-19 shrink-0 flex-col items-start justify-center py-1.5">
-          <ItemLengthEditor
-            item={item}
-            onChange={(length) => {
-              handlers.onChangeLength(item, length);
-            }}
-            onInvalid={(message) => {
-              handlers.onInvalidLength(message);
-            }}
-          />
+        <div className="relative flex w-19 shrink-0 flex-col items-start py-2.5 pointer-coarse:py-2">
+          <span className="flex min-h-7 items-center pointer-coarse:min-h-8">
+            <ItemLengthEditor
+              item={item}
+              onChange={(length) => {
+                handlers.onChangeLength(item, length);
+              }}
+              onInvalid={(message) => {
+                handlers.onInvalidLength(message);
+              }}
+            />
+          </span>
           {timingLabels.map((label) => (
             <span
               key={label}
@@ -324,7 +340,7 @@ export const PlanItemRow = ({
           ))}
         </div>
       )}
-      <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2 pr-2">
+      <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2.5 pr-2 pointer-coarse:py-2">
         {isHeader ? (
           <HeaderRowContent
             title={displayTitle}
@@ -345,6 +361,7 @@ export const PlanItemRow = ({
       <div
         className={cn(
           "relative flex items-center pr-1.5 max-sm:hidden",
+          !isHeader && "h-12 self-start",
           revealWithRow(isDragged)
         )}
       >
@@ -445,7 +462,7 @@ const InsertAfter = ({
 
 interface SortablePlanItemProps extends Omit<
   PlanItemRowProps,
-  "dragAttributes" | "dragListeners" | "isDragged"
+  "dragAttributes" | "dragListeners" | "place" | "isDragged"
 > {
   isDragging: boolean;
 }
@@ -462,6 +479,8 @@ const SortablePlanItem = ({
     transform,
     transition,
     isDragging: isSortableDragging,
+    index,
+    items,
   } = useSortable({ id: item.id, transition: sortableTransition });
 
   const motion = sortableMotion({ transform, transition });
@@ -488,6 +507,7 @@ const SortablePlanItem = ({
         isDragged={isDragging || isSortableDragging}
         dragAttributes={attributes}
         dragListeners={listeners}
+        place={`${index + 1} of ${items.length}`}
       />
       <InsertAfter
         itemTitle={item.title || "this item"}

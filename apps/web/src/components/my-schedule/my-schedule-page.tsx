@@ -17,8 +17,8 @@ import { useCallback, useState } from "react";
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
 import {
+  MySchedulePageSkeleton,
   PAGE_GRID,
-  ScheduleRowsSkeleton,
 } from "@/components/my-schedule/my-schedule-skeletons";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
@@ -36,6 +36,7 @@ import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useRemoveBlockout } from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { currentDate } from "@/lib/clock";
+import { ReplayMask } from "@/lib/replay-mask";
 
 const Section = ({
   icon,
@@ -67,7 +68,6 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
       ? ""
       : `${formatTimeOfDay(startsAt, timeZone)} to ${formatTimeOfDay(endsAt, timeZone)}`,
     repeats ? "Repeats" : "",
-    reason,
   ]
     .filter((part) => part !== "")
     .join(" · ");
@@ -75,8 +75,12 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
     <li className="flex min-h-11 items-center gap-4 px-3.5 py-2 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{days}</span>
-        {detail === "" ? null : (
-          <span className="text-muted-foreground block">{detail}</span>
+        {detail === "" && reason === "" ? null : (
+          <span className="text-muted-foreground block">
+            {detail}
+            {detail === "" || reason === "" ? null : " · "}
+            <ReplayMask>{reason}</ReplayMask>
+          </span>
         )}
       </span>
       {/* Planning Center asks which repeats to remove, so those are edited there. */}
@@ -172,6 +176,11 @@ export const MySchedulePage = () => {
     );
   }
 
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (scheduleQuery.isPending) {
+    return <MySchedulePageSkeleton />;
+  }
+
   const rows = (listed: readonly MyScheduleEntry[]) => (
     <PanelBody render={<ul />}>
       {listed.map((entry) => (
@@ -233,11 +242,7 @@ export const MySchedulePage = () => {
               title="Coming up"
               count={confirmed.length}
             >
-              {scheduleQuery.data === undefined ? (
-                <ScheduleRowsSkeleton rows={4} />
-              ) : (
-                rows(confirmed)
-              )}
+              {rows(confirmed)}
               {loaded && confirmed.length === 0 ? (
                 <PanelSection>
                   <span className="text-muted-foreground">

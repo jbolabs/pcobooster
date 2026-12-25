@@ -12,8 +12,13 @@ export const queryKeys = {
   plans: (serviceTypeId: string | null) => ["plans", serviceTypeId] as const,
   planWindow: (serviceTypeId: string, startDay: string, days: "14" | "30") =>
     ["plans", serviceTypeId, "window", startDay, days] as const,
+  noteCategories: (serviceTypeId: string) =>
+    ["note-categories", serviceTypeId] as const,
   planHistory: (serviceTypeId: string) =>
     ["plans", serviceTypeId, "history"] as const,
+  /** Read together, so what every service type has reached is known at once. */
+  pastPlans: (serviceTypeIds: readonly string[]) =>
+    ["past-plans", ...serviceTypeIds] as const,
   planTemplates: (serviceTypeId: string) =>
     ["plan-templates", serviceTypeId] as const,
   planDetails: (serviceTypeId: string, planId: string) =>

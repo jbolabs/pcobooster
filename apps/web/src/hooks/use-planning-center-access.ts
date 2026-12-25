@@ -121,3 +121,13 @@ export const useEditableServiceTypes = (
     ({ id }) => serviceTypeAbilities(snapshot, id).editPlans
   );
 };
+
+/** Whether the person can edit one service type's plans; never in the read-only demo. */
+export const useCanEditPlans = (serviceTypeId: string): boolean => {
+  const { snapshot, demo } = usePlanningCenterAccess();
+  return (
+    snapshot !== null &&
+    !demo &&
+    serviceTypeAbilities(snapshot, serviceTypeId).editPlans
+  );
+};

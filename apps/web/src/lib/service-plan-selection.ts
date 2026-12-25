@@ -50,3 +50,16 @@ export const servicePlanWindows = (
       days: windowIndex === 0 ? "30" : "14",
     };
   });
+
+/** How many windows ahead a search looks by itself, about 12 weeks; the button goes further. */
+export const SEARCH_WINDOWS_AHEAD = 5;
+
+/** The last day the given windows cover. */
+export const lastDayOfWindows = (
+  windows: readonly { startDay: string; days: "14" | "30" }[]
+): string | null => {
+  const last = windows.at(-1);
+  return last === undefined
+    ? null
+    : addCalendarDaysToDayKey(last.startDay, Number(last.days) - 1);
+};

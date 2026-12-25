@@ -38,7 +38,6 @@ interface TimesPanelProps {
   >["teamPositionGroups"];
   assignmentsLoading: boolean;
   savingId: string | null;
-  deletingId: string | null;
   creating: boolean;
   canManageTimes: boolean;
   onAddTime: () => void;
@@ -55,7 +54,6 @@ const TimesPanel = ({
   teamPositionGroups,
   assignmentsLoading,
   savingId,
-  deletingId,
   creating,
   canManageTimes,
   onAddTime,
@@ -94,7 +92,6 @@ const TimesPanel = ({
             edit={edit}
             valid={isValidPlanTimeEdit(edit)}
             saving={savingId === planTime.id}
-            deleting={deletingId === planTime.id}
             assignmentGroups={teamPositionGroups ?? []}
             assignmentsLoading={assignmentsLoading}
             onEditChange={(patch) => {
@@ -106,8 +103,8 @@ const TimesPanel = ({
             onPersist={() => {
               onPersist(planTime);
             }}
-            onDelete={async () => {
-              await onDelete(planTime);
+            onDelete={() => {
+              onDelete(planTime);
             }}
           />
         );
@@ -130,7 +127,6 @@ const TimesTabContent = ({
     assignmentsLoading,
     isLoading,
     savingId,
-    deletingId,
     creating,
     addTimeOpen,
     setAddTimeOpen,
@@ -152,7 +148,6 @@ const TimesTabContent = ({
     teamPositionGroups,
     assignmentsLoading,
     savingId,
-    deletingId,
     creating,
     canManageTimes,
     onAddTime: openAddTime,

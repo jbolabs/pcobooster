@@ -1,3 +1,4 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -14,10 +15,6 @@ import { scheduleMutationKey } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
 export type PlanPersonStatusCode = "C" | "U" | "D";
-
-/** The fault's message (written for people), or the failure's own; never blank. */
-const formatUpdateStatusError = (error: Error): string =>
-  error.message === "" ? "Failed to update status" : error.message;
 
 export const useUpdatePlanPersonStatus = ({
   onSuccess,
@@ -70,7 +67,7 @@ export const useUpdatePlanPersonStatus = ({
       if (isMissingPlanPersonError(err)) {
         settleScheduleMutationQueries(queryClient, variables.context ?? {});
       }
-      const message = formatUpdateStatusError(err);
+      const message = failureMessage(err, "Couldn't change the status.");
       setUpdateError(message);
       onError?.(message);
     },

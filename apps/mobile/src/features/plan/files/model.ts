@@ -6,6 +6,8 @@ import {
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
+import type { AppSymbolName } from "../../../design/symbols";
+
 /** `unknown`: Planning Center gives no type, so the preview asks for a PDF and falls back to the link. */
 export type PlanFileKind =
   | "pdf"
@@ -38,6 +40,32 @@ export const planFileKind = (file: PlanFile): PlanFileKind => {
     return "document";
   }
   return planFileIsUntyped(file) ? "unknown" : "link";
+};
+
+interface PlanFileLook {
+  readonly symbol: AppSymbolName;
+  readonly label: string;
+}
+
+const IMAGE_FILE = /\.(?:png|jpe?g|gif|webp)$/u;
+const KIND_LOOKS: Record<PlanFileKind, PlanFileLook> = {
+  audio: { symbol: "audio", label: "Audio" },
+  document: { symbol: "document", label: "Document" },
+  link: { symbol: "link", label: "Link" },
+  pdf: { symbol: "document", label: "PDF" },
+  unknown: { symbol: "attachment", label: "File" },
+  video: { symbol: "video", label: "Video" },
+};
+
+/** The icon and type name a file's row shows, as a song's files do. */
+export const planFileLook = (file: PlanFile): PlanFileLook => {
+  const kind = planFileKind(file);
+  const isImage =
+    file.contentType.toLowerCase().startsWith("image/") ||
+    IMAGE_FILE.test(file.filename.toLowerCase());
+  return kind === "document" && isImage
+    ? { symbol: "image", label: "Image" }
+    : KIND_LOOKS[kind];
 };
 
 /** Whether the file is attached to the item, or to its song, arrangement, or key. */

@@ -4,7 +4,11 @@
  * asset downloadable with the hash the manifest lists, and "no update available" for a phone that
  * already runs it.
  */
-import { UPDATE_CHECK_PATH } from "@pcobooster/contracts/mobile-updates";
+import {
+  AUDIENCE_PARAM,
+  UPDATE_CHECK_PATH,
+} from "@pcobooster/contracts/mobile-updates";
+import type { UpdateAudience } from "@pcobooster/contracts/mobile-updates";
 import { Schema } from "effect";
 
 import { sha256Base64Url } from "./update-manifest";
@@ -108,6 +112,8 @@ export type ExpectedAnswer =
 export interface LiveCheckInput {
   readonly origin: string;
   readonly runtimeVersion: string;
+  /** Whose phone to ask as. */
+  readonly audience: UpdateAudience;
   readonly expected: ExpectedAnswer;
   readonly verify: Verify;
   readonly fetch: typeof globalThis.fetch;
@@ -123,18 +129,21 @@ export type PhoneRequest = Omit<LiveCheckInput, "expected">;
 const requestAsPhone = async (
   input: PhoneRequest,
   currentUpdateId: string
-): Promise<Response> =>
-  await input.fetch(`${input.origin}${UPDATE_CHECK_PATH}`, {
-    headers: {
-      accept: "multipart/mixed",
-      "expo-protocol-version": "1",
-      "expo-platform": "ios",
-      "expo-runtime-version": input.runtimeVersion,
-      "expo-expect-signature": 'sig, keyid="main", alg="rsa-v1_5-sha256"',
-      "expo-current-update-id": currentUpdateId,
-      "expo-embedded-update-id": EMBEDDED_UPDATE_ID,
-    },
+): Promise<Response> => {
+  const headers = new Headers({
+    accept: "multipart/mixed",
+    "expo-protocol-version": "1",
+    "expo-platform": "ios",
+    "expo-runtime-version": input.runtimeVersion,
+    "expo-expect-signature": 'sig, keyid="main", alg="rsa-v1_5-sha256"',
+    "expo-current-update-id": currentUpdateId,
+    "expo-embedded-update-id": EMBEDDED_UPDATE_ID,
   });
+  if (input.audience === "testers") {
+    headers.set("expo-extra-params", `${AUDIENCE_PARAM}="testers"`);
+  }
+  return await input.fetch(`${input.origin}${UPDATE_CHECK_PATH}`, { headers });
+};
 
 const askAsPhone = async (
   input: PhoneRequest,

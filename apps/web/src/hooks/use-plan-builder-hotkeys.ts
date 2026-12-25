@@ -2,6 +2,7 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
+import { isOnDragHandle } from "@/lib/drag-handle-keys";
 
 type PlanBuilderShortcutId = (typeof PLAN_BUILDER_SHORTCUTS)[number]["id"];
 
@@ -11,6 +12,19 @@ const bindingOf = (id: PlanBuilderShortcutId) => {
     throw new Error(`Unknown plan builder shortcut: ${id}`);
   }
   return found.binding;
+};
+
+/** Leaves the key to a text field, which has its own undo for what was typed. */
+const outsideTextFields = (action: () => void) => (event: KeyboardEvent) => {
+  const { target } = event;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement
+  ) {
+    return;
+  }
+  event.preventDefault();
+  action();
 };
 
 interface UsePlanBuilderHotkeysOptions {
@@ -24,6 +38,8 @@ interface UsePlanBuilderHotkeysOptions {
   onRemove: (itemId: string) => void;
   onAddSong: () => void;
   onAddBasic: (kind: "header" | "item") => void;
+  onUndo: () => void;
+  onRedo: () => void;
   /** Escape hides the details first, then clears the selection. */
   onEscape: () => void;
 }
@@ -39,6 +55,8 @@ export const usePlanBuilderHotkeys = ({
   onRemove,
   onAddSong,
   onAddBasic,
+  onUndo,
+  onRedo,
   onEscape,
 }: UsePlanBuilderHotkeysOptions) => {
   const selectedIndex =
@@ -86,8 +104,10 @@ export const usePlanBuilderHotkeys = ({
   );
   useHotkey(
     "ArrowDown",
-    () => {
-      step(1);
+    (event) => {
+      if (!isOnDragHandle(event)) {
+        step(1);
+      }
     },
     anywhere
   );
@@ -100,8 +120,10 @@ export const usePlanBuilderHotkeys = ({
   );
   useHotkey(
     "ArrowUp",
-    () => {
-      step(-1);
+    (event) => {
+      if (!isOnDragHandle(event)) {
+        step(-1);
+      }
     },
     anywhere
   );
@@ -139,5 +161,14 @@ export const usePlanBuilderHotkeys = ({
     },
     anywhere
   );
+  // One change a press. Works from a dropdown just changed, which `ignoreInputs` would skip.
+  const undoOptions = {
+    enabled,
+    ignoreInputs: false,
+    preventDefault: false,
+    requireReset: true,
+  };
+  useHotkey(bindingOf("plan.undo"), outsideTextFields(onUndo), undoOptions);
+  useHotkey(bindingOf("plan.redo"), outsideTextFields(onRedo), undoOptions);
   useHotkey(bindingOf("plan.clear"), onEscape, onRow);
 };

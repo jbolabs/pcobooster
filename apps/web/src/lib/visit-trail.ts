@@ -5,6 +5,8 @@ import type { PeopleDashboardScope } from "@/lib/people-dashboard";
 /** What lists keep for a return to them; each page's names start with its section. */
 export interface KeptState {
   "services.search": string;
+  /** Whether the search has been taken to past services too. */
+  "services.past": boolean;
   "services.windows": { anchor: Date; future: number; history: number };
   "people.search": string;
   "people.sort": "name" | "lastServed" | "tiredness";

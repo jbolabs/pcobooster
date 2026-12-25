@@ -116,10 +116,12 @@ import { useChordChartSong } from "@/hooks/use-chord-chart-song";
 import { useChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import type { ChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
+import { topOpenLayer } from "@/lib/open-layer";
 import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
@@ -1296,8 +1298,12 @@ const LeaveGuard = ({
 }) => {
   const unsaved = workspace.exit.kind !== "leave";
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => {
+    shouldBlockFn: ({ action, current, next }) => {
       if (allowNavigation.current || !unsaved) {
+        return false;
+      }
+      // Back closes an open dialog first (`BackClosesLayer`), which leaves nothing.
+      if (action === "BACK" && topOpenLayer() !== undefined) {
         return false;
       }
       // Staying on this arrangement (another preview key, or filling in the URL) stays in
@@ -1575,7 +1581,7 @@ const ChartEditor = ({
         {(video, controls) => (
           <>
             <div
-              className="group/panes flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-2"
+              className="group/panes flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-1 md:grid-rows-2 lg:grid-cols-2 lg:grid-rows-1"
               data-to-edge={controls === null || undefined}
             >
               <EditorPane
@@ -1715,7 +1721,9 @@ const NoArrangements = ({
     <PageShell layout="center">
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>{song.title} has no arrangements</EmptyTitle>
+          <EmptyTitle>
+            <h1>{song.title} has no arrangements</h1>
+          </EmptyTitle>
           <EmptyDescription>
             Chord charts belong to an arrangement. Create one to start writing.
           </EmptyDescription>
@@ -1807,6 +1815,7 @@ export const ChordChartEditorPage = ({
   search: SongPageSearch;
 }) => {
   const { data, error, isFetching, refetch } = useChordChartSong(songId);
+  usePageTitle(data === undefined ? null : `${data.song.title} chart`);
   const access = useChordChartEditAccess();
   const canEdit = access === "editor";
   const { selection, show } = useSongSelection(

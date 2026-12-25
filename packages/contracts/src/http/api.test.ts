@@ -229,6 +229,24 @@ const addedSinceCutover = [
     feature: null,
     planningCenter: true,
   },
+  {
+    tag: "catalog.updatePlan",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.noteCategories",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.setNote",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
   { tag: "planFiles.list", kind: "read", feature: null, planningCenter: true },
   { tag: "planFiles.open", kind: "read", feature: null, planningCenter: true },
   {

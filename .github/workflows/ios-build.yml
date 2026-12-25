@@ -1,0 +1,101 @@
+name: iOS build
+
+# Builds the iPhone app and starts it in a simulator, without signing it. Pull requests run it to
+# prove a native change still builds; the "iPhone build" workflow runs it for the build people get.
+# No credentials: nothing here can sign, upload, or publish.
+on:
+  pull_request:
+    paths:
+      - apps/mobile/app.config.ts
+      - apps/mobile/package.json
+      - apps/mobile/assets/catalog/**
+      - apps/mobile/flows/smoke/**
+      - apps/mobile/modules/**
+      - apps/mobile/scripts/build-ios.sh
+      - apps/mobile/scripts/release/**
+      - apps/mobile/scripts/release-ios.sh
+      - apps/mobile/scripts/release-smoke.sh
+      - patches/**
+      - .github/workflows/ios-build.yml
+      - .github/workflows/ios-release.yml
+  workflow_call:
+    inputs:
+      release:
+        description: Keep the archive for the job that signs and uploads it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    name: Build the iPhone app without signing
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      LANG: en_US.UTF-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup toolchain
+        uses: ./.github/actions/setup
+      - name: Show Xcode and free disk
+        run: |
+          xcodebuild -version
+          df -h "$GITHUB_WORKSPACE"
+      - name: Install Maestro and create its simulator
+        env:
+          MAESTRO_VERSION: 2.14.0
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 --check --quiet
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/maestro.zip"
+          xcrun simctl create agent-sim-1 "iPhone 17 Pro"
+          {
+            echo "MAESTRO_BIN=$RUNNER_TEMP/maestro/bin/maestro"
+            echo "MAESTRO_CLI_NO_ANALYTICS=1"
+            echo "JAVA_HOME=$JAVA_HOME_17_arm64"
+          } >> "$GITHUB_ENV"
+      - name: Start the app in a simulator
+        run: bun run --cwd apps/mobile ios:release-smoke --build
+      - name: Archive
+        env:
+          # Above every build a Mac uploaded, and never reused: a new run always gets a new number.
+          # A pull request's build is never uploaded, so its number claims nothing.
+          RELEASE: ${{ inputs.release }}
+        run: |
+          build=999999
+          if [[ "$RELEASE" == true ]]; then build=$((1000 + GITHUB_RUN_NUMBER)); fi
+          BUILD_NUMBER="$build" bun run --cwd apps/mobile ios:release --prepare
+      # tar keeps the symlinks and file modes the signing job checks.
+      - name: Pack the archive for signing
+        if: inputs.release
+        run: >
+          tar -czf "$RUNNER_TEMP/ios-archive.tar.gz" -C apps/mobile build/release build/derived/Build/Products/Release-iphonesimulator/PCOBooster.app .captures/release-smoke
+      - name: Keep the archive
+        if: inputs.release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-archive
+          path: ${{ runner.temp }}/ios-archive.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Keep what the simulator showed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator-start
+          path: apps/mobile/.captures/release-smoke
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

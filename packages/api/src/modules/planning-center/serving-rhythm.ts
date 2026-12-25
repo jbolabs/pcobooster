@@ -56,7 +56,7 @@ const median = (values: readonly number[]) => {
  * days are distinct past service days (rehearsals excluded) from schedules the
  * person did not decline; the typical gap is the median gap between them.
  * Requests and declines look back only: schedules dated in the history window,
- * through today.
+ * through today. Days declined ahead are listed, so nobody asks for them again.
  */
 export const buildServingRhythm = (
   schedules: readonly RhythmSchedule[],
@@ -72,6 +72,7 @@ export const buildServingRhythm = (
 
   const pastDays = new Map<string, number>();
   const futureDays = new Map<string, number>();
+  const declinedAhead = new Set<string>();
   let requests = 0;
   let declined = 0;
   let pendingUpcoming = 0;
@@ -86,6 +87,11 @@ export const buildServingRhythm = (
     }
     if (isDeclinedStatus(schedule.status)) {
       declined += inWindow ? 1 : 0;
+      if (scheduleDaysAgo <= 0) {
+        declinedAhead.add(
+          formatCalendarDayInTimeZone(schedule.sortDate, orgTimeZone)
+        );
+      }
       continue;
     }
     // Today's unanswered request still needs an answer.
@@ -133,5 +139,6 @@ export const buildServingRhythm = (
     nextPendingOn: nextPending
       ? formatCalendarDayInTimeZone(nextPending, orgTimeZone)
       : null,
+    declinedAhead: [...declinedAhead].toSorted(),
   };
 };

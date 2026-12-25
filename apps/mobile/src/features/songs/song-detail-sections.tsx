@@ -1,6 +1,5 @@
 import {
   arrangementRows,
-  historyCountLine,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
@@ -9,10 +8,7 @@ import {
   songFacts,
   splitSongHistory,
 } from "@pcobooster/planning-center-models/song-detail";
-import type {
-  ArrangementRowData,
-  SongFact,
-} from "@pcobooster/planning-center-models/song-detail";
+import type { ArrangementRowData } from "@pcobooster/planning-center-models/song-detail";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -27,12 +23,13 @@ import {
 
 import { failureMessage } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
+import { CardCell, CardCells } from "../../components/card-cells";
+import { CardHeader } from "../../components/card-header";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { KeyBadge } from "../../components/key-badge";
 import { LoadingOrOffline } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { Skeleton } from "../../components/skeleton";
 import { StatusBadge } from "../../components/status-badge";
 import { SurfaceCard } from "../../components/surface-card";
@@ -65,6 +62,12 @@ const CHART_PREVIEW_LINES = 8;
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
+  keys: {
+    columnGap: Spacing.lg,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: Spacing.xs,
+  },
   factCell: { flexBasis: "30%", flexGrow: 1, gap: Spacing.xs },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.lg },
   inline: {
@@ -85,7 +88,6 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: Spacing.xxs },
   section: { gap: Spacing.sm },
-  sectionTitle: { paddingHorizontal: Spacing.xs },
   stack: { gap: Spacing.sm, padding: Spacing.lg },
   theme: {
     backgroundColor: colors.surfaceSecondary,
@@ -196,28 +198,6 @@ export const SongHeader = ({ model }: { model: SongDetailModel }) => {
   );
 };
 
-const FactCell = ({ fact }: { fact: SongFact }) => (
-  <View
-    accessibilityLabel={[fact.label, fact.accessibilityValue, fact.caption]
-      .filter((part) => part !== null)
-      .join(", ")}
-    accessible
-    style={styles.factCell}
-  >
-    <AppText color={colors.inkSecondary} font="meta">
-      {fact.label}
-    </AppText>
-    <AppText font="title3" tabular weight="semibold">
-      {fact.value}
-    </AppText>
-    {fact.caption === null ? null : (
-      <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
-        {fact.caption}
-      </AppText>
-    )}
-  </View>
-);
-
 /** Last sung, next planned, and how often in the past year and in which keys. Never advice. */
 export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
   const timeZone = useOrgTimeZone();
@@ -253,17 +233,24 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
     );
   }
   return (
-    <SurfaceCard>
-      <View style={styles.facts} testID="song-facts">
+    <SurfaceCard padding="none">
+      <CardCells testID="song-facts">
         {songFacts(
           history.data.entries,
           model.now,
           timeZone,
           history.data.truncated
         ).map((fact) => (
-          <FactCell fact={fact} key={fact.label} />
+          <CardCell
+            caption={fact.caption}
+            key={fact.label}
+            label={fact.label}
+            spokenValue={fact.accessibilityValue}
+            value={fact.value}
+            width="compact"
+          />
         ))}
-      </View>
+      </CardCells>
     </SurfaceCard>
   );
 };
@@ -376,12 +363,10 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
     );
   }
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionTitle}>
-        <SectionHeader title="Chord chart" />
-      </View>
-      <SurfaceCard padding="none">{body}</SurfaceCard>
-    </View>
+    <SurfaceCard padding="none">
+      <CardHeader title="Chord chart" />
+      {body}
+    </SurfaceCard>
   );
 };
 
@@ -458,7 +443,7 @@ const ArrangementRow = ({
           </AppText>
         )}
         {row.keys.length === 0 ? null : (
-          <View style={styles.chips}>
+          <View style={styles.keys}>
             {row.keys.map((key) => (
               <View
                 accessibilityLabel={`Key ${keyOptionLabel(key)}`}
@@ -481,7 +466,7 @@ const ArrangementRow = ({
           </View>
         )}
         {row.sequence.length === 0 ? null : (
-          <AppText color={colors.inkTertiary} font="meta" numberOfLines={2}>
+          <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
             {row.sequence.join(", ")}
           </AppText>
         )}
@@ -521,7 +506,7 @@ export const SongArrangementsSection = ({
   if (rows.length > 0) {
     body = rows.map((row, index) => (
       <View key={row.id}>
-        {index > 0 ? <Hairline inset={Spacing.lg} /> : null}
+        {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
         <ArrangementRow model={model} row={row} />
       </View>
     ));
@@ -542,15 +527,13 @@ export const SongArrangementsSection = ({
     body = <LoadingLines label="Loading arrangements" />;
   }
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionTitle}>
-        <SectionHeader
-          count={rows.length === 0 ? undefined : rows.length}
-          title="Arrangements"
-        />
-      </View>
-      <SurfaceCard padding="none">{body}</SurfaceCard>
-    </View>
+    <SurfaceCard padding="none">
+      <CardHeader
+        summary={rows.length === 0 ? null : String(rows.length)}
+        title="Arrangements"
+      />
+      {body}
+    </SurfaceCard>
   );
 };
 
@@ -621,7 +604,9 @@ const HistoryRow = ({
         )}
       </View>
       {entry.startingKey === null || entry.startingKey === "" ? null : (
-        <KeyBadge songKey={entry.startingKey} />
+        <View>
+          <KeyBadge songKey={entry.startingKey} />
+        </View>
       )}
       {opens ? <Chevron /> : null}
     </Pressable>
@@ -639,7 +624,7 @@ const HistoryRows = ({
 }) =>
   entries.map((entry, index) => (
     <View key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}`}>
-      {index > 0 ? <Hairline inset={Spacing.lg} /> : null}
+      {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
       <HistoryRow entry={entry} namesArrangement={namesArrangement} now={now} />
     </View>
   ));
@@ -653,14 +638,10 @@ export const SongHistorySection = ({ model }: { model: SongDetailModel }) => {
   const { history } = model;
   if (history.data === undefined) {
     return history.error === null ? (
-      <View style={styles.section}>
-        <View style={styles.sectionTitle}>
-          <SectionHeader title="History" />
-        </View>
-        <SurfaceCard padding="none">
-          <LoadingLines label="Loading history" />
-        </SurfaceCard>
-      </View>
+      <SurfaceCard padding="none">
+        <CardHeader title="Past year" />
+        <LoadingLines label="Loading history" />
+      </SurfaceCard>
     ) : null;
   }
   const { entries } = history.data;
@@ -670,73 +651,66 @@ export const SongHistorySection = ({ model }: { model: SongDetailModel }) => {
   return (
     <>
       {upcoming.length === 0 ? null : (
-        <View style={styles.section}>
-          <View style={styles.sectionTitle}>
-            <SectionHeader count={upcoming.length} title="Planned" />
-          </View>
-          <SurfaceCard padding="none">
+        <SurfaceCard padding="none">
+          <CardHeader summary={String(upcoming.length)} title="Planned" />
+          <HistoryRows
+            entries={upcoming}
+            namesArrangement={namesArrangement}
+            now={model.now}
+          />
+        </SurfaceCard>
+      )}
+      <SurfaceCard padding="none">
+        <CardHeader
+          summary={
+            past.length === 0
+              ? null
+              : `${past.length}${history.data.truncated ? "+" : ""}`
+          }
+          title="Past year"
+        />
+        {past.length === 0 ? (
+          <InlineFailure
+            message={
+              entries.length > 0
+                ? "Not sung in the past year."
+                : "Not scheduled in the past year."
+            }
+          />
+        ) : (
+          <>
             <HistoryRows
-              entries={upcoming}
+              entries={shown}
               namesArrangement={namesArrangement}
               now={model.now}
             />
-          </SurfaceCard>
-        </View>
-      )}
-      <View style={styles.section}>
-        <View style={styles.sectionTitle}>
-          <SectionHeader
-            count={past.length === 0 ? undefined : past.length}
-            title="Past year"
-          />
-          <AppText color={colors.inkSecondary} font="meta">
-            {historyCountLine(entries, model.now, history.data.truncated)}
-          </AppText>
-        </View>
-        <SurfaceCard padding="none">
-          {past.length === 0 ? (
-            <InlineFailure
-              message={
-                entries.length > 0
-                  ? "Not sung in the past year."
-                  : "Not scheduled in the past year."
-              }
-            />
-          ) : (
-            <>
-              <HistoryRows
-                entries={shown}
-                namesArrangement={namesArrangement}
-                now={model.now}
-              />
-              {past.length > HISTORY_PREVIEW ? (
-                <>
-                  <Hairline />
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setShowsAll(!showsAll);
-                    }}
-                    style={(state) => [
-                      {
-                        alignItems: "center",
-                        minHeight: Metrics.minimumTapTarget,
-                        justifyContent: "center",
-                      },
-                      pressedFill(state),
-                    ]}
-                    testID="song-history-toggle"
-                  >
-                    <AppText font="rowDetail" weight="medium">
-                      {showsAll ? "Show less" : `Show all ${past.length}`}
-                    </AppText>
-                  </Pressable>
-                </>
-              ) : null}
-            </>
-          )}
-        </SurfaceCard>
-      </View>
+            {past.length > HISTORY_PREVIEW ? (
+              <>
+                <Hairline color={colors.hairlineSubtle} />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setShowsAll(!showsAll);
+                  }}
+                  style={(state) => [
+                    {
+                      alignItems: "center",
+                      minHeight: Metrics.minimumTapTarget,
+                      justifyContent: "center",
+                    },
+                    pressedFill(state),
+                  ]}
+                  testID="song-history-toggle"
+                >
+                  <AppText font="rowDetail" weight="medium">
+                    {showsAll ? "Show less" : `Show all ${past.length}`}
+                  </AppText>
+                </Pressable>
+              </>
+            ) : null}
+          </>
+        )}
+      </SurfaceCard>
     </>
   );
 };

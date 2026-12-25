@@ -114,7 +114,7 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
     formatCalendarDateLabel(startsAt, timeZone, "weekdayMonthDay")
   );
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
       {[...days].map(([day, dayTimes]) => (
         <Fragment key={day}>
           {days.size === 1 ? null : (
@@ -122,24 +122,29 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
               {day}
             </div>
           )}
-          {dayTimes.map((time) => (
-            <div key={time.id} className="col-span-full grid grid-cols-subgrid">
-              <dt className="font-medium tabular-nums">
-                {formatTimeOfDay(time.startsAt, timeZone)}
-              </dt>
-              <dd>
-                {time.name}
-                {time.called.length === 0 ? null : (
-                  <span className="text-muted-foreground block text-xs">
-                    {time.called.join(", ")}
-                  </span>
-                )}
-              </dd>
-            </div>
-          ))}
+          <dl className="col-span-full grid grid-cols-subgrid gap-y-1">
+            {dayTimes.map((time) => (
+              <div
+                key={time.id}
+                className="col-span-full grid grid-cols-subgrid"
+              >
+                <dt className="font-medium tabular-nums">
+                  {formatTimeOfDay(time.startsAt, timeZone)}
+                </dt>
+                <dd>
+                  {time.name}
+                  {time.called.length === 0 ? null : (
+                    <span className="text-muted-foreground block text-xs">
+                      {time.called.join(", ")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Fragment>
       ))}
-    </dl>
+    </div>
   );
 };
 

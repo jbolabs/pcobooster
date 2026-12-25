@@ -26,7 +26,11 @@ const createQueryClient = (presentationScope: string): QueryClient => {
   const expireSession = browserSessionExpiry();
   return new QueryClient({
     queryCache: createReadErrorCache(captureAnalyticsException, expireSession),
-    mutationCache: new MutationCache({ onError: expireSession }),
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        expireSession?.(error, "write");
+      },
+    }),
     defaultOptions: {
       queries: {
         gcTime: QUERY_GC_TIME_MS,
@@ -62,6 +66,9 @@ export const getRouter = () => {
     defaultPendingMinMs: 0,
     defaultErrorComponent: PageCrash,
     scrollRestoration: true,
+    // A page opens at its top. The router otherwise hands the last page's scroll position to
+    // whatever sits in the same place on the next one.
+    scrollToTopSelectors: ["#page-content > div", "[data-page-scroll]"],
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;

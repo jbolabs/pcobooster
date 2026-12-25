@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as GitHub from "@alchemy.run/github";
 /**
@@ -19,6 +21,7 @@ import { existingZoneId } from "./scripts/cloudflare/zones";
 import { accountApiTokenProvider } from "./scripts/infra/cloudflare";
 import { gitHubProviders, GitHubRuleset } from "./scripts/infra/github";
 import { mainRuleset } from "./scripts/infra/main-ruleset";
+import { IOS_RELEASE_ENVIRONMENTS } from "./scripts/secrets/ios-release-keys";
 
 const owner = "jbolabs";
 const repository = "pcobooster";
@@ -189,15 +192,6 @@ export const environments: readonly DeployEnvironment[] = [
       INFISICAL_OIDC_AUDIENCE: "https://github.com/jbolabs",
     },
   },
-  {
-    id: "TestFlightEnvironment",
-    name: "testflight",
-    target: production,
-    // Merging iOS changes to `main` is the approval, as for production.
-    reviewers: undefined,
-    branches: { customBranchPolicies: ["main"] },
-    variables: {},
-  },
 ];
 
 const ciState = Layer.unwrap(
@@ -232,6 +226,68 @@ const deployTarget = Effect.fn("deployTarget")(function* deployTarget(
       environment,
       name: "CLOUDFLARE_API_TOKEN",
       value: token.value,
+    }).pipe(RemovalPolicy.retain());
+  }
+  return token.tokenId;
+});
+
+/** The bucket production's installed apps get updates from (`mobile-update-bucket.ts`). */
+const updateBucketPolicy: Cloudflare.ApiToken.Policy = {
+  effect: "allow",
+  permissionGroups: ["Workers R2 Storage Bucket Item Write"],
+  resources: {
+    [`com.cloudflare.edge.r2.bucket.${accountId}_default_pcobooster-prod-mobile-updates`]:
+      "*",
+  },
+};
+
+const s3SecretAccessKey = (token: Redacted.Redacted): Redacted.Redacted =>
+  Redacted.make(
+    createHash("sha256").update(Redacted.value(token)).digest("hex")
+  );
+
+/**
+ * Where iOS releases wait: GitHub starts a job in one of these only from `main`, and only after
+ * Jake approves it. Jake also starts releases, so approving one you started stays allowed.
+ *
+ * Alchemy gives them a token that reads and writes the update bucket and nothing else. R2 accepts
+ * a bucket-scoped token only through its S3 API, whose access key is the token's id and whose
+ * secret is the SHA-256 of its value. `bun run ios:release-keys` adds the signing keys, which must
+ * stay out of Alchemy's state.
+ */
+const iosReleaseEnvironments = Effect.gen(function* iosReleaseEnvironments() {
+  const token = yield* Cloudflare.ApiToken.AccountApiToken(
+    `MobileUpdatesToken${deployTokens.generation}`,
+    {
+      name: `pcobooster-mobile-updates-g${deployTokens.generation}`,
+      accountId,
+      policies: [updateBucketPolicy],
+      expiresOn: deployTokens.expiresOn,
+    }
+  );
+  for (const name of IOS_RELEASE_ENVIRONMENTS) {
+    const environment = yield* GitHub.Environment(name, {
+      owner,
+      repository,
+      name,
+      reviewers: { users: ["jakebodea"] },
+      deploymentBranchPolicy: { customBranchPolicies: ["main"] },
+    }).pipe(RemovalPolicy.retain());
+    const target = { owner, repository, environment: name };
+    // Reading the environment's id makes Alchemy create it before anything is stored in it.
+    yield* GitHub.Variable(`${name}UpdatesBucketKeyId`, {
+      ...target,
+      name: "UPDATES_BUCKET_ACCESS_KEY_ID",
+      value: Output.all(token.tokenId, environment.environmentId).pipe(
+        Output.map(([tokenId]) => tokenId)
+      ),
+    }).pipe(RemovalPolicy.retain());
+    yield* GitHub.Secret(`${name}UpdatesBucketSecret`, {
+      ...target,
+      name: "UPDATES_BUCKET_SECRET_ACCESS_KEY",
+      value: Output.all(token.value, environment.environmentId).pipe(
+        Output.map(([value]) => s3SecretAccessKey(value))
+      ),
     }).pipe(RemovalPolicy.retain());
   }
   return token.tokenId;
@@ -330,10 +386,7 @@ export default Alchemy.Stack(
         CLOUDFLARE_ACCOUNT_ID: accountId,
         ...environment.variables,
       };
-      if (
-        environment.name !== "testflight" &&
-        environment.name !== "cloudflare-preview-cleanup"
-      ) {
+      if (environment.name !== "cloudflare-preview-cleanup") {
         Object.assign(variables, {
           PCOBOOSTER_ADMIN_EMAILS: yield* Config.String(
             environment.target.key === "Production"
@@ -352,13 +405,6 @@ export default Alchemy.Stack(
       }
     }
 
-    // Legacy TestFlight switch remains inert; the release executor stays blocked.
-    yield* GitHub.Variable("TestFlightReleases", {
-      ...target,
-      name: "TESTFLIGHT_RELEASES",
-      value: "enabled",
-    });
-
     const annotationKey = yield* Config.Redacted(
       "POSTHOG_ANNOTATION_API_KEY"
     ).pipe(Config.option);
@@ -371,6 +417,7 @@ export default Alchemy.Stack(
       }).pipe(RemovalPolicy.retain());
     }
     const previewTokenId = yield* deployTarget(preview);
+    const updateBucketTokenId = yield* iosReleaseEnvironments;
     const stagingServiceTokenId = yield* stagingAccessServiceToken;
     const productionZoneIds: string[] = [];
     for (const name of productionZones) {
@@ -387,6 +434,7 @@ export default Alchemy.Stack(
     return {
       rulesetId: ruleset.rulesetId,
       previewTokenId,
+      updateBucketTokenId,
       stagingServiceTokenId,
       productionTokenId,
     };

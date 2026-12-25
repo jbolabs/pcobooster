@@ -15,6 +15,7 @@ import { useDeferredValue, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { DatePickerField } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreatePlans } from "@/hooks/use-create-plans";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useEarlierPlans, usePlanTemplates } from "@/hooks/use-plan-sources";
 import { planDayLabel, planDaysLabel } from "@/lib/plan-day-label";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
@@ -214,6 +216,7 @@ const SourceList = ({
       {searching && shownTemplates.length + shownPlans.length === 0 ? (
         <p className="text-muted-foreground px-3 py-6 text-center">
           No matches
+          <NoResultsNotice />
         </p>
       ) : null}
     </>
@@ -280,6 +283,7 @@ const NewPlanForm = ({
     useEarlierPlans(serviceTypeId, choices.day);
   const templates = usePlanTemplates(serviceTypeId);
   const createPlans = useCreatePlans();
+  const createPlansOnce = useMutateOnce(createPlans);
   const count = choices.count ?? 1;
   const days = repeatPlanDays(plannedDays, day, count);
   const dayTaken = plannedDays.includes(day);
@@ -299,10 +303,10 @@ const NewPlanForm = ({
     source !== null;
 
   const submit = () => {
-    if (!ready || createPlans.isPending) {
+    if (!ready) {
       return;
     }
-    createPlans.mutate(
+    createPlansOnce(
       {
         serviceTypeId,
         dates: days,

@@ -4,10 +4,12 @@
  * signs or builds a manifest; see `@pcobooster/contracts/mobile-updates`.
  */
 import {
+  AUDIENCE_PARAM,
   decodePublishedUpdate,
   isRuntimeVersion,
   publishedUpdateKey,
   SIGNING_KEY_ID,
+  TESTERS_AUDIENCE,
 } from "@pcobooster/contracts/mobile-updates";
 import type { SignedBody } from "@pcobooster/contracts/mobile-updates";
 import { Data, Effect, Result } from "effect";
@@ -23,6 +25,8 @@ export interface UpdateCheck {
   readonly currentUpdateId: string | undefined;
   /** The id of the update its build shipped with. */
   readonly embeddedUpdateId: string | undefined;
+  /** The `Expo-Extra-Params` structured-field dictionary the app set, if any. */
+  readonly extraParams: string | undefined;
 }
 
 export type UpdateAnswer =
@@ -51,10 +55,21 @@ const rejected = (status: 400 | 406, message: string): UpdateAnswer => ({
   message,
 });
 
-/** The stored key a valid check reads, or why the check is refused. */
-const checkedKey = (
+/**
+ * Whether the phone names itself a tester's. Anyone can send this; it only chooses between two
+ * answers that are both signed and public.
+ */
+const isTester = (extraParams: string | undefined): boolean =>
+  (extraParams ?? "")
+    .split(",")
+    .some(
+      (entry) => entry.trim() === `${AUDIENCE_PARAM}="${TESTERS_AUDIENCE}"`
+    );
+
+/** The stored keys a valid check reads, first match first, or why the check is refused. */
+const checkedKeys = (
   check: UpdateCheck
-): Result.Result<string, UpdateAnswer> => {
+): Result.Result<readonly string[], UpdateAnswer> => {
   if (check.protocolVersion !== "1") {
     return Result.fail(rejected(406, "Expected expo-protocol-version 1."));
   }
@@ -69,22 +84,34 @@ const checkedKey = (
       rejected(400, "Expected an expo-runtime-version fingerprint.")
     );
   }
-  return Result.succeed(publishedUpdateKey(check.runtimeVersion));
+  const everyone = publishedUpdateKey(check.runtimeVersion);
+  return Result.succeed(
+    isTester(check.extraParams)
+      ? [publishedUpdateKey(check.runtimeVersion, "testers"), everyone]
+      : [everyone]
+  );
 };
 
 export const answerUpdateCheck = Effect.fn("answerUpdateCheck")(
   function* answerUpdateCheck(check: UpdateCheck, store: UpdateStore) {
-    const key = checkedKey(check);
-    if (Result.isFailure(key)) {
-      return key.failure;
+    const keys = checkedKeys(check);
+    if (Result.isFailure(keys)) {
+      return keys.failure;
     }
-    const stored = yield* store.readText(key.success);
-    if (stored === null) {
+    let found: { readonly key: string; readonly stored: string } | null = null;
+    for (const key of keys.success) {
+      const stored = yield* store.readText(key);
+      if (stored !== null) {
+        found = { key, stored };
+        break;
+      }
+    }
+    if (found === null) {
       return { _tag: "NothingPublished" } satisfies UpdateAnswer;
     }
-    const published = decodePublishedUpdate(stored);
+    const published = decodePublishedUpdate(found.stored);
     if (Result.isFailure(published)) {
-      return yield* new PublishedUpdateUnreadable({ key: key.success });
+      return yield* new PublishedUpdateUnreadable({ key: found.key });
     }
     const update = published.success;
     const alreadyRunning =

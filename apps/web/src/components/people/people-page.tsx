@@ -338,7 +338,7 @@ export const PeoplePage = ({
               showView(parsePeopleDashboardView(String(value)));
             }}
           >
-            <TabsList className="h-9 max-md:h-10 max-md:w-full">
+            <TabsList className="max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>

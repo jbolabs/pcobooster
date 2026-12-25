@@ -9,12 +9,14 @@ import {
   createRunSheetTime,
   deleteRunSheetItem,
   deleteRunSheetTime,
+  listNoteCategories,
   listPlanItems,
   listPlanTimes,
   prepareRunSheetItemCreate,
   prepareRunSheetItemUpdate,
   readPlanLive,
   reorderRunSheetItems,
+  setRunSheetItemNote,
   updateRunSheetPersonTimes,
   updateRunSheetTime,
 } from "@pcobooster/api/application/run-sheet";
@@ -43,6 +45,10 @@ export const RunSheetHandlers = Layer.mergeAll(
       .handle("delete", ({ params }) => deleteRunSheetItem(params))
       .handle("reorder", ({ params, payload }) =>
         reorderRunSheetItems({ ...params, ...payload })
+      )
+      .handle("noteCategories", ({ params }) => listNoteCategories(params))
+      .handle("setNote", ({ params, payload }) =>
+        setRunSheetItemNote({ ...params, ...payload })
       )
   ),
   HttpApiBuilder.group(ProductApi, "planFiles", (handlers) =>

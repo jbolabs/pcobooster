@@ -20,6 +20,8 @@ export const ParentLink = ({
     <Link
       {...props}
       to={to}
+      // A page below the list is not the list, so the link is not `aria-current`.
+      activeOptions={{ exact: true }}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented || !isPlainClick(event)) {
