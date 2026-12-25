@@ -15,6 +15,7 @@ import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 
 /** The songs on the person's next few plans, once every plan has answered. */
 export const useSongsToLearn = (
@@ -30,7 +31,10 @@ export const useSongsToLearn = (
       hydrateQueryFromCache(queryClient, options.queryKey, () =>
         savedPlanItems.read(serviceTypeId, planId)
       );
-      return options;
+      return {
+        ...options,
+        refetchOnWindowFocus: refreshOnReturn(queryClient),
+      };
     }),
   });
   const times = useQueries({
