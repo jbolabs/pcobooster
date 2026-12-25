@@ -41,6 +41,7 @@ import { PlanItemPane } from "@/components/schedule/plan-item-pane";
 import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
 import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
+import { NewToEverySongMark } from "@/components/songs/song-newcomers-mark";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -356,13 +357,18 @@ const PlanRunSheet = ({
         categories={categories}
         category={category}
         onChooseCategory={chooseCategory}
+        newToEverySong={newcomers.toEverySong}
       />
       <PlanItemList
         items={items}
-        newcomers={newcomers}
+        newcomers={newcomers.bySong}
         noteCategory={category}
         {...listProps}
       />
+      {/* It arrives after the order, so on a phone it goes under what is being read. */}
+      <div className="mt-2 pl-3.5 empty:hidden sm:hidden">
+        <NewToEverySongMark people={newcomers.toEverySong} />
+      </div>
     </div>
   );
 };
