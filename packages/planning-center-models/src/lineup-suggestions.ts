@@ -13,6 +13,17 @@ export interface OpenSeat {
 /** Who is suggested for each seat, by seat key; null leaves the seat open. */
 export type SuggestedLineup = ReadonlyMap<string, string | null>;
 
+/** Who had a seat on an earlier plan. */
+export interface EarlierPerson {
+  id: string;
+  name: string;
+  /** Positions they are already on, all of which they had together with this one before. */
+  alsoOn?: readonly string[];
+}
+
+/** Who had each seat on an earlier plan, by seat key. */
+export type EarlierTeam = ReadonlyMap<string, EarlierPerson>;
+
 const declinedPlan = (
   person: PersonWithAvailability,
   planId: string
@@ -22,19 +33,31 @@ const declinedPlan = (
     (item) => item.planId === planId && isDeclinedAssignmentStatus(item.status)
   );
 
-const isFree = (person: PersonWithAvailability): boolean =>
-  person.availability === "available" &&
-  !person.archived &&
-  person.isScheduledForSelectedPlanPosition !== true &&
-  (person.selectedPlanAssignmentLabels ?? []).length === 0;
+const isAvailable = (person: PersonWithAvailability): boolean =>
+  person.availability === "available" && !person.archived;
+
+const isOnPlan = (person: PersonWithAvailability): boolean =>
+  person.isScheduledForSelectedPlanPosition === true ||
+  (person.selectedPlanAssignmentLabels ?? []).length > 0;
+
+const keepsSecondSeat = (
+  earlierTeam: EarlierTeam | undefined,
+  key: string,
+  personId: string
+): boolean => {
+  const earlier = earlierTeam?.get(key);
+  return earlier?.id === personId && earlier.alsoOn !== undefined;
+};
 
 /**
  * The people worth suggesting for each seat, best first. Leaves out anyone blocked, already on
- * the plan in any position, who declined it, or who marked the position Unavailable.
+ * the plan in any position, who declined it, or who marked the position Unavailable. Someone who
+ * had a seat of the earlier team together with the ones they are on now can still take it.
  */
 export const suggestablePeople = (
   seats: readonly OpenSeat[],
-  planId: string
+  planId: string,
+  earlierTeam?: EarlierTeam
 ): Map<string, PersonWithAvailability[]> => {
   const declined = new Set<string>();
   for (const { people } of seats) {
@@ -50,7 +73,9 @@ export const suggestablePeople = (
       people
         .filter(
           (person) =>
-            isFree(person) &&
+            isAvailable(person) &&
+            (!isOnPlan(person) ||
+              keepsSecondSeat(earlierTeam, key, person.id)) &&
             !declined.has(person.id) &&
             !isUnavailableForPosition(person.schedulingPreferences)
         )
@@ -190,29 +215,19 @@ export const suggestLineup = (
   );
 };
 
-/** Who had a seat on an earlier plan. */
-export interface EarlierPerson {
-  id: string;
-  name: string;
-}
-
 /**
- * An earlier plan's team on a new date: everyone who can be suggested again keeps their seat,
- * and the best people left fill the others.
+ * An earlier plan's team on a new date: everyone who can be suggested again keeps their seat, or
+ * every seat they had, and the best people left fill the others.
  */
 export const keepEarlierTeam = (
   suggestable: ReadonlyMap<string, readonly PersonWithAvailability[]>,
-  earlierTeam: ReadonlyMap<string, EarlierPerson>
+  earlierTeam: EarlierTeam
 ): SuggestedLineup => {
   const kept = new Map<string, string>();
   const keptIds = new Set<string>();
   for (const [key, people] of suggestable) {
     const earlierId = earlierTeam.get(key)?.id;
-    if (
-      earlierId !== undefined &&
-      !keptIds.has(earlierId) &&
-      people.some(({ id }) => id === earlierId)
-    ) {
+    if (earlierId !== undefined && people.some(({ id }) => id === earlierId)) {
       kept.set(key, earlierId);
       keptIds.add(earlierId);
     }
@@ -236,21 +251,28 @@ export const keepEarlierTeam = (
 
 /**
  * Puts a chosen person (or nobody) in one seat and leaves the rest alone. When they were
- * suggested for another seat, that one goes to the best person still free.
+ * suggested for another seat, that one goes to the best person still free, unless they had both on
+ * the earlier team.
  */
 export const chooseForSeat = (
   lineup: SuggestedLineup,
   suggestable: ReadonlyMap<string, readonly PersonWithAvailability[]>,
   seatKey: string,
-  personId: string | null
+  personId: string | null,
+  earlierTeam?: EarlierTeam
 ): SuggestedLineup => {
   const next = new Map(lineup);
   next.set(seatKey, personId);
   if (personId === null) {
     return next;
   }
+  const hadSeat = (key: string) => earlierTeam?.get(key)?.id === personId;
   for (const [key, current] of lineup) {
-    if (key !== seatKey && current === personId) {
+    if (
+      key !== seatKey &&
+      current === personId &&
+      !(hadSeat(seatKey) && hadSeat(key))
+    ) {
       const taken = new Set(next.values());
       const replacement = suggestable
         .get(key)

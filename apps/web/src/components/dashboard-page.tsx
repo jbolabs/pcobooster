@@ -8,7 +8,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -665,10 +665,13 @@ export const DashboardPage = ({
     dateKey: toPlanDateKey(planReferenceDate),
   };
   const fillLineup = (
-    <Fragment key={routePlanId}>
+    <div
+      key={routePlanId}
+      className="flex flex-col gap-2 empty:hidden md:flex-row md:flex-wrap"
+    >
       <FillLineupButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
-    </Fragment>
+    </div>
   );
 
   return (

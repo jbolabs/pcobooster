@@ -170,7 +170,10 @@ export const useFillLineup = ({
       return;
     }
     onFilled();
-    toast(`Added ${added.size} ${added.size === 1 ? "person" : "people"}`, {
+    // Someone can take two seats.
+    const count =
+      new Set(people.map(({ personId }) => personId)).size || added.size;
+    toast(`Added ${count} ${count === 1 ? "person" : "people"}`, {
       action:
         people.length === 0
           ? undefined
