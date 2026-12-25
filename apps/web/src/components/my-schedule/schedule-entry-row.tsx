@@ -133,9 +133,7 @@ export const ScheduleEntryRow = ({
           <span className="text-muted-foreground block">{date("weekday")}</span>
         </span>
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block truncate font-medium">
-            {entry.serviceTypeName}
-          </span>
+          <span className="block font-medium">{entry.serviceTypeName}</span>
           <span className="text-muted-foreground block">{detail}</span>
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
