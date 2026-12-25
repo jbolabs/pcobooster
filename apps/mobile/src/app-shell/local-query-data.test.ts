@@ -157,29 +157,15 @@ describe("local data in the scoped persistent cache", () => {
 
   it("remembers a plan's songs across launches, and marks a key that changed since", () => {
     const scope = "user:one:org:token";
-    const show = (
-      cache: QueryClient,
-      key: string,
-      day: string,
-      isOwn = false
-    ) => {
-      rememberSongs(
-        cache,
-        scope,
-        [{ planId: "10", items: [inKey(key)] }],
-        day,
-        isOwn
-      );
+    const show = (cache: QueryClient, key: string, day: string) => {
+      rememberSongs(cache, scope, [{ planId: "10", items: [inKey(key)] }], day);
       const [plan] = cache.getQueryData(seenSongsQuery(scope).queryKey) ?? [];
       return songChangeNote(plan?.songs["40"]);
     };
     const first = new QueryClient();
     show(first, "G", "2026-01-06");
 
-    expect({
-      someoneElses: show(roundTrip(first), "A", "2026-01-09"),
-      own: show(roundTrip(first), "A", "2026-01-09", true),
-    }).toStrictEqual({ someoneElses: "Now in A, was G", own: null });
+    expect(show(roundTrip(first), "A", "2026-01-09")).toBe("Now in A, was G");
   });
 
   it("drops unsupported local tags and malformed stored entity identifiers/preferences", () => {

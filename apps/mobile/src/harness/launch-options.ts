@@ -15,6 +15,7 @@
  * | `-PCOBRoute <path>` | Opens a path at launch (`/account`). |
  * | `-PCOBTab services\|people\|songs\|search` | Selects a tab at launch. |
  * | `-PCOBOfflineAfter <seconds>` | Drops the connection that long after launch (mock mode). |
+ * | `-PCOBPlanEditAfter <seconds>` | Someone else edits the next Sunday plan that long after launch (mock mode). |
  * | `-PCOBGallery YES` | Shows the design system gallery instead of the app. |
  */
 /** Thu Oct 1 2026, 10 AM in Los Angeles (Swift `MockFixtures.anchorNow`). */
@@ -39,6 +40,7 @@ export interface LaunchOptions {
   readonly serviceTypeId: string | null;
   readonly tab: LaunchTab | null;
   readonly offlineAfterSeconds: number | null;
+  readonly planEditAfterSeconds: number | null;
   readonly showsGallery: boolean;
 }
 
@@ -53,6 +55,7 @@ export const noLaunchOptions: LaunchOptions = {
   serviceTypeId: null,
   tab: null,
   offlineAfterSeconds: null,
+  planEditAfterSeconds: null,
   showsGallery: false,
 };
 
@@ -75,9 +78,14 @@ const pick = <Value extends string>(
   allowed: readonly Value[]
 ): Value | null => allowed.find((candidate) => candidate === value) ?? null;
 
+/** Whole or part seconds, never negative; null when the argument was not passed. */
+const readSeconds = (read: ArgumentReader, key: string): number | null => {
+  const value = readString(read, key);
+  return value === null ? null : Math.max(0, Number(value) || 0);
+};
+
 /** The options `read` describes (separate from `Settings` so tests pass plain values). */
 export const parseLaunchOptions = (read: ArgumentReader): LaunchOptions => {
-  const offlineAfter = readString(read, "PCOBOfflineAfter");
   const latency = Number(readString(read, "PCOBMockLatency"));
   return {
     mock: readFlag(read, "PCOBMock"),
@@ -111,8 +119,8 @@ export const parseLaunchOptions = (read: ArgumentReader): LaunchOptions => {
       "songs",
       "search",
     ] as const),
-    offlineAfterSeconds:
-      offlineAfter === null ? null : Math.max(0, Number(offlineAfter) || 0),
+    offlineAfterSeconds: readSeconds(read, "PCOBOfflineAfter"),
+    planEditAfterSeconds: readSeconds(read, "PCOBPlanEditAfter"),
     showsGallery: readFlag(read, "PCOBGallery"),
   };
 };

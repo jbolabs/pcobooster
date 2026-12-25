@@ -22,7 +22,7 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import type { MyScheduleModel } from "./use-my-schedule";
-import { useRehearsals } from "./use-rehearsals";
+import { useRowTimes } from "./use-row-times";
 
 const styles = StyleSheet.create({
   actions: {
@@ -64,7 +64,7 @@ export const ScheduleEntryRow = ({
   onDecline,
   onSeparate,
 }: MyScheduleService<MyScheduleEntry> & {
-  /** Its rehearsals are read once it is, one request for each plan. */
+  /** Its times are read once it is, one request for each plan. */
   isOnScreen: boolean;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
@@ -129,13 +129,21 @@ export const ScheduleEntryRow = ({
         }
       />
     );
-  const rehearsals = useRehearsals({ service: entry, positions }, isOnScreen);
-  const times = entry.serviceTimes
+  const { services, lines } = useRowTimes(
+    { service: entry, positions },
+    isOnScreen
+  );
+  const times = services
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
-  const rehearsalText = rehearsals.map(({ id, text }) => (
+  const timeLines = lines.map(({ id, text, isNews }) => (
     // A space holds the line, so the row keeps its height as the time arrives.
-    <AppText color={colors.inkSecondary} font="rowDetail" key={id} tabular>
+    <AppText
+      color={isNews ? colors.statusPendingText : colors.inkSecondary}
+      font="rowDetail"
+      key={id}
+      tabular
+    >
       {text ?? " "}
     </AppText>
   ));
@@ -159,7 +167,7 @@ export const ScheduleEntryRow = ({
               formatPlanDate(entry.sortDate, timeZone),
               times,
               ...assignments,
-              ...rehearsals.map(({ text }) => text),
+              ...lines.map(({ text }) => text),
               note,
             ]
               .filter((part) => part !== null && part !== "")
@@ -194,7 +202,7 @@ export const ScheduleEntryRow = ({
                   {when}
                 </AppText>
               )}
-              {actionsBelow ? rehearsalText : null}
+              {actionsBelow ? timeLines : null}
               {note === null ? null : (
                 <AppText color={colors.statusPendingText} font="rowDetail">
                   {note}
@@ -205,12 +213,12 @@ export const ScheduleEntryRow = ({
           {actionsBelow ? null : decline}
         </View>
         {/* Beside Decline a time would wrap; under it there is room for one line. */}
-        {actionsBelow || rehearsals.length === 0 ? null : (
+        {actionsBelow || lines.length === 0 ? null : (
           <View
             accessibilityElementsHidden
             style={[styles.textStacked, { paddingLeft: inset }]}
           >
-            {rehearsalText}
+            {timeLines}
           </View>
         )}
       </View>

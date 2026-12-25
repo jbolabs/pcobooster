@@ -30,6 +30,7 @@ import { Metrics, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { displayKey, spokenKey } from "../../lib/song-keys";
 import { eachKey } from "../plan/brief/brief-page";
+import { RemovedSongs } from "../plan/removed-songs";
 import { useRememberSongs } from "../plan/use-seen-songs";
 import { songHref, songsReads } from "../songs/reads";
 import { songPathInPlan } from "../songs/route-context";
@@ -62,6 +63,7 @@ const styles = StyleSheet.create({
   },
   loading: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm + 2 },
   pressed: { opacity: 0.6 },
+  removed: { paddingVertical: Spacing.sm + 2 },
   song: {
     alignItems: "baseline",
     flexDirection: "row",
@@ -83,21 +85,26 @@ interface OwnPlans {
 const SongRow = ({
   song,
   own,
+  isReadingOwn,
   todayKey,
   onOpen,
 }: {
   song: SongToLearn;
   own: OwnPlans | null;
+  /** Their past year is still to come. */
+  isReadingOwn: boolean;
   todayKey: string;
   onOpen: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
   const { songId, title, keys, date } = song;
   // Someone may not be allowed to read a song's history; the row then says nothing about it.
-  const { data: history } = useVisibleQuery({
+  const { data: history, isLoading } = useVisibleQuery({
     ...songsReads.schedule(useProductClient(), songId ?? ""),
     enabled: songId !== null,
   });
+  // Most songs get a note, so its line is held until it is known.
+  const mayGetNote = isLoading || (history !== undefined && isReadingOwn);
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, timeZone, "monthDay");
   const notes = [
@@ -140,8 +147,9 @@ const SongRow = ({
     >
       <View style={styles.text}>
         <AppText font="rowTitle">{title}</AppText>
-        {notes.length === 0 ? null : (
+        {notes.length === 0 && !mayGetNote ? null : (
           <AppText color={colors.inkSecondary} font="rowDetail" tabular>
+            {notes.length === 0 ? " " : null}
             {notes.map(({ text, changed }, index) => (
               <Fragment key={text}>
                 {index === 0 ? null : " · "}
@@ -185,17 +193,17 @@ export const SongsToLearn = ({
   const [expanded, setExpanded] = useState(false);
   const listed = expanded ? days : days.slice(0, COLLAPSED_DAYS);
   // One with a song still folded away keeps its marks until that is opened.
-  const shown = plans.flatMap(({ planId, allItems, items }) =>
+  const shown = plans.flatMap(({ planId, allItems, items, removed }) =>
     isOnScreen &&
     !isLoading &&
     allItems !== null &&
-    listsEverySong(listed, items)
+    listsEverySong(listed, items, removed)
       ? [{ planId, items: allItems }]
       : []
   );
   useRememberSongs(shown);
   // Someone's own past isn't worth a request until their songs are in view.
-  const { data: pastYear } = useVisibleQuery({
+  const { data: pastYear, isError } = useVisibleQuery({
     ...myScheduleReads.pastYear(useProductClient()),
     enabled: isOnScreen,
   });
@@ -225,7 +233,7 @@ export const SongsToLearn = ({
             </LoadingOrOffline>
           </View>
         ) : null}
-        {listed.map(({ dayKey, date, songs }, index) => (
+        {listed.map(({ dayKey, date, songs, removed }, index) => (
           <Fragment key={dayKey}>
             {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
             <View
@@ -248,11 +256,13 @@ export const SongsToLearn = ({
                         )
                       );
                     }}
+                    isReadingOwn={own === null && !isError}
                     own={own}
                     song={song}
                     todayKey={todayKey}
                   />
                 ))}
+                <RemovedSongs songs={removed} style={styles.removed} />
               </View>
             </View>
           </Fragment>

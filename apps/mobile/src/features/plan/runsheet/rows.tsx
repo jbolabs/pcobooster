@@ -25,6 +25,8 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { notesFor } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { removedSongsNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
 import type {
   ArrangementOption,
   KeyOption,
@@ -84,6 +86,8 @@ interface RowProps {
   recent: number | null;
   /** No service sang it in the past year. */
   isNew: boolean;
+  /** "Now in A, was G", when someone else changed the song since the reader last looked. */
+  change: string | null;
   options?: SongOptionSet;
   transition?: KeyTransition;
   actions: RowActions;
@@ -128,6 +132,14 @@ const playHintOf = (recent: number | null, isNew: boolean) => {
     </NativeLabel>
   ) : null;
 };
+
+/** What someone else changed on the plan since the reader last looked. */
+const ChangeNote = ({ note }: { note: string | null }) =>
+  note === null ? null : (
+    <NativeLabel font="meta" color="statusPendingText">
+      {note}
+    </NativeLabel>
+  );
 
 const RowContent = (props: RowProps) => {
   const { item, actions, canEdit, options, recent, isNew } = props;
@@ -262,6 +274,7 @@ const RowContent = (props: RowProps) => {
             {playHint}
           </HStack>
         )}
+        <ChangeNote note={props.change} />
         {item.description === "" ? null : (
           <NativeLabel font="meta" color="inkSecondary" lines={2}>
             {item.description}
@@ -279,6 +292,30 @@ const RowContent = (props: RowProps) => {
         </NativeLabel>
       )}
     </HStack>
+  );
+};
+
+/** "Grace was removed", as the card's last row. Absent when none were since the last look. */
+export const RemovedSongsRow = ({
+  songs,
+}: {
+  songs: readonly RemovedSong[];
+}) => {
+  const variant = useColorVariant();
+  const note = removedSongsNote(songs);
+  return note === null ? null : (
+    <VStack
+      alignment="leading"
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        listRowBackground(resolvedTokenColor("surfaceCard", variant)),
+        listRowInsets({ top: 12, leading: 16, bottom: 12, trailing: 16 }),
+        listRowSeparator("hidden"),
+        accessibilityIdentifier("run-sheet-removed"),
+      ]}
+    >
+      <ChangeNote note={note} />
+    </VStack>
   );
 };
 

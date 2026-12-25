@@ -99,6 +99,13 @@ const timeTypeNames: Record<PlanTime["timeType"], string> = {
   other: "Other",
 };
 
+/** A time's own name, or its kind when nobody named it. */
+export const planTimeName = ({
+  name,
+  timeType,
+}: Pick<PlanTime, "name" | "timeType">): string =>
+  name.trim() || timeTypeNames[timeType];
+
 /** The clock runs from the first service, or afresh in each one the order holds. */
 const clockOf = (
   ordered: readonly PlanItem[],
@@ -227,7 +234,7 @@ export const briefTimes = (
     const callsEveryone = serving.every(({ id }) => teams.has(id));
     return {
       id: time.id,
-      name: time.name.trim() || timeTypeNames[time.timeType],
+      name: planTimeName(time),
       startsAt: time.startsAt,
       called: callsEveryone
         ? []

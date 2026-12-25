@@ -6,6 +6,7 @@ import {
 } from "@pcobooster/planning-center-models/key-theory";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import {
+  removedSongs,
   seenItemOf,
   songRefOf,
 } from "@pcobooster/planning-center-models/seen-songs";
@@ -15,6 +16,7 @@ import type {
   SeenSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
+import type { ServicePart } from "@pcobooster/planning-center-models/service-parts";
 import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
@@ -63,26 +65,43 @@ export const mayHoldOtherServices = (
   serviceTimes.length > 0 &&
   items.filter(({ itemType }) => itemType === "header").length > 1;
 
+/** The parts of the order the person is there for; null when that is all of it, or isn't known. */
+const ownPartsOf = (
+  { serviceTimes }: Pick<ScheduledPlan, "serviceTimes">,
+  items: readonly PlanItem[],
+  times: readonly PlanTime[]
+): ServicePart[] | null => {
+  const own = new Set(serviceTimes.map((time) => time.getTime()));
+  const parts = servicePartsOf(items, times) ?? [];
+  const ownParts = parts.filter(({ time }) => own.has(time.startsAt.getTime()));
+  return ownParts.length === 0 || ownParts.length === parts.length
+    ? null
+    : ownParts;
+};
+
 /**
  * What the person is there for: only their own services' items when the order holds several, such
  * as the evening's for someone who sings only then. Never the warm-up, which takes no learning.
  */
 export const itemsToLearn = (
-  { serviceTimes }: Pick<ScheduledPlan, "serviceTimes">,
+  plan: Pick<ScheduledPlan, "serviceTimes">,
   items: readonly PlanItem[],
   times: readonly PlanTime[]
 ): readonly PlanItem[] => {
   const warmUpId = warmUpIdOf(items);
-  const own = new Set(serviceTimes.map((time) => time.getTime()));
-  const ownParts = servicePartsOf(items, times)?.filter(({ time }) =>
-    own.has(time.startsAt.getTime())
-  );
   const needed =
-    ownParts === undefined || ownParts.length === 0
-      ? items
-      : ownParts.flatMap((part) => part.items);
+    ownPartsOf(plan, items, times)?.flatMap((part) => part.items) ?? items;
   return needed.filter(({ id }) => id !== warmUpId);
 };
+
+/** The songs taken off the plan; none when they may have been another service's, not theirs. */
+export const removedToLearn = (
+  plan: Pick<ScheduledPlan, "serviceTimes">,
+  items: readonly PlanItem[],
+  times: readonly PlanTime[],
+  seen: SeenSongs
+): readonly RemovedSong[] =>
+  ownPartsOf(plan, items, times) === null ? removedSongs(seen) : [];
 
 interface SongDay {
   readonly date: Date;

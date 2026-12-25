@@ -33,6 +33,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { putBack } from "@/lib/schedule/put-back";
+import { rememberOwnTime, rememberOwnTimeRemoval } from "@/lib/seen-times";
 import { productClient } from "@/product-client";
 
 interface UseTimesTabControllerProps {
@@ -145,7 +146,7 @@ export const useTimesTabController = ({
         timeZone,
         teamPositionsQuery.data
       );
-      await productClient.run((api) =>
+      const saved = await productClient.run((api) =>
         api.planTimes.update({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
           payload: {
@@ -162,6 +163,7 @@ export const useTimesTabController = ({
           },
         })
       );
+      rememberOwnTime(planId, saved);
       await invalidatePlanTimeQueries();
       clearEdit();
     } catch (error) {
@@ -207,6 +209,7 @@ export const useTimesTabController = ({
           },
         })
       );
+      rememberOwnTime(planId, created);
       queryClient.setQueryData<PlanTime[]>(
         planTimesQueryKey,
         (current = emptyPlanTimes) => {
@@ -247,17 +250,22 @@ export const useTimesTabController = ({
     queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
       current?.filter(({ id }) => id !== planTime.id)
     );
+    // Before it is answered, or a page opened meanwhile reports it as someone else's.
+    rememberOwnTimeRemoval(planId, planTime.id);
     try {
       await productClient.run((api) =>
         api.planTimes.delete({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
         })
       );
+      // Again, in case a page read the old list meanwhile.
+      rememberOwnTimeRemoval(planId, planTime.id);
       await invalidateRelatedPlanTimeQueries();
     } catch (error) {
       queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
         putBack(before, current ?? emptyPlanTimes, planTime.id)
       );
+      rememberOwnTime(planId, planTime);
       showAgain(planTime.id);
       toast.error(
         error instanceof Error

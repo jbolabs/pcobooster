@@ -1,8 +1,8 @@
-import { removedSongs } from "@pcobooster/planning-center-models/seen-songs";
 import {
   itemsToLearn,
   mayHoldOtherServices,
   nextPlans,
+  removedToLearn,
   songsToLearn,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type { ScheduledPlan } from "@pcobooster/planning-center-models/songs-to-learn";
@@ -56,10 +56,12 @@ export const useSongsToLearn = (
       allItems,
       items: itemsToLearn(plan, allItems ?? [], times[index]?.data ?? []),
       seen,
-      // A song gone from a plan with several services may never have been theirs to learn.
-      removed: mayHoldOtherServices(plan, allItems ?? [])
-        ? []
-        : removedSongs(seen),
+      removed: removedToLearn(
+        plan,
+        allItems ?? [],
+        times[index]?.data ?? [],
+        seen
+      ),
     };
   });
   return {

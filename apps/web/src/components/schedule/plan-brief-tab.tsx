@@ -24,6 +24,11 @@ import {
   itemChangeNote,
   removedSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  removedTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
+import type { SeenTimes } from "@pcobooster/planning-center-models/seen-times";
 import type {
   PlanItem,
   PlanTime,
@@ -77,6 +82,7 @@ import { useOwnSongNotes } from "@/hooks/use-own-song-notes";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { useSeenSongs } from "@/hooks/use-seen-songs";
+import { useSeenTimes } from "@/hooks/use-seen-times";
 import { useSetCharts } from "@/hooks/use-set-charts";
 import { usePlanNewSongs } from "@/hooks/use-song-histories";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -143,7 +149,19 @@ const RowsSkeleton = () => (
   </div>
 );
 
-const Times = ({ times }: { times: readonly BriefTime[] }) => {
+const ChangedTime = ({ note }: { note: string | null }) =>
+  note === null ? null : (
+    <span className="text-status-scheduled block text-xs">{note}</span>
+  );
+
+const Times = ({
+  times,
+  seen,
+}: {
+  times: readonly BriefTime[];
+  /** What changed since the reader last looked; never on paper. */
+  seen?: SeenTimes;
+}) => {
   const timeZone = useOrganizationTimeZone();
   if (times.length === 0) {
     return <Nothing>No times yet</Nothing>;
@@ -171,6 +189,9 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
                 </dt>
                 <dd>
                   {time.name}
+                  <ChangedTime
+                    note={timeChangeNote(seen?.[time.id], timeZone)}
+                  />
                   {time.called.length === 0 ? null : (
                     <span className="text-muted-foreground block text-xs">
                       {time.called.join(", ")}
@@ -183,6 +204,28 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
         </Fragment>
       ))}
     </div>
+  );
+};
+
+/** The times on screen, with what changed since the reader last looked. */
+const ScreenTimes = ({
+  times,
+  groups,
+  planId,
+}: {
+  times: readonly PlanTime[];
+  groups: readonly TeamPositionGroup[];
+  planId: string;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const seen = useSeenTimes(planId, times, { shown: true });
+  return (
+    <>
+      <Times times={briefTimes(times, groups)} seen={seen} />
+      {removedTimeNotes(seen, timeZone).map(({ id, text }) => (
+        <ChangedTime key={id} note={text} />
+      ))}
+    </>
   );
 };
 
@@ -736,7 +779,11 @@ export const PlanBriefTab = ({
                     <RowsSkeleton />
                   ) : (
                     <PanelSection>
-                      <Times times={briefTimes(times, groups ?? [])} />
+                      <ScreenTimes
+                        times={times}
+                        groups={groups ?? []}
+                        planId={planId}
+                      />
                     </PanelSection>
                   )}
                 </QueryDataBoundary>

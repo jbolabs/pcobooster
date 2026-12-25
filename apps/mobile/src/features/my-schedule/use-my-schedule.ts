@@ -125,12 +125,12 @@ export const useMySchedule = () => {
     return saved;
   };
 
-  /** Answers every position given. One that is refused goes back to waiting, named in the error. */
+  /** Answers every position given, and resolves whether all were saved. One that is refused goes back to waiting, named in the error. */
   const answer = async (
     positions: readonly MyScheduleEntry[],
     choice: "accept" | "decline",
     reason?: string
-  ) => {
+  ): Promise<boolean> => {
     await cache.cancelQueries({ queryKey: scheduleKey });
     cache.setQueryData<MySchedulePage>(scheduleKey, (current) => {
       let next = current;
@@ -140,7 +140,7 @@ export const useMySchedule = () => {
       return next;
     });
     let refused: readonly MyScheduleEntry[] = [];
-    await save(
+    return await save(
       async () => {
         const results = await Promise.allSettled(
           positions.map(
@@ -173,22 +173,25 @@ export const useMySchedule = () => {
   /** Resolves whether the days were blocked; they show once Planning Center has them. */
   const block = async (span: DaySpan, reason?: string): Promise<boolean> => {
     setIsBlocking(true);
-    const saved = await save(async () => {
-      const blockout = await client.run((api) =>
-        api.mySchedule.addBlockout({ payload: { ...span, reason } })
-      );
-      await cache.cancelQueries({ queryKey: blockoutsKey });
-      cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) => ({
-        blockouts: [...(current?.blockouts ?? []), blockout],
-        nextOffset: null,
-      }));
-      await cache.cancelQueries({ queryKey: scheduleKey });
-      cache.setQueryData<MySchedulePage>(scheduleKey, (current) =>
-        current === undefined
-          ? current
-          : withoutBlockedRequests(current, blockout, orgTimeZone)
-      );
-    });
+    const saved = await save(
+      async () => {
+        const blockout = await client.run((api) =>
+          api.mySchedule.addBlockout({ payload: { ...span, reason } })
+        );
+        await cache.cancelQueries({ queryKey: blockoutsKey });
+        cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) => ({
+          blockouts: [...(current?.blockouts ?? []), blockout],
+          nextOffset: null,
+        }));
+        await cache.cancelQueries({ queryKey: scheduleKey });
+        cache.setQueryData<MySchedulePage>(scheduleKey, (current) =>
+          current === undefined
+            ? current
+            : withoutBlockedRequests(current, blockout, orgTimeZone)
+        );
+      },
+      () => `Couldn’t block ${formatDaySpan(span)}.`
+    );
     setIsBlocking(false);
     return saved;
   };
@@ -242,6 +245,10 @@ export const useMySchedule = () => {
       ...[...datesById.values()].flat(),
     ] satisfies DaySpan[],
     isLoaded: scheduleQuery.data !== undefined,
+    /** Whether `blockedDates` holds every one of them. */
+    knowsBlocked: [blockoutsQuery, ...dateQueries].every(
+      ({ data }) => data !== undefined
+    ),
     scheduleError:
       scheduleQuery.error === null ? null : failureMessage(scheduleQuery.error),
     blockoutsError:

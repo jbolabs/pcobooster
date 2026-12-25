@@ -2,6 +2,7 @@ import {
   itemsToLearn,
   mayHoldOtherServices,
   nextPlans,
+  removedToLearn,
   songsToLearn,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type {
@@ -40,17 +41,19 @@ export const useSongsToLearn = (
     ({ data, isError }) => data === undefined && isError
   );
   const [failure] = failed;
-  const found = plans.map((plan, index) => ({
-    ...plan,
-    /** The whole plan, null until it is read; `items` are the ones this person needs. */
-    allItems: reads[index]?.data ?? null,
-    seen: compareSongs(plan.planId, reads[index]?.data ?? []),
-    items: itemsToLearn(
-      plan,
-      reads[index]?.data ?? [],
-      times[index]?.data ?? []
-    ),
-  }));
+  const found = plans.map((plan, index) => {
+    const allItems = reads[index]?.data;
+    const planTimes = times[index]?.data ?? [];
+    const seen = compareSongs(plan.planId, allItems);
+    return {
+      ...plan,
+      /** The whole plan, null until it is read; `items` are the ones this person needs. */
+      allItems: allItems ?? null,
+      seen,
+      items: itemsToLearn(plan, allItems ?? [], planTimes),
+      removed: removedToLearn(plan, allItems ?? [], planTimes, seen),
+    };
+  });
   return {
     isLoading,
     error:
