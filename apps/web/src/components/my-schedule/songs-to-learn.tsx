@@ -18,6 +18,7 @@ import { Fragment, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { ScheduleRowsSkeleton } from "@/components/my-schedule/my-schedule-skeletons";
+import { RemovedSongs } from "@/components/songs/removed-songs";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -143,7 +144,7 @@ const SongDays = ({
   const own = ownPlans === undefined ? null : { plans: ownPlans, aheadPlanIds };
   return (
     <div ref={ref} className="divide-border/60 flex flex-col divide-y">
-      {days.map(({ dayKey, date, songs }) => (
+      {days.map(({ dayKey, date, songs, removed }) => (
         <section
           key={dayKey}
           className="flex items-start gap-4 px-3.5 py-2 text-sm"
@@ -151,17 +152,23 @@ const SongDays = ({
           <h3 className="w-14 shrink-0 py-1.5 font-medium tabular-nums pointer-coarse:py-2.5">
             {formatCalendarDateLabel(date, orgTimeZone, "monthDay")}
           </h3>
-          <ul className="min-w-0 flex-1">
-            {songs.map((song) => (
-              <SongRow
-                key={song.songId ?? song.title}
-                song={song}
-                own={own}
-                todayKey={todayKey}
-                orgTimeZone={orgTimeZone}
-              />
-            ))}
-          </ul>
+          <div className="min-w-0 flex-1">
+            <ul>
+              {songs.map((song) => (
+                <SongRow
+                  key={song.songId ?? song.title}
+                  song={song}
+                  own={own}
+                  todayKey={todayKey}
+                  orgTimeZone={orgTimeZone}
+                />
+              ))}
+            </ul>
+            <RemovedSongs
+              songs={removed}
+              className="py-1.5 text-sm pointer-coarse:py-2.5"
+            />
+          </div>
         </section>
       ))}
     </div>

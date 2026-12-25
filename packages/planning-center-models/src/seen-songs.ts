@@ -5,6 +5,10 @@ import { Schema } from "effect";
 
 const seenSongSchema = Schema.Struct({
   key: Schema.NullOr(Schema.String),
+  /** Names it once it is off the plan; missing where an older version saved it. */
+  title: Schema.optional(Schema.String),
+  /** The day the person first saw that it was gone; missing while it is on the plan. */
+  removedOn: Schema.optional(Schema.String),
   change: Schema.NullOr(
     Schema.Struct({
       /** The day the person first saw it. */
@@ -39,69 +43,146 @@ export const songRefOf = ({
   title,
 }: Pick<SongItem, "song" | "title">): string => song?.id ?? `title:${title}`;
 
-/** Each song's key, or its keys when the plan has it more than once. */
-const keysOf = (items: readonly SongItem[]): Map<string, string | null> => {
-  const keys = new Map<string, Set<string>>();
+interface SongNow {
+  readonly title: string;
+  readonly key: string | null;
+}
+
+/** Each song with its key, or its keys when the plan has it more than once. */
+const songsOf = (items: readonly SongItem[]): Map<string, SongNow> => {
+  const songs = new Map<string, { title: string; keys: Set<string> }>();
   for (const item of items) {
     if (item.itemType !== "song") {
       continue;
     }
     const ref = songRefOf(item);
-    const found = keys.get(ref) ?? new Set<string>();
-    keys.set(ref, found);
+    const found = songs.get(ref) ?? { title: item.title, keys: new Set() };
+    songs.set(ref, found);
     const key = keyLabelOf(item.key);
     if (key !== null) {
-      found.add(key);
+      found.keys.add(key);
     }
   }
   return new Map(
-    [...keys].map(([ref, found]) => [
+    [...songs].map(([ref, { title, keys }]) => [
       ref,
-      found.size === 0 ? null : [...found].toSorted().join(" and "),
+      {
+        title,
+        key: keys.size === 0 ? null : [...keys].toSorted().join(" and "),
+      },
     ])
   );
 };
 
 const seeAgain = (
   known: SeenSong | undefined,
-  key: string | null,
+  { key, title }: SongNow,
   today: string
 ): SeenSong => {
   if (known === undefined) {
-    return { key, change: { seenOn: today, before: null } };
+    return { key, title, change: { seenOn: today, before: null } };
   }
   // A change stays marked for the rest of the day it was seen, so one glance doesn't lose it.
   const change = known.change?.seenOn === today ? known.change : null;
   // While no key is chosen, the last one seen is still what the next is compared with.
   if (key === null || key === known.key) {
-    return { key: known.key, change };
+    return { key: known.key, title, change };
   }
   if (change !== null && change.before === null) {
-    return { key, change };
+    return { key, title, change };
   }
   const before = change?.before ?? { key: known.key };
   return {
     key,
+    title,
     change: before.key === key ? null : { seenOn: today, before },
   };
 };
 
+/** A song no longer on the plan, kept for the day the person first sees that; then null. */
+const seeGone = (known: SeenSong, today: string): SeenSong | null => {
+  const { key, title, removedOn = today } = known;
+  return title !== undefined && removedOn === today
+    ? { key, title, removedOn, change: null }
+    : null;
+};
+
 /**
- * The plan's songs as seen today, each with what changed since the last look. The first look at a
- * plan, or at one that had no songs yet, has nothing to compare with, so nothing is marked.
+ * The plan's songs as seen today, each with what changed since the last look, then the ones
+ * taken off since. The first look at a plan, or at one that had no songs yet, has nothing to
+ * compare with, so nothing is marked.
  */
 export const seeSongs = (
   known: SeenSongs | undefined,
   items: readonly SongItem[],
   today: string
 ): SeenSongs => {
-  const isFirstLook = known === undefined || Object.keys(known).length === 0;
-  return Object.fromEntries(
-    [...keysOf(items)].map(([ref, key]) => [
-      ref,
-      isFirstLook ? { key, change: null } : seeAgain(known[ref], key, today),
-    ])
+  const songs = songsOf(items);
+  if (known === undefined || Object.keys(known).length === 0) {
+    return Object.fromEntries(
+      [...songs].map(([ref, song]) => [ref, { ...song, change: null }])
+    );
+  }
+  const seen = new Map(
+    [...songs].map(([ref, song]) => [ref, seeAgain(known[ref], song, today)])
   );
+  for (const [ref, song] of Object.entries(known)) {
+    const gone = songs.has(ref) ? null : seeGone(song, today);
+    if (gone !== null) {
+      seen.set(ref, gone);
+    }
+  }
+  return Object.fromEntries(seen);
+};
+
+/**
+ * What the person knows of a plan's songs once they changed its items themselves: their own
+ * change is nothing to tell them about, and any other change still is.
+ */
+export const knowOwnChange = (
+  known: SeenSongs,
+  before: readonly SongItem[],
+  after: readonly SongItem[]
+): SeenSongs => {
+  const songsBefore = songsOf(before);
+  const songsAfter = songsOf(after);
+  const next = new Map(
+    Object.entries(known).filter(
+      ([ref]) => songsAfter.has(ref) || !songsBefore.has(ref)
+    )
+  );
+  for (const [ref, song] of songsAfter) {
+    const was = songsBefore.get(ref);
+    if (was === undefined || was.key !== song.key) {
+      next.set(ref, { ...song, change: null });
+    }
+  }
+  return Object.fromEntries(next);
+};
+
+export interface RemovedSong {
+  readonly ref: string;
+  readonly title: string;
+}
+
+/** The songs taken off the plan since the person last looked. */
+export const removedSongs = (seen: SeenSongs): RemovedSong[] =>
+  Object.entries(seen).flatMap(([ref, { title, removedOn }]) =>
+    title === undefined || removedOn === undefined ? [] : [{ ref, title }]
+  );
+
+/** "Grace was removed", "Grace and Mercy were removed", or null with none. */
+export const removedSongsNote = (
+  songs: readonly Pick<RemovedSong, "title">[]
+): string | null => {
+  const titles = songs.map(({ title }) => title);
+  const last = titles.pop();
+  if (last === undefined) {
+    return null;
+  }
+  return titles.length === 0
+    ? `${last} was removed`
+    : `${titles.join(", ")} and ${last} were removed`;
 };
 
 /** "Added", "Now in A, was G", or null when the song is as it was. */
@@ -122,6 +203,13 @@ export const seenSongsOf = (
   plans: SeenPlans,
   planId: string
 ): SeenSongs | undefined => plans.find((plan) => plan.planId === planId)?.songs;
+
+/** What changed about one item since the last look; null for anything but a song. */
+export const itemChangeNote = (
+  item: SongItem,
+  seen: SeenSongs
+): string | null =>
+  item.itemType === "song" ? songChangeNote(seen[songRefOf(item)]) : null;
 
 /** The plans with one plan's songs replaced, or the same list when nothing is new to keep. */
 export const withSeenSongs = (

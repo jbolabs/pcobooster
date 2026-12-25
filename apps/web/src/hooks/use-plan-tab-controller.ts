@@ -41,8 +41,7 @@ import { toast } from "sonner";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
-import { usePlanControls } from "@/hooks/use-planning-center-access";
-import { useRememberOwnSongs } from "@/hooks/use-seen-songs";
+import { useSeenSongs } from "@/hooks/use-seen-songs";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
@@ -62,6 +61,7 @@ import {
   applyPlanItemsOptimisticUpdate,
   attemptedPlanItemChange,
   changedPlanItem,
+  changePlanItems,
   collectPlanSongOptionPrefetchIds,
   discardPlanItemsSnapshot,
   failedPlanItemsChange,
@@ -118,9 +118,8 @@ export const usePlanTabController = ({
   usePrefetchPlanFiles(serviceTypeId, planId);
   const { data: itemsData } = planItemsQuery;
   const isLoading = isWaiting(planItemsQuery);
-  const { editPlan } = usePlanControls(serviceTypeId);
-  // Someone who builds the plan here has no need to be told what changed on it.
-  useRememberOwnSongs(planId, editPlan ? itemsData : undefined);
+  // Compared before anything is hidden here: a removal the person can still undo isn't news.
+  const seenSongs = useSeenSongs(serviceTypeId, planId);
   const planScope = JSON.stringify([serviceTypeId, planId]);
   // Writes to one plan run one after another, so quick keyboard edits land in order.
   const mutationScope = { id: `plan-items:${planScope}` };
@@ -453,7 +452,7 @@ export const usePlanTabController = ({
       // Drop it from the cache before it stops being hidden, or it shows again until
       // the delayed refetch lands; a read already in flight could still hold it.
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<PlanItem[]>(queryKey, (current) =>
+      changePlanItems(queryClient, queryKey, (current) =>
         current?.filter((candidate) => candidate.id !== item.id)
       );
     },
@@ -574,7 +573,7 @@ export const usePlanTabController = ({
       if (deletes.size > 0) {
         // The plan's other views read the same items, so they lose the removed ones too.
         savedPlanItems.clear();
-        queryClient.setQueryData<PlanItem[]>(itemsKey, (current) =>
+        changePlanItems(queryClient, itemsKey, (current) =>
           current?.filter((item) => !deletes.has(item.id))
         );
       }
@@ -711,9 +710,8 @@ export const usePlanTabController = ({
       });
     },
     onSuccess: (updatedItem) => {
-      queryClient.setQueryData<PlanItem[]>(
-        queryKey,
-        (current = EMPTY_PLAN_ITEMS) => replacePlanItem(current, updatedItem)
+      changePlanItems(queryClient, queryKey, (current = EMPTY_PLAN_ITEMS) =>
+        replacePlanItem(current, updatedItem)
       );
     },
     onSettled: (_result, _error, _input, context) => {
@@ -854,6 +852,7 @@ export const usePlanTabController = ({
     },
     isLoading,
     planItemsQuery,
+    seenSongs,
     songPickerOpen,
     pendingItemId,
     pendingSongId,

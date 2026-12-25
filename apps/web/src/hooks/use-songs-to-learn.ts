@@ -1,3 +1,4 @@
+import { removedSongs } from "@pcobooster/planning-center-models/seen-songs";
 import {
   itemsToLearn,
   mayHoldOtherServices,
@@ -41,18 +42,22 @@ export const useSongsToLearn = (
   // Without a plan's times, all its songs are listed.
   const loading =
     reads.some(isWaiting) || times.some(({ isLoading }) => isLoading);
-  const toLearn = plans.map((plan, index) => ({
-    planId: plan.planId,
-    sortDate: plan.sortDate,
-    /** The whole plan, null until it is read; `items` are the ones this person needs. */
-    allItems: reads[index]?.data ?? null,
-    items: itemsToLearn(
-      plan,
-      reads[index]?.data ?? [],
-      times[index]?.data ?? []
-    ),
-    seen: compareSongs(plan.planId, reads[index]?.data ?? []),
-  }));
+  const toLearn = plans.map((plan, index) => {
+    const allItems = reads[index]?.data ?? null;
+    const seen = allItems === null ? {} : compareSongs(plan.planId, allItems);
+    return {
+      planId: plan.planId,
+      sortDate: plan.sortDate,
+      /** The whole plan, null until it is read; `items` are the ones this person needs. */
+      allItems,
+      items: itemsToLearn(plan, allItems ?? [], times[index]?.data ?? []),
+      seen,
+      // A song gone from a plan with several services may never have been theirs to learn.
+      removed: mayHoldOtherServices(plan, allItems ?? [])
+        ? []
+        : removedSongs(seen),
+    };
+  });
   return {
     loading,
     failure: loadFailureOf(reads),
