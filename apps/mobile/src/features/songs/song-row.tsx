@@ -96,6 +96,7 @@ export const SongRow = ({
   now,
   isFirst,
   isLast,
+  selected = false,
   onOpen,
   onActions,
 }: {
@@ -104,6 +105,8 @@ export const SongRow = ({
   /** The ends of a section round the card's corners. */
   isFirst: boolean;
   isLast: boolean;
+  /** Shown beside the list. */
+  selected?: boolean;
   onOpen: () => void;
   onActions: () => void;
 }) => {
@@ -118,6 +121,7 @@ export const SongRow = ({
       accessibilityHint="Opens the song"
       accessibilityLabel={spokenRow(row, timeZone)}
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       delayLongPress={350}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "longpress") {
@@ -130,7 +134,9 @@ export const SongRow = ({
         styles.row,
         isFirst ? styles.first : null,
         isLast ? styles.last : null,
-        pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        pressed || selected
+          ? { backgroundColor: colors.surfaceHighlight }
+          : null,
       ]}
       testID={`song-row-${row.id}`}
     >

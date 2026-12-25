@@ -80,7 +80,7 @@ const SomeoneElseResultRow = ({
 
   return (
     <CommandItem
-      value={`${person.fullName} ${person.id}`}
+      value={person.id}
       onSelect={() => {
         handleSchedule(person);
       }}

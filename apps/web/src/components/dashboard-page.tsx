@@ -7,7 +7,7 @@ import type {
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -36,6 +36,10 @@ import {
 } from "@/components/schedule/plan-neighbors";
 import { PlanOverviewTab } from "@/components/schedule/plan-overview-tab";
 import { PlanTab } from "@/components/schedule/plan-tab";
+import {
+  PlanTitlesEditor,
+  usePlanTitlesEditor,
+} from "@/components/schedule/plan-titles-editor";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
 import { TimesTab } from "@/components/schedule/times-tab";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
@@ -47,12 +51,14 @@ import {
   HoverCardTrigger,
   HoverLabel,
 } from "@/components/ui/hover-card";
+import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { createAdjacentPlansQueryOptions } from "@/hooks/use-plans";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
@@ -390,24 +396,62 @@ const PlanStepButton = ({
   );
 };
 
+/** Names the plan, beside its title. */
+const EditTitleButton = ({
+  serviceTypeId,
+  plan,
+}: {
+  serviceTypeId: string;
+  plan: Plan;
+}) => {
+  const editor = usePlanTitlesEditor(serviceTypeId, plan);
+  return (
+    <PlanTitlesEditor editor={editor}>
+      <HoverLabel
+        label="Edit title"
+        side="bottom"
+        sideOffset={8}
+        trigger={
+          <ResponsivePopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Edit title"
+              />
+            }
+          />
+        }
+      >
+        <Pencil className="size-3.5" />
+      </HoverLabel>
+    </PlanTitlesEditor>
+  );
+};
+
 const DashboardPlanHeader = ({
   serviceTypeName,
-  planSubtitle,
-  sortDate,
-  planningCenterUrl,
+  plan,
+  canEditTitle,
   onBack,
   neighbors,
   stepper,
 }: {
   serviceTypeName: string;
-  planSubtitle: string | null;
-  sortDate: Date | string | undefined;
-  planningCenterUrl: string | null | undefined;
+  plan: Plan;
+  canEditTitle: boolean;
   onBack: (() => void) | null;
   neighbors: PlanNeighbors;
   stepper: PlanStepper;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
+  const { sortDate, planningCenterUrl } = plan;
+  const planSubtitle = buildPlanSubtitle(
+    serviceTypeName,
+    plan.title,
+    plan.seriesTitle
+  );
   const planDate = formatHeaderPlanDate(sortDate, orgTimeZone);
   return (
     <>
@@ -416,11 +460,13 @@ const DashboardPlanHeader = ({
         {/* The title lines up with the page; only its press color reaches past it. */}
         <h1 className="-mx-1.5 min-w-0 flex-1">
           <PlanSwitcher
+            key={plan.id}
             neighbors={neighbors}
-            sortDate={sortDate}
+            plan={plan}
             subtitle={planSubtitle}
-            onOpenPlan={(direction, plan) => {
-              stepper.onOpenListed(direction, plan);
+            canEditTitle={canEditTitle}
+            onOpenPlan={(direction, nextPlan) => {
+              stepper.onOpenListed(direction, nextPlan);
             }}
           />
         </h1>
@@ -462,6 +508,13 @@ const DashboardPlanHeader = ({
                 {planDate}
               </span>
             </h1>
+            {canEditTitle ? (
+              <EditTitleButton
+                key={plan.id}
+                serviceTypeId={neighbors.serviceTypeId}
+                plan={plan}
+              />
+            ) : null}
             <div
               data-tour="plan-stepper"
               className="flex shrink-0 items-center"
@@ -509,19 +562,15 @@ const DashboardPlanHeaderSlot = ({
   neighbors: PlanNeighbors;
 }) => {
   const stepper = usePlanStepper(neighbors);
+  const canEditTitle = useCanEditPlans(neighbors.serviceTypeId);
   if (!serviceType || !plan) {
     return <PlanHeaderFallback />;
   }
   return (
     <DashboardPlanHeader
       serviceTypeName={serviceType.name}
-      planSubtitle={buildPlanSubtitle(
-        serviceType.name,
-        plan.title,
-        plan.seriesTitle
-      )}
-      sortDate={plan.sortDate}
-      planningCenterUrl={plan.planningCenterUrl}
+      plan={plan}
+      canEditTitle={canEditTitle}
       onBack={onBack}
       neighbors={neighbors}
       stepper={stepper}

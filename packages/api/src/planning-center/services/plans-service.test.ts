@@ -403,3 +403,26 @@ describe("PlanningCenterPlansService.createPlan", () => {
     });
   });
 });
+
+describe("PlanningCenterPlansService.updatePlan", () => {
+  it("sends only the titles it was given", async () => {
+    const { service, sent } = serviceOver({
+      data: { id: "plan-1", type: "Plan", attributes: { title: "Hope" } },
+    });
+
+    const plan = await Effect.runPromise(
+      service.updatePlan("st-1", "plan-1", { title: "Hope" })
+    );
+
+    expect(plan.attributes.title).toBe("Hope");
+    expect(sent).toStrictEqual([
+      {
+        method: "PATCH",
+        path: "/services/v2/service_types/st-1/plans/plan-1",
+        body: {
+          data: { type: "Plan", id: "plan-1", attributes: { title: "Hope" } },
+        },
+      },
+    ]);
+  });
+});

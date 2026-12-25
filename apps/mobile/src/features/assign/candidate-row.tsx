@@ -94,6 +94,8 @@ interface CandidateRowProps {
   notNotified: boolean;
   canSchedule: boolean;
   busy: boolean;
+  /** Shown beside the list. */
+  selected: boolean;
   onDetails: () => void;
   onAdd: () => void;
   onStatus: () => void;
@@ -136,13 +138,18 @@ const CandidateFacts = ({
 const CandidateIdentity = ({
   person,
   presentation,
+  selected,
   onDetails,
-}: Pick<CandidateRowProps, "person" | "presentation" | "onDetails">) => {
+}: Pick<
+  CandidateRowProps,
+  "person" | "presentation" | "selected" | "onDetails"
+>) => {
   const unavailable = unavailableOf(presentation);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={person.fullName}
+      accessibilityState={{ selected }}
       accessibilityHint="Shows their history and ranking"
       onPress={onDetails}
       style={styles.identity}
@@ -277,6 +284,7 @@ export const CandidateRow = (props: CandidateRowProps) => {
         <CandidateIdentity
           person={person}
           presentation={presentation}
+          selected={props.selected}
           onDetails={onDetails}
         />
         {presentation.showsTiredness &&

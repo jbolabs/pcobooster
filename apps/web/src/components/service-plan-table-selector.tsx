@@ -124,7 +124,13 @@ const PlanAgendaRow = ({
   orgTimeZone: string;
 }) => {
   const detail = formatPlanDetail(row);
-  const label = `${row.serviceTypeName}, ${formatPlanDate(row.sortDate, orgTimeZone)}`;
+  const label = [
+    row.serviceTypeName,
+    formatPlanDate(row.sortDate, orgTimeZone),
+    detail,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
   return (
     <Item
       size="flush"
@@ -149,7 +155,7 @@ const PlanAgendaRow = ({
       }}
     >
       <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-4">
-        <span className="truncate text-sm font-medium md:w-48 md:shrink-0 xl:w-64">
+        <span className="truncate text-sm font-medium md:w-36 md:shrink-0 lg:w-48 xl:w-64">
           {row.serviceTypeName}
         </span>
         {detail === null ? null : (

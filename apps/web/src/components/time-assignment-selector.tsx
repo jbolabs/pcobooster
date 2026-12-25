@@ -354,7 +354,13 @@ export const TimeAssignmentSelector = ({
                     <SelectionPickerCommandItem
                       key={person.planPersonId}
                       selected={selected}
-                      value={`${person.name} ${person.teamName} ${person.positionName}`}
+                      // The value is written to the page unmasked, so names go in the keywords.
+                      value={person.planPersonId}
+                      keywords={[
+                        person.name,
+                        person.teamName,
+                        person.positionName,
+                      ]}
                       onSelect={() => {
                         setPlanPeople(
                           toggleId(value.planPersonIds, person.planPersonId)

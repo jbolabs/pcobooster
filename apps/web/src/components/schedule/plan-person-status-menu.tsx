@@ -1,5 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
+import { useRef } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import {
   getPlanPersonStatusMeta,
@@ -32,6 +34,10 @@ export interface PlanPersonStatusMenuProps {
   teamId?: string | null;
   positionId?: string | null;
   personName: string;
+  /** What opens the menu, in place of the status button. */
+  trigger?: ReactElement;
+  /** More menu items, above Unschedule. */
+  children?: ReactNode;
   onSuccess?: () => void;
   onError?: (message: string) => void;
 }
@@ -45,6 +51,8 @@ export const PlanPersonStatusMenu = ({
   teamId,
   positionId,
   personName,
+  trigger,
+  children,
   onSuccess,
   onError,
 }: PlanPersonStatusMenuProps) => {
@@ -57,34 +65,52 @@ export const PlanPersonStatusMenu = ({
   const context = { serviceTypeId, personId, planId, teamId, positionId };
   // Someone just assigned can't change until their assign lands.
   const isSaved = isSavedPlanPersonId(planPersonId);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            data-icon="inline-start"
-            className="shrink-0 max-sm:h-10"
-            aria-label={`Change status: ${currentItem.label}`}
-            disabled={!isSaved || isUpdating}
-          />
+      {trigger === undefined ? (
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-icon="inline-start"
+              className="shrink-0 max-sm:h-10"
+              aria-label={`Change status: ${currentItem.label}`}
+              disabled={!isSaved || isUpdating}
+            />
+          }
+        >
+          {isUpdating ? (
+            <Spinner className="size-3.5" />
+          ) : (
+            <ScheduleStatusDot status={currentItem.status} aria-hidden />
+          )}
+          {currentItem.label}
+        </DropdownMenuTrigger>
+      ) : (
+        // Stays enabled while a change saves, so it can take focus back from the menu.
+        <DropdownMenuTrigger
+          ref={triggerRef}
+          disabled={!isSaved}
+          render={trigger}
+        />
+      )}
+      <DropdownMenuContent
+        align={trigger === undefined ? "end" : "start"}
+        className="w-40"
+        // Without a trigger to return to, the menu would focus whoever was changed last.
+        // `keepFocusNearby` picks the closest control instead.
+        finalFocus={
+          trigger === undefined ? undefined : () => triggerRef.current !== null
         }
       >
-        {isUpdating ? (
-          <Spinner className="size-3.5" />
-        ) : (
-          <ScheduleStatusDot status={currentItem.status} aria-hidden />
-        )}
-        {currentItem.label}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
         {STATUS_ITEMS.map(({ value, label, status }) => (
           <DropdownMenuItem
             key={value}
-            disabled={currentStatus === value}
+            disabled={isUpdating || currentStatus === value}
             onSelect={() => {
               handleUpdate(planPersonId, STATUS_TO_CODE[value], context);
             }}
@@ -97,8 +123,10 @@ export const PlanPersonStatusMenu = ({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator inset />
+        {children}
         <DropdownMenuItem
           variant="destructive"
+          disabled={isUpdating}
           onSelect={() => {
             if (isSavedPlanPersonId(planPersonId)) {
               unscheduleWithUndo(

@@ -633,6 +633,7 @@ const AppSidebar = ({
                   <HotkeyChord
                     id="sidebar-search"
                     binding={COMMAND_PALETTE_HOTKEY}
+                    className="pointer-coarse:hidden"
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>
