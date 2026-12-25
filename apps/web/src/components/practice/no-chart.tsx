@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { FileMusic } from "lucide-react";
 
 import { LoadErrorPage } from "@/components/load-error";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
   EmptyContent,
@@ -24,19 +24,14 @@ const AddChart = ({ item }: { item: PlanItem }) => {
   }
   return (
     <EmptyContent>
-      <Button
-        variant="outline"
-        nativeButton={false}
-        render={
-          <Link
-            to="/songs/$songId/chart"
-            params={{ songId: item.song.id }}
-            search={{ arrangement: item.arrangement.id, key: item.key?.id }}
-          />
-        }
+      <Link
+        to="/songs/$songId/chart"
+        params={{ songId: item.song.id }}
+        search={{ arrangement: item.arrangement.id, key: item.key?.id }}
+        className={buttonVariants({ variant: "outline" })}
       >
         Add chart
-      </Button>
+      </Link>
     </EmptyContent>
   );
 };
