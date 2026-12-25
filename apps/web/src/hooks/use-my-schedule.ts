@@ -8,6 +8,7 @@ import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
+import { useUnblockingIds } from "@/hooks/use-my-schedule-mutations";
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
@@ -53,7 +54,10 @@ export const useMySchedule = () => {
     queryFn: async (context) => await readBlockouts(context),
     staleTime: STALE_MS,
   });
-  const blockouts = blockoutsQuery.data ?? [];
+  const unblocking = useUnblockingIds();
+  const blockouts = (blockoutsQuery.data ?? []).filter(
+    ({ id }) => !unblocking.has(id)
+  );
   const repeating = blockouts.filter(({ repeats }) => repeats);
   const dateQueries = useQueries({
     queries: repeating.map(({ id }) => ({

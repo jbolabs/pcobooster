@@ -3,6 +3,7 @@ import {
   formatDaySpan,
   isFullyBlocked,
   mergeAwayEvents,
+  joinPositions,
   listBlockouts,
   monthDays,
   pickDay,
@@ -144,6 +145,48 @@ describe(statusByDay, () => {
       ["2027-01-10", "pending"],
       ["2027-01-17", "confirmed"],
     ]);
+  });
+});
+
+const positionIds = (joined: ReturnType<typeof joinPositions>) =>
+  joined.map(({ positions }) => positions.map(({ id }) => id));
+
+describe(joinPositions, () => {
+  const morning = new Date("2027-01-03T17:00:00Z");
+  const evening = new Date("2027-01-04T02:00:00Z");
+  const keys = {
+    id: "keys",
+    planId: "sunday",
+    status: "pending" as const,
+    sortDate: morning,
+    serviceTimes: [morning],
+  };
+
+  it("joins two positions at one service, in the order they came", () => {
+    const youth = { ...keys, id: "youth", planId: "youth" };
+    expect(
+      positionIds(joinPositions([keys, youth, { ...keys, id: "vocals" }]))
+    ).toStrictEqual([["keys", "vocals"], ["youth"]]);
+  });
+
+  it("keeps positions apart at other times, or once one is answered", () => {
+    expect(
+      positionIds(
+        joinPositions([
+          keys,
+          { ...keys, id: "evening", serviceTimes: [evening] },
+          { ...keys, id: "accepted", status: "confirmed" },
+        ])
+      )
+    ).toStrictEqual([["keys"], ["evening"], ["accepted"]]);
+  });
+
+  it("keeps positions apart on a plan the person answers separately", () => {
+    expect(
+      positionIds(
+        joinPositions([keys, { ...keys, id: "vocals" }], new Set(["sunday"]))
+      )
+    ).toStrictEqual([["keys"], ["vocals"]]);
   });
 });
 

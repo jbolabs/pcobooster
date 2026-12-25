@@ -7,6 +7,7 @@ export const myScheduleTestIds = {
   screen: "my-schedule",
   accept: (entryId: string) => `my-schedule-accept-${entryId}`,
   decline: (entryId: string) => `my-schedule-decline-${entryId}`,
+  more: (entryId: string) => `my-schedule-more-${entryId}`,
   day: (dayKey: string) => `my-schedule-day-${dayKey}`,
   monthNext: "my-schedule-month-next",
   reason: "my-schedule-reason",
