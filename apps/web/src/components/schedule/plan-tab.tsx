@@ -10,6 +10,8 @@ import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -122,6 +124,7 @@ const PlanBuilderDragPreview = ({
   items,
   runSheet,
   insights,
+  seenSongs,
   team,
   serviceTypeId,
   handlers,
@@ -130,6 +133,7 @@ const PlanBuilderDragPreview = ({
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
+  seenSongs: SeenSongs;
   team: readonly TeamPositionGroup[] | null;
   serviceTypeId: string | null;
   handlers: PlanItemRowHandlers;
@@ -146,6 +150,7 @@ const PlanBuilderDragPreview = ({
             transition={insights.transitions.get(item.id) ?? null}
             recentPlayDays={insights.recentPlays.get(item.id) ?? null}
             isNew={insights.newSongs.has(item.id)}
+            change={itemChangeNote(item, seenSongs)}
             leaders={itemLeaders(item, team)}
             selected={false}
             isBusy={false}
@@ -565,6 +570,17 @@ export const PlanTab = ({
     ...inlineEditHandlers(saveItem),
   };
 
+  /** What the run sheet and the row being dragged both show. */
+  const rows = {
+    items,
+    runSheet,
+    insights,
+    seenSongs: controller.seenSongs,
+    team,
+    serviceTypeId,
+    handlers,
+  };
+
   const detailItem = detailItemOf(detailsOpen, selectedItem);
   const pane =
     detailItem === null ? null : (
@@ -655,16 +671,11 @@ export const PlanTab = ({
                 planId={planId}
                 planDate={planDate}
                 revealClassName={revealClassName}
-                items={items}
-                runSheet={runSheet}
-                insights={insights}
-                team={team}
+                {...rows}
                 selectedItemId={selectedItem?.id ?? null}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
-                serviceTypeId={serviceTypeId}
                 canEdit={canEdit}
-                handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
               />
             </QueryDataBoundary>
@@ -686,15 +697,7 @@ export const PlanTab = ({
         </div>
         {isWide ? <DetailsAside ref={paneRef} pane={pane} /> : null}
       </div>
-      <PlanBuilderDragPreview
-        itemId={drag.activeItemId}
-        items={items}
-        runSheet={runSheet}
-        insights={insights}
-        team={team}
-        serviceTypeId={serviceTypeId}
-        handlers={handlers}
-      />
+      <PlanBuilderDragPreview itemId={drag.activeItemId} {...rows} />
     </DndContext>
   );
 };

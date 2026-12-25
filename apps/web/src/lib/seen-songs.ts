@@ -1,4 +1,5 @@
 import {
+  knowOwnChange,
   seenPlansSchema,
   seenSongsOf,
   seeSongs,
@@ -51,13 +52,20 @@ export const rememberSeenSongs = (
   );
 };
 
-/** Remembers the songs without marking any, for someone who is changing the plan themselves. */
-export const rememberOwnSongs = (
+/**
+ * Remembers a change the person made themselves, so it isn't marked as news to them. A plan they
+ * haven't looked at yet has nothing to compare with, and stays that way.
+ */
+export const rememberOwnChange = (
   planId: string,
-  items: readonly PlanItem[],
-  today: string
+  before: readonly PlanItem[],
+  after: readonly PlanItem[]
 ): void => {
-  writeSeenSongs(readSeenPlans(), planId, seeSongs(undefined, items, today));
+  const plans = readSeenPlans();
+  const known = seenSongsOf(plans, planId);
+  if (known !== undefined) {
+    writeSeenSongs(plans, planId, knowOwnChange(known, before, after));
+  }
 };
 
 export const clearSeenSongs = (): void => {

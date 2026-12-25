@@ -3,11 +3,12 @@ import {
   practiceSteps,
 } from "@pcobooster/planning-center-models/practice";
 import {
-  songChangeNote,
-  songRefOf,
+  itemChangeNote,
+  removedSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
+import { RemovedSongs } from "@/components/songs/removed-songs";
 import { Item } from "@/components/ui/item";
 import { Panel } from "@/components/ui/panel";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
@@ -23,12 +24,14 @@ const rowKey = (item: PlanItem): string | null => item.key?.startingKey ?? null;
  * stay listed (quieter) so the service still reads as a whole and can be opened too.
  */
 export const PracticeSetlist = ({
+  serviceTypeId,
   planId,
   items,
   currentId,
   onSelect,
   intentFor,
 }: {
+  serviceTypeId: string;
   planId: string;
   items: readonly PlanItem[];
   currentId: string | null;
@@ -37,7 +40,7 @@ export const PracticeSetlist = ({
   intentFor: (item: PlanItem) => IntentPrefetchProps | null;
 }) => {
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLElement>();
-  const seen = useSeenSongs(planId, items, beenOnScreen);
+  const seen = useSeenSongs(serviceTypeId, planId, beenOnScreen);
   const groups = practiceSetlist(items);
   const numbers = new Map(
     practiceSteps(items).map(({ id }, index) => [id, index + 1])
@@ -59,10 +62,7 @@ export const PracticeSetlist = ({
               const number = numbers.get(item.id);
               const key = rowKey(item);
               const current = item.id === currentId;
-              const change =
-                item.itemType === "song"
-                  ? songChangeNote(seen[songRefOf(item)])
-                  : null;
+              const change = itemChangeNote(item, seen);
               const label =
                 key === null ? item.title : `${item.title}, key ${key}`;
               return (
@@ -114,6 +114,10 @@ export const PracticeSetlist = ({
           </ul>
         </section>
       ))}
+      <RemovedSongs
+        songs={removedSongs(seen)}
+        className="border-border/60 border-t px-3.5 py-2.5"
+      />
     </Panel>
   );
 };

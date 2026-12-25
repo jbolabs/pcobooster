@@ -18,6 +18,7 @@ import {
   applyPlanItemsOptimisticUpdate,
   attemptedPlanItemChange,
   changedPlanItem,
+  changePlanItems,
   discardPlanItemsSnapshot,
   failedPlanItemsChange,
   restorePlanItemsSnapshot,
@@ -76,7 +77,7 @@ export const useEditSet = (serviceTypeId: string, planId: string) => {
       };
     },
     onSuccess: (saved) => {
-      queryClient.setQueryData<PlanItem[]>(queryKey, (current = []) =>
+      changePlanItems(queryClient, queryKey, (current = []) =>
         replacePlanItem(current, saved)
       );
     },
@@ -109,7 +110,7 @@ export const useEditSet = (serviceTypeId: string, planId: string) => {
       ),
     onSuccess: async (_removed, { id }) => {
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<PlanItem[]>(queryKey, (current) =>
+      changePlanItems(queryClient, queryKey, (current) =>
         current?.filter((item) => item.id !== id)
       );
     },

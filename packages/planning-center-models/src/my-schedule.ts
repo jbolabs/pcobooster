@@ -145,6 +145,16 @@ export const blockoutEffects = <Item extends MyScheduleItem>(
   };
 };
 
+/** The day someone declining a service could block too; null once it already is. */
+export const dayToBlock = (
+  { sortDate }: Pick<MyScheduleItem, "sortDate">,
+  blocked: readonly DaySpan[],
+  orgTimeZone: string
+): string | null => {
+  const day = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+  return blocked.some((span) => spanCoversDay(span, day)) ? null : day;
+};
+
 /** What else is on a request's day, when it matters to the answer. */
 export const requestNote = (
   request: MyScheduleRequest,

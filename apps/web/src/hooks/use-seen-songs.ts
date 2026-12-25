@@ -3,7 +3,10 @@ import {
   seenSongsOf,
   seeSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
-import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
+import type {
+  RemovedSong,
+  SeenSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import { listsEverySong } from "@pcobooster/planning-center-models/songs-to-learn";
 import type { SongsToLearnDay } from "@pcobooster/planning-center-models/songs-to-learn";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
@@ -11,10 +14,10 @@ import { useEffect, useMemo } from "react";
 
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlanItems } from "@/hooks/use-plan-items";
 import { currentDate } from "@/lib/clock";
 import {
   parseSeenPlans,
-  rememberOwnSongs,
   rememberSeenSongs,
   SEEN_SONGS_STORAGE_KEY,
 } from "@/lib/seen-songs";
@@ -32,33 +35,25 @@ export const useCompareSongs = () => {
     seeSongs(seenSongsOf(plans, planId), items, today);
 };
 
-/** One plan's songs with what changed, remembered once they have been `shown`. */
+/**
+ * One plan's songs with what changed, remembered once they have been `shown`. It reads the items
+ * itself: a list handed down can be a render older than the person's own change, which would then
+ * pass for someone else's.
+ */
 export const useSeenSongs = (
-  planId: string,
-  items: readonly PlanItem[],
-  shown: boolean
+  serviceTypeId: string | null,
+  planId: string | null,
+  shown = true
 ): SeenSongs => {
+  const { data: items } = usePlanItems(serviceTypeId, planId);
   const compare = useCompareSongs();
   const today = useSeenSongsDay();
   useEffect(() => {
-    if (shown) {
+    if (shown && planId !== null && items !== undefined) {
       rememberSeenSongs(planId, items, today);
     }
   }, [planId, items, today, shown]);
-  return compare(planId, items);
-};
-
-/** Keeps the songs of a plan someone is changing up to date, so their own changes go unmarked. */
-export const useRememberOwnSongs = (
-  planId: string | null,
-  items: readonly PlanItem[] | undefined
-): void => {
-  const today = useSeenSongsDay();
-  useEffect(() => {
-    if (planId !== null && items !== undefined) {
-      rememberOwnSongs(planId, items, today);
-    }
-  }, [planId, items, today]);
+  return planId === null || items === undefined ? {} : compare(planId, items);
 };
 
 export interface PlanSongs {
@@ -67,6 +62,8 @@ export interface PlanSongs {
   readonly allItems: readonly PlanItem[] | null;
   /** The items this person is there for. */
   readonly items: readonly PlanItem[];
+  /** The songs taken off it since they last looked. */
+  readonly removed: readonly RemovedSong[];
 }
 
 /**
@@ -83,8 +80,8 @@ export const useRememberListedSongs = (
     if (!shown) {
       return;
     }
-    for (const { planId, allItems, items } of plans) {
-      if (allItems !== null && listsEverySong(days, items)) {
+    for (const { planId, allItems, items, removed } of plans) {
+      if (allItems !== null && listsEverySong(days, items, removed)) {
         rememberSeenSongs(planId, allItems, today);
       }
     }

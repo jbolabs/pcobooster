@@ -1,5 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
+  formatDayKey,
   otherTimeIdsOf,
   rehearsalLines,
 } from "@pcobooster/planning-center-models/my-schedule";
@@ -10,7 +11,9 @@ import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
 import { useId, useState } from "react";
 
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
@@ -35,6 +39,9 @@ const DeclineButton = ({
   label,
   canAnswerByTime,
   variant,
+  blockDay,
+  others,
+  orgTimeZone,
   onDecline,
 }: {
   entry: MyScheduleEntry;
@@ -42,11 +49,18 @@ const DeclineButton = ({
   label: string;
   canAnswerByTime: boolean;
   variant: "outline" | "ghost";
-  onDecline: (reason: string | undefined) => void;
+  /** The service's day, null when it can't be blocked too. */
+  blockDay: string | null;
+  /** The rest of the person's schedule, to name what blocking the day does to it. */
+  others: readonly MyScheduleEntry[];
+  orgTimeZone: string;
+  onDecline: (reason: string | undefined, blockDay: string | undefined) => void;
 }) => {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [alsoBlock, setAlsoBlock] = useState(false);
   const reasonId = useId();
+  const blocking = alsoBlock ? blockDay : null;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger
@@ -66,7 +80,7 @@ const DeclineButton = ({
           onSubmit={(event) => {
             event.preventDefault();
             setOpen(false);
-            onDecline(reason.trim() || undefined);
+            onDecline(reason.trim() || undefined, blocking ?? undefined);
           }}
         >
           <label htmlFor={reasonId} className="text-sm font-medium">
@@ -83,6 +97,19 @@ const DeclineButton = ({
               setReason(event.target.value);
             }}
           />
+          {blockDay === null ? null : (
+            <Label className="min-h-8 pointer-coarse:min-h-11">
+              <Checkbox checked={alsoBlock} onCheckedChange={setAlsoBlock} />
+              Also block {formatDayKey(blockDay)}
+            </Label>
+          )}
+          {blocking === null ? null : (
+            <BlockoutEffects
+              spans={[{ startDay: blocking, endDay: blocking }]}
+              entries={others}
+              orgTimeZone={orgTimeZone}
+            />
+          )}
           <p className="text-muted-foreground text-sm">
             Only your leader can add you back.
           </p>
@@ -149,22 +176,26 @@ export const ScheduleEntryRow = ({
   positions,
   orgTimeZone,
   note,
+  blockDay,
+  entries,
   onPoint,
   onSeparate,
 }: MyScheduleService<MyScheduleEntry> & {
   orgTimeZone: string;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
+  /** The service's day, null when it is blocked already or that isn't known yet. */
+  blockDay: string | null;
+  /** The person's whole schedule. */
+  entries: readonly MyScheduleEntry[];
   onPoint: (pointed: boolean) => void;
   /** Gives each position its own row. */
   onSeparate: () => void;
 }) => {
-  const answerRequest = useAnswerRequest();
+  const answerRequest = useAnswerRequest(orgTimeZone);
   const pending = entry.status === "pending";
   const isJoined = positions.length > 1;
-  const answer = (choice: "accept" | "decline", reason?: string) => {
-    answerRequest.mutate({ positions, answer: choice, reason });
-  };
+  const positionIds = new Set(positions.map(({ id }) => id));
   const assignments = [
     ...new Set(
       positions.flatMap(({ assignment }) =>
@@ -249,8 +280,16 @@ export const ScheduleEntryRow = ({
             (position) => position.canAnswerByTime
           )}
           variant={pending ? "outline" : "ghost"}
-          onDecline={(reason) => {
-            answer("decline", reason);
+          blockDay={blockDay}
+          others={entries.filter(({ id }) => !positionIds.has(id))}
+          orgTimeZone={orgTimeZone}
+          onDecline={(reason, alsoBlocked) => {
+            answerRequest.mutate({
+              positions,
+              answer: "decline",
+              reason,
+              blockDay: alsoBlocked,
+            });
           }}
         />
         {pending ? (
@@ -258,7 +297,7 @@ export const ScheduleEntryRow = ({
             size="sm"
             aria-label={`Accept ${label}`}
             onClick={() => {
-              answer("accept");
+              answerRequest.mutate({ positions, answer: "accept" });
             }}
           >
             Accept

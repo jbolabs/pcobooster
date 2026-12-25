@@ -15,6 +15,11 @@ import type {
   KeyTransition,
   PlanInsights,
 } from "@pcobooster/planning-center-models/plan-set-insights";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
+import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   ArrangementOption,
@@ -44,6 +49,7 @@ import {
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { ScreenfulFirst } from "@/components/screenful-first";
 import { NewSongMark } from "@/components/songs/new-song-mark";
+import { RemovedSongs } from "@/components/songs/removed-songs";
 import { Button } from "@/components/ui/button";
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
@@ -159,6 +165,7 @@ const ItemRowContent = ({
   transition,
   recentPlayDays,
   isNew,
+  change,
   leaders,
   serviceTypeId,
   noteCategory,
@@ -171,6 +178,7 @@ const ItemRowContent = ({
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   isNew: boolean;
+  change: string | null;
   leaders: readonly ItemLeader[];
   serviceTypeId: string | null;
   noteCategory: string | null;
@@ -248,6 +256,9 @@ const ItemRowContent = ({
           </span>
         </span>
       )}
+      {change === null ? null : (
+        <span className="text-status-scheduled text-xs">{change}</span>
+      )}
       {canEdit ? (
         <HardKeyChange
           item={item}
@@ -289,6 +300,8 @@ interface PlanItemRowProps {
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   isNew: boolean;
+  /** "Now in A, was G", when someone else changed the song since the person last looked. */
+  change: string | null;
   /** Who leads it; empty until the plan's team has loaded. */
   leaders: readonly ItemLeader[];
   selected: boolean;
@@ -331,6 +344,7 @@ export const PlanItemRow = ({
   transition,
   recentPlayDays,
   isNew,
+  change,
   leaders,
   selected,
   isBusy,
@@ -449,6 +463,7 @@ export const PlanItemRow = ({
             transition={transition}
             recentPlayDays={recentPlayDays}
             isNew={isNew}
+            change={change}
             leaders={leaders}
             serviceTypeId={serviceTypeId}
             noteCategory={noteCategory}
@@ -633,6 +648,8 @@ interface PlanItemListProps {
   items: PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
+  /** The songs with what changed since the person last looked. */
+  seenSongs: SeenSongs;
   /** Null until it has loaded. */
   team: readonly TeamPositionGroup[] | null;
   selectedItemId: string | null;
@@ -654,6 +671,7 @@ export const PlanItemList = ({
   items,
   runSheet,
   insights,
+  seenSongs,
   team,
   selectedItemId,
   activeItemId,
@@ -688,6 +706,7 @@ export const PlanItemList = ({
                 transition={insights.transitions.get(item.id) ?? null}
                 recentPlayDays={insights.recentPlays.get(item.id) ?? null}
                 isNew={insights.newSongs.has(item.id)}
+                change={itemChangeNote(item, seenSongs)}
                 leaders={itemLeaders(item, team)}
                 selected={selectedItemId === item.id}
                 isBusy={pendingItemId === item.id}
@@ -701,6 +720,10 @@ export const PlanItemList = ({
               />
             )}
           </ScreenfulFirst>
+          <RemovedSongs
+            songs={removedSongs(seenSongs)}
+            className="px-3.5 py-2.5"
+          />
         </PanelBody>
       </Panel>
     </SortableContext>

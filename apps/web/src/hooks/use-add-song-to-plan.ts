@@ -7,7 +7,12 @@ import type { SongHistory } from "@pcobooster/contracts/http/songs";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
-import type { KeyOption } from "@pcobooster/planning-center-models/types";
+import { withSongsPlaced } from "@pcobooster/planning-center-models/song-place";
+import type {
+  KeyOption,
+  PlanItem,
+  PlanTime,
+} from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -20,6 +25,7 @@ import type { PlanService } from "@/hooks/use-plan-services";
 import { withPlannedSong } from "@/lib/add-to-plan";
 import { placeAddedSongs, planTimesOf } from "@/lib/place-added-songs";
 import {
+  changePlanItems,
   failedPlanItemsChange,
   settlePlanItemsQuery,
 } from "@/lib/plan-items-query-state";
@@ -36,7 +42,11 @@ export interface PlanPick {
 }
 
 type AddResult =
-  | { readonly kind: "added"; readonly isPlaced: boolean }
+  | {
+      readonly kind: "added";
+      readonly item: PlanItem;
+      readonly isPlaced: boolean;
+    }
   | { readonly kind: "ask"; readonly services: readonly PlanService[] };
 
 /** The plan's services, or none when it can't be read: adding the song then says what's wrong. */
@@ -98,13 +108,32 @@ export const useAddSongToPlan = ({
       );
       return {
         kind: "added",
+        item,
         isPlaced: await placeAddedSongs(queryClient, plan, [item], timeId),
       };
     },
-    onSuccess: (result, { plan }) => {
+    onSuccess: (result, { plan, timeId }) => {
       if (result.kind === "ask") {
         return;
       }
+      changePlanItems(
+        queryClient,
+        queryKeys.planItems(plan.serviceTypeId, plan.planId),
+        (items) =>
+          items === undefined
+            ? undefined
+            : withSongsPlaced(
+                items.filter(({ id }) => id !== result.item.id),
+                [result.item],
+                {
+                  times:
+                    queryClient.getQueryData<PlanTime[]>(
+                      queryKeys.planTimes(plan.serviceTypeId, plan.planId)
+                    ) ?? [],
+                  timeId,
+                }
+              )
+      );
       queryClient.setQueryData<SongHistory>(
         queryKeys.songHistory(song.id),
         (history) =>
