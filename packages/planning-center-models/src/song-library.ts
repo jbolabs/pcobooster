@@ -161,6 +161,11 @@ export interface SongHistorySummary<
   keys: string[];
 }
 
+/** How many plans the entries are from: a song used twice in one plan was sung once that day. */
+const countPlans = (entries: readonly SongHistoryFact[]): number =>
+  new Set(entries.map((entry) => entry.planId ?? entry.sortDate.getTime()))
+    .size;
+
 /**
  * What a song's history adds up to, counted from the plan's service date: what came
  * before it and what is planned after it, for one service type. The plan itself is
@@ -182,9 +187,10 @@ export const summarizeSongHistory = <Entry extends SongHistoryFact>(
   return {
     last: past[0] ?? null,
     next: upcoming.at(-1) ?? null,
-    timesThisYear: past.length,
-    timesHere: past.filter((entry) => entry.serviceTypeId === serviceTypeId)
-      .length,
+    timesThisYear: countPlans(past),
+    timesHere: countPlans(
+      past.filter((entry) => entry.serviceTypeId === serviceTypeId)
+    ),
     keys: [...keys],
   };
 };

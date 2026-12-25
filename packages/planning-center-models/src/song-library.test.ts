@@ -137,6 +137,19 @@ describe(summarizeSongHistory, () => {
       keys: ["G", "E", "F"],
     });
   });
+
+  it("counts a plan that has the song twice once", () => {
+    const { timesThisYear, timesHere, keys } = summarizeSongHistory(
+      [
+        entry("2026-09-27", "youth", "F"),
+        entry("2026-09-27", "youth", "G"),
+        entry("2026-08-02", "agape", "G"),
+      ],
+      new Date("2026-10-04T17:00:00Z"),
+      "youth"
+    );
+    expect([timesThisYear, timesHere, keys]).toStrictEqual([2, 1, ["F", "G"]]);
+  });
 });
 
 describe(songHistoryNote, () => {

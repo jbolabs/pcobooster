@@ -108,6 +108,8 @@ export interface PlanSong {
 export interface PlanOrder {
   songs: PlanSong[];
   songsWithoutKey: number;
+  /** Songs during the service whose length nobody has set, so `serviceLength` leaves them out. */
+  songsWithoutLength: number;
   /** Seconds of items during the service; pre- and post-service items don't count. */
   serviceLength: number;
   itemCount: number;
@@ -169,15 +171,19 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
       });
     }
   }
-  const serviceLength = ordered
-    .filter(
-      (item) => item.servicePosition === "during" && item.itemType !== "header"
-    )
-    .reduce((sum, item) => sum + Math.max(0, item.length ?? 0), 0);
+  const during = ordered.filter(
+    (item) => item.servicePosition === "during" && item.itemType !== "header"
+  );
   return {
     songs,
     songsWithoutKey: songs.filter((song) => song.keyLabel === null).length,
-    serviceLength,
+    songsWithoutLength: during.filter(
+      (item) => item.itemType === "song" && (item.length ?? 0) <= 0
+    ).length,
+    serviceLength: during.reduce(
+      (sum, item) => sum + Math.max(0, item.length ?? 0),
+      0
+    ),
     itemCount: ordered.filter((item) => item.itemType !== "header").length,
   };
 };
@@ -197,11 +203,19 @@ export const summarizeTimes = (times: readonly PlanTime[]): PlanSchedule => ({
 
 const MS_PER_SECOND = 1000;
 
+/** Past this many times the slot, an order holds several services rather than running over. */
+const SEVERAL_SERVICES = 1.5;
+
 /**
- * Seconds the service has: its start to its end, or the shortest of several services, since
- * one order has to fit them all. Null when no service time has an end.
+ * Seconds a service has for the `planned` seconds of its order, from its start to its end. Null
+ * when no service time has an end, and when the plan seems to hold several services' orders in
+ * one, such as a morning and an evening: their lengths differ, or the order is far too long for
+ * either. Nothing on an item says which service it is for, so nobody can tell what fits.
  */
-export const serviceSlot = (times: readonly PlanTime[]): number | null => {
+export const serviceSlot = (
+  times: readonly PlanTime[],
+  planned: number
+): number | null => {
   const slots = times.flatMap(({ timeType, startsAt, endsAt }) => {
     const seconds =
       endsAt === null
@@ -209,7 +223,12 @@ export const serviceSlot = (times: readonly PlanTime[]): number | null => {
         : (endsAt.getTime() - startsAt.getTime()) / MS_PER_SECOND;
     return timeType === "service" && seconds > 0 ? [seconds] : [];
   });
-  return slots.length === 0 ? null : Math.min(...slots);
+  const [slot] = slots;
+  const holdsSeveral =
+    slots.length > 1 &&
+    (slots.some((seconds) => seconds !== slot) ||
+      planned >= (slot ?? 0) * SEVERAL_SERVICES);
+  return slot === undefined || holdsSeveral ? null : slot;
 };
 
 export type ReadinessState = "done" | "todo";
