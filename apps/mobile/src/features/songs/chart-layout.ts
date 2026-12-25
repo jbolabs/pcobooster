@@ -3,6 +3,8 @@ import type {
   ChartSegment,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 
+import { fitsTwoPanes } from "../../app-shell/two-pane-layout";
+
 /**
  * Lays chart lines out for a narrow screen. Planning Center's text is written for a page, so its
  * chords must stay over their own words when a line wraps on a phone or the text grows.
@@ -93,3 +95,52 @@ export const chartWords = (segments: readonly ChartSegment[]): ChartWord[] => {
   finish(false);
   return words;
 };
+
+/** A lyric under its chords takes two rows. Gaps count for nothing: they pad every section. */
+const rowsOf = (line: ChartLine): number => {
+  if (line.kind === "blank" || line.kind === "break") {
+    return 0;
+  }
+  return line.kind === "lyric" &&
+    line.segments.some((segment) => segment.chord !== null)
+    ? 2
+    : 1;
+};
+
+/** The shorter column holds at least this much of the chart, or one column reads better. */
+const LEAST_SHARE = 0.25;
+
+/**
+ * A chart in two columns of about the same height, read down the left and then the right. When two
+ * splits are as even, the left column takes more. A
+ * section never splits, so a chart with no section to start the right column stays in one.
+ */
+export const chartColumns = (
+  lines: readonly ChartLine[]
+): readonly (readonly ChartLine[])[] => {
+  const total = lines.reduce((rows, line) => rows + rowsOf(line), 0);
+  let above = 0;
+  let split = 0;
+  let share = 0;
+  for (const [index, line] of lines.entries()) {
+    const smaller = Math.min(above, total - above) / total;
+    if (line.kind === "heading" && smaller >= share) {
+      share = smaller;
+      split = index;
+    }
+    above += rowsOf(line);
+  }
+  return share < LEAST_SHARE
+    ? [lines]
+    : [lines.slice(0, split), lines.slice(split)];
+};
+
+/** The narrowest column that keeps most lines whole at the system's text size. */
+const COLUMN_MIN_WIDTH = 380;
+
+/** Whether a window has room for a chart in two columns at a text size. */
+export const fitsTwoColumns = (
+  window: { readonly width: number; readonly height: number },
+  textScale: number
+): boolean =>
+  fitsTwoPanes(window) && window.width >= 2 * COLUMN_MIN_WIDTH * textScale;
