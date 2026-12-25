@@ -189,7 +189,7 @@ const WeeksHeader = ({
     <h1 className="sr-only">Weeks</h1>
     <ServiceTypeSelect serviceTypeId={serviceTypeId} />
     {review === null ? (
-      <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
+      <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
         {openCount === 0 ? null : (
           <Button type="button" variant="secondary" onClick={onFill}>
             <Sparkles aria-hidden />
