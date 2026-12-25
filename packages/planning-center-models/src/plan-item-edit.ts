@@ -1,7 +1,12 @@
 import { buildDraft } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { DraftState } from "@pcobooster/planning-center-models/plan-item-draft";
-import { applyPlanItemDraft } from "@pcobooster/planning-center-models/plan-item-order";
+import {
+  applyPlanItemDraft,
+  planItemArrangementOf,
+} from "@pcobooster/planning-center-models/plan-item-order";
 import type {
+  ArrangementOption,
+  KeyOption,
   PlanItem,
   PlanItemArrangement,
   PlanItemKey,
@@ -15,6 +20,23 @@ export interface PlanItemEdit {
   optimisticArrangement: PlanItemArrangement | null;
   optimisticKey: PlanItemKey | null;
 }
+
+/** Another of the song's keys, with the arrangement it belongs to. */
+export const keyEditOf = (
+  item: PlanItem,
+  arrangement: ArrangementOption,
+  key: KeyOption
+): PlanItemEdit => ({
+  item,
+  draft: {
+    ...buildDraft(item),
+    arrangementId: arrangement.id,
+    keyId: key.id,
+  },
+  length: item.length,
+  optimisticArrangement: planItemArrangementOf(arrangement),
+  optimisticKey: key,
+});
 
 const changesOf = ({ item, draft, length }: PlanItemEdit) => {
   const before = buildDraft(item);

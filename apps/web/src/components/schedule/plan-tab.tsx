@@ -6,8 +6,8 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
-import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
@@ -170,17 +170,7 @@ const inlineEditHandlers = (
 > => ({
   onChangeKey: (item, arrangement, key) => {
     runQuietly(async () => {
-      await saveItem({
-        item,
-        draft: {
-          ...buildDraft(item),
-          arrangementId: arrangement.id,
-          keyId: key.id,
-        },
-        length: item.length,
-        optimisticArrangement: planItemArrangementOf(arrangement),
-        optimisticKey: key,
-      });
+      await saveItem(keyEditOf(item, arrangement, key));
     });
   },
   onChangeLength: (item, length) => {

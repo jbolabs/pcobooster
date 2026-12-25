@@ -1,7 +1,6 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import {
   invertPlanItemEdit,
   planItemEditField,
@@ -75,6 +74,7 @@ import type {
 } from "@/lib/plan-items-query-state";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
+import { savePlanItemEdit } from "@/lib/save-plan-item-edit";
 import { productClient } from "@/product-client";
 
 export type AddedPlanItemKind = "song" | "header" | "item";
@@ -105,18 +105,6 @@ interface PendingDelete {
 
 export const isOptimisticItemId = (itemId: string) =>
   itemId.startsWith("optimistic-");
-
-const toPlanItemServicePosition = (
-  value: string
-): "pre" | "during" | "post" | undefined => {
-  if (value === "pre" || value === "during" || value === "post") {
-    return value;
-  }
-  return undefined;
-};
-
-const savedLengthOf = (length: number | null) =>
-  length === null ? null : clampPlanItemLength(length) || null;
 
 export const usePlanTabController = ({
   serviceTypeId,
@@ -672,32 +660,11 @@ export const usePlanTabController = ({
   > = {
     mutationKey: queryKey,
     scope: mutationScope,
-    mutationFn: async ({
-      item,
-      draft,
-      length,
-      optimisticArrangement: _optimisticArrangement,
-      optimisticKey: _optimisticKey,
-    }: PlanItemEdit) => {
+    mutationFn: async (edit) => {
       if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
         throw new Error("A service type and plan must be selected.");
       }
-
-      return await productClient.run((api) =>
-        api.planItems.update({
-          params: { itemId: item.id, serviceTypeId, planId },
-          payload: {
-            title: item.song ? item.title : draft.title,
-            servicePosition: toPlanItemServicePosition(draft.servicePosition),
-            length:
-              item.itemType === "header" ? undefined : savedLengthOf(length),
-            description: draft.description,
-            songId: undefined,
-            arrangementId: draft.arrangementId || undefined,
-            keyId: draft.keyId || undefined,
-          },
-        })
-      );
+      return await savePlanItemEdit({ serviceTypeId, planId }, edit);
     },
     onMutate: async (edit) => {
       const { item, draft, length, optimisticArrangement, optimisticKey } =
