@@ -158,7 +158,7 @@ export const describeTeamCoverage = (
   return `${single} of ${served.length} ${positions} ${single === 1 ? "rests" : "rest"} on one person.`;
 };
 
-/** "One person", "4 people", or why nobody is counted. */
+/** "4 people", "3 of 4 served lately" when some assigned have not, or why nobody is counted. */
 export const describePositionDepth = ({
   depth,
   activeCount,
@@ -173,6 +173,9 @@ export const describePositionDepth = ({
       return "Not served lately";
     }
     return filledByTags ? "Filled by tags" : "No one assigned";
+  }
+  if (activeCount < people.length) {
+    return `${activeCount} of ${people.length} served lately`;
   }
   return activeCount === 1 ? "One person" : `${activeCount} people`;
 };
