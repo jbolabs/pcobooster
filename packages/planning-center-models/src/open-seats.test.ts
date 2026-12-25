@@ -1,6 +1,7 @@
 import {
   filledRosterSeats,
   openRosterSeats,
+  positionsWithFewerOpen,
 } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
@@ -50,6 +51,32 @@ describe(openRosterSeats, () => {
       ["plan-1:band:drums:0", "Drums"],
       ["plan-1:band:drums:1", "Drums"],
     ]);
+  });
+});
+
+const withDrumsOpen = (neededCount: number): TeamPositionGroup[] => [
+  ...groups.slice(0, 1),
+  {
+    teamId: "band",
+    teamName: "Band",
+    positions: [{ id: "drums", name: "Drums", teamId: "band", neededCount }],
+  },
+];
+
+describe(positionsWithFewerOpen, () => {
+  const camera = { teamId: "av", positionId: "cam1", positionName: "Camera 1" };
+  const drums = { teamId: "band", positionId: "drums", positionName: "Drums" };
+
+  it("names a position once when only some of its slots came back", () => {
+    expect(
+      positionsWithFewerOpen(groups, withDrumsOpen(1), [camera, drums, drums])
+    ).toStrictEqual(["Drums"]);
+  });
+
+  it("counts a position that is gone from the plan as having none open", () => {
+    expect(
+      positionsWithFewerOpen(groups, groups.slice(0, 1), [camera, drums])
+    ).toStrictEqual(["Drums"]);
   });
 });
 
