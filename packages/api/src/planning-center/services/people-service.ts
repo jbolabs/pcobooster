@@ -552,7 +552,7 @@ export class PlanningCenterPeopleService {
     );
   }
 
-  /** One page of the plans and teams this organization had the person on, newest first. */
+  /** One page of the plans and positions this organization had the person on, newest first. */
   getPersonPlansPage(
     personId: string,
     after: string,
@@ -563,7 +563,7 @@ export class PlanningCenterPeopleService {
       filter: "after,not_across_organizations",
       after,
       order: "-starts_at",
-      "fields[Schedule]": "status,team_name,plan",
+      "fields[Schedule]": "status,team_name,team_position_name,plan",
     };
     return this.cachedPage(
       ["person-schedules", personId, "plans", stableParams(params)],
