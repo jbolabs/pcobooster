@@ -120,7 +120,7 @@ const SetBody = ({
   /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
   renderAction: (items: readonly PlanItem[]) => ReactElement | null;
 }) => {
-  const items = usePlanItems(serviceTypeId, planId);
+  const items = usePlanItems(serviceTypeId, planId, false);
   const { heldIds, changeKey, remove } = useEditSet(serviceTypeId, planId);
   const failure = readFailureOf([items]);
   if (failure !== null) {
