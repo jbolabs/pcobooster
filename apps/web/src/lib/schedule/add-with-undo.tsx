@@ -1,8 +1,5 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import type {
-  PersonWithAvailability,
-  TeamPositionGroup,
-} from "@pcobooster/planning-center-models/types";
+import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -19,13 +16,9 @@ import {
 } from "@/lib/schedule/plan-person-writes";
 import type { AssignPersonInput } from "@/lib/schedule/plan-person-writes";
 
-type AddInput = Omit<AssignPersonInput, "person"> & {
-  person: PersonWithAvailability;
-};
-
 const announceAdded = (
   queryClient: QueryClient,
-  { slot, person }: AddInput,
+  { slot, person }: AssignPersonInput,
   planPersonId: string,
   before: readonly TeamPositionGroup[] | undefined
 ) => {
@@ -77,7 +70,7 @@ const announceAdded = (
  */
 export const addWithUndo = async (
   queryClient: QueryClient,
-  input: AddInput,
+  input: AssignPersonInput,
   announce: boolean
 ): Promise<void> => {
   const before = cachedPositions(queryClient, input.slot);
