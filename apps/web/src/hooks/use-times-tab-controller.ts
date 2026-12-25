@@ -250,18 +250,20 @@ export const useTimesTabController = ({
     queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
       current?.filter(({ id }) => id !== planTime.id)
     );
+    // Before it is answered, or a page opened meanwhile reports it as someone else's.
+    rememberOwnTimeRemoval(planId, planTime.id);
     try {
       await productClient.run((api) =>
         api.planTimes.delete({
           params: { planTimeId: planTime.id, serviceTypeId, planId },
         })
       );
-      rememberOwnTimeRemoval(planId, planTime.id);
       await invalidateRelatedPlanTimeQueries();
     } catch (error) {
       queryClient.setQueryData<PlanTime[]>(planTimesQueryKey, (current) =>
         putBack(before, current ?? emptyPlanTimes, planTime.id)
       );
+      rememberOwnTime(planId, planTime);
       showAgain(planTime.id);
       toast.error(
         error instanceof Error

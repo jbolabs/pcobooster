@@ -137,6 +137,17 @@ export const withOwnTimes = (
   );
 };
 
+/** The plan's times as someone sees them today, theirs marked where the screen knows them. */
+export const lookAtTimes = (
+  known: SeenTimes | undefined,
+  times: readonly PlanTime[],
+  today: string,
+  own?: OwnTimes
+): SeenTimes => {
+  const seen = seeTimes(known, times, today);
+  return own === undefined ? seen : withOwnTimes(seen, own);
+};
+
 /** When someone's services start now, also where their schedule was read before one moved. */
 export const currentServiceTimes = (
   serviceTimes: readonly Date[],
@@ -170,6 +181,31 @@ export const knowOwnTimeRemoval = (
   timeId: string
 ): SeenTimes =>
   Object.fromEntries(Object.entries(known).filter(([id]) => id !== timeId));
+
+/** The same after an edit to the plan's list of times, which may add, change or remove any. */
+export const knowOwnTimeChange = (
+  known: SeenTimes,
+  before: readonly PlanTime[],
+  after: readonly PlanTime[]
+): SeenTimes => {
+  const kept = new Set(after.map(({ id }) => id));
+  const starts = new Map(
+    before.map(({ id, startsAt }) => [id, startsAt.getTime()])
+  );
+  let next = known;
+  for (const { id } of before) {
+    if (!kept.has(id)) {
+      next = knowOwnTimeRemoval(next, id);
+    }
+  }
+  for (const time of after) {
+    // A new name or team leaves the mark for where someone else moved it.
+    if (starts.get(time.id) !== time.startsAt.getTime()) {
+      next = knowOwnTime(next, time);
+    }
+  }
+  return next;
+};
 
 /** "Added", "Moved from 7:00 PM" with its day when that changed too, or null when it is as it was. */
 export const timeChangeNote = (

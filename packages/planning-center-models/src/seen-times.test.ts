@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   currentServiceTimes,
   knowOwnTime,
+  knowOwnTimeChange,
   knowOwnTimeRemoval,
   removedTimeNotes,
   seeTimes,
@@ -139,5 +140,30 @@ describe("times since the last look", () => {
       "Moved from 7:00 PM",
       [],
     ]);
+  });
+
+  it("leaves someone else’s move marked when the person only renames the time", () => {
+    const first = seeTimes(undefined, [AT_SEVEN, SERVICE], TUESDAY);
+    const moved = seeTimes(first, [AT_SIX_THIRTY, SERVICE], WEDNESDAY);
+    const before = [AT_SIX_THIRTY, SERVICE];
+    const later = { ...SERVICE, startsAt: new Date("2026-12-27T17:30:00Z") };
+    const renamed = [{ ...AT_SIX_THIRTY, name: "Full band" }, later];
+    const added = planTime("sound", "2026-12-27T16:00:00Z");
+    const own = seeTimes(
+      knowOwnTimeChange(moved, before, [...renamed, added]),
+      [...renamed, added],
+      WEDNESDAY
+    );
+    const removed = seeTimes(
+      knowOwnTimeChange(own, renamed, [later]),
+      [later, added],
+      WEDNESDAY
+    );
+    expect([
+      noteOf(own),
+      noteOf(own, "nine"),
+      noteOf(own, "sound"),
+      removedTimeNotes(removed, PACIFIC),
+    ]).toStrictEqual(["Moved from 7:00 PM", null, null, []]);
   });
 });
