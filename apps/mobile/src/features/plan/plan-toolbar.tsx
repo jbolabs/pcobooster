@@ -99,23 +99,13 @@ const toolbarOptions = ({
               accessibilityLabel: "Plan options",
               icon: { type: "sfSymbol", name: "ellipsis" },
               menu: {
-                items: [
-                  ...(segment === "Lineup"
-                    ? [
-                        {
-                          type: "action" as const,
-                          label: "Collapse all teams",
-                          onPress: onCollapse,
-                        },
-                        {
-                          type: "action" as const,
-                          label: "Expand all teams",
-                          onPress: onExpand,
-                        },
-                      ]
-                    : []),
-                  ...planMenuItems({ onOpenBrief, onOpenPlanningCenter }),
-                ],
+                items: planMenuItems({
+                  segment,
+                  onCollapse,
+                  onExpand,
+                  onOpenBrief,
+                  onOpenPlanningCenter,
+                }),
               },
             },
           ]),
