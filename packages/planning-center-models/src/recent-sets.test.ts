@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { setWindows, splitSets } from "@/lib/recent-sets";
+import { setWindows, splitSets } from "./recent-sets";
 
 const undated = (id: string) => ({
   id,

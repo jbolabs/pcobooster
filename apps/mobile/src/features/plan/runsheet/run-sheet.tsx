@@ -1,30 +1,22 @@
-import { HStack, Host, List, Section, Spacer } from "@expo/ui/swift-ui";
+import { Host, List, Section } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
   background,
   environment,
-  listRowBackground,
-  listRowInsets,
-  listRowSeparator,
   listSectionMargins,
   listStyle,
   refreshable,
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
-import { summarizeOrder } from "@pcobooster/planning-center-models/plan-overview";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
-import type {
-  PlanItem,
-  SongOptionSet,
-} from "@pcobooster/planning-center-models/types";
+import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { ScrollView, View } from "react-native";
 
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
-import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
 import { TapShield } from "../../../components/tap-shield";
@@ -32,29 +24,22 @@ import { AppText } from "../../../design/app-text";
 import {
   colors,
   resolvedTokenColor,
-  tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
-import { offlineLabel } from "../../practice/offline-label";
 import { useSavedSet } from "../../practice/use-saved-set";
-import type { SavedSetControls } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
-import {
-  itemTitle,
-  lengthLabel,
-  sectionEnd,
-  summaryCounts,
-} from "./formatting";
+import { itemTitle, sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
 import { RunSheetRow } from "./rows";
 import { SongPalette } from "./song-palette";
 import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
+import { SummaryRow } from "./summary-row";
 import { RunSheetToolbar } from "./toolbar";
 import { TransitionSheet } from "./transition-sheet";
 import { useRunSheet } from "./use-run-sheet";
@@ -78,48 +63,6 @@ const CachedRow = ({
     () => cache.getQueryData<SongOptionSet>(key)
   );
   return <RunSheetRow {...props} item={item} options={options} />;
-};
-
-/** What the order holds and how long it runs, as the card's first row. */
-const SummaryRow = ({
-  items,
-  savedSet,
-}: {
-  items: readonly PlanItem[];
-  savedSet: SavedSetControls | null;
-}) => {
-  const variant = useColorVariant();
-  const order = summarizeOrder(items);
-  return (
-    <HStack
-      modifiers={[
-        listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 8 }),
-        listRowSeparator("hidden"),
-        listRowBackground(
-          // Only one tinted row at a time: a section header below brings its own tint.
-          items[0]?.itemType === "header"
-            ? resolvedTokenColor("surfaceCard", variant)
-            : tintedTokenColor(
-                "surfaceMuted",
-                "surfaceCard",
-                variant,
-                CARD_HEADER_TINT
-              )
-        ),
-      ]}
-    >
-      <NativeLabel font="subheadline" weight="semibold">
-        {[
-          summaryCounts(order.songs.length, order.itemCount),
-          ...offlineLabel(savedSet),
-        ].join(" · ")}
-      </NativeLabel>
-      <Spacer />
-      <NativeLabel font="subheadline" color="inkSecondary" tabular>
-        {lengthLabel(order.serviceLength)}
-      </NativeLabel>
-    </HStack>
-  );
 };
 
 export const PlanRunSheet = ({
@@ -205,7 +148,12 @@ export const PlanRunSheet = ({
           <Section
             modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
           >
-            <SummaryRow items={items} savedSet={savedSet} />
+            <SummaryRow
+              items={items}
+              ids={ids}
+              plan={plan.data}
+              savedSet={savedSet}
+            />
             <List.ForEach
               data={items}
               keyExtractor={(item) => item.id}

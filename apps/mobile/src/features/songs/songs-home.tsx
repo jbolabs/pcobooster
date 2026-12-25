@@ -1,6 +1,7 @@
 import type { NativeStackHeaderItem } from "expo-router";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -14,6 +15,7 @@ import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
+import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
@@ -31,6 +33,7 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
+import { RECENT_SETS_HREF } from "./reads";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -50,6 +53,14 @@ const styles = StyleSheet.create({
   separator: {
     backgroundColor: colors.surfaceCard,
     marginHorizontal: Spacing.lg,
+  },
+  setsCard: { marginHorizontal: Spacing.lg, marginVertical: Spacing.sm },
+  setsRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 56,
+    paddingHorizontal: Spacing.lg,
   },
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
@@ -300,6 +311,29 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
     </View>
   );
 
+/** The way to the last few sets, above the songs themselves. */
+const RecentSetsRow = () => {
+  const router = useRouter();
+  return (
+    <SurfaceCard padding="none" style={styles.setsCard}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          router.push(RECENT_SETS_HREF);
+        }}
+        style={({ pressed }) => [
+          styles.setsRow,
+          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        ]}
+        testID="songs-recent-sets"
+      >
+        <AppText font="rowTitle">Recent sets</AppText>
+        <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+      </Pressable>
+    </SurfaceCard>
+  );
+};
+
 /** A failed refresh keeps the saved list on screen and says so. */
 const RefreshFailure = ({ model }: { model: SongLibraryModel }) => {
   const { library } = model;
@@ -361,6 +395,7 @@ export const SongsHome = () => {
             <OfflineNotice savedAt={model.library.dataUpdatedAt} />
             <RefreshFailure model={model} />
             <Summary model={model} />
+            {model.isSearching || model.isTidying ? null : <RecentSetsRow />}
           </>
         }
         contentContainerStyle={styles.content}

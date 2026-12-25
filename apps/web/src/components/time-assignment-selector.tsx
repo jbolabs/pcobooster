@@ -45,9 +45,10 @@ export interface TimeAssignmentValue {
 
 interface TimeAssignmentSelectorProps {
   groups: TeamPositionGroup[];
+  /** False until the plan's teams load, and when they didn't. */
+  known: boolean;
   value: TimeAssignmentValue;
   onChange: (value: TimeAssignmentValue) => void;
-  disabled?: boolean;
   /** `quiet` sits in a table row, `default` in a form. */
   variant?: "default" | "quiet";
 }
@@ -147,16 +148,17 @@ const toggleId = (ids: string[], id: string): string[] =>
 
 export const TimeAssignmentSelector = ({
   groups,
+  known,
   value,
   onChange,
-  disabled = false,
   variant = "default",
 }: TimeAssignmentSelectorProps) => {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const positions = useMemo(() => buildPositionOptions(groups), [groups]);
-  const label = buildLabel(groups, positions, value);
+  // Without the plan's teams there is no telling who is assigned, so it doesn't say.
+  const label = known ? buildLabel(groups, positions, value) : "Assignments";
   const selectedTeamIds = useMemo(
     () => new Set(value.teamIds),
     [value.teamIds]
@@ -205,7 +207,7 @@ export const TimeAssignmentSelector = ({
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={listId}
-            disabled={disabled}
+            disabled={!known}
             className="w-full justify-between"
           />
         }
