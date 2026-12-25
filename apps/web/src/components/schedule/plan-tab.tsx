@@ -15,7 +15,7 @@ import type {
   PlanItem,
   SongCatalogEntry,
 } from "@pcobooster/planning-center-models/types";
-import { startTransition, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { toast } from "sonner";
 
@@ -52,10 +52,12 @@ import {
   usePlanTabController,
 } from "@/hooks/use-plan-tab-controller";
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
+import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { songItemsOf } from "@/lib/plan-file-dialog";
+import { runQuietly } from "@/lib/run-quietly";
 import {
   restrictToVerticalAxis,
   sortableDropAnimation,
@@ -80,17 +82,6 @@ const KEEPS_DETAILS_OPEN = "[data-plan-item-id], [data-plan-toolbar]";
 
 /** The details slide in beside the run sheet only where there is room for both. */
 const WIDE_LAYOUT_QUERY = "(min-width: 1024px)";
-
-/** Runs a plan write; mutations report their own failures and restore the plan. */
-const runQuietly = (task: () => Promise<void>) => {
-  startTransition(async () => {
-    try {
-      await task();
-    } catch {
-      // Already reported by the mutation's error toast.
-    }
-  });
-};
 
 /** A run sheet row's focusable surface. */
 const rowFocusTarget = (itemId: string) =>
@@ -426,6 +417,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onItemAdded,
   });
   const { items, isLoading, planItemsQuery, saveItem } = controller;
+  const refused = useRefusedText();
   const initialLoadFailed =
     planItemsQuery.data === undefined && planItemsQuery.error !== null;
   const revealClassName = useRevealOnLoad(isLoading);
@@ -576,11 +568,8 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
         previousSong={songBefore(items, detailItem)}
         transition={insights.transitions.get(detailItem.id) ?? null}
         focusTitle={titleFocusItemId === detailItem.id}
-        onSave={(input) => {
-          runQuietly(async () => {
-            await saveItem(input);
-          });
-        }}
+        onSave={saveItem}
+        refused={refused}
         onSetNote={controller.handleSetNote}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
