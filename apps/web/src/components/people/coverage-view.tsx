@@ -2,6 +2,13 @@ import type {
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
+import {
+  computeTeamCoverage,
+  describePositionDepth,
+  describePositionPerson,
+  describeTeamCoverage,
+} from "@pcobooster/planning-center-models/team-coverage";
+import type { PositionCoverage } from "@pcobooster/planning-center-models/team-coverage";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
@@ -21,9 +28,6 @@ import type {
   PeopleDashboardRow,
 } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
-import { computeTeamCoverage, describeTeamCoverage } from "@/lib/team-coverage";
-import type { PositionCoverage, PositionPerson } from "@/lib/team-coverage";
-import { formatDayKey } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
 
 type GetPersonIntentProps = GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
@@ -33,38 +37,11 @@ const teamName = (team: PeopleDashboardTeam) =>
     ? team.name
     : `${team.name} · ${team.serviceTypeName}`;
 
-const describeDepth = ({
-  depth,
-  activeCount,
-  filledByTags,
-  people,
-}: PositionCoverage) => {
-  if (depth === "loading") {
-    return "Loading";
-  }
-  if (depth === "idle") {
-    if (people.length > 0) {
-      return "Not served lately";
-    }
-    return filledByTags ? "Filled by tags" : "No one assigned";
-  }
-  return activeCount === 1 ? "One person" : `${activeCount} people`;
-};
-
-const describePerson = ({ lastServedOn, assignedOn }: PositionPerson) => {
-  if (lastServedOn !== null) {
-    return `Last served this ${formatDayKey(lastServedOn)}`;
-  }
-  return assignedOn === null
-    ? "Not in the last 6 months"
-    : `Not in the last 6 months. Assigned ${formatDayKey(assignedOn)}.`;
-};
-
 const PositionRow = ({
   position,
   getPersonIntentProps,
 }: {
-  position: PositionCoverage;
+  position: PositionCoverage<PeopleDashboardRosterPerson>;
   getPersonIntentProps: GetPersonIntentProps;
 }) => (
   <li className="flex flex-col gap-x-6 gap-y-1 px-3.5 py-2.5 text-sm @2xl:flex-row">
@@ -85,7 +62,7 @@ const PositionRow = ({
             : "text-muted-foreground"
         )}
       >
-        {describeDepth(position)}
+        {describePositionDepth(position)}
       </span>
     </div>
     <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
@@ -95,7 +72,7 @@ const PositionRow = ({
             label={
               position.depth === "loading"
                 ? "Loading schedule"
-                : describePerson(entry)
+                : describePositionPerson(entry)
             }
             trigger={
               <Link
@@ -117,7 +94,10 @@ const PositionRow = ({
   </li>
 );
 
-const matchesPosition = (position: PositionCoverage, query: string) =>
+const matchesPosition = (
+  position: PositionCoverage<PeopleDashboardRosterPerson>,
+  query: string
+) =>
   [position.name, ...position.people.map(({ person }) => person.name)]
     .join(" ")
     .toLowerCase()

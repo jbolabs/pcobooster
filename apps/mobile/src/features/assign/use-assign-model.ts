@@ -8,7 +8,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useReducer, useState } from "react";
-import { ActionSheetIOS, Settings } from "react-native";
+import { Settings } from "react-native";
 
 import { refreshWhileOnline } from "../../app-shell/connection";
 import {
@@ -20,6 +20,7 @@ import {
   useVisibleQuery as useQuery,
   useVisibleReadSignal,
 } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { playHaptic } from "../../design/haptics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { rosterAccess } from "../plan/access";
@@ -216,7 +217,7 @@ export const useAssignModel = ({
     if (assignment === undefined || !canSchedule) {
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: assignment.person.name,
         options: ["Cancel", "Confirmed", "Pending", "Declined", "Unschedule"],

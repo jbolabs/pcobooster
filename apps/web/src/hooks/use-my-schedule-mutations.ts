@@ -103,25 +103,40 @@ export const useAnswerRequest = () => {
   return mutation;
 };
 
-export const useAddBlockout = (orgTimeZone: string) => {
+/** Blocks each stretch in turn. If one is refused, the ones before it stay blocked. */
+export const useAddBlockouts = (orgTimeZone: string) => {
   const queryClient = useQueryClient();
+  const showBlockout = async (blockout: MyBlockout) => {
+    await queryClient.cancelQueries({ queryKey: queryKeys.myBlockouts() });
+    queryClient.setQueryData<MyBlockout[]>(
+      queryKeys.myBlockouts(),
+      (current) => [...(current ?? []), blockout]
+    );
+    updateEntries(queryClient, (entries) => {
+      const { declined } = blockoutEffects(blockout, entries, orgTimeZone);
+      const declinedIds = new Set(declined.map(({ id }) => id));
+      return entries.filter(({ id }) => !declinedIds.has(id));
+    });
+  };
+  // One at a time: they share the person's Planning Center rate limit.
+  const addInTurn = async ([
+    next,
+    ...rest
+  ]: readonly MyBlockoutInput[]): Promise<void> => {
+    if (next === undefined) {
+      return;
+    }
+    await showBlockout(
+      await productClient.run((api) =>
+        api.mySchedule.addBlockout({ payload: next })
+      )
+    );
+    await addInTurn(rest);
+  };
   return useMutation({
     mutationKey: scheduleMutationKey,
-    mutationFn: async (input: MyBlockoutInput) =>
-      await productClient.run((api) =>
-        api.mySchedule.addBlockout({ payload: input })
-      ),
-    onSuccess: async (blockout) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.myBlockouts() });
-      queryClient.setQueryData<MyBlockout[]>(
-        queryKeys.myBlockouts(),
-        (current) => [...(current ?? []), blockout]
-      );
-      updateEntries(queryClient, (entries) => {
-        const { declined } = blockoutEffects(blockout, entries, orgTimeZone);
-        const declinedIds = new Set(declined.map(({ id }) => id));
-        return entries.filter(({ id }) => !declinedIds.has(id));
-      });
+    mutationFn: addInTurn,
+    onSettled: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.allBlockouts(),
       });

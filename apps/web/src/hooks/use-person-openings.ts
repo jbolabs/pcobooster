@@ -1,5 +1,6 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
+import { plansTheyCanServe } from "@pcobooster/planning-center-models/new-volunteers";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type {
   ServiceType,
@@ -16,7 +17,6 @@ import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useUpcomingPlans } from "@/hooks/use-upcoming-plans";
 import { isWaiting } from "@/lib/is-waiting";
-import { plansTheyCanServe } from "@/lib/new-volunteers";
 import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 
 const NO_SERVICE_TYPES: ServiceType[] = [];

@@ -1,13 +1,9 @@
-import type {
-  PeopleDashboardPerson,
-  PeopleDashboardTeam,
-  TeamPositions,
-} from "@pcobooster/contracts/http/people-schemas";
 import { blockoutDayRange } from "@pcobooster/planning-center-models/blockouts";
 import {
   formatCalendarDayInTimeZone,
   orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
+import type { AssignedPosition } from "@pcobooster/planning-center-models/team-coverage";
 import type { Blockout } from "@pcobooster/planning-center-models/types";
 
 /** Given their first position this recently, someone is new to the team. */
@@ -15,9 +11,25 @@ const NEW_DAYS = 90;
 /** Past this many serving days they have found their rhythm. */
 const SETTLING_IN_DAYS = 2;
 
+/** What is read of someone to judge whether they are new. */
+interface VolunteerMember {
+  readonly id: string;
+  readonly rhythm: {
+    readonly servedDays180: number;
+    readonly nextServingOn: string | null;
+  };
+}
+
+interface VolunteerPosition {
+  id: string;
+  name: string;
+  teamId: string;
+  serviceTypeId: string | null;
+}
+
 /** Someone given their first position lately who has barely served. */
-export interface NewVolunteer {
-  member: PeopleDashboardPerson;
+export interface NewVolunteer<Member> {
+  member: Member;
   /** The org day they were given their first position on these teams. */
   joinedOn: string;
   /** Days served in the last 180. */
@@ -25,22 +37,17 @@ export interface NewVolunteer {
   /** The org day they serve next; null with nothing scheduled. */
   nextServingOn: string | null;
   /** Their first position, to schedule them in. */
-  position: {
-    id: string;
-    name: string;
-    teamId: string;
-    serviceTypeId: string | null;
-  };
+  position: VolunteerPosition;
 }
 
 export interface TeamWithPositions {
-  team: Pick<PeopleDashboardTeam, "id" | "serviceTypeId">;
-  positions: TeamPositions["positions"];
+  readonly team: { readonly id: string; readonly serviceTypeId: string | null };
+  readonly positions: readonly AssignedPosition[];
 }
 
 interface FirstPosition {
   joinedOn: string;
-  position: NewVolunteer["position"];
+  position: VolunteerPosition;
 }
 
 /** Each person's earliest position on these teams; null once a date is unknown. */
@@ -76,14 +83,14 @@ const firstPositions = (teams: readonly TeamWithPositions[]) => {
  * People who joined these teams in the last 90 days and served at most twice. Those with nothing
  * scheduled come first, the longest waiting leading.
  */
-export const computeNewVolunteers = (
+export const computeNewVolunteers = <Member extends VolunteerMember>(
   teams: readonly TeamWithPositions[],
-  members: readonly PeopleDashboardPerson[],
+  members: readonly Member[],
   todayKey: string
-): NewVolunteer[] => {
+): NewVolunteer<Member>[] => {
   const byPerson = firstPositions(teams);
   return members
-    .flatMap((member): NewVolunteer[] => {
+    .flatMap((member): NewVolunteer<Member>[] => {
       const first = byPerson.get(member.id) ?? null;
       const { servedDays180, nextServingOn } = member.rhythm;
       return first === null ||
@@ -149,7 +156,7 @@ export const nextOpenPlan = <
 export const describeNewVolunteer = ({
   position,
   servedDays,
-}: Pick<NewVolunteer, "position" | "servedDays">): string => {
+}: Pick<NewVolunteer<unknown>, "position" | "servedDays">): string => {
   if (servedDays === 0) {
     return `${position.name} · Hasn't served yet`;
   }
