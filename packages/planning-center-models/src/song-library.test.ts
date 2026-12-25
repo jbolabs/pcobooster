@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  lastPlanWithSong,
   songHistoryCountLabel,
   describeKeyChange,
   formatCompactAgo,
@@ -238,5 +239,41 @@ describe(songPreviewFacts, () => {
     expect(facts.keys).toStrictEqual(["F"]);
     expect(facts.tempos).toStrictEqual([]);
     expect(facts.keyChange).toBeNull();
+  });
+});
+
+const sung = (planId: string | null, serviceTypeId: string, day: string) => ({
+  planId,
+  serviceTypeId,
+  sortDate: new Date(`${day}T17:00:00Z`),
+  startingKey: "G",
+});
+
+describe(lastPlanWithSong, () => {
+  const plan = {
+    planId: "this",
+    serviceTypeId: "sunday",
+    planDate: new Date("2026-10-11T17:00:00Z"),
+  };
+
+  it("skips this plan, later ones and other service types", () => {
+    const last = lastPlanWithSong(
+      [
+        sung("later", "sunday", "2026-10-18"),
+        sung("this", "sunday", "2026-10-11"),
+        sung("youth", "youth", "2026-10-07"),
+        sung(null, "sunday", "2026-10-04"),
+        sung("september", "sunday", "2026-09-13"),
+        sung("august", "sunday", "2026-08-02"),
+      ],
+      plan
+    );
+    expect(last?.planId).toBe("september");
+  });
+
+  it("is null the first time a service type uses the song", () => {
+    expect(
+      lastPlanWithSong([sung("youth", "youth", "2026-10-07")], plan)
+    ).toBeNull();
   });
 });
