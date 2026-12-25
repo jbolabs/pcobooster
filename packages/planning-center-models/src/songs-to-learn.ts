@@ -1,5 +1,9 @@
 /** The songs on a person's next few services, each once, under the day they first need it. */
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import {
+  keyName,
+  parseMusicalKey,
+} from "@pcobooster/planning-center-models/key-theory";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import { songRefOf } from "@pcobooster/planning-center-models/seen-songs";
 import type {
@@ -240,4 +244,86 @@ export const listsEverySong = (
   return items.every(
     (item) => item.itemType !== "song" || listed.has(songRefOf(item))
   );
+};
+
+/** A plan the person was or is on, in one position. Never one they declined. */
+export interface OwnPlan {
+  readonly planId: string;
+  readonly teamName: string;
+  readonly status: "confirmed" | "pending";
+}
+
+interface PastSong {
+  readonly planId: string | null;
+  readonly sortDate: Date;
+  readonly startingKey: string | null;
+}
+
+/** A key's name however it was typed, so A# and Bb are the same one. */
+const startingKeyOf = (key: string): string => {
+  const parsed = parseMusicalKey(key);
+  return parsed === null ? key : keyName(parsed);
+};
+
+/**
+ * What the song is to this person: one they weren't on for in the past year, or one they last did
+ * in another key. Null when it is neither, or when their past doesn't say.
+ */
+export const ownSongNote = (
+  { keys }: Pick<SongToLearn, "keys">,
+  history: {
+    readonly entries: readonly PastSong[];
+    readonly truncated: boolean;
+  },
+  own: {
+    /** Every plan of the past year, and the ones ahead. */
+    readonly plans: readonly OwnPlan[];
+    /** The ones ahead, which say what teams the person is on now. */
+    readonly aheadPlanIds: ReadonlySet<string>;
+  },
+  todayKey: string,
+  orgTimeZone: string,
+  formatDay: (date: Date) => string
+): string | null => {
+  const past = history.entries
+    .filter(
+      ({ sortDate }) =>
+        formatCalendarDayInTimeZone(sortDate, orgTimeZone) < todayKey
+    )
+    .toSorted((a, b) => b.sortDate.getTime() - a.sortDate.getTime());
+  const teams = new Set(
+    own.plans.flatMap(({ planId, teamName }) =>
+      own.aheadPlanIds.has(planId) ? [teamName] : []
+    )
+  );
+  const ownIds = new Set(own.plans.map(({ planId }) => planId));
+  // Only a plan they said yes to, on a team they are on now: someone at the sound desk last year
+  // hasn't played it in G.
+  const playedIds = new Set(
+    own.plans.flatMap(({ planId, teamName, status }) =>
+      status === "confirmed" && teams.has(teamName) ? [planId] : []
+    )
+  );
+  const wasOn = past.some(
+    ({ planId }) => planId === null || ownIds.has(planId)
+  );
+  if (!wasOn) {
+    // Someone who has never served knows that every song is new to them.
+    const hasServed = own.plans.some(
+      ({ planId }) => !own.aheadPlanIds.has(planId)
+    );
+    return past.length > 0 && !history.truncated && hasServed
+      ? "You haven’t done this in the past year"
+      : null;
+  }
+  const last = past.find(
+    ({ planId }) => planId !== null && playedIds.has(planId)
+  );
+  if (last === undefined || last.startingKey === null || keys.length === 0) {
+    return null;
+  }
+  const lastKey = startingKeyOf(last.startingKey);
+  return keys.some((key) => startingKeyOf(key) === lastKey)
+    ? null
+    : `You last did this in ${lastKey}, ${formatDay(last.sortDate)}`;
 };

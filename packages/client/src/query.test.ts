@@ -90,6 +90,7 @@ describe(callForQuery, () => {
       | "dashboardPerson"
       | "myScheduledPlans"
       | "mySchedule"
+      | "myPastYear"
     >();
   });
 

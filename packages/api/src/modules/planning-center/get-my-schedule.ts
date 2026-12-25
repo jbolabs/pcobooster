@@ -1,6 +1,9 @@
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  MyPastYearPage,
+  MySchedulePage,
+} from "@pcobooster/contracts/http/people-schemas";
 import {
   isNonEmptyString,
   isString,
@@ -113,6 +116,30 @@ export const getMySchedulePage = (
           .filter(isNonEmptyString)
           .join(" · "),
       });
+    }
+    return { entries, nextOffset: page.nextOffset };
+  });
+
+/** One page of the plans the person was or is on since `after`, without ones they declined. */
+export const getMyPastYearPage = (
+  personId: string,
+  offset: number,
+  after: string,
+  people: Pick<PlanningCenterPeopleService, "getPersonPlansPage">
+): Effect.Effect<MyPastYearPage, PlanningCenterError> =>
+  Effect.gen(function* readPastYearPage() {
+    const page = yield* people.getPersonPlansPage(personId, after, offset);
+    const entries: MyPastYearPage["entries"] = [];
+    for (const schedule of page.data) {
+      const planId = relatedId(schedule, "plan");
+      const { status, team_name: teamName } = schedule.attributes;
+      if (isNonEmptyString(planId)) {
+        entries.push({
+          planId,
+          teamName: isString(teamName) ? teamName : "",
+          status: isConfirmed(status) ? "confirmed" : "pending",
+        });
+      }
     }
     return { entries, nextOffset: page.nextOffset };
   });

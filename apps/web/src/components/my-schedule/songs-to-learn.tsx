@@ -2,10 +2,12 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { songChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import {
   hasLaterChange,
+  ownSongNote,
   songAgainNote,
   wasPlayedBefore,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type {
+  OwnPlan,
   ScheduledPlan,
   SongToLearn,
   SongsToLearnDay,
@@ -26,6 +28,7 @@ import {
   PanelSection,
 } from "@/components/ui/panel";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
+import { useMyPastYear } from "@/hooks/use-my-past-year";
 import { useRememberListedSongs } from "@/hooks/use-seen-songs";
 import type { PlanSongs } from "@/hooks/use-seen-songs";
 import { createSongHistoryQueryOptions } from "@/hooks/use-song-history";
@@ -35,12 +38,20 @@ import { cn } from "@/lib/utils";
 /** Two services' songs are enough to practice; the rest stay a press away, and unread. */
 const COLLAPSED_DAYS = 2;
 
+/** The person's own plans, once their whole past year is read. */
+interface OwnPlans {
+  readonly plans: readonly OwnPlan[];
+  readonly aheadPlanIds: ReadonlySet<string>;
+}
+
 const SongRow = ({
   song,
+  own,
   todayKey,
   orgTimeZone,
 }: {
   song: SongToLearn;
+  own: OwnPlans | null;
   todayKey: string;
   orgTimeZone: string;
 }) => {
@@ -50,6 +61,8 @@ const SongRow = ({
     ...createSongHistoryQueryOptions(songId),
     enabled: songId !== null,
   });
+  const formatDay = (day: Date) =>
+    formatCalendarDateLabel(day, orgTimeZone, "monthDay");
   const notes = [
     { text: songChangeNote(song.seen), changed: true },
     {
@@ -61,9 +74,14 @@ const SongRow = ({
       changed: false,
     },
     {
-      text: songAgainNote(song, (date) =>
-        formatCalendarDateLabel(date, orgTimeZone, "monthDay")
-      ),
+      text:
+        history === undefined || own === null
+          ? null
+          : ownSongNote(song, history, own, todayKey, orgTimeZone, formatDay),
+      changed: false,
+    },
+    {
+      text: songAgainNote(song, formatDay),
       changed: hasLaterChange(song),
     },
   ].filter(({ text }) => text !== null);
@@ -108,16 +126,21 @@ const SongRow = ({
 const SongDays = ({
   days,
   plans,
+  aheadPlanIds,
   todayKey,
   orgTimeZone,
 }: {
   days: readonly SongsToLearnDay[];
   plans: readonly PlanSongs[];
+  aheadPlanIds: ReadonlySet<string>;
   todayKey: string;
   orgTimeZone: string;
 }) => {
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
   useRememberListedSongs(days, plans, beenOnScreen);
+  // Someone's own past isn't worth a request until their songs are in view.
+  const { data: ownPlans } = useMyPastYear(beenOnScreen);
+  const own = ownPlans === undefined ? null : { plans: ownPlans, aheadPlanIds };
   return (
     <div ref={ref} className="divide-border/60 flex flex-col divide-y">
       {days.map(({ dayKey, date, songs }) => (
@@ -133,6 +156,7 @@ const SongDays = ({
               <SongRow
                 key={song.songId ?? song.title}
                 song={song}
+                own={own}
                 todayKey={todayKey}
                 orgTimeZone={orgTimeZone}
               />
@@ -178,6 +202,7 @@ export const SongsToLearn = ({
           <SongDays
             days={listed}
             plans={plans}
+            aheadPlanIds={new Set(entries.map(({ planId }) => planId))}
             todayKey={todayKey}
             orgTimeZone={orgTimeZone}
           />
