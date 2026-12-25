@@ -826,7 +826,7 @@ const SongBody = ({
         />
         <div className="max-md:hidden">{clickButton}</div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 md:hidden">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 md:hidden">
         <ChartLink
           songId={song.id}
           arrangementId={arrangement.id}
