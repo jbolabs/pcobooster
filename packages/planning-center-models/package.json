@@ -46,6 +46,7 @@
     "./seen-songs": "./src/seen-songs.ts",
     "./seen-times": "./src/seen-times.ts",
     "./rehearse-first": "./src/rehearse-first.ts",
+    "./songs-done": "./src/songs-done.ts",
     "./songs-to-learn": "./src/songs-to-learn.ts",
     "./search-text": "./src/search-text.ts",
     "./song-search": "./src/song-search.ts",

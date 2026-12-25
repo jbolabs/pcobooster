@@ -2,9 +2,11 @@ import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/c
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { positionFromLabel } from "@pcobooster/planning-center-models/plan-assignment-labels";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
+import { songsDoneLabel } from "@pcobooster/planning-center-models/songs-done";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { UserX } from "lucide-react";
 
+import { SongsDoneSlot } from "@/components/schedule/songs-done-count";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -17,6 +19,7 @@ import {
 } from "@/components/ui/command";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { SongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 
 export const PersonAvatar = ({
@@ -81,12 +84,15 @@ export const SeatChoices = ({
   choices,
   chosenId,
   dateKey,
+  songsDone = null,
   onChoose,
   onLeaveOpen,
 }: {
   chosenId: string | null;
   choices: readonly PersonWithAvailability[];
   dateKey: string;
+  /** What each has done of the plan's songs, where that matters. */
+  songsDone?: SongsDone | null;
   onChoose: (personId: string) => void;
   /** Offers to leave the seat open. */
   onLeaveOpen?: () => void;
@@ -116,9 +122,18 @@ export const SeatChoices = ({
                 <PersonFact person={person} dateKey={dateKey} />
               </span>
             </span>
-            {person.tiredness === undefined ? null : (
-              <TirednessScore tiredness={person.tiredness} />
-            )}
+            <span className="flex shrink-0 flex-col items-end">
+              {person.tiredness === undefined ? null : (
+                <TirednessScore tiredness={person.tiredness} />
+              )}
+              {songsDone === null ? null : (
+                <span className="text-muted-foreground flex h-4 min-w-18 justify-end text-xs font-normal tabular-nums">
+                  <SongsDoneSlot personId={person.id} songsDone={songsDone}>
+                    {songsDoneLabel}
+                  </SongsDoneSlot>
+                </span>
+              )}
+            </span>
           </CommandItem>
         ))}
         {onLeaveOpen === undefined ? null : (

@@ -57,6 +57,7 @@ import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
+import { useSongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
@@ -307,6 +308,16 @@ const SchedulePeopleList = ({
   const peopleLoading = candidateList?.isLoading ?? false;
   const missingParts = missingPartsOf(candidateList);
   const revealClassName = useRevealOnLoad(peopleLoading);
+  const songsDone = useSongsDone(
+    {
+      serviceTypeId: selectedServiceTypeId,
+      planId: selectedPlanId,
+      planDate: planReferenceDate,
+      teamName: teamName ?? "",
+      positionName: positionName ?? "",
+    },
+    [...onSlot, ...candidates].map(({ id }) => id)
+  );
   const personTileKey = (person: PersonWithAvailability) =>
     [
       person.id,
@@ -345,6 +356,7 @@ const SchedulePeopleList = ({
       positionName={positionName}
       oneOff={selectedSlotUsesCustomPosition}
       {...missingParts}
+      songsDone={songsDone}
       showHistory={showHistory}
       onScheduleSuccess={onScheduleSuccess}
       onScheduleError={onScheduleError}
