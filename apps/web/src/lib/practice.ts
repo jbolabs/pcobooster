@@ -14,11 +14,16 @@ import {
   readChart,
   readNumberChart,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import type { ChartLine } from "@pcobooster/planning-center-models/chord-chart-lines";
+import type {
+  ChartLine,
+  ChartReadingInput,
+} from "@pcobooster/planning-center-models/chord-chart-lines";
 import type {
   ChartMode,
   SongPractice,
+  TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
+import { instrumentKey } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { fileBelongsToItem, sectionPlanFiles } from "@/lib/plan-files";
@@ -64,7 +69,10 @@ export interface ChartKey {
  */
 export type ChartView =
   | { readonly kind: "pdf"; readonly keyId: string | null }
-  | { readonly kind: "text"; readonly reason: "capo" | "key" | "numbers" };
+  | {
+      readonly kind: "text";
+      readonly reason: "capo" | "instrument" | "key" | "numbers";
+    };
 
 const sameKey = (left: string | null, right: string | null): boolean => {
   const a = parseKey(left);
@@ -75,7 +83,7 @@ const sameKey = (left: string | null, right: string | null): boolean => {
 /**
  * Planning Center's PDF whenever it renders one: the lyric sheet, the plan's key, or another key
  * on the arrangement. Services renders only saved keys, and no capo, so a key the arrangement
- * lacks or a capo falls back to the text chart. Numbers are always text.
+ * lacks or a capo falls back to the text chart. So does a chart for a B♭ or E♭ instrument. Numbers are always text.
  */
 export const chartView = ({
   mode,
@@ -83,18 +91,23 @@ export const chartView = ({
   planKeyId,
   chosenKey,
   capo,
+  instrument,
 }: {
   readonly mode: ChartMode;
   readonly keys: readonly ChartKey[];
   readonly planKeyId: string | null;
   readonly chosenKey: string | undefined;
   readonly capo: number;
+  readonly instrument: TransposingInstrument | undefined;
 }): ChartView => {
   if (mode === "lyrics") {
     return { kind: "pdf", keyId: null };
   }
   if (mode === "numbers") {
     return { kind: "text", reason: "numbers" };
+  }
+  if (instrument !== undefined) {
+    return { kind: "text", reason: "instrument" };
   }
   if (capo > 0) {
     return { kind: "text", reason: "capo" };
@@ -129,11 +142,35 @@ export interface SongChartReading {
   readonly note: string | null;
 }
 
-/** The song's text chart as the musician reads it: in their key, capo, and mode. */
+const CONCERT_KEY_NOTE =
+  "Planning Center has no key for this chart, so its chords show as written, in concert pitch.";
+
+/** The chart in the key a B♭ or E♭ instrument reads. Without a written key it can't move. */
+const readInstrumentChart = (
+  source: Omit<ChartReadingInput, "capo">,
+  instrument: TransposingInstrument,
+  mode: ChartMode
+): SongChartReading => {
+  const written = parseKey(source.writtenKey);
+  if (written === null) {
+    const { lines } = readChart({ ...source, capo: 0 });
+    return { lines, note: CONCERT_KEY_NOTE };
+  }
+  const soundingKey = instrumentKey(
+    parseKey(source.soundingKey) ?? written,
+    instrument
+  ).name;
+  return mode === "numbers"
+    ? readNumberChart({ ...source, soundingKey })
+    : readChart({ ...source, soundingKey, capo: 0 });
+};
+
+/** The song's text chart as the musician reads it: in their key, capo, instrument, and mode. */
 export const readSongChart = ({
   arrangement,
   item,
   song,
+  instrument,
   mode,
 }: {
   readonly arrangement: Pick<
@@ -142,6 +179,7 @@ export const readSongChart = ({
   >;
   readonly item: PlanItem;
   readonly song: SongPractice;
+  readonly instrument: TransposingInstrument | undefined;
   readonly mode: ChartMode;
 }): SongChartReading => {
   const source = {
@@ -149,10 +187,15 @@ export const readSongChart = ({
     writtenKey: arrangement.chordChartKey,
     soundingKey: song.key ?? item.key?.startingKey ?? null,
   };
-  const { lines, note } =
-    mode === "numbers"
+  const read = (): SongChartReading => {
+    if (instrument !== undefined) {
+      return readInstrumentChart(source, instrument, mode);
+    }
+    return mode === "numbers"
       ? readNumberChart(source)
       : readChart({ ...source, capo: song.capo });
+  };
+  const { lines, note } = read();
   return { lines: mode === "lyrics" ? lyricsOnly(lines) : lines, note };
 };
 
