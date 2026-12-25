@@ -53,7 +53,7 @@ describe(loadEarlierTeam, () => {
     ]);
   });
 
-  it("suggests someone else for a seat whose person is away", async () => {
+  it("suggests someone else for a seat whose person already declined the plan", async () => {
     const { week, team, choices, suggested } = await load(
       "881261004",
       "2026-10-04",
