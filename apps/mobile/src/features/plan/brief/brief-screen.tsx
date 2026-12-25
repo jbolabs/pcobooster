@@ -1,3 +1,4 @@
+import type { PlanNoteCategory } from "@pcobooster/contracts/http/catalog";
 import {
   briefClockLabel,
   briefOrder,
@@ -30,6 +31,8 @@ import {
   BriefTimes,
   CardBody,
 } from "./brief-cards";
+import { BriefNotes } from "./brief-notes";
+import { RehearseCard } from "./rehearse-card";
 import { shareBrief } from "./share-brief";
 import { useBrief } from "./use-brief";
 import type { ShareableBrief } from "./use-brief";
@@ -46,6 +49,28 @@ const Pending = ({
     <ReadStatus error={error} retry={retry} />
   </CardBody>
 );
+
+/** What leaders wrote on the plan itself; absent until there is some. */
+const NotesCard = ({
+  query: { data, error },
+  retry,
+}: {
+  query: { data?: readonly PlanNoteCategory[]; error: Error | null };
+  retry: () => void;
+}) => {
+  if (data !== undefined && data.length > 0) {
+    return (
+      <BriefCard title="Notes">
+        <BriefNotes categories={data} />
+      </BriefCard>
+    );
+  }
+  return error === null ? null : (
+    <BriefCard title="Notes">
+      <Pending error={error} retry={retry} />
+    </BriefCard>
+  );
+};
 
 /** The ways to share the brief; null until there is a whole brief to share. */
 const useShareBrief = (
@@ -103,6 +128,8 @@ export const PlanBriefScreen = () => {
     times,
     items,
     groups,
+    notes,
+    rehearse,
     changes,
     removed,
     seenTimes,
@@ -213,6 +240,7 @@ export const PlanBriefScreen = () => {
             />
           )}
         </BriefCard>
+        <NotesCard query={notes} retry={onRefresh} />
         <BriefCard
           summary={briefClockLabel(
             items.data ?? [],
@@ -232,6 +260,8 @@ export const PlanBriefScreen = () => {
             />
           )}
         </BriefCard>
+        {/* Read after the page, so it never pushes the order down. */}
+        <RehearseCard songs={rehearse} />
         {groups.data === undefined ? (
           <BriefCard title="Team">
             <Pending error={plan.error ?? groups.error} retry={onRefresh} />

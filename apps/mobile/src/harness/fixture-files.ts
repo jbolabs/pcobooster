@@ -6,6 +6,7 @@ import catalogCreatePlan from "./fixtures/catalog.createPlan.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
 import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
+import catalogPlanNotes from "./fixtures/catalog.planNotes.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
 import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
 import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
@@ -39,6 +40,7 @@ import peopleDashboardRoster from "./fixtures/people.dashboardRoster.json";
 import peopleMyPastYear from "./fixtures/people.myPastYear.json";
 import peopleMySchedule from "./fixtures/people.mySchedule.json";
 import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
+import peoplePastPlans from "./fixtures/people.pastPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
 import peopleSearch from "./fixtures/people.search.json";
@@ -110,6 +112,7 @@ export const fixtureFiles = {
   "catalog.planHistory": catalogPlanHistory,
   "catalog.planTemplates": catalogPlanTemplates,
   "catalog.planWindow": catalogPlanWindow,
+  "catalog.planNotes": catalogPlanNotes,
   "catalog.plans": catalogPlans,
   "catalog.positions": catalogPositions,
   "catalog.serviceTypes": catalogServiceTypes,
@@ -141,6 +144,7 @@ export const fixtureFiles = {
   "people.myPastYear": peopleMyPastYear,
   "people.mySchedule": peopleMySchedule,
   "people.myScheduledPlans": peopleMyScheduledPlans,
+  "people.pastPlans": peoplePastPlans,
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,
   "people.search": peopleSearch,

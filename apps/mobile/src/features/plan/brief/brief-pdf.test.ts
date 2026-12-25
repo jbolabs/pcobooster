@@ -58,6 +58,34 @@ const brief: Brief = {
       notes: [],
     },
   ],
+  notes: [
+    {
+      id: "n1",
+      name: "Parking",
+      notes: [
+        { id: "n2", content: "Use the <north> lot", teams: ["Band", "Vocals"] },
+      ],
+    },
+  ],
+  rehearse: [
+    {
+      id: "s1",
+      title: "Morning Light",
+      key: "Bb to C#",
+      newcomers: {
+        total: 11,
+        people: [
+          {
+            personId: "p1",
+            name: "Riley Stone",
+            positions: ["Drums"],
+            serviceTimes: [],
+          },
+        ],
+      },
+      notes: ["Last time in G"],
+    },
+  ],
   teams: [
     {
       id: "band",
@@ -97,9 +125,11 @@ describe("the brief on paper", () => {
     expect(wordsOn(briefPageHtml(brief, ZONE, 11))).toBe(
       "Rooted Sun, Dec 28 · Sunday Gathering " +
         "Times Sat, Dec 26 7:00 PM Rehearsal Band Mon, Dec 28 9:00 AM Service " +
+        "Rehearse first Morning Light B♭ to C♯ New to 1 of 11 · Last time in G " +
         "Team Band Drums Avery Woods not confirmed 2 open " +
         "Order 9:00 AM service Worship 9:05 AM Morning Light B♭ to C♯ Acoustic · 72 BPM " +
-        "Verse 1, Chorus 1 &lt;script&gt;alert(1)&lt;/script&gt; Start &amp; build 5:30"
+        "Verse 1, Chorus 1 &lt;script&gt;alert(1)&lt;/script&gt; Start &amp; build 5:30 " +
+        "Notes Parking Use the &lt;north&gt; lot For Band, Vocals"
     );
   });
 
@@ -107,7 +137,15 @@ describe("the brief on paper", () => {
     expect(
       wordsOn(
         briefPageHtml(
-          { ...brief, clock: null, times: [], order: [], teams: [] },
+          {
+            ...brief,
+            clock: null,
+            times: [],
+            order: [],
+            notes: [],
+            rehearse: [],
+            teams: [],
+          },
           ZONE,
           11
         )
@@ -115,6 +153,12 @@ describe("the brief on paper", () => {
     ).toBe(
       "Rooted Sun, Dec 28 · Sunday Gathering Times No times yet Team No one is scheduled yet Order Nothing in the order yet"
     );
+  });
+
+  it("says so when the notes couldn’t be read", () => {
+    expect(
+      wordsOn(briefPageHtml({ ...brief, order: [], notes: null }, ZONE, 11))
+    ).toContain("Nothing in the order yet Notes Couldn’t load the notes");
   });
 
   it("names a day only when the times span several", () => {

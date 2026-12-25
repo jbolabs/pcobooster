@@ -140,6 +140,18 @@ export const planReads = {
       },
       staleTime: 60_000,
     }),
+  /** What leaders wrote on the plan itself, such as where to park. */
+  notes: ({ client, scope }: PlanReadContext, ids: PlanIds) =>
+    queryOptions({
+      queryKey: [scope, "catalog.planNotes", ids.serviceTypeId, ids.planId],
+      queryFn: async (context) =>
+        await callForQuery(context, client, (api) =>
+          api.catalog.planNotes({
+            params: { serviceTypeId: ids.serviceTypeId, planId: ids.planId },
+          })
+        ),
+      staleTime: 60_000,
+    }),
   serviceTypes: ({ client, scope }: PlanReadContext) =>
     queryOptions({
       queryKey: [scope, "catalog.serviceTypes"],

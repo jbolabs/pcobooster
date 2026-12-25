@@ -1,0 +1,37 @@
+{
+  "default": [],
+  "cases": [
+    {
+      "match": {
+        "planId": "881261004"
+      },
+      "output": [
+        {
+          "id": "7101",
+          "name": "Parking",
+          "notes": [
+            {
+              "id": "7201",
+              "content": "The north lot is closed for repaving. Park behind the gym and come in through the side door.",
+              "teams": []
+            }
+          ]
+        },
+        {
+          "id": "7102",
+          "name": "What to wear",
+          "notes": [
+            {
+              "id": "7202",
+              "content": "Dark, plain colors\nNo white shirts under the stage lights",
+              "teams": [
+                "Band",
+                "Vocals"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
