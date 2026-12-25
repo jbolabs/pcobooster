@@ -3,6 +3,7 @@ import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { NotSaved } from "@/components/schedule/not-saved";
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +15,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useNoteCategories } from "@/hooks/use-note-categories";
+import type { RefusedText } from "@/hooks/use-refused-text";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 
 /**
@@ -23,40 +25,36 @@ import type { SetNoteInput } from "@/hooks/use-set-item-note";
 export const TeamNoteFields = ({
   item,
   serviceTypeId,
+  refused,
   onSetNote,
 }: {
   item: PlanItem;
   serviceTypeId: string;
+  refused: RefusedText;
   /** Rejects when Planning Center refuses the note. */
   onSetNote: (input: SetNoteInput) => Promise<void>;
 }) => {
   const notes = item.notes ?? [];
   const { data: categories = [] } = useNoteCategories(serviceTypeId);
   const [openedId, setOpenedId] = useState<string | null>(null);
-  // Text Planning Center refused, by team, kept in its field so it can be tried again.
-  const [unsaved, setUnsaved] = useState<
-    Readonly<Record<string, string | undefined>>
-  >({});
 
   const contentOf = ({ name }: NoteCategory) =>
     notes.find((note) => note.category === name)?.content ?? "";
+  const refusedTextOf = (category: NoteCategory) =>
+    refused.textOf(item.id, category.id, contentOf(category));
   const isShown = (category: NoteCategory) =>
     contentOf(category) !== "" ||
     category.id === openedId ||
-    unsaved[category.id] !== undefined;
+    refusedTextOf(category) !== undefined;
   const shown = categories.filter(isShown);
   const addable = categories.filter((category) => !isShown(category));
 
   const save = async (category: NoteCategory, content: string) => {
-    setUnsaved((current) => ({ ...current, [category.id]: undefined }));
-    if (content === contentOf(category)) {
-      return;
-    }
-    try {
-      await onSetNote({ itemId: item.id, category, content });
-    } catch {
-      setUnsaved((current) => ({ ...current, [category.id]: content }));
-    }
+    await refused.save(item.id, category.id, content, async () => {
+      if (content !== contentOf(category)) {
+        await onSetNote({ itemId: item.id, category, content });
+      }
+    });
   };
 
   if (categories.length === 0) {
@@ -67,9 +65,11 @@ export const TeamNoteFields = ({
       {shown.map((category) => {
         const content = contentOf(category);
         const fieldId = `note-${item.id}-${category.id}`;
-        const text = unsaved[category.id] ?? content;
+        const refusedText = refusedTextOf(category);
+        const text = refusedText ?? content;
+        const invalid = refusedText === undefined ? undefined : true;
         return (
-          <Field key={category.id}>
+          <Field key={category.id} data-invalid={invalid}>
             <FieldLabel htmlFor={fieldId}>{category.name}</FieldLabel>
             <Textarea
               id={fieldId}
@@ -79,11 +79,18 @@ export const TeamNoteFields = ({
               // Remounts when the note changes elsewhere, so the field shows it.
               key={text}
               defaultValue={text}
+              aria-invalid={invalid}
               onBlur={(event) => {
                 if (category.id === openedId) {
                   setOpenedId(null);
                 }
                 void save(category, event.currentTarget.value.trim());
+              }}
+            />
+            <NotSaved
+              text={refusedText}
+              onRetry={(retried) => {
+                void save(category, retried);
               }}
             />
           </Field>

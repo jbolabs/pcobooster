@@ -18,6 +18,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useAddBlockout } from "@/hooks/use-my-schedule-mutations";
 
@@ -69,6 +70,7 @@ const BlockDaysForm = ({
   const [endDay, setEndDay] = useState(span.endDay);
   const id = useId();
   const addBlockout = useAddBlockout(orgTimeZone);
+  const addBlockoutOnce = useMutateOnce(addBlockout);
   const valid = startDay >= todayKey && endDay >= startDay;
   const days = valid ? spanDayCount({ startDay, endDay }) : 0;
   const { declined, kept } = blockoutEffects(
@@ -82,8 +84,8 @@ const BlockDaysForm = ({
       className="flex min-h-0 flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid && !addBlockout.isPending) {
-          addBlockout.mutate(
+        if (valid) {
+          addBlockoutOnce(
             { startDay, endDay, reason: reason.trim() || undefined },
             { onSuccess: onFinish }
           );

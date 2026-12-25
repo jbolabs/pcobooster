@@ -183,7 +183,7 @@ export const CandidatePane = ({
                 </AppText>
                 <AppText
                   font="caption2"
-                  color={colors.inkTertiary}
+                  color={colors.inkSecondary}
                 >{`plus ${rehearsals(frequency.recentRehearsalOnlyDays)}`}</AppText>
               </View>
               <View style={{ flex: 1 }}>
@@ -195,7 +195,7 @@ export const CandidatePane = ({
                 </AppText>
                 <AppText
                   font="caption2"
-                  color={colors.inkTertiary}
+                  color={colors.inkSecondary}
                 >{`plus ${rehearsals(frequency.upcomingRehearsals)}`}</AppText>
               </View>
             </View>

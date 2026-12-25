@@ -22,6 +22,7 @@ import {
   getPlanHistory,
   getPlanTemplates,
 } from "@pcobooster/api/modules/planning-center/new-plan";
+import { updatePlanTitles } from "@pcobooster/api/modules/planning-center/plan-titles";
 import { presentTeamPositions } from "@pcobooster/api/modules/planning-center/presentation";
 import type { Server } from "@pcobooster/api/server";
 import type {
@@ -29,6 +30,8 @@ import type {
   CreatePlanInput,
   PlanHistoryPage,
   PlanTemplate,
+  PlanTitles,
+  UpdatePlanInput,
 } from "@pcobooster/contracts/http/catalog";
 import type {
   Plan,
@@ -103,6 +106,19 @@ export const createCatalogPlan = (
     const plansService = yield* PlanningCenterPlans;
     yield* ensureRequestIsOpen;
     return yield* createPlan(input, plansService);
+  }).pipe(withPlanningCenterFaults);
+
+export const updateCatalogPlan = (
+  input: UpdatePlanInput
+): Effect.Effect<
+  PlanTitles,
+  ApplicationFault,
+  PlanningCenterPlans | RequestContext
+> =>
+  Effect.gen(function* updatePlan() {
+    const plansService = yield* PlanningCenterPlans;
+    yield* ensureRequestIsOpen;
+    return yield* updatePlanTitles(input, plansService);
   }).pipe(withPlanningCenterFaults);
 
 export const getCatalogPlan = (input: {

@@ -1097,3 +1097,9 @@
     forced-color-adjust: none;
   }
 }
+
+/* Messages sit above the plan's floating toolbar, never over its buttons. Sonner sets the
+   offset inline. */
+body:has([data-plan-toolbar]) [data-sonner-toaster][data-y-position="bottom"] {
+  --offset-bottom: 6rem !important;
+}

@@ -8,7 +8,6 @@ import {
   arrangementRows,
   chartActionLabel,
   formatLength,
-  historyCountLine,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
@@ -18,7 +17,6 @@ import {
   keyLabel,
   missingChartLabel,
   planningCenterArrangementUrl,
-  serviceTypeCounts,
   copyrightLabel,
   keyContextLabel,
   songCreditParts,
@@ -76,18 +74,6 @@ describe("song history facts", () => {
       "2026-10-04T03:30:00.000Z",
       "2026-08-16T16:00:00.000Z",
       "2025-12-21T17:00:00.000Z",
-    ]);
-  });
-
-  it("counts the past year by service type, most first, naming unknown services", () => {
-    const { past } = splitSongHistory(
-      [...history, entry("2026-01-04T17:00:00.000Z", "")],
-      now
-    );
-    expect(serviceTypeCounts(past)).toStrictEqual([
-      { name: "Sunday Gathering", count: 2 },
-      { name: "Unknown service", count: 1 },
-      { name: "Youth Night", count: 1 },
     ]);
   });
 
@@ -177,16 +163,6 @@ describe("song history facts", () => {
         accessibilityValue: "0 times",
       },
     ]);
-    expect(historyCountLine([], now, false)).toBe("Not sung in the past year");
-  });
-
-  it("summarizes the count line with each service type", () => {
-    expect(historyCountLine(history, now, false)).toBe(
-      "Sung 3 times in the past year · 2 at Sunday Gathering, 1 at Youth Night"
-    );
-    expect(historyCountLine(history, now, true)).toBe(
-      "Sung 3+ times in the past year · 2 at Sunday Gathering, 1 at Youth Night"
-    );
   });
 
   it("names arrangements only when the history spans several, and named keys", () => {

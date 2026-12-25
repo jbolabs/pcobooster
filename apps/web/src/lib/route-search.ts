@@ -26,10 +26,11 @@ const routeSearch = <
   fields: Fields
 ) => Schema.toStandardSchemaV1(Schema.Struct(fields));
 
-/** `/auth`: where to go after sign-in, and a Better Auth OAuth error code. */
+/** `/auth`: where to go after sign-in, a Better Auth OAuth error code, and how a session ended. */
 export const authSearchSchema = routeSearch({
   next: optionalParam,
   error: optionalParam,
+  ended: optionalParam,
 });
 
 /** `/connect`: the assistant asking to connect and where it takes the person afterwards. */
