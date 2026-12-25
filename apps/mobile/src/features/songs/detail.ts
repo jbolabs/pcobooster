@@ -16,6 +16,12 @@ export type SongHistoryEntry = typeof songHistoryEntrySchema.Type;
 export type ChordChartArrangement = typeof chordChartArrangementSchema.Type;
 export type KeyOption = typeof keyOptionSchema.Type;
 
+/** The arrangement and key a link opens a song in; null where it names none. */
+export interface SongOpenedIn {
+  readonly arrangementId: string | null;
+  readonly keyId: string | null;
+}
+
 /** "G", or "Jordan's key (A)" when the key has its own name. */
 export const keyOptionLabel = (key: KeyOption): string => {
   const name = key.name.trim();

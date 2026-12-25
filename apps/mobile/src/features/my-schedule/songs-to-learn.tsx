@@ -242,7 +242,7 @@ export const SongsToLearn = ({
                     onOpen={() => {
                       router.push(
                         songPathInPlan(
-                          songHref(song.songId ?? ""),
+                          songHref(song.songId ?? "", song),
                           planOf(song)
                         )
                       );

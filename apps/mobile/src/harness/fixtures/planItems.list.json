@@ -1334,7 +1334,7 @@
           "description": "",
           "htmlDetails": "",
           "customArrangementSequence": [],
-          "key": {"id": "550111", "name": "Original", "startingKey": "G", "endingKey": null},
+          "key": {"id": "550112", "name": "Jordan's key", "startingKey": "A", "endingKey": null},
           "layout": {"id": "550101", "name": "Default Layout"}
         },
         {"song": null, "arrangement": null, "id": "88126110112", "title": "Benediction", "itemType": "item", "sequence": 12, "servicePosition": "during", "length": 120, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
