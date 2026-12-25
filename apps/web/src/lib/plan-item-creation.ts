@@ -6,6 +6,7 @@ import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
+import { changePlanItems } from "@/lib/plan-items-query-state";
 import type { PlanItemsQueryKey } from "@/lib/plan-items-query-state";
 
 export interface ConfirmedPlanItemCreation {
@@ -30,7 +31,7 @@ export const confirmPlanItemCreation = async ({
   place: () => Promise<void>;
 }): Promise<ConfirmedPlanItemCreation> => {
   await queryClient.cancelQueries({ queryKey });
-  queryClient.setQueryData<PlanItem[]>(queryKey, (current = []) => {
+  changePlanItems(queryClient, queryKey, (current = []) => {
     if (current.some((row) => row.id === optimisticItemId)) {
       return replacePlanItemById(current, optimisticItemId, item);
     }

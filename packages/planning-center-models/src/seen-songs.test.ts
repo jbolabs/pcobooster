@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { seeSongs, songChangeNote } from "./seen-songs";
+import {
+  knowOwnChange,
+  removedSongs,
+  removedSongsNote,
+  seeSongs,
+  songChangeNote,
+} from "./seen-songs";
 import type { SeenSongs } from "./seen-songs";
 
 type Songs = Parameters<typeof seeSongs>[1];
@@ -25,6 +31,11 @@ const lookEach = (...looks: [day: string, songs: Songs][]) => {
   return Object.entries(seen ?? {}).map(
     ([ref, seenSong]) => `${ref}: ${songChangeNote(seenSong) ?? "same"}`
   );
+};
+
+const removedOn = (seen: SeenSongs | undefined, songs: Songs, day: string) => {
+  const now = seeSongs(seen, songs, day);
+  return { now, note: removedSongsNote(removedSongs(now)) };
 };
 
 describe("songs since the last look", () => {
@@ -91,5 +102,59 @@ describe("songs since the last look", () => {
         [FRIDAY, [song("Grace", "A"), song("Grace", "G")]]
       )
     ).toStrictEqual(["Grace: same"]);
+  });
+
+  it("says a song was removed, for the day that is first seen", () => {
+    const start = seeSongs(
+      undefined,
+      [song("Grace", "G"), song("Mercy", "D"), song("Hope", "E")],
+      TUESDAY
+    );
+    const both = removedOn(start, [song("Hope", "E")], FRIDAY);
+    const again = removedOn(both.now, [song("Hope", "E")], FRIDAY);
+    const next = removedOn(again.now, [song("Hope", "E")], SATURDAY);
+    const back = removedOn(
+      both.now,
+      [song("Hope", "E"), song("Grace", "G")],
+      FRIDAY
+    );
+    expect([both.note, again.note, next.note, back.note]).toStrictEqual([
+      "Grace and Mercy were removed",
+      "Grace and Mercy were removed",
+      null,
+      "Mercy was removed",
+    ]);
+  });
+
+  it("keeps quiet about the person’s own changes, and not about others’", () => {
+    const start = [song("Grace", "G"), song("Mercy", "D"), song("Hope", "E")];
+    const mine = [song("Grace", "A"), song("Hope", "E"), song("Joy", "F")];
+    const known = knowOwnChange(
+      seeSongs(undefined, start, TUESDAY),
+      start,
+      mine
+    );
+    const notes = (songs: Songs) => {
+      const { now, note } = removedOn(known, songs, FRIDAY);
+      return [
+        ...Object.entries(now).flatMap(([ref, seen]) => {
+          const change = songChangeNote(seen);
+          return change === null ? [] : [`${ref}: ${change}`];
+        }),
+        note,
+      ];
+    };
+    expect([
+      notes(mine),
+      notes([song("Grace", "B"), song("Joy", "C"), song("Peace", "D")]),
+    ]).toStrictEqual([
+      [null],
+      [
+        "Grace: Now in B, was A",
+        "Joy: Now in C, was F",
+        "Peace: Added",
+        "Hope was removed",
+      ],
+    ]);
   });
 });

@@ -16,7 +16,7 @@ import type {
 
 import { displayKey } from "../../lib/song-keys";
 import { keyOptionLabel } from "./detail";
-import type { ChordChartArrangement, KeyOption } from "./detail";
+import type { ChordChartArrangement, KeyOption, SongOpenedIn } from "./detail";
 
 /**
  * A read-only reading of an arrangement's Lyrics & Chords text (Services' ChordPro-based
@@ -68,6 +68,31 @@ export const resolveChartTarget = (
 
 export const hasChart = (arrangement: ChordChartArrangement): boolean =>
   arrangement.chordChart.trim() !== "";
+
+/**
+ * The chart a song's page shows: the one its link asks for, else the first arrangement's that
+ * has one, in its first key. Null when no arrangement has a chart.
+ */
+export const openingChart = (
+  arrangements: readonly ChordChartArrangement[],
+  { arrangementId, keyId }: SongOpenedIn
+): {
+  readonly arrangement: ChordChartArrangement;
+  readonly target: ChartTarget;
+} | null => {
+  const withCharts = arrangements.filter(hasChart);
+  const asked = withCharts.find(({ id }) => id === arrangementId);
+  const arrangement = asked ?? withCharts[0];
+  return arrangement === undefined
+    ? null
+    : {
+        arrangement,
+        target: resolveChartTarget(
+          arrangement,
+          asked === undefined || keyId === null ? null : `key-${keyId}`
+        ),
+      };
+};
 
 export interface ChartReading {
   readonly lines: readonly ChartLine[];

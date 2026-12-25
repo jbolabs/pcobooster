@@ -1,4 +1,5 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 /** One song of a plan's set, with the chart the plan asks for. */
 export interface SetSong {
@@ -11,10 +12,11 @@ export interface SetSong {
   readonly key: string | null;
 }
 
-/** The plan's songs in the order they are played. */
-export const setSongs = (items: readonly PlanItem[]): SetSong[] =>
-  items.flatMap((item) =>
-    item.song === null
+/** The plan's songs in the order they are played, without the team's own warm-up. */
+export const setSongs = (items: readonly PlanItem[]): SetSong[] => {
+  const warmUpId = warmUpIdOf(items);
+  return items.flatMap((item) =>
+    item.song === null || item.id === warmUpId
       ? []
       : [
           {
@@ -27,6 +29,7 @@ export const setSongs = (items: readonly PlanItem[]): SetSong[] =>
           },
         ]
   );
+};
 
 /**
  * The songs before and after the one on screen. `itemId` names which one when the plan sings a

@@ -42,6 +42,7 @@ import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
 import { SummaryRow } from "./summary-row";
 import { RunSheetToolbar } from "./toolbar";
 import { TransitionSheet } from "./transition-sheet";
+import { useEarlierPlays } from "./use-earlier-plays";
 import { useRunSheet } from "./use-run-sheet";
 
 const CachedRow = ({
@@ -96,6 +97,8 @@ export const PlanRunSheet = ({
     save,
   } = useRunSheet(ids);
   const savedSet = useSavedSet(ids, items);
+  const planDate = plan.data?.sortDate ?? null;
+  const earlierPlays = useEarlierPlays(items, planDate, access.canEdit);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -113,7 +116,7 @@ export const PlanRunSheet = ({
     );
   }
   const sheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
+  const insights = buildPlanInsights(items, planDate, earlierPlays);
   const selection = items.find((item) => item.id === selected);
   const lastRemoval = removed.at(-1);
   return (
@@ -194,6 +197,7 @@ export const PlanRunSheet = ({
                   sectionEnd={sectionEnd(items, item.id)}
                   sectionLength={sheet.get(item.id)?.sectionLength ?? null}
                   recent={insights.recentPlays.get(item.id) ?? null}
+                  isNew={insights.newSongs.has(item.id)}
                   transition={insights.transitions.get(item.id)}
                   actions={actions}
                 />

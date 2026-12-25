@@ -36,6 +36,7 @@ import peopleCandidateDetails from "./fixtures/people.candidateDetails.json";
 import peopleDashboardActivity from "./fixtures/people.dashboardActivity.json";
 import peopleDashboardPerson from "./fixtures/people.dashboardPerson.json";
 import peopleDashboardRoster from "./fixtures/people.dashboardRoster.json";
+import peopleMyPastYear from "./fixtures/people.myPastYear.json";
 import peopleMySchedule from "./fixtures/people.mySchedule.json";
 import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
@@ -137,6 +138,7 @@ export const fixtureFiles = {
   "people.dashboardActivity": peopleDashboardActivity,
   "people.dashboardPerson": peopleDashboardPerson,
   "people.dashboardRoster": peopleDashboardRoster,
+  "people.myPastYear": peopleMyPastYear,
   "people.mySchedule": peopleMySchedule,
   "people.myScheduledPlans": peopleMyScheduledPlans,
   "people.planWindowHistory": peoplePlanWindowHistory,

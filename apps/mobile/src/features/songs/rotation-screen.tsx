@@ -93,7 +93,7 @@ const RotationSong = ({
       accessibilityLabel={`${row.title}, ${spokenCount(row.playedCount)}, ${dates}`}
       accessibilityRole="button"
       onPress={() => {
-        router.push(songHref(row.songId));
+        router.push(songHref(row.songId, row));
       }}
       style={({ pressed }) => [
         styles.row,
