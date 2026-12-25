@@ -24,7 +24,8 @@ import { ReadStatus } from "../plan/read-status";
 import { planReads } from "../plan/reads";
 import { SongFields } from "../plan/runsheet/song-fields";
 import { usePlanWriters } from "../plan/use-plan-writer";
-import { songOnPlan } from "./song-on-plan";
+import type { SongOpenedIn } from "./detail";
+import { firstPick, songOnPlan } from "./song-on-plan";
 import type { SongPick } from "./song-on-plan";
 import {
   useEditableServiceTypes,
@@ -89,12 +90,14 @@ const PlanRow = ({
 
 const AddToPlanSheet = ({
   options,
+  openedIn,
   serviceTypes,
   planned,
   now,
   onClose,
 }: {
   options: SongOptionSet;
+  openedIn: SongOpenedIn;
   serviceTypes: readonly ServiceType[];
   /** The plans the song is on already. */
   planned: ReadonlySet<string>;
@@ -109,10 +112,9 @@ const AddToPlanSheet = ({
   const timeZone = useOrgTimeZone();
   const upcoming = useUpcomingPlans(serviceTypes, now);
   const [adding, setAdding] = useState<string | null>(null);
-  const [pick, setPick] = useState<SongPick>({
-    arrangementId: options.suggestedArrangementId ?? "",
-    keyId: options.suggestedKeyId ?? "",
-  });
+  const [pick, setPick] = useState<SongPick>(() =>
+    firstPick(options, openedIn)
+  );
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -221,6 +223,7 @@ export const AddToPlanButton = ({ model }: { model: SongDetailModel }) => {
           onClose={() => {
             setOpen(false);
           }}
+          openedIn={model.openedIn}
           options={options}
           planned={
             new Set(
