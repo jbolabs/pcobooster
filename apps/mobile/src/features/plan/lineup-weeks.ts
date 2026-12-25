@@ -54,42 +54,43 @@ export const loadLineupWeeks = async (
 };
 
 /**
- * Everyone who could take each week's seats. One plan after another, so people already checked
- * for one week come from the cache for the next. The first and last weeks' history covers every
- * week between them.
+ * Everyone who could take each week's seats. The first week goes alone, so the people it checks
+ * come from the server's cache for the rest, which load together. The first and last weeks'
+ * history covers every week between them.
  */
 export const loadWeeksCandidates = async (
   context: PlanReadContext,
   cache: QueryClient,
-  weeks: readonly LineupWeek[],
-  historyDates: readonly string[] = [
-    ...new Set(
-      [weeks.at(0), weeks.at(-1)].flatMap((week) =>
-        week === undefined ? [] : [week.date.toISOString()]
-      )
-    ),
-  ]
+  weeks: readonly LineupWeek[]
 ): Promise<PlanSeats[]> => {
-  const [week, ...later] = weeks;
-  if (week === undefined) {
+  const [first, ...later] = weeks;
+  if (first === undefined) {
     return [];
   }
-  const { ids, date, seats } = week;
-  const people = await loadScoredCandidates(
-    context,
-    cache,
-    seats.map(({ teamId, positionId, timePreferenceOptionId }) => ({
-      serviceTypeId: ids.serviceTypeId,
-      planId: ids.planId,
-      teamId,
-      positionId,
-      date: date.toISOString(),
-      timePreferenceOptionId,
-    })),
-    historyDates
-  );
-  return [
-    {
+  const historyDates = [
+    ...new Set(
+      [first, weeks.at(-1) ?? first].map(({ date }) => date.toISOString())
+    ),
+  ];
+  const loadWeek = async ({
+    ids,
+    date,
+    seats,
+  }: LineupWeek): Promise<PlanSeats> => {
+    const people = await loadScoredCandidates(
+      context,
+      cache,
+      seats.map(({ teamId, positionId, timePreferenceOptionId }) => ({
+        serviceTypeId: ids.serviceTypeId,
+        planId: ids.planId,
+        teamId,
+        positionId,
+        date: date.toISOString(),
+        timePreferenceOptionId,
+      })),
+      historyDates
+    );
+    return {
       planId: ids.planId,
       date,
       seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
@@ -98,7 +99,8 @@ export const loadWeeksCandidates = async (
         people: people[index] ?? [],
         slotTimePreferenceOptionId: timePreferenceOptionId,
       })),
-    },
-    ...(await loadWeeksCandidates(context, cache, later, historyDates)),
-  ];
+    };
+  };
+  const firstPlan = await loadWeek(first);
+  return [firstPlan, ...(await Promise.all(later.map(loadWeek)))];
 };

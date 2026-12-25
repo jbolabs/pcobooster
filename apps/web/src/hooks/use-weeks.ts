@@ -103,34 +103,39 @@ export interface ReviewWeek {
 }
 
 /**
- * One plan after another, so the people already checked for one week come from the cache for
- * the next. The first and last weeks' history covers every week between them.
+ * The first week goes alone, so the people it checks come from the server's cache for the rest,
+ * which load together. The first and last weeks' history covers every week between them.
  */
 const loadWeeksSeats = async (
   queryClient: QueryClient,
   serviceTypeId: string,
-  weeks: readonly ReviewWeek[],
-  historyDateKeys: readonly string[]
+  weeks: readonly ReviewWeek[]
 ): Promise<PlanSeats[]> => {
-  const [week, ...later] = weeks;
-  if (week === undefined) {
+  const [first, ...later] = weeks;
+  if (first === undefined) {
     return [];
   }
-  const { planId, dateKey, seats } = week;
-  const people = await loadScoredCandidates(
-    queryClient,
-    seats.map(({ teamId, positionId, timePreferenceOptionId }) => ({
-      serviceTypeId,
-      teamId,
-      positionId,
-      planId,
-      dateKey,
-      timePreferenceOptionId,
-    })),
-    historyDateKeys
-  );
-  return [
-    {
+  const historyDateKeys = [
+    ...new Set([first.dateKey, weeks.at(-1)?.dateKey ?? first.dateKey]),
+  ];
+  const loadWeek = async ({
+    planId,
+    dateKey,
+    seats,
+  }: ReviewWeek): Promise<PlanSeats> => {
+    const people = await loadScoredCandidates(
+      queryClient,
+      seats.map(({ teamId, positionId, timePreferenceOptionId }) => ({
+        serviceTypeId,
+        teamId,
+        positionId,
+        planId,
+        dateKey,
+        timePreferenceOptionId,
+      })),
+      historyDateKeys
+    );
+    return {
       planId,
       date: new Date(dateKey),
       seats: seats.map(({ key, teamId, timePreferenceOptionId }, index) => ({
@@ -139,14 +144,10 @@ const loadWeeksSeats = async (
         people: people[index] ?? [],
         slotTimePreferenceOptionId: timePreferenceOptionId,
       })),
-    },
-    ...(await loadWeeksSeats(
-      queryClient,
-      serviceTypeId,
-      later,
-      historyDateKeys
-    )),
-  ];
+    };
+  };
+  const firstPlan = await loadWeek(first);
+  return [firstPlan, ...(await Promise.all(later.map(loadWeek)))];
 };
 
 const NO_LINEUP: SuggestedLineup = new Map();
@@ -163,12 +164,8 @@ export const useWeeksReview = (
     queryKey: queryKeys.lineupCandidates(
       weeks.flatMap(({ seats }) => seats.map(({ key }) => key))
     ),
-    queryFn: async () => {
-      const dateKeys = weeks.map(({ dateKey }) => dateKey);
-      return await loadWeeksSeats(queryClient, serviceTypeId, weeks, [
-        ...new Set([dateKeys.at(0) ?? "", dateKeys.at(-1) ?? ""]),
-      ]);
-    },
+    queryFn: async () =>
+      await loadWeeksSeats(queryClient, serviceTypeId, weeks),
     enabled: weeks.length > 0,
     // Its parts are cached and kept current by schedule writes; the combined list is not.
     gcTime: 0,
