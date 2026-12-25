@@ -3,7 +3,11 @@ import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import {
+  groupSpares,
+  sparesOf,
+} from "@pcobooster/planning-center-models/spare-items";
+import type { SpareSongs } from "@pcobooster/planning-center-models/spare-items";
 import type {
   Plan,
   PlanItem,
@@ -117,26 +121,26 @@ export const songsOnOtherSets = (
 
 export interface SetSongList {
   readonly songs: readonly PlanItem[];
-  /** Kept ready under a header such as "Backup". */
-  readonly backups: readonly PlanItem[];
+  /** Under a header such as "Backup". */
+  readonly spares: readonly SpareSongs<PlanItem>[];
 }
 
 /** A set's songs in order, linked to the library or not, without the warm-up. */
 export const setSongsOf = (items: readonly PlanItem[]): SetSongList => {
   const warmUpId = warmUpIdOf(items);
-  const spareIds = spareIdsOf(items);
+  const spares = sparesOf(items);
   const songs = items
     .filter(({ id, itemType }) => itemType === "song" && id !== warmUpId)
     .toSorted((a, b) => a.sequence - b.sequence);
   return {
-    songs: songs.filter(({ id }) => !spareIds.has(id)),
-    backups: songs.filter(({ id }) => spareIds.has(id)),
+    songs: songs.filter(({ id }) => !spares.has(id)),
+    spares: groupSpares(songs, spares),
   };
 };
 
 export type SungItem = PlanItem & { readonly song: PlanItemSong };
 
-/** The library songs a set sang, in order and once each: no warm-up, and none kept as a backup. */
+/** The library songs a set sang, in order and once each: no warm-up, and none set aside. */
 export const songsSung = (items: readonly PlanItem[]): SungItem[] => {
   const sung = new Map<string, SungItem>();
   for (const item of setSongsOf(items).songs) {

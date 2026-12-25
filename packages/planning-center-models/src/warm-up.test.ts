@@ -34,6 +34,11 @@ describe(warmUpIdOf, () => {
     expect(warmUpIdOf([worship, entry("scales", "song")])).toBe("scales");
   });
 
+  it("needs no header when it is called one", () => {
+    const warmUp = { ...entry("scales", "song"), title: "VOCAL WARM UPS" };
+    expect(warmUpIdOf([warmUp, entry("Kindle", "song", inG)])).toBe("scales");
+  });
+
   it("is never a song someone still has to fill in", () => {
     const found = [
       [entry("new", "song"), entry("Kindle", "song", { ...inG, sequence: 1 })],

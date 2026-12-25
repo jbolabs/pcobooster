@@ -3,8 +3,8 @@ import { insertPlanItem } from "@pcobooster/planning-center-models/plan-item-ord
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import {
-  isSpareHeader,
-  spareIdsOf,
+  spareReasonOf,
+  sparesOf,
 } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
@@ -18,9 +18,16 @@ export interface PlacedService {
   readonly timeId: string | null;
 }
 
+/** "Worship set (4 songs)", but not "Call to worship", "Worship service" or a guest’s "Special songs". */
+const FOR_SONGS =
+  /(?<!\bspecial )\bsongs?\b|\bhymns?\b|\bpraise\b|\bsinging\b|\bmusic\b|(?<!\bcall to )\bworship\b(?! (?:leader|service|gathering|night))/iu;
+/** A header that is only a line, such as "********". */
+const HAS_WORDS = /[\p{L}\p{N}]/u;
+
 /**
- * After the last song the service sings. Before it has any, at the end of the service, ahead of
- * its backups and whatever follows the service.
+ * After the last song the service sings. Before it has any, under the first header for songs, as
+ * a template leaves them; without one, at the end of the service, ahead of its backups and
+ * whatever follows the service.
  */
 export const songPlaceOf = (
   items: readonly PlanItem[],
@@ -28,21 +35,30 @@ export const songPlaceOf = (
 ): PlanInsertion => {
   const parts = servicePartsOf(items, times);
   const part = parts?.find(({ time }) => time.id === timeId) ?? parts?.[0];
-  const spareIds = spareIdsOf(items);
+  const spares = sparesOf(items);
   const warmUpId = warmUpIdOf(items);
   const inService = (
     part?.items ?? items.toSorted((a, b) => a.sequence - b.sequence)
   ).filter(
     (item) =>
       item.servicePosition !== "post" &&
-      !spareIds.has(item.id) &&
-      !isSpareHeader(item)
+      !spares.has(item.id) &&
+      spareReasonOf(item) === null
   );
   const last =
     inService.findLast(
       ({ id, itemType, servicePosition }) =>
         itemType === "song" && servicePosition === "during" && id !== warmUpId
-    ) ?? inService.at(-1);
+    ) ??
+    inService.find(
+      ({ itemType, servicePosition, title }) =>
+        itemType === "header" &&
+        servicePosition === "during" &&
+        FOR_SONGS.test(title)
+    ) ??
+    inService.findLast(
+      ({ itemType, title }) => itemType !== "header" || HAS_WORDS.test(title)
+    );
   return { afterItemId: last?.id ?? null };
 };
 
