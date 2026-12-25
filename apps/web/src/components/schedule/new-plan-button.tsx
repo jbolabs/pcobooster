@@ -25,7 +25,6 @@ export const NewPlanButton = ({
     <>
       <Button
         type="button"
-        className="max-md:h-10"
         onClick={() => {
           setOpen(true);
         }}

@@ -1,5 +1,5 @@
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
-import { Music2, Plus, Type } from "lucide-react";
+import { Music2, Plus, Type, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
@@ -10,13 +10,16 @@ import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 interface PlanTabToolbarProps {
   isCreatingBasicItem?: boolean;
   disabled?: boolean;
+  canUndo: boolean;
+  onUndo: () => void;
   onAddSong: () => void;
   onAddHeader: () => void;
   onAddItem: () => void;
 }
 
-const bindingOf = (id: "plan.addSong" | "plan.addHeader" | "plan.addItem") =>
-  PLAN_BUILDER_SHORTCUTS.find((entry) => entry.id === id)?.binding ?? null;
+const bindingOf = (
+  id: "plan.addSong" | "plan.addHeader" | "plan.addItem" | "plan.undo"
+) => PLAN_BUILDER_SHORTCUTS.find((entry) => entry.id === id)?.binding ?? null;
 
 /** A toolbar button whose hover label names it and shows its shortcut. */
 const ShortcutButton = ({
@@ -44,12 +47,14 @@ const ShortcutButton = ({
 );
 
 /**
- * The plan's add actions, floating over the bottom of the run
+ * Undo and the plan's add actions, floating over the bottom of the run
  * sheet so they stay in reach while scrolling.
  */
 export const PlanTabToolbar = ({
   isCreatingBasicItem = false,
   disabled = false,
+  canUndo,
+  onUndo,
   onAddSong,
   onAddHeader,
   onAddItem,
@@ -57,10 +62,26 @@ export const PlanTabToolbar = ({
   <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4 max-md:fixed max-md:bottom-[calc(env(safe-area-inset-bottom)+1rem)]">
     <div
       role="toolbar"
-      aria-label="Add to plan"
+      aria-label="Edit plan"
       data-plan-toolbar
       className="bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 pointer-events-auto flex items-center gap-1 rounded-full p-1 shadow-lg ring-1"
     >
+      <ShortcutButton
+        label="Undo"
+        binding={bindingOf("plan.undo")}
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Undo"
+            onClick={onUndo}
+            disabled={disabled || !canUndo}
+          />
+        }
+      >
+        <Undo2 />
+      </ShortcutButton>
       <ShortcutButton
         label="Add a header"
         binding={bindingOf("plan.addHeader")}
@@ -74,7 +95,7 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Type className="size-4 opacity-70 max-[22rem]:hidden" />
+        <Type className="size-4 opacity-70 max-[23rem]:hidden" />
         Header
       </ShortcutButton>
       <ShortcutButton
@@ -90,7 +111,7 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Plus className="size-4 opacity-70 max-[22rem]:hidden" />
+        <Plus className="size-4 opacity-70 max-[23rem]:hidden" />
         Item
       </ShortcutButton>
       <ShortcutButton
@@ -105,7 +126,7 @@ export const PlanTabToolbar = ({
           />
         }
       >
-        <Music2 className="size-4 max-[22rem]:hidden" />
+        <Music2 className="size-4 max-[23rem]:hidden" />
         Add song
       </ShortcutButton>
     </div>

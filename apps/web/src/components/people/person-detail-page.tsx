@@ -12,6 +12,7 @@ import {
   PersonDetailBodySkeleton,
   PersonHeaderSkeleton,
 } from "@/components/people/person-skeletons";
+import { SchedulePersonButton } from "@/components/people/schedule-person-button";
 import { PersonAvatar } from "@/components/people/shared-components";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -34,13 +35,7 @@ import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
 import { personSignals } from "@/lib/team-health";
 
-const PlanningCenterPersonLink = ({
-  personId,
-  name,
-}: {
-  personId: string;
-  name: string;
-}) => (
+const PlanningCenterPersonLink = ({ personId }: { personId: string }) => (
   <HoverLabel
     label="Open in Planning Center"
     side="bottom"
@@ -51,7 +46,7 @@ const PlanningCenterPersonLink = ({
         href={planningCenterPersonUrl(personId)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${name} in Planning Center`}
+        aria-label="Open in Planning Center"
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
@@ -105,7 +100,9 @@ const NotInServices = ({ personId }: { personId: string }) => (
   <PageShell layout="center">
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>Not in Services yet</EmptyTitle>
+        <EmptyTitle>
+          <h1>Not in Services yet</h1>
+        </EmptyTitle>
         <EmptyDescription>
           Add them to a team or a plan to see their serving history.
         </EmptyDescription>
@@ -185,10 +182,7 @@ export const PersonDetailPage = ({
         <header className="flex shrink-0 items-center justify-between gap-3">
           <PersonHeaderSkeleton />
           <div className="ml-auto shrink-0">
-            <PlanningCenterPersonLink
-              personId={personId}
-              name={rosterPerson?.name ?? "this person"}
-            />
+            <PlanningCenterPersonLink personId={personId} />
           </div>
         </header>
         <PersonDetailBodySkeleton />
@@ -213,11 +207,22 @@ export const PersonDetailPage = ({
             // they served on lately.
             teams={rosterPerson?.teams ?? data.person.teams}
           />
-          <PlanningCenterPersonLink
-            personId={personId}
-            name={data.person.name}
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <SchedulePersonButton
+              person={data.person}
+              blockouts={blockouts}
+              className="max-md:hidden"
+            />
+            <PlanningCenterPersonLink personId={personId} />
+          </div>
         </div>
+        {/* On its own row on phones, so the name keeps its room. */}
+        <SchedulePersonButton
+          person={data.person}
+          blockouts={blockouts}
+          size="default"
+          className="md:hidden"
+        />
         <LoadingBar
           active={isPlaceholderData && error === null}
           className="-mt-1.5 -mb-1"

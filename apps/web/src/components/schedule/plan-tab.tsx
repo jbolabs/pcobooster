@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { AddSongPalette } from "@/components/schedule/add-song-palette";
+import { AddSongs } from "@/components/schedule/add-songs";
 import { PlanFileDialog } from "@/components/schedule/plan-file-dialog";
 import {
   PlanItemList,
@@ -40,6 +40,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
@@ -53,6 +54,7 @@ import {
 import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { currentDate } from "@/lib/clock";
+import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { songItemsOf } from "@/lib/plan-file-dialog";
 import {
   restrictToVerticalAxis,
@@ -89,8 +91,6 @@ const runQuietly = (task: () => Promise<void>) => {
     }
   });
 };
-
-const DOUBLE_CLICK_MS = 500;
 
 /** A run sheet row's focusable surface. */
 const rowFocusTarget = (itemId: string) =>
@@ -208,6 +208,34 @@ const inlineEditHandlers = (
     toast.error(message);
   },
 });
+
+/** The run sheet's selected row, which new songs land after. */
+const useSelectedRow = () => {
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  // A header or item just added, whose title is selected so typing names it.
+  const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
+  return {
+    selectedItemId,
+    titleFocusItemId,
+    select: (itemId: string | null) => {
+      setSelectedItemId(itemId);
+      setTitleFocusItemId(null);
+    },
+    selectForNaming: (itemId: string) => {
+      setSelectedItemId(itemId);
+      setTitleFocusItemId(itemId);
+    },
+    /** Follows a new row to its saved id, unless something else was selected meanwhile. */
+    replace: (itemId: string, savedItemId: string) => {
+      setSelectedItemId((current) =>
+        current === itemId ? savedItemId : current
+      );
+    },
+  };
+};
+
+const insertionAfter = (item: PlanItem | null): PlanInsertion | undefined =>
+  item === null ? undefined : { afterItemId: item.id };
 
 /** The song right before `item` in its section, for how their keys meet. */
 const songBefore = (items: readonly PlanItem[], item: PlanItem) => {
@@ -372,18 +400,23 @@ const PlanFiles = ({
  * New songs come from the add-song dialog and land after the selected row.
  */
 export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const { selectedItemId, titleFocusItemId, select, ...row } = useSelectedRow();
   // Details follow the selection while open; nothing is reserved for them while closed.
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // A header or item just added, whose title is selected so typing names it.
-  const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
   const paneRef = useRef<HTMLElement>(null);
-  const rowRemovedAt = useRef(Number.NEGATIVE_INFINITY);
+  const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const onItemAdded = (itemId: string, kind: AddedPlanItemKind) => {
-    setSelectedItemId(itemId);
-    if (kind !== "song" && !isOptimisticItemId(itemId)) {
-      setTitleFocusItemId(itemId);
+  const onItemAdded = (
+    itemId: string,
+    kind: AddedPlanItemKind,
+    replacedItemId?: string
+  ) => {
+    if (replacedItemId === undefined) {
+      select(itemId);
+    } else if (kind === "song") {
+      row.replace(replacedItemId, itemId);
+    } else {
+      row.selectForNaming(itemId);
       setDetailsOpen(true);
     }
   };
@@ -392,8 +425,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     planId,
     onItemAdded,
   });
-  const { items, isLoading, planItemsQuery, songPickerOpen, saveItem } =
-    controller;
+  const { items, isLoading, planItemsQuery, saveItem } = controller;
   const initialLoadFailed =
     planItemsQuery.data === undefined && planItemsQuery.error !== null;
   const revealClassName = useRevealOnLoad(isLoading);
@@ -401,8 +433,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
   const runSheet = buildRunSheet(items);
   const insights = buildPlanInsights(items, planDate);
-  const insertion: PlanInsertion | undefined =
-    selectedItem === null ? undefined : { afterItemId: selectedItem.id };
+  const insertion = insertionAfter(selectedItem);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
     runQuietly(async () => {
@@ -412,14 +443,10 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
   const openSongPicker = () => {
     controller.setSongPickerOpen(true);
   };
-  const chooseSong = (song: SongCatalogEntry) => {
+  const chooseSong = (song: SongCatalogEntry, isNew: boolean) => {
     runQuietly(async () => {
-      await controller.addSongToPlan(song, insertion);
+      await controller.addSongToPlan(song, isNew, insertion);
     });
-  };
-  const select = (itemId: string | null) => {
-    setSelectedItemId(itemId);
-    setTitleFocusItemId(null);
   };
   const fileDialog = usePlanFileDialog(select, rowFocusTarget);
   const selectAndFocus = (itemId: string | null) => {
@@ -453,27 +480,39 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   const drag = usePlanBuilderDrag({
     items,
-    onReorder: (nextItems) => {
+    onReorder: (nextItems, movedItemId) => {
       reorderNow(async () => {
-        await controller.reorderItems(nextItems);
+        await controller.reorderItems(nextItems, movedItemId);
       });
     },
   });
+
+  const moveItem = (itemId: string, offset: -1 | 1) => {
+    reorderNow(async () => {
+      await controller.moveItem(itemId, offset);
+    });
+  };
+
+  /** Takes back the last change, or makes it again, and shows the row it was on. */
+  const stepHistory = (direction: "undo" | "redo") => {
+    const itemId = controller.stepHistory(direction);
+    if (itemId !== null) {
+      selectAndFocus(itemId);
+    }
+  };
 
   usePlanBuilderHotkeys({
     enabled: nothingInTheWay([
       isLoading,
       initialLoadFailed,
-      songPickerOpen,
+      controller.songPickerOpen,
       drag.activeItemId !== null,
     ]),
     items,
     selectedItemId: selectedItem?.id ?? null,
     onSelect: selectAndFocus,
     onMove: (itemId, offset) => {
-      reorderNow(async () => {
-        await controller.moveItem(itemId, offset);
-      });
+      moveItem(itemId, offset);
       focusRow(itemId);
     },
     onToggleDetails: (itemId) => {
@@ -489,6 +528,12 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onAddBasic: (kind) => {
       addBasicItem(kind);
     },
+    onUndo: () => {
+      stepHistory("undo");
+    },
+    onRedo: () => {
+      stepHistory("redo");
+    },
     onEscape: () => {
       if (detailsOpen) {
         closeDetails();
@@ -502,12 +547,11 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
     onOpen: openDetails,
     onRemove: (itemId) => {
       // The next row slides under the pointer, so a double click must not take it too.
-      const pressedAt = currentDate().getTime();
-      if (pressedAt - rowRemovedAt.current > DOUBLE_CLICK_MS) {
-        rowRemovedAt.current = pressedAt;
+      if (isNewPress()) {
         handleRemove(itemId);
       }
     },
+    onMove: moveItem,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
       if (kind === "song") {
@@ -537,6 +581,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
             await saveItem(input);
           });
         }}
+        onSetNote={controller.handleSetNote}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
@@ -571,13 +616,14 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   return (
     <DndContext
+      accessibility={dragHandleAccessibility}
       collisionDetection={closestCenter}
       modifiers={verticalOnly}
       sensors={drag.sensors}
       {...drag.dragHandlers}
     >
-      <AddSongPalette
-        open={songPickerOpen}
+      <AddSongs
+        open={controller.songPickerOpen}
         onOpenChange={(open) => {
           controller.setSongPickerOpen(open);
         }}
@@ -627,6 +673,10 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
           <PlanTabToolbar
             isCreatingBasicItem={controller.isCreatingBasicItem}
             disabled={isLoading}
+            canUndo={controller.canUndo}
+            onUndo={() => {
+              stepHistory("undo");
+            }}
             onAddSong={openSongPicker}
             onAddHeader={() => {
               addBasicItem("header");

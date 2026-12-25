@@ -47,7 +47,7 @@ const SetSongs = ({
       <li
         key={item.id}
         className={cn(
-          "-mx-2 flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm",
+          "relative -mx-2 flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm",
           item.song !== null && item.song.id === pointed.songId && "bg-muted"
         )}
         onPointerEnter={() => {
@@ -64,6 +64,7 @@ const SetSongs = ({
             <SongLink
               songId={item.song.id}
               arrangementId={item.arrangement?.id ?? null}
+              wholeRow
             >
               {item.title}
             </SongLink>
@@ -143,7 +144,7 @@ const SetsSection = ({
                 <Link
                   to="/services/$serviceTypeId/plans/$planId/$view"
                   params={{ serviceTypeId, planId: plan.id, view: "plan" }}
-                  className="underline-offset-4 hover:underline"
+                  className="-my-1.5 inline-block py-1.5 underline-offset-4 hover:underline"
                 >
                   {formatCalendarDateLabel(
                     plan.sortDate,

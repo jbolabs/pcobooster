@@ -17,7 +17,7 @@ import type {
 import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import {
@@ -93,7 +93,10 @@ const SeatRowContent = ({
   dateKey,
   state,
   failure,
+  labelId,
 }: {
+  /** Names the button around the row. */
+  labelId?: string;
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
@@ -102,7 +105,7 @@ const SeatRowContent = ({
   state: SeatState;
   failure: string | null;
 }) => (
-  <span className="flex min-w-0 flex-1 items-center gap-3">
+  <span id={labelId} className="flex min-w-0 flex-1 items-center gap-3">
     {person === null ? (
       <span
         aria-hidden
@@ -174,6 +177,7 @@ const SeatRow = ({
   onChoose: (personId: string | null) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const labelId = useId();
   const hasChoices = choices.length > 0;
   const { seat, person, dateKey, state } = content;
   if (locked || state === "added" || !hasChoices) {
@@ -189,16 +193,11 @@ const SeatRow = ({
         render={
           <Item
             size="row"
-            render={
-              <button
-                type="button"
-                aria-label={`${seat.positionName}, ${person === null ? "left open" : "change person"}`}
-              />
-            }
+            render={<button type="button" aria-labelledby={labelId} />}
           />
         }
       >
-        <SeatRowContent {...content} hasChoices />
+        <SeatRowContent {...content} labelId={labelId} hasChoices />
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={seat.positionName}

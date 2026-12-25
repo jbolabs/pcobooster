@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { paneBarClassName } from "@/components/schedule/plan-file-pane-bar";
 import {
@@ -344,7 +345,10 @@ const FileList = ({
           ))
         )}
         {needle !== "" && visible.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-4 text-sm">No matches</p>
+          <p className="text-muted-foreground px-2 py-4 text-sm">
+            No matches
+            <NoResultsNotice />
+          </p>
         ) : null}
       </div>
     </>

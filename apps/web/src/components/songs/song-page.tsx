@@ -46,6 +46,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { PageShell } from "@/components/page-shell";
+import { AddToPlanButton } from "@/components/songs/add-to-plan-button";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import { ClickButton } from "@/components/songs/click-button";
 import {
@@ -73,8 +74,9 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
-import { useShownSong } from "@/hooks/use-chord-chart-song";
+import { useShownSong, useSongTitle } from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePageTitle } from "@/hooks/use-page-title";
 import {
   useOpenSongAttachment,
   useSongAttachments,
@@ -140,14 +142,16 @@ const ChartLink = ({
 const SectionCard = ({
   label,
   icon: Icon,
+  action,
   children,
 }: {
   label: string;
   icon: LucideIcon;
+  action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel aria-label={label}>
-    <PanelHeading icon={<Icon />} title={label} />
+    <PanelHeading icon={<Icon />} title={label} action={action} />
     <PanelBody>{children}</PanelBody>
   </Panel>
 );
@@ -686,7 +690,15 @@ const scheduleRowKey = (entry: SongHistoryEntry) =>
   `${entry.planId ?? entry.serviceTypeName}-${entry.sortDate.toISOString()}`;
 
 /** The plans the song is on: those ahead, then the past year's. */
-const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
+const ScheduleCard = ({
+  songId,
+  now,
+  action,
+}: {
+  songId: string;
+  now: Date;
+  action?: ReactNode;
+}) => {
   const history = useSongHistory(songId);
   const timeZone = useOrganizationTimeZone();
   let body: ReactNode = <RowsSkeleton label="Loading schedule" />;
@@ -739,7 +751,7 @@ const ScheduleCard = ({ songId, now }: { songId: string; now: Date }) => {
       );
   }
   return (
-    <SectionCard label="Schedule" icon={CalendarDays}>
+    <SectionCard label="Schedule" icon={CalendarDays} action={action}>
       {body}
     </SectionCard>
   );
@@ -808,7 +820,6 @@ const SongBody = ({
   now: Date;
 }) => {
   const { arrangement, key: chartKey } = selection;
-  const schedule = <ScheduleCard songId={song.id} now={now} />;
   const rotation = <RotationCard songId={song.id} now={now} />;
   if (arrangement === null) {
     return (
@@ -816,7 +827,7 @@ const SongBody = ({
         main={
           <>
             <NoArrangements songId={song.id} onCreate={onCreate} />
-            {schedule}
+            <ScheduleCard songId={song.id} now={now} />
           </>
         }
         rail={rotation}
@@ -824,9 +835,7 @@ const SongBody = ({
     );
   }
   // Beside the pickers where they have room, and beside the chart on phones.
-  const clickButton = (size: "sm" | "default") => (
-    <ClickButton arrangement={arrangement} size={size} />
-  );
+  const clickButton = <ClickButton arrangement={arrangement} size="default" />;
   return (
     <>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
@@ -841,7 +850,7 @@ const SongBody = ({
           keyId={chartKey?.id ?? null}
           onShow={show}
         />
-        <div className="max-md:hidden">{clickButton("sm")}</div>
+        <div className="max-md:hidden">{clickButton}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2 md:hidden">
         <ChartLink
@@ -851,7 +860,7 @@ const SongBody = ({
           size="default"
           className="flex-1"
         />
-        {clickButton("default")}
+        {clickButton}
       </div>
       <SongPageLayout
         main={
@@ -863,7 +872,18 @@ const SongBody = ({
               arrangement={arrangement}
               chartKey={chartKey}
             />
-            {schedule}
+            <ScheduleCard
+              songId={song.id}
+              now={now}
+              action={
+                <AddToPlanButton
+                  song={song}
+                  arrangement={arrangement}
+                  chartKey={chartKey}
+                  now={now}
+                />
+              }
+            />
           </>
         }
         rail={
@@ -890,6 +910,7 @@ export const SongPage = ({
   search: SongPageSearch;
 }) => {
   const chart = useShownSong(songId);
+  usePageTitle(useSongTitle(songId));
   // The cards read these once the song shows; starting them here loads everything at once.
   useSongHistory(songId);
   useSongAttachments(songId, search.arrangement ?? null);

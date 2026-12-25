@@ -14,7 +14,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useNoteCategories } from "@/hooks/use-note-categories";
-import { useSetItemNote } from "@/hooks/use-set-item-note";
+import type { SetNoteInput } from "@/hooks/use-set-item-note";
 
 /**
  * Each team's note on an item, saved when its field is left. Only teams with a note show; the
@@ -23,15 +23,15 @@ import { useSetItemNote } from "@/hooks/use-set-item-note";
 export const TeamNoteFields = ({
   item,
   serviceTypeId,
-  planId,
+  onSetNote,
 }: {
   item: PlanItem;
   serviceTypeId: string;
-  planId: string;
+  /** Rejects when Planning Center refuses the note. */
+  onSetNote: (input: SetNoteInput) => Promise<void>;
 }) => {
   const notes = item.notes ?? [];
   const { data: categories = [] } = useNoteCategories(serviceTypeId);
-  const { mutateAsync: setNote } = useSetItemNote(serviceTypeId, planId);
   const [openedId, setOpenedId] = useState<string | null>(null);
   // Text Planning Center refused, by team, kept in its field so it can be tried again.
   const [unsaved, setUnsaved] = useState<
@@ -53,7 +53,7 @@ export const TeamNoteFields = ({
       return;
     }
     try {
-      await setNote({ itemId: item.id, category, content });
+      await onSetNote({ itemId: item.id, category, content });
     } catch {
       setUnsaved((current) => ({ ...current, [category.id]: content }));
     }

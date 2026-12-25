@@ -35,10 +35,14 @@ import { CommandPaletteProvider } from "@/components/command-palette/command-pal
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { MobileHeader } from "@/components/mobile-menu";
 import {
+  OfflineStatus,
+  WaitingChangesGuard,
+} from "@/components/offline-status";
+import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
-import { SkipToPage } from "@/components/page-shell";
+import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
@@ -269,6 +273,7 @@ const AppTopBar = () => {
                           to="/songs/$songId"
                           params={{ songId: detail.songSubpage.songId }}
                           search={(previous) => previous}
+                          activeOptions={{ exact: true }}
                         />
                       }
                     >
@@ -628,6 +633,7 @@ const AppSidebar = ({
                   <HotkeyChord
                     id="sidebar-search"
                     binding={COMMAND_PALETTE_HOTKEY}
+                    className="pointer-coarse:hidden"
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -737,6 +743,7 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
         to="/songs/$songId"
         params={{ songId: detail.songSubpage.songId }}
         search={(previous) => previous}
+        activeOptions={{ exact: true }}
         className={mobileBackLinkClassName}
       >
         <ChevronLeft className="size-5" aria-hidden />
@@ -813,6 +820,8 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
         <OnboardingProvider>
           <CommandPaletteProvider>
             <SkipToPage />
+            <FocusKeeper />
+            <WaitingChangesGuard />
             <SidebarToggleHotkey />
             <AppSidebar
               myScheduleNavEnabled={myScheduleNavEnabled}
@@ -823,6 +832,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
               <AppInsetChromeHeader>
                 <SidebarChromeTrigger when="inset" />
                 <AppTopBar />
+                <OfflineStatus className="ml-auto shrink-0" />
                 <DemoBadge />
                 {presentationMode ? <PresentationModeBadge /> : null}
               </AppInsetChromeHeader>

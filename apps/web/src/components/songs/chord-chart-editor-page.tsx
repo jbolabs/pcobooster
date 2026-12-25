@@ -116,6 +116,7 @@ import { useChordChartSong } from "@/hooks/use-chord-chart-song";
 import { useChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import type { ChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
@@ -1715,7 +1716,9 @@ const NoArrangements = ({
     <PageShell layout="center">
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>{song.title} has no arrangements</EmptyTitle>
+          <EmptyTitle>
+            <h1>{song.title} has no arrangements</h1>
+          </EmptyTitle>
           <EmptyDescription>
             Chord charts belong to an arrangement. Create one to start writing.
           </EmptyDescription>
@@ -1807,6 +1810,7 @@ export const ChordChartEditorPage = ({
   search: SongPageSearch;
 }) => {
   const { data, error, isFetching, refetch } = useChordChartSong(songId);
+  usePageTitle(data === undefined ? null : `${data.song.title} chart`);
   const access = useChordChartEditAccess();
   const canEdit = access === "editor";
   const { selection, show } = useSongSelection(

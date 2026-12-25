@@ -66,6 +66,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,7 @@ interface PlanItemPaneProps {
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
   onSave: (input: PlanItemEdit) => void;
+  onSetNote: (input: SetNoteInput) => Promise<void>;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -149,6 +151,8 @@ const PaneHeader = ({
             ref={titleRef}
             aria-label="Title"
             enterKeyHint="done"
+            // Remounts when the title changes elsewhere, as undo does, so the field shows it.
+            key={item.title}
             defaultValue={item.title}
             onBlur={(event) => {
               persist({ title: event.currentTarget.value });
@@ -600,6 +604,7 @@ export const PlanItemPane = ({
   transition,
   focusTitle,
   onSave,
+  onSetNote,
   onChangeKey,
   onRemove,
   onOpenFile,
@@ -682,11 +687,11 @@ export const PlanItemPane = ({
               }}
             />
           </Field>
-          {serviceTypeId === null || planId === null ? null : (
+          {serviceTypeId === null ? null : (
             <TeamNoteFields
               item={item}
               serviceTypeId={serviceTypeId}
-              planId={planId}
+              onSetNote={onSetNote}
             />
           )}
           {serviceTypeId === null ||

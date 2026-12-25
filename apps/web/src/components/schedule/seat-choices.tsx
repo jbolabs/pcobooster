@@ -91,7 +91,9 @@ export const SeatChoices = ({
         {choices.map((person) => (
           <CommandItem
             key={person.id}
-            value={`${person.fullName} ${person.id}`}
+            // The value is written to the page unmasked, so names go in the keywords.
+            value={person.id}
+            keywords={[person.fullName]}
             data-checked={person.id === chosenId}
             onSelect={() => {
               onChoose(person.id);

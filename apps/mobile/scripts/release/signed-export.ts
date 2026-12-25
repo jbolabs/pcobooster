@@ -2,8 +2,7 @@
  * The gate between a signed export and an upload: the IPA must be the archived app, signed for
  * App Store distribution by the team, with symbols for every executable, and every retained
  * artifact (maps, dSYMs, Hermes and smoke evidence) must belong to the same source and bytecode.
- * It writes `release-manifest.json`, whose hash the ledger records, and returns the identity the
- * upload is bound to. Source/archive provenance alone proves nothing about the signed IPA.
+ * It writes `release-manifest.json` and returns the identity the upload is bound to. Source/archive provenance alone proves nothing about the signed IPA.
  *
  * The IPA is unpacked into a private temporary folder that is always removed. Commands run
  * through `RunCommand`, so the checks are testable without Xcode.
@@ -31,7 +30,40 @@ import {
   verifyArtifact,
   verifySmokeEvidence,
 } from "./artifact-provenance";
-import type { ArtifactIdentity } from "./ci-ledger";
+
+/** What one verified IPA is, and the hashes of everything it was checked against. */
+export interface ArtifactIdentity {
+  readonly bundleId: string;
+  readonly version: string;
+  readonly build: number;
+  readonly sourceSha: string;
+  /** The unsigned archive app's tree hash (`release-archive-app` stamp). */
+  readonly archiveAppSha256: string;
+  /** `main.jsbundle`, the Hermes bytecode; identical in the archive and the signed IPA. */
+  readonly bundleSha256: string;
+  readonly ipaSha256: string;
+  readonly ipaFileName: string;
+  readonly dsymsSha256: string;
+  readonly dsyms: readonly {
+    /** Path of the executable inside the app, e.g. `PCOBooster` or `Frameworks/x.framework/x`. */
+    readonly binary: string;
+    readonly uuid: string;
+    /** Whether the archive's dSYMs hold this UUID (false only for an allow-listed framework). */
+    readonly archived: boolean;
+    /** Whether the IPA's `Symbols/` carries this UUID for Apple's symbolication. */
+    readonly inIpaSymbols: boolean;
+  }[];
+  readonly maps: {
+    readonly packagerSha256: string;
+    readonly composedSha256: string;
+    readonly provenanceSha256: string;
+  };
+  readonly hermesEvidenceSha256: string;
+  readonly smokeEvidenceSha256: string;
+  readonly signing: { readonly teamId: string; readonly authority: string };
+  /** The retained `release-manifest.json` describing all of the above. */
+  readonly manifestSha256: string;
+}
 
 export interface CommandResult {
   readonly status: number | null;
@@ -104,10 +136,7 @@ export interface SignedExportInput {
   readonly hermesEvidence: string;
   /** The sealed Release simulator smoke capture and the smoke app it ran. */
   readonly smoke: { readonly dir: string; readonly app: string };
-  /**
-   * Embedded frameworks that ship without a dSYM, each reviewed on purpose. Empty until a real
-   * approved export shows which (if any) need it; any other missing dSYM fails.
-   */
+  /** Embedded frameworks that ship without a dSYM, each reviewed on purpose; any other fails. */
   readonly frameworksWithoutDsyms: readonly string[];
   readonly run: RunCommand;
 }
@@ -401,7 +430,7 @@ const unpack = <T>(
 
 /**
  * Checks the signed export against everything the release claims about it, writes the release
- * manifest, and returns the identity the ledger binds the upload to. Throws on any mismatch.
+ * manifest, and returns the identity the upload is bound to. Throws on any mismatch.
  */
 export const verifySignedExport = (
   input: SignedExportInput
@@ -492,7 +521,7 @@ export const verifySignedExport = (
   return { ...identity, manifestSha256: sha256(manifest) };
 };
 
-/** Whether the retained IPA and manifest are still the ones the ledger verified. */
+/** Whether the retained IPA and manifest are still the ones the gate verified. */
 export const assertUnchanged = (
   out: string,
   identity: ArtifactIdentity

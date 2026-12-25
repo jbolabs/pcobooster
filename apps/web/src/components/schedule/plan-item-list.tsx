@@ -200,6 +200,7 @@ export interface PlanItemRowHandlers {
   /** Select the row and show its details. */
   onOpen: (itemId: string) => void;
   onRemove: (itemId: string) => void;
+  onMove: (itemId: string, offset: -1 | 1) => void;
   onInsert: (kind: PlanInsertKind, afterItemId: string) => void;
   onChangeKey: (
     item: PlanItem,
@@ -226,6 +227,8 @@ interface PlanItemRowProps {
   handlers: PlanItemRowHandlers;
   dragAttributes?: ReturnType<typeof useSortable>["attributes"];
   dragListeners?: ReturnType<typeof useSortable>["listeners"];
+  /** Where the row is, such as "3 of 11". */
+  place?: string;
   intentProps?: IntentPrefetchProps;
 }
 
@@ -257,6 +260,7 @@ export const PlanItemRow = ({
   handlers,
   dragAttributes,
   dragListeners,
+  place,
   intentProps,
 }: PlanItemRowProps) => {
   const isHeader = item.itemType === "header";
@@ -303,7 +307,14 @@ export const PlanItemRow = ({
           {...dragListeners}
           size="sm"
           disabled={isBusy}
-          aria-label={`Reorder ${itemActionLabel}`}
+          aria-label={
+            place === undefined
+              ? `Reorder ${itemActionLabel}`
+              : `Reorder ${itemActionLabel}, ${place}`
+          }
+          onMove={(offset) => {
+            handlers.onMove(item.id, offset);
+          }}
         />
       </div>
       {isHeader ? null : (
@@ -451,7 +462,7 @@ const InsertAfter = ({
 
 interface SortablePlanItemProps extends Omit<
   PlanItemRowProps,
-  "dragAttributes" | "dragListeners" | "isDragged"
+  "dragAttributes" | "dragListeners" | "place" | "isDragged"
 > {
   isDragging: boolean;
 }
@@ -468,6 +479,8 @@ const SortablePlanItem = ({
     transform,
     transition,
     isDragging: isSortableDragging,
+    index,
+    items,
   } = useSortable({ id: item.id, transition: sortableTransition });
 
   const motion = sortableMotion({ transform, transition });
@@ -494,6 +507,7 @@ const SortablePlanItem = ({
         isDragged={isDragging || isSortableDragging}
         dragAttributes={attributes}
         dragListeners={listeners}
+        place={`${index + 1} of ${items.length}`}
       />
       <InsertAfter
         itemTitle={item.title || "this item"}
