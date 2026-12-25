@@ -1,16 +1,17 @@
 appId: com.pcobooster.ios
 ---
 # Lineup fixture: two scheduled people blocked out their times. The hours show under each name and in full in their sheet.
+# iOS puts a narrow no-break space before AM, so a dot stands for it.
 - extendedWaitUntil:
     visible: "Frankie Turner, Status: Confirmed"
     timeout: 60000
 - scrollUntilVisible:
-    element: "Eden Miller, Status: Confirmed, Away until 10 AM"
+    element: "Eden Miller, Status: Confirmed, Away until 10.AM"
     direction: DOWN
 - takeScreenshot: lineup-away-hours
-- tapOn: "Eden Miller, Status: Confirmed, Away until 10 AM"
+- tapOn: "Eden Miller, Status: Confirmed, Away until 10.AM"
 - extendedWaitUntil:
-    visible: "Blocked out until 10:00 AM"
+    visible: "Blocked out until 10:00.AM"
     timeout: 10000
 - takeScreenshot: lineup-away-sheet
 - tapOn: "Close"
