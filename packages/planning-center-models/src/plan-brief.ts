@@ -268,7 +268,7 @@ export const briefText = (
     listedTimes.map(({ day, startsAt, name, called }) =>
       [
         manyDays ? `${day},` : "",
-        formatTimeOfDay(startsAt, timeZone),
+        `${formatTimeOfDay(startsAt, timeZone)}:`,
         name,
         called.length === 0 ? "" : `(${called.join(", ")})`,
       ]
