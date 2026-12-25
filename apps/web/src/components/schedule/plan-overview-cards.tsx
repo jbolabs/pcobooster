@@ -16,6 +16,7 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
+import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { Link, linkOptions } from "@tanstack/react-router";
 import {
@@ -40,6 +41,7 @@ import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { NewSongMark } from "@/components/songs/new-song-mark";
 import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
+import { SongNewcomersMark } from "@/components/songs/song-newcomers-mark";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
@@ -602,12 +604,14 @@ const SongRow = ({
   number,
   isWithoutFiles,
   isNew,
+  newcomers,
 }: {
   song: PlanSong;
   /** Its place among the songs sung; null for a backup. */
   number: number | null;
   isWithoutFiles: boolean;
   isNew: boolean;
+  newcomers?: SongNewcomers;
 }) => (
   <li className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm">
     <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
@@ -628,6 +632,9 @@ const SongRow = ({
       )}
     </span>
     {isNew ? <NewSongMark /> : null}
+    {newcomers === undefined ? null : (
+      <SongNewcomersMark title={song.title} newcomers={newcomers} />
+    )}
     {isWithoutFiles ? (
       <span className="text-status-scheduled shrink-0">No files</span>
     ) : null}
@@ -645,6 +652,7 @@ export const SongsCard = ({
   services,
   withoutFiles,
   newSongs,
+  newcomers,
   changedSongs = 0,
 }: {
   plan: PlanRef;
@@ -653,8 +661,10 @@ export const SongsCard = ({
   services: readonly ServiceLength[] | null;
   /** Songs with nothing to practice from. */
   withoutFiles?: ReadonlySet<string>;
-  /** Songs the church hasn't sung in the past year. */
+  /** Songs the church has never sung. */
   newSongs?: ReadonlySet<string>;
+  /** By item id, who hasn't been on a plan with the song in the past year. */
+  newcomers?: ReadonlyMap<string, SongNewcomers>;
   /** How many changed since the person last looked at them; the Plan tab says how. */
   changedSongs?: number;
 }) => {
@@ -717,6 +727,7 @@ export const SongsCard = ({
                 number={index + 1}
                 isWithoutFiles={withoutFiles?.has(song.id) === true}
                 isNew={newSongs?.has(song.id) === true}
+                newcomers={newcomers?.get(song.id)}
               />
             </Fragment>
           );
