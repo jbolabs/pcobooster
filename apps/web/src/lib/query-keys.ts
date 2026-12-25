@@ -38,6 +38,8 @@ export const queryKeys = {
     planId: string | null,
     _seriesId: string | null
   ) => ["team-positions", serviceTypeId, planId] as const,
+  serviceTypePositions: (serviceTypeId: string) =>
+    ["service-type-positions", serviceTypeId] as const,
   /** Candidates for one slot, with the selected plan's roster; schedule writes patch these. */
   positionCandidates: (
     serviceTypeId: string | null,

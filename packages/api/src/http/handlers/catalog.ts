@@ -7,6 +7,7 @@ import {
   getCatalogPlan,
   getCatalogPlans,
   getCatalogPlanTemplates,
+  getCatalogPositions,
   getCatalogServiceTypes,
   getCatalogTeamPositions,
   updateCatalogPlan,
@@ -45,6 +46,9 @@ export const CatalogHandlers = Layer.mergeAll(
       )
       .handle("teamPositions", ({ params, query }) =>
         getCatalogTeamPositions({ ...params, ...query })
+      )
+      .handle("positions", ({ params }) =>
+        getCatalogPositions(params.serviceTypeId)
       )
   )
 );

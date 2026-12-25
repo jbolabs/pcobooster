@@ -744,3 +744,28 @@ export const getNeededTeamPositionsForPlan = (
         })
     )
   );
+
+/** Every team's positions at a service type, for bringing a team onto a plan. */
+export const getServiceTypePositions = (
+  serviceTypeId: string,
+  catalogService: Pick<
+    PlanningCenterCatalogService,
+    "getServiceTypeTeamPositionsWithTeams"
+  >
+): Effect.Effect<TeamPositionGroup[], PlanningCenterError> =>
+  Effect.map(
+    catalogService.getServiceTypeTeamPositionsWithTeams(serviceTypeId),
+    ({ data, included }) =>
+      [
+        ...Map.groupBy(
+          indexTeamPositions(data, included).values(),
+          ({ teamId }) => teamId
+        ),
+      ]
+        .map(([teamId, positions]) => ({
+          teamId,
+          teamName: positions[0]?.teamName ?? "",
+          positions: positions.toSorted((a, b) => a.name.localeCompare(b.name)),
+        }))
+        .toSorted((a, b) => a.teamName.localeCompare(b.teamName))
+  );

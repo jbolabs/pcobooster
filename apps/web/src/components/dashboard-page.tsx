@@ -610,7 +610,7 @@ export const DashboardPage = ({
     handleSlotSelect,
     handleSlotClear,
     getSlotIntentProps,
-    handleAddCustomPosition,
+    handleAddPosition,
     planTimes,
   } = useDashboardController({ serviceTypeId, planId, view });
   const orgTimeZone = useOrganizationTimeZone();
@@ -731,7 +731,7 @@ export const DashboardPage = ({
                 onSelectSlot={handleSlotSelect}
                 onClearSlot={handleSlotClear}
                 getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddCustomPosition}
+                onAddPosition={handleAddPosition}
                 onScheduleError={handleScheduleError}
               />
             </QueryDataBoundary>
@@ -760,7 +760,7 @@ export const DashboardPage = ({
                 onToggleTeam={toggleTeamCollapsed}
                 onSelectPosition={handleSlotSelect}
                 getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddCustomPosition}
+                onAddPosition={handleAddPosition}
               />
             </QueryDataBoundary>
           </TabsContent>

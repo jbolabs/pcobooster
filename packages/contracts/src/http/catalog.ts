@@ -225,7 +225,12 @@ export const catalog = planningCenterGroup(
       query: Struct.omit(teamPositionsInputSchema.fields, PLAN),
       success: mutableArray(teamPositionGroupSchema),
     }
-  )
+  ),
+  /** Every team's positions, whether or not a plan uses them. */
+  read("positions", "/service-types/:serviceTypeId/positions", {
+    params: Struct.pick(plansInputSchema.fields, SERVICE_TYPE),
+    success: mutableArray(teamPositionGroupSchema),
+  })
 );
 
 export type ServiceType = typeof serviceTypeSchema.Type;
