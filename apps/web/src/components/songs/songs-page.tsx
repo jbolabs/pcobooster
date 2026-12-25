@@ -293,7 +293,7 @@ const NothingListed = ({
         <EmptyContent>
           <Button onClick={onAdd}>
             <Plus aria-hidden />
-            Add song
+            New song
           </Button>
         </EmptyContent>
       </Empty>
@@ -442,7 +442,7 @@ export const SongsPage = ({
           onClick={openAdd}
         >
           <Plus aria-hidden />
-          <span className="max-md:sr-only">Add song</span>
+          <span className="max-md:sr-only">New song</span>
         </Button>
         <div className="col-span-full grid grid-cols-2 gap-2 lg:contents">
           <NativeSelect

@@ -230,7 +230,7 @@ export const AddSongDialog = ({
           }}
         >
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Add song</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>New song</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               {onChoose === undefined
                 ? "Adds the song to your Planning Center library with a Default arrangement, then opens its chord chart."
