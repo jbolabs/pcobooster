@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
+import { useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -64,6 +65,7 @@ export const PlanPersonStatusMenu = ({
   const context = { serviceTypeId, personId, planId, teamId, positionId };
   // Someone just assigned can't change until their assign lands.
   const isSaved = isSavedPlanPersonId(planPersonId);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <DropdownMenu>
@@ -89,19 +91,26 @@ export const PlanPersonStatusMenu = ({
           {currentItem.label}
         </DropdownMenuTrigger>
       ) : (
+        // Stays enabled while a change saves, so it can take focus back from the menu.
         <DropdownMenuTrigger
-          disabled={!isSaved || isUpdating}
+          ref={triggerRef}
+          disabled={!isSaved}
           render={trigger}
         />
       )}
       <DropdownMenuContent
         align={trigger === undefined ? "end" : "start"}
         className="w-40"
+        // Without a trigger to return to, the menu would focus whoever was changed last.
+        // `keepFocusNearby` picks the closest control instead.
+        finalFocus={
+          trigger === undefined ? undefined : () => triggerRef.current !== null
+        }
       >
         {STATUS_ITEMS.map(({ value, label, status }) => (
           <DropdownMenuItem
             key={value}
-            disabled={currentStatus === value}
+            disabled={isUpdating || currentStatus === value}
             onSelect={() => {
               handleUpdate(planPersonId, STATUS_TO_CODE[value], context);
             }}
@@ -117,6 +126,7 @@ export const PlanPersonStatusMenu = ({
         {children}
         <DropdownMenuItem
           variant="destructive"
+          disabled={isUpdating}
           onSelect={() => {
             if (isSavedPlanPersonId(planPersonId)) {
               unscheduleWithUndo(
