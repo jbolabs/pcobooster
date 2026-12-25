@@ -1,6 +1,7 @@
 import { File } from "expo-file-system";
 import * as Print from "expo-print";
 
+import type { AnchorRect } from "../../../components/share-anchor";
 import { sharePreviewFile } from "../../songs/preview-actions";
 import { PDF_FILE_TYPE } from "../../songs/preview-file-types";
 import { previewFiles } from "../../songs/preview-files";
@@ -35,11 +36,12 @@ const print = async (html: string): Promise<PrintedPage> => {
 export const shareBrief = async (
   brief: Brief,
   timeZone: string,
-  scope: string
+  scope: string,
+  anchor: AnchorRect | undefined
 ): Promise<boolean> => {
   const writer = previewFiles.begin(scope, new AbortController().signal);
   const page = await printBrief(brief, timeZone, print);
   const name = briefFileName(brief);
   const uri = writer.writeBase64(FOLDER, name, page.base64);
-  return await sharePreviewFile({ uri, name }, PDF_FILE_TYPE);
+  return await sharePreviewFile({ uri, name }, PDF_FILE_TYPE, anchor);
 };

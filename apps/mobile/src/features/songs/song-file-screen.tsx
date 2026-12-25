@@ -6,6 +6,7 @@ import type {
   NativeStackHeaderItem,
   NativeStackNavigationOptions,
 } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -16,6 +17,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import type { HostInstance } from "react-native";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
@@ -24,7 +26,9 @@ import {
   useVisibleQuery,
 } from "../../app-shell/visible-queries";
 import { EmptyState } from "../../components/empty-state";
+import { HeaderAnchor } from "../../components/header-anchor";
 import { PillButton } from "../../components/pill-button";
+import { anchorRect } from "../../components/share-anchor";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -144,13 +148,20 @@ const ReadFailure = ({
   );
 };
 
-const useFileActions = () => {
+const useFileActions = (anchor: RefObject<HostInstance | null>) => {
   const toasts = useToasts();
   return {
     share: (file: PreviewFile, attachment: SongAttachment) => {
       void (async () => {
         try {
-          if (!(await sharePreviewFile(file, attachmentFileType(attachment)))) {
+          const rect = anchorRect(anchor.current);
+          if (
+            !(await sharePreviewFile(
+              file,
+              attachmentFileType(attachment),
+              rect
+            ))
+          ) {
             toasts.showError("Sharing isn’t available on this device.");
           }
         } catch {
@@ -257,7 +268,9 @@ const DocumentPreview = ({
   planningCenterUrl: string;
 }) => {
   const context = useProductClient();
-  const actions = useFileActions();
+  const anchor = useRef<HostInstance>(null);
+  const headerHeight = useHeaderHeight();
+  const actions = useFileActions(anchor);
   const finder = useRef<PdfPreviewHandle>(null);
   const file = useVisibleQuery(
     attachmentReads.file(context, previewFiles, input)
@@ -303,7 +316,9 @@ const DocumentPreview = ({
                 ),
         }}
       />
-      {fileBody}
+      {/* A PDF opens at its very top, which the header would cover. */}
+      <View style={{ flex: 1, paddingTop: headerHeight }}>{fileBody}</View>
+      <HeaderAnchor buttonsAfter={printable ? 1 : 0} ref={anchor} />
     </>
   );
 };
@@ -381,7 +396,8 @@ const ShareOnly = ({
 }) => {
   const context = useProductClient();
   const cache = useQueryClient();
-  const actions = useFileActions();
+  const anchor = useRef<HostInstance>(null);
+  const actions = useFileActions(anchor);
   const toasts = useToasts();
   const [isDownloading, setIsDownloading] = useState(false);
   const fileHash = hashKey(
@@ -401,30 +417,32 @@ const ShareOnly = ({
       <EmptyState
         actions={
           <View style={{ gap: Spacing.sm }}>
-            <PillButton
-              disabled={isDownloading}
-              onPress={() => {
-                setIsDownloading(true);
-                void (async () => {
-                  try {
-                    const file = await cache.query(
-                      attachmentReads.file(context, previewFiles, input)
-                    );
-                    actions.share(file, input.attachment);
-                  } catch (error) {
-                    toasts.showError(
-                      error instanceof Error
-                        ? failureMessage(error)
-                        : "Couldn’t download this file."
-                    );
-                  }
-                  setIsDownloading(false);
-                })();
-              }}
-              symbol="importFile"
-              testID="song-file-share"
-              title={isDownloading ? "Downloading…" : "Share file"}
-            />
+            <View collapsable={false} ref={anchor}>
+              <PillButton
+                disabled={isDownloading}
+                onPress={() => {
+                  setIsDownloading(true);
+                  void (async () => {
+                    try {
+                      const file = await cache.query(
+                        attachmentReads.file(context, previewFiles, input)
+                      );
+                      actions.share(file, input.attachment);
+                    } catch (error) {
+                      toasts.showError(
+                        error instanceof Error
+                          ? failureMessage(error)
+                          : "Couldn’t download this file."
+                      );
+                    }
+                    setIsDownloading(false);
+                  })();
+                }}
+                symbol="importFile"
+                testID="song-file-share"
+                title={isDownloading ? "Downloading…" : "Share file"}
+              />
+            </View>
             {openInPlanningCenter(planningCenterUrl)}
           </View>
         }
