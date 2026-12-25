@@ -70,6 +70,7 @@
       {"id": "2222", "name": "Vocals", "serviceTypeName": "Special Events", "serviceTypeId": "1103", "personIds": ["4100116", "4100120", "4100114", "4100150", "4100118", "4100115", "4100117"]},
       {"id": "2223", "name": "Production", "serviceTypeName": "Special Events", "serviceTypeId": "1103", "personIds": ["4100123", "4100124", "4100125", "4100127", "4100122", "4100117"]}
     ],
-    "ledTeamIds": ["2201", "2202"]
+    "ledTeamIds": ["2201", "2202"],
+    "ledTeams": [{"id": "2201", "serviceTypeId": "1101"}, {"id": "2202", "serviceTypeId": "1101"}]
   }
 }

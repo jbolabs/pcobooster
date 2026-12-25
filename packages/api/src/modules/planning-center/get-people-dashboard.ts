@@ -566,15 +566,17 @@ export const getPeopleDashboardRoster = ({
       new Set(people.map((person) => person.id))
     );
     const listedTeamIds = new Set(teams.map((team) => team.id));
-    const ledTeamIds =
+    const ledTeams =
       viewerPersonId === null
         ? []
-        : roster.teams.flatMap((team) =>
-            listedTeamIds.has(team.id) &&
-            team.leaderPersonIds.includes(viewerPersonId)
-              ? [team.id]
+        : roster.teams.flatMap(({ id, serviceTypeId, leaderPersonIds }) =>
+            leaderPersonIds.includes(viewerPersonId)
+              ? [{ id, serviceTypeId }]
               : []
           );
+    const ledTeamIds = ledTeams.flatMap(({ id }) =>
+      listedTeamIds.has(id) ? [id] : []
+    );
     yield* log.info("People dashboard roster read", {
       rosterPeopleCount: people.length,
       teamCount: teams.length,
@@ -586,6 +588,7 @@ export const getPeopleDashboardRoster = ({
       people,
       teams,
       ledTeamIds,
+      ledTeams,
     };
   });
 

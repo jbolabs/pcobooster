@@ -276,6 +276,11 @@ describe(getPeopleDashboardRoster, () => {
       },
     ]);
     expect(roster.ledTeamIds).toStrictEqual(["youth-band", "band"]);
+    expect(roster.ledTeams).toStrictEqual([
+      { id: "youth-band", serviceTypeId: "Youth-id" },
+      { id: "band", serviceTypeId: "Sunday-id" },
+      { id: "empty", serviceTypeId: "Sunday-id" },
+    ]);
   });
 
   it("fails instead of returning an empty roster when the team read fails", async () => {

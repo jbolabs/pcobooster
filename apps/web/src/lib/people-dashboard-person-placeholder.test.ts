@@ -47,6 +47,7 @@ const roster: PeopleDashboardRoster = {
     },
   ],
   ledTeamIds: [],
+  ledTeams: [],
 };
 
 const dashboard = () =>
