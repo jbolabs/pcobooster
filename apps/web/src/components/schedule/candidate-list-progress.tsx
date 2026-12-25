@@ -1,15 +1,15 @@
 import type { CandidateListProgress as Progress } from "@pcobooster/planning-center-models/candidate-list";
 
-import { Button } from "@/components/ui/button";
+import { InlineRetry } from "@/components/inline-retry";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
+import type { LoadFailure } from "@/lib/load-failure";
 
 interface CandidateListProgressProps {
   progress: Progress | undefined;
   isFetching: boolean;
   isEnriching: boolean;
-  failedPartCount: number;
-  onRetry: () => void;
+  failure: LoadFailure | null;
 }
 
 const describeProgress = ({
@@ -25,14 +25,13 @@ const describeProgress = ({
 /**
  * The candidate list's loading line. While history and availability arrive it is only the thin
  * loading bar, so the list never shifts; hovering the bar shows how much has loaded. A failed part
- * is the one case worth interrupting for, so it adds a visible Retry row.
+ * is the one case worth interrupting for, so it adds a line with a way forward.
  */
 export const CandidateListProgress = ({
   progress,
   isFetching,
   isEnriching,
-  failedPartCount,
-  onRetry,
+  failure,
 }: CandidateListProgressProps) => {
   const loading = isFetching || isEnriching;
   const description =
@@ -55,16 +54,12 @@ export const CandidateListProgress = ({
           {description ?? ""}
         </span>
       </div>
-      {failedPartCount > 0 ? (
-        <div className="text-muted-foreground flex shrink-0 items-center gap-3 text-xs">
-          <span className="text-destructive">
-            Couldn’t load some history or availability.
-          </span>
-          <Button variant="outline" size="xs" onClick={onRetry}>
-            Try again
-          </Button>
-        </div>
-      ) : null}
+      {failure === null ? null : (
+        <InlineRetry
+          label="Couldn’t load some history or availability."
+          failure={failure}
+        />
+      )}
     </>
   );
 };
