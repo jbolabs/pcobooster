@@ -32,6 +32,7 @@ import {
 } from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
+import { usePlanWriter } from "./use-plan-writer";
 
 export const usePlanShell = () => {
   const params = useLocalSearchParams<{
@@ -88,6 +89,7 @@ export const usePlanShell = () => {
     accounts.data?.demo ?? false
   );
   const { canSchedule, notice } = scheduling;
+  const writer = usePlanWriter(ids);
 
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
@@ -189,6 +191,7 @@ export const usePlanShell = () => {
     setCollapsed(next);
   };
   const handleRefresh = () => {
+    writer.sendHeld();
     setRefreshing(true);
     void (async () => {
       try {

@@ -33,9 +33,11 @@ appId: com.pcobooster.ios
     direction: LEFT
 - tapOn:
     id: "assign-swipe-unschedule-4100111"
-- assertVisible: "Unschedule Avery Woods?"
-- tapOn:
-    id: "confirm-destructive"
 - assertVisible:
     id: "assign-add-4100111"
 - takeScreenshot: assign-swipe-removed
+- tapOn:
+    id: "undo"
+- assertVisible:
+    id: "assign-status-4100111-confirmed"
+- takeScreenshot: assign-swipe-restored
