@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 
 import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
@@ -56,7 +57,6 @@ import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
-import type { AddPosition } from "@/lib/schedule/add-position";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 

@@ -1,20 +1,29 @@
 import { describe, expect, it } from "vitest";
 
+import type { ResolvedSlot } from "./presentation";
 import { assignViewReducer, initialViewState } from "./state";
+
+const slot = (id: string): ResolvedSlot => {
+  const position = { id, name: id, teamId: "t" };
+  return {
+    group: { teamId: "t", teamName: "Band", positions: [position] },
+    position,
+  };
+};
 
 describe("Assign selection state", () => {
   it("resets search and previews when changing positions", () => {
     const state = {
-      ...initialViewState("a"),
+      ...initialViewState(slot("a")),
       filter: "search",
       selected: "p",
       offersNext: true,
       errors: new Map([["p", "Couldn't add"]]),
     };
     expect(
-      assignViewReducer(state, { kind: "position", selection: "b" })
+      assignViewReducer(state, { kind: "position", slot: slot("b") })
     ).toStrictEqual({
-      selection: "b",
+      opened: slot("b"),
       filter: "",
       selected: null,
       errors: new Map(),
@@ -23,11 +32,11 @@ describe("Assign selection state", () => {
   });
 
   it("ignores writes finishing after a different position opened", () => {
-    const state = initialViewState("b");
+    const state = initialViewState(slot("b"));
     expect(
       assignViewReducer(state, {
         kind: "assigned",
-        selection: "a",
+        selection: "t|a",
         id: "person",
         error: null,
         offersNext: true,
@@ -36,9 +45,9 @@ describe("Assign selection state", () => {
   });
 
   it("shows the failure message until a retry lands, then offers the next open position", () => {
-    const failed = assignViewReducer(initialViewState("a"), {
+    const failed = assignViewReducer(initialViewState(slot("a")), {
       kind: "assigned",
-      selection: "a",
+      selection: "t|a",
       id: "p",
       error: "Planning Center is busy. Try again in a moment.",
       offersNext: false,
@@ -48,7 +57,7 @@ describe("Assign selection state", () => {
     );
     const retried = assignViewReducer(failed, {
       kind: "assigned",
-      selection: "a",
+      selection: "t|a",
       id: "p",
       error: null,
       offersNext: true,

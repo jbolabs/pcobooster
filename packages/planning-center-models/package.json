@@ -60,7 +60,7 @@
     "./ranking-reasons": "./src/ranking-reasons.ts",
     "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
-    "./custom-position": "./src/custom-position.ts",
+    "./add-position": "./src/add-position.ts",
     "./planning-center-person-url": "./src/planning-center-person-url.ts",
     "./song-rotation": "./src/song-rotation.ts",
     "./recent-sets": "./src/recent-sets.ts",

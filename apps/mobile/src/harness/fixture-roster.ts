@@ -13,7 +13,7 @@ import {
   scheduleRemoveInputSchema,
   scheduleUpdateStatusInputSchema,
 } from "@pcobooster/contracts/http/schedule";
-import { insertCustomPosition } from "@pcobooster/planning-center-models/custom-position";
+import { addPosition } from "@pcobooster/planning-center-models/add-position";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { Schema } from "effect";
 import type { Json } from "effect/Schema";
@@ -256,15 +256,20 @@ export const makeFixtureRoster = () => {
   const assignFixture = (payload: Json): Json => {
     const input = Schema.decodeUnknownSync(scheduleAssignInputSchema)(payload);
     const key = keyFor(input.serviceTypeId, input.planId, account);
-    let groups = rosters.get(key) ?? [];
-    if (
-      input.positionId.startsWith("plan-member-position:") &&
-      input.positionName !== undefined
-    ) {
-      groups =
-        insertCustomPosition(groups, input.teamId, input.positionName)
-          ?.groups ?? groups;
-    }
+    const saved = rosters.get(key) ?? [];
+    const { teamId, teamName, positionId, positionName } = input;
+    // Scheduling someone brings a position the plan didn't have, and its team.
+    const { groups } =
+      positionName === undefined || teamName === undefined
+        ? { groups: saved }
+        : addPosition(saved, {
+            teamId,
+            teamName,
+            name: positionName,
+            id: positionId.startsWith("plan-member-position:")
+              ? undefined
+              : positionId,
+          });
     const position = groups
       .find((group) => group.teamId === input.teamId)
       ?.positions.find((slot) => slot.id === input.positionId);

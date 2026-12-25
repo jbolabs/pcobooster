@@ -1,0 +1,34 @@
+appId: com.pcobooster.ios
+---
+# Route /services/1101/plans/881261206/lineup: a plan with no positions. Add team offers every
+# team's positions, opens the chosen one with its people, and the lineup keeps it.
+- extendedWaitUntil:
+    visible: "No positions yet"
+    timeout: 60000
+- takeScreenshot: add-team-empty
+- tapOn: "Add team"
+- extendedWaitUntil:
+    visible: "Prayer Team"
+    timeout: 10000
+- takeScreenshot: add-team-sheet
+- tapOn: "Search positions"
+- inputText: "pray"
+- assertNotVisible: "Drums"
+- takeScreenshot: add-team-search
+- tapOn: "Prayer Team"
+- extendedWaitUntil:
+    visible:
+      id: "assign-add-4100154"
+    timeout: 30000
+- takeScreenshot: add-team-people
+- tapOn:
+    id: "assign-add-4100154"
+- extendedWaitUntil:
+    visible: "Status for June Albright"
+    timeout: 10000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "June Albright, Status: .*"
+    timeout: 10000
+- assertVisible: "Add team"
+- takeScreenshot: add-team-lineup

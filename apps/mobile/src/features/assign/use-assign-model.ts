@@ -1,3 +1,4 @@
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import { getPositionNotificationStates } from "@pcobooster/planning-center-models/scheduling-notifications";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
@@ -35,11 +36,11 @@ import { openSlots } from "../plan/roster";
 import { usePlanWriter } from "../plan/use-plan-writer";
 import {
   assignFailureMessage,
+  currentSlot,
   nextOpenSlot,
   reconcileRoster,
   resolveSlot,
   rosterPersonFor,
-  selectedSlot,
   slotKey,
 } from "./presentation";
 import type { ResolvedSlot } from "./presentation";
@@ -66,13 +67,12 @@ export const useAssignModel = ({
   const readSignal = useVisibleReadSignal();
   const zone = useOrgTimeZone();
   const writer = usePlanWriter(ids);
-  const initial = resolveSlot(groups, teamId, positionId);
   const [view, dispatch] = useReducer(
     assignViewReducer,
-    initial === undefined ? "" : slotKey(initial),
+    resolveSlot(groups, teamId, positionId),
     initialViewState
   );
-  const { selection, filter, selected, errors, offersNext } = view;
+  const { opened, filter, selected, errors, offersNext } = view;
   const setFilter = useCallback(
     (text: string) => {
       dispatch({ kind: "filter", text });
@@ -85,7 +85,10 @@ export const useAssignModel = ({
   const dismissNext = useCallback(() => {
     dispatch({ kind: "dismissNext" });
   }, [dispatch]);
-  const slot = selectedSlot(groups, selection) ?? initial;
+  const slot =
+    opened === undefined
+      ? resolveSlot(groups, teamId, positionId)
+      : currentSlot(groups, opened);
   const [history, setHistory] = useState(
     () => Settings.get(HISTORY_KEY) !== false
   );
@@ -96,7 +99,7 @@ export const useAssignModel = ({
     setHistory(next);
     playHaptic("selection");
   };
-  const [addingPosition, setAddingPosition] = useState(false);
+  const [adding, setAdding] = useState<"position" | "team" | null>(null);
   const [searching, setSearching] = useState(false);
   const [scheduling, setScheduling] = useState<ReadonlySet<string>>(new Set());
   const offerUndo = useOfferUndo();
@@ -150,7 +153,7 @@ export const useAssignModel = ({
   );
   const selectSlot = (target: ResolvedSlot) => {
     playHaptic("selection");
-    dispatch({ kind: "position", selection: slotKey(target) });
+    dispatch({ kind: "position", slot: target });
     if (target.position.source === "custom") {
       return;
     }
@@ -267,16 +270,21 @@ export const useAssignModel = ({
       setRefreshing(false);
     })();
   };
-  const addPosition = (name: string) => {
-    const position = writer.addPosition(slot.group.teamId, name);
-    if (position !== undefined) {
-      selectSlot({ group: slot.group, position });
-      setAddingPosition(false);
-    }
+  const addPosition = (added: NewPosition) => {
+    const position = writer.addPosition(added);
+    selectSlot({
+      group: {
+        teamId: added.teamId,
+        teamName: added.teamName,
+        positions: [position],
+      },
+      position,
+    });
+    setAdding(null);
   };
   return {
-    addingPosition,
-    setAddingPosition,
+    adding,
+    setAdding,
     addPosition,
     groups,
     date,

@@ -1,3 +1,5 @@
+import { positionsToAdd } from "@pcobooster/planning-center-models/add-position";
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { Plus } from "lucide-react";
@@ -23,8 +25,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useServiceTypePositions } from "@/hooks/use-service-type-positions";
 import { isWaiting } from "@/lib/is-waiting";
 import { readFailureOf } from "@/lib/load-failure";
-import { positionsToAdd } from "@/lib/schedule/add-position";
-import type { AddPosition, NewPosition } from "@/lib/schedule/add-position";
+
+/** Shows a position on the plan, and returns where to pick people for it. */
+export type AddPosition = (position: NewPosition) => SlotRef | null;
 
 interface PositionSource {
   serviceTypeId: string;
