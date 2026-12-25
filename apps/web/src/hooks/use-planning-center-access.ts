@@ -21,7 +21,10 @@ import { useCallback, useMemo } from "react";
 import { useAccountsQuery } from "@/hooks/use-account-panel";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { featuresQueryOptions } from "@/lib/features";
-import { visibleFeatureAccess } from "@/lib/planning-center-access";
+import {
+  canEditPlans,
+  visibleFeatureAccess,
+} from "@/lib/planning-center-access";
 import {
   readCachedPlanningCenterAccess,
   writeCachedPlanningCenterAccess,
@@ -129,24 +132,13 @@ export const useLeadsTeams = (): boolean => {
 export const useEditableServiceTypes = (
   serviceTypes: readonly ServiceType[]
 ): ServiceType[] => {
-  const { snapshot, demo } = usePlanningCenterAccess();
-  if (snapshot === null || demo) {
-    return [];
-  }
-  return serviceTypes.filter(
-    ({ id }) => serviceTypeAbilities(snapshot, id).editPlans
-  );
+  const access = usePlanningCenterAccess();
+  return serviceTypes.filter(({ id }) => canEditPlans(access, id));
 };
 
 /** Whether the person can edit one service type's plans; never in the read-only demo. */
-export const useCanEditPlans = (serviceTypeId: string): boolean => {
-  const { snapshot, demo } = usePlanningCenterAccess();
-  return (
-    snapshot !== null &&
-    !demo &&
-    serviceTypeAbilities(snapshot, serviceTypeId).editPlans
-  );
-};
+export const useCanEditPlans = (serviceTypeId: string): boolean =>
+  canEditPlans(usePlanningCenterAccess(), serviceTypeId);
 
 /**
  * Which controls a plan shows. All of them until access is known, so a failed read never locks

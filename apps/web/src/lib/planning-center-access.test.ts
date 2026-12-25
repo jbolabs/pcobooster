@@ -2,6 +2,7 @@ import type { FeatureAccess } from "@pcobooster/planning-center-models/access";
 import { describe, expect, it } from "vitest";
 
 import {
+  canEditPlans,
   planAccessLabel,
   visibleFeatureAccess,
 } from "@/lib/planning-center-access";
@@ -47,6 +48,20 @@ describe(visibleFeatureAccess, () => {
     expect(
       visibleFeatureAccess(limited).map((item) => item.feature)
     ).toStrictEqual(["plans", "scheduling"]);
+  });
+});
+
+describe(canEditPlans, () => {
+  it("offers changes when the permissions couldn't be read, but not while they load", () => {
+    const unread = { snapshot: null, demo: false };
+    expect(canEditPlans({ ...unread, status: "error" }, "501")).toBeTruthy();
+    expect(canEditPlans({ ...unread, status: "loading" }, "501")).toBeFalsy();
+  });
+
+  it("never offers changes in the read-only demo", () => {
+    expect(
+      canEditPlans({ snapshot: null, demo: true, status: "error" }, "501")
+    ).toBeFalsy();
   });
 });
 
