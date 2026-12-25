@@ -1,11 +1,13 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/app-shell";
+import { useFollowAccount } from "@/hooks/use-follow-account";
 import { usePagesAhead } from "@/hooks/use-pages-ahead";
 import { featuresQueryOptions } from "@/lib/features";
 
 const AppLayout = () => {
   usePagesAhead();
+  useFollowAccount();
   return (
     <AppShell>
       <Outlet />
