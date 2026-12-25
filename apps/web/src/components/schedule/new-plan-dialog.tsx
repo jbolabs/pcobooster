@@ -9,6 +9,7 @@ import {
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
@@ -152,7 +153,7 @@ const SourceList = ({
   const suggestions = searching ? [] : suggestPlanSources(pastPlans, day);
   const suggestedIds = new Set(suggestions.map(({ plan }) => plan.id));
   const shownTemplates = templates.filter(({ name }) =>
-    name.toLowerCase().includes(search.toLowerCase())
+    matchesSearchText(search, name)
   );
   const shownPlans = plans.filter(
     (dated) =>

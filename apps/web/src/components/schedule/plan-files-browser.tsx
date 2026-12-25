@@ -1,4 +1,5 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
   ChevronRight,
@@ -280,15 +281,9 @@ const FileList = ({
   onSelect: (file: PlanFile) => void;
 }) => {
   const [search, setSearch] = useState("");
-  const needle = search.trim().toLowerCase();
-  const visible =
-    needle === ""
-      ? files
-      : files.filter((file) =>
-          `${file.name} ${fileGroupLabel(file, items)}`
-            .toLowerCase()
-            .includes(needle)
-        );
+  const visible = files.filter((file) =>
+    matchesSearchText(search, file.name, fileGroupLabel(file, items))
+  );
   return (
     <>
       {embedded ? null : (
@@ -346,7 +341,7 @@ const FileList = ({
             </section>
           ))
         )}
-        {needle !== "" && visible.length === 0 ? (
+        {search.trim() !== "" && visible.length === 0 ? (
           <p className="text-muted-foreground px-2 py-4 text-sm">
             No matches
             <NoResultsNotice />

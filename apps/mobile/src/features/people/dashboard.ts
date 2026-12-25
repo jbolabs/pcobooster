@@ -1,3 +1,4 @@
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 /**
  * The People dashboard's rules: which people a scope covers, how their activity loads in
  * batches, and how search and coverage read. A port of the web's `lib/people-dashboard.ts` and
@@ -179,11 +180,12 @@ export const matchesQuery = (
   row: Pick<PeopleRow, "person" | "member">,
   normalizedQuery: string
 ): boolean =>
-  normalizedQuery === "" ||
-  [row.person.name, ...row.person.teams, ...(row.member?.roles ?? [])]
-    .join(" ")
-    .toLowerCase()
-    .includes(normalizedQuery);
+  matchesSearchText(
+    normalizedQuery,
+    row.person.name,
+    ...row.person.teams,
+    ...(row.member?.roles ?? [])
+  );
 
 /** Search matches whose activity nobody has asked for yet, in roster order. */
 export const unrequestedMatchIds = (

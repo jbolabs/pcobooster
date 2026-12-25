@@ -7,6 +7,7 @@ import type {
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 
 /** People whose schedules load without asking in the all-teams scope; more load on request. */
 export const PEOPLE_DASHBOARD_SAMPLE_SIZE = 48;
@@ -273,11 +274,12 @@ export const matchesPeopleQuery = (
   row: Pick<PeopleDashboardRow, "person" | "member">,
   normalizedQuery: string
 ) =>
-  normalizedQuery === "" ||
-  [row.person.name, ...row.person.teams, ...(row.member?.roles ?? [])]
-    .join(" ")
-    .toLowerCase()
-    .includes(normalizedQuery);
+  matchesSearchText(
+    normalizedQuery,
+    row.person.name,
+    ...row.person.teams,
+    ...(row.member?.roles ?? [])
+  );
 
 /** Search matches whose activity nobody has asked for yet, in roster order. */
 export const unrequestedMatchIds = (
