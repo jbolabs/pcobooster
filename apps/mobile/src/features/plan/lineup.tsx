@@ -61,6 +61,7 @@ export const PlanLineup = ({
   onToggle,
   onSend,
   canSchedule,
+  canScheduleTeam,
   notice,
 }: {
   ids: PlanIds;
@@ -68,6 +69,7 @@ export const PlanLineup = ({
   onToggle: (id: string) => void;
   onSend?: () => void;
   canSchedule: boolean;
+  canScheduleTeam: RosterAccess["canScheduleTeam"];
   notice: RosterAccess["notice"];
 }) => {
   const context = useProductClient();
@@ -216,7 +218,7 @@ export const PlanLineup = ({
           onToggle={() => {
             onToggle(group.teamId);
           }}
-          canSchedule={canSchedule}
+          canSchedule={canScheduleTeam(group.teamId)}
           onSlots={(position) => {
             showSlotActions(position, (change) => {
               void writer.adjust(position, change);

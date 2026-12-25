@@ -16,7 +16,12 @@ import { Effect, Schema } from "effect";
 
 import type { ReportOrigin } from "../diagnostics/diagnostics-client";
 import { makeFixtureFetch } from "../harness/fixture-transport";
-import type { FeatureOverride, LaunchOptions } from "../harness/launch-options";
+import accessMe from "../harness/fixtures/access.me.json";
+import type {
+  AccessOverride,
+  FeatureOverride,
+  LaunchOptions,
+} from "../harness/launch-options";
 import { offlineFetch } from "../harness/release-smoke";
 import type { SmokeNetwork } from "../harness/release-smoke";
 import {
@@ -88,6 +93,25 @@ const featureOverrides = {
     assistant: false,
   },
 } satisfies Record<FeatureOverride, typeof enabledFeaturesSchema.Type>;
+
+/** The fixture church as someone with less access sees it; the Scheduler leads Band alone. */
+const accessOverride = (access: AccessOverride) => {
+  const level = access === "scheduler" ? "Scheduler" : "Viewer";
+  const { services, people } = accessMe.default;
+  return {
+    people,
+    services: {
+      ...services,
+      organizationAdministrator: false,
+      planLevel: level,
+      maxPlanLevel: level,
+      songLevel: "Viewer",
+      ledTeamCount: access === "scheduler" ? 1 : 0,
+      ledTeamIds: access === "scheduler" ? ["2201"] : [],
+      serviceTypes: services.serviceTypes.map((type) => ({ ...type, level })),
+    },
+  };
+};
 
 export interface AppRuntime {
   readonly origin: string;
@@ -278,10 +302,14 @@ export const makeFixtureRuntime = (
         options.planEditAfterSeconds === null
           ? undefined
           : options.planEditAfterSeconds * 1000,
-      overrides:
-        options.features === null
-          ? {}
-          : { "features.status": featureOverrides[options.features] },
+      overrides: {
+        ...(options.features === null
+          ? null
+          : { "features.status": featureOverrides[options.features] }),
+        ...(options.access === null
+          ? null
+          : { "access.me": accessOverride(options.access) }),
+      },
     }),
     secrets: memorySecretStorage(),
     signIn: null,

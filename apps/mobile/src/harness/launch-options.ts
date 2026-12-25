@@ -10,6 +10,7 @@
  * | `-PCOBMockSession signedIn\|signedOut\|expired\|demo` | The mock session (default `signedIn`). |
  * | `-PCOBMockLatency <ms>` | Fixture reply delay (default 250). |
  * | `-PCOBFeatures all\|none\|people\|songs` | Overrides `features.status` in mock mode. |
+ * | `-PCOBAccess scheduler\|viewer` | Lowers `access.me` in mock mode: Band's leader, or a Viewer. |
  * | `-PCOBFixedNow YES` | Pins the app clock to the fixtures' anchor (Thu Oct 1 2026, 10 AM Pacific). |
  * | `-PCOBRoute <path>` | Opens a path at launch (`/account`). |
  * | `-PCOBTab services\|people\|songs\|search` | Selects a tab at launch. |
@@ -26,11 +27,14 @@ export type MockSession = "signedIn" | "signedOut" | "expired" | "demo";
 export type LaunchTab = "services" | "people" | "songs" | "search";
 export type FeatureOverride = "all" | "none" | "people" | "songs";
 
+export type AccessOverride = "scheduler" | "viewer";
+
 export interface LaunchOptions {
   readonly mock: boolean;
   readonly mockSession: MockSession;
   readonly mockLatencyMs: number;
   readonly features: FeatureOverride | null;
+  readonly access: AccessOverride | null;
   readonly fixedNow: boolean;
   readonly route: string | null;
   readonly serviceTypeId: string | null;
@@ -45,6 +49,7 @@ export const noLaunchOptions: LaunchOptions = {
   mockSession: "signedIn",
   mockLatencyMs: DEFAULT_LATENCY_MS,
   features: null,
+  access: null,
   fixedNow: false,
   route: null,
   serviceTypeId: null,
@@ -100,6 +105,10 @@ export const parseLaunchOptions = (read: ArgumentReader): LaunchOptions => {
       "none",
       "people",
       "songs",
+    ] as const),
+    access: pick(readString(read, "PCOBAccess"), [
+      "scheduler",
+      "viewer",
     ] as const),
     fixedNow: readFlag(read, "PCOBFixedNow"),
     route: readString(read, "PCOBRoute"),
