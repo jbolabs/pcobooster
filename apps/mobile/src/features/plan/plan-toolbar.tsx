@@ -5,6 +5,7 @@ import { PlatformColor, Pressable, StyleSheet, View } from "react-native";
 import { Glyph } from "../../components/glyph";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { planMenuItems } from "./plan-menu-items";
 import type { PlanSegment } from "./reads";
 
 const secondary = PlatformColor("secondaryLabel");
@@ -61,6 +62,7 @@ const toolbarOptions = ({
   onTitleMenu,
   onCollapse,
   onExpand,
+  onOpenBrief,
   onOpenPlanningCenter,
   rightItems,
 }: {
@@ -69,6 +71,7 @@ const toolbarOptions = ({
   onTitleMenu: () => void;
   onCollapse: () => void;
   onExpand: () => void;
+  onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
   rightItems?: NativeStackNavigationOptions["unstable_headerRightItems"];
 }): NativeStackNavigationOptions => ({
@@ -85,7 +88,9 @@ const toolbarOptions = ({
   unstable_headerRightItems:
     rightItems ??
     (() =>
-      segment !== "Lineup" && onOpenPlanningCenter === undefined
+      segment !== "Lineup" &&
+      onOpenBrief === undefined &&
+      onOpenPlanningCenter === undefined
         ? []
         : [
             {
@@ -109,15 +114,7 @@ const toolbarOptions = ({
                         },
                       ]
                     : []),
-                  ...(onOpenPlanningCenter === undefined
-                    ? []
-                    : [
-                        {
-                          type: "action" as const,
-                          label: "Open in Planning Center",
-                          onPress: onOpenPlanningCenter,
-                        },
-                      ]),
+                  ...planMenuItems({ onOpenBrief, onOpenPlanningCenter }),
                 ],
               },
             },

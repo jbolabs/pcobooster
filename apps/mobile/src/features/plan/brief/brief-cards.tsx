@@ -1,0 +1,317 @@
+import type {
+  BriefItem,
+  BriefPosition,
+  BriefTeam,
+  BriefTime,
+} from "@pcobooster/planning-center-models/plan-brief";
+import {
+  formatDuration,
+  formatTimeOfDay,
+} from "@pcobooster/planning-center-models/plan-overview";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+
+import { CARD_HEADER_TINT, CardHeader } from "../../../components/card-header";
+import { SurfaceCard } from "../../../components/surface-card";
+import { AppText } from "../../../design/app-text";
+import { colors, tokenColor } from "../../../design/colors";
+import { Spacing } from "../../../design/metrics";
+import { useOrgTimeZone } from "../../../lib/environment";
+import { displayKey, spokenKey } from "../../../lib/song-keys";
+import { briefDays, eachKey, openLabel } from "./brief-page";
+
+const TIME_WIDTH = 72;
+
+const styles = StyleSheet.create({
+  body: { padding: Spacing.lg },
+  fill: { flex: 1, gap: Spacing.xxs },
+  position: { flex: 2 },
+  people: { flex: 3, gap: Spacing.xxs },
+  row: {
+    alignItems: "baseline",
+    flexDirection: "row",
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm + Spacing.xxs,
+  },
+  divided: {
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
+  titleText: { flex: 1 },
+  section: {
+    backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+});
+
+/** The column every time of day lines up in, wide enough for the reader's text size. */
+const useTimeColumn = () => {
+  const { fontScale } = useWindowDimensions();
+  return { width: TIME_WIDTH * Math.max(1, fontScale) };
+};
+
+/** A card that is still loading, failed, or has nothing in it. */
+export const BriefCard = ({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary?: string | null;
+  children: ReactNode;
+}) => (
+  <SurfaceCard padding="none">
+    <CardHeader title={title} summary={summary} />
+    {children}
+  </SurfaceCard>
+);
+
+export const CardBody = ({ children }: { children: ReactNode }) => (
+  <View style={styles.body}>{children}</View>
+);
+
+const Nothing = ({ children }: { children: string }) => (
+  <CardBody>
+    <AppText color={colors.inkSecondary} font="rowDetail">
+      {children}
+    </AppText>
+  </CardBody>
+);
+
+const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
+  const timeZone = useOrgTimeZone();
+  const timeColumn = useTimeColumn();
+  return (
+    <View accessible style={[styles.row, divided ? styles.divided : null]}>
+      <AppText font="rowDetail" style={timeColumn} tabular weight="medium">
+        {formatTimeOfDay(time.startsAt, timeZone)}
+      </AppText>
+      <View style={styles.fill}>
+        <AppText font="rowDetail">{time.name}</AppText>
+        {time.called.length === 0 ? null : (
+          <AppText color={colors.inkSecondary} font="meta">
+            {time.called.join(", ")}
+          </AppText>
+        )}
+      </View>
+    </View>
+  );
+};
+
+export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
+  const timeZone = useOrgTimeZone();
+  if (times.length === 0) {
+    return <Nothing>No times yet</Nothing>;
+  }
+  return briefDays(times, timeZone).map((day) => (
+    <View key={day.label ?? "day"}>
+      {day.label === null ? null : (
+        <View style={styles.section}>
+          <AppText color={colors.inkSecondary} font="meta" weight="medium">
+            {day.label}
+          </AppText>
+        </View>
+      )}
+      {day.times.map((time, index) => (
+        <TimeRow key={time.id} divided={index > 0} time={time} />
+      ))}
+    </View>
+  ));
+};
+
+const itemLabel = (item: BriefItem): string =>
+  item.key === null
+    ? item.title
+    : `${item.title}, key ${eachKey(item.key, spokenKey)}`;
+
+const ItemFacts = ({ item }: { item: BriefItem }) => (
+  <>
+    {item.arrangement === "" ? null : (
+      <AppText color={colors.inkSecondary} font="meta">
+        {item.arrangement}
+      </AppText>
+    )}
+    {item.sequence.length === 0 ? null : (
+      <AppText color={colors.inkSecondary} font="meta">
+        {item.sequence.join(", ")}
+      </AppText>
+    )}
+    {item.description === "" ? null : (
+      <AppText font="meta">{item.description}</AppText>
+    )}
+    {item.notes.map((note) => (
+      <AppText key={note.id} color={colors.inkSecondary} font="meta">
+        <AppText font="meta" weight="medium">
+          {note.category}
+        </AppText>
+        {` ${note.content}`}
+      </AppText>
+    ))}
+  </>
+);
+
+const ItemRow = ({
+  item,
+  divided,
+  onOpen,
+}: {
+  item: BriefItem;
+  divided: boolean;
+  /** Opens the song's chart; null when it has none to open. */
+  onOpen: (() => void) | null;
+}) => {
+  const timeZone = useOrgTimeZone();
+  const timeColumn = useTimeColumn();
+  const length = item.length === null ? null : formatDuration(item.length);
+  const content = (
+    <>
+      <View style={timeColumn}>
+        {item.startsAt === null ? null : (
+          <AppText color={colors.inkSecondary} font="meta" tabular>
+            {formatTimeOfDay(item.startsAt, timeZone)}
+          </AppText>
+        )}
+        {length === null ? null : (
+          <AppText color={colors.inkTertiary} font="meta" tabular>
+            {length}
+          </AppText>
+        )}
+      </View>
+      <View style={styles.fill}>
+        {item.keyChange === null ? null : (
+          <AppText color={colors.statusPendingText} font="meta">
+            {item.keyChange}
+          </AppText>
+        )}
+        <View style={styles.title}>
+          <AppText font="rowTitleEmphasized" style={styles.titleText}>
+            {item.title}
+          </AppText>
+          {item.key === null ? null : (
+            <AppText font="rowTitle" weight="semibold">
+              {eachKey(item.key, displayKey)}
+            </AppText>
+          )}
+        </View>
+        <ItemFacts item={item} />
+      </View>
+    </>
+  );
+  const rowStyle = [styles.row, divided ? styles.divided : null];
+  return onOpen === null ? (
+    <View accessible style={rowStyle}>
+      {content}
+    </View>
+  ) : (
+    <Pressable
+      accessibilityHint="Opens the chart"
+      accessibilityLabel={itemLabel(item)}
+      accessibilityRole="button"
+      onPress={onOpen}
+      style={({ pressed }) => [
+        rowStyle,
+        pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+      ]}
+      testID={`brief-song-${item.id}`}
+    >
+      {content}
+    </Pressable>
+  );
+};
+
+export const BriefOrder = ({
+  order,
+  openChart,
+}: {
+  order: readonly BriefItem[];
+  /** Null while charts are off. */
+  openChart: ((itemId: string) => void) | null;
+}) =>
+  order.length === 0 ? (
+    <Nothing>Nothing in the order yet</Nothing>
+  ) : (
+    order.map((item, index) =>
+      item.kind === "header" ? (
+        <View
+          key={item.id}
+          accessibilityRole="header"
+          accessible
+          style={styles.section}
+        >
+          <AppText font="subheadline" weight="semibold">
+            {item.title}
+          </AppText>
+        </View>
+      ) : (
+        <ItemRow
+          key={item.id}
+          divided={index > 0 && order[index - 1]?.kind !== "header"}
+          item={item}
+          onOpen={
+            item.kind === "song" && openChart !== null
+              ? () => {
+                  openChart(item.id);
+                }
+              : null
+          }
+        />
+      )
+    )
+  );
+
+const PositionRow = ({
+  position,
+  divided,
+}: {
+  position: BriefPosition;
+  divided: boolean;
+}) => (
+  <View accessible style={[styles.row, divided ? styles.divided : null]}>
+    <AppText
+      color={colors.inkSecondary}
+      font="rowDetail"
+      style={styles.position}
+    >
+      {position.name}
+    </AppText>
+    <View style={styles.people}>
+      {position.people.map((person) => (
+        <AppText key={person.id} font="rowDetail">
+          {person.name}
+          {person.confirmed ? null : (
+            <AppText color={colors.statusPendingText} font="meta">
+              {"  not confirmed"}
+            </AppText>
+          )}
+        </AppText>
+      ))}
+      {position.openCount === 0 ? null : (
+        <AppText color={colors.statusPendingText} font="rowDetail">
+          {openLabel(position.openCount)}
+        </AppText>
+      )}
+    </View>
+  </View>
+);
+
+export const BriefTeams = ({ teams }: { teams: readonly BriefTeam[] }) =>
+  teams.length === 0 ? (
+    <BriefCard title="Team">
+      <Nothing>No one is scheduled yet</Nothing>
+    </BriefCard>
+  ) : (
+    teams.map((team) => (
+      <BriefCard key={team.id} title={team.name}>
+        {team.positions.map((position, index) => (
+          <PositionRow
+            key={position.id}
+            divided={index > 0}
+            position={position}
+          />
+        ))}
+      </BriefCard>
+    ))
+  );
