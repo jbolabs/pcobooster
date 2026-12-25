@@ -49,6 +49,9 @@ export const peopleKeys = {
   activityFamily: (scope: string) => [scope, ACTIVITY_TAG] as const,
   activity: (scope: string, personIds: readonly string[]) =>
     [scope, ACTIVITY_TAG, [...personIds]] as const,
+  /** Every month read for a person. */
+  personFamily: (scope: string, personId: string) =>
+    [scope, PERSON_TAG, personId] as const,
   person: (scope: string, personId: string, month: string | null) =>
     [scope, PERSON_TAG, personId, month] as const,
   blockouts: (scope: string, personId: string) =>

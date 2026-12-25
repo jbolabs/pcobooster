@@ -1,7 +1,7 @@
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useFeatures } from "../../app-shell/features";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
@@ -10,6 +10,7 @@ import {
   useReadVisibility,
 } from "../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { commitmentAnswers, withAnswers } from "./commitment-answers";
 import {
   cachedDashboard,
   describePerson,
@@ -72,7 +73,21 @@ export const usePersonDetail = (
     subscribed: isFocused,
   });
 
-  const detail = detailQuery.data;
+  const answers = commitmentAnswers(cache);
+  const shown = useSyncExternalStore(answers.subscribe, answers.snapshot);
+  const detail = useMemo(
+    () =>
+      detailQuery.data === undefined
+        ? undefined
+        : {
+            ...detailQuery.data,
+            person: {
+              ...detailQuery.data.person,
+              monthDays: withAnswers(detailQuery.data.person.monthDays, shown),
+            },
+          },
+    [detailQuery.data, shown]
+  );
   const rosterPerson =
     dashboard?.scopeRows.find((row) => row.person.id === personId)?.person ??
     null;

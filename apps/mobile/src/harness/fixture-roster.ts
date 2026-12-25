@@ -4,6 +4,7 @@ import {
 } from "@pcobooster/contracts/http/catalog";
 import { neededPositionsAdjustInputSchema } from "@pcobooster/contracts/http/needed-positions";
 import {
+  peopleDashboardPersonDetailSchema,
   planWindowHistoryBatchSchema,
   positionCandidatesSchema,
 } from "@pcobooster/contracts/http/people-schemas";
@@ -18,6 +19,8 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { Schema } from "effect";
 import type { Json } from "effect/Schema";
 
+import { withAnswers } from "../features/people/commitment-answers";
+import type { CommitmentChange } from "../features/people/commitment-answers";
 import type {
   AssignPerson,
   RosterPersonLocation,
@@ -389,6 +392,39 @@ export const makeFixtureRoster = () => {
       }
     }
   };
+  /** Answers by account and plan person, for people's own pages. */
+  const answers = new Map<string, Map<string, CommitmentChange>>();
+  const recordAnswer = (tag: string, payload: Json) => {
+    const { planPersonId } = Schema.decodeUnknownSync(
+      scheduleRemoveInputSchema
+    )(payload);
+    const changed = answers.get(account) ?? new Map<string, CommitmentChange>();
+    changed.set(
+      planPersonId,
+      tag === "schedule.remove"
+        ? "remove"
+        : Schema.decodeUnknownSync(scheduleUpdateStatusInputSchema)(payload)
+            .status
+    );
+    answers.set(account, changed);
+  };
+  const replayPerson = (fixture: Json): Json => {
+    const detail = Schema.decodeUnknownSync(peopleDashboardPersonDetailSchema)(
+      fixture
+    );
+    return Schema.encodeSync(
+      Schema.toCodecJson(peopleDashboardPersonDetailSchema)
+    )({
+      ...detail,
+      person: {
+        ...detail.person,
+        monthDays: withAnswers(
+          detail.person.monthDays,
+          answers.get(account) ?? new Map<string, CommitmentChange>()
+        ),
+      },
+    });
+  };
   return (
     tag: string,
     payload: Json,
@@ -410,6 +446,9 @@ export const makeFixtureRoster = () => {
     }
     if (tag === "people.positionCandidates") {
       return replayCandidates(payload, fixture);
+    }
+    if (tag === "people.dashboardPerson") {
+      return replayPerson(fixture);
     }
     if (tag === "people.planWindowHistory") {
       return replayHistory(payload, fixture);
@@ -448,6 +487,7 @@ export const makeFixtureRoster = () => {
     }
     if (tag === "schedule.updateStatus" || tag === "schedule.remove") {
       mutateStatus(tag, payload);
+      recordAnswer(tag, payload);
     }
 
     return fixture;

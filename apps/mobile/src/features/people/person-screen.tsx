@@ -39,11 +39,14 @@ import { useOrgTimeZone } from "../../lib/environment";
 import { planHref } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
+import { AnswerMenu } from "./answer-menu";
+import type { CommitmentChange } from "./commitment-answers";
 import { SEPARATOR } from "./dashboard";
 import { SignalChips } from "./people-row";
 import {
   commitmentGroups,
   commitmentPlan,
+  describeAssignment,
   describeCommitment,
   describeMonth,
   formatMonthDay,
@@ -58,7 +61,8 @@ import {
   describeSignal,
   formatWeekdayDayKey,
 } from "./team-health";
-import type { PersonDetail } from "./types";
+import type { MonthDay, PersonDetail } from "./types";
+import { useCommitmentChanges } from "./use-commitment-changes";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
 
@@ -68,9 +72,22 @@ const capitalized = (text: string): string =>
 const DIMMED_OPACITY = 0.55;
 
 const styles = StyleSheet.create({
+  answer: { paddingHorizontal: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
   // The header's line covers the first row's own.
   cardBody: { marginTop: -StyleSheet.hairlineWidth },
+  commitment: {
+    alignItems: "center",
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+  },
+  commitmentStacked: { alignItems: "stretch", flexDirection: "column" },
+  commitmentText: {
+    minHeight: Metrics.minimumTapTarget,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
   content: {
     gap: Spacing.lg,
     paddingBottom: Spacing.xxxl,
@@ -101,6 +118,7 @@ const styles = StyleSheet.create({
     rowGap: Spacing.xxs,
   },
   factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
+  fills: { flex: 1 },
   groupTitle: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -320,6 +338,78 @@ const Rotation = ({
   );
 };
 
+/** A day they are on a plan. It opens the plan; the answer changes in place while it can. */
+const CommitmentRow = ({
+  entry,
+  day,
+  isPast,
+  isBlocked,
+  onOpenPlan,
+  onChange,
+}: {
+  entry: MonthDay;
+  day: string;
+  isPast: boolean;
+  isBlocked: boolean;
+  onOpenPlan: (plan: PlanIds) => void;
+  onChange: ((change: CommitmentChange) => void) | null;
+}) => {
+  const stacked = useAccessibilityTextSize();
+  const plan = commitmentPlan(entry);
+  const text =
+    onChange === null ? describeCommitment(entry) : describeAssignment(entry);
+  return (
+    <View
+      style={[
+        styles.commitment,
+        stacked && onChange !== null ? styles.commitmentStacked : null,
+      ]}
+    >
+      <Pressable
+        accessibilityHint={plan === null ? undefined : "Opens the plan"}
+        accessibilityLabel={`${day}, ${text}${isBlocked ? ", blocked out" : ""}`}
+        accessibilityRole={plan === null ? "text" : "button"}
+        disabled={plan === null}
+        onPress={() => {
+          if (plan !== null) {
+            onOpenPlan(plan);
+          }
+        }}
+        style={({ pressed }) => [
+          styles.commitmentText,
+          styles.opens,
+          stacked ? null : styles.fills,
+          pressed ? styles.pressed : null,
+        ]}
+      >
+        <View style={styles.opensText}>
+          <AppText
+            color={isPast ? colors.inkSecondary : colors.ink}
+            font="rowTitleEmphasized"
+            tabular
+          >
+            {day}
+          </AppText>
+          <AppText color={colors.inkSecondary} font="meta">
+            {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
+          </AppText>
+        </View>
+        {plan === null || onChange !== null ? null : <Chevron />}
+      </Pressable>
+      {onChange === null ? null : (
+        <View style={styles.answer}>
+          <AnswerMenu
+            label={`${day}, ${text}`}
+            onChange={onChange}
+            status={entry.status}
+            testID={peopleTestIds.answer(entry.day, entry.kind)}
+          />
+        </View>
+      )}
+    </View>
+  );
+};
+
 /** The month's commitments, each opening its plan's Lineup, with blocked-out days and paging. */
 const Month = ({
   model,
@@ -331,6 +421,10 @@ const Month = ({
   onOpenPlan: (plan: PlanIds) => void;
 }) => {
   const zone = useOrgTimeZone();
+  const changes = useCommitmentChanges({
+    id: detail.person.id,
+    name: model.name ?? detail.person.name,
+  });
   const groups = commitmentGroups(
     detail.person.monthDays,
     detail.month,
@@ -400,47 +494,25 @@ const Month = ({
               </View>
             )}
             {group.entries.map((entry) => {
-              const plan = commitmentPlan(entry);
-              const day = formatMonthDay(detail.month, entry.day);
-              const text = describeCommitment(entry);
-              const isBlocked = blocked.has(entry.day);
+              const commitment = group.isPast
+                ? null
+                : changes.commitment(entry);
               return (
-                <View
-                  key={`${entry.day}-${entry.kind}-${entry.positionName ?? ""}-${entry.serviceTypeName ?? ""}-${entry.status ?? ""}`}
-                >
-                  <Pressable
-                    accessibilityHint={
-                      plan === null ? undefined : "Opens the plan"
-                    }
-                    accessibilityLabel={`${day}, ${text}${isBlocked ? ", blocked out" : ""}`}
-                    accessibilityRole={plan === null ? "text" : "button"}
-                    disabled={plan === null}
-                    onPress={() => {
-                      if (plan !== null) {
-                        onOpenPlan(plan);
-                      }
-                    }}
-                    style={({ pressed }) => [
-                      styles.row,
-                      styles.opens,
-                      pressed ? styles.pressed : null,
-                    ]}
-                  >
-                    <View style={styles.opensText}>
-                      <AppText
-                        color={group.isPast ? colors.inkSecondary : colors.ink}
-                        font="rowTitleEmphasized"
-                        tabular
-                      >
-                        {day}
-                      </AppText>
-                      <AppText color={colors.inkSecondary} font="meta">
-                        {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
-                      </AppText>
-                    </View>
-                    {plan === null ? null : <Chevron />}
-                  </Pressable>
-                </View>
+                <CommitmentRow
+                  day={formatMonthDay(detail.month, entry.day)}
+                  entry={entry}
+                  isBlocked={blocked.has(entry.day)}
+                  isPast={group.isPast}
+                  key={`${entry.day}-${entry.kind}-${entry.planPersonId ?? `${entry.positionName ?? ""}-${entry.serviceTypeName ?? ""}-${entry.status ?? ""}`}`}
+                  onChange={
+                    commitment === null
+                      ? null
+                      : (change) => {
+                          changes.change(commitment, change);
+                        }
+                  }
+                  onOpenPlan={onOpenPlan}
+                />
               );
             })}
           </View>
