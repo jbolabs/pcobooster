@@ -28,6 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAddSongToPlan } from "@/hooks/use-add-song-to-plan";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
@@ -115,6 +116,7 @@ const PlanChoices = ({
   });
   const planned = plansWithSong(useSongHistory(choice.song.id).data);
   const add = useAddSongToPlan(choice);
+  const addOnce = useMutateOnce(add);
 
   return (
     <div className="flex flex-col gap-0.5">
@@ -126,7 +128,7 @@ const PlanChoices = ({
           adding={add.isPending && add.variables.planId === plan.planId}
           disabled={add.isPending}
           onPick={() => {
-            add.mutate(plan, { onSuccess: onAdded });
+            addOnce(plan, { onSuccess: onAdded });
           }}
         />
       ))}
