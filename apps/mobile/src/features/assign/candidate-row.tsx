@@ -1,6 +1,12 @@
 import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { Glyph } from "../../components/glyph";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -47,43 +53,51 @@ const METER_WIDTH = 60;
 /** How tired they are, 0 to 100, with a bar that fills as they serve more. */
 export const TirednessMeter = ({
   tiredness: { value, label, tone },
+  grows = false,
 }: {
   tiredness: TirednessPresentation;
-}) => (
-  <View style={{ gap: 4, alignItems: "flex-end", width: METER_WIDTH }}>
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
-      <AppText
-        font="callout"
-        weight="semibold"
-        color={tone === "confirmed" ? colors.ink : toneColors[tone].text}
-        tabular
-        numberOfLines={1}
-      >
-        {value}
-      </AppText>
-      <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
-        {label}
-      </AppText>
-    </View>
-    <View
-      style={{
-        width: METER_WIDTH,
-        height: 4,
-        backgroundColor: colors.surfaceMuted,
-        borderRadius: 2,
-      }}
-    >
+  /** Widens with the text size, for a meter with a line to itself. */
+  grows?: boolean;
+}) => {
+  const { fontScale } = useWindowDimensions();
+  const width = METER_WIDTH * (grows ? Math.max(1, fontScale) : 1);
+  return (
+    <View style={{ gap: 4, alignItems: "flex-end", width }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
+        <AppText
+          font="callout"
+          weight="semibold"
+          color={tone === "confirmed" ? colors.ink : toneColors[tone].text}
+          tabular
+          numberOfLines={1}
+        >
+          {value}
+        </AppText>
+        <AppText font="caption2" color={colors.inkSecondary} numberOfLines={1}>
+          {label}
+        </AppText>
+      </View>
       <View
         style={{
-          width: (METER_WIDTH * value) / 100,
+          width,
           height: 4,
-          backgroundColor: toneColors[tone].meter,
+          backgroundColor: colors.surfaceMuted,
           borderRadius: 2,
         }}
-      />
+      >
+        <View
+          style={{
+            width: (width * value) / 100,
+            height: 4,
+            backgroundColor: toneColors[tone].meter,
+            borderRadius: 2,
+          }}
+        />
+      </View>
     </View>
-  </View>
-);
+  );
+};
+
 interface CandidateRowProps {
   person: PersonWithAvailability;
   presentation: CandidatePresentation;

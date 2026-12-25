@@ -4,6 +4,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 
 import type { AssignmentIdentity } from "./assignment";
 
@@ -34,11 +35,11 @@ export const filled = (position: TeamPosition): number =>
   (position.filledConfirmedCount ?? 0) + (position.filledPendingCount ?? 0);
 export const isTemporary = (position: TeamPosition): boolean =>
   position.source !== undefined && position.source !== "team_position";
-/** Only existing needed-position records can be adjusted. */
+/** Only existing needed-position records can be adjusted, usually left open or not. */
 export const canAddSlot = (position: TeamPosition): boolean =>
-  openSlots(position) > 0 || (position.neededPositionId ?? "") !== "";
+  allOpenSlots(position) > 0 || (position.neededPositionId ?? "") !== "";
 export const canRemoveSlot = (position: TeamPosition): boolean =>
-  openSlots(position) > 0;
+  allOpenSlots(position) > 0;
 
 export const staffing = (groups: readonly TeamPositionGroup[]) => {
   const result = { confirmed: 0, pending: 0, declined: 0, open: 0 };

@@ -2,6 +2,8 @@ import { speculativeQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { foldUsuallyOpen } from "@pcobooster/planning-center-models/usual-staffing";
+import type { UsualPosition } from "@pcobooster/planning-center-models/usual-staffing";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -15,6 +17,7 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { rosterAccess } from "../plan/access";
 import { planReads } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
+import { usualStaffingKey } from "../plan/usual-staffing";
 import { staffingNeed, weekPlans } from "./week-staffing";
 import type { StaffingNeed } from "./week-staffing";
 
@@ -81,9 +84,17 @@ export const useStaffingNeed = (
   const context = useProductClient();
   const cache = useQueryClient();
   const key = planReads.groups(context, rosterIds(row)).queryKey;
-  const groups = useSyncExternalStore(
-    (changed) => cache.getQueryCache().subscribe(changed),
-    () => cache.getQueryData<TeamPositionGroup[]>(key)
+  const subscribe = (changed: () => void) =>
+    cache.getQueryCache().subscribe(changed);
+  const groups = useSyncExternalStore(subscribe, () =>
+    cache.getQueryData<TeamPositionGroup[]>(key)
   );
-  return enabled && groups !== undefined ? staffingNeed(groups) : null;
+  // Known once one of the service type's plans has been opened; not worth reading here.
+  const usualKey = usualStaffingKey(context.scope, row.serviceTypeId);
+  const usual = useSyncExternalStore(subscribe, () =>
+    cache.getQueryData<UsualPosition[] | null>(usualKey)
+  );
+  return enabled && groups !== undefined
+    ? staffingNeed(foldUsuallyOpen(groups, usual))
+    : null;
 };

@@ -51,6 +51,18 @@ export const savedSetSchema = Schema.Struct({
   keepUntil: Schema.Number,
 });
 export type SavedSet = typeof savedSetSchema.Type;
+/** What a service type's last few plans had on each position. */
+const usualStaffingSchema = Schema.NullOr(
+  Schema.mutable(
+    Schema.Array(
+      Schema.Struct({
+        key: Schema.String,
+        filled: Schema.Number,
+        asked: Schema.Number,
+      })
+    )
+  )
+);
 export const localQuerySchemas = {
   "songs.recent": Schema.Array(
     Schema.Struct({ id, title: label, author: label })
@@ -59,5 +71,6 @@ export const localQuerySchemas = {
     Schema.isMaxLength(10)
   ),
   "people.preferences": peoplePreferencesSchema,
+  "plan.usualStaffing": usualStaffingSchema,
   "practice.savedSets": Schema.Array(savedSetSchema),
 } satisfies Readonly<Record<string, Schema.Top>>;

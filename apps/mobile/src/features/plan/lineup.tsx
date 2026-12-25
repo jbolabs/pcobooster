@@ -15,6 +15,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { AddPositionSheet } from "../assign/add-position-sheet";
 import type { RosterAccess } from "./access";
+import { EarlierTeamButton } from "./earlier-team";
 import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
@@ -24,6 +25,7 @@ import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
 import { useRosterConflicts } from "./use-roster-conflicts";
+import { useUsualGroups } from "./usual-staffing";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
 const showSlotActions = (
@@ -77,6 +79,9 @@ export const PlanLineup = ({
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
   const conflicts = useRosterConflicts(ids, groups);
+  const plan = useQuery(planReads.plan(context, ids));
+  const date = plan.data?.sortDate;
+  const usual = useUsualGroups(ids.serviceTypeId, date, groups);
   if (groups === undefined) {
     return (
       <View style={{ padding: 16 }}>
@@ -92,6 +97,8 @@ export const PlanLineup = ({
   const openPosition = (teamId: string, positionId: string) => {
     router.push(navigationPath(assignHref(ids, teamId, positionId)));
   };
+  /** Someone who schedules only the teams they lead can't fill a whole plan. */
+  const schedulesWholePlan = canSchedule && notice === null;
   const addTeam = canSchedule ? (
     <PillButton
       kind={groups.length === 0 ? "primary" : "secondary"}
@@ -121,15 +128,34 @@ export const PlanLineup = ({
   if (groups.length === 0) {
     return (
       <>
-        <EmptyState artwork="plan" title="No positions yet" actions={addTeam} />
+        <EmptyState
+          artwork="plan"
+          title="No positions yet"
+          actions={
+            addTeam === undefined ? undefined : (
+              <>
+                {addTeam}
+                {schedulesWholePlan ? (
+                  <EarlierTeamButton
+                    ids={ids}
+                    date={date}
+                    groups={groups}
+                    wide={false}
+                  />
+                ) : null}
+              </>
+            )
+          }
+        />
         {addTeamSheet}
       </>
     );
   }
+  const counted = usual.groups ?? groups;
   const people = collectUnnotifiedPeople(groups);
   // Filling the last open spot ends that focus.
   const activeFocus =
-    focus === null || staffing(groups)[focus] === 0 ? null : focus;
+    focus === null || staffing(counted)[focus] === 0 ? null : focus;
   return (
     <View
       testID="plan-lineup"
@@ -150,10 +176,17 @@ export const PlanLineup = ({
           </AppText>
         </View>
       )}
-      <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
-      {/* Someone who schedules only the teams they lead can't fill a whole plan. */}
-      {canSchedule && notice === null ? (
-        <FillLineupButton ids={ids} groups={groups} />
+      <StaffingStrip focus={activeFocus} groups={counted} onFocus={setFocus} />
+      {schedulesWholePlan ? (
+        <>
+          <FillLineupButton
+            ids={ids}
+            date={date}
+            groups={groups}
+            usual={usual}
+          />
+          <EarlierTeamButton ids={ids} date={date} groups={groups} />
+        </>
       ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
@@ -172,13 +205,14 @@ export const PlanLineup = ({
           </View>
         </SurfaceColorProvider>
       )}
-      {focusLineup(groups, activeFocus).map((group) => (
+      {focusLineup(counted, activeFocus).map((group) => (
         <TeamSection
           key={group.teamId}
           group={group}
           conflicts={conflicts}
           // What was asked for is never hidden inside a closed team.
           collapsed={activeFocus === null && collapsed.has(group.teamId)}
+          focused={activeFocus !== null}
           onToggle={() => {
             onToggle(group.teamId);
           }}

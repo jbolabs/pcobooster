@@ -1,0 +1,55 @@
+appId: com.pcobooster.ios
+---
+# Route /services/1101/plans/881261025/lineup: parking stays out of the open count because recent
+# plans left it open too. An earlier team is reviewed, switched, changed by hand, added and undone.
+- extendedWaitUntil:
+    visible: "Fill 9 open positions"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "earlier-team"
+      enabled: true
+    timeout: 30000
+- takeScreenshot: earlier-before
+- scrollUntilVisible:
+    element:
+      id: "lineup-usually-open"
+    direction: DOWN
+- takeScreenshot: earlier-usually-open
+- scrollUntilVisible:
+    element:
+      id: "earlier-team"
+    direction: UP
+- tapOn:
+    id: "earlier-team"
+- extendedWaitUntil:
+    visible: "Add [1-9][0-9]?"
+    timeout: 60000
+- assertVisible: "From, Most recent, .*"
+- takeScreenshot: earlier-team
+- tapOn: "From, Most recent, .*"
+- takeScreenshot: earlier-menu
+- tapOn: "Sep 20, 2026"
+- extendedWaitUntil:
+    visible: "From, Sep 20, 2026"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Add [1-9][0-9]?"
+    timeout: 60000
+- tapOn: "Drums, .*"
+- assertVisible: "Leave open"
+- takeScreenshot: earlier-choices
+- tapOn: "Leave open"
+- assertVisible: "Drums, left open"
+- tapOn:
+    id: "fill-lineup-add"
+- extendedWaitUntil:
+    visible: "Added [0-9]+ (person|people). Undo"
+    timeout: 60000
+- takeScreenshot: earlier-added
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    notVisible: "Added [0-9]+ (person|people). Undo"
+    timeout: 30000
+- takeScreenshot: earlier-undone
