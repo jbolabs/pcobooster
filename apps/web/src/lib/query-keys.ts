@@ -115,6 +115,8 @@ export const queryKeys = {
   ) => ["plan-file-link", serviceTypeId, planId, fileId, as] as const,
   planTimes: (serviceTypeId: string | null, planId: string | null) =>
     ["plan-times", serviceTypeId, planId] as const,
+  planNotes: (serviceTypeId: string, planId: string) =>
+    ["plan-notes", serviceTypeId, planId] as const,
   songSearch: (query: string) => ["song-search", query] as const,
   songLibrary: () => ["song-library"] as const,
   songSuggestions: () => ["song-suggestions"] as const,

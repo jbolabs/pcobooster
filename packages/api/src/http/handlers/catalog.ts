@@ -5,6 +5,7 @@ import {
   getCatalogOrganization,
   getCatalogPlanHistory,
   getCatalogPlan,
+  getCatalogPlanNotes,
   getCatalogPlans,
   getCatalogPlanTemplates,
   getCatalogPositions,
@@ -38,6 +39,7 @@ export const CatalogHandlers = Layer.mergeAll(
         createCatalogPlan({ ...params, ...payload })
       )
       .handle("plan", ({ params }) => getCatalogPlan(params))
+      .handle("planNotes", ({ params }) => getCatalogPlanNotes(params))
       .handle("updatePlan", ({ params, payload }) =>
         updateCatalogPlan({ ...params, ...payload })
       )

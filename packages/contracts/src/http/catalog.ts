@@ -155,6 +155,20 @@ export const planTitlesSchema = Schema.Struct({
   seriesTitle: Schema.String,
 });
 
+/** What leaders wrote on the plan itself under one of the church's categories, such as Parking. */
+export const planNoteCategorySchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  notes: mutableArray(
+    Schema.Struct({
+      id: Schema.String,
+      content: Schema.String,
+      /** The names of the teams the note is for; empty when it names none. */
+      teams: mutableArray(Schema.String),
+    })
+  ),
+});
+
 const PLAN = ["serviceTypeId", "planId"] as const;
 const SERVICE_TYPE = ["serviceTypeId"] as const;
 
@@ -207,6 +221,11 @@ export const catalog = planningCenterGroup(
     payload: Struct.omit(updatePlanInputSchema.fields, PLAN),
     success: planTitlesSchema,
   }),
+  /** In the church's own order; empty when the plan has no notes. */
+  read("planNotes", "/service-types/:serviceTypeId/plans/:planId/notes", {
+    params: planInputSchema.fields,
+    success: mutableArray(planNoteCategorySchema),
+  }),
   /** Nearest first; empty when the plan doesn't exist or nothing is on that side. */
   read(
     "adjacentPlans",
@@ -241,6 +260,7 @@ export type TeamPosition = typeof teamPositionSchema.Type;
 export type TeamPositionGroup = typeof teamPositionGroupSchema.Type;
 export type PlanHistoryPage = typeof planHistoryPageSchema.Type;
 export type PlanTemplate = typeof planTemplateSchema.Type;
+export type PlanNoteCategory = typeof planNoteCategorySchema.Type;
 export type CreatedPlan = typeof createdPlanSchema.Type;
 export type CreatePlanInput = typeof createPlanInputSchema.Type;
 export type UpdatePlanInput = typeof updatePlanInputSchema.Type;
