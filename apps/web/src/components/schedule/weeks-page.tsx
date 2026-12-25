@@ -13,6 +13,7 @@ import {
   PhoneSideScroll,
 } from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
+import { PrintWeeksButton } from "@/components/schedule/print-weeks";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import { WeeksPeopleTeam } from "@/components/schedule/weeks-people-team";
 import {
@@ -165,6 +166,7 @@ const countSeats = (weeks: readonly ReviewWeek[]): number =>
 const WeeksHeader = ({
   serviceTypeId,
   view,
+  weeks,
   openCount,
   review,
   onFill,
@@ -173,6 +175,7 @@ const WeeksHeader = ({
 }: {
   serviceTypeId: string;
   view: WeeksView;
+  weeks: readonly WeekPlan[];
   /** Open seats that can be filled together; none hides the button. */
   openCount: number;
   review: {
@@ -196,6 +199,11 @@ const WeeksHeader = ({
             Fill {openCount} open
           </Button>
         )}
+        <PrintWeeksButton
+          serviceTypeId={serviceTypeId}
+          view={view}
+          weeks={weeks}
+        />
         <WeeksViewTabs view={view} />
       </div>
     ) : (
@@ -276,6 +284,7 @@ export const WeeksPage = ({
       <WeeksHeader
         serviceTypeId={serviceTypeId}
         view={view}
+        weeks={weeks}
         openCount={canFill ? countSeats(fillable) : 0}
         review={
           reviewWeeks.length > 0
