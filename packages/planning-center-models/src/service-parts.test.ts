@@ -115,4 +115,29 @@ describe(serviceLengths, () => {
       [[4260, 5400]],
     ]);
   });
+
+  it("plans no time for what is kept aside in case it's needed", () => {
+    const items = [
+      item("Song", "song", 1, 3000),
+      item("Back-up songs", "header", 2),
+      item("Spare song", "song", 3, 900),
+      item("Closing", "header", 4),
+      item("Announcements", "item", 5, 600),
+    ];
+    expect(
+      serviceLengths(items, [evening]).map(({ planned, slot }) => [
+        planned,
+        slot,
+      ])
+    ).toStrictEqual([[3600, 3600]]);
+  });
+
+  it("isn't complete until the order fills half its time", () => {
+    const found = [1799, 1800].flatMap((seconds) =>
+      serviceLengths([item("Song", "song", 1, seconds)], [evening]).map(
+        ({ isComplete }) => isComplete
+      )
+    );
+    expect(found).toStrictEqual([false, true]);
+  });
 });
