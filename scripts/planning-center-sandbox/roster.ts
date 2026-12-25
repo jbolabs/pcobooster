@@ -7,6 +7,9 @@ export const sandboxPeople = {
   casey: "203771591",
 } as const;
 
+/** Signs in as a Scheduled Viewer. Never Casey, whom Apple’s reviewers use. */
+export const sandboxViewer = "riley";
+
 export const sandboxPositions = {
   vocals: "40064760",
   guitar: "40064761",

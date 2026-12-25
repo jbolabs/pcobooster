@@ -40,6 +40,7 @@ bun run sandbox:check-writes --sandbox --apple-review-is-over    # the real sand
 
 - **Never run it on the sandbox while Apple is reviewing the iPhone app**, which signs in to this church. The second flag is there to make you check. It needs the Mac's `sandbox` Keychain scope, and nothing else may be changing the sandbox.
 - Add `--signups` to try a signup sheet (PR 541). It stops once and asks you to turn the sheet on in the browser.
+- Add `--viewer` to see what a Scheduled Viewer can read: a song on their plan, its chart, the Songs list, the People list. It needs a token of Riley’s. Once, after a review: in the browser give Riley a login and Scheduled Viewer access for both plans and songs, sign in as Riley, create a personal access token, and save it with `bun run secrets:set sandbox-viewer PLANNING_CENTER_CLIENT` and `PLANNING_CENTER_PAT`. Don’t lower Casey’s access; Apple’s reviewers use that login.
 - `PASS` and `FAIL` are about pcobooster. `ANSWER` is what Planning Center did. In a rehearsal the answers are assumptions written into `stand-in.ts`, so correct that file after a real run.
 
 It works on a plan a month past the last one, two songs, and blockouts it makes itself, then deletes them and compares the church's plans, songs and blockouts with how they were. `guard.ts` checks the organization before the first request and refuses any write to a record the run did not make. Records start with "pcobooster write check". If a run is interrupted, the next one deletes what it left; only a plan cut off before it was named needs deleting by hand.

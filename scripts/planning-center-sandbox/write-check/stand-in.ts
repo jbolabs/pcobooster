@@ -7,7 +7,7 @@ import { isString } from "@pcobooster/planning-center-models/json";
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
-import { sandboxPeople, sandboxPositions } from "../roster";
+import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
 import { SERVICES } from "./guard";
 
 type Json = Schema.Json;
@@ -27,6 +27,13 @@ export interface StandIn {
   /** Every write it received, in order. */
   readonly writes: readonly string[];
 }
+
+/** The credential that signs in to the stand-in as a Scheduled Viewer. */
+export const standInViewer = {
+  applicationId: "stand-in-viewer",
+  secret: "stand-in-viewer",
+};
+const VIEWER_AUTHORIZATION = `Basic ${Buffer.from(`${standInViewer.applicationId}:${standInViewer.secret}`).toString("base64")}`;
 
 export interface Behavior {
   /** Unscheduling someone puts their open spot back. */
@@ -465,6 +472,42 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     }
   };
 
+  /**
+   * What Planning Center’s help says of a Scheduled Viewer: no Songs or People page, but the
+   * songs on plans they serve on. That the API follows the help is an assumption.
+   */
+  const viewerMayRead = ([kind, id]: readonly string[]): boolean => {
+    if (kind === "people") {
+      return id === sandboxPeople[sandboxViewer];
+    }
+    const plans = new Set(
+      all("PlanPerson", "person", sandboxPeople[sandboxViewer]).map((row) =>
+        linkId(row, "plan")
+      )
+    );
+    return (
+      kind !== "songs" ||
+      all("Item", "song", id ?? "").some((item) =>
+        plans.has(linkId(item, "plan"))
+      )
+    );
+  };
+
+  const readAsViewer = (path: readonly string[], url: URL): Response => {
+    const me = find("Person", sandboxPeople[sandboxViewer]);
+    if (path[0] === "me" && me !== undefined) {
+      const attributes = {
+        ...me.attributes,
+        max_plan_permissions: "Scheduled Viewer",
+        song_permissions: "Scheduled Viewer",
+      };
+      return Response.json({ data: { ...me, attributes } });
+    }
+    return viewerMayRead(path)
+      ? read(path, url)
+      : Response.json({ errors: [{ title: "Forbidden" }] }, { status: 403 });
+  };
+
   const respond = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     const path = url.pathname
@@ -473,7 +516,9 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
       .split("/")
       .filter((part) => part !== "");
     if (request.method === "GET") {
-      return read(path, url);
+      return request.headers.get("Authorization") === VIEWER_AUTHORIZATION
+        ? readAsViewer(path, url)
+        : read(path, url);
     }
     writes.push(`${request.method} ${url.pathname}`);
     const row = find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "");

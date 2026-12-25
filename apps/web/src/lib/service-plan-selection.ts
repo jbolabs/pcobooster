@@ -51,8 +51,29 @@ export const servicePlanWindows = (
     };
   });
 
-/** How many windows ahead a search looks by itself, about 12 weeks; the button goes further. */
-export const SEARCH_WINDOWS_AHEAD = 5;
+/** How many windows ahead a search or a gap is followed, about 12 weeks; the button goes further. */
+const FOLLOWED_WINDOWS_AHEAD = 5;
+
+/**
+ * Whether reaching the end of the list loads more by itself. A window with no plans ends the
+ * list, unless the person serves later: a volunteer sees only their own plans, which can be
+ * weeks apart.
+ */
+export const loadsMoreAtEnd = ({
+  windowsAhead,
+  searching,
+  lastWindowHasPlans,
+  servesLater,
+}: {
+  windowsAhead: number;
+  searching: boolean;
+  lastWindowHasPlans: boolean;
+  servesLater: boolean;
+}): boolean =>
+  lastWindowHasPlans && !searching
+    ? true
+    : (lastWindowHasPlans || servesLater) &&
+      windowsAhead < FOLLOWED_WINDOWS_AHEAD;
 
 /** The last day the given windows cover. */
 export const lastDayOfWindows = (

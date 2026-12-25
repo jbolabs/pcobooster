@@ -24,6 +24,7 @@ import {
   SetSongsSkeleton,
 } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Panel,
   PanelBody,
@@ -40,6 +41,7 @@ import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { readFailureOf } from "@/lib/load-failure";
 import { planSubtitlesOf } from "@/lib/plan-heading";
+import { formatDayKey } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
 
 /** The song under the pointer, so every set that has it can show where. */
@@ -295,8 +297,16 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const [pastWindows, setPastWindows] = useKeptState("songs.sets", () => 1);
   const [pointedSongId, setPointedSongId] = useState<string | null>(null);
   const pointed = { songId: pointedSongId, point: setPointedSongId };
-  const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
-    useRecentSets(serviceTypeId, pastWindows);
+  const {
+    upcoming,
+    past,
+    since,
+    isPending,
+    isFetching,
+    error,
+    retry,
+    timeZone,
+  } = useRecentSets(serviceTypeId, pastWindows);
   const { data: serviceTypes = [] } = useServiceTypes();
   const serviceTypeName =
     serviceTypes.find(({ id }) => id === serviceTypeId)?.name ?? "";
@@ -314,7 +324,9 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   } | null>(null);
   const [nextSet, ...laterSets] = upcoming;
 
-  if (upcoming.length === 0 && past.length === 0) {
+  const nothingListed = upcoming.length === 0 && past.length === 0;
+
+  if (nothingListed) {
     if (error !== null) {
       return (
         <LoadErrorPage
@@ -331,6 +343,13 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   }
   return (
     <>
+      {nothingListed ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No plans since {formatDayKey(since)}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : null}
       <SetsSection
         title="Coming up"
         serviceTypeId={serviceTypeId}
