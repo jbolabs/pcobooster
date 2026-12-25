@@ -60,6 +60,9 @@ export const personSearchSchema = routeSearch({
   month: optionalParam,
 });
 
+/** Weeks: whether rows are positions, the default, or `people`. */
+export const weeksSearchSchema = routeSearch({ view: optionalParam });
+
 /**
  * Songs: the view (`sets`; the library when absent), which songs the library lists and their
  * order, and the service type whose sets show. Unknown values fall back.

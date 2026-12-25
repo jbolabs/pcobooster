@@ -13,22 +13,20 @@ import type {
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarSearch, CircleAlert, UserPlus } from "lucide-react";
+import { CircleAlert, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
-import { toast } from "sonner";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import { ReplaceDeclined } from "@/components/schedule/declined-person";
 import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
-import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import { CellSkeleton } from "@/components/schedule/weeks-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Item } from "@/components/ui/item";
 import {
   ResponsivePopover,
@@ -58,21 +56,13 @@ const FilledPerson = ({
   const { isHighlighted, highlightProps } = usePersonHighlight(
     person.personId ?? null
   );
-  const status = getPlanPersonStatusValue(person);
   const nameId = useId();
   return (
-    <PlanPersonStatusMenu
-      planPersonId={person.planPersonId}
-      currentStatus={status}
+    <WeeksPersonMenu
       serviceTypeId={serviceTypeId}
-      personId={person.personId}
-      personName={person.name}
       planId={planId}
-      teamId={position.teamId}
-      positionId={position.id}
-      onError={(message) => {
-        toast.error(message);
-      }}
+      position={position}
+      person={person}
       trigger={
         <Item
           size="row"
@@ -80,7 +70,7 @@ const FilledPerson = ({
           {...highlightProps}
           render={<button type="button" aria-labelledby={nameId} />}
         >
-          <AvatarStatus status={status} size="sm">
+          <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
             <Avatar size="sm">
               <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
               <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
@@ -94,24 +84,7 @@ const FilledPerson = ({
           </span>
         </Item>
       }
-    >
-      <DropdownMenuItem
-        render={
-          <Link
-            {...planSlotLink({
-              serviceTypeId,
-              planId,
-              view: "assign",
-              teamId: position.teamId,
-              positionId: position.id,
-            })}
-          />
-        }
-      >
-        <CalendarSearch className="size-3.5" aria-hidden />
-        Open in Assign
-      </DropdownMenuItem>
-    </PlanPersonStatusMenu>
+    />
   );
 };
 

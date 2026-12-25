@@ -38,6 +38,8 @@ export interface AwayMember {
 }
 
 export interface TeamAway {
+  /** Everyone on the team, scheduled or not. */
+  readonly members: readonly AwayMember["person"][];
   /** Who is away, by plan id. */
   readonly byPlanId: ReadonlyMap<string, readonly AwayMember[]>;
   readonly blockedByPersonId: ReadonlyMap<string, readonly BlockedTime[]>;
@@ -135,6 +137,7 @@ export const useTeamAway = ({
         return null;
       }
       return {
+        members,
         byPlanId: new Map(
           plans.map(({ planId, planDate, times }) => [
             planId,
