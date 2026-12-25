@@ -347,13 +347,15 @@ export const usePeopleDashboard = ({
     scope,
     dashboard,
     isRosterLoading: rosterQuery.isPending,
-    isRosterError: rosterQuery.isError && !roster,
+    /** Why there are no teams to show; null once a roster is in. */
+    rosterError: roster === undefined ? rosterQuery.error : null,
     isRetryingRoster: rosterQuery.isFetching,
     retryRoster,
     isFetching:
       rosterQuery.isFetching || batchQueries.some((query) => query.isFetching),
     isLoadingActivity,
-    failedBatchCount: failedBatches.length,
+    /** Why some schedules are missing; null when none failed. */
+    activityError: failedBatches[0]?.error ?? null,
     retryFailed,
     canLoadMore:
       roster !== undefined &&

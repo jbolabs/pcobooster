@@ -9,6 +9,7 @@ import {
   buildMonthDays,
   defaultPeopleDashboardScope,
   describeCoverage,
+  noSchedulesLoaded,
   initialScopeLoadCount,
   matchesPeopleQuery,
   matrixPageStart,
@@ -176,6 +177,14 @@ describe(describeCoverage, () => {
     expect(describeCoverage(coverage(32, 48, 230), false)).toBe(
       "Based on 32 of 230 people"
     );
+  });
+
+  it("tells schedules that all failed from a scope with nobody in it", () => {
+    expect(
+      [coverage(0, 40, 40), coverage(16, 40, 40), coverage(0, 0, 0)].map(
+        noSchedulesLoaded
+      )
+    ).toStrictEqual([true, false, false]);
   });
 });
 
