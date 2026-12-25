@@ -118,7 +118,7 @@ export const RecentSetsScreen = () => {
     <>
       <Stack.Screen
         options={{
-          ...pageTitleOptions("Recent sets", current?.name),
+          ...pageTitleOptions("Sets", current?.name),
           unstable_headerRightItems: () => serviceTypeMenu(model),
         }}
       />

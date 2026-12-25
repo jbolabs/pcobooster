@@ -1,5 +1,6 @@
 /** Validated local data uses the same scoped cache and revocable storage lease as API reads. */
 import { planFileSchema } from "@pcobooster/contracts/http/plan-files";
+import { seenPlansSchema } from "@pcobooster/planning-center-models/seen-songs";
 import { Schema } from "effect";
 
 const id = Schema.String.check(
@@ -71,6 +72,7 @@ export const localQuerySchemas = {
     Schema.isMaxLength(10)
   ),
   "people.preferences": peoplePreferencesSchema,
+  "plan.seenSongs": seenPlansSchema,
   "plan.usualStaffing": usualStaffingSchema,
   "practice.savedSets": Schema.Array(savedSetSchema),
 } satisfies Readonly<Record<string, Schema.Top>>;

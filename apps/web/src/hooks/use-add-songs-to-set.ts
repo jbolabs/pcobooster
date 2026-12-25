@@ -18,6 +18,7 @@ import { newSongItem, songItemAgain } from "@/lib/new-song-item";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
 import {
   applyPlanItemsOptimisticUpdate,
+  changePlanItems,
   discardPlanItemsSnapshot,
   failedPlanItemsChange,
   settlePlanItemsQuery,
@@ -74,7 +75,8 @@ const dropItems = (
   { serviceTypeId, planId }: SetAddress,
   itemIds: ReadonlySet<string>
 ) => {
-  queryClient.setQueryData<PlanItem[]>(
+  changePlanItems(
+    queryClient,
     queryKeys.planItems(serviceTypeId, planId),
     (current) => current?.filter(({ id }) => !itemIds.has(id))
   );
@@ -142,7 +144,7 @@ const removeAdded = async (
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
     if (!(await deleteItem(set, item.id))) {
       kept.push(item);
-      queryClient.setQueryData<PlanItem[]>(queryKey, (current = []) =>
+      changePlanItems(queryClient, queryKey, (current = []) =>
         insertPlanItem(current, item)
       );
     }

@@ -46,34 +46,34 @@ export const useSongHistories = (songIds: readonly string[]) => {
   );
 };
 
-/** When a coming plan's songs were sung before it, for someone who can still change them. */
+/** When a coming plan's songs were sung before it, once `wanted`. */
 const useEarlierPlays = (
   items: readonly PlanItem[] | undefined,
   planDate: Date | null,
-  canEdit: boolean
+  wanted: boolean
 ): EarlierPlays | undefined => {
   const timeZone = useOrganizationTimeZone();
-  const wanted =
-    canEdit && planDate !== null && isUpcoming(planDate.toISOString());
+  const reads =
+    wanted && planDate !== null && isUpcoming(planDate.toISOString());
   const histories = useSongHistories(
-    wanted
+    reads
       ? (items ?? []).flatMap(({ song }) => (song === null ? [] : [song.id]))
       : []
   );
-  return wanted ? earlierPlaysOf(histories, planDate, timeZone) : undefined;
+  return reads ? earlierPlaysOf(histories, planDate, timeZone) : undefined;
 };
 
 /** What stands out about a plan's songs: hard key changes, recent repeats and new ones. */
 export const usePlanInsights = (
   items: readonly PlanItem[],
   planDate: Date | null,
-  canEdit: boolean
+  wanted: boolean
 ) =>
-  buildPlanInsights(items, planDate, useEarlierPlays(items, planDate, canEdit));
+  buildPlanInsights(items, planDate, useEarlierPlays(items, planDate, wanted));
 
 /** Only the new ones; empty until their histories have been read. */
 export const usePlanNewSongs = (
   items: readonly PlanItem[] | undefined,
   planDate: Date | null,
-  canEdit: boolean
-) => newSongItems(items ?? [], useEarlierPlays(items, planDate, canEdit));
+  wanted: boolean
+) => newSongItems(items ?? [], useEarlierPlays(items, planDate, wanted));

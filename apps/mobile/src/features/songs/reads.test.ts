@@ -306,6 +306,12 @@ describe("recently opened songs", () => {
 describe("song destinations", () => {
   it("builds stable song and chart routes", () => {
     expect(songHref("5501")).toBe("/songs/5501");
+    expect(songHref("5501", { arrangementId: "55011", keyId: "550112" })).toBe(
+      "/songs/5501?arrangement=55011&keyId=550112"
+    );
+    expect(songHref("5501", { arrangementId: "55011", keyId: null })).toBe(
+      "/songs/5501?arrangement=55011"
+    );
     expect(songChartHref("5501")).toBe("/songs/5501/chart");
     expect(songChartHref("5501", "55011", "key-550112")).toBe(
       "/songs/5501/chart?arrangement=55011&target=key-550112"

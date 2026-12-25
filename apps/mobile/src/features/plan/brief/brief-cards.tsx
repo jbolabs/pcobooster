@@ -174,10 +174,13 @@ const ItemFacts = ({ item }: { item: BriefItem }) => (
 
 const ItemRow = ({
   item,
+  change,
   divided,
   onOpen,
 }: {
   item: BriefItem;
+  /** "Now in A, was G", when the song changed since the reader last looked. */
+  change: string | null;
   divided: boolean;
   /** Opens the song's chart; null when it has none to open. */
   onOpen: (() => void) | null;
@@ -221,6 +224,11 @@ const ItemRow = ({
             </AppText>
           )}
         </View>
+        {change === null ? null : (
+          <AppText color={colors.statusPendingText} font="meta">
+            {change}
+          </AppText>
+        )}
         <ItemFacts item={item} />
       </View>
     </>
@@ -238,7 +246,9 @@ const ItemRow = ({
     <Pressable
       key={layout}
       accessibilityHint="Opens the chart"
-      accessibilityLabel={itemLabel(item)}
+      accessibilityLabel={
+        change === null ? itemLabel(item) : `${itemLabel(item)}. ${change}`
+      }
       accessibilityRole="button"
       onPress={onOpen}
       style={({ pressed }) => [
@@ -254,9 +264,12 @@ const ItemRow = ({
 
 export const BriefOrder = ({
   order,
+  changes,
   openChart,
 }: {
   order: readonly BriefItem[];
+  /** What changed since the reader last looked, by item. */
+  changes: ReadonlyMap<string, string>;
   /** Null while charts are off. */
   openChart: ((itemId: string) => void) | null;
 }) =>
@@ -279,6 +292,7 @@ export const BriefOrder = ({
         <ItemRow
           key={item.id}
           divided={index > 0 && order[index - 1]?.kind !== "header"}
+          change={changes.get(item.id) ?? null}
           item={item}
           onOpen={
             item.kind === "song" && openChart !== null
