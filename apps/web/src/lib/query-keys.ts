@@ -1,9 +1,6 @@
-export const scheduleMutationKey = ["schedule-write"] as const;
+import type { BlockedTimesWindow } from "@pcobooster/client/blocked-times";
 
-interface BlockedTimesWindow {
-  readonly from: string;
-  readonly to: string;
-}
+export const scheduleMutationKey = ["schedule-write"] as const;
 
 export const queryKeys = {
   accounts: () => ["planning-center-accounts"] as const,

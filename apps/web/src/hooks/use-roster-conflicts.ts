@@ -1,3 +1,4 @@
+import { inTurn } from "@pcobooster/client/quiet-reads";
 import {
   blockedTimesWindow,
   serviceDays,
@@ -36,7 +37,7 @@ import { createPlansQueryOptions } from "@/hooks/use-plans";
 import { loadServiceTypes } from "@/hooks/use-service-types";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { queryKeys } from "@/lib/query-keys";
-import { inTurn, orNoAccess, readQuietly } from "@/lib/read-quietly";
+import { orNoAccess, readQuietly } from "@/lib/read-quietly";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
 interface PlanToCheck {

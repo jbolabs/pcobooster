@@ -37,6 +37,18 @@
       "output": [
         {"id": "61001901", "reason": "Medical leave", "startsAt": "2026-09-01T07:00:00.000Z", "endsAt": "2027-01-01T07:59:00.000Z", "description": "Recovering from surgery", "share": true, "timeZone": "America/Los_Angeles"}
       ]
+    },
+    {
+      "match": {"personId": "4100125"},
+      "output": [
+        {"id": "61002501", "reason": "Out of town", "startsAt": "2026-10-03T07:00:00.000Z", "endsAt": "2026-10-05T06:59:00.000Z", "description": "Wedding in Bend", "share": true, "timeZone": "America/Los_Angeles"}
+      ]
+    },
+    {
+      "match": {"personId": "4100128"},
+      "output": [
+        {"id": "61002801", "reason": "Appointment", "startsAt": "2026-10-04T07:00:00.000Z", "endsAt": "2026-10-04T17:00:00.000Z", "description": "", "share": true, "timeZone": "America/Los_Angeles"}
+      ]
     }
   ]
 }

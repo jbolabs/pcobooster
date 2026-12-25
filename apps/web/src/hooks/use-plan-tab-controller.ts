@@ -1,5 +1,5 @@
 import { failureMessage } from "@pcobooster/client/product-client";
-import { speculativeQuery } from "@pcobooster/client/query";
+import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import {
@@ -50,7 +50,6 @@ import {
   retryMutation,
   showFailedSave,
 } from "@/lib/failed-save-toast";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { isWaiting } from "@/lib/is-waiting";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { createPlanHistory, noteContent, stepOf } from "@/lib/plan-history";

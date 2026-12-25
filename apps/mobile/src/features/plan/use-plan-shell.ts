@@ -33,6 +33,7 @@ import {
 } from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
+import { blockedTimesKeys } from "./roster-away";
 import { usePlanWriter } from "./use-plan-writer";
 
 export const usePlanShell = () => {
@@ -196,6 +197,13 @@ export const usePlanShell = () => {
     setRefreshing(true);
     void (async () => {
       try {
+        // The lineup's marks read again behind the refresh, which doesn't wait for them.
+        await cache.invalidateQueries({
+          queryKey: blockedTimesKeys.batches(context.scope),
+        });
+        void cache.invalidateQueries({
+          queryKey: blockedTimesKeys.rosters(context.scope),
+        });
         await refreshWhileOnline(async () => {
           await refreshPlanReads([
             async () => await plan.refetch(),

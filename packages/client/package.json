@@ -5,9 +5,11 @@
   "type": "module",
   "exports": {
     "./abort-signal": "./src/abort-signal.ts",
+    "./blocked-times": "./src/blocked-times.ts",
     "./create-plans": "./src/create-plans.ts",
     "./product-client": "./src/product-client.ts",
     "./query": "./src/query.ts",
+    "./quiet-reads": "./src/quiet-reads.ts",
     "./request-scheduler": "./src/request-scheduler.ts"
   },
   "scripts": {
