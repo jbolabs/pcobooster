@@ -97,6 +97,11 @@ export const isTransposingInstrument = (
 ): value is TransposingInstrument =>
   TRANSPOSING_INSTRUMENTS.some((instrument) => instrument === value);
 
+export const INSTRUMENT_NAMES: Record<TransposingInstrument, string> = {
+  Bb: "B♭ instrument",
+  Eb: "E♭ instrument",
+};
+
 /** How far above the key heard it is written: a trumpet's (B♭) C sounds B♭, an alto sax's E♭. */
 const WRITTEN_ABOVE: Record<TransposingInstrument, number> = { Bb: 2, Eb: 9 };
 

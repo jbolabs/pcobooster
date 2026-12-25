@@ -17,7 +17,8 @@ import {
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planReads } from "../reads";
 
-const PAST_ITEMS_STALE_MS = 3_600_000;
+/** What a past plan held no longer changes much. */
+export const PAST_ITEMS_STALE_MS = 3_600_000;
 
 /**
  * The run sheets of the last few plans at this service type, for what LIVE recorded in them.

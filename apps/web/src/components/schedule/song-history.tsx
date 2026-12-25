@@ -190,7 +190,7 @@ export const SongHistory = ({
         <ul className="flex flex-col">
           {rows.map((entry) => (
             <HistoryRow
-              key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}`}
+              key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}-${entry.arrangementName}`}
               entry={entry}
               note={songHistoryNote(entry, planId, planDate)}
               planId={planId}

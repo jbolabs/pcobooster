@@ -142,11 +142,6 @@ export interface SongChartReading {
   readonly note: string | null;
 }
 
-export const INSTRUMENT_NAMES: Record<TransposingInstrument, string> = {
-  Bb: "B♭ instrument",
-  Eb: "E♭ instrument",
-};
-
 /**
  * The key a B♭ or E♭ instrument reads the song in, such as `G` for a song in F, or `G to A` when
  * the plan changes key. Null when no key is known, or the chart has none and stays in concert.

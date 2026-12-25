@@ -1,0 +1,27 @@
+appId: com.pcobooster.ios
+---
+# A song without team notes offers what each team was told the last time.
+- extendedWaitUntil:
+    visible: "Steady Ground"
+    timeout: 60000
+- tapOn: "Steady Ground"
+- scrollUntilVisible:
+    element:
+      id: "plan-item-last-notes"
+    centerElement: true
+- assertVisible: "Notes from Sep 20"
+- assertVisible: "Band Bass out until chorus 2"
+- takeScreenshot: last-notes-offer
+- tapOn:
+    id: "plan-item-last-notes"
+- assertVisible:
+    id: "plan-item-note-Band"
+    text: "Bass out until chorus 2"
+- assertVisible:
+    id: "plan-item-note-Sound"
+    text: "Click only in the ears for the tag"
+- assertNotVisible:
+    id: "plan-item-last-notes"
+- takeScreenshot: last-notes-used
+- tapOn:
+    id: "plan-editor-close"
