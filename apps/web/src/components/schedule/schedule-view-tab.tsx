@@ -1,5 +1,4 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
-import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -17,6 +16,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -225,6 +225,8 @@ interface SchedulePeopleListProps {
   onSlot: PersonWithAvailability[];
   candidates: PersonWithAvailability[];
   exceptions: PersonWithAvailability[];
+  /** The name typed above the list. */
+  filter: string;
   selectedServiceTypeId: string | null;
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
@@ -268,6 +270,17 @@ const CandidateListStatus = ({
   );
 };
 
+/** The name typed, when nobody shown for the position has it. */
+const missingNameOf = (
+  filter: string,
+  matches: readonly PersonWithAvailability[],
+  scheduledNames: readonly string[]
+): string =>
+  matches.length > 0 ||
+  scheduledNames.some((name) => matchesSearchText(filter, name))
+    ? ""
+    : filter;
+
 const SchedulePeopleList = ({
   groups,
   onSelectSlot,
@@ -279,6 +292,7 @@ const SchedulePeopleList = ({
   onSlot,
   candidates,
   exceptions,
+  filter,
   selectedServiceTypeId,
   selectedPlanId,
   planReferenceDate = null,
@@ -312,7 +326,7 @@ const SchedulePeopleList = ({
   const offRosterFilled = filledPeople.filter(
     (person) => !onSlotIds.has(person.personId ?? person.id)
   );
-  const open = position === null ? 0 : openSlotCount(position);
+  const open = position === null ? 0 : allOpenSlots(position);
   const filledCount = onSlot.length + offRosterFilled.length;
   const dates = showHistory ? (
     <ScheduleDayDates planReferenceDate={planReferenceDate} />
@@ -388,18 +402,28 @@ const SchedulePeopleList = ({
               <span className="text-status-declined">{open} open</span>
             ) : null
           }
-          dates={dates}
+          dates={candidates.length > 0 ? dates : undefined}
         />
         <ItemList bleed="phone">
           <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
             {renderTile}
           </ScreenfulFirst>
-          {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
+          {candidates.length === 0 &&
+          filter === "" &&
+          selectedSlotUsesCustomPosition ? (
             <p className="text-muted-foreground px-4 py-2.5 text-sm">
               This position has no roster. Search for anyone below.
             </p>
           ) : null}
           <SomeoneElseRow
+            missingName={missingNameOf(
+              filter,
+              [...candidates, ...exceptions],
+              [
+                ...onSlot.map((person) => person.fullName),
+                ...offRosterFilled.map((person) => person.name),
+              ]
+            )}
             serviceTypeId={selectedServiceTypeId}
             planId={selectedPlanId}
             teamId={selectedTeam}
@@ -585,6 +609,7 @@ const ScheduleViewContent = ({
                 onSlot={onSlot}
                 candidates={filteredCandidates}
                 exceptions={filteredExceptions}
+                filter={deferredFilter.trim()}
                 selectedServiceTypeId={selectedServiceTypeId}
                 selectedPlanId={selectedPlanId}
                 planReferenceDate={planReferenceDate}

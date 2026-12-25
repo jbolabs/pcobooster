@@ -5,10 +5,9 @@ import type { PlanItemNote } from "@pcobooster/planning-center-models/types";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
-import { planReads } from "../reads";
+import { PAST_ITEMS_STALE_MS, planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { songReads } from "./reads";
-import { PAST_ITEMS_STALE_MS } from "./use-usual-length";
 
 export interface LastSongNotes {
   /** The day of the plan they were written for. */

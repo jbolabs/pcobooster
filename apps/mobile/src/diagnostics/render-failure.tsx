@@ -38,7 +38,7 @@ export const RenderFailure = ({ error, retry }: ErrorBoundaryProps) => {
         }
         artwork="warning"
         description="Something went wrong on this screen."
-        title="Couldn't Show This"
+        title="Couldn’t Show This"
       />
     </View>
   );

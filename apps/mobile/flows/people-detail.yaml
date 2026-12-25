@@ -23,8 +23,8 @@ appId: com.pcobooster.ios
     centerElement: true
 - tapOn:
     id: "person-month-previous"
-- assertVisible: "September 2026"
+- assertVisible: "September 2026.*"
 - tapOn:
     id: "person-month-next"
-- assertVisible: "October 2026"
+- assertVisible: "October 2026.*"
 - takeScreenshot: people-month

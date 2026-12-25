@@ -4,6 +4,7 @@ import {
   findRosterConflicts,
   rosterConflictLabel,
   scheduledPersonIds,
+  servingElsewhere,
   sharesServiceStart,
 } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
@@ -221,6 +222,21 @@ describe(describeRosterConflict, () => {
     away: { hours: null },
     sameTime: [{ serviceTypeName: "Kids", startsAt: new Date(NINE) }],
   };
+
+  it("says where someone not on this plan already serves at the same time", () => {
+    const kids = kidsAt(
+      ELEVEN,
+      person("eve"),
+      person("sam", { rawStatus: "D" })
+    );
+
+    expect(servingElsewhere("eve", sunday.times, [kids])).toStrictEqual([
+      { serviceTypeName: "Kids", startsAt: new Date(ELEVEN) },
+    ]);
+    expect(
+      ["sam", "ana"].flatMap((id) => servingElsewhere(id, sunday.times, [kids]))
+    ).toHaveLength(0);
+  });
 
   it("gives every reason, with times in the organization's zone", () => {
     expect(describeRosterConflict(both, ZONE)).toStrictEqual([

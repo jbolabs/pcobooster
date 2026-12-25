@@ -12,6 +12,7 @@ import type {
   PersonWithAvailability,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
+import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
@@ -25,7 +26,10 @@ import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
-import { CellSkeleton } from "@/components/schedule/weeks-skeletons";
+import {
+  CellSkeleton,
+  MissingWeekCell,
+} from "@/components/schedule/weeks-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
 import {
@@ -38,7 +42,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import { countWeek } from "@/lib/schedule/weeks-grid";
 
 const FilledPerson = ({
   serviceTypeId,
@@ -283,6 +286,7 @@ export const WeekHeading = ({
           {isNonEmptyString(title) ? title : "Untitled"}
         </span>
         <span className="text-muted-foreground min-h-4 text-xs font-normal tabular-nums">
+          {week.failed ? "Didn’t load" : null}
           {counts !== null && counts.open > 0 ? (
             <span className="text-status-declined">{counts.open} open</span>
           ) : null}
@@ -322,7 +326,7 @@ export const WeekCell = ({
   adding: string | null;
 }) => {
   if (week.groups === undefined) {
-    return <CellSkeleton />;
+    return <MissingWeekCell failed={week.failed} />;
   }
   if (position === null) {
     return null;

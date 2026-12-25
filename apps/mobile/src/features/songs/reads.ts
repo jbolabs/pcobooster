@@ -123,6 +123,7 @@ export const songHref = (songId: string): string =>
   `/songs/${encodeURIComponent(songId)}`;
 
 export const RECENT_SETS_HREF = "/songs/sets";
+export const ROTATION_HREF = "/songs/rotation";
 
 export const songChartHref = (
   songId: string,

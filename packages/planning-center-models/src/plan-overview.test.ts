@@ -123,6 +123,7 @@ describe(summarizeStaffing, () => {
       open: 2,
       total: 4,
       unnotified: 1,
+      unanswered: 1,
       teams: [
         {
           teamId: "band",
@@ -142,7 +143,57 @@ describe(summarizeStaffing, () => {
           openCount: 2,
         },
       ],
+      usuallyOpenPositions: [],
     });
+  });
+
+  it("lists spots usually left open apart, without counting them", () => {
+    const { open, total, teams, openPositions, usuallyOpenPositions } =
+      summarizeStaffing([
+        {
+          teamId: "band",
+          teamName: "Band",
+          positions: [
+            {
+              id: "strings",
+              name: "Strings",
+              teamId: "band",
+              neededCount: 1,
+              usuallyOpenCount: 3,
+            },
+          ],
+        },
+        {
+          teamId: "cafe",
+          teamName: "Cafe",
+          positions: [
+            {
+              id: "coffee",
+              name: "Coffee",
+              teamId: "cafe",
+              neededCount: 0,
+              usuallyOpenCount: 2,
+            },
+          ],
+        },
+      ]);
+
+    expect({
+      open,
+      total,
+      teams: teams.map(({ teamId }) => teamId),
+    }).toStrictEqual({ open: 1, total: 1, teams: ["band"] });
+    expect(
+      [openPositions, usuallyOpenPositions].map((positions) =>
+        positions.map(({ positionId, openCount }) => [positionId, openCount])
+      )
+    ).toStrictEqual([
+      [["strings", 1]],
+      [
+        ["strings", 3],
+        ["coffee", 2],
+      ],
+    ]);
   });
 });
 

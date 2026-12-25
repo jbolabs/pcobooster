@@ -19,7 +19,7 @@ export const isPlaceholderId = (id: string): boolean =>
 export class PlaceholderIdError extends Error {
   override readonly name = "PlaceholderIdError";
   constructor(id: string) {
-    super(`"${id}" hasn't been created in Planning Center yet.`);
+    super(`"${id}" hasn’t been created in Planning Center yet.`);
   }
 }
 

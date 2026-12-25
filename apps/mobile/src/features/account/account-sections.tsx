@@ -115,7 +115,7 @@ export const PlanningCenterSection = () => {
       title="Planning Center"
       footer={
         organizations.length > 1
-          ? `You're linked to ${organizations.length} Planning Center organizations. Switching reloads everything for the one you pick.`
+          ? `You’re linked to ${organizations.length} Planning Center organizations. Switching reloads everything for the one you pick.`
           : null
       }
     >
@@ -214,7 +214,7 @@ export const AboutSection = () => {
     try {
       await Linking.openURL(`https://pcobooster.com${path}`);
     } catch {
-      toasts.showError("Couldn't open the page.");
+      toasts.showError("Couldn’t open the page.");
     }
   };
   return (

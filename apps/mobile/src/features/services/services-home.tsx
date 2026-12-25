@@ -12,6 +12,7 @@ import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
+import { PinnedHeader } from "../../components/pinned-header";
 import { ProgressCapsule } from "../../components/progress-capsule";
 import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
@@ -21,6 +22,7 @@ import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
 import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
 import { newPlanHref } from "../new-plan/reads";
 import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
+import { WeeksLink } from "../weeks/weeks-link";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -117,7 +119,7 @@ const agendaPlaceholder = (
         }
         artwork="alert"
         description={serviceTypes.errorMessage}
-        title="Couldn't load service types"
+        title="Couldn’t load service types"
       />
     );
   }
@@ -257,6 +259,8 @@ export const ServicesHome = () => {
   }
   if (placeholder === null) {
     children.push(
+      // A null here would shift the pinned headings, which count only what is rendered.
+      ...(showsMyServices ? [<WeeksLink agenda={agenda} key="weeks" />] : []),
       <View key="all-plans" style={styles.allPlans}>
         <SectionHeader
           title={
@@ -328,6 +332,7 @@ export const ServicesHome = () => {
         }}
       />
       <ScrollView
+        StickyHeaderComponent={PinnedHeader}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl {...pull} />}

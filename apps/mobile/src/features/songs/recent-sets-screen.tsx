@@ -1,6 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
-import type { NativeStackHeaderItem } from "expo-router";
 import { Stack } from "expo-router";
 import {
   RefreshControl,
@@ -19,6 +18,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { ReadStatus } from "../plan/read-status";
+import { serviceTypeMenu } from "./service-type-menu";
 import { SetCard } from "./set-card";
 import { useRecentSets } from "./use-recent-sets";
 import type { RecentSetsModel } from "./use-recent-sets";
@@ -33,23 +33,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
   },
   status: { padding: Spacing.xxxl },
-});
-
-const serviceTypeMenu = (model: RecentSetsModel): NativeStackHeaderItem => ({
-  type: "menu",
-  label: "Service type",
-  accessibilityLabel: "Choose the service type",
-  icon: { type: "sfSymbol", name: "line.3.horizontal.decrease" },
-  menu: {
-    items: model.serviceTypes.map(({ id, name }) => ({
-      type: "action" as const,
-      label: name,
-      state: id === model.serviceTypeId ? ("on" as const) : ("off" as const),
-      onPress: () => {
-        model.choose(id);
-      },
-    })),
-  },
 });
 
 const EarlierSets = ({ model }: { model: RecentSetsModel }) => {
@@ -135,8 +118,7 @@ export const RecentSetsScreen = () => {
       <Stack.Screen
         options={{
           title: current?.name ?? "Recent sets",
-          unstable_headerRightItems: () =>
-            serviceTypes.length > 1 ? [serviceTypeMenu(model)] : [],
+          unstable_headerRightItems: () => serviceTypeMenu(model),
         }}
       />
       {placeholder !== null || serviceTypeId === null ? (

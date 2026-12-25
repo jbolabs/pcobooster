@@ -122,7 +122,10 @@ export const PlanPersonStatusMenu = ({
               handleUpdate(planPersonId, STATUS_TO_CODE[value], context);
             }}
           >
-            <ScheduleStatusDot status={status} aria-hidden />
+            {/* As wide as the icons below, so every label starts on one line. */}
+            <span className="flex size-3.5 shrink-0 items-center justify-center">
+              <ScheduleStatusDot status={status} aria-hidden />
+            </span>
             <span className="flex-1">{label}</span>
             {currentStatus === value ? (
               <Check className="size-3.5 opacity-70" aria-hidden />

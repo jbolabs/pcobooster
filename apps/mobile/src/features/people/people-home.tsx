@@ -259,7 +259,7 @@ const emptyCopy = (model: PeopleDashboardModel) => {
       title: "No matches",
       description:
         model.unrequestedMatchCount > 0
-          ? "Some people haven't loaded yet."
+          ? "Some people haven’t loaded yet."
           : "No one in these teams matches this search.",
     };
   }
@@ -293,7 +293,7 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
           }
           artwork="alert"
           description={model.rosterErrorMessage}
-          title="Couldn't load your teams"
+          title="Couldn’t load your teams"
         />
       </View>
     );
@@ -402,7 +402,7 @@ export const PeopleHome = () => {
       <View style={styles.empty}>
         <EmptyState
           artwork="people"
-          description="People isn't turned on for this account."
+          description="People isn’t turned on for this account."
           title="People"
         />
       </View>

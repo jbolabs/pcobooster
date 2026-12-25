@@ -82,10 +82,11 @@ export default defineConfig({
       },
     },
     {
-      // Everything people read on the web, and the shared wording it is built from.
+      // Everything people read on the web and iPhone, and the shared wording it is built from.
       files: [
         "apps/web/src/**",
         "apps/marketing/src/**",
+        "apps/mobile/src/**",
         "packages/ui/**",
         "packages/client/src/**",
         "packages/planning-center-models/src/**",

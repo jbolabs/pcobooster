@@ -144,7 +144,7 @@ export class OptimisticList<T> {
           this.onError(
             error instanceof Error
               ? error
-              : new Error("Couldn't save this change.")
+              : new Error("Couldn’t save this change.")
           );
         }
       } finally {

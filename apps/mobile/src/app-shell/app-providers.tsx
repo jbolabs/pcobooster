@@ -507,7 +507,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
         if (current === "signedIn" || current === "development") {
           Alert.alert(
             "Open the demo?",
-            "You'll explore a read-only demo. Your account stays signed in on this device.",
+            "You’ll explore a read-only demo. Your account stays signed in on this device.",
             [
               { text: "Cancel", style: "cancel" },
               {
@@ -555,7 +555,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
           toasts.showError(
             error instanceof Error
               ? accountDeletionFailureMessage(error)
-              : "Couldn't delete your account."
+              : "Couldn’t delete your account."
           );
         }
         setIsDeletingAccount(false);
@@ -569,7 +569,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
           toasts.showError(
             error instanceof Error
               ? failureMessage(error)
-              : "Couldn't sign out."
+              : "Couldn’t sign out."
           );
         }
         setIsSigningOut(false);

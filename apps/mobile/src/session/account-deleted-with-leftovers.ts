@@ -12,8 +12,8 @@ export class AccountDeletedWithLeftoversError extends Error {
   constructor(leftovers: readonly DeletionLeftover[]) {
     super(
       leftovers.includes("keychain")
-        ? "Your account was deleted, but this iPhone couldn't remove its saved sign-in. If the account appears again, remove it from this iPhone, or delete the app."
-        : "Your account was deleted, but this iPhone couldn't clear some saved data for it. Deleting the app removes it."
+        ? "Your account was deleted, but this iPhone couldn’t remove its saved sign-in. If the account appears again, remove it from this iPhone, or delete the app."
+        : "Your account was deleted, but this iPhone couldn’t clear some saved data for it. Deleting the app removes it."
     );
     this.name = "AccountDeletedWithLeftoversError";
     this.leftovers = leftovers;

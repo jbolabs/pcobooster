@@ -230,8 +230,8 @@ export const NotifyBanner = ({
     <View style={{ flex: 1, gap: Spacing.xxs }}>
       <AppText font="rowTitleEmphasized">
         {names.length === 1
-          ? "1 person hasn't been notified"
-          : `${names.length} people haven't been notified`}
+          ? "1 person hasn’t been notified"
+          : `${names.length} people haven’t been notified`}
       </AppText>
       <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
         {listFormat(names)}

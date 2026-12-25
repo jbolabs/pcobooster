@@ -1,5 +1,17 @@
+import { weekConflicts } from "@pcobooster/client/team-away";
+import type { AwayMember } from "@pcobooster/client/team-away";
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
+import {
+  buildWeeksPeople,
+  keepOrder,
+} from "@pcobooster/planning-center-models/weeks-people";
+import type {
+  WeekAssignment,
+  WeekPerson,
+  WeekPersonCell,
+} from "@pcobooster/planning-center-models/weeks-people";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -10,7 +22,7 @@ import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import { WeeksSchedulePerson } from "@/components/schedule/weeks-schedule-person";
 import {
-  CellSkeleton,
+  MissingWeekCell,
   positionColumnClassName,
   weekColumnClassName,
 } from "@/components/schedule/weeks-skeletons";
@@ -20,18 +32,11 @@ import { Item } from "@/components/ui/item";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
-import type { AwayMember } from "@/hooks/use-team-away";
+import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 import { ReplayMask } from "@/lib/replay-mask";
-import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
-import type {
-  WeekAssignment,
-  WeekPerson,
-  WeekPersonCell,
-} from "@/lib/schedule/weeks-people";
 
 const NO_MEMBERS: readonly WeekPerson[] = [];
 
@@ -119,6 +124,7 @@ const PersonCell = ({
   conflict,
   away,
   positionIds,
+  times,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
@@ -128,9 +134,11 @@ const PersonCell = ({
   away: AwayMember["away"] | undefined;
   /** The team's positions they are on the roster for; empty until who is away is known. */
   positionIds: ReadonlySet<string>;
+  /** The plan's times; undefined until who is away is known. */
+  times: readonly PlanTime[] | undefined;
 }) => {
   if (week.groups === undefined) {
-    return <CellSkeleton />;
+    return <MissingWeekCell failed={week.failed} />;
   }
   const openings =
     away === undefined && !declined
@@ -165,6 +173,7 @@ const PersonCell = ({
           week={week}
           person={person}
           openings={openings}
+          times={times}
         />
       )}
     </div>
@@ -266,6 +275,7 @@ export const WeeksPeopleTeam = ({
                       positionIds={positionIds}
                       conflict={conflicts[index]?.get(person.id)}
                       away={away[index]?.get(person.id)}
+                      times={query.data?.timesByPlanId.get(week.plan.id)}
                     />
                   )}
                 </td>

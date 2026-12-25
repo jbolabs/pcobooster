@@ -54,7 +54,6 @@ const PositionChoices = ({
     search,
   });
   const typed = search.trim();
-  const nothingLeft = `Every ${team === undefined ? "team" : "position"} is on this plan`;
   const isListed = offered.some((group) =>
     group.positions.some(
       ({ name }) => name.toLowerCase() === typed.toLowerCase()
@@ -64,6 +63,19 @@ const PositionChoices = ({
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  if (
+    team === undefined &&
+    typed === "" &&
+    positions.data !== undefined &&
+    offered.length === 0
+  ) {
+    return (
+      <p className="text-muted-foreground px-3 py-4 text-center text-sm">
+        Every team is on this plan
+      </p>
+    );
+  }
 
   return (
     <Command shouldFilter={false}>
@@ -129,7 +141,9 @@ const PositionChoices = ({
         {positions.data === undefined ||
         (team !== undefined && typed !== "") ? null : (
           <CommandEmpty>
-            {typed === "" ? nothingLeft : "No positions found"}
+            {typed === ""
+              ? "Every position is on this plan"
+              : "No positions found"}
           </CommandEmpty>
         )}
       </CommandList>

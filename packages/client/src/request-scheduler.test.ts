@@ -100,6 +100,38 @@ describe(createRequestScheduler, () => {
     expect(started).toStrictEqual(["first", "second"]);
   });
 
+  it("waits out the quiet period once for a whole queue, and again after an interactive call", async () => {
+    const scheduler = createRequestScheduler({ quietMs: QUIET_MS });
+    const started: string[] = [];
+    const blocking = deferred();
+    const queue = (name: string, until?: Promise<null>) => {
+      void scheduler.runSpeculative(async () => {
+        started.push(name);
+        await until;
+      });
+    };
+    queue("page code");
+    queue("more page code");
+    queue("who is away", blocking.promise);
+    queue("next plan");
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10);
+    expect(started).toStrictEqual([
+      "page code",
+      "more page code",
+      "who is away",
+    ]);
+
+    await scheduler.track(
+      "interactive",
+      async () => await Promise.resolve("opened")
+    );
+    blocking.resolve(null);
+    await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
+    expect(started).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(started.at(-1)).toBe("next plan");
+  });
+
   it("does not hold speculative calls back behind each other's API traffic", async () => {
     const scheduler = createRequestScheduler({ quietMs: QUIET_MS });
     const started: string[] = [];
