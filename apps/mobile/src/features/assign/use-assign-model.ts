@@ -1,6 +1,7 @@
 import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import { getPositionNotificationStates } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
@@ -135,7 +136,7 @@ export const useAssignModel = ({
     settled: candidates.complete,
   });
   const matched = (person: PersonWithAvailability) =>
-    person.fullName.toLowerCase().includes(filter.trim().toLowerCase());
+    matchesSearchText(filter, person.fullName);
   const addable = partition.candidates.filter(matched);
   const unavailable = partition.exceptions.filter(matched);
   const next = nextOpenSlot(groups, slot);

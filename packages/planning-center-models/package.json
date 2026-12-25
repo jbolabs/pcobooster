@@ -37,6 +37,7 @@
     "./song-detail": "./src/song-detail.ts",
     "./song-library": "./src/song-library.ts",
     "./songs-to-learn": "./src/songs-to-learn.ts",
+    "./search-text": "./src/search-text.ts",
     "./song-search": "./src/song-search.ts",
     "./types": "./src/types.ts",
     "./practice": "./src/practice.ts",

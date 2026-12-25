@@ -9,6 +9,7 @@ import type {
   SchedulingNotificationState,
   SlotRef,
 } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
@@ -431,14 +432,10 @@ const useNameFilter = (
   people: PersonWithAvailability[],
   filter: string
 ): PersonWithAvailability[] =>
-  useMemo(() => {
-    const normalized = filter.trim().toLowerCase();
-    return normalized
-      ? people.filter((person) =>
-          person.fullName.toLowerCase().includes(normalized)
-        )
-      : people;
-  }, [people, filter]);
+  useMemo(
+    () => people.filter(({ fullName }) => matchesSearchText(filter, fullName)),
+    [people, filter]
+  );
 
 const ScheduleViewContent = ({
   rosterAction,

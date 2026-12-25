@@ -1,3 +1,4 @@
+import { matchesSearchText } from "./search-text";
 import type { TeamPosition, TeamPositionGroup } from "./types";
 
 export interface NewPosition {
@@ -93,8 +94,7 @@ export const positionsToAdd = (
   onPlan: readonly TeamPositionGroup[],
   { teamId, search }: { teamId: string | null; search: string }
 ): TeamPositionGroup[] => {
-  const wanted = search.trim().toLowerCase();
-  const matches = (name: string) => name.toLowerCase().includes(wanted);
+  const matches = (name: string) => matchesSearchText(search, name);
   return all.flatMap((group) => {
     const current = onPlan.find((entry) => entry.teamId === group.teamId);
     if (teamId === null ? current !== undefined : group.teamId !== teamId) {

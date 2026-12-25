@@ -1,5 +1,6 @@
 import { SearchIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import * as React from "react";
@@ -14,12 +15,20 @@ import {
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 
+/** Keeps the items that match, in the order the list gives them. */
+const matchItem = (
+  value: string,
+  search: string,
+  keywords: string[] = []
+): number => (matchesSearchText(search, value, ...keywords) ? 1 : 0);
+
 const Command = ({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive>) => (
   <CommandPrimitive
     data-slot="command"
+    filter={matchItem}
     className={cn(
       "bg-popover text-popover-foreground flex size-full flex-col overflow-hidden rounded-3xl p-1 in-data-[slot=dialog-content]:rounded-4xl",
       className

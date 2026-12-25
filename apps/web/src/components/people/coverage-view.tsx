@@ -2,6 +2,7 @@ import type {
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import {
   computeTeamCoverage,
   describePositionDepth,
@@ -100,10 +101,9 @@ const matchesPosition = (
   position: PositionCoverage<PeopleDashboardRosterPerson>,
   query: string
 ) =>
-  [position.name, ...position.people.map(({ person }) => person.name)]
-    .join(" ")
-    .toLowerCase()
-    .includes(query);
+  [position.name, ...position.people.map(({ person }) => person.name)].some(
+    (name) => matchesSearchText(query, name)
+  );
 
 const TeamCoverage = ({
   team,
@@ -211,12 +211,12 @@ export const PeopleCoverageView = ({
     const normalizedQuery = query.trim().toLowerCase();
     const namedIds = new Set(
       dashboard.scopeRows.flatMap(({ person }) =>
-        person.name.toLowerCase().includes(normalizedQuery) ? [person.id] : []
+        matchesSearchText(normalizedQuery, person.name) ? [person.id] : []
       )
     );
     const matches = dashboard.teams.filter(
       (team) =>
-        teamName(team).toLowerCase().includes(normalizedQuery) ||
+        matchesSearchText(normalizedQuery, teamName(team)) ||
         team.personIds.some((id) => namedIds.has(id))
     );
     return normalizedQuery !== "" && matches.length === 0 ? (
