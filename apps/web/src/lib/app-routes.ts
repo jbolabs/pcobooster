@@ -12,13 +12,11 @@ export const planViews: readonly PlanView[] = [
   "plan",
   "times",
   "practice",
+  "brief",
 ];
 
-/**
- * Views without a tab: `assign` is Lineup with one position open, and Brief opens from a
- * button in the plan's header.
- */
-const untabbedPlanViews: readonly PlanView[] = ["assign", "brief"];
+/** Views without a tab: `assign` is Lineup with one position open. */
+const untabbedPlanViews: readonly PlanView[] = ["assign"];
 
 /** Views still behind a feature flag: they're listed and open only where it's on. */
 export const planViewFeatures: Partial<Record<PlanView, FeatureFlagName>> = {

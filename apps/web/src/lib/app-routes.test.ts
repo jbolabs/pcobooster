@@ -65,6 +65,7 @@ describe("plan tabs", () => {
       "plan",
       "times",
       "practice",
+      "brief",
     ]);
     expect(planViewTab("assign")).toBe("lineup");
     expect(planViewTab("times")).toBe("times");

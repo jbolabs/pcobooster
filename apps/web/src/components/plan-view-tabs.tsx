@@ -7,6 +7,11 @@ import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import { getPlanViewLabel, planViews, planViewTab } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 
+/** With large text the row scrolls, and the open view may sit past its edge. */
+const showTab = (tab: HTMLAnchorElement | null) => {
+  tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+
 /**
  * The phone's plan view switcher: one even row of icon-over-label tabs pinned
  * under the plan header, so every view is a single tap away.
@@ -21,13 +26,14 @@ export const MobilePlanViewTabs = () => {
   return (
     <nav
       aria-label="Plan views"
-      className="bg-background border-border/50 grid auto-cols-fr grid-flow-col border-b px-2 max-[19rem]:flex max-[19rem]:justify-between max-[19rem]:px-1"
+      className="bg-background border-border/50 grid auto-cols-fr grid-flow-col border-b px-2 max-[22rem]:flex max-[22rem]:justify-between max-[22rem]:px-1 max-[19rem]:gap-2 max-[19rem]:overflow-x-auto max-[19rem]:overscroll-x-contain"
     >
       {views.map((view) => {
         const active = activeTab === view;
         return (
           <Link
             key={view}
+            ref={active ? showTab : undefined}
             to="/services/$serviceTypeId/plans/$planId/$view"
             params={{ ...planRoute, view }}
             // Keeps the selected slot across views.
@@ -45,7 +51,7 @@ export const MobilePlanViewTabs = () => {
             {active ? (
               <span
                 aria-hidden
-                className="bg-foreground absolute inset-x-3 -bottom-px h-0.5 rounded-full max-[19rem]:inset-x-0"
+                className="bg-foreground absolute inset-x-3 -bottom-px h-0.5 rounded-full max-[22rem]:inset-x-0 max-[19rem]:bottom-0"
               />
             ) : null}
           </Link>

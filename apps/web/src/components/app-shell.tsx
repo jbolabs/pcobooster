@@ -19,7 +19,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
@@ -51,8 +50,6 @@ import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
-import type { SidebarTabGroupItem } from "@/components/sidebar-tab-group";
-import { SidebarTabGroup } from "@/components/sidebar-tab-group";
 import { SidebarToggleHotkey } from "@/components/sidebar-toggle-hotkey";
 import { useTheme } from "@/components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -135,8 +132,6 @@ const themeOptions = [
   { value: "dark", label: "Dark", icon: Moon02Icon },
   { value: "system", label: "System", icon: LaptopIcon },
 ] as const;
-
-type ServicesSidebarKey = "services" | PlanView;
 
 const AppInsetChromeHeader = ({ children }: { children: ReactNode }) => {
   const { open, isMobile } = useSidebar();
@@ -239,11 +234,14 @@ const AppTopBar = () => {
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        <ParentLink to={planParent.to} className={headerTabClass(false)}>
-          <ChevronLeft className="size-4" aria-hidden />
-          <span>{planParent.label}</span>
-        </ParentLink>
-        <span aria-hidden className="bg-border mx-1 h-4 w-px shrink-0" />
+        {/* This narrow only beside the open sidebar, which has the same link. */}
+        <div className="flex shrink-0 items-center gap-1 @max-2xl:hidden">
+          <ParentLink to={planParent.to} className={headerTabClass(false)}>
+            <ChevronLeft className="size-4" aria-hidden />
+            <span>{planParent.label}</span>
+          </ParentLink>
+          <span aria-hidden className="bg-border mx-1 h-4 w-px" />
+        </div>
         <PlanViewTabs />
       </div>
     );
@@ -550,53 +548,6 @@ const SidebarAccountPanel = ({
   );
 };
 
-const servicesRootItem: SidebarTabGroupItem<ServicesSidebarKey> = {
-  key: "services",
-  label: "Services",
-  link: <Link to="/services" />,
-  icon: Calendar04Icon,
-};
-
-const ServicesSidebarMenuItem = () => {
-  const pathname = usePathname();
-  const planRoute = usePlanRoute();
-  const views = useEnabledPlanViews(planViews);
-  const servicesViewItems: SidebarTabGroupItem<ServicesSidebarKey>[] =
-    planRoute === null
-      ? [servicesRootItem]
-      : [
-          servicesRootItem,
-          ...views.map((view) => ({
-            key: view,
-            label: getPlanViewLabel(view),
-            // Keeps the selected slot across views.
-            link: (
-              <Link
-                to="/services/$serviceTypeId/plans/$planId/$view"
-                params={{ ...planRoute, view }}
-                search
-              />
-            ),
-            icon: planViewIcons[view],
-          })),
-        ];
-  let servicesActiveKey: ServicesSidebarKey | null = null;
-  if (planRoute !== null) {
-    servicesActiveKey = planViewTab(planRoute.view);
-  } else if (getAppSection(pathname) === "services") {
-    servicesActiveKey = "services";
-  }
-
-  return (
-    <SidebarTabGroup
-      activeKey={servicesActiveKey}
-      fallbackItem={servicesRootItem}
-      isGrouped={planRoute !== null}
-      items={servicesViewItems}
-    />
-  );
-};
-
 const useNavFeatures = () => {
   const { people, songs } = useSectionAccess();
   return {
@@ -647,7 +598,16 @@ const AppSidebar = ({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem data-tour="nav-services">
-                <ServicesSidebarMenuItem />
+                <SidebarMenuButton
+                  render={
+                    <Link to="/services" activeOptions={{ exact: true }} />
+                  }
+                  isActive={getAppSection(pathname) === "services"}
+                  tooltip="Services"
+                >
+                  <SidebarNavIcon icon={Calendar04Icon} />
+                  <span>Services</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               {myScheduleNavEnabled ? (
                 <SidebarMenuItem data-tour="nav-my-schedule">
