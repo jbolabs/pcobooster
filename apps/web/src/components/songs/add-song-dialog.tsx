@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreateSong } from "@/hooks/use-chord-chart-song";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useSongSearch } from "@/hooks/use-song-search";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
@@ -145,6 +146,7 @@ export const AddSongDialog = ({
 }: AddSongDialogProps) => {
   const navigate = useNavigate();
   const createSong = useCreateSong();
+  const createSongOnce = useMutateOnce(createSong);
   const [fields, setFields] = useState<SongFields>({
     ...EMPTY_FIELDS,
     title: initialTitle,
@@ -164,10 +166,10 @@ export const AddSongDialog = ({
     fields.ccliNumber.trim() !== "" && ccliNumber === undefined;
 
   const submit = () => {
-    if (title === "" || ccliInvalid || createSong.isPending) {
+    if (title === "" || ccliInvalid) {
       return;
     }
-    createSong.mutate(
+    createSongOnce(
       {
         title,
         author: fields.author.trim(),

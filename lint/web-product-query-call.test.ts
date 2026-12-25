@@ -22,6 +22,7 @@ const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-set-item-note.ts",
   "apps/web/src/hooks/use-times-tab-controller.ts",
   "apps/web/src/hooks/use-update-plan-person-status.ts",
+  "apps/web/src/hooks/use-update-plan-titles.ts",
 ]);
 
 const walkFiles = (root: string): string[] => {

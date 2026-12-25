@@ -1,15 +1,22 @@
-import { formatDaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  formatCalendarDateLabel,
+  formatCalendarDayInTimeZone,
+} from "@pcobooster/planning-center-models/calendar";
+import {
+  formatDaySpan,
+  monthKeyOf,
+} from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { DateTile, useDateTileWidth } from "../../components/date-tile";
+import { DayLabel, useDayColumnWidth } from "../../components/day-label";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
-import { useOrgTimeZone } from "../../lib/environment";
+import { useClock, useOrgTimeZone } from "../../lib/environment";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import type { MyScheduleModel } from "./use-my-schedule";
@@ -24,12 +31,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: Spacing.md,
-    minHeight: Metrics.minimumTapTarget,
-    paddingVertical: Spacing.sm,
+    minHeight: Metrics.minimumTapTarget + Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm + 2,
   },
-  entry: { gap: Spacing.sm, paddingVertical: Spacing.sm },
+  entry: {
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
   link: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
-  open: { flex: 1 },
+  open: { alignItems: "baseline", flexDirection: "row", gap: Spacing.lg },
+  openFull: { flex: 1 },
+  openStacked: { flexDirection: "column", gap: Spacing.xs },
   pressed: { opacity: 0.6 },
   stacked: { alignItems: "flex-start", flexDirection: "column" },
   text: { flex: 1, gap: Spacing.xxs },
@@ -54,7 +68,9 @@ export const ScheduleEntryRow = ({
   const timeZone = useOrgTimeZone();
   const isAccessibilitySize = useIsAccessibilitySize();
   // Beside the text the buttons line up with it; large text needs the row's whole width.
-  const inset = useDateTileWidth() + Spacing.md;
+  const inset = useDayColumnWidth() + Spacing.lg;
+  const today = formatCalendarDayInTimeZone(useClock().now(), timeZone);
+  const day = formatCalendarDayInTimeZone(entry.sortDate, timeZone);
   const isPending = entry.status === "pending";
   const decline = (
     <PillButton
@@ -68,6 +84,15 @@ export const ScheduleEntryRow = ({
   const times = entry.serviceTimes
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
+  // The day column has no month, so a service in a later month names its date.
+  const when = [
+    monthKeyOf(day) === monthKeyOf(today)
+      ? ""
+      : formatCalendarDateLabel(entry.sortDate, timeZone, "monthDay"),
+    times,
+  ]
+    .filter((part) => part !== "")
+    .join(" · ");
   return (
     <View style={styles.entry}>
       <View style={styles.link}>
@@ -85,22 +110,23 @@ export const ScheduleEntryRow = ({
           accessibilityRole="button"
           onPress={onOpen}
           style={({ pressed }) => [
-            styles.link,
             styles.open,
+            styles.openFull,
+            isAccessibilitySize ? styles.openStacked : null,
             pressed ? styles.pressed : null,
           ]}
         >
-          <DateTile date={entry.sortDate} />
-          <View style={styles.text}>
+          <DayLabel date={entry.sortDate} isToday={day === today} />
+          <View style={isAccessibilitySize ? styles.textStacked : styles.text}>
             <AppText font="rowTitleEmphasized">{entry.serviceTypeName}</AppText>
             {entry.assignment === "" ? null : (
               <AppText color={colors.inkSecondary} font="rowDetail">
                 {entry.assignment}
               </AppText>
             )}
-            {times === "" ? null : (
+            {when === "" ? null : (
               <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-                {times}
+                {when}
               </AppText>
             )}
             {note === null ? null : (

@@ -121,6 +121,7 @@ import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
+import { topOpenLayer } from "@/lib/open-layer";
 import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
@@ -1297,8 +1298,12 @@ const LeaveGuard = ({
 }) => {
   const unsaved = workspace.exit.kind !== "leave";
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => {
+    shouldBlockFn: ({ action, current, next }) => {
       if (allowNavigation.current || !unsaved) {
+        return false;
+      }
+      // Back closes an open dialog first (`BackClosesLayer`), which leaves nothing.
+      if (action === "BACK" && topOpenLayer() !== undefined) {
         return false;
       }
       // Staying on this arrangement (another preview key, or filling in the URL) stays in

@@ -8,7 +8,7 @@ import {
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Keyboard,
@@ -21,11 +21,13 @@ import {
 import type { ScrollViewInstance } from "react-native";
 
 import { usePullToRefresh } from "../../app-shell/connection";
+import { CardHeader } from "../../components/card-header";
+import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
+import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -42,26 +44,29 @@ import type { MyScheduleModel } from "./use-my-schedule";
 
 const styles = StyleSheet.create({
   content: {
-    gap: Spacing.xxl,
+    gap: Spacing.md,
     paddingBottom: Spacing.xxxl,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
   },
   scroll: { backgroundColor: colors.surfaceCanvas },
-  section: { gap: Spacing.xs },
+  plain: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm + 2 },
 });
 
+/** A card of rows under its heading, with a line between rows. */
 const Section = ({
   title,
+  count,
   children,
 }: {
   title: string;
+  count: number;
   children: ReactNode;
 }) => (
-  <View style={styles.section}>
-    <SectionHeader title={title} />
+  <SurfaceCard padding="none">
+    <CardHeader summary={count === 0 ? null : String(count)} title={title} />
     {children}
-  </View>
+  </SurfaceCard>
 );
 
 const Failure = ({
@@ -100,37 +105,39 @@ const Entries = ({
       toasts.showError("Couldn't open Planning Center.");
     }
   };
-  return entries.map((entry) => (
-    <ScheduleEntryRow
-      entry={entry}
-      key={entry.id}
-      note={
-        entry.status === "pending"
-          ? requestNote(
-              entry,
-              model.entries,
-              model.blockedDates,
-              model.orgTimeZone
-            )
-          : null
-      }
-      onAccept={() => {
-        void model.answer(entry, "accept");
-      }}
-      onDecline={() => {
-        requestDecline(entry, {
-          onDecline: (reason) => {
-            void model.answer(entry, "decline", reason);
-          },
-          onOpenPlanningCenter: () => {
-            void openPlanningCenter(entry.planId);
-          },
-        });
-      }}
-      onOpen={() => {
-        router.push(`/services/${entry.serviceTypeId}/plans/${entry.planId}`);
-      }}
-    />
+  return entries.map((entry, index) => (
+    <Fragment key={entry.id}>
+      {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+      <ScheduleEntryRow
+        entry={entry}
+        note={
+          entry.status === "pending"
+            ? requestNote(
+                entry,
+                model.entries,
+                model.blockedDates,
+                model.orgTimeZone
+              )
+            : null
+        }
+        onAccept={() => {
+          void model.answer(entry, "accept");
+        }}
+        onDecline={() => {
+          requestDecline(entry, {
+            onDecline: (reason) => {
+              void model.answer(entry, "decline", reason);
+            },
+            onOpenPlanningCenter: () => {
+              void openPlanningCenter(entry.planId);
+            },
+          });
+        }}
+        onOpen={() => {
+          router.push(`/services/${entry.serviceTypeId}/plans/${entry.planId}`);
+        }}
+      />
+    </Fragment>
   ));
 };
 
@@ -154,7 +161,7 @@ export const MyScheduleScreen = () => {
     requestAnimationFrame(() => {
       scroll.current?.scrollTo({
         // The page scrolls under the navigation bar.
-        y: calendarTop.current - headerHeight,
+        y: calendarTop.current - headerHeight - Spacing.sm,
         animated: true,
       });
     });
@@ -188,7 +195,7 @@ export const MyScheduleScreen = () => {
           />
         )}
         {model.pending.length === 0 ? null : (
-          <Section title="Waiting for your answer">
+          <Section count={model.pending.length} title="Waiting for your answer">
             <Entries entries={model.pending} model={model} />
           </Section>
         )}
@@ -197,52 +204,60 @@ export const MyScheduleScreen = () => {
             calendarTop.current = nativeEvent.layout.y;
           }}
         >
-          <ScheduleMonth
-            blocked={model.blockedDates}
-            month={month}
-            onMonthChange={setMonth}
-            onPick={(dayKey) => {
-              setPicked((current) => pickDay(current, dayKey));
-            }}
-            picked={picked}
-            statuses={statusByDay(model.entries, model.orgTimeZone)}
-            todayKey={todayKey}
-          />
-          {picked === null || !model.isLoaded ? (
-            <AppText color={colors.inkSecondary} font="meta">
-              Tap the first and last day you’re away.
-            </AppText>
-          ) : (
-            <BlockPanel
-              entries={model.entries}
-              isSaving={model.isBlocking}
-              onBlock={(reason) => {
-                void (async () => {
-                  if (await model.block(picked, reason)) {
-                    finishBlocking();
-                  }
-                })();
+          <SurfaceCard padding="compact">
+            <ScheduleMonth
+              blocked={model.blockedDates}
+              month={month}
+              onMonthChange={setMonth}
+              onPick={(dayKey) => {
+                setPicked((current) => pickDay(current, dayKey));
               }}
-              onCancel={() => {
-                setPicked(null);
-              }}
-              orgTimeZone={model.orgTimeZone}
               picked={picked}
+              statuses={statusByDay(model.entries, model.orgTimeZone)}
+              todayKey={todayKey}
             />
-          )}
+            {picked === null || !model.isLoaded ? (
+              <AppText color={colors.inkSecondary} font="meta">
+                Tap the first and last day you’re away.
+              </AppText>
+            ) : (
+              <BlockPanel
+                entries={model.entries}
+                isSaving={model.isBlocking}
+                onBlock={(reason) => {
+                  void (async () => {
+                    if (await model.block(picked, reason)) {
+                      finishBlocking();
+                    }
+                  })();
+                }}
+                onCancel={() => {
+                  setPicked(null);
+                }}
+                orgTimeZone={model.orgTimeZone}
+                picked={picked}
+              />
+            )}
+          </SurfaceCard>
         </View>
         {model.scheduleError !== null && !model.isLoaded ? null : (
-          <Section title="Coming up">
+          <Section count={model.confirmed.length} title="Coming up">
             {model.isLoaded ? (
               <Entries entries={model.confirmed} model={model} />
             ) : (
               <LoadingOrOffline compact>
-                <SkeletonRow detailWidth={180} titleWidth={140} />
-                <SkeletonRow detailWidth={120} titleWidth={100} />
+                <View style={styles.plain}>
+                  <SkeletonRow detailWidth={180} titleWidth={140} />
+                  <SkeletonRow detailWidth={120} titleWidth={100} />
+                </View>
               </LoadingOrOffline>
             )}
             {model.isLoaded && model.confirmed.length === 0 ? (
-              <AppText color={colors.inkSecondary} font="rowDetail">
+              <AppText
+                color={colors.inkSecondary}
+                font="rowDetail"
+                style={styles.plain}
+              >
                 Nothing scheduled.
               </AppText>
             ) : null}
@@ -258,15 +273,17 @@ export const MyScheduleScreen = () => {
           />
         )}
         {model.blockouts.length === 0 ? null : (
-          <Section title="Blocked">
-            {model.blockouts.map((blockout) => (
-              <BlockoutRow
-                blockout={blockout}
-                key={blockout.id}
-                onUnblock={() => {
-                  void model.unblock(blockout);
-                }}
-              />
+          <Section count={model.blockouts.length} title="Blocked">
+            {model.blockouts.map((blockout, index) => (
+              <Fragment key={blockout.id}>
+                {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+                <BlockoutRow
+                  blockout={blockout}
+                  onUnblock={() => {
+                    void model.unblock(blockout);
+                  }}
+                />
+              </Fragment>
             ))}
           </Section>
         )}
