@@ -13,7 +13,7 @@ export const ParentLink = ({
   onClick,
   ...props
 }: Omit<ComponentProps<"a">, "href"> & {
-  to: "/services" | "/people" | "/songs";
+  to: "/services" | "/people" | "/songs" | "/my-schedule";
 }) => {
   const router = useRouter();
   return (
