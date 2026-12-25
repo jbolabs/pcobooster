@@ -6,6 +6,9 @@ appId: com.pcobooster.ios
 - inputText: "morning light"
 - tapOn:
     id: "song-row-5501"
+- scrollUntilVisible:
+    element:
+      id: "song-arrangement-55011"
 - tapOn:
     id: "song-view-chart"
 - assertVisible:
@@ -14,10 +17,10 @@ appId: com.pcobooster.ios
 - tapOn: "Written for"
 - takeScreenshot: chart-instrument-menu
 - tapOn: "B♭ instrument.*"
-- assertVisible: ".*Written A"
+- assertVisible: ".*Written A.*"
 - takeScreenshot: chart-instrument
 - tapOn: "Choose the arrangement and key"
 - assertNotVisible: "Capo"
 - tapOn: "For B♭ instrument"
 - tapOn: "Concert pitch"
-- assertNotVisible: ".*Written A"
+- assertNotVisible: ".*Written A.*"
