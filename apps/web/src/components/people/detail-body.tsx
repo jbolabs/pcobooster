@@ -325,8 +325,8 @@ export const PersonDetailBody = ({
                 />
                 {data.requestBudget.unresolvedRehearsalTimes > 0 ? (
                   <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
-                    Planning Center doesn&apos;t list some rehearsal times, so
-                    those show on the service date.
+                    Planning Center doesn’t list some rehearsal times, so those
+                    show on the service date.
                   </p>
                 ) : null}
               </div>

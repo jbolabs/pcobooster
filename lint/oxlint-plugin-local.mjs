@@ -1509,7 +1509,8 @@ const isSmallFieldText = (base) => {
 };
 
 /** Between letters, digits, or a filled-in value, as in "don't", "today's", and `${name}'s`. */
-const STRAIGHT_APOSTROPHE = /(?<=^|[\p{L}\p{N}])'(?=(?:d|ll|m|re|s|t|ve)\b)/gu;
+const STRAIGHT_APOSTROPHE =
+  /(?<=^|[\p{L}\p{N}])(?:'|&apos;|&#39;)(?=(?:d|ll|m|re|s|t|ve)\b)/gu;
 
 /** Copy uses typographic apostrophes, so a sentence reads the same wherever it is written. */
 const noStraightApostropheRule = {
@@ -1537,7 +1538,7 @@ const noStraightApostropheRule = {
           node,
           messageId: "straight",
           fix: (/** @type {any} */ fixer) =>
-            fixer.replaceTextRange([at, at + 1], "\u2019"),
+            fixer.replaceTextRange([at, at + match[0].length], "\u2019"),
         });
       }
     };

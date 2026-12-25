@@ -71,21 +71,20 @@ const PrivacyPage = () => (
     <p>
       <strong>iPhone app errors.</strong> When the iPhone app hits an error, it
       reports it to PostHog under your account: the kind of error, a shortened
-      and filtered error message, the places in the app&apos;s code where it
+      and filtered error message, the places in the app’s code where it
       happened, the app version, build, and source revision, the iOS version,
       and a random ID for that run of the app. For a failed request it also
-      reports which request it was, its request ID (so we can find our
-      server&apos;s log line for it), its error code, and how long it took. The
-      filter removes passwords, tokens, and other credentials, links, email
-      addresses, file paths, long numbers, and long quoted values, but a short
-      value inside a message can remain. Failed requests are reported with
-      messages we write, never the server&apos;s answer. Reports from before you
-      sign in wait on your phone for up to seven days and are sent under the
-      account you then sign in to. Nothing is reported in a demo or when
-      &ldquo;Share usage analytics and error reports&rdquo; is off. Turning it
-      off deletes reports still waiting on the phone and stops a report being
-      sent at that moment where it can, but a report PostHog has already
-      received is kept there.
+      reports which request it was, its request ID (so we can find our server’s
+      log line for it), its error code, and how long it took. The filter removes
+      passwords, tokens, and other credentials, links, email addresses, file
+      paths, long numbers, and long quoted values, but a short value inside a
+      message can remain. Failed requests are reported with messages we write,
+      never the server’s answer. Reports from before you sign in wait on your
+      phone for up to seven days and are sent under the account you then sign in
+      to. Nothing is reported in a demo or when &ldquo;Share usage analytics and
+      error reports&rdquo; is off. Turning it off deletes reports still waiting
+      on the phone and stops a report being sent at that moment where it can,
+      but a report PostHog has already received is kept there.
     </p>
 
     <h2>Why we use it</h2>
@@ -134,16 +133,16 @@ const PrivacyPage = () => (
     <p>
       Deleting your account also records a request to erase what PostHog holds
       about you: your analytics, the activity and feedback mirror, error
-      reports, and session replays. You don&apos;t need to contact us for that.
-      We send the erasure to PostHog no sooner than an hour after the deletion,
-      so events already on their way are included, and again at least a week
-      later; PostHog then removes the data in the background, so it can take up
-      to a few weeks to finish. Entries in our server logs and the briefly
-      cached Planning Center responses described above expire on their own. Our
-      database provider&apos;s point-in-time recovery can hold deleted records
-      for up to 30 days. To delete your account without the iPhone app, use the
-      contact link below and we will do so within a reasonable time. Some
-      records may remain where we are required to keep them.
+      reports, and session replays. You don’t need to contact us for that. We
+      send the erasure to PostHog no sooner than an hour after the deletion, so
+      events already on their way are included, and again at least a week later;
+      PostHog then removes the data in the background, so it can take up to a
+      few weeks to finish. Entries in our server logs and the briefly cached
+      Planning Center responses described above expire on their own. Our
+      database provider’s point-in-time recovery can hold deleted records for up
+      to 30 days. To delete your account without the iPhone app, use the contact
+      link below and we will do so within a reasonable time. Some records may
+      remain where we are required to keep them.
     </p>
 
     <h2>Revoking access</h2>

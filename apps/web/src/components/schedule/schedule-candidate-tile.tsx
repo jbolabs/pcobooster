@@ -220,6 +220,8 @@ export interface ScheduleCandidateTileProps {
   oneOff?: boolean;
   /** History or availability is still loading. */
   scorePending?: boolean;
+  /** History didn't load. */
+  historyUnknown?: boolean;
   /** Show the day bars of their schedule around the plan. */
   showHistory?: boolean;
   onScheduleSuccess?: () => void;
@@ -343,11 +345,13 @@ const CandidateHistory = ({
   person,
   planReferenceDate,
   pending,
+  unknown,
 }: {
   show: boolean;
   person: PersonWithAvailability;
   planReferenceDate: Date | null;
   pending: boolean;
+  unknown: boolean;
 }) => (
   <div
     className="history-collapse basis-full @2xl/people:order-2 @2xl/people:w-2/5 @2xl/people:shrink-0 @2xl/people:basis-auto @2xl/people:self-stretch @2xl/people:data-[open=false]:hidden"
@@ -360,6 +364,7 @@ const CandidateHistory = ({
           history={person.serviceHistory ?? []}
           planReferenceDate={planReferenceDate}
           pending={pending}
+          unknown={unknown}
           reveal={show}
         />
       </div>
@@ -408,6 +413,7 @@ export const ScheduleCandidateTile = ({
   positionName,
   oneOff = false,
   scorePending = false,
+  historyUnknown = false,
   showHistory = true,
   onScheduleSuccess,
   onScheduleError,
@@ -538,6 +544,7 @@ export const ScheduleCandidateTile = ({
         person={person}
         planReferenceDate={planReferenceDate}
         pending={scorePending}
+        unknown={historyUnknown}
       />
 
       <ScheduleErrorLine error={scheduleError} />

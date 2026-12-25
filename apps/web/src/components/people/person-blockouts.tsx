@@ -26,7 +26,7 @@ export const PersonBlockouts = ({
         className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
         aria-live="polite"
       >
-        <span className="text-destructive">Blockouts failed to load.</span>
+        <span className="text-muted-foreground">Couldn’t load blockouts.</span>
         <Button
           variant="outline"
           size="xs"
@@ -35,7 +35,7 @@ export const PersonBlockouts = ({
             void query.refetch();
           }}
         >
-          Retry
+          Try again
         </Button>
       </div>
     ) : (
