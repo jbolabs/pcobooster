@@ -5,15 +5,27 @@ import {
 } from "@pcobooster/planning-center-models/calendar";
 import {
   setSongsOf,
+  setWindows,
   songsSung,
+  splitSets,
 } from "@pcobooster/planning-center-models/recent-sets";
-import type { SetSongs } from "@pcobooster/planning-center-models/recent-sets";
-import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
+import type {
+  DatedPlan,
+  SetSongs,
+  SetWindow,
+} from "@pcobooster/planning-center-models/recent-sets";
+import type {
+  Plan,
+  PlanItem,
+  SongCatalogEntry,
+} from "@pcobooster/planning-center-models/types";
 
 const RESTED_DAYS = 28;
 const STILL_KNOWN_DAYS = 84;
 /** Few enough that the list below them stays in view. */
 const MOST_OFFERED = 6;
+/** As far back as a song still counts as known. */
+const WINDOWS_BACK = 3;
 
 /** One service type's sets, as far back as they have all been read. */
 export interface KnownSets {
@@ -21,6 +33,43 @@ export interface KnownSets {
   /** Every set held from this day on is in `sets`; null when none before today was read. */
   readonly completeSince: string | null;
 }
+
+/** The sets already read around today; what `plansIn` and `itemsOf` don't have stays unread. */
+export const knownSetsOf = (
+  {
+    plansIn,
+    itemsOf,
+  }: {
+    plansIn: (window: SetWindow) => readonly Plan[] | undefined;
+    itemsOf: (planId: string) => readonly PlanItem[] | undefined;
+  },
+  todayKey: string,
+  timeZone: string
+): KnownSets => {
+  const setOf = (plan: DatedPlan): SetSongs[] => {
+    const items = itemsOf(plan.id);
+    return items === undefined ? [] : [{ plan, items }];
+  };
+  const sets: SetSongs[] = [];
+  let completeSince: string | null = null;
+  let isComplete = true;
+  for (const window of setWindows(todayKey, WINDOWS_BACK, {
+    monthAfter: true,
+  })) {
+    const plans = plansIn(window);
+    const { upcoming, past } = splitSets(plans ?? [], todayKey, timeZone);
+    sets.push(...upcoming.flatMap(setOf));
+    if (window.startDay < todayKey) {
+      const held = past.flatMap(setOf);
+      isComplete &&= plans !== undefined && held.length === past.length;
+      if (isComplete) {
+        sets.push(...held);
+        completeSince = window.startDay;
+      }
+    }
+  }
+  return { sets, completeSince };
+};
 
 export interface ReadySong {
   readonly song: SongCatalogEntry;

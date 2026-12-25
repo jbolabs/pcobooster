@@ -9,6 +9,12 @@ import type {
   Musician,
   SongNewcomers,
 } from "@pcobooster/planning-center-models/song-newcomers";
+import {
+  recentHeading,
+  songsOnOffer,
+  splitSongOffer,
+} from "@pcobooster/planning-center-models/song-offer";
+import type { SongSuggestionLists } from "@pcobooster/planning-center-models/song-offer";
 import type { ReadySong } from "@pcobooster/planning-center-models/songs-ready";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,6 +87,11 @@ const KEEP_OPEN_STORAGE_KEY = "add-song:keep-open";
 const NEW_SONG_ROW = "new-song";
 const RETRY_ROW = "try-again";
 const NO_SONGS: readonly SongCatalogEntry[] = [];
+const NO_SUGGESTIONS: SongSuggestionLists = {
+  recentlyPlayed: [],
+  comingUp: [],
+  resting: [],
+};
 
 /** What matters while choosing a song: its keys, tempo, and where it's been sung. */
 const SongPreview = ({
@@ -285,25 +296,6 @@ const activeSongOf = (
 };
 
 /**
- * The songs in use now, whether sung last week or planned for the next. `planned` has the days
- * of those the library's own date doesn't tell about.
- */
-const nearestToToday = (
-  songs: readonly SongCatalogEntry[],
-  planned: ReadonlyMap<string, Date>
-) => {
-  const today = currentDate().getTime();
-  const gap = ({ id, lastScheduledAt }: SongCatalogEntry) =>
-    Math.abs(
-      (planned.get(id)?.getTime() ?? lastScheduledAt?.getTime() ?? 0) - today
-    );
-  return songs.toSorted((a, b) => gap(a) - gap(b));
-};
-
-const recentHeading = (hasComingUp: boolean) =>
-  hasComingUp ? "Recent and coming up" : "Recently sung";
-
-/**
  * What the list shows: matches for what was typed, or the songs ready to come back and then
  * those sung most recently or planned next.
  */
@@ -327,28 +319,21 @@ const usePaletteSongs = (
   const search = useSongSearch(query);
   const suggestions = useSongSuggestions();
   const offered = useSongsReady(suggestions.data, serviceTypeId, planDate);
-  const offeredSongs = offered.map(({ song }) => song);
-  const offeredIds = new Set(offeredSongs.map(({ id }) => id));
-  const inUse = nearestToToday(
-    [
-      ...(suggestions.data?.recentlyPlayed ?? []),
-      ...(suggestions.data?.comingUp ?? []),
-      ...(suggestions.data?.resting ?? []),
-    ].filter(({ id }) => !offeredIds.has(id)),
-    new Map()
-  );
+  const lists = suggestions.data ?? NO_SUGGESTIONS;
   const listed =
-    query === "" ? [...offeredSongs, ...inUse] : (search.data ?? NO_SONGS);
+    query === ""
+      ? songsOnOffer(lists, offered, currentDate())
+      : (search.data ?? NO_SONGS);
   const nearbyPlays = useNearbyPlays(open ? listed : NO_SONGS, {
     planId,
     serviceTypeId,
     planDate: planDate ?? currentDate(),
   });
-  // Only a song's history tells that it is planned nearby, and it arrives after the list.
-  const ready = offered.filter(
-    ({ song: { id } }) =>
-      heldReadyIds?.has(id) ?? nearbyPlays.get(id)?.isWithinRest !== true
-  );
+  const { ready, songs, hasComingUp } = splitSongOffer(lists, offered, {
+    nearbyPlays,
+    heldReadyIds,
+    now: currentDate(),
+  });
   const rows = {
     nearbyPlays,
     hold: () => {
@@ -361,24 +346,10 @@ const usePaletteSongs = (
     },
   };
   if (query === "") {
-    const readyIds = new Set(ready.map(({ song }) => song.id));
-    const notRested = offeredSongs.filter(({ id }) => !readyIds.has(id));
     const failure = loadFailureOf([suggestions]);
-    const songs = nearestToToday(
-      [...notRested, ...inUse],
-      new Map(
-        notRested.flatMap(({ id }): [string, Date][] => {
-          const play = nearbyPlays.get(id);
-          return play === undefined ? [] : [[id, play.date]];
-        })
-      )
+    const isPlannedElsewhere = songs.some(
+      ({ id }) => otherSets?.has(id) === true
     );
-    const hasComingUp =
-      (suggestions.data?.comingUp ?? []).length > 0 ||
-      songs.some(
-        ({ id }) =>
-          otherSets?.has(id) === true || nearbyPlays.get(id)?.isAhead === true
-      );
     return {
       ...rows,
       browsing: true,
@@ -386,7 +357,7 @@ const usePaletteSongs = (
       songs,
       heading:
         failure === null && songs.length > 0
-          ? recentHeading(hasComingUp)
+          ? recentHeading(hasComingUp || isPlannedElsewhere)
           : undefined,
       loading: suggestions.data === undefined && !suggestions.isError,
       failure,

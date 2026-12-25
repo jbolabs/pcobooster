@@ -55,6 +55,7 @@
     "./plan-leaders": "./src/plan-leaders.ts",
     "./plan-overview": "./src/plan-overview.ts",
     "./service-parts": "./src/service-parts.ts",
+    "./song-offer": "./src/song-offer.ts",
     "./song-place": "./src/song-place.ts",
     "./spare-items": "./src/spare-items.ts",
     "./warm-up": "./src/warm-up.ts",
