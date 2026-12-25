@@ -123,6 +123,9 @@ export const queryKeys = {
   songSearch: (query: string) => ["song-search", query] as const,
   songLibrary: () => ["song-library"] as const,
   songSuggestions: () => ["song-suggestions"] as const,
+  /** What `song-history` holds for several songs at once. */
+  songHistories: (songIds: readonly string[]) =>
+    ["song-histories", songIds] as const,
   songHistory: (songId: string | null) => ["song-history", songId] as const,
   songOptions: (songId: string | null, serviceTypeId: string | null) =>
     ["song-options", songId, serviceTypeId] as const,

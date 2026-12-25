@@ -37,6 +37,7 @@ import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
+import { NewSongMark } from "@/components/songs/new-song-mark";
 import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -560,16 +561,24 @@ export const PeopleCard = ({
 /** "3 songs · 54:00 service"; services with an order of their own say their length over their songs. */
 const describeOrder = (
   order: PlanOrder,
-  services: readonly ServiceLength[] | null
+  services: readonly ServiceLength[] | null,
+  newSongs: ReadonlySet<string> | undefined
 ): string | null => {
   const length =
     services?.length === 1 ? formatDuration(order.serviceLength) : null;
   if (order.songs.length === 0) {
     return length === null ? null : `${length} service`;
   }
-  const songs =
+  // A song in both the morning and the evening is one to learn.
+  const newCount = new Set(
+    order.songs.flatMap(({ id, songId }) =>
+      newSongs?.has(id) === true ? [songId] : []
+    )
+  ).size;
+  const count =
     order.songs.length === 1 ? "1 song" : `${order.songs.length} songs`;
-  return length === null ? songs : `${songs} · ${length} service`;
+  const songs = newCount === 0 ? count : `${count}, ${newCount} new`;
+  return length === null ? songs : `${songs} · ${length}`;
 };
 
 /** "6:00 PM", and how long that service is planned to run, over its songs. */
@@ -592,10 +601,12 @@ const SongRow = ({
   song,
   number,
   isWithoutFiles,
+  isNew,
 }: {
   song: PlanSong;
   number: number;
   isWithoutFiles: boolean;
+  isNew: boolean;
 }) => (
   <li className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm">
     <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
@@ -615,6 +626,7 @@ const SongRow = ({
         </SongLink>
       )}
     </span>
+    {isNew ? <NewSongMark /> : null}
     {isWithoutFiles ? (
       <span className="text-status-scheduled shrink-0">No files</span>
     ) : null}
@@ -631,6 +643,7 @@ export const SongsCard = ({
   order,
   services,
   withoutFiles,
+  newSongs,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
@@ -638,6 +651,8 @@ export const SongsCard = ({
   services: readonly ServiceLength[] | null;
   /** Songs with nothing to practice from. */
   withoutFiles?: ReadonlySet<string>;
+  /** Songs the church hasn't sung in the past year. */
+  newSongs?: ReadonlySet<string>;
 }) => {
   const serviceOf = new Map(
     services?.flatMap((service) =>
@@ -650,7 +665,11 @@ export const SongsCard = ({
         icon={<ListMusic />}
         title="Songs"
         summary={
-          order === null ? <SummarySkeleton /> : describeOrder(order, services)
+          order === null ? (
+            <SummarySkeleton />
+          ) : (
+            describeOrder(order, services, newSongs)
+          )
         }
         action={
           <div className="flex">
@@ -681,6 +700,7 @@ export const SongsCard = ({
                 song={song}
                 number={index + 1}
                 isWithoutFiles={withoutFiles?.has(song.id) === true}
+                isNew={newSongs?.has(song.id) === true}
               />
             </Fragment>
           );

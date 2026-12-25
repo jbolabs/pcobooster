@@ -18,11 +18,13 @@ import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-noti
 import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type {
+  PlanItem,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import type { ComponentProps } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
@@ -44,6 +46,7 @@ import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { usePlanNewSongs } from "@/hooks/use-song-histories";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -157,6 +160,23 @@ interface PlanOverviewTabProps {
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
 
+/** The plan's songs, marking the new ones for someone who can still change them. */
+const PlanSongsCard = ({
+  items,
+  selectedPlan,
+  canEdit,
+  ...card
+}: Omit<ComponentProps<typeof SongsCard>, "newSongs"> & {
+  items: readonly PlanItem[] | undefined;
+  selectedPlan: PlanOverviewTabProps["selectedPlan"];
+  canEdit: boolean;
+}) => (
+  <SongsCard
+    {...card}
+    newSongs={usePlanNewSongs(items, selectedPlan?.sortDate ?? null, canEdit)}
+  />
+);
+
 /** A plan's home: what's ready, what isn't, and a way into each view. */
 export const PlanOverviewTab = ({
   serviceTypeId,
@@ -259,7 +279,10 @@ export const PlanOverviewTab = ({
       }
       songs={
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
-          <SongsCard
+          <PlanSongsCard
+            items={planItems}
+            selectedPlan={selectedPlan}
+            canEdit={editPlan}
             plan={plan}
             order={order}
             services={services}
