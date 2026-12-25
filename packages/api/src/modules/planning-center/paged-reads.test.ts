@@ -38,7 +38,10 @@ import {
   createPlanningCenterPeopleServiceCaches,
   PlanningCenterPeopleService,
 } from "@pcobooster/api/planning-center/services/people-service";
-import type { PlanningCenterPeopleServiceCaches } from "@pcobooster/api/planning-center/services/people-service";
+import type {
+  PlanningCenterPeopleServiceCaches,
+  PlanTimesLocation,
+} from "@pcobooster/api/planning-center/services/people-service";
 import {
   createPlanningCenterPlansServiceCaches,
   PlanningCenterPlansService,
@@ -73,6 +76,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // pages decoded through the real client. That takes well under a second locally but several
 // seconds on a busy CI runner, past Vitest's 5 s default.
 vi.setConfig({ testTimeout: 20_000 });
+
+const SERVICE_TYPE_ID = "st-1";
+const planTimesPath = (planId: string) =>
+  `/services/v2/service_types/${SERVICE_TYPE_ID}/plans/${planId}/plan_times`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Sunday May 3, 2026, 10:00 UTC: the selected plan's full instant. */
@@ -110,6 +117,10 @@ const fakePlanningCenter = (org: FakeOrg) => {
       offset,
       credential: request.headers.get("authorization") ?? "",
     });
+    // Planning Center answers a plan's times only through its service type.
+    if (/^\/services\/v2\/plans\/[^/]+\/plan_times$/u.test(url.pathname)) {
+      return new Response(null, { status: 302 });
+    }
     const resource = org.resources.get(url.pathname);
     if (resource !== undefined) {
       return Response.json({ data: resource });
@@ -173,10 +184,8 @@ const exhaustivePeople = (org: FakeOrg) => {
       Effect.succeed(
         onlyPage(collection(`/services/v2/people/${personId}/schedules`))
       ),
-    getPlanPlanTimesPage: (planId: string) =>
-      Effect.succeed(
-        onlyPage(collection(`/services/v2/plans/${planId}/plan_times`))
-      ),
+    getPlanPlanTimesPage: ({ planId }: PlanTimesLocation) =>
+      Effect.succeed(onlyPage(collection(planTimesPath(planId)))),
     getPersonPlanPeople: (personId: string) => {
       const { data, included } = onlyPage(
         collection(`/services/v2/people/${personId}/plan_people`)
@@ -389,9 +398,7 @@ const datesPath = (personId: string, blockoutId: string) =>
  */
 const personReads = (sent: readonly SentRequest[], planId: string): string[] =>
   sent.flatMap(({ path, offset }) =>
-    path === `/services/v2/plans/${planId}/plan_times`
-      ? []
-      : [`${path}?offset=${offset}`]
+    path === planTimesPath(planId) ? [] : [`${path}?offset=${offset}`]
   );
 
 const pagesRead = (sent: readonly SentRequest[], path: string) =>
@@ -401,6 +408,7 @@ describe("candidate details over paged collections", () => {
   const input: CandidateDetailsInput = {
     personIds,
     planId: "plan-selected",
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: false,
   };
@@ -573,6 +581,7 @@ const scheduleOn = (
   },
   relationships: {
     plan: { data: { type: "Plan", id: planId } },
+    service_type: { data: { type: "ServiceType", id: SERVICE_TYPE_ID } },
     times: {
       data: [
         { type: "PlanTime", id: `${planId}-time-0` },
@@ -596,7 +605,7 @@ const historyOrg = (): FakeOrg => {
     const count = index === 5 ? 250 : 102;
     const rehearsalIndex = index === 5 ? 230 : 100;
     const times = planTimes(planId, serviceAt, count, rehearsalIndex);
-    collections.set(`/services/v2/plans/${planId}/plan_times`, { data: times });
+    collections.set(planTimesPath(planId), { data: times });
     return { planId, serviceAt, rehearsalIndex, service: times[0] };
   });
   for (const [index, personId] of personIds.entries()) {
@@ -634,6 +643,7 @@ describe("candidate schedule history over paged plan times", () => {
   const input: CandidateDetailsInput = {
     personIds,
     planId: "plan-selected",
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: true,
   };
@@ -655,7 +665,7 @@ describe("candidate schedule history over paged plan times", () => {
       ),
       // A plan's pages are read until its rehearsals turn up, and no further.
       latePlanPages: new Set(
-        pagesRead(server.sent, "/services/v2/plans/shared-plan-5/plan_times")
+        pagesRead(server.sent, planTimesPath("shared-plan-5"))
       ),
     }).toStrictEqual({
       details: byPerson(exhaustive),
@@ -687,6 +697,7 @@ const datedSchedule = (
   },
   relationships: {
     plan: { data: { type: "Plan", id: planId } },
+    service_type: { data: { type: "ServiceType", id: SERVICE_TYPE_ID } },
     times: { data: timeIds.map((id) => ({ type: "PlanTime", id })) },
   },
 });
@@ -732,6 +743,7 @@ describe("candidate schedule history past one page of schedules", () => {
   const input: CandidateDetailsInput = {
     personIds,
     planId: SELECTED_PLAN,
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: true,
   };
@@ -878,6 +890,7 @@ describe("candidate schedule history whose dates disagree with the read order", 
   const input: CandidateDetailsInput = {
     personIds: ["p0"],
     planId: SELECTED_PLAN,
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: true,
   };
@@ -988,7 +1001,7 @@ const manyRehearsalPlansOrg = (): FakeOrg => {
     for (let index = 0; index < 40; index += 1) {
       const planId = `${personId}-rehearsed-${index}`;
       const serviceAt = atDay("2026-04-06T17:00:00Z", index);
-      collections.set(`/services/v2/plans/${planId}/plan_times`, {
+      collections.set(planTimesPath(planId), {
         data: [
           {
             type: "PlanTime",
@@ -1017,6 +1030,7 @@ describe("candidate schedule history over many rehearsal plans", () => {
   const input: CandidateDetailsInput = {
     personIds: ["p0", "p1"],
     planId: SELECTED_PLAN,
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: true,
   };
@@ -1072,7 +1086,7 @@ const manyTimesOrg = (personId: string, plans: number): FakeOrg => {
         },
       })
     );
-    collections.set(`/services/v2/plans/${planId}/plan_times`, {
+    collections.set(planTimesPath(planId), {
       data: times,
     });
     return datedSchedule(
@@ -1095,6 +1109,7 @@ describe("candidate schedule history with more rehearsal times than one call rea
   const input: CandidateDetailsInput = {
     personIds: ["p0"],
     planId: SELECTED_PLAN,
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: true,
   };
@@ -1147,7 +1162,7 @@ describe("candidate schedule history with more rehearsal times than one call rea
           pages: 1,
         })
       ),
-      planTimeReads: [`/services/v2/plans/${input.planId}/plan_times`],
+      planTimeReads: [planTimesPath(input.planId)],
     });
   });
 });
@@ -1169,6 +1184,7 @@ describe("candidate availability over thousands of repeating blockouts", () => {
   const input: CandidateDetailsInput = {
     personIds: ["p0"],
     planId: SELECTED_PLAN,
+    serviceTypeId: SERVICE_TYPE_ID,
     date: PLAN_DATE,
     scheduleHistory: false,
   };
@@ -1212,7 +1228,7 @@ describe("candidate availability over thousands of repeating blockouts", () => {
   }, 20_000);
 });
 
-/** Forty September plans of a service type the ranges cannot read, rehearsals on page two. */
+/** Forty September plans whose times the plan ranges lack, rehearsals on page two. */
 const detailOrg = (): FakeOrg => {
   const collections = new Map<string, Collection>();
   const schedules: PCResource[] = [];
@@ -1223,7 +1239,7 @@ const detailOrg = (): FakeOrg => {
       Date.parse("2026-09-01T17:00:00Z") + (index % 28) * DAY_MS
     );
     const times = planTimes(planId, serviceAt, 101, 100);
-    collections.set(`/services/v2/plans/${planId}/plan_times`, {
+    collections.set(planTimesPath(planId), {
       data: times,
     });
     schedules.push(scheduleOn("person-1", planId, serviceAt, 100));
@@ -1277,7 +1293,7 @@ describe("person detail over paged plan times", () => {
     },
     plansService: {
       getPlansWithIncludedInDateRange: () =>
-        Effect.die(new Error("No service type to read a range of")),
+        Effect.succeed({ data: [], included: [], complete: true }),
     },
     resolveTimeZone: countedRead(ORG_TIME_ZONE),
   };

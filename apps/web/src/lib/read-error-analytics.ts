@@ -1,6 +1,8 @@
 import type { captureAnalyticsException } from "@pcobooster/analytics/client";
 import { failureCode } from "@pcobooster/client/product-client";
+import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import { QueryCache } from "@tanstack/react-query";
+import type { Query } from "@tanstack/react-query";
 import { Option, Schema } from "effect";
 
 const decodeReadOperation = Schema.decodeUnknownOption(
@@ -13,6 +15,21 @@ const decodeReadOperation = Schema.decodeUnknownOption(
     "plans",
     "plan-details",
     "adjacent-plans",
+    "past-plans",
+    "same-time-plans",
+    "plan-files",
+    "plan-live",
+    "plan-notes",
+    "plan-templates",
+    "service-type-positions",
+    "usual-staffing",
+    "lineup-candidates",
+    "roster-blockouts",
+    "team-away",
+    "my-blockouts",
+    "my-blockout-dates",
+    "my-past-year",
+    "song-histories",
     "team-positions",
     "people",
     "people-plan-window-history",
@@ -58,7 +75,18 @@ const decodeErrorCode = Schema.decodeUnknownOption(
 );
 
 /**
- * One report for every terminal read failure, after retries, including background work. Each
+ * Planning Center had no room for a read nobody is waiting on. The page's own query reads it
+ * again later and reports for itself if that keeps failing.
+ */
+const wasHeldBack = (
+  error: Error,
+  { meta }: Pick<Query<unknown, unknown, unknown>, "meta">
+): boolean =>
+  error instanceof RateLimited && meta?.requestPriority === "speculative";
+
+/**
+ * One report for every terminal read failure, after retries, including background work, except
+ * speculative reads held back to keep room for what the user is waiting on. Each
  * failure also goes to `onFailure` (the session-expiry handler).
  */
 export const createReadErrorCache = (
@@ -68,6 +96,9 @@ export const createReadErrorCache = (
   new QueryCache({
     onError: (error, query) => {
       onFailure?.(error, "read");
+      if (wasHeldBack(error, query)) {
+        return;
+      }
       const operationName = Option.getOrElse(
         decodeReadOperation(query.queryKey[0]),
         () => "unknown-read"

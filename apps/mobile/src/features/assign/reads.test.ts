@@ -146,6 +146,7 @@ describe("Assign reads through the product client", () => {
     expect(call).toHaveBeenLastCalledWith("people.candidateDetails", {
       date: slot.date,
       planId: slot.planId,
+      serviceTypeId: slot.serviceTypeId,
       personIds: ["a"],
       scheduleHistory: false,
       continuation,

@@ -168,7 +168,7 @@ const dependenciesFor = ({
       getPerson,
       getPersonSchedulesAfter,
       getPersonPlanPeople,
-      getPlanPlanTimesPage: (planId) =>
+      getPlanPlanTimesPage: ({ planId }) =>
         Effect.map(getPlanPlanTimes(planId), (data) => ({
           data,
           included: [],

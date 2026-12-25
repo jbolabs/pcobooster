@@ -131,6 +131,12 @@ export interface ResourceCollectionPrefix extends ResourceCollectionResponse {
   complete: boolean;
 }
 
+/** Where a plan's own times are listed. */
+export interface PlanTimesLocation {
+  readonly serviceTypeId: string;
+  readonly planId: string;
+}
+
 export interface PersonSchedulesOptions {
   /** Also read declined schedules (status `D`). */
   readonly includeDeclined?: boolean;
@@ -625,12 +631,13 @@ export class PlanningCenterPeopleService {
   }
 
   /**
-   * One page of a plan's PlanTimes, cached per page and shared by everyone on the plan. A plan
-   * Planning Center does not find (deleted, or in another organization) has no times; every
+   * One page of a plan's PlanTimes, cached per page and shared by everyone on the plan. Read
+   * through the service type: Planning Center redirects `/plans/{id}/plan_times`. A plan it
+   * does not find (deleted, or in another organization) has no times; every
    * other failure fails the read.
    */
   getPlanPlanTimesPage(
-    planId: string,
+    { serviceTypeId, planId }: PlanTimesLocation,
     offset: number
   ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
     return this.cachedPage(
@@ -639,7 +646,11 @@ export class PlanningCenterPeopleService {
       offset,
       () =>
         this.core
-          .fetchPage(`/services/v2/plans/${planId}/plan_times`, {}, offset)
+          .fetchPage(
+            `/services/v2/service_types/${serviceTypeId}/plans/${planId}/plan_times`,
+            {},
+            offset
+          )
           .pipe(
             recoverPlanningCenterFailure({
               kinds: ["not-found"],

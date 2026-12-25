@@ -536,6 +536,7 @@ const schedule = (params: {
   },
   relationships: {
     plan: ref("Plan", params.planId),
+    service_type: ref("ServiceType", SERVICE_TYPE_ID),
     team: ref("Team", TEAM_ID),
     ...(params.planPersonId === undefined
       ? undefined
@@ -696,7 +697,7 @@ const createOrg = ({ emptyWindow = false }: OrgFixture = {}) => {
         included: structuredClone(scheduleIncluded),
         nextOffset: null,
       }),
-    getPlanPlanTimesPage: (planId: string) =>
+    getPlanPlanTimesPage: ({ planId }: { planId: string }) =>
       Effect.succeed(
         onlyPage(PLANS.find(({ id }) => id === planId)?.times ?? [])
       ),
