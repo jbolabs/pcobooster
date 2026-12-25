@@ -9,6 +9,7 @@ import {
   opensAsPdf,
   planFileKind,
   sectionPlanFiles,
+  songsWithoutFiles,
   youtubeEmbedUrl,
 } from "@/lib/plan-files";
 
@@ -155,6 +156,30 @@ describe("Plan file groups", () => {
         [planItem("1", "Opener", "s1")]
       ).map((group) => group.label)
     ).toStrictEqual(["Opener"]);
+  });
+});
+
+describe("Songs without files", () => {
+  const items: PlanItem[] = [
+    { ...planItem("a", "Kindle", "s1"), itemType: "song" },
+    { ...planItem("b", "Quiet Harbor", "s2"), itemType: "song" },
+    { ...planItem("c", "Welcome", "s3"), itemType: "item" },
+  ];
+  const kindleChart: PlanFile = { ...file, ownerType: "Song", ownerId: "s1" };
+
+  it("finds the songs with no file of their own", () => {
+    expect([...songsWithoutFiles(items, [kindleChart])]).toStrictEqual(["b"]);
+    expect([
+      ...songsWithoutFiles(items, [
+        kindleChart,
+        { ...file, id: "2", ownerType: "Item", ownerId: "b" },
+      ]),
+    ]).toStrictEqual([]);
+  });
+
+  it("points at none when no song has a file, as where files are kept elsewhere", () => {
+    expect([...songsWithoutFiles(items, [file])]).toStrictEqual([]);
+    expect(songsWithoutFiles(items, [kindleChart]).size).toBe(1);
   });
 });
 
