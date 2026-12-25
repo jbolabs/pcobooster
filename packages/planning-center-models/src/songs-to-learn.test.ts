@@ -6,6 +6,7 @@ import {
   listsEverySong,
   nextPlans,
   ownSongNote,
+  pastSongNote,
   removedToLearn,
   songAgainNote,
   songsToLearn,
@@ -407,6 +408,22 @@ describe("what a song is to the person", () => {
       noteOf(["Bb"], [past("oct", "2025-10-05", "A#")], [on("oct")]),
       noteOf(["G to A"], [past("oct", "2025-10-05", "G")], [on("oct")]),
     ]).toStrictEqual(["You last did this in G, 10-05", null, null]);
+  });
+
+  it("waits for the person’s own past only when the church has sung the song", () => {
+    const noteBeforeOwn = (entries: ReturnType<typeof past>[]) =>
+      pastSongNote(
+        { keys: ["A"] },
+        { entries, truncated: false },
+        null,
+        TODAY,
+        ZONE,
+        (date) => date.toISOString()
+      );
+    expect([
+      noteBeforeOwn([]),
+      noteBeforeOwn([past("oct", "2025-10-05")]),
+    ]).toStrictEqual(["Not sung in the past year", null]);
   });
 
   it("takes only a yes, on a team they are on now, as having done it", () => {
