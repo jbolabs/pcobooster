@@ -36,6 +36,7 @@ import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
+import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
@@ -603,7 +604,19 @@ export const SongsCard = ({
         summary={
           order === null ? <SummarySkeleton /> : describeOrder(order, services)
         }
-        action={<OpenViewLink plan={plan} view="plan" />}
+        action={
+          <div className="flex">
+            <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
+              Sets
+              <ChevronRight
+                className="size-4"
+                aria-hidden
+                data-icon="inline-end"
+              />
+            </SetsLink>
+            <OpenViewLink plan={plan} view="plan" />
+          </div>
+        }
       />
       <PanelBody render={<ol />}>
         {order === null ? <RowsSkeleton rows={3} /> : null}

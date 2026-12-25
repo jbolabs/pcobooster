@@ -52,8 +52,8 @@ describe("song rotation", () => {
   it("lines each song up with its services, most played first", () => {
     const rows = buildSongRotation(
       [
-        service("2026-03-22", songItem("Harbor", "D"), songItem("Ember", "C")),
         service("2026-03-15", songItem("Harbor", "E")),
+        service("2026-03-22", songItem("Harbor", "D"), songItem("Ember", "C")),
         service("2026-03-08", songItem("Lantern", "G")),
         service(
           "2026-03-01",
@@ -79,12 +79,12 @@ describe("song rotation", () => {
       {
         songId: "harbor",
         title: "Harbor",
-        arrangementId: "harbor in D",
-        keyId: "D",
+        arrangementId: "harbor in E",
+        keyId: "E",
         playedCount: 1,
         lastPlayed: new Date("2026-03-01T17:00:00Z"),
         nextPlanned: new Date("2026-03-15T17:00:00Z"),
-        cells: [["D"], ["E"], null, ["E"], null, null],
+        cells: [["E"], ["D"], null, ["E"], null, null],
       },
       {
         songId: "anchor",
@@ -104,9 +104,25 @@ describe("song rotation", () => {
         playedCount: 0,
         lastPlayed: null,
         nextPlanned: new Date("2026-03-22T17:00:00Z"),
-        cells: [["C"], null, null, null, null, null],
+        cells: [null, ["C"], null, null, null, null],
       },
     ]);
+  });
+
+  it("finds the soonest service ahead and opens the song as it will be played there", () => {
+    const [row] = buildSongRotation(
+      [
+        service("2026-03-15", songItem("Lantern", "G")),
+        service("2026-03-22", songItem("Lantern", "A")),
+        service("2026-03-08", songItem("Lantern", "D")),
+      ],
+      2
+    );
+    expect(row).toMatchObject({
+      nextPlanned: new Date("2026-03-15T17:00:00Z"),
+      keyId: "G",
+      cells: [["G"], ["A"], ["D"]],
+    });
   });
 
   it("leaves out a warm-up that opens the order", () => {
@@ -236,8 +252,8 @@ describe("rotation pages", () => {
     ]);
     expect(summary(rotationOfPages(pages, settled, partial))).toStrictEqual({
       services: [
-        "2026-03-22",
         "2026-03-15",
+        "2026-03-22",
         "2026-03-08",
         "2026-03-01",
         "2026-02-01",

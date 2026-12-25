@@ -62,7 +62,7 @@ export const readSavedAgendaWindow = (
   };
 };
 
-/** The plans Recent sets opens on, saved per service type. */
+/** The plans Sets opens on, saved per service type. */
 export const savedSetPlans = createSavedAnswerCache(
   "recent-sets-v1",
   mutableArray(planSchema)

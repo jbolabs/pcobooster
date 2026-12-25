@@ -56,7 +56,7 @@ export const SetSongsSkeleton = () => (
   </output>
 );
 
-/** Recent sets before its plans load: a panel of dated sets. */
+/** Sets before its plans load: a panel of dated sets. */
 export const RecentSetsSkeleton = () => (
   <Panel>
     <PanelHeader>

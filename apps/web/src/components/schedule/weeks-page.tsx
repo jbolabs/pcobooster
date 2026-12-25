@@ -3,7 +3,7 @@ import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { ListMusic, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { BackToServices } from "@/components/back-to-services";
@@ -26,6 +26,7 @@ import {
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
 import { WeeksTeam } from "@/components/schedule/weeks-team";
+import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -195,7 +196,15 @@ const WeeksHeader = ({
 }) => (
   <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
     <h1 className="sr-only">Weeks</h1>
-    <ServiceTypeSelect serviceTypeId={serviceTypeId} />
+    <div className="flex min-w-0 items-center gap-2 max-md:w-full">
+      <ServiceTypeSelect serviceTypeId={serviceTypeId} />
+      {review === null ? (
+        <SetsLink serviceTypeId={serviceTypeId}>
+          <ListMusic aria-hidden />
+          Sets
+        </SetsLink>
+      ) : null}
+    </div>
     {review === null ? (
       <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
         {openCount === 0 ? null : (
