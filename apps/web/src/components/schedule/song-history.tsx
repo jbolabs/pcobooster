@@ -184,11 +184,7 @@ export const SongHistory = ({
           history.data.truncated
         )}
       </p>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Not scheduled in the past year.
-        </p>
-      ) : (
+      {rows.length === 0 ? null : (
         <ul className="flex flex-col">
           {rows.map((entry) => (
             <HistoryRow

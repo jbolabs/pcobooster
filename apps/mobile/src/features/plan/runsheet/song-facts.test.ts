@@ -1,6 +1,7 @@
+import { createOptimisticBasicPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import { describe, expect, it } from "vitest";
 
-import { historyDateLabel, previewFactRows } from "./song-facts";
+import { goesAfterRow, historyDateLabel, previewFactRows } from "./song-facts";
 
 const zone = "America/Los_Angeles";
 
@@ -41,5 +42,21 @@ describe("song facts", () => {
         null
       )
     ).toStrictEqual({ keys: [], rows: [], empty: true });
+  });
+
+  it("names the row a new song will follow, song or header", () => {
+    const items = [
+      { ...createOptimisticBasicPlanItem("1", "header", 1), title: "Worship" },
+      { ...createOptimisticBasicPlanItem("2", "item", 2), title: " Welcome " },
+    ];
+    expect([
+      goesAfterRow(items, "1"),
+      goesAfterRow(items, "2"),
+      goesAfterRow(items, null),
+    ]).toStrictEqual([
+      { label: "Goes after", value: "Worship" },
+      { label: "Goes after", value: "Welcome" },
+      null,
+    ]);
   });
 });

@@ -6,6 +6,7 @@ import type {
   PreviousSong,
   SongPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 import { displayKey } from "../../../lib/song-keys";
 
@@ -36,6 +37,17 @@ export interface PreviewFactLines {
   /** Nothing to show: no keys, tempo, or key change. */
   empty: boolean;
 }
+
+/** The row a new song will follow, as the order names it; `null` when it starts or ends the plan. */
+export const goesAfterRow = (
+  items: readonly PlanItem[],
+  afterItemId: string | null
+): PreviewFactRow | null => {
+  const title = items.find((item) => item.id === afterItemId)?.title.trim();
+  return title === undefined || title === ""
+    ? null
+    : { label: "Goes after", value: title };
+};
 
 /** The song preview's facts as shown: keys sung, tempos, and how its key meets the song before. */
 export const previewFactRows = (

@@ -3,6 +3,7 @@ import { createOptimisticSongPlanItem } from "@pcobooster/planning-center-models
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import {
   previousSongBefore,
+  songBeforeItem,
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
@@ -28,7 +29,8 @@ import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { songReads } from "./reads";
-import { previewFactRows } from "./song-facts";
+import { goesAfterRow, previewFactRows } from "./song-facts";
+import type { PreviewFactRow } from "./song-facts";
 import { SongHistory, usePlanDate } from "./song-history";
 
 /** History rows the song preview shows before "Show all". */
@@ -40,8 +42,27 @@ interface PaletteContext {
   /** The song a chosen one would follow, for how its key sits against it. */
   previousSong: PreviousSong | null;
   planSongIds: ReadonlySet<string>;
+  /** The row it will follow, unless it takes another song's place. */
+  goesAfter: PreviewFactRow | null;
   actionTitle: string;
 }
+
+const FactRow = ({ label, value }: PreviewFactRow) => (
+  <View
+    style={{
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 12,
+    }}
+  >
+    <AppText font="rowDetail" color={colors.inkSecondary}>
+      {label}
+    </AppText>
+    <AppText font="rowDetail" style={{ flexShrink: 1, textAlign: "right" }}>
+      {value}
+    </AppText>
+  </View>
+);
 
 /** What matters while choosing a song: the keys it was sung in, its tempos, how its key meets
  * the song before, and where it was sung. Facts only; the action sits at the bottom. */
@@ -95,6 +116,7 @@ const SongPreview = ({
         <EditorNote font="meta">✓ Already in this plan</EditorNote>
       ) : null}
       <EditorSection title="Facts">
+        {palette.goesAfter === null ? null : <FactRow {...palette.goesAfter} />}
         {options.data === undefined && options.error === null ? (
           <ReadStatus error={null} />
         ) : (
@@ -132,21 +154,7 @@ const SongPreview = ({
               </View>
             )}
             {facts.rows.map((row) => (
-              <View
-                key={row.label}
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  gap: 12,
-                }}
-              >
-                <AppText font="rowDetail" color={colors.inkSecondary}>
-                  {row.label}
-                </AppText>
-                <AppText font="rowDetail" style={{ flexShrink: 1 }}>
-                  {row.value}
-                </AppText>
-              </View>
+              <FactRow key={row.label} {...row} />
             ))}
           </>
         )}
@@ -253,10 +261,17 @@ export const SongPalette = ({
   const palette: PaletteContext = {
     ids,
     planDate,
-    previousSong: previousSongBefore(planItems, insertion?.afterItemId ?? null),
+    previousSong:
+      replacing === undefined
+        ? previousSongBefore(planItems, insertion?.afterItemId ?? null)
+        : songBeforeItem(planItems, replacing),
     planSongIds: new Set(
       planItems.flatMap((item) => (item.song === null ? [] : [item.song.id]))
     ),
+    goesAfter:
+      replacing === undefined
+        ? goesAfterRow(planItems, insertion?.afterItemId ?? null)
+        : null,
     actionTitle: replacing === undefined ? "Add to plan" : "Replace",
   };
   /** Adds the song with the arrangement, key, layout and length its loaded options suggest;
