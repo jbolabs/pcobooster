@@ -108,6 +108,7 @@ import { usePersonName } from "@/hooks/use-people-dashboard-person";
 import { usePlanParent } from "@/hooks/use-plan-parent";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import {
   COMMAND_PALETTE_HOTKEY,
   SHORTCUTS_PALETTE_HOTKEY,
@@ -594,12 +595,15 @@ const ServicesSidebarMenuItem = () => {
   );
 };
 
-const useNavFeatures = () => ({
-  // A demo visitor is not a person in the demo church, so they have no schedule.
-  myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
-  peopleNavEnabled: useFeatureEnabled("people"),
-  songsNavEnabled: useFeatureEnabled("chordCharts"),
-});
+const useNavFeatures = () => {
+  const { people, songs } = useSectionAccess();
+  return {
+    // A demo visitor is not a person in the demo church, so they have no schedule.
+    myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
+    peopleNavEnabled: people,
+    songsNavEnabled: songs,
+  };
+};
 
 const AppSidebar = ({
   myScheduleNavEnabled,
