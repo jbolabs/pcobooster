@@ -7,6 +7,7 @@ import {
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import { songRefOf } from "@pcobooster/planning-center-models/seen-songs";
 import type {
+  RemovedSong,
   SeenSong,
   SeenSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
@@ -102,11 +103,15 @@ export interface SongsToLearnDay {
   readonly dayKey: string;
   readonly date: Date;
   readonly songs: readonly SongToLearn[];
+  /** Songs taken off that day's plans since the person last looked. */
+  readonly removed: readonly RemovedSong[];
 }
 
 type PlanWithItems = Pick<ScheduledPlan, "sortDate"> & {
   readonly items: readonly PlanItem[];
   readonly seen?: SeenSongs;
+  /** The songs taken off it since, where the screen says so. */
+  readonly removed?: readonly RemovedSong[];
 };
 
 interface FoundDay {
@@ -119,6 +124,41 @@ interface FoundSong {
   readonly item: PlanItem;
   readonly days: Map<string, FoundDay>;
 }
+
+/** Songs taken off each day's plans, unless another service that day still has them to learn. */
+const removedByDay = (
+  plans: readonly PlanWithItems[],
+  found: ReadonlyMap<string, FoundSong>,
+  orgTimeZone: string
+) => {
+  const days = new Map<string, { date: Date; songs: RemovedSong[] }>();
+  for (const { sortDate, removed = [] } of plans) {
+    const dayKey = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+    const day = days.get(dayKey) ?? { date: sortDate, songs: [] };
+    const named = new Set(day.songs.map(({ ref }) => ref));
+    const gone = removed.filter(
+      ({ ref }) => !named.has(ref) && found.get(ref)?.days.has(dayKey) !== true
+    );
+    if (gone.length > 0) {
+      days.set(dayKey, { ...day, songs: [...day.songs, ...gone] });
+    }
+  }
+  return days;
+};
+
+/** Each day's songs with the ones removed; a day may have only those. Soonest first. */
+const withRemoved = (
+  days: ReadonlyMap<string, { date: Date; songs: SongToLearn[] }>,
+  removed: ReturnType<typeof removedByDay>
+): SongsToLearnDay[] =>
+  [...new Map<string, { date: Date }>([...removed, ...days])]
+    .map(([dayKey, { date }]) => ({
+      dayKey,
+      date,
+      songs: days.get(dayKey)?.songs ?? [],
+      removed: removed.get(dayKey)?.songs ?? [],
+    }))
+    .toSorted((a, b) => a.date.getTime() - b.date.getTime());
 
 /** Songs by the day they are first needed, soonest first, in the order they are played. */
 export const songsToLearn = (
@@ -178,7 +218,7 @@ export const songsToLearn = (
       })),
     });
   }
-  return [...days].map(([dayKey, day]) => ({ dayKey, ...day }));
+  return withRemoved(days, removedByDay(plans, songs, orgTimeZone));
 };
 
 const keysLabel = (keys: readonly string[]): string => keys.join(" and ");
@@ -231,18 +271,25 @@ export const wasPlayedBefore = (
       formatCalendarDayInTimeZone(sortDate, orgTimeZone) < todayKey
   );
 
-/** Whether the days listed hold each of a plan's songs, under whichever day first needs it. */
+/**
+ * Whether the days listed hold each of a plan's songs, under whichever day first needs it, and say
+ * which were removed.
+ */
 export const listsEverySong = (
   days: readonly SongsToLearnDay[],
-  items: readonly PlanItem[]
+  items: readonly PlanItem[],
+  removed: readonly RemovedSong[] = []
 ): boolean => {
   const listed = new Set(
-    days.flatMap(({ songs }) =>
-      songs.map(({ songId, title }) => songId ?? `title:${title}`)
-    )
+    days.flatMap((day) => [
+      ...day.songs.map(({ songId, title }) => songId ?? `title:${title}`),
+      ...day.removed.map(({ ref }) => ref),
+    ])
   );
-  return items.every(
-    (item) => item.itemType !== "song" || listed.has(songRefOf(item))
+  return (
+    items.every(
+      (item) => item.itemType !== "song" || listed.has(songRefOf(item))
+    ) && removed.every(({ ref }) => listed.has(ref))
   );
 };
 

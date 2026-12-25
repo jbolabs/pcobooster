@@ -19,8 +19,8 @@ import {
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
 import {
-  songChangeNote,
-  songRefOf,
+  itemChangeNote,
+  removedSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
 import type {
   PlanItem,
@@ -48,6 +48,7 @@ import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
+import { RemovedSongs } from "@/components/songs/removed-songs";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -336,11 +337,10 @@ const ScreenOrder = ({
   plan: PlanRef;
 }) => {
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
-  const seen = useSeenSongs(plan.planId, items, beenOnScreen);
+  const seen = useSeenSongs(plan.serviceTypeId, plan.planId, beenOnScreen);
   const changes = new Map(
     items.flatMap((item): [string, string][] => {
-      const note =
-        item.itemType === "song" ? songChangeNote(seen[songRefOf(item)]) : null;
+      const note = itemChangeNote(item, seen);
       return note === null ? [] : [[item.id, note]];
     })
   );
@@ -351,6 +351,10 @@ const ScreenOrder = ({
         plan={plan}
         surface="screen"
         changes={changes}
+      />
+      <RemovedSongs
+        songs={removedSongs(seen)}
+        className="border-border/60 border-t px-3.5 py-2.5"
       />
     </div>
   );

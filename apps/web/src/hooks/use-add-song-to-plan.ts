@@ -5,6 +5,7 @@ import type {
 } from "@pcobooster/contracts/http/chord-charts";
 import type { SongHistory } from "@pcobooster/contracts/http/songs";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
+import { insertPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { withPlannedSong } from "@/lib/add-to-plan";
 import {
+  changePlanItems,
   failedPlanItemsChange,
   settlePlanItemsQuery,
 } from "@/lib/plan-items-query-state";
@@ -54,7 +56,13 @@ export const useAddSongToPlan = ({
           },
         })
       ),
-    onSuccess: (_item, plan) => {
+    onSuccess: (item, plan) => {
+      changePlanItems(
+        queryClient,
+        queryKeys.planItems(plan.serviceTypeId, plan.planId),
+        (items) =>
+          items === undefined ? undefined : insertPlanItem(items, item)
+      );
       queryClient.setQueryData<SongHistory>(
         queryKeys.songHistory(song.id),
         (history) =>

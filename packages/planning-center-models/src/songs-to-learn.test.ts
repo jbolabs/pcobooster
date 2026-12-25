@@ -224,6 +224,32 @@ describe("songs to learn", () => {
     ]).toStrictEqual([true, false]);
   });
 
+  it("says which songs came off a day, unless another service that day has them", () => {
+    const removed = [
+      { ref: "1", title: "Song 1" },
+      { ref: "2", title: "Song 2" },
+    ];
+    const days = songsToLearn(
+      [
+        { sortDate: NEXT_SUNDAY, items: [], removed },
+        { sortDate: SUNDAY, items: [song("3", "D")], removed },
+        { sortDate: SUNDAY_NIGHT, items: [song("2", "C")] },
+      ],
+      ZONE
+    );
+    expect(
+      days.map((day) => [day.dayKey, day.removed.map(({ title }) => title)])
+    ).toStrictEqual([
+      ["2026-01-04", ["Song 1"]],
+      ["2026-01-11", ["Song 1", "Song 2"]],
+    ]);
+    // The next Sunday's removals are folded away, so that plan hasn't been seen yet.
+    expect([
+      listsEverySong(days, [], removed),
+      listsEverySong(days.slice(0, 1), [], [{ ref: "9", title: "Song 9" }]),
+    ]).toStrictEqual([true, false]);
+  });
+
   it("opens a song in the key of the first day it is needed", () => {
     const [day] = songsToLearn(
       [
