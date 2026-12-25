@@ -72,6 +72,9 @@ const styles = StyleSheet.create({
   },
 });
 
+/** Scroll offsets up to here show the list's first rows, below the collapsed header. */
+const LIST_START_OFFSET = -100;
+
 const SKELETON_WIDTHS = [
   [180, 110],
   [140, 90],
@@ -411,6 +414,11 @@ export const SongsHome = () => {
         initialNumToRender={20}
         keyExtractor={(row, index) => `${row.id}-${index}`}
         keyboardDismissMode="on-drag"
+        onScroll={({ nativeEvent }) => {
+          model.setShowsListStart(
+            nativeEvent.contentOffset.y <= LIST_START_OFFSET
+          );
+        }}
         refreshControl={refreshControl}
         extraData={model.selectedId}
         renderItem={({ item, index, section }) => (

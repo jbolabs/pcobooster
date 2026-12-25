@@ -206,7 +206,6 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
       )}
       {model.searching ? (
         <SomeoneElse
-          visible
           onClose={() => {
             model.setSearching(false);
           }}

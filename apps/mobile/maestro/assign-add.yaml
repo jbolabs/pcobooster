@@ -14,4 +14,4 @@ appId: com.pcobooster.ios
 - assertVisible: "Unschedule"
 - takeScreenshot: assign-added
 - tapOn:
-    id: "assign-detail-close"
+    id: "plan-editor-close"

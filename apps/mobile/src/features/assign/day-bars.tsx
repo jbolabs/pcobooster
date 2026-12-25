@@ -1,11 +1,12 @@
 import type { ScheduleDay } from "@pcobooster/planning-center-models/schedule-days";
 import { useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { BottomActionBar } from "../../components/bottom-action-bar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
+import { Spacing } from "../../design/metrics";
 import { toneColors } from "../../design/status";
+import { EditorSheet } from "../plan/editor-sheet";
 import { dayEntries, dayLabel, nearestBusyDay } from "./presentation";
 
 const styles = StyleSheet.create({
@@ -20,10 +21,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 4,
-    height: 14,
+    height: 18,
   },
-  sheet: { flex: 1, backgroundColor: colors.surfaceCanvas },
+  entry: { gap: 4, paddingHorizontal: Spacing.lg },
 });
+const DAYS_PER_WEEK = 7;
+const DATE_WIDTH = 48;
+/** The dates keep to their columns, so they grow less than other text. */
+const DATE_MAX_SCALE = 1.2;
+
 const barFill = (day: ScheduleDay) => {
   if (day.kind === "service") {
     return day.status === "confirmed"
@@ -35,7 +41,7 @@ const barFill = (day: ScheduleDay) => {
     : tokenColor("ink", 0.12);
 };
 
-/** The dates under or over a timeline: every other week, or every week when `large`. */
+/** The dates under or over a timeline: every other week, or every week when `large` and they fit. */
 export const DayDates = ({
   days,
   large = false,
@@ -44,6 +50,11 @@ export const DayDates = ({
   large?: boolean;
 }) => {
   const [layoutWidth, setLayoutWidth] = useState(1);
+  const { fontScale } = useWindowDimensions();
+  const dateWidth =
+    DATE_WIDTH * Math.min(Math.max(1, fontScale), DATE_MAX_SCALE);
+  const weekWidth = (layoutWidth * DAYS_PER_WEEK) / days.length;
+  const step = DAYS_PER_WEEK * (large && weekWidth >= dateWidth ? 1 : 2);
   return (
     <View
       style={styles.dates}
@@ -52,20 +63,22 @@ export const DayDates = ({
       }}
     >
       {days.map((day, index) =>
-        day.offset % (large ? 7 : 14) === 0 ? (
+        day.offset % step === 0 ? (
           <AppText
             key={day.dayKey}
             style={{
               position: "absolute",
-              width: 48,
+              width: dateWidth,
               textAlign: "center",
               left:
                 Math.min(
                   Math.max(((index + 0.5) / days.length) * layoutWidth, 18),
                   layoutWidth - 18
-                ) - 24,
+                ) -
+                dateWidth / 2,
             }}
             font="caption2"
+            maxFontSizeMultiplier={DATE_MAX_SCALE}
             numberOfLines={1}
             tabular
             weight={day.offset === 0 ? "semibold" : "regular"}
@@ -148,53 +161,32 @@ export const DayBars = ({
         </View>
         {showsDates ? <DayDates days={days} large={large} /> : null}
       </Pressable>
-      <Modal
-        visible={inspected !== null}
-        presentationStyle="pageSheet"
-        animationType="slide"
-        onRequestClose={() => {
-          setInspected(null);
-        }}
-      >
-        <View style={styles.sheet}>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-            <AppText font="pageTitle">
-              {inspected === null ? "" : dayLabel(inspected)}
-            </AppText>
-            {inspected === null
-              ? null
-              : dayEntries(inspected).map((item) => (
-                  <View
-                    key={`${item.planId}:${item.teamPositionName}:${item.timeType}`}
-                    style={{ gap: 4 }}
-                  >
-                    <AppText font="rowTitleEmphasized">
-                      {[item.teamName, item.teamPositionName]
-                        .filter(Boolean)
-                        .join(" - ")}
-                    </AppText>
-                    <AppText font="meta" color={colors.inkSecondary}>
-                      {item.serviceTypeName} ·{" "}
-                      {item.timeType === "rehearsal" ? "Rehearsal" : "Service"}{" "}
-                      · {item.status === "C" ? "Confirmed" : "Pending"}
-                    </AppText>
-                  </View>
-                ))}
-          </ScrollView>
-          <BottomActionBar
-            actions={[
-              {
-                title: "Close",
-                role: "secondary",
-                onPress: () => {
-                  setInspected(null);
-                },
-                testID: "assign-day-close",
-              },
-            ]}
-          />
-        </View>
-      </Modal>
+      {inspected === null ? null : (
+        <EditorSheet
+          title={dayLabel(inspected)}
+          onClose={() => {
+            setInspected(null);
+          }}
+        >
+          {dayEntries(inspected).map((item) => (
+            <View
+              key={`${item.planId}:${item.teamPositionName}:${item.timeType}`}
+              style={styles.entry}
+            >
+              <AppText font="rowTitleEmphasized">
+                {[item.teamName, item.teamPositionName]
+                  .filter(Boolean)
+                  .join(" - ")}
+              </AppText>
+              <AppText font="meta" color={colors.inkSecondary}>
+                {item.serviceTypeName} ·{" "}
+                {item.timeType === "rehearsal" ? "Rehearsal" : "Service"} ·{" "}
+                {item.status === "C" ? "Confirmed" : "Pending"}
+              </AppText>
+            </View>
+          ))}
+        </EditorSheet>
+      )}
     </>
   );
 };

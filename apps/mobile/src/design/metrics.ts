@@ -52,4 +52,6 @@ export const Metrics = {
   hairline: StyleSheet.hairlineWidth,
   /** The agenda's day column ("Thu 24") at the default text size. */
   dayColumnWidth: 60,
+  /** The widest a page of rows grows on iPad. */
+  readableWidth: 680,
 } as const;

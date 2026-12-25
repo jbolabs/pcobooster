@@ -17,6 +17,7 @@ import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
 import { briefDays, eachKey, openLabel } from "./brief-page";
@@ -39,6 +40,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
+  stackedPart: { gap: Spacing.xxs },
+  stackedTimes: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
   titleText: { flex: 1 },
   section: {
@@ -85,12 +89,26 @@ const Nothing = ({ children }: { children: string }) => (
 const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
   return (
-    <View accessible style={[styles.row, divided ? styles.divided : null]}>
-      <AppText font="rowDetail" style={timeColumn} tabular weight="medium">
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
+    >
+      <AppText
+        font="rowDetail"
+        style={stacked ? null : timeColumn}
+        tabular
+        weight="medium"
+      >
         {formatTimeOfDay(time.startsAt, timeZone)}
       </AppText>
-      <View style={styles.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         <AppText font="rowDetail">{time.name}</AppText>
         {time.called.length === 0 ? null : (
           <AppText color={colors.inkSecondary} font="meta">
@@ -166,11 +184,13 @@ const ItemRow = ({
 }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
+  const layout = stacked ? "stacked" : "beside";
   const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
   const content = (
     <>
-      <View style={timeColumn}>
+      <View style={stacked ? styles.stackedTimes : timeColumn}>
         {start === null ? null : (
           <AppText color={colors.inkSecondary} font="meta" tabular>
             {start}
@@ -182,14 +202,17 @@ const ItemRow = ({
           </AppText>
         )}
       </View>
-      <View style={styles.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         {item.keyChange === null ? null : (
           <AppText color={colors.statusPendingText} font="meta">
             {item.keyChange}
           </AppText>
         )}
-        <View style={styles.title}>
-          <AppText font="rowTitleEmphasized" style={styles.titleText}>
+        <View style={stacked ? styles.stackedPart : styles.title}>
+          <AppText
+            font="rowTitleEmphasized"
+            style={stacked ? null : styles.titleText}
+          >
             {item.title}
           </AppText>
           {item.key === null ? null : (
@@ -202,13 +225,18 @@ const ItemRow = ({
       </View>
     </>
   );
-  const rowStyle = [styles.row, divided ? styles.divided : null];
+  const rowStyle = [
+    styles.row,
+    stacked ? styles.stacked : null,
+    divided ? styles.divided : null,
+  ];
   return onOpen === null ? (
-    <View accessible style={rowStyle}>
+    <View key={layout} accessible style={rowStyle}>
       {content}
     </View>
   ) : (
     <Pressable
+      key={layout}
       accessibilityHint="Opens the chart"
       accessibilityLabel={itemLabel(item)}
       accessibilityRole="button"
@@ -270,34 +298,45 @@ const PositionRow = ({
 }: {
   position: BriefPosition;
   divided: boolean;
-}) => (
-  <View accessible style={[styles.row, divided ? styles.divided : null]}>
-    <AppText
-      color={colors.inkSecondary}
-      font="rowDetail"
-      style={styles.position}
+}) => {
+  const stacked = useIsAccessibilitySize();
+  return (
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
     >
-      {position.name}
-    </AppText>
-    <View style={styles.people}>
-      {position.people.map((person) => (
-        <AppText key={person.id} font="rowDetail">
-          {person.name}
-          {person.confirmed ? null : (
-            <AppText color={colors.statusPendingText} font="meta">
-              {"  not confirmed"}
-            </AppText>
-          )}
-        </AppText>
-      ))}
-      {position.openCount === 0 ? null : (
-        <AppText color={colors.statusDeclinedText} font="rowDetail">
-          {openLabel(position.openCount)}
-        </AppText>
-      )}
+      <AppText
+        color={colors.inkSecondary}
+        font="rowDetail"
+        style={stacked ? null : styles.position}
+      >
+        {position.name}
+      </AppText>
+      <View style={stacked ? styles.stackedPart : styles.people}>
+        {position.people.map((person) => (
+          <AppText key={person.id} font="rowDetail">
+            {person.name}
+            {person.confirmed ? null : (
+              <AppText color={colors.statusPendingText} font="meta">
+                {"  not confirmed"}
+              </AppText>
+            )}
+          </AppText>
+        ))}
+        {position.openCount === 0 ? null : (
+          <AppText color={colors.statusDeclinedText} font="rowDetail">
+            {openLabel(position.openCount)}
+          </AppText>
+        )}
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 export const BriefTeams = ({ teams }: { teams: readonly BriefTeam[] }) =>
   teams.length === 0 ? (

@@ -1,6 +1,12 @@
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePullToRefresh } from "../../../app-shell/connection";
@@ -45,6 +51,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
   const zone = useOrgTimeZone();
   const clock = useClock();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   // Its labels can’t grow with the text, and the rows say the same.
   const largeText = useIsAccessibilitySize();
   const times = useQuery(planReads.times(context, ids));
@@ -91,7 +98,9 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
           {
             paddingBottom:
               insets.bottom +
-              (access.canAddTime ? ADD_BUTTON_CLEARANCE : SECTION_GAP),
+              (access.canAddTime
+                ? ADD_BUTTON_CLEARANCE * Math.max(1, fontScale)
+                : SECTION_GAP),
           },
         ]}
         refreshControl={

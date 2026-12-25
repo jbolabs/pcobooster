@@ -1,0 +1,8 @@
+appId: com.pcobooster.ios
+---
+# A second and a half for a page to open and draw, since Maestro has no plain pause: it waits for
+# words no screen has.
+- extendedWaitUntil:
+    visible: "no such words"
+    timeout: 1500
+    optional: true

@@ -18,10 +18,11 @@ import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
+import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Radius, Spacing } from "../../design/metrics";
+import { Metrics, Radius, Spacing } from "../../design/metrics";
 import { ReadStatus } from "../plan/read-status";
 import { songHref } from "./reads";
 import { RowLine } from "./row-line";
@@ -30,7 +31,13 @@ import { useSongRotation } from "./use-song-rotation";
 import type { SongRotationModel } from "./use-song-rotation";
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: Spacing.xxxl },
+  // Keeps the counts near the names on iPad.
+  content: {
+    alignSelf: "center",
+    maxWidth: Metrics.readableWidth,
+    paddingBottom: Spacing.xxxl,
+    width: "100%",
+  },
   empty: { flexGrow: 1, justifyContent: "center" },
   // Rows draw the card themselves, so the list can recycle them.
   first: {
@@ -226,7 +233,7 @@ export const RotationScreen = () => {
     <>
       <Stack.Screen
         options={{
-          title: current?.name ?? "Rotation",
+          ...pageTitleOptions("Rotation", current?.name),
           unstable_headerRightItems: () => serviceTypeMenu(model),
         }}
       />
