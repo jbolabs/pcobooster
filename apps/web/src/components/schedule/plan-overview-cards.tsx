@@ -14,7 +14,7 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
 import {
   ChevronRight,
   CircleAlert,
@@ -48,6 +48,7 @@ import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
+import type { PeopleToCheck } from "@/lib/route-search";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,21 @@ export interface PlanRef {
   serviceTypeId: string;
   planId: string;
 }
+
+/** Lines about people open Lineup with only them. */
+const PEOPLE_TO_CHECK: Partial<Record<ReadinessCheck["id"], PeopleToCheck>> = {
+  conflicts: "conflicts",
+  responses: "unanswered",
+};
+
+const checkLink = (plan: PlanRef, { id, state, view }: ReadinessCheck) => {
+  const show = state === "todo" ? PEOPLE_TO_CHECK[id] : undefined;
+  return linkOptions({
+    to: "/services/$serviceTypeId/plans/$planId/$view",
+    params: { ...plan, view },
+    search: { show },
+  });
+};
 
 const viewLink = (plan: PlanRef, view: PlanView) =>
   planSlotLink({ ...plan, view, teamId: null, positionId: null });
@@ -152,7 +168,7 @@ const ReadinessCheckItem = ({
   return (
     <Item
       size="flush"
-      render={<Link {...viewLink(plan, check.view)} />}
+      render={<Link {...checkLink(plan, check)} />}
       aria-label={`${check.label}. Open ${getPlanViewLabel(check.view)}`}
     >
       <ReadinessCheckIcon state={check.state} />

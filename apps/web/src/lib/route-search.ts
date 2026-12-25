@@ -39,12 +39,24 @@ export const connectSearchSchema = routeSearch({
   redirect_uri: optionalParam,
 });
 
-/** Plan workspace views: the selected team position slot, and the item Practice shows. */
+/**
+ * Plan workspace views: the selected team position slot, the item Practice shows, and whether Lineup
+ * lists only the people to chase (`unanswered` or `conflicts`; the page reads others as absent).
+ */
 export const planWorkspaceSearchSchema = routeSearch({
   teamId: optionalParam,
   positionId: optionalParam,
   item: optionalParam,
+  show: optionalParam,
 });
+
+/** Which people Lineup lists on their own. */
+export type PeopleToCheck = "unanswered" | "conflicts";
+
+export const peopleToCheckOf = (
+  show: string | undefined
+): PeopleToCheck | null =>
+  show === "unanswered" || show === "conflicts" ? show : null;
 
 /**
  * People dashboard: the view (`coverage` or `month`; Health when absent) and the team scope (`all`, `mine`,

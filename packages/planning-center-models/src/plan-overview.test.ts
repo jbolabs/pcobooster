@@ -123,6 +123,7 @@ describe(summarizeStaffing, () => {
       open: 2,
       total: 4,
       unnotified: 1,
+      unanswered: 1,
       teams: [
         {
           teamId: "band",
