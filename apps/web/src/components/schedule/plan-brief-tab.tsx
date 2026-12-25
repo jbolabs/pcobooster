@@ -20,6 +20,8 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import { keyTransitions } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { rehearseLine } from "@pcobooster/planning-center-models/rehearse-first";
+import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
 import {
   itemChangeNote,
   removedSongs,
@@ -54,6 +56,10 @@ import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
+import {
+  RehearseList,
+  RehearsePanel,
+} from "@/components/schedule/rehearse-first";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { NewSongMark } from "@/components/songs/new-song-mark";
@@ -85,6 +91,7 @@ import { useSeenSongs } from "@/hooks/use-seen-songs";
 import { useSeenTimes } from "@/hooks/use-seen-times";
 import { useSetCharts } from "@/hooks/use-set-charts";
 import { usePlanNewSongs } from "@/hooks/use-song-histories";
+import { useRehearseFirst } from "@/hooks/use-song-newcomers";
 import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
@@ -94,6 +101,9 @@ export interface BriefHeading {
   title: string;
   detail: string;
 }
+
+const NO_ITEMS: readonly PlanItem[] = [];
+const NO_REHEARSAL: readonly RehearseSong[] = [];
 
 /** Where the brief is read: in panels like the plan's other views, or as plain type on paper. */
 type Surface = "screen" | "paper";
@@ -574,13 +584,14 @@ interface BriefData {
   groups: readonly TeamPositionGroup[];
   /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
   notes: readonly PlanNoteCategory[] | null;
+  rehearse: readonly RehearseSong[];
 }
 
 /** The brief laid out for one sheet of paper. */
 const PaperBrief = ({
   heading,
   plan,
-  data: { items, times, groups, notes },
+  data: { items, times, groups, notes, rehearse },
   missingCharts,
 }: {
   heading: BriefHeading;
@@ -625,6 +636,11 @@ const PaperBrief = ({
           <Section title="Times">
             <Times times={briefTimes(times, groups)} />
           </Section>
+          {rehearse.length === 0 ? null : (
+            <Section title="Rehearse first">
+              <RehearseList songs={rehearse} surface="paper" />
+            </Section>
+          )}
           <Section title="Team">
             <Teams teams={briefTeams(groups)} surface="paper" />
           </Section>
@@ -637,7 +653,7 @@ const PaperBrief = ({
 /** Copies the times, songs, and team as plain text, ready for a group chat. */
 const CopyBrief = ({
   heading,
-  data: { items, times, groups },
+  data: { items, times, groups, rehearse },
 }: {
   heading: BriefHeading;
   data: BriefData;
@@ -649,7 +665,16 @@ const CopyBrief = ({
       variant="ghost"
       size="sm"
       onClick={() => {
-        void copy(briefText(heading, items, times, groups, timeZone));
+        void copy(
+          briefText(
+            heading,
+            items,
+            times,
+            groups,
+            timeZone,
+            rehearse.map(rehearseLine)
+          )
+        );
       }}
     >
       {copied ? <Check /> : <Copy />}
@@ -760,6 +785,14 @@ export const PlanBriefTab = ({
   const { data: items } = planItemsQuery;
   const { data: times } = planTimesQuery;
   const { data: groups } = teamPositionsQuery;
+  const rehearse =
+    useRehearseFirst({
+      serviceTypeId,
+      planDate,
+      items: items ?? NO_ITEMS,
+      groups,
+      times,
+    }) ?? NO_REHEARSAL;
   const notesQuery = usePlanNotes(serviceTypeId, planId);
   const notes =
     notesQuery.data ?? (notesQuery.error === null ? undefined : null);
@@ -789,6 +822,9 @@ export const PlanBriefTab = ({
                 </QueryDataBoundary>
               </PanelBody>
             </Panel>
+            <div className="empty:hidden @max-3xl:hidden">
+              <RehearsePanel songs={rehearse} />
+            </div>
             <NotesSection query={notesQuery} />
             <div className="@max-3xl:hidden">
               <TeamSection query={teamPositionsQuery} />
@@ -810,12 +846,12 @@ export const PlanBriefTab = ({
                   <div className="flex shrink-0 items-center gap-1">
                     <CopyBrief
                       heading={heading}
-                      data={{ items, times, groups, notes }}
+                      data={{ items, times, groups, notes, rehearse }}
                     />
                     <PrintBrief
                       heading={heading}
                       plan={plan}
-                      data={{ items, times, groups, notes }}
+                      data={{ items, times, groups, notes, rehearse }}
                     />
                   </div>
                 ) : undefined
@@ -840,7 +876,9 @@ export const PlanBriefTab = ({
               </QueryDataBoundary>
             </PanelBody>
           </Panel>
-          <div className="@3xl:hidden">
+          {/* Read after the page, so on a phone it comes under the order rather than pushing it down. */}
+          <div className="flex min-w-0 flex-col gap-3 @3xl:hidden">
+            <RehearsePanel songs={rehearse} />
             <TeamSection query={teamPositionsQuery} />
           </div>
         </div>

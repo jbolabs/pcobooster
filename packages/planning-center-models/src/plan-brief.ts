@@ -309,7 +309,9 @@ export const briefText = (
   items: readonly PlanItem[],
   times: readonly PlanTime[],
   groups: readonly TeamPositionGroup[],
-  timeZone: string
+  timeZone: string,
+  /** What to rehearse first, a line for each song. */
+  rehearse: readonly string[] = []
 ): string => {
   const listedTimes = briefTimes(times, groups).map((time) => ({
     ...time,
@@ -332,6 +334,7 @@ export const briefText = (
         .join(" ")
     ),
     songs.length === 0 ? [] : ["Songs", ...songs.map(songText)],
+    rehearse.length === 0 ? [] : ["Rehearse first", ...rehearse],
     ...briefTeams(groups).map(({ name, positions }) => [
       name,
       ...positions.map(seatText),
