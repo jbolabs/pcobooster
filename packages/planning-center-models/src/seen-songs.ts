@@ -1,7 +1,7 @@
 /** What is different on a plan since the person last looked at its songs. */
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Schema } from "effect";
+import { Equal, Schema } from "effect";
 
 const seenSongSchema = Schema.Struct({
   key: Schema.NullOr(Schema.String),
@@ -211,13 +211,17 @@ export const itemChangeNote = (
 ): string | null =>
   item.itemType === "song" ? songChangeNote(seen[songRefOf(item)]) : null;
 
-/** The plans with one plan's songs replaced, or the same list when nothing is new to keep. */
+/**
+ * The plans with one plan's songs replaced, or the same list when nothing is new to keep. Order says
+ * nothing here: a query cache keeps an equal value's first order, and a difference it can't see
+ * would be saved again on every render.
+ */
 export const withSeenSongs = (
   plans: SeenPlans,
   planId: string,
   songs: SeenSongs
 ): SeenPlans =>
-  JSON.stringify(seenSongsOf(plans, planId)) === JSON.stringify(songs)
+  Equal.equals(seenSongsOf(plans, planId), songs)
     ? plans
     : [
         { planId, songs },

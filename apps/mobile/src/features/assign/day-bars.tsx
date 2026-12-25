@@ -57,6 +57,7 @@ export const DayDates = ({
   const step = DAYS_PER_WEEK * (large && weekWidth >= dateWidth ? 1 : 2);
   return (
     <View
+      pointerEvents="none"
       style={styles.dates}
       onLayout={(event) => {
         setLayoutWidth(event.nativeEvent.layout.width);
@@ -132,7 +133,8 @@ export const DayBars = ({
           setInspected(nearestBusyDay(days, index) ?? null);
         }}
       >
-        <View style={[styles.bars, { height: barArea }]}>
+        {/* A press is measured from whatever it lands on, so only the whole timeline takes it. */}
+        <View pointerEvents="none" style={[styles.bars, { height: barArea }]}>
           {days.map((day) => (
             <View key={day.dayKey} style={[styles.column, { height: barArea }]}>
               {day.offset === 0 ? (

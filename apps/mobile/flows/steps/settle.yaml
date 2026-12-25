@@ -6,3 +6,5 @@ appId: com.pcobooster.ios
     visible: "no such words"
     timeout: 1500
     optional: true
+# A picture of a crashed screen is no pass.
+- assertNotVisible: ".*(Maximum update depth|Render Error|Uncaught Error|Couldn’t Show This).*"

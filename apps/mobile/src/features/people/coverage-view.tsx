@@ -28,6 +28,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { toneColors } from "../../design/status";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { normalizeQuery, peopleCount, teamLabel, teamScope } from "./dashboard";
 import type { PeopleDashboard, PeopleRow } from "./dashboard";
 import { useOpenPerson } from "./person-selection";
@@ -60,6 +61,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: Spacing.xxs },
   title: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
+  titleStacked: { alignItems: "flex-start", flexDirection: "column" },
   titleText: { flex: 1 },
 });
 
@@ -115,6 +117,7 @@ const PositionRow = ({
   separated: boolean;
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const stacked = useIsAccessibilitySize();
   const { depth, name, people } = position;
   const depthText = describePositionDepth(position);
   const isEmpty = people.length === 0;
@@ -137,11 +140,14 @@ const PositionRow = ({
         ]}
         testID={peopleTestIds.coveragePosition(position.id)}
       >
-        <View style={styles.title}>
+        <View
+          key={stacked ? "stacked" : "beside"}
+          style={[styles.title, stacked ? styles.titleStacked : null]}
+        >
           <AppText
             color={depth === "idle" ? colors.inkSecondary : colors.ink}
             font="rowTitleEmphasized"
-            style={styles.titleText}
+            style={stacked ? null : styles.titleText}
           >
             {name}
           </AppText>

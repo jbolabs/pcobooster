@@ -14,6 +14,7 @@ import { serviceLengths } from "@pcobooster/planning-center-models/service-parts
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
+import type { ReactNode } from "react";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
@@ -23,6 +24,7 @@ import {
   tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { offlineLabel } from "../../practice/offline-label";
 import type { SavedSetControls } from "../../practice/use-saved-set";
@@ -82,6 +84,26 @@ const RealLength = ({
   );
 };
 
+/** Two labels at either end of a line, or on their own lines at the largest text sizes. */
+const Ends = ({
+  children: [first, last],
+}: {
+  children: [ReactNode, ReactNode];
+}) =>
+  // Side by side there, a length would break in two.
+  useIsAccessibilitySize() ? (
+    <VStack alignment="leading">
+      {first}
+      {last}
+    </VStack>
+  ) : (
+    <HStack>
+      {first}
+      <Spacer />
+      {last}
+    </HStack>
+  );
+
 /** Whether one service fits its time, named by when it starts if the order holds several. */
 const FitLine = ({
   length: { time, items, planned, slot, isComplete },
@@ -108,7 +130,7 @@ const FitLine = ({
           `${formatTimeOfDay(time.startsAt, timeZone)} · ${lengthLabel(planned)}`,
         ];
   return (
-    <HStack>
+    <Ends>
       <NativeLabel
         font="footnote"
         color={fit?.isOver === true ? "statusDeclinedText" : "inkSecondary"}
@@ -116,9 +138,8 @@ const FitLine = ({
       >
         {[...service, ...(fit === null ? [] : [fit.text])].join(", ")}
       </NativeLabel>
-      <Spacer />
       {real === null ? null : <RealLength {...real} slot={slot} />}
-    </HStack>
+    </Ends>
   );
 };
 
@@ -141,6 +162,7 @@ export const SummaryRow = ({
   const lengths = serviceLengths(items, times.data ?? []);
   return (
     <VStack
+      alignment="leading"
       spacing={2}
       modifiers={[
         listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 8 }),
@@ -158,18 +180,17 @@ export const SummaryRow = ({
         ),
       ]}
     >
-      <HStack>
+      <Ends>
         <NativeLabel font="subheadline" weight="semibold">
           {[
             summaryCounts(order.songs.length, order.itemCount),
             ...offlineLabel(savedSet),
           ].join(" · ")}
         </NativeLabel>
-        <Spacer />
         <NativeLabel font="subheadline" color="inkSecondary" tabular>
           {lengthLabel(order.serviceLength)}
         </NativeLabel>
-      </HStack>
+      </Ends>
       {lengths.map((length) => (
         <FitLine
           key={length.time?.id ?? "all"}

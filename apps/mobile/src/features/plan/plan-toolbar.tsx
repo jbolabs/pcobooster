@@ -12,6 +12,7 @@ import { isPad } from "../../app-shell/is-pad";
 import { Glyph } from "../../components/glyph";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { planMenuItems } from "./plan-menu-items";
 import type { PlanSegment } from "./reads";
 
@@ -19,6 +20,8 @@ import type { PlanSegment } from "./reads";
 const HEADER_MAX_SCALE = 1.2;
 /** Leaves room beside the name for Back, Add and More; without it they fold into one menu. */
 const HEADER_BUTTONS_WIDTH = 204;
+/** iOS gives the buttons more room at the largest text sizes. */
+const LARGE_TEXT_BUTTONS_WIDTH = 244;
 const HEADER_TITLE_MAX_WIDTH = 240;
 
 const secondary = PlatformColor("secondaryLabel");
@@ -51,6 +54,7 @@ export const PlanTitle = ({
   onMenu: () => void;
 }) => {
   const { width } = useWindowDimensions();
+  const largeText = useIsAccessibilitySize();
   const maxFontSizeMultiplier = isPad ? undefined : HEADER_MAX_SCALE;
   return (
     <Pressable
@@ -68,7 +72,8 @@ export const PlanTitle = ({
           : {
               maxWidth: Math.min(
                 HEADER_TITLE_MAX_WIDTH,
-                width - HEADER_BUTTONS_WIDTH
+                width -
+                  (largeText ? LARGE_TEXT_BUTTONS_WIDTH : HEADER_BUTTONS_WIDTH)
               ),
             },
         title === "" ? styles.loading : null,
