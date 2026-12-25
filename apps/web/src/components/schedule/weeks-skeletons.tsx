@@ -21,7 +21,7 @@ export const CellSkeleton = () => (
 export const MissingWeekCell = ({ failed }: { failed: boolean }) =>
   failed ? (
     <span className="text-muted-foreground flex min-h-10 items-center px-1.5 text-sm">
-      <span aria-hidden>–</span>
+      <span aria-hidden className="bg-muted-foreground h-px w-2" />
       <span className="sr-only">Didn’t load</span>
     </span>
   ) : (
