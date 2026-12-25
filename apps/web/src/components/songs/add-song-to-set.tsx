@@ -5,7 +5,7 @@ import { previousSongBefore } from "@pcobooster/planning-center-models/song-libr
 import { useQueries } from "@tanstack/react-query";
 
 import { AddSongs } from "@/components/schedule/add-songs";
-import { useAddSongToSet } from "@/hooks/use-add-song-to-set";
+import { useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 
 /** Choosing songs for one of the sets coming up, marking those another of them already has. */
@@ -46,7 +46,7 @@ export const AddSongToSet = ({
     ])
   );
   const dayLabel = formatCalendarDateLabel(plan.sortDate, timeZone, "monthDay");
-  const add = useAddSongToSet({ serviceTypeId, planId: plan.id }, dayLabel);
+  const add = useAddSongsToSet({ serviceTypeId, planId: plan.id }, dayLabel);
   return (
     <AddSongs
       open={open}
@@ -62,10 +62,13 @@ export const AddSongToSet = ({
       dayLabel={dayLabel}
       pendingSongId={null}
       onChooseSong={(song) => {
-        add.mutate({
-          song,
-          optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
-        });
+        add.mutate([
+          {
+            song,
+            earlier: null,
+            optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
+          },
+        ]);
       }}
     />
   );

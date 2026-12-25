@@ -1,15 +1,17 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import { songsSung } from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Repeat } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { AddSongToSet } from "@/components/songs/add-song-to-set";
+import { RepeatSetDialog } from "@/components/songs/repeat-set-dialog";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
 import {
@@ -84,13 +86,13 @@ const SetBody = ({
   serviceTypeId,
   planId,
   pointed,
-  addSong,
+  renderAction,
 }: {
   serviceTypeId: string;
   planId: string;
   pointed: PointedSong;
   /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
-  addSong: ReactNode;
+  renderAction: (items: readonly PlanItem[]) => ReactElement | null;
 }) => {
   const items = usePlanItems(serviceTypeId, planId);
   const failure = readFailureOf([items]);
@@ -109,7 +111,7 @@ const SetBody = ({
       ) : (
         <SetSongs songs={songs} pointed={pointed} />
       )}
-      {addSong}
+      {renderAction(data)}
     </>
   );
 };
@@ -120,15 +122,17 @@ const SetsSection = ({
   plans,
   timeZone,
   pointed,
-  onAddSong = null,
+  renderAction,
 }: {
   title: string;
   serviceTypeId: string;
   plans: readonly DatedPlan[];
   timeZone: string;
   pointed: PointedSong;
-  /** Null where songs can't be added: sets already played, or without permission. */
-  onAddSong?: ((plan: DatedPlan) => void) | null;
+  renderAction: (
+    plan: DatedPlan,
+    items: readonly PlanItem[]
+  ) => ReactElement | null;
 }) =>
   plans.length === 0 ? null : (
     <Panel>
@@ -154,23 +158,7 @@ const SetsSection = ({
                 serviceTypeId={serviceTypeId}
                 planId={plan.id}
                 pointed={pointed}
-                addSong={
-                  onAddSong === null ? null : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2.5 self-start"
-                      aria-label={`Add song to ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
-                      onClick={() => {
-                        onAddSong(plan);
-                      }}
-                    >
-                      <Plus />
-                      Add song
-                    </Button>
-                  )
-                }
+                renderAction={(items) => renderAction(plan, items)}
               />
             </li>
           ))}
@@ -178,6 +166,32 @@ const SetsSection = ({
       </PanelBody>
     </Panel>
   );
+
+const SetAction = ({
+  label,
+  icon,
+  plan,
+  timeZone,
+  onPress,
+}: {
+  label: string;
+  icon: ReactNode;
+  plan: DatedPlan;
+  timeZone: string;
+  onPress: () => void;
+}) => (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    className="-ml-2.5 self-start"
+    aria-label={`${label}, ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
+    onClick={onPress}
+  >
+    {icon}
+    {label}
+  </Button>
+);
 
 /** One service type's sets, or the one thing to say when there are none to show. */
 const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
@@ -191,6 +205,12 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
     plan: DatedPlan;
     open: boolean;
   } | null>(null);
+  const [repeating, setRepeating] = useState<{
+    set: DatedPlan;
+    items: readonly PlanItem[];
+    open: boolean;
+  } | null>(null);
+  const [nextSet, ...laterSets] = upcoming;
 
   if (upcoming.length === 0 && past.length === 0) {
     if (error !== null) {
@@ -215,12 +235,18 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         plans={upcoming}
         timeZone={timeZone}
         pointed={pointed}
-        onAddSong={
-          canAdd
-            ? (plan) => {
+        renderAction={(plan) =>
+          canAdd ? (
+            <SetAction
+              label="Add song"
+              icon={<Plus />}
+              plan={plan}
+              timeZone={timeZone}
+              onPress={() => {
                 setAdding({ plan, open: true });
-              }
-            : null
+              }}
+            />
+          ) : null
         }
       />
       {adding === null ? null : (
@@ -242,7 +268,33 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         plans={past}
         timeZone={timeZone}
         pointed={pointed}
+        renderAction={(set, items) =>
+          canAdd && nextSet !== undefined && songsSung(items).length > 0 ? (
+            <SetAction
+              label="Use again"
+              icon={<Repeat />}
+              plan={set}
+              timeZone={timeZone}
+              onPress={() => {
+                setRepeating({ set, items, open: true });
+              }}
+            />
+          ) : null
+        }
       />
+      {repeating === null || nextSet === undefined ? null : (
+        <RepeatSetDialog
+          open={repeating.open}
+          onOpenChange={(open) => {
+            setRepeating({ ...repeating, open });
+          }}
+          set={repeating.set}
+          items={repeating.items}
+          sets={[nextSet, ...laterSets]}
+          serviceTypeId={serviceTypeId}
+          timeZone={timeZone}
+        />
+      )}
       {error === null ? null : (
         <LoadErrorAlert
           title="Couldn’t load every set"

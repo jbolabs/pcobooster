@@ -1,4 +1,5 @@
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
+import type { SungItem } from "@pcobooster/planning-center-models/recent-sets";
 import type {
   SongCatalogEntry,
   SongOptionSet,
@@ -22,3 +23,26 @@ export const newSongItem = (
     length: length === null ? undefined : clampPlanItemLength(length),
   };
 };
+
+/**
+ * A song as an earlier set had it. Null when its arrangement is archived or was never chosen, so
+ * it is better added as new.
+ */
+export const songItemAgain = ({
+  title,
+  song,
+  arrangement,
+  key,
+  layout,
+  length,
+}: SungItem) =>
+  arrangement === null || arrangement.archivedAt !== null
+    ? null
+    : {
+        title,
+        songId: song.id,
+        arrangementId: arrangement.id,
+        keyId: key?.id,
+        selectedLayoutId: layout?.id,
+        length: length === null ? undefined : clampPlanItemLength(length),
+      };

@@ -12,7 +12,7 @@ const ignoredDirectories = new Set(["dist", "node_modules"]);
 const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-account-panel.ts",
   "apps/web/src/hooks/use-add-song-to-plan.ts",
-  "apps/web/src/hooks/use-add-song-to-set.ts",
+  "apps/web/src/hooks/use-add-songs-to-set.ts",
   "apps/web/src/hooks/use-adjust-needed-positions.ts",
   "apps/web/src/hooks/use-chord-chart-song.ts",
   "apps/web/src/hooks/use-create-plans.ts",
