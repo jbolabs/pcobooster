@@ -381,7 +381,8 @@ export const PlanItemRow = ({
       <Item
         variant="plain"
         size="xs"
-        className="absolute inset-0"
+        // Scrolled to, a row stops clear of the page's header and the toolbar.
+        className="absolute inset-0 scroll-my-28"
         render={
           <button
             type="button"
