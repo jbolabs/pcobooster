@@ -6,7 +6,13 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import type { ReactNode } from "react";
+import {
+  countUsuallyOpen,
+  isUsuallyLeftOpen,
+  usuallyOpenPart,
+} from "@pcobooster/planning-center-models/usual-staffing";
+import { useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { CARD_HEADER_TINT } from "../../components/card-header";
@@ -526,86 +532,184 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
   </RowPressable>
 );
 
-export const TeamSection = ({
+const PositionDivider = () => (
+  <Hairline
+    inset={Spacing.lg + PERSON_INSET}
+    trailing={Spacing.lg}
+    thickness={1}
+    color={LIST_SEPARATOR}
+    overlap
+  />
+);
+
+/** One position with everyone on it, who said no, and what is still open. */
+const PositionSection = ({
   group,
+  position,
+  isFirst,
   conflicts,
-  collapsed,
-  onToggle,
   onSlots,
   onPerson,
   onOpen,
   canSchedule,
 }: {
   group: TeamPositionGroup;
+  position: TeamPosition;
+  /** The tinted edge above the first row already divides it. */
+  isFirst: boolean;
   /** People who may not make it, by person id. */
   conflicts: ReadonlyMap<string, RosterConflict>;
-  collapsed: boolean;
-  onToggle: () => void;
   onSlots: OpenSlotActions;
   onPerson: (person: FilledPositionPerson, position: TeamPosition) => void;
   onOpen: (position: TeamPosition) => void;
   canSchedule: boolean;
-}) => (
-  <SurfaceColorProvider value="surfaceCard">
-    <View style={styles.section}>
-      <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
-      {collapsed
-        ? null
-        : group.positions.map((position, index) => {
-            const people = position.filledPeople ?? [];
-            const declined = position.declinedPeople ?? [];
-            const open = Math.max(0, openSlots(position) - declined.length);
-            return (
-              <View key={position.id} style={styles.position}>
-                {/* The header's tinted edge already divides the first row. */}
-                {index === 0 ? null : (
-                  <Hairline
-                    inset={Spacing.lg + PERSON_INSET}
-                    trailing={Spacing.lg}
-                    thickness={1}
-                    color={LIST_SEPARATOR}
-                    overlap
-                  />
-                )}
-                <PositionRow
-                  group={group}
-                  position={position}
-                  onSlots={onSlots}
-                  onOpen={() => {
-                    onOpen(position);
-                  }}
-                  canSchedule={canSchedule}
-                />
-                {people.map((person) => (
-                  <PersonRow
-                    key={person.personId ?? person.id}
-                    person={person}
-                    conflict={conflicts.get(person.personId ?? "")}
-                    onPress={() => {
-                      onPerson(person, position);
-                    }}
-                  />
-                ))}
-                {declined.map((person) => (
-                  <DeclinedRow
-                    key={person.planPersonId}
-                    person={person}
-                    onPress={() => {
-                      onOpen(position);
-                    }}
-                  />
-                ))}
-                {open > 0 || people.length + declined.length === 0 ? (
-                  <OpenRow
-                    open={open}
-                    onPress={() => {
-                      onOpen(position);
-                    }}
-                  />
-                ) : null}
-              </View>
-            );
-          })}
+}) => {
+  const people = position.filledPeople ?? [];
+  const declined = position.declinedPeople ?? [];
+  const open = Math.max(0, openSlots(position) - declined.length);
+  return (
+    <View style={styles.position}>
+      {isFirst ? null : <PositionDivider />}
+      <PositionRow
+        group={group}
+        position={position}
+        onSlots={onSlots}
+        onOpen={() => {
+          onOpen(position);
+        }}
+        canSchedule={canSchedule}
+      />
+      {people.map((person) => (
+        <PersonRow
+          key={person.personId ?? person.id}
+          person={person}
+          conflict={conflicts.get(person.personId ?? "")}
+          onPress={() => {
+            onPerson(person, position);
+          }}
+        />
+      ))}
+      {declined.map((person) => (
+        <DeclinedRow
+          key={person.planPersonId}
+          person={person}
+          onPress={() => {
+            onOpen(position);
+          }}
+        />
+      ))}
+      {open > 0 || people.length + declined.length === 0 ? (
+        <OpenRow
+          open={open}
+          onPress={() => {
+            onOpen(position);
+          }}
+        />
+      ) : null}
     </View>
-  </SurfaceColorProvider>
+  );
+};
+
+/** Opens the spots recent plans left open too, listed under it so nothing above moves. */
+const UsuallyOpenRow = ({
+  count,
+  expanded,
+  onToggle,
+}: {
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ expanded }}
+    onPress={onToggle}
+    style={({ pressed }) => [
+      styles.rowPress,
+      { minHeight: Metrics.minimumTapTarget },
+      pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+    ]}
+    testID="lineup-usually-open"
+  >
+    <AppText
+      font="meta"
+      color={colors.inkSecondary}
+      tabular
+      style={{ flex: 1 }}
+    >
+      {`${count} usually left open`}
+    </AppText>
+    <Glyph
+      symbol={expanded ? "chevronDown" : "chevronRight"}
+      size={13}
+      width={13}
+      height={8}
+      color={colors.inkTertiary}
+      weight="semibold"
+    />
+  </Pressable>
 );
+
+export const TeamSection = ({
+  group,
+  collapsed,
+  focused,
+  onToggle,
+  ...rows
+}: {
+  collapsed: boolean;
+  /** Narrowed to one of the counts, which leave out spots usually left open. */
+  focused: boolean;
+  onToggle: () => void;
+} & Omit<ComponentProps<typeof PositionSection>, "isFirst" | "position">) => {
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
+  const positions = group.positions.filter(
+    (position) => !isUsuallyLeftOpen(position)
+  );
+  const usuallyOpen = focused
+    ? []
+    : group.positions.flatMap((position) => usuallyOpenPart(position) ?? []);
+  return (
+    <SurfaceColorProvider value="surfaceCard">
+      <View style={styles.section}>
+        <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
+        {collapsed ? null : (
+          <>
+            {positions.map((position, index) => (
+              <PositionSection
+                key={position.id}
+                group={group}
+                position={position}
+                isFirst={index === 0}
+                {...rows}
+              />
+            ))}
+            {usuallyOpen.length === 0 ? null : (
+              <>
+                {positions.length === 0 ? null : <PositionDivider />}
+                <UsuallyOpenRow
+                  count={countUsuallyOpen(group.positions)}
+                  expanded={showsUsuallyOpen}
+                  onToggle={() => {
+                    setShowsUsuallyOpen(!showsUsuallyOpen);
+                  }}
+                />
+              </>
+            )}
+            {showsUsuallyOpen
+              ? usuallyOpen.map((position) => (
+                  <PositionSection
+                    key={position.id}
+                    group={group}
+                    position={position}
+                    isFirst={false}
+                    {...rows}
+                  />
+                ))
+              : null}
+          </>
+        )}
+      </View>
+    </SurfaceColorProvider>
+  );
+};

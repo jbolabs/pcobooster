@@ -76,7 +76,9 @@ describe("this week's staffing", () => {
     expect(
       staffingNeed([team({ open: 2, pending: 4 }), team({ open: 1 })])
     ).toStrictEqual({ label: "3 open", tone: "declined" });
-    expect(staffingNeed([team({ declined: 1, pending: 4 })])).toStrictEqual({
+    expect(
+      staffingNeed([team({ declined: 1, open: 3, pending: 4 })])
+    ).toStrictEqual({
       label: "1 declined",
       tone: "declined",
     });

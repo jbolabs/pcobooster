@@ -4,6 +4,8 @@ import type {
   Plan,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { foldUsuallyOpen } from "@pcobooster/planning-center-models/usual-staffing";
+import type { UsualPosition } from "@pcobooster/planning-center-models/usual-staffing";
 import type { PlanSeats } from "@pcobooster/planning-center-models/weeks-lineup";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -36,12 +38,16 @@ export const nextPlans = (
     .toSorted((a, b) => a.date.getTime() - b.date.getTime())
     .slice(0, WEEKS_FILLED);
 
-/** This plan and the service type's next ones, leaving out any with nothing open. */
+/**
+ * This plan and the service type's next ones, leaving out any with nothing open. Spots a church
+ * usually leaves open are not filled.
+ */
 export const loadLineupWeeks = async (
   context: PlanReadContext,
   cache: QueryClient,
   { serviceTypeId }: PlanIds,
-  from: Date
+  from: Date,
+  usual?: readonly UsualPosition[] | null
 ): Promise<LineupWeek[]> => {
   const plans = await cache.query(planReads.plans(context, serviceTypeId));
   const upcoming = nextPlans(plans, from).map(({ plan, date }) => ({
@@ -55,7 +61,12 @@ export const loadLineupWeeks = async (
   const weeks = await Promise.all(
     upcoming.map(async ({ ids, date }) => {
       const groups = await cache.query(planReads.groups(context, ids));
-      return { ids, date, groups, seats: openRosterSeats(ids.planId, groups) };
+      return {
+        ids,
+        date,
+        groups,
+        seats: openRosterSeats(ids.planId, foldUsuallyOpen(groups, usual)),
+      };
     })
   );
   return weeks.filter(({ seats }) => seats.length > 0);

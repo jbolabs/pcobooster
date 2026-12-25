@@ -16,6 +16,7 @@ import { EmptyState } from "../../components/empty-state";
 import { FloatingGlassBar } from "../../components/floating-glass-bar";
 import { ReadStatus } from "../plan/read-status";
 import { planReads } from "../plan/reads";
+import { useUsualGroups } from "../plan/usual-staffing";
 import { AddPositionSheet } from "./add-position-sheet";
 import { AssignList } from "./assign-list";
 import { CandidatePane, CandidateSheet } from "./candidate-detail";
@@ -236,6 +237,11 @@ export const AssignScreen = () => {
     ...planReads.groups(context, ids),
     enabled: plan.data !== undefined,
   });
+  const usual = useUsualGroups(
+    ids.serviceTypeId,
+    plan.data?.sortDate,
+    groups.data
+  );
   if (plan.data === null) {
     return (
       <EmptyState
@@ -245,7 +251,7 @@ export const AssignScreen = () => {
       />
     );
   }
-  if (groups.data === undefined || plan.data?.sortDate === undefined) {
+  if (usual.groups === undefined || plan.data?.sortDate === undefined) {
     return (
       <View style={{ padding: 16 }}>
         <ReadStatus
@@ -262,7 +268,7 @@ export const AssignScreen = () => {
     <AssignLoaded
       key={`${context.scope}:${ids.planId}`}
       ids={ids}
-      groups={groups.data}
+      groups={usual.groups}
       date={plan.data.sortDate}
       teamId={params.teamId}
       positionId={params.positionId}

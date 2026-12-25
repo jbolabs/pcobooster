@@ -24,6 +24,7 @@ import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
 import { useRosterConflicts } from "./use-roster-conflicts";
+import { useUsualGroups } from "./usual-staffing";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
 const showSlotActions = (
@@ -77,6 +78,9 @@ export const PlanLineup = ({
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
   const conflicts = useRosterConflicts(ids, groups);
+  const plan = useQuery(planReads.plan(context, ids));
+  const date = plan.data?.sortDate;
+  const usual = useUsualGroups(ids.serviceTypeId, date, groups);
   if (groups === undefined) {
     return (
       <View style={{ padding: 16 }}>
@@ -126,10 +130,11 @@ export const PlanLineup = ({
       </>
     );
   }
+  const counted = usual.groups ?? groups;
   const people = collectUnnotifiedPeople(groups);
   // Filling the last open spot ends that focus.
   const activeFocus =
-    focus === null || staffing(groups)[focus] === 0 ? null : focus;
+    focus === null || staffing(counted)[focus] === 0 ? null : focus;
   return (
     <View
       testID="plan-lineup"
@@ -150,10 +155,10 @@ export const PlanLineup = ({
           </AppText>
         </View>
       )}
-      <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
+      <StaffingStrip focus={activeFocus} groups={counted} onFocus={setFocus} />
       {/* Someone who schedules only the teams they lead can't fill a whole plan. */}
       {canSchedule && notice === null ? (
-        <FillLineupButton ids={ids} groups={groups} />
+        <FillLineupButton ids={ids} date={date} groups={groups} usual={usual} />
       ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
@@ -172,13 +177,14 @@ export const PlanLineup = ({
           </View>
         </SurfaceColorProvider>
       )}
-      {focusLineup(groups, activeFocus).map((group) => (
+      {focusLineup(counted, activeFocus).map((group) => (
         <TeamSection
           key={group.teamId}
           group={group}
           conflicts={conflicts}
           // What was asked for is never hidden inside a closed team.
           collapsed={activeFocus === null && collapsed.has(group.teamId)}
+          focused={activeFocus !== null}
           onToggle={() => {
             onToggle(group.teamId);
           }}

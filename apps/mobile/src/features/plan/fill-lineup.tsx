@@ -21,6 +21,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import type { UsualPosition } from "@pcobooster/planning-center-models/usual-staffing";
 import {
   suggestWeeks,
   weeksChoices,
@@ -62,6 +63,8 @@ import { ReadStatus } from "./read-status";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import { usePlanWriters } from "./use-plan-writer";
+import { usualStaffingKey } from "./usual-staffing";
+import type { UsualGroups } from "./usual-staffing";
 
 const styles = StyleSheet.create({
   row: {
@@ -103,7 +106,16 @@ const useSuggestedLineup = (plan: LineupWeek, scope: LineupScope) => {
       const weeks =
         scope === "plan"
           ? [plan]
-          : await loadLineupWeeks(context, cache, plan.ids, plan.date);
+          : await loadLineupWeeks(
+              context,
+              cache,
+              plan.ids,
+              plan.date,
+              // The button waits for it.
+              cache.getQueryData<UsualPosition[] | null>(
+                usualStaffingKey(context.scope, plan.ids.serviceTypeId)
+              )
+            );
       return {
         weeks,
         plans: await loadWeeksCandidates(context, cache, weeks),
@@ -617,18 +629,20 @@ const FillLineupSheet = ({
 /** On an upcoming plan with open positions, suggests a lineup to review before anyone is added. */
 export const FillLineupButton = ({
   ids,
+  date,
   groups,
+  usual,
 }: {
   ids: PlanIds;
+  date: Date | undefined;
   groups: readonly TeamPositionGroup[];
+  /** The same positions, counting only the spots this church usually fills. */
+  usual: UsualGroups;
 }) => {
-  const context = useProductClient();
   const clock = useClock();
-  const plan = useQuery(planReads.plan(context, ids));
   /** The plan being filled, kept as it was when the sheet opened. */
   const [review, setReview] = useState<LineupWeek | null>(null);
-  const date = plan.data?.sortDate;
-  const seats = openRosterSeats(ids.planId, groups);
+  const seats = openRosterSeats(ids.planId, usual.groups ?? groups);
   if (date === undefined || date.getTime() <= clock.now().getTime()) {
     return null;
   }
@@ -640,6 +654,8 @@ export const FillLineupButton = ({
           symbol="reasonFresh"
           kind="secondary"
           wide
+          // Suggestions keep the seats they open with, so they wait for the final count.
+          disabled={usual.isCounting}
           testID="fill-lineup"
           onPress={() => {
             setReview({ ids, date, groups, seats });
