@@ -46,7 +46,7 @@ export const SidebarFeedback = () => {
   }
 
   return (
-    <SidebarMenuItem data-tour="feedback">
+    <SidebarMenuItem>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<SidebarMenuButton tooltip="Feedback" />}>
           <SidebarNavIcon icon={BubbleChatEditIcon} />

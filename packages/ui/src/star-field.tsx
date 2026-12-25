@@ -1,14 +1,14 @@
 import { useId } from "react";
 
 /**
- * The night sky behind marketing's sage bands and the product's welcome guide
- * (`@pcobooster/ui/star-field`): fixed stars that twinkle, and a few shooting stars that streak
- * across now and then. It fills its nearest positioned ancestor, under its content. Timing lives
- * in `@pcobooster/ui/star-field.css`, which each app's stylesheet imports.
+ * The night sky behind marketing's sage bands (`@pcobooster/ui/star-field`): fixed stars that
+ * twinkle, and a few shooting stars that streak across now and then. It fills its nearest
+ * positioned ancestor, under its content. Timing lives in `@pcobooster/ui/star-field.css`, which
+ * marketing's stylesheet imports.
  */
 
-/** The sky for a wide band, laid out on a 1200 × 700 canvas. */
-const BAND_STARS = [
+/** Laid out on a 1200 × 700 canvas. */
+const STARS = [
   [64, 92, 1.6],
   [182, 214, 1.1],
   [268, 58, 1.3],
@@ -29,63 +29,18 @@ const BAND_STARS = [
   [1080, 520, 1],
 ] as const;
 
-const BAND_SHOOTING_STARS = [
+const SHOOTING_STARS = [
   { x: 180, y: 70, length: 150 },
   { x: 700, y: 30, length: 190 },
   { x: 430, y: 180, length: 120 },
 ] as const;
 
-/** A denser sky for a short header, laid out on a 600 × 200 canvas so stars keep their size. */
-const HEADER_STARS = [
-  [34, 28, 1.3],
-  [92, 132, 1],
-  [148, 62, 1.5],
-  [196, 168, 1.1],
-  [238, 22, 1],
-  [286, 104, 1.2],
-  [342, 40, 1.4],
-  [388, 150, 1],
-  [436, 74, 1.1],
-  [478, 178, 1.3],
-  [522, 30, 1],
-  [566, 118, 1.5],
-  [64, 186, 1.1],
-  [262, 186, 1],
-  [592, 60, 1.1],
-  [12, 96, 1],
-] as const;
-
-const HEADER_SHOOTING_STARS = [
-  { x: 150, y: 36, length: 90 },
-  { x: 430, y: 20, length: 110 },
-  { x: 300, y: 120, length: 70 },
-] as const;
-
-const skies = {
-  band: {
-    viewBox: "0 0 1200 700",
-    stars: BAND_STARS,
-    shootingStars: BAND_SHOOTING_STARS,
-  },
-  header: {
-    viewBox: "0 0 600 200",
-    stars: HEADER_STARS,
-    shootingStars: HEADER_SHOOTING_STARS,
-  },
-} as const;
-
-export const StarField = ({
-  variant = "band",
-}: {
-  /** `band` for a tall section; `header` for a short strip, such as a dialog header. */
-  variant?: keyof typeof skies;
-}) => {
+export const StarField = () => {
   const id = useId();
-  const sky = skies[variant];
   return (
     <svg
       data-slot="star-field"
-      viewBox={sky.viewBox}
+      viewBox="0 0 1200 700"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
@@ -96,12 +51,12 @@ export const StarField = ({
         </linearGradient>
       </defs>
       <g data-slot="star-field-stars">
-        {sky.stars.map(([cx, cy, r]) => (
+        {STARS.map(([cx, cy, r]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} />
         ))}
       </g>
       <g data-slot="star-field-meteors">
-        {sky.shootingStars.map((star) => (
+        {SHOOTING_STARS.map((star) => (
           <g
             key={star.x}
             transform={`translate(${star.x} ${star.y}) rotate(24)`}

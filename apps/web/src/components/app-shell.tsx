@@ -4,7 +4,6 @@ import {
   Calendar04Icon,
   CalendarUserIcon,
   HelpCircleIcon,
-  ListMusicIcon,
   KeyboardIcon,
   LaptopIcon,
   Logout01Icon,
@@ -182,7 +181,6 @@ const PlanViewTabs = () => {
             search
             replace
             aria-current={active ? "page" : undefined}
-            data-tour={`plan-view-${view}`}
             className={headerTabClass(active)}
           >
             {/* Beside the sidebar on a tablet, the tabs only fit without their icons. */}
@@ -312,8 +310,7 @@ const SidebarAccountPanel = ({
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { openReview, restricted } = useAccessReview();
-  const { openWelcome, startPlanTour } = useOnboarding();
-  const planRoute = usePlanRoute();
+  const { startWelcome } = useOnboarding();
   const assistantEnabled = useFeatureEnabled("assistant");
   const {
     data,
@@ -327,7 +324,7 @@ const SidebarAccountPanel = ({
 
   return (
     <SidebarMenu>
-      <SidebarMenuItem data-tour="account-menu">
+      <SidebarMenuItem>
         <DropdownMenu
           open={accountMenuOpen}
           onOpenChange={(open) => {
@@ -466,7 +463,7 @@ const SidebarAccountPanel = ({
 
             <DropdownMenuItem
               onSelect={() => {
-                openWelcome();
+                startWelcome();
               }}
             >
               <SidebarNavIcon
@@ -475,20 +472,6 @@ const SidebarAccountPanel = ({
               />
               <span className="flex-1">Getting started</span>
             </DropdownMenuItem>
-
-            {planRoute === null ? null : (
-              <DropdownMenuItem
-                onSelect={() => {
-                  startPlanTour();
-                }}
-              >
-                <SidebarNavIcon
-                  icon={ListMusicIcon}
-                  className="text-muted-foreground"
-                />
-                <span className="flex-1">Tour this plan</span>
-              </DropdownMenuItem>
-            )}
 
             <DropdownMenuItem
               onSelect={() => {
@@ -582,7 +565,7 @@ const AppSidebar = ({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
+              <SidebarMenuItem data-tour="search">
                 <SidebarMenuButton
                   type="button"
                   tooltip="Search"
@@ -597,7 +580,7 @@ const AppSidebar = ({
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem data-tour="nav-services">
+              <SidebarMenuItem>
                 <SidebarMenuButton
                   render={
                     <Link to="/services" activeOptions={{ exact: true }} />
@@ -610,7 +593,7 @@ const AppSidebar = ({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               {myScheduleNavEnabled ? (
-                <SidebarMenuItem data-tour="nav-my-schedule">
+                <SidebarMenuItem data-tour="my-schedule">
                   <SidebarMenuButton
                     render={<Link to="/my-schedule" />}
                     isActive={pathname.startsWith("/my-schedule")}
@@ -622,7 +605,7 @@ const AppSidebar = ({
                 </SidebarMenuItem>
               ) : null}
               {peopleNavEnabled ? (
-                <SidebarMenuItem data-tour="nav-people">
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/people" />}
                     isActive={pathname.startsWith("/people")}
@@ -634,7 +617,7 @@ const AppSidebar = ({
                 </SidebarMenuItem>
               ) : null}
               {songsNavEnabled ? (
-                <SidebarMenuItem data-tour="nav-songs">
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/songs" />}
                     isActive={pathname.startsWith("/songs")}
@@ -757,6 +740,7 @@ const MobileChromeHeader = () => {
         variant="ghost"
         size="icon-lg"
         aria-label="Search"
+        data-tour="search"
         className={cn(!presentationMode && "ml-auto")}
         onClick={openPalette}
       >

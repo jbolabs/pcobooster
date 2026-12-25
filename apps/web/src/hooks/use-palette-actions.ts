@@ -273,7 +273,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
   const { toggleSidebar, isMobile } = useSidebar();
   const { openShortcuts } = useCommandPalette();
   const { openReview } = useAccessReview();
-  const { openWelcome } = useOnboarding();
+  const { startWelcome } = useOnboarding();
   const { demo, isSigningOut, signOut, switchAccount } = useAccountPanel();
 
   const actions: PaletteAction[] = themeActions.flatMap(
@@ -317,7 +317,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
     label: "Getting started",
     keywords: "help guide tour",
     icon: HelpCircleIcon,
-    run: openWelcome,
+    run: startWelcome,
   });
   if (!demo) {
     actions.push(
