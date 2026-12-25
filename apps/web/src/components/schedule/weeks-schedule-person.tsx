@@ -1,22 +1,81 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import {
+  describeRosterConflict,
+  servingElsewhere,
+} from "@pcobooster/planning-center-models/roster-conflicts";
+import type {
+  PlanTime,
+  TeamPosition,
+} from "@pcobooster/planning-center-models/types";
 import type { WeekPerson } from "@pcobooster/planning-center-models/weeks-people";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import { PositionPickerIcon } from "@/components/schedule/position-picker-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Item } from "@/components/ui/item";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useSameTimePlans } from "@/hooks/use-same-time-plans";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
+
+/**
+ * The positions, then where they already serve at the same time. That mounts with the open menu,
+ * so only a week someone asks about reads the other service types, and sits last so nothing moves.
+ */
+const OpeningsGroup = ({
+  week,
+  personId,
+  times,
+  children,
+}: {
+  week: WeekPlan;
+  personId: string;
+  times: readonly PlanTime[] | undefined;
+  children: ReactNode;
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const { data: otherPlans } = useSameTimePlans({
+    planId: week.plan.id,
+    planDate: new Date(week.dateKey),
+    times,
+    enabled: true,
+  });
+  const lines =
+    otherPlans === undefined || times === undefined
+      ? []
+      : describeRosterConflict(
+          {
+            away: null,
+            sameTime: servingElsewhere(personId, times, otherPlans),
+          },
+          orgTimeZone
+        );
+  return (
+    <DropdownMenuGroup>
+      {children}
+      {lines.length === 0 ? null : (
+        <DropdownMenuLabel>
+          {lines.map((line) => (
+            <span key={line} className="text-status-scheduled block">
+              {line}
+            </span>
+          ))}
+        </DropdownMenuLabel>
+      )}
+    </DropdownMenuGroup>
+  );
+};
 
 /**
  * A week someone is free, with a position of theirs still open: lists those positions and puts
@@ -27,11 +86,14 @@ export const WeeksSchedulePerson = ({
   week,
   person,
   openings,
+  times,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
   person: WeekPerson;
   openings: readonly TeamPosition[];
+  /** The plan's times; undefined until they load. */
+  times: readonly PlanTime[] | undefined;
 }) => {
   const labelId = useId();
   const queryClient = useQueryClient();
@@ -61,38 +123,40 @@ export const WeeksSchedulePerson = ({
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {openings.map((position) => (
-          <DropdownMenuItem
-            key={position.id}
-            onClick={() => {
-              void addWithUndo(
-                queryClient,
-                {
-                  slot: {
-                    serviceTypeId,
-                    planId: week.plan.id,
-                    teamId: position.teamId,
-                    teamName: position.teamName,
-                    positionId: position.id,
-                    positionName: position.name,
+        <OpeningsGroup week={week} personId={person.id} times={times}>
+          {openings.map((position) => (
+            <DropdownMenuItem
+              key={position.id}
+              onClick={() => {
+                void addWithUndo(
+                  queryClient,
+                  {
+                    slot: {
+                      serviceTypeId,
+                      planId: week.plan.id,
+                      teamId: position.teamId,
+                      teamName: position.teamName,
+                      positionId: position.id,
+                      positionName: position.name,
+                    },
+                    person: {
+                      id: person.id,
+                      fullName: person.name,
+                      photoThumbnailUrl: person.photoThumbnailUrl,
+                    },
                   },
-                  person: {
-                    id: person.id,
-                    fullName: person.name,
-                    photoThumbnailUrl: person.photoThumbnailUrl,
-                  },
-                },
-                false
-              );
-            }}
-          >
-            <PositionPickerIcon
-              teamName={position.teamName ?? ""}
-              positionName={position.name}
-            />
-            {position.name}
-          </DropdownMenuItem>
-        ))}
+                  false
+                );
+              }}
+            >
+              <PositionPickerIcon
+                teamName={position.teamName ?? ""}
+                positionName={position.name}
+              />
+              {position.name}
+            </DropdownMenuItem>
+          ))}
+        </OpeningsGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

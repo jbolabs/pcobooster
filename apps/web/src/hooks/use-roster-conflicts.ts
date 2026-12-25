@@ -1,4 +1,3 @@
-import { readSameTimePlans } from "@pcobooster/client/same-time-plans";
 import { blockedTimesWindow } from "@pcobooster/planning-center-models/blocked-times";
 import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
@@ -19,16 +18,12 @@ import { useMemo } from "react";
 
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import {
   usePlanningCenterAccess,
   useServiceTypeAbilities,
 } from "@/hooks/use-planning-center-access";
-import { createPlansQueryOptions } from "@/hooks/use-plans";
-import { loadServiceTypes } from "@/hooks/use-service-types";
-import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import { useSameTimePlans } from "@/hooks/use-same-time-plans";
 import { queryKeys } from "@/lib/query-keys";
-import { readQuietly } from "@/lib/read-quietly";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
 export interface RosterConflicts {
@@ -100,40 +95,11 @@ export const useRosterConflicts = ({
     placeholderData: (previous, query) =>
       query?.queryKey[1] === planId ? previous : undefined,
   });
-  const sameTime = useQuery({
-    queryKey: queryKeys.sameTimePlans(
-      planId,
-      (times ?? NO_TIMES).map(
-        ({ id, timeType, startsAt }) =>
-          `${id}:${timeType}:${startsAt.toISOString()}`
-      )
-    ),
-    queryFn: async ({ signal }) =>
-      await readSameTimePlans(
-        { planId, planDate, times: times ?? NO_TIMES, orgTimeZone },
-        {
-          serviceTypes: async () => await loadServiceTypes(queryClient),
-          plans: async (id) =>
-            await readQuietly(queryClient, createPlansQueryOptions(id), signal),
-          times: async (id, otherPlanId) =>
-            await readQuietly(
-              queryClient,
-              createPlanTimesQueryOptions(id, otherPlanId),
-              signal
-            ),
-          groups: async (id, plan) =>
-            await readQuietly(
-              queryClient,
-              createTeamPositionsQueryOptions(
-                id,
-                plan.id,
-                plan.seriesId ?? null
-              ),
-              signal
-            ),
-        }
-      ),
-    enabled: ready && times !== undefined,
+  const sameTime = useSameTimePlans({
+    planId,
+    planDate,
+    times,
+    enabled: ready,
   });
 
   const blockedByPersonId = blockouts.data ?? NOBODY_BLOCKED;

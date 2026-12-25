@@ -2,6 +2,7 @@ import { weekConflicts } from "@pcobooster/client/team-away";
 import type { AwayMember } from "@pcobooster/client/team-away";
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import {
   buildWeeksPeople,
   keepOrder,
@@ -123,6 +124,7 @@ const PersonCell = ({
   conflict,
   away,
   positionIds,
+  times,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
@@ -132,6 +134,8 @@ const PersonCell = ({
   away: AwayMember["away"] | undefined;
   /** The team's positions they are on the roster for; empty until who is away is known. */
   positionIds: ReadonlySet<string>;
+  /** The plan's times; undefined until who is away is known. */
+  times: readonly PlanTime[] | undefined;
 }) => {
   if (week.groups === undefined) {
     return <MissingWeekCell failed={week.failed} />;
@@ -169,6 +173,7 @@ const PersonCell = ({
           week={week}
           person={person}
           openings={openings}
+          times={times}
         />
       )}
     </div>
@@ -270,6 +275,7 @@ export const WeeksPeopleTeam = ({
                       positionIds={positionIds}
                       conflict={conflicts[index]?.get(person.id)}
                       away={away[index]?.get(person.id)}
+                      times={query.data?.timesByPlanId.get(week.plan.id)}
                     />
                   )}
                 </td>
