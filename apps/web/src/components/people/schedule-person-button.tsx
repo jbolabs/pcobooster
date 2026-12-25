@@ -241,7 +241,7 @@ export const SchedulePersonButton = ({
             </ResponsivePopoverTitle>
           </ResponsivePopoverHeader>
         </div>
-        <div className="max-h-80 overflow-y-auto overscroll-contain p-1.5 max-md:max-h-none">
+        <div className="max-h-80 overflow-y-auto overscroll-contain p-1.5 max-md:max-h-none max-md:px-2.25">
           <Openings person={person} blockouts={blockouts} />
         </div>
       </ResponsivePopoverContent>
