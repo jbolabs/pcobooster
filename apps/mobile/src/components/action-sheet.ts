@@ -6,11 +6,23 @@ import type {
 
 /** React Native's number for the view under the finger last. */
 let touchedView: number | undefined;
+/** Whether an action sheet is up. */
+let isOpen = false;
 
-/** Remembers what was pressed; `ActionSheetAnchor` calls it for every touch in the app. */
-export const recordTouch = (event: GestureResponderEvent): void => {
+/**
+ * Remembers what was pressed; `ActionSheetAnchor` calls it for every touch in the app. Answers
+ * whether the touch only closes an open sheet: on iPad a tap outside the sheet also reaches the
+ * page, where it could press a button nobody aimed at.
+ */
+export const takeTouch = (event: GestureResponderEvent): boolean => {
+  if (isOpen) {
+    // One touch at most, so a sheet that never reports back can't block the page.
+    isOpen = false;
+    return true;
+  }
   const view = Number(event.nativeEvent.target);
   touchedView = Number.isInteger(view) ? view : undefined;
+  return false;
 };
 
 /**
@@ -21,8 +33,12 @@ export const showActionSheet = (
   options: Omit<ActionSheetIOSOptions, "anchor">,
   onChoose: (index: number) => void
 ): void => {
+  isOpen = true;
   ActionSheetIOS.showActionSheetWithOptions(
     { ...options, anchor: touchedView },
-    onChoose
+    (index) => {
+      isOpen = false;
+      onChoose(index);
+    }
   );
 };
