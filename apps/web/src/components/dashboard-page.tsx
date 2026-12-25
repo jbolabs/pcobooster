@@ -26,6 +26,7 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
+import { LineupPeople } from "@/components/schedule/people-to-check-list";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
 import type { BriefHeading } from "@/components/schedule/plan-brief-tab";
 import {
@@ -760,22 +761,29 @@ export const DashboardPage = ({
               title="Couldn’t load people"
               className="min-h-0 flex-1"
             >
-              <LineupTab
-                action={fillLineup}
-                groups={teamPositionGroups ?? []}
+              <LineupPeople
+                plan={{ serviceTypeId, planId }}
+                groups={teamPositionGroups}
                 isLoading={teamPositionsLoading}
-                serviceTypeId={routeServiceTypeId}
-                planId={routePlanId}
-                seriesId={selectedPlan?.seriesId ?? null}
-                dateKey={toPlanDateKey(planReferenceDate)}
-                planTimes={planTimes ?? []}
-                conflicts={conflicts.byPersonId}
-                collapsedTeams={collapsedTeams}
-                onToggleTeam={toggleTeamCollapsed}
-                onSelectPosition={handleSlotSelect}
-                getSlotIntentProps={getSlotIntentProps}
-                onAddPosition={handleAddPosition}
-              />
+                conflicts={conflicts}
+              >
+                <LineupTab
+                  action={fillLineup}
+                  groups={teamPositionGroups ?? []}
+                  isLoading={teamPositionsLoading}
+                  serviceTypeId={routeServiceTypeId}
+                  planId={routePlanId}
+                  seriesId={selectedPlan?.seriesId ?? null}
+                  dateKey={toPlanDateKey(planReferenceDate)}
+                  planTimes={planTimes ?? []}
+                  conflicts={conflicts.byPersonId}
+                  collapsedTeams={collapsedTeams}
+                  onToggleTeam={toggleTeamCollapsed}
+                  onSelectPosition={handleSlotSelect}
+                  getSlotIntentProps={getSlotIntentProps}
+                  onAddPosition={handleAddPosition}
+                />
+              </LineupPeople>
             </QueryDataBoundary>
           </TabsContent>
 

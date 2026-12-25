@@ -6,6 +6,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
+import { countPeople, unansweredAssignments } from "./people-to-check";
 import { collectUnnotifiedPeople } from "./scheduling-notifications";
 
 export type PlanView =
@@ -43,6 +44,8 @@ export interface PlanStaffing {
   total: number;
   /** People whose scheduling email is prepared but unsent. */
   unnotified: number;
+  /** People who haven't answered, however many positions each has. */
+  unanswered: number;
   teams: TeamStaffing[];
   openPositions: OpenPosition[];
   /** Positions with spots recent plans left open too, which the counts above leave out. */
@@ -97,6 +100,7 @@ export const summarizeStaffing = (
     open,
     total: confirmed + pending + open,
     unnotified: collectUnnotifiedPeople(groups).length,
+    unanswered: countPeople(unansweredAssignments(groups)),
     teams,
     openPositions,
     usuallyOpenPositions,
@@ -302,11 +306,11 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
       view: "lineup",
     });
   }
-  if (staffing.pending > 0) {
+  if (staffing.unanswered > 0) {
     checks.push({
       id: "responses",
       state: "todo",
-      label: `${plural(staffing.pending, "person hasn’t", "people haven’t")} responded`,
+      label: `${plural(staffing.unanswered, "person hasn’t", "people haven’t")} responded`,
       view: "lineup",
     });
   } else if (staffing.confirmed > 0) {
