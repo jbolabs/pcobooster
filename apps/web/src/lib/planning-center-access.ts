@@ -29,53 +29,23 @@ export const visibleFeatureAccess = (
     return flag === undefined || enabled?.[flag] === true;
   });
 
-export interface PlanAccessMessage {
-  readonly title: string;
-  readonly description: string;
-}
-
-/** What the person can't change on this plan view, or null when nothing is held back. */
-export const planAccessMessage = (
+/** What the person can't change on this plan view, in a few words; null when nothing is held back. */
+export const planAccessLabel = (
   view: DashboardView,
-  abilities: ServiceTypeAbilities
-): PlanAccessMessage | null => {
-  const level = abilities.level ?? "limited";
-  if (view === "assign") {
-    if (abilities.scheduleAllTeams) {
+  { scheduleAllTeams, scheduleLedTeams, editPlans }: ServiceTypeAbilities
+): string | null => {
+  if (view === "assign" || view === "lineup") {
+    if (scheduleAllTeams) {
       return null;
     }
-    if (abilities.scheduleLedTeams) {
-      return {
-        title: "You can schedule only the teams you lead",
-        description:
-          "Scheduling other teams in this service type needs Editor access in Planning Center.",
-      };
-    }
-    return {
-      title: "View only",
-      description: `Your Planning Center access here is ${level}. Scheduling needs Scheduler (for teams you lead) or Editor.`,
-    };
+    return scheduleLedTeams
+      ? "You can schedule only the teams you lead"
+      : "View only";
   }
-  if (abilities.editPlans) {
+  if (editPlans || (view !== "plan" && view !== "times")) {
     return null;
   }
-  if (view === "plan") {
-    return {
-      title: "View only",
-      description: `Your Planning Center access here is ${level}. Editing the run sheet needs Editor.`,
-    };
-  }
-  if (view === "times") {
-    return abilities.scheduleLedTeams
-      ? {
-          title: "Service times need Editor",
-          description:
-            "You can add rehearsal and other times. Changing service times needs Editor access in Planning Center.",
-        }
-      : {
-          title: "View only",
-          description: `Your Planning Center access here is ${level}. Changing times needs Scheduler or Editor.`,
-        };
-  }
-  return null;
+  return view === "times" && scheduleLedTeams
+    ? "Service times need Editor access"
+    : "View only";
 };

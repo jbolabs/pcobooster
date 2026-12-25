@@ -48,6 +48,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
 import type { PeopleToCheck } from "@/lib/route-search";
@@ -346,6 +347,9 @@ const OpenPositionRow = ({
   seat: PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => {
+  const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
+    position.teamId
+  );
   const slot: SlotRef = {
     teamId: position.teamId,
     teamName: position.teamName,
@@ -360,7 +364,7 @@ const OpenPositionRow = ({
         aria-hidden
         className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
-        <UserPlus className="size-3" />
+        {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
       <span className="min-w-0 flex-1 truncate font-medium">
         {position.positionName}
@@ -374,6 +378,13 @@ const OpenPositionRow = ({
       </span>
     </>
   );
+  if (!canSchedule) {
+    return (
+      <Item size="flush" className="flex-nowrap">
+        {content}
+      </Item>
+    );
+  }
   if (seat !== null) {
     return (
       <SeatPicker
@@ -702,6 +713,7 @@ export const OverviewLayout = ({
   notes = null,
   files,
 }: {
+  /** Null for someone who can't act on any of it. */
   readiness: ReactNode;
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
