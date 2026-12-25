@@ -21,7 +21,7 @@ export const SECTION_HOTKEYS = {
   songs: ["G", "O"],
 } as const satisfies Record<string, RegisterableHotkey>;
 
-/** A plan's views, by their order in the sidebar. */
+/** A plan's views, by the order of their tabs. */
 export const PLAN_VIEW_HOTKEYS = [
   "1",
   "2",

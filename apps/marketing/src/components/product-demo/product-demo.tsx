@@ -1,6 +1,7 @@
 import Calendar04Icon from "@hugeicons/core-free-icons/Calendar04Icon";
 import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
 import DashboardSquare01Icon from "@hugeicons/core-free-icons/DashboardSquare01Icon";
+import File01Icon from "@hugeicons/core-free-icons/File01Icon";
 import Layout3ColumnIcon from "@hugeicons/core-free-icons/Layout3ColumnIcon";
 import ListMusicIcon from "@hugeicons/core-free-icons/ListMusicIcon";
 import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
@@ -14,6 +15,7 @@ import { useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";
 import { AssignView, CandidateList } from "./assign-view";
+import { BriefView } from "./brief-view";
 import { resetChordCharts } from "./chart-model";
 import { ChordChartView } from "./chord-chart-view";
 import {
@@ -49,6 +51,7 @@ const planViews: readonly ViewEntry<PlanViewId>[] = [
   { id: "lineup", label: "Lineup", icon: Layout3ColumnIcon },
   { id: "plan", label: "Plan", icon: ListMusicIcon },
   { id: "times", label: "Times", icon: Clock01Icon },
+  { id: "brief", label: "Brief", icon: File01Icon },
 ];
 
 const sections: readonly ViewEntry<"people" | "songs">[] = [
@@ -94,7 +97,9 @@ const Sidebar = ({
         <li>
           <DemoButton
             variant="nav"
-            aria-current={view === "services" ? "page" : undefined}
+            aria-current={
+              isPlanView(view) || view === "services" ? "page" : undefined
+            }
             onClick={() => {
               navigateDemo({ view: "services" });
             }}
@@ -102,24 +107,6 @@ const Sidebar = ({
             <DemoIcon icon={Calendar04Icon} />
             Services
           </DemoButton>
-          {isPlanView(view) ? (
-            <ul className={styles["sidebar-sub"]}>
-              {planViews.map((entry) => (
-                <li key={entry.id}>
-                  <DemoButton
-                    variant="nav"
-                    aria-current={entry.id === view ? "page" : undefined}
-                    onClick={() => {
-                      navigateDemo({ view: entry.id });
-                    }}
-                  >
-                    <DemoIcon icon={entry.icon} />
-                    {entry.label}
-                  </DemoButton>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </li>
         {sections.map((entry) => (
           <li key={entry.id}>
@@ -384,6 +371,7 @@ export const ProductDemo = () => {
           ) : null}
           {view === "plan" ? <PlanView /> : null}
           {view === "times" ? <TimesView /> : null}
+          {view === "brief" ? <BriefView /> : null}
           {view === "services" ? <ServicesView /> : null}
           {view === "people" ? <PeopleView /> : null}
           {view === "songs" && songId === null ? <SongsView /> : null}
