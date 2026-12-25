@@ -55,7 +55,8 @@
     "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
     "./custom-position": "./src/custom-position.ts",
-    "./planning-center-person-url": "./src/planning-center-person-url.ts"
+    "./planning-center-person-url": "./src/planning-center-person-url.ts",
+    "./usual-length": "./src/usual-length.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/planning-center-models/src",
