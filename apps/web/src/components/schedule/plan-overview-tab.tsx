@@ -128,7 +128,7 @@ interface PlanOverviewTabProps {
   /** Its positions, with the spots usually left open set apart. */
   teamPositionGroups: TeamPositionGroup[] | undefined;
   planTimesQuery: ReadQueryState<PlanTime[]>;
-  conflicts: RosterConflicts;
+  conflicts: Pick<RosterConflicts, "byPersonId" | "status">;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
 
