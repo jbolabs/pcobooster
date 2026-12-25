@@ -1,0 +1,28 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture (plan 881260906): Teams and Order stay where they were left when another tab opens.
+- tapOn: "Teams"
+- extendedWaitUntil:
+    visible:
+      id: "plan-lineup"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Parking, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Order"
+- extendedWaitUntil:
+    visible:
+      id: "run-sheet-list"
+    timeout: 10000
+- assertNotVisible: "Parking, .*"
+- swipe:
+    from:
+      id: "run-sheet-list"
+    direction: UP
+- takeScreenshot: tabs-order-left
+- tapOn: "Teams"
+- assertVisible: "Parking, .*"
+- takeScreenshot: tabs-teams-kept
+- tapOn: "Order"
+- takeScreenshot: tabs-order-kept
