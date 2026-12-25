@@ -6,6 +6,7 @@ import type {
   NativeStackHeaderItem,
   NativeStackNavigationOptions,
 } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -268,6 +269,7 @@ const DocumentPreview = ({
 }) => {
   const context = useProductClient();
   const anchor = useRef<HostInstance>(null);
+  const headerHeight = useHeaderHeight();
   const actions = useFileActions(anchor);
   const finder = useRef<PdfPreviewHandle>(null);
   const file = useVisibleQuery(
@@ -314,7 +316,8 @@ const DocumentPreview = ({
                 ),
         }}
       />
-      {fileBody}
+      {/* A PDF opens at its very top, which the header would cover. */}
+      <View style={{ flex: 1, paddingTop: headerHeight }}>{fileBody}</View>
       <HeaderAnchor buttonsAfter={printable ? 1 : 0} ref={anchor} />
     </>
   );

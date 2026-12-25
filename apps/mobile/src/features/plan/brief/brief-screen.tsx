@@ -11,6 +11,7 @@ import { RefreshControl, ScrollView, Share, View } from "react-native";
 import type { HostInstance } from "react-native";
 
 import { useFeatures } from "../../../app-shell/features";
+import { whileSharing } from "../../../components/action-sheet";
 import { EmptyState } from "../../../components/empty-state";
 import { HeaderAnchor } from "../../../components/header-anchor";
 import { OfflineNotice } from "../../../components/offline";
@@ -71,9 +72,12 @@ const useShareBrief = (
   };
   return {
     text: run(async () => {
-      await Share.share(
-        { message: shareable.writeText() },
-        { anchor: anchorTag(anchor.current) }
+      await whileSharing(
+        async () =>
+          await Share.share(
+            { message: shareable.writeText() },
+            { anchor: anchorTag(anchor.current) }
+          )
       );
     }),
     pdf: run(async () => {

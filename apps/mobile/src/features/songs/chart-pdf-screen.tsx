@@ -6,6 +6,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { NativeStackHeaderItem } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 import {
@@ -415,6 +416,7 @@ export const ChartPdfScreen = () => {
   const visible = useReadVisibility();
   const finder = useRef<PdfPreviewHandle>(null);
   const anchor = useRef<HostInstance>(null);
+  const headerHeight = useHeaderHeight();
   const params = useLocalSearchParams<{
     songId: string;
     arrangement?: string;
@@ -507,7 +509,11 @@ export const ChartPdfScreen = () => {
           ],
         }}
       />
-      <View style={styles.fill} testID={`chart-pdf-${songId}`}>
+      <View
+        // A PDF opens at its very top, which the header would cover.
+        style={[styles.fill, { paddingTop: headerHeight }]}
+        testID={`chart-pdf-${songId}`}
+      >
         {pdf.isPlaceholderData && pdf.isFetching ? (
           <View
             accessibilityLabel="Rendering in Planning Center"

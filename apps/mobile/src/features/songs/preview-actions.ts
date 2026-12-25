@@ -1,6 +1,7 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
+import { whileSharing } from "../../components/action-sheet";
 import type { AnchorRect } from "../../components/share-anchor";
 import type { PreviewFileType } from "./preview-file-types";
 import type { PreviewFile } from "./previews";
@@ -28,7 +29,9 @@ export const sharePreviewFile = async (
   if (anchor !== undefined) {
     options.anchor = anchor;
   }
-  await Sharing.shareAsync(file.uri, options);
+  await whileSharing(async () => {
+    await Sharing.shareAsync(file.uri, options);
+  });
   return true;
 };
 
