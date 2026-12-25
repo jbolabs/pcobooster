@@ -890,6 +890,12 @@ ruleTester.run(
         output: `<p>It isn\u2019t here</p>`,
         errors: [{ messageId: "straight" }],
       },
+      {
+        name: "text on the page, written as an entity",
+        code: `<p>It isn&apos;t here</p>`,
+        output: `<p>It isn\u2019t here</p>`,
+        errors: [{ messageId: "straight" }],
+      },
     ],
   }
 );

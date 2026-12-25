@@ -5,6 +5,7 @@ import {
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { Clock3, Plus } from "lucide-react";
 
+import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { PlanTimeCreateDialog } from "@/components/schedule/plan-time-create-dialog";
@@ -36,7 +37,6 @@ interface TimesPanelProps {
   teamPositionGroups: ReturnType<
     typeof useTimesTabController
   >["teamPositionGroups"];
-  assignmentsLoading: boolean;
   savingId: string | null;
   creating: boolean;
   canManageTimes: boolean;
@@ -52,7 +52,6 @@ const TimesPanel = ({
   edits,
   timeZone,
   teamPositionGroups,
-  assignmentsLoading,
   savingId,
   creating,
   canManageTimes,
@@ -92,8 +91,7 @@ const TimesPanel = ({
             edit={edit}
             valid={isValidPlanTimeEdit(edit)}
             saving={savingId === planTime.id}
-            assignmentGroups={teamPositionGroups ?? []}
-            assignmentsLoading={assignmentsLoading}
+            assignmentGroups={teamPositionGroups}
             onEditChange={(patch) => {
               onEditChange(planTime, patch);
             }}
@@ -123,8 +121,8 @@ const TimesTabContent = ({
     planTimesQuery,
     edits,
     timeZone,
+    teamPositionsQuery,
     teamPositionGroups,
-    assignmentsLoading,
     isLoading,
     savingId,
     creating,
@@ -146,7 +144,6 @@ const TimesTabContent = ({
     edits,
     timeZone,
     teamPositionGroups,
-    assignmentsLoading,
     savingId,
     creating,
     canManageTimes,
@@ -163,8 +160,7 @@ const TimesTabContent = ({
       onOpenChange={setAddTimeOpen}
       defaultEdit={defaultNewPlanTimeEdit}
       creating={creating}
-      assignmentGroups={teamPositionGroups ?? []}
-      assignmentsLoading={assignmentsLoading}
+      assignmentGroups={teamPositionGroups}
       onSave={createPlanTimeFromEdit}
     />
   );
@@ -222,7 +218,18 @@ const TimesTabContent = ({
   return (
     <>
       <PageScrollArea>
-        <div className={cn("pt-1", revealClassName)}>
+        <div className={cn("flex flex-col gap-3 pt-1", revealClassName)}>
+          {teamPositionGroups === undefined &&
+          teamPositionsQuery.error !== null ? (
+            <LoadErrorAlert
+              title="Couldn’t load who’s assigned"
+              error={teamPositionsQuery.error}
+              retrying={teamPositionsQuery.isFetching}
+              onRetry={() => {
+                void teamPositionsQuery.refetch();
+              }}
+            />
+          ) : null}
           <QueryDataBoundary
             query={planTimesQuery}
             title="Couldn’t refresh times"

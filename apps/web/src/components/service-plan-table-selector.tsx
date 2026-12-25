@@ -104,7 +104,7 @@ const ScheduledMark = () => (
     className="text-status-confirmed inline-flex shrink-0 items-center gap-2 text-sm font-medium"
   >
     <span className="bg-status-confirmed-bright size-2 rounded-full" />
-    <span className="max-sm:hidden">You&apos;re on</span>
+    <span className="max-sm:hidden">You’re on</span>
   </span>
 );
 

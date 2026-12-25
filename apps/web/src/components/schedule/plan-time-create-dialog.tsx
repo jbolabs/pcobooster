@@ -23,8 +23,7 @@ interface PlanTimeCreateDialogProps {
   onOpenChange: (open: boolean) => void;
   defaultEdit: EditablePlanTime;
   creating: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onSave: (edit: EditablePlanTime) => Promise<boolean>;
 }
 
@@ -32,8 +31,7 @@ interface PlanTimeCreateDialogFormProps {
   draft: EditablePlanTime;
   onDraftChange: (patch: Partial<EditablePlanTime>) => void;
   creating: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onCancel: () => void;
   onSave: (edit: EditablePlanTime) => Promise<boolean>;
 }
@@ -43,7 +41,6 @@ const PlanTimeCreateDialogForm = ({
   onDraftChange,
   creating,
   assignmentGroups,
-  assignmentsLoading,
   onCancel,
   onSave,
 }: PlanTimeCreateDialogFormProps) => {
@@ -78,7 +75,6 @@ const PlanTimeCreateDialogForm = ({
           edit={draft}
           valid={valid}
           assignmentGroups={assignmentGroups}
-          assignmentsLoading={assignmentsLoading}
           onEditChange={onDraftChange}
         />
 
@@ -119,7 +115,6 @@ export const PlanTimeCreateDialog = ({
   defaultEdit,
   creating,
   assignmentGroups,
-  assignmentsLoading,
   onSave,
 }: PlanTimeCreateDialogProps) => {
   // Kept when a press outside closes the dialog; Cancel and a finished save start over.
@@ -138,7 +133,6 @@ export const PlanTimeCreateDialog = ({
             }}
             creating={creating}
             assignmentGroups={assignmentGroups}
-            assignmentsLoading={assignmentsLoading}
             onCancel={() => {
               setKeptDraft(null);
               onOpenChange(false);

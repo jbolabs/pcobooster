@@ -299,18 +299,24 @@ export const ScheduleDayBars = ({
   history,
   planReferenceDate,
   pending = false,
+  unknown = false,
   reveal = true,
 }: {
   history: readonly ServiceHistoryItem[];
   planReferenceDate: Date | null;
   /** History is still loading. */
   pending?: boolean;
+  /** History didn't load, so a person without any isn't drawn as free. */
+  unknown?: boolean;
   /** Play the bars' entrance wave when they appear. */
   reveal?: boolean;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   if (planReferenceDate === null || (pending && history.length === 0)) {
     return <Skeleton variant="text" className="h-7 w-full" />;
+  }
+  if (unknown && history.length === 0) {
+    return <div className="min-h-8" />;
   }
   const days = buildScheduleDays(history, planReferenceDate, orgTimeZone);
   const busy = days.filter((day) => day.kind !== "free");

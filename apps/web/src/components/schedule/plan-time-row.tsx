@@ -20,8 +20,7 @@ interface PlanTimeRowProps {
   edit: EditablePlanTime;
   valid: boolean;
   saving: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
   onCommitEdit: (patch: Partial<EditablePlanTime>) => void;
   onPersist: () => void;
@@ -35,7 +34,6 @@ export const PlanTimeRow = ({
   valid,
   saving,
   assignmentGroups,
-  assignmentsLoading,
   onEditChange,
   onCommitEdit,
   onPersist,
@@ -104,7 +102,6 @@ export const PlanTimeRow = ({
           edit={edit}
           variant="quiet"
           groups={assignmentGroups}
-          loading={assignmentsLoading}
           onCommitEdit={onCommitEdit}
         />
       </div>

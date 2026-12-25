@@ -153,7 +153,7 @@ export const SongHistory = ({
   const [showAll, setShowAll] = useState(false);
   if (history.data === undefined) {
     return history.isError ? (
-      <p className="text-muted-foreground text-sm">History didn&apos;t load.</p>
+      <p className="text-muted-foreground text-sm">History didn’t load.</p>
     ) : (
       <div className="flex flex-col gap-2 py-1" aria-busy>
         <Skeleton variant="text" className="h-3.5 w-full" />

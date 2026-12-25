@@ -153,9 +153,7 @@ const TeamCoverage = ({
             className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 text-sm"
             aria-live="polite"
           >
-            <span className="text-destructive">
-              Couldn&apos;t load positions.
-            </span>
+            <span className="text-destructive">Couldn’t load positions.</span>
             <Button
               variant="outline"
               size="xs"
