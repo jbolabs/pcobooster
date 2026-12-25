@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
+import type { ReactElement, ReactNode } from "react";
 
 import {
   getPlanPersonStatusMeta,
@@ -32,6 +33,10 @@ export interface PlanPersonStatusMenuProps {
   teamId?: string | null;
   positionId?: string | null;
   personName: string;
+  /** What opens the menu, in place of the status button. */
+  trigger?: ReactElement;
+  /** More menu items, above Unschedule. */
+  children?: ReactNode;
   onSuccess?: () => void;
   onError?: (message: string) => void;
 }
@@ -45,6 +50,8 @@ export const PlanPersonStatusMenu = ({
   teamId,
   positionId,
   personName,
+  trigger,
+  children,
   onSuccess,
   onError,
 }: PlanPersonStatusMenuProps) => {
@@ -60,27 +67,37 @@ export const PlanPersonStatusMenu = ({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            data-icon="inline-start"
-            className="shrink-0 max-sm:h-10"
-            aria-label={`Change status: ${currentItem.label}`}
-            disabled={!isSaved || isUpdating}
-          />
-        }
+      {trigger === undefined ? (
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-icon="inline-start"
+              className="shrink-0 max-sm:h-10"
+              aria-label={`Change status: ${currentItem.label}`}
+              disabled={!isSaved || isUpdating}
+            />
+          }
+        >
+          {isUpdating ? (
+            <Spinner className="size-3.5" />
+          ) : (
+            <ScheduleStatusDot status={currentItem.status} aria-hidden />
+          )}
+          {currentItem.label}
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger
+          disabled={!isSaved || isUpdating}
+          render={trigger}
+        />
+      )}
+      <DropdownMenuContent
+        align={trigger === undefined ? "end" : "start"}
+        className="w-40"
       >
-        {isUpdating ? (
-          <Spinner className="size-3.5" />
-        ) : (
-          <ScheduleStatusDot status={currentItem.status} aria-hidden />
-        )}
-        {currentItem.label}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
         {STATUS_ITEMS.map(({ value, label, status }) => (
           <DropdownMenuItem
             key={value}
@@ -97,6 +114,7 @@ export const PlanPersonStatusMenu = ({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator inset />
+        {children}
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => {
