@@ -6,6 +6,7 @@ import {
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type {
   EarlierPerson,
+  EarlierTeam,
   SuggestedLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
@@ -51,9 +52,6 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
-/** Who had each seat on an earlier plan, by seat key. */
-export type EarlierTeam = ReadonlyMap<string, EarlierPerson>;
-
 export interface PlanRef {
   serviceTypeId: string;
   planId: string;
@@ -62,23 +60,31 @@ export interface PlanRef {
 
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
-/** Who they stand in for when the seat was someone else's, or else their own fact. */
+/** Who they stand in for, or the other positions they have, or else their own fact. */
 const SeatFact = ({
   person,
   earlierPerson,
+  alsoOn,
   dateKey,
 }: {
   person: PersonWithAvailability;
   earlierPerson: EarlierPerson | undefined;
+  alsoOn: readonly string[];
   dateKey: string;
-}) =>
-  earlierPerson === undefined || earlierPerson.id === person.id ? (
-    <PersonFact person={person} dateKey={dateKey} />
+}) => {
+  if (earlierPerson !== undefined && earlierPerson.id !== person.id) {
+    return (
+      <>
+        instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
+      </>
+    );
+  }
+  return alsoOn.length > 0 ? (
+    `also on ${alsoOn.join(", ")}`
   ) : (
-    <>
-      instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
-    </>
+    <PersonFact person={person} dateKey={dateKey} />
   );
+};
 
 const seatCaption = (hasChoices: boolean): string =>
   hasChoices ? "Left open" : "No one free";
@@ -89,6 +95,7 @@ const SeatRowContent = ({
   seat,
   person,
   earlierPerson,
+  alsoOn,
   hasChoices,
   dateKey,
   state,
@@ -100,6 +107,8 @@ const SeatRowContent = ({
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
+  /** Their other positions on this plan. */
+  alsoOn: readonly string[];
   hasChoices: boolean;
   dateKey: string;
   state: SeatState;
@@ -139,6 +148,7 @@ const SeatRowContent = ({
           <SeatFact
             person={person}
             earlierPerson={earlierPerson}
+            alsoOn={alsoOn}
             dateKey={dateKey}
           />
         ) : null}
@@ -168,6 +178,7 @@ const SeatRow = ({
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
+  alsoOn: readonly string[];
   choices: readonly PersonWithAvailability[];
   dateKey: string;
   state: SeatState;
@@ -284,9 +295,10 @@ const useLineupReview = (
         ? NO_CHOICES
         : suggestablePeople(
             seats.map(({ key }, index) => ({ key, people: data[index] ?? [] })),
-            planId
+            planId,
+            earlierTeam
           ),
-    [data, planId, seats]
+    [data, earlierTeam, planId, seats]
   );
   const suggested = useMemo(
     () =>
@@ -310,7 +322,7 @@ const useLineupReview = (
     }
   }
   const choose = (seatKey: string, personId: string | null) => {
-    setEdited(chooseForSeat(lineup, choices, seatKey, personId));
+    setEdited(chooseForSeat(lineup, choices, seatKey, personId, earlierTeam));
   };
   return { query, choices, picks, choose };
 };
@@ -346,6 +358,24 @@ export const LineupReview = ({
       takenIds.add(person.id);
     }
   }
+  const otherPositions = (
+    { key }: OpenRosterSeat,
+    person: PersonWithAvailability | null
+  ): string[] => {
+    const earlier = earlierTeam?.get(key);
+    return person === null
+      ? []
+      : [
+          ...new Set([
+            ...(earlier?.id === person.id ? (earlier.alsoOn ?? []) : []),
+            ...[...picks.values()].flatMap((pick) =>
+              pick.seat.key !== key && pick.person.id === person.id
+                ? [pick.seat.positionName]
+                : []
+            ),
+          ]),
+        ];
+  };
   const seatState = (key: string): SeatState => {
     if (adding === key) {
       return "adding";
@@ -375,9 +405,12 @@ export const LineupReview = ({
                       seat={seat}
                       person={person}
                       choices={(choices.get(seat.key) ?? []).filter(
-                        ({ id }) => !takenIds.has(id)
+                        ({ id }) =>
+                          !takenIds.has(id) ||
+                          earlierTeam?.get(seat.key)?.id === id
                       )}
                       earlierPerson={earlierTeam?.get(seat.key)}
+                      alsoOn={otherPositions(seat, person)}
                       dateKey={plan.dateKey}
                       state={seatState(seat.key)}
                       failure={
