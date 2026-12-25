@@ -1,3 +1,7 @@
+import {
+  openingsFor,
+  positionIdsOf,
+} from "@pcobooster/planning-center-models/person-openings";
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { useQuery } from "@tanstack/react-query";
@@ -24,7 +28,6 @@ import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
 import type { AwayMember } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
-import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 import { ReplayMask } from "@/lib/replay-mask";
 import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
 import type {
