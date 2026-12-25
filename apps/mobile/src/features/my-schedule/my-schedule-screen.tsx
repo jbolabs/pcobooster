@@ -39,8 +39,10 @@ import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import { ScheduleMonth } from "./schedule-month";
 import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
+import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { useSongsToLearn } from "./use-songs-to-learn";
 
 const styles = StyleSheet.create({
   content: {
@@ -141,14 +143,17 @@ const Entries = ({
   ));
 };
 
-/** Requests to answer, a month to block days on, what is coming up, and the days blocked. */
+/** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
+  const songs = useSongsToLearn(model.entries, model.orgTimeZone);
   const now = useClock().now();
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
-  const pull = usePullToRefresh(model.refresh);
+  const pull = usePullToRefresh(
+    async () => await Promise.all([model.refresh(), songs.refresh()])
+  );
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
@@ -245,12 +250,12 @@ export const MyScheduleScreen = () => {
             {model.isLoaded ? (
               <Entries entries={model.confirmed} model={model} />
             ) : (
-              <LoadingOrOffline compact>
-                <View style={styles.plain}>
+              <View style={styles.plain}>
+                <LoadingOrOffline compact>
                   <SkeletonRow detailWidth={180} titleWidth={140} />
                   <SkeletonRow detailWidth={120} titleWidth={100} />
-                </View>
-              </LoadingOrOffline>
+                </LoadingOrOffline>
+              </View>
             )}
             {model.isLoaded && model.confirmed.length === 0 ? (
               <AppText
@@ -263,6 +268,7 @@ export const MyScheduleScreen = () => {
             ) : null}
           </Section>
         )}
+        <SongsToLearn model={songs} todayKey={todayKey} />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}

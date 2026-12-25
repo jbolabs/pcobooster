@@ -1,0 +1,21 @@
+appId: com.pcobooster.ios
+---
+- extendedWaitUntil:
+    visible:
+      id: "my-schedule-link"
+    timeout: 30000
+- tapOn:
+    id: "my-schedule-link"
+- scrollUntilVisible:
+    element:
+      text: "Songs to learn.*"
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-all-songs"
+    centerElement: true
+- takeScreenshot: songs-to-learn
+- tapOn:
+    id: "my-schedule-all-songs"
+- assertNotVisible:
+    id: "my-schedule-all-songs"
+- takeScreenshot: songs-to-learn-all
