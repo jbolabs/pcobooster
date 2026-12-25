@@ -622,7 +622,7 @@ export const PracticeStage = ({
           <MissingSections
             item={item}
             arrangement={chart.arrangement}
-            className="shrink-0 px-3 py-2"
+            className="shrink-0 px-4 py-2"
           />
         )}
         <TabsContent
