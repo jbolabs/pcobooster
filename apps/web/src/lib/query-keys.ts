@@ -50,13 +50,19 @@ export const queryKeys = {
     ["lineup-candidates", ...seatKeys] as const,
   planWindowHistory: (dateKey: string) =>
     ["people-plan-window-history", dateKey] as const,
-  /** `historyPlanId` is set only when the details carry schedule history for that plan. */
   candidateDetails: (
     dateKey: string,
-    historyPlanId: string | null,
+    planId: string,
+    scheduleHistory: boolean,
     personIds: readonly string[]
   ) =>
-    ["people-candidate-details", dateKey, historyPlanId, ...personIds] as const,
+    [
+      "people-candidate-details",
+      dateKey,
+      planId,
+      scheduleHistory,
+      ...personIds,
+    ] as const,
   /** When people are blocked out in a window; a blockout write clears it with the rest. */
   blockedTimes: (
     { from, to }: BlockedTimesWindow,

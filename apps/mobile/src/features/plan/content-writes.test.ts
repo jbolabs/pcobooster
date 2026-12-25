@@ -11,6 +11,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 import { makeFixtureFetch } from "../../harness/fixture-transport";
+import { assignReads } from "../assign/reads";
 import { planFilesRead } from "./files/reads";
 import { makeManualTimer } from "./manual-timer";
 import { planReads } from "./reads";
@@ -849,6 +850,37 @@ describe("run sheet and time writes", () => {
     ).toContain(created?.id);
     expect(calls.filter((tag) => tag === "planItems.create")).toHaveLength(1);
     expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it("asks again who is blocked out once a time has changed", async () => {
+    const reconcile = makeManualTimer();
+    const { writer, times, cache, context } = await setup(
+      undefined,
+      reconcile.timer
+    );
+    const { queryKey } = assignReads.details(
+      context,
+      {
+        serviceTypeId: ids.serviceTypeId,
+        planId: ids.planId,
+        teamId: "1",
+        positionId: "2",
+        date: "2026-10-04T16:00:00.000Z",
+      },
+      ["4100104"],
+      false
+    );
+    cache.setQueryData(queryKey, []);
+    const [time] = times;
+    const startsAt = new Date("2026-10-05T01:00:00Z");
+    await writer.updateTime(
+      { planTimeId: time.id, startsAt: startsAt.toISOString() },
+      { ...time, startsAt }
+    );
+    reconcile.fire();
+    await vi.waitFor(() => {
+      expect(cache.getQueryState(queryKey)?.isInvalidated).toBeTruthy();
+    });
   });
 
   it("refetches a list once, 2.5 s after the last of spaced writes, and never inside the write queue", async () => {
