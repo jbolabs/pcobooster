@@ -1,6 +1,6 @@
 import { useHeaderHeight } from "expo-router/react-navigation";
 import type { ComponentProps } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Animated } from "react-native";
 import ScrollViewStickyHeader from "react-native/Libraries/Components/ScrollView/ScrollViewStickyHeader";
 
@@ -14,9 +14,20 @@ export const PinnedHeader = ({
   ...props
 }: ComponentProps<typeof ScrollViewStickyHeader>) => {
   const barHeight = useHeaderHeight();
+  // Until the first scroll the value reads 0, though the list rests a bar's height above that.
+  const [hasScrolled, setHasScrolled] = useState(false);
+  // oxlint-disable-next-line react-doctor/effect-needs-cleanup -- cleaned up below; the rule doesn't know Animated's removeListener
+  useEffect(() => {
+    const listenerId = scrollAnimatedValue.addListener(() => {
+      setHasScrolled(true);
+    });
+    return () => {
+      scrollAnimatedValue.removeListener(listenerId);
+    };
+  }, [scrollAnimatedValue]);
   const belowBar = useMemo(
-    () => Animated.add(scrollAnimatedValue, barHeight),
-    [barHeight, scrollAnimatedValue]
+    () => Animated.add(scrollAnimatedValue, hasScrolled ? barHeight : 0),
+    [barHeight, hasScrolled, scrollAnimatedValue]
   );
   return <ScrollViewStickyHeader {...props} scrollAnimatedValue={belowBar} />;
 };
