@@ -158,7 +158,6 @@ const EarlierTeamSheet = ({
           <SurfaceCard>
             <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
               <VStack modifiers={[tint(resolvedTokenColor("ink", variant))]}>
-                {" "}
                 <MenuRow
                   label="From"
                   isDisabled={locked}
@@ -182,7 +181,7 @@ const EarlierTeamSheet = ({
                   selection={source.plan.id}
                   testID="earlier-team-source"
                 />
-              </VStack>{" "}
+              </VStack>
             </Host>
           </SurfaceCard>
         )
