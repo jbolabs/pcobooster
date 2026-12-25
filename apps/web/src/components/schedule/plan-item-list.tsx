@@ -137,8 +137,8 @@ const ItemRowContent = ({
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       {/* One line tall enough for the key, so the length and grip can center on it too. */}
-      <span className="flex min-h-7 min-w-0 items-center gap-4 pointer-coarse:min-h-8">
-        <span className="min-w-0 flex-1 text-sm font-medium max-sm:line-clamp-2 sm:truncate">
+      <span className="flex min-h-7 min-w-0 items-center gap-4 @max-[15rem]/plan-item:flex-col @max-[15rem]/plan-item:items-start @max-[15rem]/plan-item:gap-1 pointer-coarse:min-h-8">
+        <span className="min-w-0 flex-1 text-sm font-medium max-sm:line-clamp-2 sm:truncate @max-[15rem]/plan-item:line-clamp-3">
           {title}
         </span>
         {item.itemType === "song" ? (
@@ -149,7 +149,7 @@ const ItemRowContent = ({
             <span className="text-muted-foreground w-40 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden @4xl/plan-item:w-64">
               {arrangement}
             </span>
-            <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @3xl/plan-item:min-w-24">
+            <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @max-[21rem]/plan-item:min-w-0 @max-[15rem]/plan-item:justify-start @3xl/plan-item:min-w-24">
               <SongKeyPicker
                 item={item}
                 serviceTypeId={serviceTypeId}
@@ -166,7 +166,7 @@ const ItemRowContent = ({
         ) : null}
       </span>
       {tempo === "" && recentPlay === null ? null : (
-        <span className="flex min-w-0 items-center gap-2 @3xl/plan-item:hidden">
+        <span className="flex min-w-0 items-center gap-2 @max-[15rem]/plan-item:flex-wrap @3xl/plan-item:hidden">
           <span className="text-muted-foreground truncate text-xs">
             {tempo}
           </span>

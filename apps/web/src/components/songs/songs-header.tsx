@@ -32,7 +32,7 @@ export const SongsHeader = ({
             });
           }}
         >
-          <TabsList className="max-md:w-full">
+          <TabsList className="max-md:min-w-full">
             <TabsTrigger value="library">Library</TabsTrigger>
             <TabsTrigger value="sets">Recent sets</TabsTrigger>
             <TabsTrigger value="rotation">Rotation</TabsTrigger>

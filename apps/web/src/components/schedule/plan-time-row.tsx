@@ -77,7 +77,7 @@ export const PlanTimeRow = ({
           onCommitEdit={onCommitEdit}
         />
       </div>
-      <div className="col-span-full grid grid-cols-2 gap-2 @3xl:contents">
+      <div className="col-span-full grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 @3xl:contents">
         <NativeSelect
           aria-label="Type"
           className="w-full"
