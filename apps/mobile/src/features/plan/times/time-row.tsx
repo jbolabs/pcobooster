@@ -14,6 +14,7 @@ import {
   foregroundStyle,
   frame,
   listRowBackground,
+  listRowSeparatorTint,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
@@ -21,7 +22,7 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { Glyph } from "../../../components/glyph";
@@ -44,6 +45,21 @@ import {
   timeTitle,
 } from "./logic";
 import { timeTint } from "./time-colors";
+
+const styles = StyleSheet.create({
+  // A ring in the card's color keeps overlapping initials apart.
+  face: { backgroundColor: colors.surfaceCard, borderRadius: 14, padding: 2 },
+  more: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 12,
+    height: 24,
+    justifyContent: "center",
+    minWidth: 24,
+    paddingHorizontal: 6,
+  },
+  overlap: { marginLeft: -8 },
+});
 
 export const TimeRowContent = ({
   time,
@@ -96,10 +112,7 @@ export const TimeRowContent = ({
           {summary === null ? null : (
             <Glyph symbol="people" size={13} color={colors.inkTertiary} />
           )}
-          <AppText
-            font="meta"
-            color={summary === null ? colors.inkTertiary : colors.inkSecondary}
-          >
+          <AppText font="meta" color={colors.inkSecondary}>
             {summary ?? "No teams assigned"}
           </AppText>
           {people.length === 0 ? null : (
@@ -107,7 +120,7 @@ export const TimeRowContent = ({
               {people.slice(0, 3).map((person, index) => (
                 <View
                   key={person.planPersonId}
-                  style={{ marginLeft: index === 0 ? 0 : -7 }}
+                  style={[styles.face, index === 0 ? null : styles.overlap]}
                 >
                   <PersonAvatar
                     name={person.name}
@@ -117,20 +130,12 @@ export const TimeRowContent = ({
                 </View>
               ))}
               {people.length <= 3 ? null : (
-                <View
-                  style={{
-                    marginLeft: -7,
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: colors.surfaceMuted,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <AppText font="caption2" color={colors.inkSecondary}>
-                    +{people.length - 3}
-                  </AppText>
+                <View style={[styles.face, styles.overlap]}>
+                  <View style={styles.more}>
+                    <AppText font="caption2" color={colors.inkSecondary}>
+                      +{people.length - 3}
+                    </AppText>
+                  </View>
                 </View>
               )}
             </View>
@@ -224,6 +229,7 @@ export const TimeRow = ({
     <SwipeActions
       modifiers={[
         listRowBackground(resolvedTokenColor("surfaceCard", variant)),
+        listRowSeparatorTint(resolvedTokenColor("hairlineSubtle", variant)),
         accessibilityIdentifier(`times-row-${time.id}`),
       ]}
     >

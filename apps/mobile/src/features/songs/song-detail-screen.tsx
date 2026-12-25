@@ -38,7 +38,7 @@ const READABLE_WIDTH = 680;
 const styles = StyleSheet.create({
   content: {
     alignSelf: "center",
-    gap: Spacing.xl,
+    gap: Spacing.lg,
     maxWidth: READABLE_WIDTH,
     paddingBottom: Spacing.huge,
     paddingHorizontal: Spacing.lg,

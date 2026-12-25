@@ -1,4 +1,4 @@
-import { HStack, Host, List, Spacer } from "@expo/ui/swift-ui";
+import { HStack, Host, List, Section, Spacer } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
   background,
@@ -6,6 +6,7 @@ import {
   listRowBackground,
   listRowInsets,
   listRowSeparator,
+  listSectionMargins,
   listStyle,
   refreshable,
   scrollContentBackground,
@@ -13,19 +14,24 @@ import {
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
 import { summarizeOrder } from "@pcobooster/planning-center-models/plan-overview";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
-import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
+import type {
+  PlanItem,
+  SongOptionSet,
+} from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { ScrollView, View } from "react-native";
 
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
   resolvedTokenColor,
+  tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
@@ -68,6 +74,39 @@ const CachedRow = ({
     () => cache.getQueryData<SongOptionSet>(key)
   );
   return <RunSheetRow {...props} item={item} options={options} />;
+};
+
+/** What the order holds and how long it runs, as the card's first row. */
+const SummaryRow = ({ items }: { items: readonly PlanItem[] }) => {
+  const variant = useColorVariant();
+  const order = summarizeOrder(items);
+  return (
+    <HStack
+      modifiers={[
+        listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 8 }),
+        listRowSeparator("hidden"),
+        listRowBackground(
+          // Only one tinted row at a time: a section header below brings its own tint.
+          items[0]?.itemType === "header"
+            ? resolvedTokenColor("surfaceCard", variant)
+            : tintedTokenColor(
+                "surfaceMuted",
+                "surfaceCard",
+                variant,
+                CARD_HEADER_TINT
+              )
+        ),
+      ]}
+    >
+      <NativeLabel font="subheadline" weight="semibold">
+        {summaryCounts(order.songs.length, order.itemCount)}
+      </NativeLabel>
+      <Spacer />
+      <NativeLabel font="subheadline" color="inkSecondary" tabular>
+        {lengthLabel(order.serviceLength)}
+      </NativeLabel>
+    </HStack>
+  );
 };
 
 export const PlanRunSheet = ({
@@ -115,7 +154,6 @@ export const PlanRunSheet = ({
       </View>
     );
   }
-  const order = summarizeOrder(items);
   const sheet = buildRunSheet(items);
   const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
   const selection = items.find((item) => item.id === selected);
@@ -135,7 +173,7 @@ export const PlanRunSheet = ({
       <Host style={{ flex: 1 }}>
         <List
           modifiers={[
-            listStyle("plain"),
+            listStyle("insetGrouped"),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             environment("editMode", reordering ? "active" : "inactive"),
@@ -148,66 +186,56 @@ export const PlanRunSheet = ({
           {access.notice === null ? null : (
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
-          <HStack
-            modifiers={[
-              listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 0 }),
-              listRowSeparator("hidden"),
-              listRowBackground(resolvedTokenColor("surfaceCanvas", variant)),
-            ]}
+          <Section
+            modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
           >
-            <NativeLabel font="meta" color="inkSecondary">
-              {summaryCounts(order.songs.length, order.itemCount)}
-            </NativeLabel>
-            <Spacer />
-            <NativeLabel font="meta" color="inkSecondary" tabular>
-              {lengthLabel(order.serviceLength)}
-            </NativeLabel>
-          </HStack>
-          <List.ForEach
-            data={items}
-            keyExtractor={(item) => item.id}
-            // Every row renders, as before recycling: rows hold their own swipe and menu state.
-            recycling={false}
-            onMove={
-              access.canEdit
-                ? (indices, destination) => {
-                    const [index] = indices;
-                    const item = items[index];
-                    const target =
-                      items[
-                        Math.max(
-                          0,
-                          destination > index ? destination - 1 : destination
-                        )
-                      ];
-                    if (item !== undefined && target !== undefined) {
-                      removals.flush();
-                      playHaptic("tap");
-                      void writer.dropItem(item.id, target.id);
+            <SummaryRow items={items} />
+            <List.ForEach
+              data={items}
+              keyExtractor={(item) => item.id}
+              // Every row renders, as before recycling: rows hold their own swipe and menu state.
+              recycling={false}
+              onMove={
+                access.canEdit
+                  ? (indices, destination) => {
+                      const [index] = indices;
+                      const item = items[index];
+                      const target =
+                        items[
+                          Math.max(
+                            0,
+                            destination > index ? destination - 1 : destination
+                          )
+                        ];
+                      if (item !== undefined && target !== undefined) {
+                        removals.flush();
+                        playHaptic("tap");
+                        void writer.dropItem(item.id, target.id);
+                      }
                     }
+                  : undefined
+              }
+            >
+              {({ item, index }) => (
+                <CachedRow
+                  ids={ids}
+                  item={item}
+                  index={index}
+                  count={items.length}
+                  canEdit={
+                    access.canEdit && !reordering && !isPlaceholderId(item.id)
                   }
-                : undefined
-            }
-          >
-            {({ item, index }) => (
-              <CachedRow
-                ids={ids}
-                item={item}
-                index={index}
-                count={items.length}
-                canEdit={
-                  access.canEdit && !reordering && !isPlaceholderId(item.id)
-                }
-                canMove={access.canEdit && !isPlaceholderId(item.id)}
-                nextIsHeader={items[index + 1]?.itemType === "header"}
-                sectionEnd={sectionEnd(items, item.id)}
-                sectionLength={sheet.get(item.id)?.sectionLength ?? null}
-                recent={insights.recentPlays.get(item.id) ?? null}
-                transition={insights.transitions.get(item.id)}
-                actions={actions}
-              />
-            )}
-          </List.ForEach>
+                  canMove={access.canEdit && !isPlaceholderId(item.id)}
+                  nextIsHeader={items[index + 1]?.itemType === "header"}
+                  sectionEnd={sectionEnd(items, item.id)}
+                  sectionLength={sheet.get(item.id)?.sectionLength ?? null}
+                  recent={insights.recentPlays.get(item.id) ?? null}
+                  transition={insights.transitions.get(item.id)}
+                  actions={actions}
+                />
+              )}
+            </List.ForEach>
+          </Section>
         </List>
       </Host>
       {items.length === 0 && removed.length === 0 ? (
