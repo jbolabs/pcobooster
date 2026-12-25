@@ -1,15 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import {
-  ActionSheetIOS,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleReadSignal } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { StatusBadge } from "../../components/status-badge";
@@ -121,7 +116,7 @@ const usePersonActions = () => {
     selectedId,
     showActions: (person: RosterPerson) => {
       void prefetchPerson(context, cache, person.id, readSignal());
-      ActionSheetIOS.showActionSheetWithOptions(
+      showActionSheet(
         {
           title: person.name,
           options: [

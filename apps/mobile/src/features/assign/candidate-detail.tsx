@@ -22,6 +22,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: 16, gap: 20 },
 });
+const rehearsals = (count: number): string =>
+  `${count} ${count === 1 ? "rehearsal" : "rehearsals"}`;
 const declineMessage = (note: string | null | undefined): string => {
   const trimmed = note?.trim() ?? "";
   return trimmed === ""
@@ -182,7 +184,7 @@ export const CandidatePane = ({
                 <AppText
                   font="caption2"
                   color={colors.inkSecondary}
-                >{`plus ${frequency.recentRehearsalOnlyDays} rehearsals`}</AppText>
+                >{`plus ${rehearsals(frequency.recentRehearsalOnlyDays)}`}</AppText>
               </View>
               <View style={{ flex: 1 }}>
                 <AppText font="title3" weight="semibold">
@@ -194,7 +196,7 @@ export const CandidatePane = ({
                 <AppText
                   font="caption2"
                   color={colors.inkSecondary}
-                >{`plus ${frequency.upcomingRehearsals} rehearsals`}</AppText>
+                >{`plus ${rehearsals(frequency.upcomingRehearsals)}`}</AppText>
               </View>
             </View>
             <AppText font="rowDetail">{`Last served ${label(frequency.lastServedDate)} · Next serving ${label(frequency.nextUpcomingDate)}`}</AppText>

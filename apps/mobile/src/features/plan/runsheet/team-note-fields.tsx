@@ -1,10 +1,11 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
+import { showActionSheet } from "../../../components/action-sheet";
 import { PillButton } from "../../../components/pill-button";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
@@ -21,7 +22,7 @@ const chooseTeam = (
   teams: readonly NoteCategory[],
   onChoose: (team: NoteCategory) => void
 ) => {
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: "Note for a team",
       options: [...teams.map(({ name }) => name), "Cancel"],

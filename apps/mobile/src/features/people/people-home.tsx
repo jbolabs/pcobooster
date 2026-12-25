@@ -394,7 +394,7 @@ export const PeopleHome = () => {
   const beside = useTwoPanes();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selection = useMemo(
-    () => (beside ? { selectedId, select: setSelectedId } : null),
+    () => ({ beside, personId: selectedId, select: setSelectedId }),
     [beside, selectedId]
   );
   if (!features.isPending && !features.people) {
