@@ -34,6 +34,16 @@ describe(visitTrailOf, () => {
     expect(trail.read("songs.search")).toBe("grace");
   });
 
+  it("tells a return with Back from opening a page", () => {
+    const { history, trail } = openAt("/songs");
+    visit(history, "/songs/7");
+    expect(trail.isReturn()).toBeFalsy();
+    history.back();
+    expect(trail.isReturn()).toBeTruthy();
+    visit(history, "/people");
+    expect(trail.isReturn()).toBeFalsy();
+  });
+
   it("forgets pages a new one replaced in the browser's history", () => {
     const { history, trail } = openAt("/people");
     visit(history, "/songs");
