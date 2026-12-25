@@ -98,7 +98,7 @@ const VolunteerRow = ({
   volunteer: NewVolunteer;
   separated: boolean;
 }) => {
-  const { open } = useOpenPerson();
+  const { open, selectedId } = useOpenPerson();
   const {
     member,
     joinedOn,
@@ -123,12 +123,15 @@ const VolunteerRow = ({
         accessibilityHint="Shows their serving, month, and blockouts"
         accessibilityLabel={`${member.name}, ${serving}, ${dates}`}
         accessibilityRole="button"
+        accessibilityState={{ selected: selectedId === member.id }}
         onPress={() => {
           open(member.id);
         }}
         style={({ pressed }) => [
           styles.person,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          pressed || selectedId === member.id
+            ? { backgroundColor: colors.surfaceHighlight }
+            : null,
         ]}
       >
         <PersonAvatar name={member.name} photoUrl={member.photoThumbnailUrl} />
