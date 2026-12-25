@@ -97,11 +97,14 @@ export const SummaryRow = ({
   const canStillChange = useCanStillChange(plan?.sortDate);
   const real = useRealLength(items, ids.serviceTypeId, canStillChange);
   const order = summarizeOrder(items);
-  const slot = serviceSlot(times.data ?? []);
-  const fit =
+  const slot = serviceSlot(times.data ?? [], order.serviceLength);
+  const planned =
     order.serviceLength === 0 || !canStillChange
       ? null
       : fitLabel(order.serviceLength, slot);
+  // Time looks spare that a song without a length will take.
+  const fit =
+    planned?.isOver === false && order.songsWithoutLength > 0 ? null : planned;
   return (
     <VStack
       spacing={2}

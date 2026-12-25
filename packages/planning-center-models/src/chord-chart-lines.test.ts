@@ -221,16 +221,32 @@ describe(missingSectionsNote, () => {
     expect(
       missingSectionsNote(chart, ["V1", "C", "V3", "B", "Chorus 2", "Bridge"])
     ).toBe("Verse 3 and Bridge aren’t in the chart");
-    expect(missingSectionsNote(chart, ["Verse 1", "Pre-Chorus", "C"])).toBe(
-      "Pre-chorus isn’t in the chart"
+    expect(missingSectionsNote(chart, ["Verse 1", "Bridge", "C"])).toBe(
+      "Bridge isn’t in the chart"
     );
+  });
+
+  it("only asks for the parts people sing", () => {
+    // Services fills these in by itself, and bands play them without writing them down.
+    const played =
+      "Intro,V1,Pre-Chorus,C,Vamp,Instrumental,Breakdown,V3,Tag,Ending";
+    expect(missingSectionsNote(chart, played.split(","))).toBe(
+      "Verse 3 isn’t in the chart"
+    );
+  });
+
+  it("lets a repeated verse hold the next one’s words", () => {
+    const verses = ["Verse 1", "Verse 2", "Verse 3"];
+    expect([
+      missingSectionsNote("VERSE 1\na\nVERSE 2: x2\nb", verses),
+      missingSectionsNote("VERSE 1: (2x)\na\nCHORUS\nb", verses),
+    ]).toStrictEqual([null, "Verse 3 isn’t in the chart"]);
   });
 
   it("stays quiet about parts the chart names another way", () => {
     const notes = [
       missingSectionsNote("CHORUS\na\nBridge - softly\nb", ["C", "Bridge"]),
       missingSectionsNote("CHORUS\na\nVerses 1 and 2\nb", ["V1", "C"]),
-      missingSectionsNote("CHORUS\na\nENDING\nb", ["C", "Outro"]),
       missingSectionsNote("CHORUS\na\nOUTRO\nIn joy I sing", [
         "Intro",
         "C",
@@ -238,21 +254,16 @@ describe(missingSectionsNote, () => {
         "Bridge",
       ]),
     ];
-    expect(notes).toStrictEqual([
-      null,
-      null,
-      null,
-      "Intro and Bridge aren’t in the chart",
-    ]);
+    expect(notes).toStrictEqual([null, null, "Bridge isn’t in the chart"]);
   });
 
   it("stays quiet when the chart has no headings, or the label is the church's own", () => {
     const notes = [
       missingSectionsNote("[G]Amazing grace", ["V1", "C"]),
       missingSectionsNote(chart, ["Welcome", "V1"]),
-      missingSectionsNote(chart, ["Tag"]),
+      missingSectionsNote(chart, ["Welcome", "Bridge"]),
     ];
-    expect(notes).toStrictEqual([null, null, "Tag isn’t in the chart"]);
+    expect(notes).toStrictEqual([null, null, "Bridge isn’t in the chart"]);
   });
 });
 
