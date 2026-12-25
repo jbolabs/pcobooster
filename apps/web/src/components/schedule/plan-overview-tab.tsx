@@ -5,12 +5,18 @@ import type {
 import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import {
   buildReadinessChecks,
+  formatTimeOfDay,
   summarizeOrder,
   summarizeStaffing,
   summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
-import type { PlanStaffing } from "@pcobooster/planning-center-models/plan-overview";
+import type {
+  PlanStaffing,
+  ServiceOverrun,
+} from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type {
   PlanTime,
   TeamPositionGroup,
@@ -32,6 +38,7 @@ import {
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
@@ -121,6 +128,23 @@ const usePlanNotesCard = ({ serviceTypeId, planId }: PlanRef) => {
   };
 };
 
+/** The services whose orders don't fit the time they have. */
+const servicesTooLong = (
+  services: readonly ServiceLength[],
+  timeZone: string
+): ServiceOverrun[] =>
+  services.flatMap(({ time, planned, slot }) =>
+    slot === null || planned <= slot
+      ? []
+      : [
+          {
+            service:
+              time === null ? null : formatTimeOfDay(time.startsAt, timeZone),
+            seconds: planned - slot,
+          },
+        ]
+  );
+
 interface PlanOverviewTabProps {
   serviceTypeId: string;
   planId: string;
@@ -147,6 +171,7 @@ export const PlanOverviewTab = ({
   const plan: PlanRef = { serviceTypeId, planId };
   const { editPlan, schedule: canSchedule } = usePlanControls(serviceTypeId);
   const canPrepare = editPlan || canSchedule;
+  const timeZone = useOrganizationTimeZone();
   const armRosterRecheck = useRecheckRosterOnReturn({
     ...plan,
     seriesId: selectedPlan?.seriesId ?? null,
@@ -181,10 +206,17 @@ export const PlanOverviewTab = ({
   };
   const order = planItems === undefined ? null : summarizeOrder(planItems);
   const schedule = planTimes === undefined ? null : summarizeTimes(planTimes);
+  const knowsTimes = planTimes !== undefined || planTimesQuery.error !== null;
+  const services =
+    planItems === undefined || !knowsTimes
+      ? null
+      : serviceLengths(planItems, planTimes ?? []);
   const checks = buildReadinessChecks({
     staffing,
     order,
     schedule,
+    // Whether it fits only matters while there is time to cut something.
+    tooLong: upcoming ? servicesTooLong(services ?? [], timeZone) : [],
     songsWithoutFiles: withoutFiles.itemIds.size,
     peopleInConflict: conflicts.byPersonId.size,
   });
@@ -230,6 +262,7 @@ export const PlanOverviewTab = ({
           <SongsCard
             plan={plan}
             order={order}
+            services={services}
             withoutFiles={withoutFiles.itemIds}
           />
         </QueryDataBoundary>

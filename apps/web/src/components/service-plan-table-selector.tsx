@@ -206,6 +206,31 @@ const PlanAgendaRow = ({
   );
 };
 
+/** On the day, straight to what whoever leads needs: the brief, and the service as it runs. */
+const TodayLinks = ({ row }: { row: ServicePlanRow }) => {
+  const plan = { serviceTypeId: row.serviceTypeId, planId: row.planId };
+  return (
+    <div className="flex shrink-0 gap-2 px-3.5 max-md:pb-3">
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/$view"
+        params={{ ...plan, view: "brief" }}
+        aria-label={`Brief, ${row.serviceTypeName}`}
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        Brief
+      </Link>
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/live"
+        params={plan}
+        aria-label={`Live, ${row.serviceTypeName}`}
+        className={buttonVariants({ size: "sm" })}
+      >
+        Live
+      </Link>
+    </div>
+  );
+};
+
 const PlanAgendaDay = ({
   day,
   todayKey,
@@ -220,29 +245,32 @@ const PlanAgendaDay = ({
 > & {
   day: PlanDayGroup;
   todayKey: string;
-}) => (
-  <li className="flex">
-    <PlanDay
-      date={day.date}
-      orgTimeZone={orgTimeZone}
-      isToday={day.dayKey === todayKey}
-    />
-    <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
-      {day.rows.map((row) => (
-        <li key={`${row.serviceTypeId}:${row.planId}`}>
-          <PlanAgendaRow
-            row={row}
-            isActive={row.planId === selectedPlanId}
-            myStatus={myStatusByPlan.get(row.planId) ?? null}
-            onSelect={handleSelectRow}
-            getPlanIntentProps={getPlanIntentProps}
-            orgTimeZone={orgTimeZone}
-          />
-        </li>
-      ))}
-    </ul>
-  </li>
-);
+}) => {
+  const isToday = day.dayKey === todayKey;
+  return (
+    <li className="flex">
+      <PlanDay date={day.date} orgTimeZone={orgTimeZone} isToday={isToday} />
+      <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
+        {day.rows.map((row) => (
+          <li
+            key={`${row.serviceTypeId}:${row.planId}`}
+            className={cn(isToday && "md:flex md:items-center")}
+          >
+            <PlanAgendaRow
+              row={row}
+              isActive={row.planId === selectedPlanId}
+              myStatus={myStatusByPlan.get(row.planId) ?? null}
+              onSelect={handleSelectRow}
+              getPlanIntentProps={getPlanIntentProps}
+              orgTimeZone={orgTimeZone}
+            />
+            {isToday ? <TodayLinks row={row} /> : null}
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+};
 
 const PlanListEmpty = ({ title }: { title: string }) => (
   <div className="py-10">

@@ -519,6 +519,8 @@ export const mySchedulePageSchema = Schema.Struct({
       canAnswerByTime: Schema.Boolean,
       /** The service times the person is on, earliest first. */
       serviceTimes: mutableArray(Schema.Date),
+      /** The person's other times on the plan, such as rehearsals; `planTimes.list` has them. */
+      otherTimeIds: mutableArray(Schema.String),
       planId: requiredId,
       serviceTypeId: requiredId,
       serviceTypeName: Schema.String,

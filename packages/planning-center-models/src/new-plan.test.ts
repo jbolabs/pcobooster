@@ -9,6 +9,7 @@ import {
   reachesLastYear,
   repeatPlanDays,
   suggestPlanSources,
+  suggestTeamSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import type { Plan } from "@pcobooster/planning-center-models/types";
@@ -46,20 +47,28 @@ describe(churchOccasion, () => {
   });
 });
 
-describe(suggestPlanSources, () => {
-  // The evening Good Friday service is already Saturday in UTC.
-  const past = [
+// The evening Good Friday service is already Saturday in UTC.
+const datedPast = datePlans(
+  [
     plan("easter-2025", "2025-04-20T16:00:00Z"),
     plan("january-2026", "2026-01-11T17:00:00Z"),
     plan("good-friday-2026", "2026-04-04T02:00:00Z"),
     plan("easter-2026", "2026-04-05T16:00:00Z"),
     plan("latest", "2026-12-20T17:00:00Z"),
-  ];
-  const suggested = (day: string) =>
-    suggestPlanSources(datePlans(past, "America/Los_Angeles"), day).map(
-      (suggestion) => [suggestion.plan.id, suggestion.reason]
-    );
+  ],
+  "America/Los_Angeles"
+);
 
+const suggested = (day: string) =>
+  suggestPlanSources(datedPast, day).map((suggestion) => [
+    suggestion.plan.id,
+    suggestion.reason,
+  ]);
+
+const teamReasons = (day: string) =>
+  suggestTeamSources(datedPast, day).map(({ reason }) => reason);
+
+describe(suggestPlanSources, () => {
   it("offers last Easter for Easter, though the date moved", () => {
     expect(suggested("2027-03-28")).toStrictEqual([
       ["easter-2026", "Last Easter"],
@@ -78,6 +87,22 @@ describe(suggestPlanSources, () => {
     expect(suggested("2027-01-10")).toStrictEqual([
       ["january-2026", "A year earlier"],
       ["latest", "Most recent"],
+    ]);
+  });
+});
+
+describe(suggestTeamSources, () => {
+  it("starts an ordinary Sunday from the most recent team", () => {
+    expect(teamReasons("2027-01-10")).toStrictEqual([
+      "Most recent",
+      "A year earlier",
+    ]);
+  });
+
+  it("starts Easter from last Easter’s team", () => {
+    expect(teamReasons("2027-03-28")).toStrictEqual([
+      "Last Easter",
+      "Most recent",
     ]);
   });
 });
