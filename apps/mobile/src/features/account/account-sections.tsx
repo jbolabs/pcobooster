@@ -247,6 +247,7 @@ export const AboutSection = () => {
             </AppText>
             <Switch
               accessibilityLabel="Share usage analytics and error reports"
+              style={{ alignSelf: "center" }}
               value={preferences.analyticsOptedOut === false}
               disabled={preferences.analyticsOptedOut === null}
               onValueChange={(enabled) => {

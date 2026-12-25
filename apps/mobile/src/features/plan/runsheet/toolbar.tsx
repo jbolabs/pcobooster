@@ -72,7 +72,7 @@ export const RunSheetToolbar = ({
                   },
                   {
                     type: "action" as const,
-                    label: "Section",
+                    label: "Header",
                     onPress: () => {
                       onAdd("header");
                     },

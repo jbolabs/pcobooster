@@ -83,6 +83,7 @@ const RootStack = () => {
               headerShown: true,
               title: "Your Access",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
           <Stack.Screen
@@ -91,6 +92,7 @@ const RootStack = () => {
               headerShown: true,
               title: "Send Feedback",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
         </Stack.Protected>
