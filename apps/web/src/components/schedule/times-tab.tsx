@@ -14,7 +14,6 @@ import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -195,10 +194,7 @@ const TimesTabContent = ({
               <EmptyMedia variant="icon">
                 <Clock3 />
               </EmptyMedia>
-              <EmptyTitle>No plan times yet</EmptyTitle>
-              <EmptyDescription>
-                Add rehearsal, service, or other times for this plan.
-              </EmptyDescription>
+              <EmptyTitle>No times yet</EmptyTitle>
             </EmptyHeader>
             <Button
               type="button"

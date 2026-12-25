@@ -116,6 +116,21 @@ const openWeeks = (weeks: readonly WeekPlan[]): ReviewWeek[] =>
     return seats.length === 0 ? [] : [{ planId: plan.id, dateKey, seats }];
   });
 
+/** Waits for every week's teams, so it isn't said too early. */
+const NoWeekPositions = ({ weeks }: { weeks: readonly WeekPlan[] }) =>
+  weeks.every(({ groups }) => groups?.length === 0) ? (
+    <tbody>
+      <tr>
+        <td
+          colSpan={weeks.length + 1}
+          className="text-muted-foreground border-border/60 border-t px-3.5 py-3 text-sm"
+        >
+          <span className="sticky left-3.5">No positions yet</span>
+        </td>
+      </tr>
+    </tbody>
+  ) : null;
+
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
 
@@ -282,6 +297,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                       />
                     )
                   )}
+                  <NoWeekPositions weeks={weeks} />
                 </table>
               </div>
             </PersonHighlightProvider>
