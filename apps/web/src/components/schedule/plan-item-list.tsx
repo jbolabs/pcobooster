@@ -118,6 +118,7 @@ const HeaderRowContent = ({
 const ItemRowContent = ({
   item,
   title,
+  isWarmUp,
   transition,
   recentPlayDays,
   leaders,
@@ -127,6 +128,7 @@ const ItemRowContent = ({
 }: {
   item: PlanItem;
   title: string;
+  isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   leaders: readonly ItemLeader[];
@@ -164,6 +166,7 @@ const ItemRowContent = ({
             <span className="pointer-events-auto flex min-w-16 shrink-0 justify-end @max-[21rem]/plan-item:min-w-0 @max-[15rem]/plan-item:justify-start @3xl/plan-item:min-w-24">
               <SongKeyPicker
                 item={item}
+                isNeeded={!isWarmUp}
                 serviceTypeId={serviceTypeId}
                 transition={transition}
                 onChange={(chosenArrangement, key) => {
@@ -379,6 +382,7 @@ export const PlanItemRow = ({
           <ItemRowContent
             item={item}
             title={displayTitle}
+            isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
             leaders={leaders}
