@@ -1,3 +1,4 @@
+import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanTime,
@@ -186,8 +187,12 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
       });
     }
   }
+  const spareIds = spareIdsOf(ordered);
   const during = ordered.filter(
-    (item) => item.servicePosition === "during" && item.itemType !== "header"
+    (item) =>
+      item.servicePosition === "during" &&
+      item.itemType !== "header" &&
+      !spareIds.has(item.id)
   );
   return {
     songs,

@@ -10,6 +10,7 @@ import {
 } from "@pcobooster/planning-center-models/chord-chart-lines";
 import {
   CHART_TEXT_SIZES,
+  INSTRUMENT_NAMES,
   instrumentKey,
   isTransposingInstrument,
   TRANSPOSING_INSTRUMENTS,
@@ -39,7 +40,6 @@ import {
 import { HoverLabel } from "@/components/ui/hover-card";
 import type { ClickControls } from "@/hooks/use-practice-click";
 import { practiceBinding } from "@/lib/app-hotkeys";
-import { INSTRUMENT_NAMES } from "@/lib/practice";
 import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;

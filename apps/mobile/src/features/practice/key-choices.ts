@@ -6,6 +6,12 @@ import {
   capoKeys,
   MAX_CAPO,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
+import {
+  INSTRUMENT_NAMES,
+  instrumentKey,
+  TRANSPOSING_INSTRUMENTS,
+} from "@pcobooster/planning-center-models/practice";
+import type { TransposingInstrument } from "@pcobooster/planning-center-models/practice";
 
 const PITCHES = Array.from({ length: 12 }, (_, pitch) => pitch);
 
@@ -41,4 +47,29 @@ export const capoChoices = (soundingKey: string | null): CapoChoice[] => {
     capo,
     fingered: capoKeys(sounding, capo).fingered?.name ?? null,
   }));
+};
+
+export interface InstrumentChoice {
+  /** Undefined for concert pitch. */
+  readonly instrument: TransposingInstrument | undefined;
+  readonly label: string;
+  /** The key it reads the song in; null in concert pitch. */
+  readonly written: string | null;
+}
+
+/** What a chart can be written for. None without a known key, since the chords can't move. */
+export const instrumentChoices = (
+  soundingKey: string | null
+): InstrumentChoice[] => {
+  const sounding = parseKey(soundingKey);
+  return sounding === null
+    ? []
+    : [
+        { instrument: undefined, label: "Concert pitch", written: null },
+        ...TRANSPOSING_INSTRUMENTS.map((instrument) => ({
+          instrument,
+          label: INSTRUMENT_NAMES[instrument],
+          written: instrumentKey(sounding, instrument).name,
+        })),
+      ];
 };

@@ -133,6 +133,12 @@ describe("how long a service will likely run", () => {
       ],
     ];
     expect(likelyServiceLength(runSheet, past)).toBe(2450);
+    const withSpare = [
+      ...runSheet,
+      item({ title: "Backup", itemType: "header", sequence: 2 }),
+      item({ id: "i2", title: "Extra", sequence: 3, length: 600 }),
+    ];
+    expect(likelyServiceLength(withSpare, past)).toBe(2450);
   });
 
   it("says nothing when it's within a minute of the plan", () => {

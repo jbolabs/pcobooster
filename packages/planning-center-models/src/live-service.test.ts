@@ -205,6 +205,47 @@ describe(followLiveService, () => {
     ).toStrictEqual(["closing"]);
   });
 
+  it("plans no time for backup songs, until one is played", () => {
+    const withBackup = [
+      ...items,
+      item("backup", 6, 0, { title: "Backup", itemType: "header" }),
+      item("spare", 7, 240),
+    ];
+    const at = (records: readonly LiveRecord[], now: string) =>
+      followLiveService({
+        items: withBackup,
+        times,
+        records,
+        now: new Date(now),
+      });
+
+    expect(
+      at(
+        [record("message", "first", "2026-12-27T09:02:00Z")],
+        "2026-12-27T09:03:00Z"
+      )
+    ).toMatchObject({
+      behind: 0,
+      endsAt: new Date("2026-12-27T09:08:00Z"),
+      upcoming: [
+        {
+          item: { id: "closing" },
+          startsAt: new Date("2026-12-27T09:07:00Z"),
+        },
+        { item: { id: "spare" }, startsAt: null },
+      ],
+    });
+    expect(
+      at(
+        [record("spare", "first", "2026-12-27T09:08:00Z")],
+        "2026-12-27T09:09:00Z"
+      )
+    ).toMatchObject({
+      behind: 240,
+      endsAt: new Date("2026-12-27T09:12:00Z"),
+    });
+  });
+
   it("claims no pace for a plan without lengths", () => {
     expect(
       followLiveService({

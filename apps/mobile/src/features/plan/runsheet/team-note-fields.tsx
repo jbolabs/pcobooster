@@ -1,4 +1,5 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
@@ -9,11 +10,16 @@ import { showActionSheet } from "../../../components/action-sheet";
 import { PillButton } from "../../../components/pill-button";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
+import { playHaptic } from "../../../design/haptics";
+import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import type { PlanContentWriter } from "../content-writes";
 import { EditorSection } from "../editor-sheet";
 import type { PlanIds } from "../reads";
+import { LastNotes } from "./last-notes";
 import { NoteDrafts } from "./note-drafts";
 import { noteCategoriesRead } from "./reads";
+import { useLastSongNotes } from "./use-last-song-notes";
+import type { LastSongNotes } from "./use-last-song-notes";
 
 const inputStyle = { color: colors.ink, fontSize: 17, minHeight: 32 } as const;
 const NO_CATEGORIES: readonly NoteCategory[] = [];
@@ -41,11 +47,13 @@ const chooseTeam = (
 export const TeamNoteFields = ({
   item,
   ids,
+  planDate,
   writer,
   canEdit,
 }: {
   item: PlanItem;
   ids: PlanIds;
+  planDate: Date;
   writer: PlanContentWriter;
   canEdit: boolean;
 }) => {
@@ -73,6 +81,32 @@ export const TeamNoteFields = ({
   }, [canEdit, writer]);
 
   const shown = Object.keys(texts);
+  const timeZone = useOrgTimeZone();
+  const isAhead =
+    formatCalendarDayInTimeZone(planDate, timeZone) >=
+    formatCalendarDayInTimeZone(useClock().now(), timeZone);
+  // Only a song nobody has written for yet, on a plan still ahead.
+  const isBlank =
+    canEdit && isAhead && categories.length > 0 && shown.length === 0;
+  const last = useLastSongNotes(
+    isBlank ? (item.song?.id ?? null) : null,
+    { ...ids, planDate },
+    categories
+  );
+  const copyNotes = ({ notes }: LastSongNotes) => {
+    const contents = new Map(
+      notes.map(({ category, content }) => [category, content])
+    );
+    for (const category of categories) {
+      const content = contents.get(category.name);
+      if (content !== undefined) {
+        drafts.current?.change(category, content);
+      }
+    }
+    setTexts(Object.fromEntries(contents));
+    playHaptic("selection");
+    void drafts.current?.commit(writer);
+  };
   const addable = canEdit
     ? categories.filter(({ name }) => !Object.hasOwn(texts, name))
     : NO_CATEGORIES;
@@ -109,6 +143,14 @@ export const TeamNoteFields = ({
           </View>
         );
       })}
+      {last === null ? null : (
+        <LastNotes
+          last={last}
+          onUse={() => {
+            copyNotes(last);
+          }}
+        />
+      )}
       {addable.length === 0 ? null : (
         <PillButton
           title="Note for a team"

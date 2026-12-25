@@ -1,4 +1,7 @@
-import type { SongPractice } from "@pcobooster/planning-center-models/practice";
+import type {
+  SongPractice,
+  TransposingInstrument,
+} from "@pcobooster/planning-center-models/practice";
 import type { NativeStackHeaderItemMenu } from "expo-router";
 import { useState } from "react";
 import { Settings } from "react-native";
@@ -6,6 +9,7 @@ import { Settings } from "react-native";
 import { hasChart, readChart } from "../songs/chart";
 import type { ChartReading, ChartTarget } from "../songs/chart";
 import type { ChordChartArrangement } from "../songs/detail";
+import { decodeInstrument, INSTRUMENT_KEY } from "./instrument";
 import { keyMenuItems } from "./key-menu";
 import { playedKeyLabel } from "./played-key";
 import {
@@ -26,7 +30,7 @@ export interface PlayedChart {
 
 /**
  * Reads the arrangement's chart in the key and capo it is played with. The capo is kept for the
- * arrangement; `otherKey` belongs to the visit (the route), so a chart always opens in its plan's
+ * arrangement and the instrument for every chart; `otherKey` belongs to the visit (the route), so a chart always opens in its plan's
  * key.
  */
 export const usePlayedKey = (
@@ -38,6 +42,9 @@ export const usePlayedKey = (
   const [saved, setSaved] = useState(() =>
     decodeSongCapos(Settings.get(SONG_CAPOS_KEY))
   );
+  const [instrument, setInstrument] = useState(() =>
+    decodeInstrument(Settings.get(INSTRUMENT_KEY))
+  );
   if (arrangement === undefined || target === null || !hasChart(arrangement)) {
     return null;
   }
@@ -45,7 +52,11 @@ export const usePlayedKey = (
     key: otherKey,
     capo: songCapo(saved, arrangement.id),
   };
-  const reading = readChart(arrangement, target, song);
+  const reading = readChart(arrangement, target, song, instrument);
+  const chooseInstrument = (chosen: TransposingInstrument | undefined) => {
+    setInstrument(chosen);
+    Settings.set({ [INSTRUMENT_KEY]: chosen ?? "" });
+  };
   const setCapo = (capo: number) => {
     // Another tab's chart may have saved since this one opened.
     const next = withSongCapo(
@@ -69,8 +80,10 @@ export const usePlayedKey = (
             soundingKey: reading.key,
             chosenKey: otherKey,
             capo: song.capo,
+            instrument,
             onKey: onOtherKey,
             onCapo: setCapo,
+            onInstrument: chooseInstrument,
           }),
   };
 };

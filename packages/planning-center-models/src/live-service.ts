@@ -2,6 +2,7 @@
  * Following a service while someone runs it in Planning Center's Services LIVE: what is on, what
  * comes next, and how far off the plan it runs.
  */
+import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanTime,
@@ -22,6 +23,7 @@ export interface LiveRecord {
 /** An item still to come, and when it should start if everything before it runs to length. */
 export interface UpcomingItem {
   readonly item: PlanItem;
+  /** Null when the plan can't say, and for a backup, which may never run. */
   readonly startsAt: Date | null;
 }
 
@@ -50,6 +52,10 @@ const ABANDONED_AFTER_MS = 60 * MS_PER_MINUTE;
 const lengthMs = (item: PlanItem): number =>
   Math.max(0, item.length ?? 0) * MS_PER_SECOND;
 
+/** What the plan sets aside for an item: nothing for a backup, which runs only if needed. */
+const plannedMs = (item: PlanItem, spares: ReadonlySet<string>): number =>
+  spares.has(item.id) ? 0 : lengthMs(item);
+
 const isOpen = (record: LiveRecord): boolean =>
   !record.excluded && record.startedAt !== null && record.endedAt === null;
 
@@ -70,13 +76,16 @@ const orderAt = (
 };
 
 /** Milliseconds from the service's start to each item; items before the service are negative. */
-const plannedOffsets = (order: readonly PlanItem[]): number[] => {
+const plannedOffsets = (
+  order: readonly PlanItem[],
+  spares: ReadonlySet<string>
+): number[] => {
   const offsets: number[] = [];
   let elapsed = 0;
   let beforeService = 0;
   for (const item of order) {
     offsets.push(elapsed);
-    elapsed += lengthMs(item);
+    elapsed += plannedMs(item, spares);
     if (item.servicePosition === "pre") {
       beforeService = elapsed;
     }
@@ -85,32 +94,40 @@ const plannedOffsets = (order: readonly PlanItem[]): number[] => {
 };
 
 /** When the service itself ends, from its start; items after the service don't count. */
-const serviceLengthMs = (order: readonly PlanItem[]): number =>
+const serviceLengthMs = (
+  order: readonly PlanItem[],
+  spares: ReadonlySet<string>
+): number =>
   order
     .filter((item) => item.servicePosition === "during")
-    .reduce((sum, item) => sum + lengthMs(item), 0);
+    .reduce((sum, item) => sum + plannedMs(item, spares), 0);
 
 const upcomingFrom = (
   order: readonly PlanItem[],
+  spares: ReadonlySet<string>,
   index: number,
   zero: number | null
 ): UpcomingItem[] => {
-  const offsets = plannedOffsets(order);
+  const offsets = plannedOffsets(order, spares);
   return order.slice(index).map((item, position) => ({
     item,
-    startsAt: zero === null ? null : new Date(zero + offsets[index + position]),
+    startsAt:
+      zero === null || spares.has(item.id)
+        ? null
+        : new Date(zero + offsets[index + position]),
   }));
 };
 
 const running = (
   order: readonly PlanItem[],
+  spares: ReadonlySet<string>,
   index: number,
   startedAt: Date,
   serviceStartsAt: Date | null,
   now: Date
 ): LiveService => {
   const current = order[index];
-  const serviceLength = serviceLengthMs(order);
+  const serviceLength = serviceLengthMs(order, spares);
   const hasSchedule = serviceStartsAt !== null && serviceLength > 0;
   const currentEnds = Math.max(
     startedAt.getTime() + lengthMs(current),
@@ -118,13 +135,20 @@ const running = (
   );
   // Where the service would have started for the current item to end when it will.
   const shiftedStart =
-    currentEnds - plannedOffsets(order)[index] - lengthMs(current);
+    currentEnds -
+    plannedOffsets(order, spares)[index] -
+    plannedMs(current, spares);
   return {
     phase: "running",
     serviceStartsAt,
     current,
     startedAt,
-    upcoming: upcomingFrom(order, index + 1, hasSchedule ? shiftedStart : null),
+    upcoming: upcomingFrom(
+      order,
+      spares,
+      index + 1,
+      hasSchedule ? shiftedStart : null
+    ),
     behind: hasSchedule
       ? Math.round((shiftedStart - serviceStartsAt.getTime()) / MS_PER_SECOND)
       : null,
@@ -150,6 +174,7 @@ export const followLiveService = ({
   readonly records: readonly LiveRecord[];
   readonly now: Date;
 }): LiveService | null => {
+  const spares = spareIdsOf(items);
   const open = records
     .filter(isOpen)
     .toSorted(
@@ -166,7 +191,14 @@ export const followLiveService = ({
       open.startedAt.getTime() + lengthMs(order[index]) + ABANDONED_AFTER_MS;
     if (now.getTime() < abandonedAt) {
       const time = times.find(({ id }) => id === open.planTimeId);
-      return running(order, index, open.startedAt, time?.startsAt ?? null, now);
+      return running(
+        order,
+        spares,
+        index,
+        open.startedAt,
+        time?.startsAt ?? null,
+        now
+      );
     }
   }
 
@@ -184,13 +216,13 @@ export const followLiveService = ({
   for (const { id, startsAt } of services) {
     const order = orderAt(items, records, id);
     const isOver =
-      startsAt.getTime() + serviceLengthMs(order) + ABANDONED_AFTER_MS <
+      startsAt.getTime() + serviceLengthMs(order, spares) + ABANDONED_AFTER_MS <
       now.getTime();
     if (!ran.has(id) && !isOver) {
       return {
         phase: "waiting",
         startsAt,
-        upcoming: upcomingFrom(order, 0, startsAt.getTime()),
+        upcoming: upcomingFrom(order, spares, 0, startsAt.getTime()),
       };
     }
   }

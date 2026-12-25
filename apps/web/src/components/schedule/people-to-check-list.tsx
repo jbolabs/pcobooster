@@ -10,6 +10,7 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { Link, linkOptions, useSearch } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { PageScrollArea } from "@/components/page-shell";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
@@ -50,14 +51,17 @@ const AssignmentRow = ({
         <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
       </Avatar>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium">
+        <span className="text-sm font-medium min-[19rem]:truncate">
           <ReplayMask>{person.name}</ReplayMask>
         </span>
         <span className="text-muted-foreground text-xs">
           {position.name}
           {asked === null ? null : ` · ${asked}`}
         </span>
-        <RosterConflictLine conflict={conflicts.get(person.personId ?? "")} />
+        <RosterConflictLine
+          conflict={conflicts.get(person.personId ?? "")}
+          wraps
+        />
       </span>
       <WeeksPersonMenu {...plan} position={position} person={person} />
     </li>
@@ -75,7 +79,7 @@ const titleOf = (
       return `${people} may not make it`;
     }
     return status === "failed"
-      ? "Couldn’t check who can make it"
+      ? "People who may not make it"
       : "Everyone can make it";
   }
   if (count === 0) {
@@ -143,6 +147,20 @@ const PeopleToCheckList = ({
             ))}
           </PanelBody>
         )}
+        {show === "conflicts" && conflicts.failure !== null ? (
+          <PanelBody>
+            <div className="px-3.5 py-3">
+              <InlineRetry
+                label={
+                  assignments.length === 0
+                    ? "Couldn’t check who can make it"
+                    : "Couldn’t check everyone"
+                }
+                failure={conflicts.failure}
+              />
+            </div>
+          </PanelBody>
+        ) : null}
       </Panel>
     </PageScrollArea>
   );

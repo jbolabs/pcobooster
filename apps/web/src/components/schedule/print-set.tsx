@@ -1,5 +1,8 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import { TRANSPOSING_INSTRUMENTS } from "@pcobooster/planning-center-models/practice";
+import {
+  INSTRUMENT_NAMES,
+  TRANSPOSING_INSTRUMENTS,
+} from "@pcobooster/planning-center-models/practice";
 import type { TransposingInstrument } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { ChevronDown, Printer } from "lucide-react";
@@ -18,7 +21,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSetCharts } from "@/hooks/use-set-charts";
-import { INSTRUMENT_NAMES } from "@/lib/practice";
 
 /**
  * Prints, or saves as one PDF, the set list and every song's chart: in one click for the band,

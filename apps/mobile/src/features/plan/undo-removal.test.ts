@@ -178,3 +178,39 @@ describe("deleting a time with Undo", () => {
     await expect(savedTimes()).resolves.toContain("8812610041");
   });
 });
+
+describe("scheduling with Undo", () => {
+  const hayden = {
+    id: "4100102",
+    fullName: "Hayden Collins",
+    photoThumbnailUrl: null,
+  };
+
+  it("puts the person on the plan at once and tells Planning Center only once Undo ends", async () => {
+    const { writer, position, name, shown, saved, haptics } = await setup();
+
+    const held = writer.assignWithUndo(hayden, position, "Band");
+    await settle();
+    expect(shown()).toStrictEqual([name, "Hayden Collins"]);
+    await expect(saved()).resolves.toStrictEqual([name]);
+
+    held.send();
+    await settle();
+    expect(shown()).toStrictEqual([name, "Hayden Collins"]);
+    await expect(saved()).resolves.toStrictEqual([name, "Hayden Collins"]);
+    expect(haptics).toStrictEqual([]);
+  });
+
+  it("takes them off again when it is undone, and they can be scheduled after", async () => {
+    const { writer, position, name, shown, saved } = await setup();
+
+    writer.assignWithUndo(hayden, position, "Band").undo();
+    await settle();
+    expect(shown()).toStrictEqual([name]);
+    await expect(saved()).resolves.toStrictEqual([name]);
+
+    writer.assignWithUndo(hayden, position, "Band").send();
+    await settle();
+    await expect(saved()).resolves.toStrictEqual([name, "Hayden Collins"]);
+  });
+});

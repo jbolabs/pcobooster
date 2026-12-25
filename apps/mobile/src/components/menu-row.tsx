@@ -16,6 +16,7 @@ import {
   frame,
   labelsHidden,
   lineLimit,
+  multilineTextAlignment,
   pickerStyle,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
@@ -72,6 +73,7 @@ export const MenuRow = <Value extends string | number>({
   isDisabled?: boolean;
   testID: string;
 }) => {
+  const stacked = useAccessibilityTextSize();
   const chosen = options.find(({ value }) => value === selection)?.title ?? "";
   return (
     <FieldRow label={label}>
@@ -81,7 +83,14 @@ export const MenuRow = <Value extends string | number>({
             modifiers={[frame({ minHeight: MENU_MIN_HEIGHT })]}
             spacing={Spacing.xs}
           >
-            <Text modifiers={[lineLimit(1)]}>{chosen}</Text>
+            {/* On its own line at the largest sizes, where cutting it short would hide most of it. */}
+            <Text
+              modifiers={
+                stacked ? [multilineTextAlignment("leading")] : [lineLimit(1)]
+              }
+            >
+              {chosen}
+            </Text>
             <Image
               modifiers={[font({ textStyle: "footnote", weight: "medium" })]}
               systemName="chevron.up.chevron.down"

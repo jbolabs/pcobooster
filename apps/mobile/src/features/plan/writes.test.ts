@@ -388,9 +388,9 @@ describe("plan writes through the product client", () => {
     };
     reconcile.fire();
     expect({ ...waiting, fired: invalidate.mock.calls.length }).toStrictEqual({
-      delays: [2500, 2500, 2500, 2500, 2500],
+      delays: [2500, 2500, 2500, 2500, 2500, 2500],
       calls: 0,
-      fired: 5,
+      fired: 6,
     });
   });
 

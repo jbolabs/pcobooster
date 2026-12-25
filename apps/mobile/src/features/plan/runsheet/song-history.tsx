@@ -81,7 +81,7 @@ export const SongHistory = ({
           const note = songHistoryNote(entry, ids.planId, planDate);
           return (
             <View
-              key={`${entry.serviceTypeId ?? ""}:${entry.planId ?? ""}:${entry.sortDate.toISOString()}`}
+              key={`${entry.serviceTypeId ?? ""}:${entry.planId ?? ""}:${entry.sortDate.toISOString()}:${entry.arrangementName}`}
               accessible
               testID={`song-history-row-${entry.planId ?? ""}`}
               style={{
