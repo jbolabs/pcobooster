@@ -422,17 +422,32 @@ export const changedSongCount = (
   items.filter((item) => itemChangeNote(item, seen) !== null).length +
   removedSongs(seen).length;
 
+const storedSongs = Schema.fromJsonString(seenSongsSchema);
+const encodeSongs = Schema.encodeSync(storedSongs);
+const decodeSongs = Schema.decodeSync(storedSongs);
+
 /**
- * The plans with one plan's songs replaced, or the same list when nothing is new to keep. Order says
- * nothing here: a query cache keeps an equal value's first order, and a difference it can't see
- * would be saved again on every render.
+ * Whether two looks save the same thing. A query cache keeps an equal value's first field order and
+ * storage drops undefined fields; taking either for something new would save it again on every
+ * render.
  */
+const savesTheSame = (
+  known: SeenSongs | undefined,
+  songs: SeenSongs
+): boolean =>
+  known !== undefined &&
+  Equal.equals(
+    decodeSongs(encodeSongs(known)),
+    decodeSongs(encodeSongs(songs))
+  );
+
+/** The plans with one plan's songs replaced, or the same list when nothing is new to keep. */
 export const withSeenSongs = (
   plans: SeenPlans,
   planId: string,
   songs: SeenSongs
 ): SeenPlans =>
-  Equal.equals(seenSongsOf(plans, planId), songs)
+  savesTheSame(seenSongsOf(plans, planId), songs)
     ? plans
     : [
         { planId, songs },

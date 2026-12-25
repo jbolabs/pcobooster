@@ -33,4 +33,4 @@ appId: com.pcobooster.ios
 - tapOn: "Show details"
 - assertVisible: "Around this plan"
 - tapOn:
-    id: "assign-detail-close"
+    id: "plan-editor-close"

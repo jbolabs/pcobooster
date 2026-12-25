@@ -4,7 +4,11 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { spotsNotReopened, untouchedAssignment } from "./lineup-undo";
+import {
+  shortNames,
+  spotsNotReopened,
+  untouchedAssignment,
+} from "./lineup-undo";
 
 const drums = {
   planId: "plan-1",
@@ -108,5 +112,15 @@ describe(spotsNotReopened, () => {
         async () => await Promise.resolve(planWithDrumsOpen(0))
       )
     ).resolves.toStrictEqual([]);
+  });
+});
+
+describe(shortNames, () => {
+  it.each([
+    [["Drums"], "Drums"],
+    [["Drums", "Bass"], "Drums and Bass"],
+    [["Drums", "Bass", "Keys"], "Drums, Bass, and 1 more"],
+  ])("names %j", (names, expected) => {
+    expect(shortNames(names)).toBe(expected);
   });
 });

@@ -43,16 +43,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + Spacing.xxs,
   },
-  rowStacked: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: Spacing.xxs,
-  },
-  stacked: { flex: 0, gap: Spacing.xxs },
   divided: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
+  stackedPart: { gap: Spacing.xxs },
+  stackedTimes: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
   titleText: { flex: 1 },
   removed: {
@@ -66,26 +63,10 @@ const styles = StyleSheet.create({
   },
 });
 
-/**
- * A row's columns, the time of day's wide enough for the reader's text size. At the largest sizes
- * two would break words, so they stack.
- */
-const useColumns = (divided: boolean) => {
+/** The column every time of day lines up in, wide enough for the reader's text size. */
+const useTimeColumn = () => {
   const { fontScale } = useWindowDimensions();
-  const isStacked = useIsAccessibilitySize();
-  return {
-    // A row turned back from a stack keeps the stack's sizes, so it starts over.
-    key: isStacked ? "stacked" : "beside",
-    row: [
-      styles.row,
-      isStacked ? styles.rowStacked : null,
-      divided ? styles.divided : null,
-    ],
-    time: isStacked ? null : { width: TIME_WIDTH * Math.max(1, fontScale) },
-    fill: isStacked ? styles.stacked : styles.fill,
-    position: isStacked ? null : styles.position,
-    people: isStacked ? styles.stacked : styles.people,
-  };
+  return { width: TIME_WIDTH * Math.max(1, fontScale) };
 };
 
 /** A card that is still loading, failed, or has nothing in it. */
@@ -127,13 +108,27 @@ const TimeRow = ({
   divided: boolean;
 }) => {
   const timeZone = useOrgTimeZone();
-  const columns = useColumns(divided);
+  const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
   return (
-    <View accessible key={columns.key} style={columns.row}>
-      <AppText font="rowDetail" style={columns.time} tabular weight="medium">
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
+    >
+      <AppText
+        font="rowDetail"
+        style={stacked ? null : timeColumn}
+        tabular
+        weight="medium"
+      >
         {formatTimeOfDay(time.startsAt, timeZone)}
       </AppText>
-      <View style={columns.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         <AppText font="rowDetail">{time.name}</AppText>
         {change === null ? null : (
           <AppText color={colors.statusPendingText} font="meta" tabular>
@@ -240,12 +235,14 @@ const ItemRow = ({
   onOpen: (() => void) | null;
 }) => {
   const timeZone = useOrgTimeZone();
-  const columns = useColumns(divided);
+  const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
+  const layout = stacked ? "stacked" : "beside";
   const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
   const content = (
     <>
-      <View style={columns.time}>
+      <View style={stacked ? styles.stackedTimes : timeColumn}>
         {start === null ? null : (
           <AppText color={colors.inkSecondary} font="meta" tabular>
             {start}
@@ -257,14 +254,17 @@ const ItemRow = ({
           </AppText>
         )}
       </View>
-      <View style={columns.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         {item.keyChange === null ? null : (
           <AppText color={colors.statusPendingText} font="meta">
             {item.keyChange}
           </AppText>
         )}
-        <View style={styles.title}>
-          <AppText font="rowTitleEmphasized" style={styles.titleText}>
+        <View style={stacked ? styles.stackedPart : styles.title}>
+          <AppText
+            font="rowTitleEmphasized"
+            style={stacked ? null : styles.titleText}
+          >
             {item.title}
           </AppText>
           {item.key === null ? null : (
@@ -282,13 +282,18 @@ const ItemRow = ({
       </View>
     </>
   );
+  const rowStyle = [
+    styles.row,
+    stacked ? styles.stacked : null,
+    divided ? styles.divided : null,
+  ];
   return onOpen === null ? (
-    <View accessible key={columns.key} style={columns.row}>
+    <View key={layout} accessible style={rowStyle}>
       {content}
     </View>
   ) : (
     <Pressable
-      key={columns.key}
+      key={layout}
       accessibilityHint="Opens the chart"
       accessibilityLabel={
         change === null ? itemLabel(item) : `${itemLabel(item)}. ${change}`
@@ -296,7 +301,7 @@ const ItemRow = ({
       accessibilityRole="button"
       onPress={onOpen}
       style={({ pressed }) => [
-        columns.row,
+        rowStyle,
         pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
       testID={`brief-song-${item.id}`}
@@ -363,17 +368,25 @@ const PositionRow = ({
   position: BriefPosition;
   divided: boolean;
 }) => {
-  const columns = useColumns(divided);
+  const stacked = useIsAccessibilitySize();
   return (
-    <View accessible key={columns.key} style={columns.row}>
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
+    >
       <AppText
         color={colors.inkSecondary}
         font="rowDetail"
-        style={columns.position}
+        style={stacked ? null : styles.position}
       >
         {position.name}
       </AppText>
-      <View style={columns.people}>
+      <View style={stacked ? styles.stackedPart : styles.people}>
         {position.people.map((person) => (
           <AppText key={person.id} font="rowDetail">
             {person.name}

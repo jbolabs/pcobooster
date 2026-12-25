@@ -4,14 +4,18 @@ import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-d
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "../../components/bottom-action-bar";
+import { CardCell, CardCells } from "../../components/card-cells";
+import { CardHeader } from "../../components/card-header";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
 import { StatusBadge } from "../../components/status-badge";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { SheetHeader } from "../plan/editor-sheet";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { TirednessMeter } from "./candidate-row";
 import { DayBars } from "./day-bars";
@@ -21,7 +25,17 @@ import type { CandidatePresentation, ResolvedSlot } from "./presentation";
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: 16, gap: 20 },
+  // Wraps at the largest text sizes.
+  tiredness: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
+  },
 });
+const services = (count: number): string =>
+  `${count} ${count === 1 ? "service" : "services"}`;
 const rehearsals = (count: number): string =>
   `${count} ${count === 1 ? "rehearsal" : "rehearsals"}`;
 const declineMessage = (note: string | null | undefined): string => {
@@ -92,17 +106,6 @@ export const CandidatePane = ({
     value === undefined
       ? "None"
       : formatCalendarDateLabel(value, zone, "monthDay");
-  const close =
-    onClose === undefined
-      ? []
-      : [
-          {
-            title: "Close",
-            role: "secondary" as const,
-            onPress: onClose,
-            testID: "assign-detail-close",
-          },
-        ];
   return (
     <View style={styles.root} testID="assign-candidate-detail">
       <ScrollView
@@ -114,7 +117,6 @@ export const CandidatePane = ({
             flexDirection: "row",
             gap: 16,
             alignItems: "center",
-            marginTop: 16,
           }}
         >
           <PersonAvatar
@@ -164,50 +166,40 @@ export const CandidatePane = ({
             large
             days={buildScheduleDays(person.serviceHistory ?? [], date, zone)}
           />
-          <AppText font="meta" color={colors.inkSecondary}>
-            Tap a bar to see that day.
-          </AppText>
         </SurfaceCard>
         {frequency === undefined ? null : (
-          <SurfaceCard>
-            <AppText font="sectionLabel" color={colors.inkSecondary}>
-              Serving
-            </AppText>
-            <View style={{ flexDirection: "row", gap: 16 }}>
-              <View style={{ flex: 1 }}>
-                <AppText font="title3" weight="semibold">
-                  {frequency.recentServedDays}
-                </AppText>
-                <AppText font="meta" color={colors.inkSecondary}>
-                  Services in the 4 weeks before
-                </AppText>
-                <AppText
-                  font="caption2"
-                  color={colors.inkSecondary}
-                >{`plus ${rehearsals(frequency.recentRehearsalOnlyDays)}`}</AppText>
-              </View>
-              <View style={{ flex: 1 }}>
-                <AppText font="title3" weight="semibold">
-                  {frequency.upcomingServices}
-                </AppText>
-                <AppText font="meta" color={colors.inkSecondary}>
-                  Services in the 4 weeks after
-                </AppText>
-                <AppText
-                  font="caption2"
-                  color={colors.inkSecondary}
-                >{`plus ${rehearsals(frequency.upcomingRehearsals)}`}</AppText>
-              </View>
-            </View>
-            <AppText font="rowDetail">{`Last served ${label(frequency.lastServedDate)} · Next serving ${label(frequency.nextUpcomingDate)}`}</AppText>
+          <SurfaceCard padding="none">
+            <CardHeader title="Serving" />
+            <CardCells>
+              <CardCell
+                label="4 weeks before"
+                value={services(frequency.recentServedDays)}
+                caption={`plus ${rehearsals(frequency.recentRehearsalOnlyDays)}`}
+              />
+              <CardCell
+                label="4 weeks after"
+                value={services(frequency.upcomingServices)}
+                caption={`plus ${rehearsals(frequency.upcomingRehearsals)}`}
+              />
+              <CardCell
+                label="Last served"
+                value={label(frequency.lastServedDate)}
+              />
+              <CardCell
+                label="Next serving"
+                value={label(frequency.nextUpcomingDate)}
+              />
+            </CardCells>
           </SurfaceCard>
         )}
         {presentation.showsTiredness && presentation.tiredness !== undefined ? (
           <SurfaceCard>
-            <AppText font="sectionLabel" color={colors.inkSecondary}>
-              Tiredness
-            </AppText>
-            <TirednessMeter tiredness={presentation.tiredness} />
+            <View style={styles.tiredness}>
+              <AppText font="sectionLabel" color={colors.inkSecondary}>
+                Tiredness
+              </AppText>
+              <TirednessMeter tiredness={presentation.tiredness} grows />
+            </View>
             {groupRankingReasons(person.recommendationReasoning ?? []).map(
               (fact) => (
                 <View key={fact.text} style={{ gap: 4 }}>
@@ -274,7 +266,6 @@ export const CandidatePane = ({
                   disabled: !canSchedule,
                   testID: "assign-detail-unschedule",
                 },
-                ...close,
               ]
             : [
                 {
@@ -286,7 +277,6 @@ export const CandidatePane = ({
                   systemImage: "calendar.badge.plus",
                   testID: "assign-detail-add",
                 },
-                ...close,
               ]
         }
       />
@@ -304,6 +294,10 @@ export const CandidateSheet = (
     presentationStyle="pageSheet"
     onRequestClose={props.onClose}
   >
-    <CandidatePane {...props} />
+    {/* The sheet covers the tab bar, so it measures its own safe area. */}
+    <SafeAreaProvider style={styles.root}>
+      <SheetHeader title={props.slot.position.name} onClose={props.onClose} />
+      <CandidatePane {...props} />
+    </SafeAreaProvider>
   </Modal>
 );
