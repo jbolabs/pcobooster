@@ -27,6 +27,7 @@
     "./new-plan": "./src/new-plan.ts",
     "./plan-window-history": "./src/plan-window-history.ts",
     "./position-candidates": "./src/position-candidates.ts",
+    "./roster-conflicts": "./src/roster-conflicts.ts",
     "./schedule-constants": "./src/schedule-constants.ts",
     "./scheduling-preferences": "./src/scheduling-preferences.ts",
     "./service-plans": "./src/service-plans.ts",
