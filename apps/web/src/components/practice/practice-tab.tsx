@@ -78,6 +78,7 @@ const useStepPrefetch = () => {
       planKeyId: item.key?.id ?? null,
       chosenKey: song.key,
       capo: song.capo,
+      instrument: prefs.instrument,
     });
     return view.kind === "text"
       ? null

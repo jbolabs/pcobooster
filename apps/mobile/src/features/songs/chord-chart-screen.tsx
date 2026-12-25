@@ -115,12 +115,12 @@ const textSizeItems = (textSize: TextSize) => ({
   items: [
     {
       step: "larger" as const,
-      label: "Larger Text",
+      label: "Larger text",
       icon: "textformat.size.larger" as const,
     },
     {
       step: "smaller" as const,
-      label: "Smaller Text",
+      label: "Smaller text",
       icon: "textformat.size.smaller" as const,
     },
   ].map(({ step, label, icon }) => ({
@@ -493,7 +493,7 @@ export const ChordChartScreen = () => {
         options={{
           title:
             chart.data === undefined
-              ? "Chord Chart"
+              ? "Chord chart"
               : songDisplayTitle(chart.data.song.title),
           unstable_headerRightItems: () =>
             arrangement === undefined || target === null

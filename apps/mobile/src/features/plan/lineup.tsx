@@ -30,10 +30,10 @@ const showSlotActions = (
 ) => {
   const changes = [
     ...(canAddSlot(position)
-      ? [{ change: "add" as const, label: "Add Open Spot" }]
+      ? [{ change: "add" as const, label: "Add open spot" }]
       : []),
     ...(canRemoveSlot(position)
-      ? [{ change: "remove" as const, label: "Remove Open Spot" }]
+      ? [{ change: "remove" as const, label: "Remove open spot" }]
       : []),
   ];
   showActionSheet(

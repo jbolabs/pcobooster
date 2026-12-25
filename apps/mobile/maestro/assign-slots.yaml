@@ -13,12 +13,12 @@ appId: com.pcobooster.ios
     index: 0
 - waitForAnimationToEnd:
     timeout: 3000
-- tapOn: "Show History"
+- tapOn: "Show history"
 - assertNotVisible: "Schedule around this plan"
 - takeScreenshot: assign-history-off
 - waitForAnimationToEnd:
     timeout: 3000
-- tapOn: "Show History"
+- tapOn: "Show history"
 - extendedWaitUntil:
     visible:
       text: "Schedule around this plan"

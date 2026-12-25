@@ -5,7 +5,7 @@ import { AccountDeletedWithLeftoversError } from "../session/account-deleted-wit
 import { failureMessage } from "./queries";
 
 /**
- * What to tell someone whose Delete Account did not finish cleanly. A lost answer can hide a
+ * What to tell someone whose Delete account did not finish cleanly. A lost answer can hide a
  * deletion that went through, so those messages never claim the account still exists.
  */
 export const accountDeletionFailureMessage = (error: Error): string => {

@@ -6,10 +6,10 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "assign-position-menu"
 - scrollUntilVisible:
-    element: "Add Position…"
+    element: "Add position…"
     direction: DOWN
     centerElement: true
-- tapOn: "Add Position…"
+- tapOn: "Add position…"
 - tapOn:
     id: "assign-position-name"
 - inputText: "Banjo"

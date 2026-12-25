@@ -22,7 +22,7 @@ export const requestDecline = (
       ...(entry.canAnswerByTime
         ? [
             {
-              text: "Decline Some Times…",
+              text: "Decline some times…",
               onPress: onOpenPlanningCenter,
             },
           ]

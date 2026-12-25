@@ -9,7 +9,7 @@ const savedSetItems = ({ state, progress, save, remove }: SavedSetControls) => [
     : [
         {
           type: "action" as const,
-          label: state === "none" ? "Save for Offline" : "Update Offline Copy",
+          label: state === "none" ? "Save for offline" : "Update offline copy",
           disabled: progress !== null,
           onPress: save,
         },
@@ -19,7 +19,7 @@ const savedSetItems = ({ state, progress, save, remove }: SavedSetControls) => [
     : [
         {
           type: "action" as const,
-          label: "Remove Offline Copy",
+          label: "Remove offline copy",
           disabled: progress !== null,
           onPress: remove,
         },
@@ -95,7 +95,7 @@ export const RunSheetToolbar = ({
               ? [
                   {
                     type: "action" as const,
-                    label: reordering ? "Done Reordering" : "Reorder",
+                    label: reordering ? "Done reordering" : "Reorder",
                     onPress: () => {
                       onReorder();
                     },

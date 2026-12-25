@@ -20,7 +20,7 @@ interface PlayedKey {
 
 const state = (on: boolean) => (on ? ("on" as const) : ("off" as const));
 
-/** The chart menu's "Other Keys" and "Capo" submenus. */
+/** The chart menu's "Other keys" and "Capo" submenus. */
 export const keyMenuItems = ({
   writtenKey,
   arrangementKeys,
@@ -37,7 +37,7 @@ export const keyMenuItems = ({
       : [
           {
             type: "submenu" as const,
-            label: "Other Keys",
+            label: "Other keys",
             icon: { type: "sfSymbol" as const, name: "music.note" as const },
             items: keys.map((key) => ({
               type: "action" as const,
@@ -55,7 +55,7 @@ export const keyMenuItems = ({
       icon: { type: "sfSymbol" as const, name: "guitars" as const },
       items: capoChoices(soundingKey).map((choice) => ({
         type: "action" as const,
-        label: choice.capo === 0 ? "No Capo" : `Capo ${choice.capo}`,
+        label: choice.capo === 0 ? "No capo" : `Capo ${choice.capo}`,
         description:
           choice.capo === 0 || choice.fingered === null
             ? undefined

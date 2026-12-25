@@ -3,6 +3,8 @@
  * Pure rules the web and the iOS app share: what steps, the order played, the practice
  * preferences, and the times and loops of a recording.
  */
+import { transposeKey } from "@pcobooster/planning-center-models/chord-chart-chords";
+import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Schema } from "effect";
 
@@ -86,6 +88,24 @@ export type ChartMode = (typeof CHART_MODES)[number];
 export const isChartMode = (value: string | null): value is ChartMode =>
   CHART_MODES.some((mode) => mode === value);
 
+/** Instruments whose music is written in another key than the band hears. */
+export const TRANSPOSING_INSTRUMENTS = ["Bb", "Eb"] as const;
+export type TransposingInstrument = (typeof TRANSPOSING_INSTRUMENTS)[number];
+
+export const isTransposingInstrument = (
+  value: string
+): value is TransposingInstrument =>
+  TRANSPOSING_INSTRUMENTS.some((instrument) => instrument === value);
+
+/** How far above the key heard it is written: a trumpet's (B♭) C sounds B♭, an alto sax's E♭. */
+const WRITTEN_ABOVE: Record<TransposingInstrument, number> = { Bb: 2, Eb: 9 };
+
+/** The key a B♭ or E♭ instrument reads to sound in `sounding`: G on trumpet for a song in F. */
+export const instrumentKey = (
+  sounding: MusicalKey,
+  instrument: TransposingInstrument
+): MusicalKey => transposeKey(sounding, WRITTEN_ABOVE[instrument]);
+
 const songPracticeSchema = Schema.Struct({
   /** The key chosen to practice in; absent plays the plan's key. */
   key: Schema.optional(Schema.String),
@@ -100,10 +120,12 @@ export const songPracticesSchema = Schema.Record(
 );
 export type SongPractices = typeof songPracticesSchema.Type;
 
-/** What a musician last set, kept in this browser: the chart's look, and each song's capo. */
+/** What a musician last set, kept in this browser: the chart's look, their instrument, and each song's capo. */
 export const practicePrefsSchema = Schema.Struct({
   textSize: Schema.Literals(CHART_TEXT_SIZES),
   mode: Schema.Literals(CHART_MODES),
+  /** What the musician plays, when its music is written in another key. */
+  instrument: Schema.optional(Schema.Literals(TRANSPOSING_INSTRUMENTS)),
   songs: songPracticesSchema,
 });
 export type PracticePrefs = typeof practicePrefsSchema.Type;

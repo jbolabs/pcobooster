@@ -7,7 +7,7 @@ appId: com.pcobooster.ios
 - longPressOn:
     id: "candidate-4100111"
 - assertVisible: "Add to Acoustic Guitar"
-- assertVisible: "Show Details"
+- assertVisible: "Show details"
 - assertVisible: "Open in Planning Center"
 - takeScreenshot: assign-menu
 - tapOn: "Add to Acoustic Guitar"
@@ -30,7 +30,7 @@ appId: com.pcobooster.ios
     timeout: 3000
 - longPressOn:
     id: "candidate-4100111"
-- tapOn: "Show Details"
+- tapOn: "Show details"
 - assertVisible: "Around this plan"
 - tapOn:
     id: "assign-detail-close"

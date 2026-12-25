@@ -22,7 +22,7 @@ const systemImage = (symbol: AppSymbolName) => {
 /**
  * A candidate row's long-press menu and preview (Swift `contextMenuItems`): their status
  * choices and Unschedule once they're on the slot, otherwise Add to the position; then Show
- * Details, View Person, and Open in Planning Center.
+ * Details, View person, and Open in Planning Center.
  */
 export const CandidateMenu = ({
   children,
@@ -96,13 +96,13 @@ export const CandidateMenu = ({
           )}
           <Divider />
           <Button
-            label="Show Details"
+            label="Show details"
             systemImage="info.circle"
             onPress={onDetails}
           />
           {showsPersonLink ? (
             <Button
-              label="View Person"
+              label="View person"
               systemImage="person.2"
               onPress={onViewPerson}
             />

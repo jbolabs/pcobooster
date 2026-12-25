@@ -76,9 +76,9 @@ const styles = StyleSheet.create({
 /** The bottom action's words, with the web's pending copy (`signOutLabel`). */
 const signOutLabel = (demo: boolean, pending: boolean): string => {
   if (demo) {
-    return pending ? "Leaving demo\u2026" : "Exit Demo";
+    return pending ? "Leaving demo\u2026" : "Exit demo";
   }
-  return pending ? "Signing out\u2026" : "Sign Out";
+  return pending ? "Signing out\u2026" : "Sign out";
 };
 
 /** Who is signed in: `accounts.list` once it answers, else the remembered account. */
@@ -236,12 +236,12 @@ const DeviceAccountRow = ({
         </ContextMenu.Trigger>
         <ContextMenu.Items>
           <Button
-            label="Switch to This Account"
+            label="Switch to this account"
             systemImage="arrow.left.arrow.right"
             onPress={onSelect}
           />
           <Button
-            label="Remove from This Device"
+            label="Remove from this device"
             systemImage="person.badge.minus"
             role={destructiveRole}
             onPress={onRemove}
@@ -388,7 +388,7 @@ const DeleteAccountSection = () => {
           >
             {session.isDeletingAccount
               ? "Deleting account\u2026"
-              : "Delete Account"}
+              : "Delete account"}
           </AppText>
           {session.isDeletingAccount ? <ActivityIndicator /> : null}
         </AccountRow>
@@ -401,7 +401,7 @@ const DeleteAccountSection = () => {
           "Nothing in Planning Center changes. Your church's people, plans, songs, and schedules stay exactly as they are.",
           "Deleting also requests erasure of the usage analytics, error reports, and session recordings sent to PostHog, our analytics provider. That erasure is processed separately and can take up to a few weeks to finish; you don't need to contact us. You can sign in with Planning Center again later as a new account.",
         ].join("\n\n")}
-        action="Delete Account"
+        action="Delete account"
         onCancel={() => {
           setConfirming(false);
         }}
@@ -417,7 +417,7 @@ const DeleteAccountSection = () => {
 /**
  * The account sheet (Swift `AccountSheet`), opened from the avatar on every tab root: who is
  * signed in, the people on this device, the Planning Center organization and "Your access",
- * appearance, feedback, account deletion, and about. Sign Out (or Exit Demo) is the full-width bottom action,
+ * appearance, feedback, account deletion, and about. Sign out (or Exit demo) is the full-width bottom action,
  * confirmed in an action sheet.
  */
 export const AccountSheet = () => {
@@ -479,7 +479,7 @@ export const AccountSheet = () => {
                   ? "Exit the demo?"
                   : "Sign out of pcobooster.com?",
                 message: signOutMessage,
-                action: isDemo ? "Exit Demo" : "Sign Out",
+                action: isDemo ? "Exit demo" : "Sign out",
                 onConfirm: () => {
                   void session.signOut();
                 },

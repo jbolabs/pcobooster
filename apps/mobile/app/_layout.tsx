@@ -81,7 +81,7 @@ const RootStack = () => {
             name="account-access"
             options={{
               headerShown: true,
-              title: "Your Access",
+              title: "Your access",
               presentation: "formSheet",
               sheetGrabberVisible: true,
             }}
@@ -90,7 +90,7 @@ const RootStack = () => {
             name="account-feedback"
             options={{
               headerShown: true,
-              title: "Send Feedback",
+              title: "Send feedback",
               presentation: "formSheet",
               sheetGrabberVisible: true,
             }}
