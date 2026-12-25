@@ -41,6 +41,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { AddPositionPopover } from "@/components/schedule/add-position-popover";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import {
   DeclinedPersonContent,
@@ -101,7 +102,6 @@ import {
   reorderLineupColumnIds,
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
-import type { AddPosition } from "@/lib/schedule/add-position";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,

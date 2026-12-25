@@ -9,9 +9,11 @@ import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { showActionSheet } from "../../components/action-sheet";
 import { EmptyState } from "../../components/empty-state";
+import { PillButton } from "../../components/pill-button";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { AddPositionSheet } from "../assign/add-position-sheet";
 import type { RosterAccess } from "./access";
 import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
@@ -71,6 +73,7 @@ export const PlanLineup = ({
   const writer = usePlanWriter(ids);
   const router = useRouter();
   const navigationPath = useNavigationPath();
+  const [addingTeam, setAddingTeam] = useState(false);
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
   const conflicts = useRosterConflicts(ids, groups);
@@ -86,13 +89,41 @@ export const PlanLineup = ({
       </View>
     );
   }
+  const openPosition = (teamId: string, positionId: string) => {
+    router.push(navigationPath(assignHref(ids, teamId, positionId)));
+  };
+  const addTeam = canSchedule ? (
+    <PillButton
+      kind={groups.length === 0 ? "primary" : "secondary"}
+      onPress={() => {
+        setAddingTeam(true);
+      }}
+      symbol="add"
+      testID="lineup-add-team"
+      title="Add team"
+      wide={groups.length > 0}
+    />
+  ) : undefined;
+  const addTeamSheet = addingTeam ? (
+    <AddPositionSheet
+      groups={groups}
+      onAdd={(added) => {
+        const position = writer.addPosition(added);
+        setAddingTeam(false);
+        openPosition(added.teamId, position.id);
+      }}
+      onClose={() => {
+        setAddingTeam(false);
+      }}
+      serviceTypeId={ids.serviceTypeId}
+    />
+  ) : null;
   if (groups.length === 0) {
     return (
-      <EmptyState
-        artwork="plan"
-        title="No slots found"
-        description="This plan has no team positions yet."
-      />
+      <>
+        <EmptyState artwork="plan" title="No positions yet" actions={addTeam} />
+        {addTeamSheet}
+      </>
     );
   }
   const people = collectUnnotifiedPeople(groups);
@@ -169,12 +200,13 @@ export const PlanLineup = ({
             });
           }}
           onOpen={(position) => {
-            router.push(
-              navigationPath(assignHref(ids, position.teamId, position.id))
-            );
+            openPosition(position.teamId, position.id);
           }}
         />
       ))}
+      {/* Narrowed to open or pending spots, the list isn't where teams are added. */}
+      {activeFocus === null ? addTeam : null}
+      {addTeamSheet}
     </View>
   );
 };

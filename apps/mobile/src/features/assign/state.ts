@@ -1,5 +1,9 @@
+import { slotKey } from "./presentation";
+import type { ResolvedSlot } from "./presentation";
+
 export interface AssignViewState {
-  selection: string;
+  /** The position being filled, as it was when opened. */
+  opened: ResolvedSlot | undefined;
   filter: string;
   selected: string | null;
   /** The last add failure per person, shown under their row until they are tried again. */
@@ -7,7 +11,7 @@ export interface AssignViewState {
   offersNext: boolean;
 }
 export type AssignViewAction =
-  | { kind: "position"; selection: string }
+  | { kind: "position"; slot: ResolvedSlot }
   | { kind: "filter"; text: string }
   | { kind: "inspect"; id: string | null }
   | { kind: "dismissNext" }
@@ -19,8 +23,10 @@ export type AssignViewAction =
       error: string | null;
       offersNext: boolean;
     };
-export const initialViewState = (selection: string): AssignViewState => ({
-  selection,
+export const initialViewState = (
+  opened: ResolvedSlot | undefined
+): AssignViewState => ({
+  opened,
   filter: "",
   selected: null,
   errors: new Map(),
@@ -32,7 +38,7 @@ export const assignViewReducer = (
 ): AssignViewState => {
   switch (action.kind) {
     case "position": {
-      return initialViewState(action.selection);
+      return initialViewState(action.slot);
     }
     case "filter": {
       return { ...state, filter: action.text };
@@ -44,7 +50,10 @@ export const assignViewReducer = (
       return { ...state, offersNext: false };
     }
     case "assigned": {
-      if (state.selection !== action.selection) {
+      if (
+        state.opened !== undefined &&
+        slotKey(state.opened) !== action.selection
+      ) {
         return state;
       }
       const errors = new Map(state.errors);
