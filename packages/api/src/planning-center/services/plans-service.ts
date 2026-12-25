@@ -401,13 +401,6 @@ export class PlanningCenterPlansService {
       );
   }
 
-  getPlan(planId: string): Effect.Effect<PCResource, PlanningCenterError> {
-    return Effect.map(
-      this.core.fetch(`/services/v2/plans/${planId}`),
-      (response) => response.data
-    );
-  }
-
   /** The notes on the plan itself, oldest first, with the categories they are filed under. */
   getPlanNotes(
     serviceTypeId: string,

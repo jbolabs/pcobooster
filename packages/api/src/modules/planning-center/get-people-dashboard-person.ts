@@ -18,7 +18,10 @@ import {
   planTimePageReads,
   PlanTimeProgress,
 } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
-import type { PlanTimesProgress } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
+import type {
+  PlanTimesProgress,
+  WantedOnPlan,
+} from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
 import {
   isDeclinedStatus,
   RHYTHM_HISTORY_DAYS,
@@ -256,15 +259,25 @@ const findMissingPlanTimes = (
 const unresolvedTimesByPlan = (
   schedules: PCResource[],
   unresolvedTimeIds: Set<string>
-): Map<string, string[]> => {
-  const byPlan = new Map<string, string[]>();
+): Map<string, WantedOnPlan> => {
+  const byPlan = new Map<string, WantedOnPlan>();
   for (const schedule of schedules) {
     const [planId] = getRelationshipIds(schedule.relationships?.plan?.data);
+    const [serviceTypeId] = getRelationshipIds(
+      schedule.relationships?.service_type?.data
+    );
     const unresolved = getRelationshipIds(
       schedule.relationships?.times?.data
     ).filter((id) => unresolvedTimeIds.has(id));
-    if (isNonEmptyString(planId) && unresolved.length > 0) {
-      byPlan.set(planId, [...(byPlan.get(planId) ?? []), ...unresolved]);
+    if (
+      isNonEmptyString(planId) &&
+      isNonEmptyString(serviceTypeId) &&
+      unresolved.length > 0
+    ) {
+      byPlan.set(planId, {
+        serviceTypeId,
+        timeIds: [...(byPlan.get(planId)?.timeIds ?? []), ...unresolved],
+      });
     }
   }
   return byPlan;

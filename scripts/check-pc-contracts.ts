@@ -126,7 +126,7 @@ const readContractSamples = Effect.gen(function* readContractSamples() {
     3
   );
   const planTimes = yield* client.fetchAll(
-    `/services/v2/plans/${targetPlan.id}/plan_times`,
+    `/services/v2/service_types/${youth.id}/plans/${targetPlan.id}/plan_times`,
     { per_page: "100" },
     1
   );

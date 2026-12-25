@@ -142,6 +142,7 @@ export const createPlanWindowHistoryQueryOptions = (dateKey: string) => ({
 });
 
 interface CandidateDetailsRequest {
+  serviceTypeId: string;
   personIds: readonly string[];
   planId: string;
   dateKey: string;
@@ -153,7 +154,13 @@ interface CandidateDetailsRequest {
  * details someone or reads another of someone's pages.
  */
 const fetchCandidateDetails = async (
-  { personIds, planId, dateKey, scheduleHistory }: CandidateDetailsRequest,
+  {
+    personIds,
+    serviceTypeId,
+    planId,
+    dateKey,
+    scheduleHistory,
+  }: CandidateDetailsRequest,
   context: QueryFunctionContext,
   continuation?: CandidateDetailsBatch["continuation"]
 ): Promise<CandidateDetail[]> => {
@@ -162,6 +169,7 @@ const fetchCandidateDetails = async (
       params: { planId },
       payload: {
         personIds: [...personIds],
+        serviceTypeId,
         date: dateKey,
         scheduleHistory,
         continuation,
@@ -178,7 +186,7 @@ const fetchCandidateDetails = async (
   return [
     ...batch.people,
     ...(await fetchCandidateDetails(
-      { personIds: deferred, planId, dateKey, scheduleHistory },
+      { personIds: deferred, serviceTypeId, planId, dateKey, scheduleHistory },
       context,
       batch.continuation
     )),
@@ -227,6 +235,7 @@ export const prefetchPositionCandidates = async (
           speculativeQuery(
             createCandidateDetailsQueryOptions({
               personIds,
+              serviceTypeId: slot.serviceTypeId,
               planId: slot.planId,
               dateKey: slot.dateKey,
               scheduleHistory,
@@ -296,7 +305,7 @@ export const loadScoredCandidates = async (
   if (first === undefined) {
     return [];
   }
-  const { planId, dateKey } = first;
+  const { serviceTypeId, planId, dateKey } = first;
   const [windowCalls, ...rosters] = await Promise.all([
     readWindows(queryClient, historyDateKeys ?? [dateKey]),
     ...slots.map(
@@ -318,6 +327,7 @@ export const loadScoredCandidates = async (
         await queryClient.query(
           createCandidateDetailsQueryOptions({
             personIds: batch,
+            serviceTypeId,
             planId,
             dateKey,
             scheduleHistory,
@@ -467,6 +477,7 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
         : batches.map((personIds) =>
             createCandidateDetailsQueryOptions({
               personIds,
+              serviceTypeId: slot.serviceTypeId,
               planId: slot.planId,
               dateKey: slot.dateKey,
               scheduleHistory,

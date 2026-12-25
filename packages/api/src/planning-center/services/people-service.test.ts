@@ -640,6 +640,8 @@ const page = (
   nextOffset: number | null = null
 ): PlanningCenterPage => ({ data, included: [], nextOffset });
 
+const PLAN_456 = { serviceTypeId: "st-1", planId: "plan-456" };
+
 describe("PlanningCenterPeopleService.getPlanPlanTimesPage", () => {
   it("reads one page from its offset and caches it under that offset", async () => {
     const { service, sent } = serviceOver(({ url }) => ({
@@ -651,15 +653,15 @@ describe("PlanningCenterPeopleService.getPlanPlanTimesPage", () => {
     }));
 
     const first = await Effect.runPromise(
-      service.getPlanPlanTimesPage("plan-456", 100)
+      service.getPlanPlanTimesPage(PLAN_456, 100)
     );
-    await Effect.runPromise(service.getPlanPlanTimesPage("plan-456", 100));
+    await Effect.runPromise(service.getPlanPlanTimesPage(PLAN_456, 100));
 
     expect(first).toStrictEqual(page([resource("time-1", "PlanTime")], 200));
     expect(
       sent.map(({ url }) => `${url.pathname}?${url.searchParams.toString()}`)
     ).toStrictEqual([
-      "/services/v2/plans/plan-456/plan_times?per_page=100&offset=100",
+      "/services/v2/service_types/st-1/plans/plan-456/plan_times?per_page=100&offset=100",
     ]);
   });
 
@@ -674,7 +676,7 @@ describe("PlanningCenterPeopleService.getPlanPlanTimesPage", () => {
     const service = new PlanningCenterPeopleService(core);
 
     await expect(
-      Effect.runPromise(service.getPlanPlanTimesPage("plan-456", 0))
+      Effect.runPromise(service.getPlanPlanTimesPage(PLAN_456, 0))
     ).resolves.toStrictEqual(page([]));
   });
 
@@ -694,10 +696,10 @@ describe("PlanningCenterPeopleService.getPlanPlanTimesPage", () => {
       const service = new PlanningCenterPeopleService(core);
 
       await expect(
-        Effect.runPromiseExit(service.getPlanPlanTimesPage("plan-456", 0))
+        Effect.runPromiseExit(service.getPlanPlanTimesPage(PLAN_456, 0))
       ).resolves.toStrictEqual(Exit.fail(failure));
       await expect(
-        Effect.runPromise(service.getPlanPlanTimesPage("plan-456", 0))
+        Effect.runPromise(service.getPlanPlanTimesPage(PLAN_456, 0))
       ).resolves.toStrictEqual(page([resource("time-1", "PlanTime")]));
       expect(fetchPage).toHaveBeenCalledTimes(2);
     }
@@ -706,8 +708,8 @@ describe("PlanningCenterPeopleService.getPlanPlanTimesPage", () => {
   it("drops every cached page of a plan when its times change", async () => {
     const { service, sent } = serviceOver();
     const readBoth = Effect.all([
-      service.getPlanPlanTimesPage("plan-456", 0),
-      service.getPlanPlanTimesPage("plan-456", 100),
+      service.getPlanPlanTimesPage(PLAN_456, 0),
+      service.getPlanPlanTimesPage(PLAN_456, 100),
     ]);
 
     await Effect.runPromise(readBoth);

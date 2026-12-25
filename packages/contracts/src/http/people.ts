@@ -80,6 +80,8 @@ const personBatchSchema = (maximum: number) =>
 export const peopleCandidateDetailsInputSchema = Schema.Struct({
   personIds: personBatchSchema(PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE),
   planId: requiredId,
+  /** The plan's; iPhone builds up to 1.0 (386) leave it out. */
+  serviceTypeId: Schema.optional(requiredId),
   date: planDateSchema,
   /** Also read each person's own schedules; only when the plan window is empty. */
   scheduleHistory: Schema.Boolean,
