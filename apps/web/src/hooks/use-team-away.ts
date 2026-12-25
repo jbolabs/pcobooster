@@ -9,7 +9,13 @@ import {
   meetingTimes,
   peopleAway,
 } from "@pcobooster/planning-center-models/blocked-times";
-import type { TimeAway } from "@pcobooster/planning-center-models/blocked-times";
+import type {
+  BlockedTime,
+  TimeAway,
+} from "@pcobooster/planning-center-models/blocked-times";
+import { findRosterConflicts } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
@@ -30,8 +36,40 @@ export interface AwayMember {
   readonly away: TimeAway;
 }
 
-/** Who is away, by plan id. */
-export type TeamAway = ReadonlyMap<string, readonly AwayMember[]>;
+export interface TeamAway {
+  /** Who is away, by plan id. */
+  readonly byPlanId: ReadonlyMap<string, readonly AwayMember[]>;
+  readonly blockedByPersonId: ReadonlyMap<string, readonly BlockedTime[]>;
+  readonly timesByPlanId: ReadonlyMap<string, readonly PlanTime[]>;
+}
+
+const NO_CONFLICTS: ReadonlyMap<string, RosterConflict> = new Map();
+
+/** Members scheduled on a week's plan who are away for their own times there, by person id. */
+export const weekConflicts = (
+  away: TeamAway | null | undefined,
+  {
+    plan,
+    dateKey,
+    groups,
+  }: Pick<WeekPlan, "dateKey" | "groups"> & {
+    readonly plan: Pick<WeekPlan["plan"], "id">;
+  },
+  orgTimeZone: string
+): ReadonlyMap<string, RosterConflict> => {
+  const times = away?.timesByPlanId.get(plan.id);
+  return away === null || away === undefined || times === undefined
+    ? NO_CONFLICTS
+    : findRosterConflicts(
+        {
+          groups: groups ?? [],
+          times,
+          planDate: new Date(dateKey),
+          orgTimeZone,
+        },
+        { blockedByPersonId: away.blockedByPersonId, otherPlans: [] }
+      );
+};
 
 /**
  * Who on a team is blocked out each week, scheduled or not, for people who can schedule. One
@@ -95,16 +133,22 @@ export const useTeamAway = ({
       if (blocked === undefined) {
         return null;
       }
-      return new Map(
-        plans.map(({ planId, planDate, times }) => [
-          planId,
-          peopleAway(members, blocked, {
-            meetings: meetingTimes(times, planDate, orgTimeZone),
-            planDate,
-            orgTimeZone,
-          }),
-        ])
-      );
+      return {
+        byPlanId: new Map(
+          plans.map(({ planId, planDate, times }) => [
+            planId,
+            peopleAway(members, blocked, {
+              meetings: meetingTimes(times, planDate, orgTimeZone),
+              planDate,
+              orgTimeZone,
+            }),
+          ])
+        ),
+        blockedByPersonId: blocked,
+        timesByPlanId: new Map(
+          plans.map(({ planId, times }) => [planId, times])
+        ),
+      };
     },
     enabled: onScreen && canSeePeople && abilities?.scheduleLedTeams === true,
     retry: (failureCount, error) =>
