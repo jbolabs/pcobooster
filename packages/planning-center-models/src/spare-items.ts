@@ -25,7 +25,7 @@ export const spareReasonOf = ({
  * or "New songs we will learn". They still need a key and a chart, but no time is planned for them.
  */
 export const sparesOf = (
-  items: readonly PlanItem[]
+  items: readonly Pick<PlanItem, "id" | "itemType" | "sequence" | "title">[]
 ): ReadonlyMap<string, SpareReason> => {
   const spares = new Map<string, SpareReason>();
   let reason: SpareReason | null = null;

@@ -8,6 +8,7 @@ import type { SongDone } from "@pcobooster/planning-center-models/songs-done";
 import { useState } from "react";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePastSongs } from "@/hooks/use-past-songs";
 import { usePeoplePastPlans } from "@/hooks/use-people-past-plans";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
@@ -69,16 +70,21 @@ export const useSongsDone = (
     personIds.filter((id) => wantedIds.has(id)),
     { enabled: reads && songs !== null }
   );
+  const { result: doneByPerson } = usePastSongs(
+    histories.values(),
+    (orderOf) =>
+      new Map(
+        [...plans].map(([personId, seats]) => [
+          personId,
+          songs === null ? null : songsDoneBy(songs, seats, orderOf),
+        ])
+      )
+  );
   if (!applies) {
     return null;
   }
   return {
-    of: (personId) => {
-      const seats = plans.get(personId);
-      return songs === null || seats === undefined
-        ? null
-        : songsDoneBy(songs, seats);
-    },
+    of: (personId) => doneByPerson.get(personId) ?? null,
     want: (personId) => {
       const start = personIds.indexOf(personId);
       setWantedIds((current) =>

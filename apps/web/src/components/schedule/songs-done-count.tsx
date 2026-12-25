@@ -65,7 +65,7 @@ export const SongsDoneMark = ({ songs }: { songs: readonly SongDone[] }) => {
       >
         <ResponsivePopoverHeader className="mx-4 mt-4 max-md:mx-0 max-md:mt-0">
           <ResponsivePopoverTitle>
-            Last on a plan with each song
+            Last service with each song
           </ResponsivePopoverTitle>
         </ResponsivePopoverHeader>
         <ul className="px-4 pt-2 pb-4 text-sm max-md:px-4">

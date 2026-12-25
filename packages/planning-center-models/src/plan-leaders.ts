@@ -3,6 +3,8 @@ import {
   keyName,
   parseMusicalKey,
 } from "@pcobooster/planning-center-models/key-theory";
+import { lastPlayedBy } from "@pcobooster/planning-center-models/past-songs";
+import type { PastOrderOf } from "@pcobooster/planning-center-models/past-songs";
 import { matchesAssignmentPosition } from "@pcobooster/planning-center-models/plan-assignment-labels";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import { resolvePositionIconId } from "@pcobooster/planning-center-models/position-icon";
@@ -76,7 +78,7 @@ export interface KeyChange {
 
 export interface LedSong {
   readonly item: PlanItem;
-  /** They were in the position on a plan with it in the past year. */
+  /** They were in the position when it was sung in the past year. */
   readonly led: boolean;
   readonly change: KeyChange | null;
   /** The key they last led it in, when the arrangement doesn't have that one. */
@@ -135,19 +137,6 @@ const pitchNameOf = (key: string | null | undefined): string | null => {
   return parsed === null ? key : keyName(parsed);
 };
 
-/** Newest first, the past plays of a song on plans with these ids. */
-const playsOn = (
-  plays: readonly PastPlay[],
-  planIds: ReadonlySet<string>,
-  now: Date
-): PastPlay[] =>
-  plays
-    .filter(
-      ({ planId, sortDate }) =>
-        planId !== null && planIds.has(planId) && sortDate < now
-    )
-    .toSorted((a, b) => b.sortDate.getTime() - a.sortDate.getTime());
-
 /** The change from the item's key to `key`; null when it is the one it has. */
 const changeTo = (
   item: PlanItem,
@@ -163,7 +152,8 @@ const changeTo = (
 
 /**
  * Each song as this person would lead it. "Led" means they were in this position, for any service,
- * on a past plan with the song: churches rarely say who led which one.
+ * when a past plan sang it there: churches rarely say who led which one. Null until the past orders
+ * that decide it are known.
  */
 export const ledSongsOf = ({
   songs,
@@ -173,6 +163,7 @@ export const ledSongsOf = ({
   pastPositions,
   plays,
   options,
+  orderOf,
   now,
 }: {
   songs: readonly SongToLead[];
@@ -185,28 +176,35 @@ export const ledSongsOf = ({
   plays: ReadonlyMap<string, readonly PastPlay[]>;
   /** Each song's arrangements and keys. */
   options: ReadonlyMap<string, SongOptionSet>;
+  orderOf: PastOrderOf;
   now: Date;
-}): LedSong[] => {
+}): LedSong[] | null => {
   const teamName = positionForAnyService(position.teamName);
   const positionName = positionForAnyService(position.name);
-  const planIds = new Set(
-    pastPositions.flatMap((past) =>
+  const seats = pastPositions.filter(
+    (past) =>
       positionForAnyService(past.teamName) === teamName &&
       matchesAssignmentPosition(
         positionForAnyService(past.positionName),
         positionName
       )
-        ? [past.planId]
-        : []
-    )
   );
-  return songs.map(({ item, songId }) => {
-    const led = playsOn(plays.get(songId) ?? [], planIds, now);
-    const lastKey = pitchNameOf(
-      led.find(({ startingKey }) => pitchNameOf(startingKey) !== null)
-        ?.startingKey
+  const led = songs.map(({ item, songId }): LedSong | null => {
+    const past = (plays.get(songId) ?? []).filter(
+      ({ sortDate }) => sortDate < now
     );
-    const known = { item, led: led.length > 0 };
+    const last = lastPlayedBy(songId, past, seats, orderOf);
+    const lastInKey = lastPlayedBy(
+      songId,
+      past.filter(({ startingKey }) => pitchNameOf(startingKey) !== null),
+      seats,
+      orderOf
+    );
+    if (last === null || lastInKey === null) {
+      return null;
+    }
+    const lastKey = pitchNameOf(lastInKey.play?.startingKey);
+    const known = { item, led: last.play !== null };
     const arrangement = options
       .get(songId)
       ?.arrangements.find(({ id }) => id === item.arrangement?.id);
@@ -233,6 +231,8 @@ export const ledSongsOf = ({
         lastKey === pitchNameOf(item.key?.startingKey) ? null : lastKey,
     };
   });
+  const known = led.filter((song) => song !== null);
+  return known.length === led.length ? known : null;
 };
 
 /** Free people who led the most of the songs first; then the ones who are less tired. */

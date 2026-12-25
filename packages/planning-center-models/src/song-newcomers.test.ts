@@ -1,3 +1,4 @@
+import type { PastOrderOf } from "@pcobooster/planning-center-models/past-songs";
 import {
   musiciansOf,
   playersAfter,
@@ -110,12 +111,15 @@ const summary = (
   groups: readonly TeamPositionGroup[],
   histories: Record<string, SongPast>,
   plans: Record<string, readonly string[]>,
-  times: readonly PlanTime[] = []
+  times: readonly PlanTime[] = [],
+  /** Without one, every past plan is one service with every song. */
+  orderOf: PastOrderOf = () =>
+    Object.keys(histories).map((songId) => ({ songId, half: null }))
 ) => {
   const { bySong, toEverySong } = songNewcomers(
     { items, times, musicians: musiciansOf(groups, times) },
     new Map(Object.entries(histories)),
-    onPlans(plans),
+    { plans: onPlans(plans), orderOf },
     TODAY,
     ZONE
   );
@@ -153,6 +157,17 @@ describe(musiciansOf, () => {
     ]);
   });
 });
+
+/** River's marks for ana, who played an evening it was listed for, and ben, who played either. */
+const marksWith = (orderOf: PastOrderOf) =>
+  summary(
+    [RIVER],
+    [BAND],
+    { River: past({ "2026-11-01": "p1" }) },
+    { ana: ["p1/Band/Drums PM"], ben: ["p1/Band/Keys"] },
+    [],
+    orderOf
+  );
 
 describe(songNewcomers, () => {
   it("names who wasn't on any plan with the song, and out of how many", () => {
@@ -220,6 +235,16 @@ describe(songNewcomers, () => {
         TIMES
       )
     ).toStrictEqual(["s1: max of 1"]);
+  });
+
+  it("counts a past plan only for the service they were at, and not for a backup", () => {
+    expect([
+      marksWith(() => [{ songId: "River", half: "am" }]),
+      marksWith(() => [{ songId: "River", half: "pm" }]),
+      marksWith(() => []),
+      marksWith(() => {}),
+      marksWith(() => null),
+    ]).toStrictEqual([["s1: ana of 2"], [], ["s1: ana, ben of 2"], [], []]);
   });
 
   it("says nothing about a song when a past isn't known in full", () => {

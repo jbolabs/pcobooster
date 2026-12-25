@@ -584,7 +584,7 @@ const LeaderSearchDialog = ({
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Find a leader</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            {`${formatCalendarDateLabel(new Date(seat.dateKey), timeZone, "weekdayMonthDay")}. “Led” is a song on a plan where they were ${positionForAnyService(seat.position.name)}, in the past year.`}
+            {`${formatCalendarDateLabel(new Date(seat.dateKey), timeZone, "weekdayMonthDay")}. “Led” is a song sung while they were ${positionForAnyService(seat.position.name)}, in the past year.`}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <LeaderSearch

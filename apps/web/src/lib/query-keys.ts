@@ -107,6 +107,12 @@ export const queryKeys = {
     ["people-past-plans", "batch", ...personIds] as const,
   peoplePastPlans: (personIds: readonly string[]) =>
     ["people-past-plans", "people", ...personIds] as const,
+  /** Every past plan's songs read so far; `usePastSongs` adds to it a batch at a time. */
+  pastSongs: () => ["past-songs"] as const,
+  pastSongsRound: (planIds: readonly string[]) =>
+    ["past-songs", "round", ...planIds] as const,
+  pastSongsBatch: (planIds: readonly string[]) =>
+    ["past-songs", "batch", ...planIds] as const,
   myPastYear: () => ["my-past-year"] as const,
   myBlockouts: () => ["my-blockouts"] as const,
   myBlockoutDates: (blockoutId: string) =>

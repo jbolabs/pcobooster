@@ -15,6 +15,8 @@ export interface ServicePart {
   readonly items: readonly PlanItem[];
 }
 
+export type HalfOfDay = "am" | "pm";
+
 /** Lowercase words only: "*** A.M. SERVICE ***" is "am service". */
 const wordsOf = (text: string): string =>
   text
@@ -40,6 +42,30 @@ const isServiceHeader = (title: string, names: readonly string[]): boolean => {
       names.some((name) => ` ${words} `.includes(` ${name} `)))
   );
 };
+
+const ONLY_SAYS_WHEN = new RegExp(
+  `^(?:(?:\\d+|the|\\p{L}+day|worship|service|${WHICH})(?: |$))+$`,
+  "u"
+);
+
+/** Which half of the day the text names; null when it names neither, or both. */
+export const halfNamedIn = (text: string): HalfOfDay | null => {
+  const words = wordsOf(text);
+  const isMorning = /(?<!\p{L})(?:am|morning)(?!\p{L})/u.test(words);
+  const isEvening = /(?<!\p{L})(?:pm|evening)(?!\p{L})/u.test(words);
+  if (isMorning === isEvening) {
+    return null;
+  }
+  return isMorning ? "am" : "pm";
+};
+
+/** The service that starts at a header such as "Sunday evening", as far as its words tell. */
+export const halfStartingAt = (header: string): HalfOfDay | null =>
+  isServiceHeader(header, []) ||
+  (ONLY_SAYS_WHEN.test(wordsOf(header)) &&
+    !NOT_THE_SERVICE.test(wordsOf(header)))
+    ? halfNamedIn(header)
+    : null;
 
 /**
  * The plan's services with their own items, when its headers say where each one starts. Null when

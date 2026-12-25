@@ -2,8 +2,14 @@ import { moduleLog } from "@pcobooster/api/logging";
 import type {
   PlanningCenterCoreClient,
   PlanningCenterError,
+  PlanningCenterPage,
 } from "@pcobooster/api/planning-center/core-client";
-import { liveItemTimesParams } from "@pcobooster/api/planning-center/sparse-fields";
+import { cachedRead } from "@pcobooster/api/planning-center/services/cached-read";
+import { PlanningCenterReadCache } from "@pcobooster/api/planning-center/services/read-cache";
+import {
+  liveItemTimesParams,
+  pastOrderFieldsParams,
+} from "@pcobooster/api/planning-center/sparse-fields";
 import {
   isNonEmptyString,
   isNumber,
@@ -16,6 +22,9 @@ import { Effect } from "effect";
 const log = moduleLog("planning-center/plan-items");
 const PLAN_ITEM_INCLUDES =
   "song,arrangement,key,item_notes,item_times,item_assignments";
+
+/** A plan that is over is hardly ever changed. */
+const PAST_ORDER_CACHE_TTL_MS = 60 * 60 * 1000;
 
 interface PlanItemsResponse {
   data: PCResource[];
@@ -54,10 +63,25 @@ const buildItemPayload = (attributes: JsonObject, id?: string) => {
   };
 };
 
+export interface PlanningCenterPlanItemsServiceCaches {
+  readonly pastOrders: PlanningCenterReadCache<PlanningCenterPage>;
+}
+
+export const createPlanningCenterPlanItemsServiceCaches =
+  (): PlanningCenterPlanItemsServiceCaches => ({
+    pastOrders: new PlanningCenterReadCache<PlanningCenterPage>(),
+  });
+
 export class PlanningCenterPlanItemsService {
   private readonly core: PlanningCenterCoreClient;
-  constructor(core: PlanningCenterCoreClient) {
+  private readonly caches: PlanningCenterPlanItemsServiceCaches;
+
+  constructor(
+    core: PlanningCenterCoreClient,
+    caches: PlanningCenterPlanItemsServiceCaches = createPlanningCenterPlanItemsServiceCaches()
+  ) {
     this.core = core;
+    this.caches = caches;
   }
 
   getPlanItems(
@@ -81,6 +105,29 @@ export class PlanningCenterPlanItemsService {
           })
         )
       );
+  }
+
+  /** The first page of a past plan's titles, headers and songs, which is nearly always all. */
+  getPastOrder(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    return cachedRead(
+      this.caches.pastOrders,
+      [
+        this.core.getCacheScope(),
+        "past-order",
+        encodeURIComponent(serviceTypeId),
+        encodeURIComponent(planId),
+      ].join(":"),
+      PAST_ORDER_CACHE_TTL_MS,
+      () =>
+        this.core.fetchPage(
+          `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items`,
+          pastOrderFieldsParams,
+          0
+        )
+    );
   }
 
   /**

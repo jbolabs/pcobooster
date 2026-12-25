@@ -1,3 +1,4 @@
+import type { PastOrderOf } from "@pcobooster/planning-center-models/past-songs";
 import type {
   PastSeat,
   SongPast,
@@ -57,16 +58,32 @@ const histories = new Map([
   ["Anchor", pastOf({})],
 ]);
 
-/** Each song with the day they last did it, as "Grace 2026-05-03". */
-const doneBy = (seats: readonly PastSeat[], ...titles: string[]) => {
+/** An order that is one service, and has every song. */
+const everySong: PastOrderOf = () =>
+  ["Grace", "Mercy", "Anchor"].map((songId) => ({ songId, half: null }));
+
+const twoServices: PastOrderOf = () => [
+  { songId: "Grace", half: "am" },
+  { songId: "Mercy", half: "pm" },
+];
+
+const datesOf = (
+  seats: readonly PastSeat[],
+  titles: readonly string[],
+  orderOf: PastOrderOf
+) => {
   const sung = songsSung(itemsOf(...titles), histories, TODAY, ORG);
   return sung === null
     ? null
-    : songsDoneBy(sung, seats).map(
+    : (songsDoneBy(sung, seats, orderOf)?.map(
         ({ title, last }) =>
           `${title} ${last?.toISOString().slice(0, 10) ?? "never"}`
-      );
+      ) ?? null);
 };
+
+/** Each song with the day they last did it, as "Grace 2026-05-03". */
+const doneBy = (seats: readonly PastSeat[], ...titles: string[]) =>
+  datesOf(seats, titles, everySong);
 
 describe("the songs someone who could step in has done", () => {
   it("gives the last day they were down for each", () => {
@@ -86,6 +103,25 @@ describe("the songs someone who could step in has done", () => {
     expect(
       doneBy([seat("may", "Camera"), seat("july")], "Grace", "Mercy")
     ).toStrictEqual(["Grace never", "Mercy never"]);
+  });
+
+  it("counts only the songs of the service they played", () => {
+    const evening = [seat("may", "Drums PM")];
+    expect(datesOf(evening, ["Grace", "Mercy"], twoServices)).toStrictEqual([
+      "Grace never",
+      "Mercy 2026-05-03",
+    ]);
+  });
+
+  it("says nothing until the orders are read, and asks for all it needs", () => {
+    const asked: string[] = [];
+    const unread: PastOrderOf = (planId) => {
+      asked.push(planId);
+      return planId === "may" ? undefined : [];
+    };
+    const seats = [seat("march"), seat("may")];
+    expect(datesOf(seats, ["Grace", "Mercy"], unread)).toBeNull();
+    expect(asked).toStrictEqual(["may", "may"]);
   });
 
   it("counts a song once, and none kept in reserve", () => {

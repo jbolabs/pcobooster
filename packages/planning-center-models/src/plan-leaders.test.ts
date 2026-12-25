@@ -102,7 +102,7 @@ const play = (planId: string, day: string, startingKey: string) => ({
 
 const summaryOf = (
   overrides: Partial<Parameters<typeof ledSongsOf>[0]>
-): string[] =>
+): string[] | undefined =>
   ledSongsOf({
     songs: songsToLead([songIn("Grace", "A")]),
     person: sam,
@@ -111,9 +111,10 @@ const summaryOf = (
     pastPositions: [leading("may")],
     plays: new Map([["Grace", [play("may", "2026-05-03", "G")]]]),
     options: new Map([optionsWith("Grace", [keyOf("A"), keyOf("G")])]),
+    orderOf: () => [{ songId: "Grace", half: null }],
     now,
     ...overrides,
-  }).map(({ item, led, change, missingKey }) =>
+  })?.map(({ item, led, change, missingKey }) =>
     [
       item.title,
       led ? "led" : "not led",
@@ -162,6 +163,34 @@ describe("who could lead a plan’s songs", () => {
         pastPositions: [leading("may", past)],
       })
     ).toStrictEqual(["Grace, led, A to G"]);
+  });
+
+  it("goes by the last time it was at the service they led", () => {
+    const seats = {
+      pastPositions: [
+        leading("march", "Worship Leader PM"),
+        leading("may", "Worship Leader PM"),
+      ],
+      plays: new Map([
+        [
+          "Grace",
+          [play("march", "2026-03-01", "E"), play("may", "2026-05-03", "G")],
+        ],
+      ]),
+      options: new Map([
+        optionsWith("Grace", [keyOf("A"), keyOf("G"), keyOf("E")]),
+      ]),
+    };
+    expect([
+      summaryOf({
+        ...seats,
+        orderOf: (planId) => [
+          { songId: "Grace", half: planId === "may" ? "am" : "pm" },
+        ],
+      }),
+      summaryOf({ ...seats, orderOf: () => [{ songId: "Grace", half: "am" }] }),
+      summaryOf({ ...seats, orderOf: () => {} }),
+    ]).toStrictEqual([["Grace, led, A to E"], ["Grace, not led"], undefined]);
   });
 
   it("keeps different positions of one service apart", () => {
