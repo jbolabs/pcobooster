@@ -13,6 +13,7 @@ import type {
 } from "@pcobooster/planning-center-models/my-schedule";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
@@ -56,6 +57,7 @@ export const ScheduleCalendar = ({
   disabled,
   onPick,
   onBlockDays,
+  importAction,
 }: {
   month: string;
   onMonthChange: (month: string) => void;
@@ -69,6 +71,7 @@ export const ScheduleCalendar = ({
   disabled: boolean;
   onPick: (span: DaySpan) => void;
   onBlockDays: () => void;
+  importAction: ReactNode;
 }) => {
   const [drag, setDrag] = useState<Drag | null>(null);
   const selection = drag === null ? picked : spanBetween(drag.from, drag.to);
@@ -184,7 +187,7 @@ export const ScheduleCalendar = ({
             })}
           </div>
         </div>
-        <div className="flex p-1.5">
+        <div className="flex gap-1 p-1.5">
           <Button
             variant="ghost"
             className="flex-1"
@@ -193,6 +196,7 @@ export const ScheduleCalendar = ({
           >
             Block days
           </Button>
+          {importAction}
         </div>
       </PanelBody>
     </Panel>

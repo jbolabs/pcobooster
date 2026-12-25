@@ -38,6 +38,7 @@ import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
 import peopleSearch from "./fixtures/people.search.json";
+import peopleTeamPositions from "./fixtures/people.teamPositions.json";
 /**
  * The fixture for each procedure: the Swift app's fictional fixtures
  * (`<namespace>.<procedure>.json`), copied as written. Each file is
@@ -135,6 +136,7 @@ export const fixtureFiles = {
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,
   "people.search": peopleSearch,
+  "people.teamPositions": peopleTeamPositions,
   "planItems.create": planItemsCreate,
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
