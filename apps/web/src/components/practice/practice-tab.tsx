@@ -350,7 +350,7 @@ export const PracticeTab = ({
               Choose a song or item to practice.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-4 pb-6">
             {setlist}
           </div>
         </DrawerContent>

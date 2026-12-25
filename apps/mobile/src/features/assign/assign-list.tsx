@@ -92,7 +92,7 @@ const CandidateListRow = ({
     }
   };
   const remove = () => {
-    model.setRemoving(model.rosterPerson(person) ?? null);
+    model.unschedule(model.rosterPerson(person));
   };
   return (
     <>

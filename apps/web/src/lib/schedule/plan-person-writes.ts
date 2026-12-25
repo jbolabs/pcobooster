@@ -11,11 +11,13 @@ import {
   isMissingPlanPersonError,
   optimisticallySchedulePerson,
   optimisticallyUnschedulePlanPerson,
+  optimisticallyUpdatePlanPersonStatus,
   reconcileOptimisticPlanPersonId,
   restoreScheduleCaches,
   settleScheduleMutationQueries,
 } from "@/hooks/use-schedule-cache-optimism";
 import type {
+  OptimisticPlanPersonStatusCode,
   OptimisticSchedulePerson,
   OptimisticScheduleSlot,
   ScheduleMutationInvalidateContext,
@@ -84,7 +86,7 @@ export const assignPersonMutationOptions = (
       onApplied?.();
       return { optimisticPlanPersonId, snapshot };
     },
-    onSuccess: (result, { slot }, { optimisticPlanPersonId }) => {
+    onSuccess: (result, { slot, person }, { optimisticPlanPersonId }) => {
       if (isNonEmptyString(result.data.id)) {
         reconcileOptimisticPlanPersonId(
           queryClient,
@@ -92,7 +94,10 @@ export const assignPersonMutationOptions = (
           result.data.id
         );
       }
-      settleScheduleMutationQueries(queryClient, slot);
+      settleScheduleMutationQueries(queryClient, {
+        ...slot,
+        personId: person.id,
+      });
     },
     onError: (error, { slot }, context) => {
       // They are on the position after all, so what is on screen is right.
@@ -153,6 +158,62 @@ export const removePlanPersonMutationOptions = (
     },
     onSuccess: (removed, { context }, { snapshot }) => {
       if (removed === null) {
+        restoreScheduleCaches(queryClient, snapshot);
+        return;
+      }
+      settleScheduleMutationQueries(queryClient, context ?? {});
+    },
+    onError: (error, variables, context) => {
+      restoreScheduleCaches(queryClient, context?.snapshot);
+      if (isMissingPlanPersonError(error)) {
+        settleScheduleMutationQueries(queryClient, variables.context ?? {});
+      }
+    },
+  });
+
+export interface UpdatePlanPersonStatusInput {
+  planPersonId: string;
+  status: OptimisticPlanPersonStatusCode;
+  context?: ScheduleMutationInvalidateContext;
+}
+
+/** Changes someone's answer at once, on the same terms as a removal. */
+export const updatePlanPersonStatusMutationOptions = (
+  queryClient: QueryClient,
+  undone: Promise<boolean> = NOT_UNDONE
+) =>
+  mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async ({
+      planPersonId,
+      status,
+      context,
+    }: UpdatePlanPersonStatusInput) =>
+      (await undone)
+        ? null
+        : await productClient.run((api) =>
+            api.schedule.updateStatus({
+              params: { planPersonId },
+              payload: {
+                status,
+                serviceTypeId: context?.serviceTypeId ?? undefined,
+                personId: context?.personId ?? undefined,
+                planId: context?.planId ?? undefined,
+              },
+            })
+          ),
+    onMutate: async ({ planPersonId, status, context }) => {
+      await cancelScheduleMutationQueries(queryClient, context ?? {});
+      return {
+        snapshot: optimisticallyUpdatePlanPersonStatus(
+          queryClient,
+          planPersonId,
+          status
+        ),
+      };
+    },
+    onSuccess: (saved, { context }, { snapshot }) => {
+      if (saved === null) {
         restoreScheduleCaches(queryClient, snapshot);
         return;
       }

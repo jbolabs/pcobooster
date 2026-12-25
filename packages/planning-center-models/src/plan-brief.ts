@@ -1,3 +1,4 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
   formatTimeOfDay,
   keyLabelOf,
@@ -235,4 +236,59 @@ export const briefClockLabel = (
   return first === undefined || second === undefined
     ? null
     : `${formatTimeOfDay(first.startsAt, timeZone)} service`;
+};
+
+const seatText = ({ name, people, openCount }: BriefPosition): string => {
+  const names = people.map((person) =>
+    person.confirmed ? person.name : `${person.name} (not confirmed)`
+  );
+  const open = openCount === 0 ? [] : [`${openCount} open`];
+  return `${name}: ${[...names, ...open].join(", ")}`;
+};
+
+/**
+ * The plan as a message for a group chat: when to come, the songs with their keys, and who is
+ * serving. Plain lines, since each chat app formats text its own way.
+ */
+export const briefText = (
+  heading: { title: string; detail: string },
+  items: readonly PlanItem[],
+  times: readonly PlanTime[],
+  groups: readonly TeamPositionGroup[],
+  timeZone: string
+): string => {
+  const listedTimes = briefTimes(times, groups).map((time) => ({
+    ...time,
+    day: formatCalendarDateLabel(time.startsAt, timeZone, "weekdayMonthDay"),
+  }));
+  const manyDays = new Set(listedTimes.map(({ day }) => day)).size > 1;
+  const songs = briefOrder(items, times).filter(({ kind }) => kind === "song");
+  const blocks = [
+    [heading.title, heading.detail],
+    listedTimes.map(({ day, startsAt, name, called }) =>
+      [
+        manyDays ? `${day},` : "",
+        formatTimeOfDay(startsAt, timeZone),
+        name,
+        called.length === 0 ? "" : `(${called.join(", ")})`,
+      ]
+        .filter((part) => part !== "")
+        .join(" ")
+    ),
+    songs.length === 0
+      ? []
+      : [
+          "Songs",
+          ...songs.map(({ title, key }) =>
+            key === null ? title : `${title} (${key})`
+          ),
+        ],
+    ...briefTeams(groups).map(({ name, positions }) => [
+      name,
+      ...positions.map(seatText),
+    ]),
+  ];
+  return blocks
+    .flatMap((lines) => (lines.length === 0 ? [] : [lines.join("\n")]))
+    .join("\n\n");
 };
