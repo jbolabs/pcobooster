@@ -15,7 +15,10 @@ import {
 import type { PlanDirection } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
 import { getPlansForServiceType } from "@pcobooster/api/modules/planning-center/get-plans";
 import { getServiceTypes } from "@pcobooster/api/modules/planning-center/get-service-types";
-import { getNeededTeamPositionsForPlan } from "@pcobooster/api/modules/planning-center/get-team-positions";
+import {
+  getNeededTeamPositionsForPlan,
+  getServiceTypePositions,
+} from "@pcobooster/api/modules/planning-center/get-team-positions";
 import type { TeamPositionDependencies } from "@pcobooster/api/modules/planning-center/get-team-positions";
 import {
   createPlan,
@@ -198,3 +201,17 @@ export const getCatalogTeamPositions = (input: {
       yield* requestPresentationDependencies
     );
   }).pipe(withPlanningCenterFaults);
+
+export const getCatalogPositions = (
+  serviceTypeId: string
+): Effect.Effect<
+  TeamPositionGroup[],
+  ApplicationFault,
+  PlanningCenterCatalog
+> =>
+  Effect.gen(function* getPositions() {
+    const catalogService = yield* PlanningCenterCatalog;
+    return yield* withPlanningCenterFaults(
+      getServiceTypePositions(serviceTypeId, catalogService)
+    );
+  });

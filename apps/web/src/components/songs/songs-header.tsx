@@ -12,14 +12,14 @@ export const SongsHeader = ({
   children,
 }: {
   view: SongsView;
-  children: ReactNode;
+  children?: ReactNode;
 }) => {
   const navigate = useNavigate({ from: "/songs/" });
   return (
     <header className="flex flex-wrap items-center justify-between gap-2">
       <SongsTitle />
       {/* Large text can make the three wider than a phone. */}
-      <div className="no-scrollbar max-w-full overflow-x-auto overscroll-x-contain rounded-full">
+      <div className="no-scrollbar max-w-full overflow-x-auto overscroll-x-contain rounded-full max-md:w-full">
         <Tabs
           value={view}
           onValueChange={(value) => {
@@ -32,7 +32,7 @@ export const SongsHeader = ({
             });
           }}
         >
-          <TabsList>
+          <TabsList className="max-md:w-full">
             <TabsTrigger value="library">Library</TabsTrigger>
             <TabsTrigger value="sets">Recent sets</TabsTrigger>
             <TabsTrigger value="rotation">Rotation</TabsTrigger>

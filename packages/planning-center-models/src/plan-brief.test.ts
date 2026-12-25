@@ -298,8 +298,8 @@ describe("the brief as a message", () => {
       `Come and See
 Sunday Service · Sun, Dec 27
 
-Thu, Dec 24, 7:00 PM Rehearsal (Band)
-Sun, Dec 27, 10:00 AM Service
+Thu, Dec 24, 7:00 PM: Rehearsal (Band)
+Sun, Dec 27, 10:00 AM: Service
 
 Songs
 Kindle (G)
@@ -319,7 +319,7 @@ Alto: Ben Cole, 2 open`
       `Come and See
 Sunday Service · Sun, Dec 27
 
-10:00 AM Service`
+10:00 AM: Service`
     );
   });
 });

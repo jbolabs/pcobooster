@@ -10,7 +10,6 @@ import {
   PersonRowButton,
 } from "@/components/people/shared-components";
 import { Button } from "@/components/ui/button";
-import { Meter } from "@/components/ui/metric";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -25,9 +24,6 @@ import type {
   PersonSignal,
   WaitingOnReply,
 } from "@/lib/team-health";
-
-/** The due list's gap bars share one scale: the six months serving history covers. */
-const GAP_SCALE_DAYS = 180;
 
 /** Rows each list shows before "Show all". */
 export const COLLAPSED_ROWS = 6;
@@ -241,21 +237,9 @@ export const TeamDueList = ({
       empty="Everyone has served recently or has something scheduled."
       personOf={(due) => due.member}
       renderDetail={describeDue}
-      renderAside={({ member, daysSinceServed, typicalGapDays }) => (
-        <span className="flex w-20 flex-col items-end gap-1.5 sm:w-24">
-          <span className="text-muted-foreground max-w-full truncate text-xs">
-            {member.roles.length > 0
-              ? member.roles.join(", ")
-              : member.teams.join(", ")}
-          </span>
-          <Meter
-            value={(daysSinceServed ?? GAP_SCALE_DAYS) / GAP_SCALE_DAYS}
-            marker={
-              typicalGapDays === null ? null : typicalGapDays / GAP_SCALE_DAYS
-            }
-            tone={daysSinceServed === null ? "negative" : "attention"}
-            className="w-full"
-          />
+      renderAside={({ member }) => (
+        <span className="text-muted-foreground max-w-28 truncate text-xs">
+          {(member.roles.length > 0 ? member.roles : member.teams).join(", ")}
         </span>
       )}
       {...callbacks}
