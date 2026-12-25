@@ -261,6 +261,12 @@ const addedSinceCutover = [
     feature: "chordCharts",
     planningCenter: true,
   },
+  {
+    tag: "people.blockedTimes",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
   { tag: "songs.schedule", kind: "read", feature: null, planningCenter: true },
   { tag: "user.delete", kind: "write", feature: null, planningCenter: false },
 ] as const;

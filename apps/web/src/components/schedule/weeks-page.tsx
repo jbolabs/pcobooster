@@ -19,6 +19,7 @@ import {
   weekColumnWidth,
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
+import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -264,17 +265,12 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                   {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
                     (team) => (
                       <tbody key={team.teamId}>
-                        <tr>
-                          <th
-                            scope="rowgroup"
-                            colSpan={weeks.length + 1}
-                            className="bg-muted/40 border-border/60 border-t py-2 text-left text-sm font-semibold"
-                          >
-                            <span className="sticky left-0 inline-block px-3.5">
-                              {team.teamName}
-                            </span>
-                          </th>
-                        </tr>
+                        <WeeksTeamHeading
+                          serviceTypeId={serviceTypeId}
+                          teamId={team.teamId}
+                          teamName={team.teamName}
+                          weeks={weeks}
+                        />
                         {team.rows.map((row) => (
                           <tr key={row.key}>
                             <th
