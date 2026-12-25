@@ -149,10 +149,29 @@ export interface SongFact {
   readonly accessibilityValue: string;
 }
 
+/** A truncated history read only its newest page, so its count is a floor: "100+ times". */
+const timesLabel = (count: number, truncated: boolean): string => {
+  if (truncated) {
+    return `${count}+ times`;
+  }
+  return count === 1 ? "Once" : `${count} times`;
+};
+
+/** "10 times in the past year", for the heading over a song's history. */
+export const sungInPastYearLabel = (
+  history: readonly SongHistoryEntry[],
+  now: Date,
+  truncated: boolean
+): string => {
+  const { past } = splitSongHistory(history, now);
+  return past.length === 0
+    ? "Not sung in the past year"
+    : `${timesLabel(past.length, truncated)} in the past year`;
+};
+
 /**
  * Last sung, next planned (and where), and how often in the past year (and in which keys),
- * counted from `now`. A truncated history read only its newest page, so its count is a floor:
- * "100+ times".
+ * counted from `now`.
  */
 export const songFacts = (
   history: readonly SongHistoryEntry[],
@@ -208,12 +227,7 @@ export const songFacts = (
             "weekdayMonthDayYear"
           ),
         };
-  let times = `${past.length} times`;
-  if (truncated) {
-    times = `${past.length}+ times`;
-  } else if (past.length === 1) {
-    times = "Once";
-  }
+  const times = timesLabel(past.length, truncated);
   return [
     lastSung,
     nextPlanned,

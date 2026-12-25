@@ -21,6 +21,7 @@ import {
   keyContextLabel,
   songCreditParts,
   sungAgoLabel,
+  sungInPastYearLabel,
   songFacts,
   songFileGroups,
   songNotes,
@@ -105,6 +106,21 @@ describe("song history facts", () => {
     expect(songFacts(history.slice(3, 4), now, zone, false).at(2)?.value).toBe(
       "Once"
     );
+  });
+
+  it("counts only the times sung in the heading over the history", () => {
+    expect([
+      sungInPastYearLabel(history, now, false),
+      sungInPastYearLabel(history, now, true),
+      sungInPastYearLabel(history.slice(3, 4), now, false),
+      // Two plans, both still ahead.
+      sungInPastYearLabel(history.slice(0, 2), now, false),
+    ]).toStrictEqual([
+      "3 times in the past year",
+      "3+ times in the past year",
+      "Once in the past year",
+      "Not sung in the past year",
+    ]);
   });
 
   it("names only the keys it was sung in, not a key planned ahead", () => {
