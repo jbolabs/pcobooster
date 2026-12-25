@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { chartWords, joinChordLines } from "./chart-layout";
+import {
+  chartColumns,
+  chartWords,
+  fitsTwoColumns,
+  joinChordLines,
+} from "./chart-layout";
+
+const heading = (text: string) => ({ kind: "heading" as const, text });
+const words = (text: string) => ({
+  kind: "lyric" as const,
+  segments: [{ chord: null, text }],
+});
+const sung = (text: string) => ({
+  kind: "lyric" as const,
+  segments: [{ chord: "G", text }],
+});
 
 describe("chart layout on a phone", () => {
   it("puts each chord of a chord line on the words under its column", () => {
@@ -94,5 +109,82 @@ describe("chart layout on a phone", () => {
         spaced: false,
       },
     ]);
+  });
+});
+
+describe("chart columns on iPad", () => {
+  it("starts the right column at the section nearest the middle", () => {
+    expect(
+      chartColumns([
+        heading("VERSE 1"),
+        words("one"),
+        words("two"),
+        heading("CHORUS"),
+        words("three"),
+        words("four"),
+        heading("VERSE 2"),
+        words("five"),
+      ])
+    ).toStrictEqual([
+      [heading("VERSE 1"), words("one"), words("two")],
+      [
+        heading("CHORUS"),
+        words("three"),
+        words("four"),
+        heading("VERSE 2"),
+        words("five"),
+      ],
+    ]);
+  });
+
+  it("counts the chords above a lyric as a row of their own", () => {
+    // Counting lines alone, the tag (five above, four below) would beat the chorus.
+    expect(
+      chartColumns([
+        heading("VERSE"),
+        sung("one"),
+        sung("two"),
+        heading("CHORUS"),
+        words("three"),
+        heading("TAG"),
+        words("four"),
+        words("five"),
+        words("six"),
+      ])
+    ).toStrictEqual([
+      [heading("VERSE"), sung("one"), sung("two")],
+      [
+        heading("CHORUS"),
+        words("three"),
+        heading("TAG"),
+        words("four"),
+        words("five"),
+        words("six"),
+      ],
+    ]);
+  });
+
+  it("keeps one column when no section starts near the middle", () => {
+    const lines = [
+      heading("VERSE"),
+      words("one"),
+      words("two"),
+      words("three"),
+      words("four"),
+      words("five"),
+      heading("TAG"),
+    ];
+    expect(chartColumns(lines)).toStrictEqual([lines]);
+  });
+
+  it.each([
+    ["iPad 13-inch upright", 1032, 1376, 1, true],
+    ["iPad 13-inch upright, large text", 1032, 1376, 1.5, false],
+    ["iPad 13-inch on its side, large text", 1376, 1032, 1.8, true],
+    ["iPad 11-inch on its side", 1210, 834, 1.5, true],
+    ["iPad 11-inch upright", 834, 1210, 1, false],
+    ["iPhone Pro Max on its side", 956, 440, 1, false],
+  ])("%s", (_name, width, height, textScale, expected) => {
+    expect(fitsTwoColumns({ width, height }, textScale)).toBe(expected);
   });
 });

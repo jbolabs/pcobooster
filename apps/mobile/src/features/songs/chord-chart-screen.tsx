@@ -12,6 +12,7 @@ import {
   ScrollView,
   Settings,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -40,6 +41,7 @@ import {
   chartTargets,
   resolveChartTarget,
 } from "./chart";
+import { fitsTwoColumns } from "./chart-layout";
 import { ChartLines } from "./chart-lines";
 import {
   CHART_TEXT_SIZE_KEY,
@@ -61,6 +63,7 @@ import { useSongPath } from "./use-song-path";
 
 /** Lines stay a comfortable reading length on iPad. */
 const READABLE_WIDTH = 720;
+const TWO_COLUMN_WIDTH = 1200;
 
 const styles = StyleSheet.create({
   chart: { flex: 1 },
@@ -74,6 +77,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     width: "100%",
   },
+  twoColumns: { maxWidth: TWO_COLUMN_WIDTH },
   loading: { gap: Spacing.md, padding: Spacing.lg },
   scroll: { backgroundColor: colors.surfaceCanvas },
 });
@@ -302,35 +306,44 @@ const ChartReading = ({
   arrangement: ChordChartArrangement;
   played: PlayedChart;
   textSize: number;
-}) => (
-  <View style={styles.content}>
-    <OfflineNotice inset={false} savedAt={chart.dataUpdatedAt} />
-    {chart.error === null ? null : (
-      <InfoBanner
-        action={
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              void chart.refetch();
-            }}
-            size="small"
-            title="Retry"
-          />
-        }
-        message={`The chart didn’t refresh, so this is the last one loaded. ${failureMessage(chart.error)}`}
-        tone="destructive"
+}) => {
+  const window = useWindowDimensions();
+  const twoColumns = fitsTwoColumns(window, textSize * window.fontScale);
+  return (
+    <View style={[styles.content, twoColumns ? styles.twoColumns : null]}>
+      <OfflineNotice inset={false} savedAt={chart.dataUpdatedAt} />
+      {chart.error === null ? null : (
+        <InfoBanner
+          action={
+            <PillButton
+              kind="outline"
+              onPress={() => {
+                void chart.refetch();
+              }}
+              size="small"
+              title="Retry"
+            />
+          }
+          message={`The chart didn’t refresh, so this is the last one loaded. ${failureMessage(chart.error)}`}
+          tone="destructive"
+        />
+      )}
+      <AppText color={colors.inkSecondary} font="meta" testID="chart-target">
+        {`${arrangement.name} · ${label}${arrangement.archived ? " · Archived" : ""}`}
+      </AppText>
+      {reading.note === null ? null : <InfoBanner message={reading.note} />}
+      {arrangement.keys.length === 0 ? (
+        <InfoBanner message="This arrangement has no key in Planning Center." />
+      ) : null}
+      <ChartLines
+        lines={reading.lines}
+        scale={textSize}
+        testID="chart-lines"
+        twoColumns={twoColumns}
       />
-    )}
-    <AppText color={colors.inkSecondary} font="meta" testID="chart-target">
-      {`${arrangement.name} · ${label}${arrangement.archived ? " · Archived" : ""}`}
-    </AppText>
-    {reading.note === null ? null : <InfoBanner message={reading.note} />}
-    {arrangement.keys.length === 0 ? (
-      <InfoBanner message="This arrangement has no key in Planning Center." />
-    ) : null}
-    <ChartLines lines={reading.lines} scale={textSize} testID="chart-lines" />
-  </View>
-);
+    </View>
+  );
+};
 
 const ChartBody = ({
   chartsEnabled,
