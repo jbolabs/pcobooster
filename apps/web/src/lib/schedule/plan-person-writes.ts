@@ -2,12 +2,14 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { mutationOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
 import {
   cancelScheduleMutationQueries,
   createOptimisticPlanPersonId,
+  invalidateCandidateHistoryQueries,
   isMissingPlanPersonError,
   optimisticallySchedulePerson,
   optimisticallyUnschedulePlanPerson,
@@ -22,7 +24,8 @@ import type {
   OptimisticScheduleSlot,
   ScheduleMutationInvalidateContext,
 } from "@/hooks/use-schedule-cache-optimism";
-import { scheduleMutationKey } from "@/lib/query-keys";
+import { savedPlanTimes } from "@/lib/plan-cache";
+import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 import { sendHeldRemovals } from "@/lib/schedule/held-removals";
 import { productClient } from "@/product-client";
 
@@ -224,5 +227,103 @@ export const updatePlanPersonStatusMutationOptions = (
       if (isMissingPlanPersonError(error)) {
         settleScheduleMutationQueries(queryClient, variables.context ?? {});
       }
+    },
+  });
+
+/** Sets which of the plan's times someone serves in every cached lineup, where `when` allows it. */
+const setAssignedTimes = (
+  queryClient: QueryClient,
+  planPersonId: string,
+  timeIds: string[],
+  when: (current: string[] | undefined) => boolean = () => true
+) => {
+  queryClient.setQueriesData<TeamPositionGroup[]>(
+    { queryKey: ["team-positions"] },
+    (groups) =>
+      groups?.map((group) => ({
+        ...group,
+        positions: group.positions.map((position) =>
+          position.filledPeople?.some(
+            (person) => person.planPersonId === planPersonId
+          ) === true
+            ? {
+                ...position,
+                filledPeople: position.filledPeople.map((person) =>
+                  person.planPersonId === planPersonId &&
+                  when(person.assignedTimeIds)
+                    ? { ...person, assignedTimeIds: timeIds }
+                    : person
+                ),
+              }
+            : position
+        ),
+      }))
+  );
+};
+
+export interface UpdatePlanPersonTimesInput {
+  serviceTypeId: string;
+  planId: string;
+  planPersonId: string;
+  personId: string;
+  timeIds: string[];
+  /** The times they had, to go back to if Planning Center refuses. */
+  previousTimeIds: string[];
+}
+
+const updatePlanPersonTimes = async ({
+  serviceTypeId,
+  planId,
+  planPersonId,
+  personId,
+  timeIds,
+}: UpdatePlanPersonTimesInput) =>
+  await productClient.run((api) =>
+    api.planPeople.updateTimes({
+      params: { planPersonId, serviceTypeId, planId },
+      payload: { personId, planTimeIds: timeIds },
+    })
+  );
+
+/** Changes which of the plan's times someone serves at once, and puts them back if refused. */
+export const updatePlanPersonTimesMutationOptions = (
+  queryClient: QueryClient,
+  update: typeof updatePlanPersonTimes = updatePlanPersonTimes
+) =>
+  mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: update,
+    onMutate: async ({
+      serviceTypeId,
+      planId,
+      planPersonId,
+      timeIds,
+    }: UpdatePlanPersonTimesInput) => {
+      await cancelScheduleMutationQueries(queryClient, {
+        serviceTypeId,
+        planId,
+      });
+      setAssignedTimes(queryClient, planPersonId, timeIds);
+    },
+    onSuccess: (_saved, { serviceTypeId, planId, personId }) => {
+      savedPlanTimes.clear();
+      settleScheduleMutationQueries(queryClient, {
+        serviceTypeId,
+        planId,
+        personId,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.planTimes(serviceTypeId, planId),
+      });
+      void invalidateCandidateHistoryQueries(queryClient);
+    },
+    onError: (_error, { planPersonId, timeIds, previousTimeIds }) => {
+      // Times changed again since are left alone.
+      setAssignedTimes(
+        queryClient,
+        planPersonId,
+        previousTimeIds,
+        (current) => current?.join(",") === timeIds.join(",")
+      );
     },
   });

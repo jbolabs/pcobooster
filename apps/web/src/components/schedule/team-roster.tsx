@@ -313,7 +313,6 @@ const EditablePersonRow = ({
         onOpenChange={setEditOpen}
         serviceTypeId={context.serviceTypeId}
         planId={context.planId}
-        seriesId={context.seriesId}
         teamId={slot.teamId}
         positionId={slot.positionId}
       />
