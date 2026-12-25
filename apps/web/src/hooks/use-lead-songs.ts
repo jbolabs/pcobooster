@@ -7,6 +7,7 @@ import type { LedSong } from "@pcobooster/planning-center-models/plan-leaders";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useQueries } from "@tanstack/react-query";
 
+import { usePastSongs } from "@/hooks/use-past-songs";
 import { usePeoplePastPlans } from "@/hooks/use-people-past-plans";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { createSongHistoryQueryOptions } from "@/hooks/use-song-history";
@@ -68,19 +69,10 @@ export const useLeadSongs = ({
     { enabled: compares, waitedOn: true }
   );
   const reads = [itemsQuery, ...histories, ...options];
-  const failure = loadFailureOf(reads) ?? past.failure;
-  const known =
+  const isRead =
     people !== undefined &&
     reads.every(({ data }) => data !== undefined) &&
     (!compares || people.every(({ id }) => past.plans.has(id)));
-  if (!known) {
-    return {
-      choices: (people ?? []).map((person) => ({ person, songs: [], led: 0 })),
-      songCount: songIds.length,
-      status: failure === null ? "loading" : "failed",
-      failure,
-    };
-  }
   const plays = new Map(
     songIds.map((songId, index) => [
       songId,
@@ -94,23 +86,45 @@ export const useLeadSongs = ({
     })
   );
   const now = currentDate();
-  const choices = people.map((person): LeaderChoice => {
-    const ledSongs = ledSongsOf({
-      songs,
-      person,
-      candidates,
-      position,
-      pastPositions: past.plans.get(person.id) ?? [],
-      plays,
-      options: optionsById,
-      now,
-    });
+  const { result: ledByPerson, failure: ordersFailure } = usePastSongs(
+    histories.flatMap(({ data }) => data ?? []),
+    (orderOf) =>
+      (isRead ? people : []).map((person) => {
+        const ledSongs = ledSongsOf({
+          songs,
+          person,
+          candidates,
+          position,
+          pastPositions: past.plans.get(person.id) ?? [],
+          plays,
+          options: optionsById,
+          // A plan that can't be opened still says who was on it, and that it listed the song.
+          orderOf: (id) =>
+            orderOf(id) === null
+              ? songs.map(({ songId }) => ({ songId, half: null }))
+              : orderOf(id),
+          now,
+        });
+        return ledSongs === null
+          ? null
+          : {
+              person,
+              songs: ledSongs,
+              led: songIdsIn(ledSongs.filter(({ led }) => led)).size,
+            };
+      }),
+    { waitedOn: true }
+  );
+  const failure = loadFailureOf(reads) ?? past.failure ?? ordersFailure;
+  const choices = ledByPerson.filter((choice) => choice !== null);
+  if (!isRead || choices.length < people.length) {
     return {
-      person,
-      songs: ledSongs,
-      led: songIdsIn(ledSongs.filter(({ led }) => led)).size,
+      choices: (people ?? []).map((person) => ({ person, songs: [], led: 0 })),
+      songCount: songIds.length,
+      status: failure === null ? "loading" : "failed",
+      failure,
     };
-  });
+  }
   return {
     choices: compares
       ? choices.toSorted((a, b) =>

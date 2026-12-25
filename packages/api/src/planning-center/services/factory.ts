@@ -19,7 +19,11 @@ import {
   PlanningCenterPeopleService,
 } from "@pcobooster/api/planning-center/services/people-service";
 import type { PlanningCenterPeopleServiceCaches } from "@pcobooster/api/planning-center/services/people-service";
-import { PlanningCenterPlanItemsService } from "@pcobooster/api/planning-center/services/plan-items-service";
+import {
+  createPlanningCenterPlanItemsServiceCaches,
+  PlanningCenterPlanItemsService,
+} from "@pcobooster/api/planning-center/services/plan-items-service";
+import type { PlanningCenterPlanItemsServiceCaches } from "@pcobooster/api/planning-center/services/plan-items-service";
 import {
   createPlanningCenterPlansServiceCaches,
   PlanningCenterPlansService,
@@ -56,6 +60,7 @@ import type { HttpClient } from "effect/http/HttpClient";
 export interface PlanningCenterReadCaches {
   readonly catalog: PlanningCenterCatalogServiceCaches;
   readonly people: PlanningCenterPeopleServiceCaches;
+  readonly planItems: PlanningCenterPlanItemsServiceCaches;
   readonly plans: PlanningCenterPlansServiceCaches;
   readonly songs: PlanningCenterSongsServiceCaches;
   readonly organizationTimeZones: OrganizationTimeZoneCache;
@@ -71,6 +76,7 @@ export const createPlanningCenterReadCaches = (
 ): PlanningCenterReadCaches => ({
   catalog: createPlanningCenterCatalogServiceCaches(),
   people: createPlanningCenterPeopleServiceCaches(),
+  planItems: createPlanningCenterPlanItemsServiceCaches(),
   plans: createPlanningCenterPlansServiceCaches(),
   songs: createPlanningCenterSongsServiceCaches(),
   organizationTimeZones: createOrganizationTimeZoneCache(),
@@ -99,6 +105,9 @@ export const planningCenterReadCachesForRequest = (
     pages: caches.people.pages.forRequest(),
     allTeamPeople: caches.people.allTeamPeople.forRequest(),
     planWindowRosters: caches.people.planWindowRosters.forRequest(),
+  },
+  planItems: {
+    pastOrders: caches.planItems.pastOrders.forRequest(),
   },
   plans: {
     rangePages: caches.plans.rangePages.forRequest(),
@@ -184,7 +193,7 @@ const createServicesForClient = (
     /** The organization's IANA zone, or the configured fallback; cached per isolate. */
     organizationTimeZone,
     people: new PlanningCenterPeopleService(core, caches.people),
-    planItems: new PlanningCenterPlanItemsService(core),
+    planItems: new PlanningCenterPlanItemsService(core, caches.planItems),
     plans: new PlanningCenterPlansService(
       core,
       organizationTimeZone,

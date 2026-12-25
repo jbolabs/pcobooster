@@ -10,6 +10,7 @@ import {
   deleteRunSheetItem,
   deleteRunSheetTime,
   listNoteCategories,
+  listPastSongs,
   listPlanItems,
   listPlanTimes,
   prepareRunSheetItemCreate,
@@ -30,6 +31,7 @@ export const RunSheetHandlers = Layer.mergeAll(
   HttpApiBuilder.group(ProductApi, "planItems", (handlers) =>
     handlers
       .handle("list", ({ params }) => listPlanItems(params))
+      .handle("pastSongs", ({ payload }) => listPastSongs(payload))
       .handle("create", ({ params, payload }) =>
         preparedWrite(
           prepareRunSheetItemCreate({ ...params, ...payload }),

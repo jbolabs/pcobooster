@@ -1,5 +1,7 @@
 /** Which of a plan's songs someone who could step in has done, as far as Planning Center knows. */
 import { playsMusic } from "@pcobooster/planning-center-models/musicians";
+import { lastPlayedBy } from "@pcobooster/planning-center-models/past-songs";
+import type { PastOrderOf } from "@pcobooster/planning-center-models/past-songs";
 import {
   mayLeadSongs,
   songsToLead,
@@ -21,11 +23,11 @@ export const needsSongs = (positionName: string, teamName: string): boolean =>
 export interface SongDone {
   readonly songId: string;
   readonly title: string;
-  /** When they last played, sang or led on a plan with it in the past year. */
+  /** When they last played, sang or led at a service with it in the past year. */
   readonly last: Date | null;
 }
 
-/** When each song was sung before today; the same for everyone who could step in. */
+/** The plans before today that list each song; the same for everyone who could step in. */
 export interface SongsSung {
   readonly songId: string;
   readonly title: string;
@@ -33,7 +35,7 @@ export interface SongsSung {
 }
 
 /**
- * The plan's songs, each once, with the plans that sang them. Null when a song's past can't be read
+ * The plan's songs, each once, with the plans that list them. Null when a song's past can't be read
  * in full, or when none was sung in the past year: then nobody has done any.
  */
 export const songsSung = (
@@ -58,25 +60,29 @@ export const songsSung = (
 };
 
 /**
- * Each song with when they last did it. Being down for a plan is all Planning Center knows: it
- * doesn't prove that they know the song.
+ * Each song with when they last did it, at their own service. Null until the past orders that
+ * decide it are known. Being down for a plan is all Planning Center knows: it doesn't prove that
+ * they know the song.
  */
 export const songsDoneBy = (
   songs: readonly SongsSung[],
-  seats: readonly PastSeat[]
-): SongDone[] => {
-  const planIds = new Set(
-    seats.flatMap((seat) => (learnedSongs(seat) ? [seat.planId] : []))
-  );
-  return songs.map(({ songId, title, plans }) => {
-    let last: Date | null = null;
-    for (const [planId, day] of plans) {
-      if (planIds.has(planId) && (last === null || day > last)) {
-        last = day;
-      }
-    }
-    return { songId, title, last };
+  seats: readonly PastSeat[],
+  orderOf: PastOrderOf
+): SongDone[] | null => {
+  const learned = seats.filter(learnedSongs);
+  // Every song is looked up before giving up, so all the orders to read are asked for at once.
+  const done = songs.map(({ songId, title, plans }) => {
+    const plays = [...plans].map(([planId, sortDate]) => ({
+      planId,
+      sortDate,
+    }));
+    const last = lastPlayedBy(songId, plays, learned, orderOf);
+    return last === null
+      ? null
+      : { songId, title, last: last.play?.sortDate ?? null };
   });
+  const known = done.filter((song) => song !== null);
+  return known.length === done.length ? known : null;
 };
 
 /** "3 of 4 songs". */

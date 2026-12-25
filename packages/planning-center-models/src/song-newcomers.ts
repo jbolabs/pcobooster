@@ -4,6 +4,8 @@ import { isDeclinedAssignmentStatus } from "@pcobooster/planning-center-models/c
 import type { SongPlays } from "@pcobooster/planning-center-models/earlier-plays";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { playsMusic } from "@pcobooster/planning-center-models/musicians";
+import { lastPlayedBy } from "@pcobooster/planning-center-models/past-songs";
+import type { PastOrderOf } from "@pcobooster/planning-center-models/past-songs";
 import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { itemsToLearn } from "@pcobooster/planning-center-models/songs-to-learn";
@@ -81,7 +83,7 @@ export interface SongPast extends Pick<SongPlays, "truncated"> {
   }[];
 }
 
-/** The plans that sang it before the day, and when; null when that can't be told for sure. */
+/** The plans that list it before the day, and when; null when that can't be told for sure. */
 export const plansBefore = (
   past: SongPast | undefined,
   dayKey: string,
@@ -108,39 +110,59 @@ export interface PastSeat {
   readonly positionName: string;
 }
 
-type PastPlans = ReadonlyMap<string, readonly PastSeat[]>;
-
 /** Whether they played, sang or led there: running a camera that day teaches nobody the songs. */
 export const learnedSongs = ({ positionName, teamName }: PastSeat): boolean =>
   playsMusic(positionName, teamName) || mayLeadSongs(positionName, teamName);
 
+/** What the players did in the past year. */
+export interface PlayersPast {
+  /** By person id. */
+  readonly plans: ReadonlyMap<string, readonly PastSeat[]>;
+  readonly orderOf: PastOrderOf;
+}
+
 /**
- * Who of the players wasn't down to play, sing or lead on a plan with the song in the past year.
- * Null when nobody is new to it, when the church didn't sing it in that year, or when its past or
- * anyone's can't be read in full. Being down for it is all Planning Center knows: it doesn't prove
- * that someone played, or that the song was at their service when one plan holds two.
+ * Who of the players wasn't down to play, sing or lead the song at their own service in the past
+ * year. Null when nobody is new to it, when the church didn't sing it in that year, or when its
+ * past or anyone's can't be told in full. Being down for it is all Planning Center knows: it
+ * doesn't prove that someone played.
  */
 export const newcomersTo = (
-  past: SongPast | undefined,
+  songId: string,
+  histories: ReadonlyMap<string, SongPast>,
   players: readonly Musician[],
-  pastPlans: PastPlans,
+  { plans, orderOf }: PlayersPast,
   /** Today in the congregation's calendar: plans still ahead prove nothing yet. */
   todayKey: string,
   orgTimeZone: string
 ): SongNewcomers | null => {
-  const sungOn = plansBefore(past, todayKey, orgTimeZone);
+  const listedOn = plansBefore(histories.get(songId), todayKey, orgTimeZone);
   if (
-    sungOn === null ||
-    sungOn.size === 0 ||
-    players.some(({ personId }) => !pastPlans.has(personId))
+    listedOn === null ||
+    listedOn.size === 0 ||
+    players.some(({ personId }) => !plans.has(personId))
   ) {
     return null;
   }
-  const people = players.filter(
-    ({ personId }) =>
-      pastPlans
-        .get(personId)
-        ?.some((seat) => sungOn.has(seat.planId) && learnedSongs(seat)) !== true
+  const plays = [...listedOn].map(([planId, sortDate]) => ({
+    planId,
+    sortDate,
+  }));
+  // Everyone is looked up before giving up, so all the orders to read are asked for at once.
+  const lasts = players.map((musician) => ({
+    musician,
+    last: lastPlayedBy(
+      songId,
+      plays,
+      (plans.get(musician.personId) ?? []).filter(learnedSongs),
+      orderOf
+    ),
+  }));
+  if (lasts.some(({ last }) => last === null)) {
+    return null;
+  }
+  const people = lasts.flatMap(({ musician, last }) =>
+    last?.play === null ? [musician] : []
   );
   return people.length === 0 ? null : { people, total: players.length };
 };
@@ -182,7 +204,7 @@ const FEWEST_SONGS = 3;
 export const songNewcomers = (
   { items, times, musicians }: PlanWithPlayers,
   histories: ReadonlyMap<string, SongPast>,
-  pastPlans: PastPlans,
+  past: PlayersPast,
   todayKey: string,
   orgTimeZone: string
 ): PlanNewcomers => {
@@ -201,11 +223,12 @@ export const songNewcomers = (
         return [];
       }
       const found = newcomersTo(
-        histories.get(song.id),
+        song.id,
+        histories,
         needs.flatMap(({ musician, itemIds }) =>
           itemIds.has(id) ? [musician] : []
         ),
-        pastPlans,
+        past,
         todayKey,
         orgTimeZone
       );
