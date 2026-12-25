@@ -152,7 +152,7 @@ export interface PlanInsights {
   transitions: ReadonlyMap<string, KeyTransition>;
   /** Days since each recently repeated song was last played, by item id. */
   recentPlays: ReadonlyMap<string, number>;
-  /** Item ids of songs no service sang in the year before the plan, as far as is known. */
+  /** Item ids of songs no service sang before the plan, as far as is known. */
   newSongs: ReadonlySet<string>;
 }
 

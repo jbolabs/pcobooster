@@ -6,11 +6,13 @@ export interface SongPlays {
   readonly entries: readonly { readonly sortDate: Date }[];
   /** There were more than these. */
   readonly truncated: boolean;
+  /** The last time before that year, when it has none of its own. */
+  readonly lastBefore: Date | null;
 }
 
 /**
- * By song id: the last time any service sang it before the plan's day, or null when none did in
- * the past year. A song whose history isn't known is left out.
+ * By song id: the last time any service sang it before the plan's day, or null when none
+ * ever did. A song whose history isn't known is left out.
  */
 export type EarlierPlays = ReadonlyMap<string, Date | null>;
 
@@ -22,10 +24,12 @@ export const earlierPlaysOf = (
   const dayOf = (date: Date) => formatCalendarDayInTimeZone(date, timeZone);
   const planDay = dayOf(planDate);
   const earlier = new Map<string, Date | null>();
-  for (const [songId, { entries, truncated }] of histories) {
-    const last = entries.find(({ sortDate }) => dayOf(sortDate) < planDay);
-    if (last !== undefined || !truncated) {
-      earlier.set(songId, last?.sortDate ?? null);
+  for (const [songId, { entries, truncated, lastBefore }] of histories) {
+    const last =
+      entries.find(({ sortDate }) => dayOf(sortDate) < planDay)?.sortDate ??
+      lastBefore;
+    if (last !== null || !truncated) {
+      earlier.set(songId, last);
     }
   }
   return earlier;

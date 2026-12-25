@@ -34,10 +34,13 @@ import {
 import type { PlanTimeDependencies } from "@pcobooster/api/modules/planning-center/plan-times";
 import { reorderPlanItems } from "@pcobooster/api/modules/planning-center/reorder-plan-items";
 import { searchSongs } from "@pcobooster/api/modules/planning-center/search-songs";
-import { getSongHistory } from "@pcobooster/api/modules/planning-center/song-history";
+import {
+  getSongHistory,
+  getSongSchedule,
+} from "@pcobooster/api/modules/planning-center/song-history";
 import type {
-  SongHistory,
   SongHistoryEntry,
+  SongSchedule,
 } from "@pcobooster/api/modules/planning-center/song-history";
 import { suggestSongs } from "@pcobooster/api/modules/planning-center/song-suggestions";
 import type { SongSuggestions } from "@pcobooster/api/modules/planning-center/song-suggestions";
@@ -370,18 +373,18 @@ export const suggestRunSheetSongs = (): Effect.Effect<
     return yield* suggestSongs(cacheScope, songsService, new Date());
   }).pipe(withPlanningCenterFaults);
 
-/** The song's plans, and whether Planning Center had more than the one page read. */
+/** The song's plans over the past year and ahead, or the last one before when it had none. */
 export const getRunSheetSongSchedule = (
   input: SongsHistoryInput
 ): Effect.Effect<
-  SongHistory,
+  SongSchedule,
   ApplicationFault,
   OrganizationTimeZone | PlanningCenterSongs
 > =>
   Effect.gen(function* readSongSchedule() {
     const songsService = yield* PlanningCenterSongs;
     const organizationTimeZone = yield* OrganizationTimeZone;
-    return yield* getSongHistory(input.songId, new Date(), {
+    return yield* getSongSchedule(input.songId, new Date(), {
       songs: songsService,
       resolveTimeZone: organizationTimeZone,
     });
@@ -394,7 +397,16 @@ export const getRunSheetSongHistory = (
   SongHistoryEntry[],
   ApplicationFault,
   OrganizationTimeZone | PlanningCenterSongs
-> => Effect.map(getRunSheetSongSchedule(input), (schedule) => schedule.entries);
+> =>
+  Effect.gen(function* readSongHistory() {
+    const songsService = yield* PlanningCenterSongs;
+    const organizationTimeZone = yield* OrganizationTimeZone;
+    const { entries } = yield* getSongHistory(input.songId, new Date(), {
+      songs: songsService,
+      resolveTimeZone: organizationTimeZone,
+    });
+    return entries;
+  }).pipe(withPlanningCenterFaults);
 
 export const getRunSheetSongOptions = (
   input: SongsOptionsInput
