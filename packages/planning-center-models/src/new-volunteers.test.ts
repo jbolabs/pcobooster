@@ -1,7 +1,4 @@
-import {
-  computeNewVolunteers,
-  nextOpenPlan,
-} from "@pcobooster/planning-center-models/new-volunteers";
+import { computeNewVolunteers } from "@pcobooster/planning-center-models/new-volunteers";
 import { describe, expect, it } from "vitest";
 
 const TODAY = "2026-12-24";
@@ -29,11 +26,6 @@ const team = (
       })),
     },
   ],
-});
-
-const plan = (id: string, sortDate: string) => ({
-  id,
-  sortDate: new Date(sortDate),
 });
 
 describe(computeNewVolunteers, () => {
@@ -91,39 +83,5 @@ describe(computeNewVolunteers, () => {
         position.name,
       ])
     ).toStrictEqual([["Ben", "2026-11-01", "Alto"]]);
-  });
-});
-
-describe(nextOpenPlan, () => {
-  it("skips plans already past, days they are away, and days they declined", () => {
-    const next = nextOpenPlan(
-      [
-        plan("later", "2027-01-17T17:00:00Z"),
-        // Sunday January 10, 9:00 AM Pacific.
-        plan("open", "2027-01-10T17:00:00Z"),
-        // Saturday January 2, 6:00 PM Pacific; January 3 in UTC.
-        plan("declined", "2027-01-03T02:00:00Z"),
-        // Sunday December 27, 6:00 PM Pacific; December 28 in UTC.
-        plan("away", "2026-12-28T02:00:00Z"),
-        plan("past", "2026-12-20T17:00:00Z"),
-      ],
-      {
-        blockouts: [
-          {
-            id: "trip",
-            reason: "Trip",
-            description: "Trip",
-            share: true,
-            startsAt: new Date("2026-12-26T08:00:00Z"),
-            endsAt: new Date("2026-12-28T07:59:00Z"),
-          },
-        ],
-        declinedDays: ["2027-01-02"],
-      },
-      new Date("2026-12-24T18:00:00Z"),
-      "America/Los_Angeles"
-    );
-
-    expect(next?.id).toBe("open");
   });
 });

@@ -1,10 +1,5 @@
-import { blockoutDayRange } from "@pcobooster/planning-center-models/blockouts";
-import {
-  formatCalendarDayInTimeZone,
-  orgCalendarDaysRefMinusItem,
-} from "@pcobooster/planning-center-models/calendar";
+import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
 import type { AssignedPosition } from "@pcobooster/planning-center-models/team-coverage";
-import type { Blockout } from "@pcobooster/planning-center-models/types";
 
 /** Given their first position this recently, someone is new to the team. */
 const NEW_DAYS = 90;
@@ -105,52 +100,6 @@ export const computeNewVolunteers = <Member extends VolunteerMember>(
         a.joinedOn.localeCompare(b.joinedOn)
     );
 };
-
-/** What keeps someone from serving on a day. */
-export interface DaysOff {
-  readonly blockouts: readonly Blockout[];
-  /** Org `YYYY-MM-DD` days they said no to. */
-  readonly declinedDays: readonly string[];
-}
-
-/** The plans ahead on days they are not away for and have not declined, soonest first. */
-export const plansTheyCanServe = <
-  Plan extends { readonly sortDate?: Date | undefined },
->(
-  plans: readonly Plan[],
-  { blockouts, declinedDays }: DaysOff,
-  now: Date,
-  orgTimeZone: string
-): (Plan & { sortDate: Date })[] => {
-  const declined = new Set(declinedDays);
-  const blockedRanges = blockouts.map((blockout) =>
-    blockoutDayRange(blockout, orgTimeZone)
-  );
-  return plans
-    .flatMap((plan) => {
-      const { sortDate } = plan;
-      if (sortDate === undefined || sortDate <= now) {
-        return [];
-      }
-      const day = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
-      return declined.has(day) ||
-        blockedRanges.some(({ start, end }) => day >= start && day <= end)
-        ? []
-        : [{ ...plan, sortDate }];
-    })
-    .toSorted((a, b) => a.sortDate.getTime() - b.sortDate.getTime());
-};
-
-/** The soonest of those plans. */
-export const nextOpenPlan = <
-  Plan extends { readonly sortDate?: Date | undefined },
->(
-  plans: readonly Plan[],
-  daysOff: DaysOff,
-  now: Date,
-  orgTimeZone: string
-): (Plan & { sortDate: Date }) | null =>
-  plansTheyCanServe(plans, daysOff, now, orgTimeZone)[0] ?? null;
 
 /** "Keys · Hasn't served yet" or "Keys · Served once". */
 export const describeNewVolunteer = ({
