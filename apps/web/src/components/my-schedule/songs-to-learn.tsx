@@ -37,7 +37,7 @@ const SongRow = ({
   todayKey: string;
   orgTimeZone: string;
 }) => {
-  const { songId, arrangementId, title, keys } = song;
+  const { songId, arrangementId, keyId, title, keys } = song;
   // Someone may not be allowed to read a song's history; the row then says nothing about it.
   const { data: history } = useQuery({
     ...createSongHistoryQueryOptions(songId),
@@ -61,7 +61,12 @@ const SongRow = ({
           {songId === null ? (
             title
           ) : (
-            <SongLink songId={songId} arrangementId={arrangementId} wholeRow>
+            <SongLink
+              songId={songId}
+              arrangementId={arrangementId}
+              keyId={keyId}
+              wholeRow
+            >
               {title}
             </SongLink>
           )}

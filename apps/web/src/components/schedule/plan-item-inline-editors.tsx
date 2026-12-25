@@ -51,6 +51,8 @@ const KeyOptionContent = ({ keyOption }: { keyOption: KeyOption }) => {
 
 interface SongKeyPickerProps {
   item: PlanItem;
+  /** False for a warm-up, whose missing key is nothing to fix. */
+  isNeeded: boolean;
   serviceTypeId: string | null;
   /** The change from the previous song's key: rough ones are flagged, smooth ones get ideas. */
   transition: KeyTransition | null;
@@ -61,6 +63,7 @@ interface SongKeyPickerProps {
 /** The song's key as a chip; picking another key or arrangement saves right away. */
 export const SongKeyPicker = ({
   item,
+  isNeeded,
   serviceTypeId,
   transition,
   onChange,
@@ -106,7 +109,15 @@ export const SongKeyPicker = ({
             />
           }
         >
-          {label ?? <span className="text-status-scheduled">No key</span>}
+          {label ?? (
+            <span
+              className={
+                isNeeded ? "text-status-scheduled" : "text-muted-foreground"
+              }
+            >
+              No key
+            </span>
+          )}
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
           title={`Key for ${item.title}`}

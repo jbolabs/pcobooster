@@ -193,6 +193,7 @@ const PaneHeader = ({
           <SongLink
             songId={item.song.id}
             arrangementId={item.arrangement?.id ?? null}
+            keyId={item.key?.id ?? null}
           >
             {item.song.title}
           </SongLink>
@@ -289,7 +290,7 @@ const SheetActions = ({
           <Link
             to="/songs/$songId"
             params={{ songId: item.song.id }}
-            search={{ arrangement: item.arrangement?.id }}
+            search={{ arrangement: item.arrangement?.id, key: item.key?.id }}
             className={buttonVariants({
               variant: "outline",
               className: "h-11 w-full",

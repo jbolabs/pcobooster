@@ -98,7 +98,8 @@ export const ScheduleEntryRow = ({
   const more =
     positions.length === 1 ? null : (
       <PillButton
-        iconOnly
+        // The round button keeps its size as text grows, so large text gets a word.
+        iconOnly={!isAccessibilitySize}
         kind="secondary"
         onPress={() => {
           showActionSheet(
@@ -117,9 +118,11 @@ export const ScheduleEntryRow = ({
           );
         }}
         size={isPending ? "regular" : "small"}
-        symbol="more"
+        symbol={isAccessibilitySize ? undefined : "more"}
         testID={myScheduleTestIds.more(entry.id)}
-        title={`More for ${entry.serviceTypeName}`}
+        title={
+          isAccessibilitySize ? "More" : `More for ${entry.serviceTypeName}`
+        }
       />
     );
   const times = entry.serviceTimes

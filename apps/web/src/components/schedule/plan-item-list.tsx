@@ -81,6 +81,8 @@ const OFF_CLOCK_LABELS = {
   during: "",
 } as const;
 
+const nameForAction = ({ title }: PlanItem) => title || "plan item";
+
 const RecentPlayHint = ({ days }: { days: number }) => (
   <HoverLabel
     label={`Played ${days === 1 ? "the day" : `${days} days`} before this plan`}
@@ -149,6 +151,7 @@ const HardKeyChange = ({
 const ItemRowContent = ({
   item,
   title,
+  isWarmUp,
   transition,
   recentPlayDays,
   leaders,
@@ -159,6 +162,7 @@ const ItemRowContent = ({
 }: {
   item: PlanItem;
   title: string;
+  isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
   leaders: readonly ItemLeader[];
@@ -198,6 +202,7 @@ const ItemRowContent = ({
               {canEdit ? (
                 <SongKeyPicker
                   item={item}
+                  isNeeded={!isWarmUp}
                   serviceTypeId={serviceTypeId}
                   transition={transition}
                   onChange={(chosenArrangement, key) => {
@@ -327,7 +332,7 @@ export const PlanItemRow = ({
   intentProps,
 }: PlanItemRowProps) => {
   const isHeader = item.itemType === "header";
-  const itemActionLabel = item.title || "plan item";
+  const itemActionLabel = nameForAction(item);
   const displayTitle = item.title || "Untitled item";
   const ran = ranLength(item);
   const timingLabels = [
@@ -427,6 +432,7 @@ export const PlanItemRow = ({
           <ItemRowContent
             item={item}
             title={displayTitle}
+            isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
             leaders={leaders}
