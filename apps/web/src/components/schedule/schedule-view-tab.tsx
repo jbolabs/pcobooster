@@ -33,7 +33,11 @@ import { UnsentNotificationMark } from "@/components/schedule/scheduling-notific
 import { SectionLabel } from "@/components/schedule/section-label";
 import { SelectedPositionHeader } from "@/components/schedule/selected-position-header";
 import { SomeoneElseRow } from "@/components/schedule/someone-else-row";
-import { NoPositions, TeamRoster } from "@/components/schedule/team-roster";
+import {
+  AddTeamButton,
+  NoPositions,
+  TeamRoster,
+} from "@/components/schedule/team-roster";
 import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -52,6 +56,7 @@ import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
+import type { AddPosition } from "@/lib/schedule/add-position";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
@@ -75,10 +80,7 @@ interface ScheduleViewTabProps {
   onSelectSlot: (slot: SlotRef, options?: { replace?: boolean }) => void;
   onClearSlot: () => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
-  onAddPosition?: (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ) => SlotRef | null;
+  onAddPosition?: AddPosition;
   onScheduleSuccess?: () => void;
   onScheduleError: (message: string) => void;
 }
@@ -643,7 +645,19 @@ export const ScheduleViewTab = (props: ScheduleViewTabProps) => {
     !hasPosition &&
     (teamPositionGroups ?? []).length === 0
   ) {
-    return <NoPositions />;
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1">
+        {props.rosterAction}
+        <NoPositions>
+          <AddTeamButton
+            serviceTypeId={props.selectedServiceTypeId}
+            groups={teamPositionGroups ?? []}
+            onAddPosition={props.onAddPosition}
+            onSelectPosition={props.onSelectSlot}
+          />
+        </NoPositions>
+      </div>
+    );
   }
   return (
     <ScheduleViewContent

@@ -1,4 +1,7 @@
-import { getNeededTeamPositionsForPlan } from "@pcobooster/api/modules/planning-center/get-team-positions";
+import {
+  getNeededTeamPositionsForPlan,
+  getServiceTypePositions,
+} from "@pcobooster/api/modules/planning-center/get-team-positions";
 import type { TeamPositionDependencies } from "@pcobooster/api/modules/planning-center/get-team-positions";
 import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
 import { planningCenterBudgetFailures } from "@pcobooster/api/testing/planning-center-failures";
@@ -765,5 +768,33 @@ describe(getNeededTeamPositionsForPlan, () => {
     expect(youthLeader?.filledPeople?.map((entry) => entry.name)).toStrictEqual(
       ["Jake Bodea", "Casey Smith"]
     );
+  });
+});
+
+describe(getServiceTypePositions, () => {
+  it("lists every team's positions by name, whether or not a plan uses them", async () => {
+    const { mocks, dependencies } = createFixture();
+    mocks.getServiceTypeTeamPositionsWithTeams.mockReturnValue(
+      Effect.succeed({
+        data: [
+          teamPosition("tp-1", "team-2", "Tenor"),
+          teamPosition("tp-2", "team-1", "Keys"),
+          teamPosition("tp-3", "team-2", "Alto"),
+        ],
+        included: [team("team-1", "Band"), team("team-2", "Vocals")],
+      })
+    );
+    const groups = await Effect.runPromise(
+      getServiceTypePositions("st-1", dependencies.catalogService)
+    );
+    expect(
+      groups.map(({ teamName, positions }) => [
+        teamName,
+        positions.map(({ id, name }) => `${id} ${name}`),
+      ])
+    ).toStrictEqual([
+      ["Band", ["tp-2 Keys"]],
+      ["Vocals", ["tp-3 Alto", "tp-1 Tenor"]],
+    ]);
   });
 });
