@@ -235,7 +235,7 @@ interface SchedulePeopleListProps {
 
 /** What a candidate's row can't show yet, or at all. */
 const missingPartsOf = (list: PositionCandidateList | null) => ({
-  scorePending: list !== null && !list.complete && list.failedPartCount === 0,
+  scorePending: list !== null && !list.complete && list.partFailure === null,
   historyUnknown: list?.historyUnknown ?? false,
 });
 
@@ -248,21 +248,19 @@ const CandidateListStatus = ({
   if (list === null) {
     return null;
   }
-  const { retryFailed: handleRetry } = list;
-  return list.loadError === null ? (
+  return list.listFailure === null ? (
     <CandidateListProgress
       progress={list.progress}
       isFetching={list.isFetching}
       isEnriching={list.isEnriching}
-      failedPartCount={list.failedPartCount}
-      onRetry={handleRetry}
+      failure={list.partFailure}
     />
   ) : (
     <LoadErrorAlert
       title="Couldn’t load people for this position"
-      error={list.loadError}
-      retrying={list.isFetching}
-      onRetry={handleRetry}
+      error={list.listFailure.error}
+      retrying={list.listFailure.retrying}
+      onRetry={list.listFailure.handleRetry}
     />
   );
 };
