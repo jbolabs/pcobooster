@@ -72,6 +72,10 @@ const panelScrollers = new Map([
     "the key change popover, capped to the room beside its trigger",
   ],
   [
+    "apps/web/src/components/schedule/weeks-team-heading.tsx",
+    "the popover naming who is away",
+  ],
+  [
     "apps/web/src/components/schedule/plan-item-pane.tsx",
     "the plan builder's details pane",
   ],
