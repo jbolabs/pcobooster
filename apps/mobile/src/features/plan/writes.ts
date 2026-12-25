@@ -17,6 +17,7 @@ import type { AssignPerson, RosterPersonLocation } from "./assign-person";
 import { assignmentKey } from "./assignment";
 import type { AssignmentIdentity, RosterAssignment } from "./assignment";
 import { PlanContentWriter } from "./content-writes";
+import { HeldWrite } from "./held-write";
 import { OptimisticList } from "./optimistic-list";
 import {
   requireSavedRequestIds,
@@ -122,6 +123,8 @@ export class PlanWriter {
   private historyBase: Entries<HistoryData> = new Map();
   private readonly pending: ScheduleChange[] = [];
   private assignmentSerial = 0;
+  /** The removal that can still be undone; any later write sends it first. */
+  private held: HeldWrite | null = null;
   private tail: Promise<boolean> = Promise.resolve(true);
   private readonly client: AppClient;
   private readonly cache: QueryClient;
@@ -146,6 +149,7 @@ export class PlanWriter {
     this.onError = onError;
     this.onSuccess = onSuccess;
     const enqueue = async (job: () => Promise<boolean>) => {
+      this.sendHeld();
       const previous = this.tail;
       const result = (async () => {
         await previous;
@@ -447,7 +451,8 @@ export class PlanWriter {
 
   private async write(
     change: ScheduleChange,
-    perform: () => Promise<Performed>
+    perform: () => Promise<Performed>,
+    onSaved: (() => void) | null = this.onSuccess
   ): Promise<Outcome> {
     const transaction = this.roster.stage(change.roster);
     const cancelled = Promise.all([
@@ -473,7 +478,7 @@ export class PlanWriter {
         outcome = await perform();
         if (outcome === "saved") {
           this.commit(change);
-          this.onSuccess();
+          onSaved?.();
         }
       } catch (error) {
         outcome =
@@ -707,7 +712,28 @@ export class PlanWriter {
     return outcome === "saved";
   }
 
-  async remove(assignment: RosterAssignment): Promise<boolean> {
+  /** Sends a removal that is waiting for Undo, before anything reads or changes the plan. */
+  sendHeld(): void {
+    this.held?.send();
+    this.held = null;
+  }
+
+  /** Takes the person off now and sends it later, so it can be undone until then. */
+  removeWithUndo(assignment: RosterAssignment): HeldWrite {
+    const held = new HeldWrite();
+    void (async () => {
+      await this.remove(assignment, held);
+      // Nothing was removed when the person was already gone; there is nothing to undo.
+      held.undo();
+    })();
+    this.held = held;
+    return held;
+  }
+
+  async remove(
+    assignment: RosterAssignment,
+    held?: HeldWrite
+  ): Promise<boolean> {
     const state = this.assignment(assignment);
     if (state === undefined || state.transport.kind === "absent") {
       return false;
@@ -732,6 +758,9 @@ export class PlanWriter {
           ),
       },
       async () => {
+        if (held !== undefined && !(await held.released)) {
+          return "skipped";
+        }
         const savedId = await this.savedAssignment(state, identity);
         if (savedId === undefined) {
           return "skipped";
@@ -749,7 +778,9 @@ export class PlanWriter {
         this.removedAssignmentIds.add(savedId);
         state.transport = { kind: "absent" };
         return "saved";
-      }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
     );
     return outcome === "saved";
   }

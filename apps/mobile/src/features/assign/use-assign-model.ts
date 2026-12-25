@@ -22,6 +22,7 @@ import {
 } from "../../app-shell/visible-queries";
 import { playHaptic } from "../../design/haptics";
 import { useOrgTimeZone } from "../../lib/environment";
+import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "../plan/access";
 import type { AssignPerson } from "../plan/assign-person";
 import type { RosterAssignment } from "../plan/assignment";
@@ -97,7 +98,7 @@ export const useAssignModel = ({
   const [addingPosition, setAddingPosition] = useState(false);
   const [searching, setSearching] = useState(false);
   const [scheduling, setScheduling] = useState<ReadonlySet<string>>(new Set());
-  const [removing, setRemoving] = useState<RosterAssignment | null>(null);
+  const offerUndo = useOfferUndo();
   const [refreshing, setRefreshing] = useState(false);
   const access = useQuery(sharedReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
@@ -203,14 +204,22 @@ export const useAssignModel = ({
   };
   const editCandidate = async (
     assignment: RosterAssignment,
-    status: PersonStatus | "remove"
+    status: PersonStatus
   ) => {
-    if (status !== "remove") {
-      playHaptic(status === "declined" ? "warning" : "selection");
+    playHaptic(status === "declined" ? "warning" : "selection");
+    await writer.setStatus(assignment, status);
+  };
+  /** Takes someone off the position at once, with Undo in place of a question. */
+  const unschedule = (assignment: RosterAssignment | undefined) => {
+    if (assignment === undefined) {
+      return;
     }
-    await (status === "remove"
-      ? writer.remove(assignment)
-      : writer.setStatus(assignment, status));
+    // Undo floats where the next-open offer does.
+    dismissNext();
+    offerUndo(
+      `Unscheduled ${assignment.person.name}`,
+      writer.removeWithUndo(assignment)
+    );
   };
   const showStatus = (assignment: RosterAssignment | undefined) => {
     if (assignment === undefined || !canSchedule) {
@@ -231,12 +240,13 @@ export const useAssignModel = ({
         }
         if (index === 4) {
           setSelected(null);
-          setRemoving(assignment);
+          unschedule(assignment);
         }
       }
     );
   };
   const refresh = () => {
+    writer.sendHeld();
     setRefreshing(true);
     void (async () => {
       try {
@@ -282,8 +292,7 @@ export const useAssignModel = ({
     errors,
     offersNext,
     dismissNext,
-    removing,
-    setRemoving,
+    unschedule,
     refreshing,
     writer,
     features,

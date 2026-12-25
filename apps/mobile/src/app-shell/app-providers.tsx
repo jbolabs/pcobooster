@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 
 import { ErrorToastProvider } from "../components/error-toast";
+import { UndoProvider } from "../components/undo-bar";
 import { colors } from "../design/colors";
 import {
   isApiFailureOrCancellation,
@@ -634,7 +635,9 @@ export const AppProviders = ({ children }: { children: ReactNode }) => (
       <ErrorToastProvider>
         <SessionProvider>
           <FeedbackDraftProvider>
-            <OrganizationTimeZone>{children}</OrganizationTimeZone>
+            <OrganizationTimeZone>
+              <UndoProvider>{children}</UndoProvider>
+            </OrganizationTimeZone>
           </FeedbackDraftProvider>
         </SessionProvider>
       </ErrorToastProvider>
