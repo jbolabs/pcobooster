@@ -33,7 +33,7 @@ import {
 } from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
-import { blockedTimesKeys } from "./roster-away";
+import { blockedTimesKeys } from "./roster-conflicts";
 import { usePlanWriter } from "./use-plan-writer";
 
 export const usePlanShell = () => {

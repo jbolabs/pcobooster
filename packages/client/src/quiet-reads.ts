@@ -1,17 +1,20 @@
 /** Reads for details that are nice to know, sent only while nobody waits on anything else. */
+import { failureStatus } from "@pcobooster/client/product-client";
 import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import type { RequestScheduler } from "@pcobooster/client/request-scheduler";
 import type {
   QueryClient,
-  QueryFunctionContext,
+  QueryExecuteOptions,
   QueryKey,
 } from "@tanstack/query-core";
 
-interface ReadOptions<Data> {
-  queryKey: QueryKey;
-  queryFn: (context: QueryFunctionContext) => Promise<Data>;
-  staleTime: number;
-}
+const FORBIDDEN_STATUS = 403;
+const NOT_FOUND_STATUS = 404;
+
+type ReadOptions<Data, Key extends QueryKey> = Pick<
+  QueryExecuteOptions<Data, Error, Data, Data, Key>,
+  "queryFn" | "queryKey" | "staleTime"
+>;
 
 export interface QuietReads {
   /**
@@ -20,15 +23,15 @@ export interface QuietReads {
    * read fails, and the query that needs it tries again once Planning Center's window has passed.
    * They take one turn together, so pass only a few small ones.
    */
-  readonly readAllQuietly: <Data>(
+  readonly readAllQuietly: <Data, Key extends QueryKey>(
     queryClient: QueryClient,
-    options: readonly ReadOptions<Data>[],
+    options: readonly ReadOptions<Data, Key>[],
     signal: AbortSignal
   ) => Promise<Data[]>;
   /** One read in the speculative lane; see `readAllQuietly`. */
-  readonly readQuietly: <Data>(
+  readonly readQuietly: <Data, Key extends QueryKey>(
     queryClient: QueryClient,
-    options: ReadOptions<Data>,
+    options: ReadOptions<Data, Key>,
     signal: AbortSignal
   ) => Promise<Data>;
 }
@@ -36,9 +39,12 @@ export interface QuietReads {
 export const createQuietReads = (
   scheduler: Pick<RequestScheduler, "runSpeculative">
 ): QuietReads => {
-  const readAllQuietly: QuietReads["readAllQuietly"] = async <Data>(
+  const readAllQuietly: QuietReads["readAllQuietly"] = async <
+    Data,
+    Key extends QueryKey,
+  >(
     queryClient: QueryClient,
-    options: readonly ReadOptions<Data>[],
+    options: readonly ReadOptions<Data, Key>[],
     signal: AbortSignal
   ) => {
     const readAll = async () =>
@@ -50,7 +56,8 @@ export const createQuietReads = (
       );
     if (
       options.every(({ queryKey, staleTime }) =>
-        isQueryFresh(queryClient, queryKey, staleTime)
+        // A rule instead of a number is NaN, which is never fresh: the read takes its turn.
+        isQueryFresh(queryClient, queryKey, Number(staleTime))
       )
     ) {
       return await readAll();
@@ -84,3 +91,18 @@ export const inTurn = async <Item, Result>(
   read: (item: Item) => Promise<Result>
 ): Promise<Result[]> =>
   first === undefined ? [] : [await read(first), ...(await inTurn(rest, read))];
+
+/** A service type the person can't open has nothing to say; every other failure is one. */
+export const orNoAccess = async <Data>(
+  read: Promise<Data>
+): Promise<Data | undefined> => {
+  try {
+    return await read;
+  } catch (error) {
+    const status = error instanceof Error ? failureStatus(error) : undefined;
+    if (status === FORBIDDEN_STATUS || status === NOT_FOUND_STATUS) {
+      return undefined;
+    }
+    throw error;
+  }
+};

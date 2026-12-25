@@ -21,7 +21,7 @@ import type { PlanIds } from "./reads";
 import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
-import { useRosterAway } from "./use-roster-away";
+import { useRosterConflicts } from "./use-roster-conflicts";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
 const showSlotActions = (
@@ -73,7 +73,7 @@ export const PlanLineup = ({
   const navigationPath = useNavigationPath();
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
-  const away = useRosterAway(ids, groups);
+  const conflicts = useRosterConflicts(ids, groups);
   if (groups === undefined) {
     return (
       <View style={{ padding: 16 }}>
@@ -145,7 +145,7 @@ export const PlanLineup = ({
         <TeamSection
           key={group.teamId}
           group={group}
-          away={away}
+          conflicts={conflicts}
           // What was asked for is never hidden inside a closed team.
           collapsed={activeFocus === null && collapsed.has(group.teamId)}
           onToggle={() => {

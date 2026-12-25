@@ -10,7 +10,8 @@
     "./product-client": "./src/product-client.ts",
     "./query": "./src/query.ts",
     "./quiet-reads": "./src/quiet-reads.ts",
-    "./request-scheduler": "./src/request-scheduler.ts"
+    "./request-scheduler": "./src/request-scheduler.ts",
+    "./same-time-plans": "./src/same-time-plans.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/client/src",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@pcobooster/contracts": "workspace:*",
+    "@pcobooster/planning-center-models": "workspace:*",
     "@tanstack/query-core": "5.104.3",
     "effect": "4.2.2"
   },

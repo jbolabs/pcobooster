@@ -30,7 +30,7 @@ import { personStatus } from "./roster";
 import type { PersonStatus } from "./roster";
 import { useOpenPlanningCenterPerson } from "./roster-links";
 import { usePlanWriter } from "./use-plan-writer";
-import { useRosterAway } from "./use-roster-away";
+import { useRosterConflicts } from "./use-roster-conflicts";
 
 const PersonEditor = ({
   ids,
@@ -210,7 +210,7 @@ export const LineupPersonSheet = () => {
     ...planReads.groups(context, ids),
     enabled: plan.data !== undefined,
   });
-  const away = useRosterAway(ids, query.data);
+  const conflicts = useRosterConflicts(ids, query.data);
   const access = useQuery(planReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
   const { canSchedule } = rosterAccess(
@@ -252,7 +252,7 @@ export const LineupPersonSheet = () => {
       ids={ids}
       assignment={rosterAssignment(ids, { teamId, id: positionId }, person)}
       canSchedule={canSchedule}
-      conflict={away.get(personId)}
+      conflict={conflicts.get(personId)}
       caption={`${group?.teamName ?? ""} · ${position?.name ?? ""}`}
     />
   );

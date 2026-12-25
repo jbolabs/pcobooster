@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeFixtureFetch } from "../../harness/fixture-transport";
 import { planReads } from "./reads";
-import { rosterBlockouts } from "./roster-away";
+import { rosterBlockouts } from "./roster-conflicts";
 
 describe(rosterBlockouts, () => {
   it("names the hours scheduled people blocked out, once per five minutes", async () => {

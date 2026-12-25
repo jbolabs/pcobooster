@@ -5,7 +5,10 @@ import {
   findRosterConflicts,
   scheduledPersonIds,
 } from "@pcobooster/planning-center-models/roster-conflicts";
-import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type {
+  OtherPlanRoster,
+  RosterConflict,
+} from "@pcobooster/planning-center-models/roster-conflicts";
 import { parsePlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type {
   PlanTime,
@@ -20,14 +23,17 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { rosterAccess } from "./access";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
-import { rosterBlockouts } from "./roster-away";
+import { rosterBlockouts, sameTimePlans } from "./roster-conflicts";
 
 const NO_GROUPS: TeamPositionGroup[] = [];
 const NO_TIMES: PlanTime[] = [];
+/** Never read: nothing is asked without the plan's date. */
+const NO_DATE = new Date(0);
+const NO_PLANS: OtherPlanRoster[] = [];
 const NOBODY_BLOCKED: ReadonlyMap<string, readonly BlockedTime[]> = new Map();
 
-/** People on an upcoming plan who are away for one of their times, for those who schedule it. */
-export const useRosterAway = (
+/** People on an upcoming plan who are away or on another plan then, for those who schedule it. */
+export const useRosterConflicts = (
   ids: PlanIds,
   groups: readonly TeamPositionGroup[] = NO_GROUPS
 ): ReadonlyMap<string, RosterConflict> => {
@@ -70,14 +76,23 @@ export const useRosterAway = (
     placeholderData: (previous, query) =>
       query?.queryKey[2] === ids.planId ? previous : undefined,
   });
+  const { data: otherPlans = NO_PLANS } = useVisibleQuery({
+    ...sameTimePlans(context, cache, {
+      planId: ids.planId,
+      planDate: planDate ?? NO_DATE,
+      times: times ?? NO_TIMES,
+      orgTimeZone,
+    }),
+    enabled: wanted && times !== undefined && personIds.length > 0,
+  });
   return useMemo(
     () =>
       planDate === null || !wanted
         ? new Map<string, RosterConflict>()
         : findRosterConflicts(
             { groups, times: times ?? NO_TIMES, planDate, orgTimeZone },
-            { blockedByPersonId: blocked, otherPlans: [] }
+            { blockedByPersonId: blocked, otherPlans }
           ),
-    [blocked, groups, orgTimeZone, planDate, times, wanted]
+    [blocked, groups, orgTimeZone, otherPlans, planDate, times, wanted]
   );
 };

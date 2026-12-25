@@ -528,7 +528,7 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
 
 export const TeamSection = ({
   group,
-  away,
+  conflicts,
   collapsed,
   onToggle,
   onSlots,
@@ -538,7 +538,7 @@ export const TeamSection = ({
 }: {
   group: TeamPositionGroup;
   /** People who may not make it, by person id. */
-  away: ReadonlyMap<string, RosterConflict>;
+  conflicts: ReadonlyMap<string, RosterConflict>;
   collapsed: boolean;
   onToggle: () => void;
   onSlots: OpenSlotActions;
@@ -580,7 +580,7 @@ export const TeamSection = ({
                   <PersonRow
                     key={person.personId ?? person.id}
                     person={person}
-                    conflict={away.get(person.personId ?? "")}
+                    conflict={conflicts.get(person.personId ?? "")}
                     onPress={() => {
                       onPerson(person, position);
                     }}
