@@ -53,7 +53,8 @@ export const useRunSheet = (ids: PlanIds) => {
 
   const query = useQuery(planReads.items(context, ids));
   const plan = useQuery(planReads.plan(context, ids));
-  const writer = usePlanWriter(ids).content;
+  const planWriter = usePlanWriter(ids);
+  const writer = planWriter.content;
   const access = useContentAccess(ids.serviceTypeId);
   const [selected, setSelected] = useState<string | null>(null);
   const [palette, setPalette] = useState<PaletteRequest | null>(null);
@@ -114,6 +115,8 @@ export const useRunSheet = (ids: PlanIds) => {
   const requestRemove = (item: PlanItem) => {
     setSelected(null);
     setRemovePresses((count) => count + 1);
+    // Two Undo bars would cover each other, so an offer from another tab ends here.
+    planWriter.sendHeld();
     removals.request(item);
   };
   const save = (

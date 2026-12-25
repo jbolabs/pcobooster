@@ -1,7 +1,10 @@
 import { setTimeout as delay } from "node:timers/promises";
 
 import { makeProductClient } from "@pcobooster/client/product-client";
-import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import type {
+  PlanTime,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
@@ -47,6 +50,8 @@ const setup = async () => {
   );
   return {
     writer,
+    client,
+    cache,
     haptics,
     position,
     name: person.name,
@@ -59,6 +64,30 @@ const setup = async () => {
         await client.run((api) =>
           api.catalog.teamPositions({ params: ids, query: {} })
         )
+      ),
+  };
+};
+
+/** The same plan with its times loaded, by id. */
+const setupTimes = async () => {
+  const { writer, client, cache, haptics } = await setup();
+  const context = { client, scope: "test" };
+  const times = planReads.times(context, ids);
+  await cache.query(times);
+  return {
+    writer,
+    haptics,
+    shownTimes: () =>
+      cache.getQueryData<PlanTime[]>(times.queryKey)?.map(({ id }) => id),
+    savedTimes: async () => {
+      const saved = await client.run((api) =>
+        api.planTimes.list({ params: ids })
+      );
+      return saved.map(({ id }) => id);
+    },
+    roster: () =>
+      cache.getQueryData<TeamPositionGroup[]>(
+        planReads.groups(context, ids).queryKey
       ),
   };
 };
@@ -115,5 +144,37 @@ describe("unscheduling with Undo", () => {
     await expect(
       writer.removeWithUndo(assignment).released
     ).resolves.toBeFalsy();
+  });
+});
+
+describe("deleting a time with Undo", () => {
+  it("takes the time off at once and deletes it only once Undo ends", async () => {
+    const { writer, haptics, shownTimes, savedTimes } = await setupTimes();
+
+    const held = writer.deleteTimeWithUndo("8812610041");
+    await settle();
+    expect(shownTimes()).not.toContain("8812610041");
+    await expect(savedTimes()).resolves.toContain("8812610041");
+
+    held.send();
+    await settle();
+    expect(shownTimes()).not.toContain("8812610041");
+    await expect(savedTimes()).resolves.not.toContain("8812610041");
+    expect(haptics).toStrictEqual([]);
+  });
+
+  it("puts the time and everyone on it back when it is undone", async () => {
+    const { writer, roster, shownTimes, savedTimes } = await setupTimes();
+    const before = roster();
+
+    const held = writer.deleteTimeWithUndo("8812610041");
+    await settle();
+    expect(roster()).not.toStrictEqual(before);
+    held.undo();
+    await settle();
+
+    expect(shownTimes()).toContain("8812610041");
+    expect(roster()).toStrictEqual(before);
+    await expect(savedTimes()).resolves.toContain("8812610041");
   });
 });

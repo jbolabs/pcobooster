@@ -718,16 +718,26 @@ export class PlanWriter {
     this.held = null;
   }
 
-  /** Takes the person off now and sends it later, so it can be undone until then. */
-  removeWithUndo(assignment: RosterAssignment): HeldWrite {
+  /** Shows a change now and sends it later, so it can be undone until then. */
+  private hold(change: (held: HeldWrite) => Promise<boolean>): HeldWrite {
     const held = new HeldWrite();
     void (async () => {
-      await this.remove(assignment, held);
-      // Nothing was removed when the person was already gone; there is nothing to undo.
+      await change(held);
+      // Ends the offer when there was nothing to change, such as someone already gone.
       held.undo();
     })();
     this.held = held;
     return held;
+  }
+
+  removeWithUndo(assignment: RosterAssignment): HeldWrite {
+    return this.hold(async (held) => await this.remove(assignment, held));
+  }
+
+  deleteTimeWithUndo(planTimeId: string): HeldWrite {
+    return this.hold(
+      async (held) => await this.content.deleteTime(planTimeId, held)
+    );
   }
 
   async remove(

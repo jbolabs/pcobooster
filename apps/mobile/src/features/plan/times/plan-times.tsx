@@ -40,6 +40,7 @@ import {
   useColorVariant,
 } from "../../../design/colors";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
+import { useOfferUndo } from "../../../lib/undo";
 import { useContentAccess } from "../content-access";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
@@ -47,7 +48,6 @@ import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { usePlanWriter } from "../use-plan-writer";
-import { requestTimeDelete } from "./confirm-delete";
 import { timeDays } from "./logic";
 import { TimeEditor } from "./time-editor";
 import { TimeRow } from "./time-row";
@@ -69,7 +69,8 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
   const groups = useQuery(planReads.groups(context, ids));
   const plan = useQuery(planReads.plan(context, ids));
   const access = useContentAccess(ids.serviceTypeId);
-  const writer = usePlanWriter(ids).content;
+  const writer = usePlanWriter(ids);
+  const offerUndo = useOfferUndo();
   const [editor, setEditor] = useState<EditorRequest | null>(null);
   const open = (time: PlanTime) => {
     if (!isPlaceholderId(time.id)) {
@@ -77,9 +78,10 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
     }
   };
   const remove = (time: PlanTime) => {
-    requestTimeDelete(() => {
-      void writer.deleteTime(time.id);
-    });
+    offerUndo(
+      `Deleted ${time.name || "Untitled time"}`,
+      writer.deleteTimeWithUndo(time.id)
+    );
   };
   if (times.data === undefined) {
     return (
@@ -104,6 +106,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             refreshable(async () => {
+              writer.sendHeld();
               await refreshWhileOnline(
                 async () =>
                   await Promise.all([times.refetch(), groups.refetch()])
@@ -257,7 +260,8 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
           now={clock.now()}
           planDate={plan.data?.sortDate ?? null}
           canChange={access.canChangeTime}
-          writer={writer}
+          writer={writer.content}
+          onDelete={remove}
           onClose={() => {
             setEditor(null);
           }}
