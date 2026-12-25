@@ -466,7 +466,7 @@ export const SongsCard = ({
       {order?.songs.map((song, index) => (
         <li
           key={song.id}
-          className="flex min-h-11 items-center gap-3 px-3.5 text-sm"
+          className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm"
         >
           <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
             {index + 1}
@@ -475,7 +475,11 @@ export const SongsCard = ({
             {song.songId === null ? (
               song.title
             ) : (
-              <SongLink songId={song.songId} arrangementId={song.arrangementId}>
+              <SongLink
+                songId={song.songId}
+                arrangementId={song.arrangementId}
+                wholeRow
+              >
                 {song.title}
               </SongLink>
             )}

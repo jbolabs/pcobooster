@@ -230,6 +230,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "catalog.updatePlan",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "planItems.noteCategories",
     kind: "read",
     feature: null,

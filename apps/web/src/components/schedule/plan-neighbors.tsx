@@ -2,9 +2,14 @@ import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
 
+import {
+  PlanTitlesEditor,
+  usePlanTitlesEditor,
+} from "@/components/schedule/plan-titles-editor";
+import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
 import {
@@ -141,18 +146,24 @@ export const PlanNeighborList = ({
  */
 export const PlanSwitcher = ({
   neighbors,
-  sortDate,
+  plan: openPlan,
   subtitle,
+  canEditTitle,
   onOpenPlan,
 }: {
   neighbors: PlanNeighbors;
-  sortDate: Date | string | undefined;
+  plan: Plan;
   subtitle: string | null;
+  canEditTitle: boolean;
   onOpenPlan: (direction: PlanDirection, plan: Plan) => void;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
-  const planDate = formatHeaderPlanDate(sortDate, orgTimeZone);
+  const planDate = formatHeaderPlanDate(openPlan.sortDate, orgTimeZone);
+  // Too narrow for both titles; the list below shows the series too.
+  const heading =
+    buildPlanSubtitle(neighbors.serviceTypeName, openPlan.title) ?? subtitle;
   const [open, setOpen] = useState(false);
+  const editor = usePlanTitlesEditor(neighbors.serviceTypeId, openPlan);
   const list = (direction: PlanDirection) => (
     <PlanNeighborList
       direction={direction}
@@ -166,43 +177,67 @@ export const PlanSwitcher = ({
     />
   );
   return (
-    <ResponsivePopover open={open} onOpenChange={setOpen}>
-      <ResponsivePopoverTrigger
-        render={
-          <Item
-            size="row"
-            render={
-              <button
-                type="button"
-                aria-label={`${subtitle ?? neighbors.serviceTypeName}, ${planDate}`}
-              />
-            }
+    <>
+      <ResponsivePopover open={open} onOpenChange={setOpen}>
+        <ResponsivePopoverTrigger
+          render={
+            <Item
+              size="row"
+              render={
+                <button
+                  type="button"
+                  aria-label={`${heading ?? neighbors.serviceTypeName}, ${planDate}`}
+                />
+              }
+            />
+          }
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="min-w-0 text-base leading-tight font-semibold tracking-tight">
+              <MiddleTruncate text={heading ?? neighbors.serviceTypeName} />
+            </span>
+            <span className="text-muted-foreground truncate text-xs tabular-nums">
+              {planDate}
+              {heading === null ? null : ` · ${neighbors.serviceTypeName}`}
+            </span>
+          </span>
+          <ChevronDown
+            className="text-muted-foreground size-4 shrink-0 max-[22.5rem]:hidden"
+            aria-hidden
           />
-        }
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="min-w-0 text-base leading-tight font-semibold tracking-tight">
-            <MiddleTruncate text={subtitle ?? neighbors.serviceTypeName} />
-          </span>
-          <span className="text-muted-foreground truncate text-xs tabular-nums">
-            {planDate}
-            {subtitle === null ? null : ` · ${neighbors.serviceTypeName}`}
-          </span>
-        </span>
-        <ChevronDown
-          className="text-muted-foreground size-4 shrink-0 max-[22.5rem]:hidden"
-          aria-hidden
-        />
-      </ResponsivePopoverTrigger>
-      <ResponsivePopoverContent title={neighbors.serviceTypeName} showTitle>
-        <div className="flex flex-col gap-0.5 p-1.5">
-          {list("previous")}
-          <Item size="row" aria-current="page" variant="selected">
-            <PlanRowText date={sortDate} subtitle={subtitle} />
-          </Item>
-          {list("next")}
-        </div>
-      </ResponsivePopoverContent>
-    </ResponsivePopover>
+        </ResponsivePopoverTrigger>
+        <ResponsivePopoverContent title={neighbors.serviceTypeName} showTitle>
+          <div className="flex flex-col gap-0.5 p-1.5">
+            {list("previous")}
+            <div className="relative">
+              <Item size="row" aria-current="page" variant="selected">
+                <span
+                  className={canEditTitle ? "min-w-0 flex-1 pr-10" : "w-full"}
+                >
+                  <PlanRowText date={openPlan.sortDate} subtitle={subtitle} />
+                </span>
+              </Item>
+              {canEditTitle ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Edit title"
+                  className="absolute inset-y-0 right-1 my-auto"
+                  onClick={() => {
+                    setOpen(false);
+                    editor.handleOpenChange(true);
+                  }}
+                >
+                  <Pencil className="size-4" />
+                </Button>
+              ) : null}
+            </div>
+            {list("next")}
+          </div>
+        </ResponsivePopoverContent>
+      </ResponsivePopover>
+      <PlanTitlesEditor editor={editor} />
+    </>
   );
 };

@@ -1,7 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { AuthSignInCard } from "@/components/auth/auth-sign-in-card";
-import { describeSignInError, sanitizeReturnPath } from "@/lib/auth-redirect";
+import {
+  describeSessionEnding,
+  describeSignInError,
+  sanitizeReturnPath,
+} from "@/lib/auth-redirect";
 import { pageTitle } from "@/lib/page-title";
 import { authSearchSchema } from "@/lib/route-search";
 import {
@@ -12,12 +16,13 @@ import {
 const AuthPage = () => {
   const { returnPath } = Route.useRouteContext();
   const { accounts, now } = Route.useLoaderData();
-  const { error } = Route.useSearch();
+  const { error, ended } = Route.useSearch();
   return (
     <AuthSignInCard
       returnPath={returnPath}
       deviceAccounts={accounts}
       renderedAt={now}
+      sessionEnding={describeSessionEnding(ended ?? null)}
       initialError={describeSignInError(error ?? null)}
       errorCode={error ?? null}
     />

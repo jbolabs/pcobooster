@@ -70,7 +70,7 @@ export const addWithUndo = async (
     toast.error(
       error instanceof Error
         ? formatScheduleClientError(error)
-        : "Failed to schedule"
+        : "Couldn't schedule them."
     );
   }
 };

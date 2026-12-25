@@ -4,7 +4,7 @@ import { LegalContact, LegalPage, PrivacyLink } from "../components/legal";
 import { pageHead } from "../lib/site-head";
 
 const TermsPage = () => (
-  <LegalPage title="Terms of Service">
+  <LegalPage title="Terms of Service" effective="September 28, 2026">
     <p>
       These terms govern your use of pcobooster.com (“PCOBooster,” “the
       service”), operated by Jake Bodea. By signing in or using the service, you

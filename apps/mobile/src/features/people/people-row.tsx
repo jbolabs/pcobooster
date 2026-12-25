@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
 import {
   ActionSheetIOS,
   Pressable,
@@ -23,8 +22,9 @@ import { useToasts } from "../../lib/toasts";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
+import { useOpenPerson } from "./person-selection";
 import { prefetchPerson } from "./reads";
-import { peopleDestinations, peopleTestIds } from "./routes";
+import { peopleTestIds } from "./routes";
 import {
   describePersonTiredness,
   describeSignal,
@@ -35,9 +35,9 @@ import type { PersonSignal } from "./team-health";
 import { PersonTiredness } from "./tiredness";
 import type { RosterPerson } from "./types";
 
-/** Hairlines start under the name, past the avatar. */
 /** From here the text needs the whole width, so tiredness joins it as a line. */
 const ACCESSIBILITY_FONT_SCALE = 1.6;
+/** Hairlines start under the name, past the avatar. */
 const AVATAR_INSET = Spacing.lg + 32 + Spacing.md;
 
 const styles = StyleSheet.create({
@@ -102,12 +102,12 @@ const scheduleLine = (row: PeopleRow): string => {
 
 /** Show details, or Open in Planning Center, from a long press; loads their month ahead. */
 const usePersonActions = () => {
-  const router = useRouter();
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
   const openPlanningCenter = useOpenPlanningCenterPerson();
   const toasts = useToasts();
+  const { open, selectedId } = useOpenPerson();
   const copyName = async (name: string) => {
     try {
       await Clipboard.setStringAsync(name);
@@ -117,9 +117,8 @@ const usePersonActions = () => {
     }
   };
   return {
-    open: (personId: string) => {
-      router.push(peopleDestinations.person(personId));
-    },
+    open,
+    selectedId,
     showActions: (person: RosterPerson) => {
       void prefetchPerson(context, cache, person.id, readSignal());
       ActionSheetIOS.showActionSheetWithOptions(
@@ -135,7 +134,7 @@ const usePersonActions = () => {
         },
         (index) => {
           if (index === 1) {
-            router.push(peopleDestinations.person(person.id));
+            open(person.id);
           } else if (index === 2) {
             openPlanningCenter(person.id);
           } else if (index === 3) {
@@ -167,6 +166,7 @@ export const PersonListRow = ({
   const actions = usePersonActions();
   const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
   const { person } = row;
+  const selected = actions.selectedId === person.id;
   const roles = describeRoles(person, row.member);
   const schedule = detail ?? scheduleLine(row);
   const days = detail === undefined ? row.member?.tirednessDays : undefined;
@@ -184,6 +184,7 @@ export const PersonListRow = ({
           .filter((part) => part !== "")
           .join(", ")}
         accessibilityRole="button"
+        accessibilityState={{ selected }}
         onLongPress={() => {
           actions.showActions(person);
         }}
@@ -192,7 +193,9 @@ export const PersonListRow = ({
         }}
         style={({ pressed }) => [
           styles.row,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          pressed || selected
+            ? { backgroundColor: colors.surfaceHighlight }
+            : null,
         ]}
         testID={peopleTestIds.row(person.id)}
       >

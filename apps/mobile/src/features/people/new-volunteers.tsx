@@ -5,10 +5,10 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
+import { CardHeader } from "../../components/card-header";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -16,7 +16,8 @@ import { Metrics, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { assignHref } from "../plan/reads";
 import { SEPARATOR } from "./dashboard";
-import { peopleDestinations, peopleTestIds } from "./routes";
+import { useOpenPerson } from "./person-selection";
+import { peopleTestIds } from "./routes";
 import { formatDayKey, formatWeekdayDayKey } from "./team-health";
 import { useNextOpenPlan } from "./use-new-volunteers";
 import type { NewVolunteer } from "./use-new-volunteers";
@@ -34,7 +35,6 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.lg,
   },
   card: { marginHorizontal: Spacing.lg },
-  header: { paddingHorizontal: Spacing.lg },
   more: { alignItems: "flex-start", paddingHorizontal: Spacing.lg },
   person: {
     alignItems: "center",
@@ -98,7 +98,7 @@ const VolunteerRow = ({
   volunteer: NewVolunteer;
   separated: boolean;
 }) => {
-  const router = useRouter();
+  const { open } = useOpenPerson();
   const {
     member,
     joinedOn,
@@ -124,7 +124,7 @@ const VolunteerRow = ({
         accessibilityLabel={`${member.name}, ${serving}, ${dates}`}
         accessibilityRole="button"
         onPress={() => {
-          router.push(peopleDestinations.person(member.id));
+          open(member.id);
         }}
         style={({ pressed }) => [
           styles.person,
@@ -166,10 +166,8 @@ export const NewVolunteers = ({
   const shown = showsAll ? entries : entries.slice(0, SHOWN_AT_FIRST);
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <SectionHeader count={entries.length} title="New to the team" />
-      </View>
       <SurfaceCard padding="none" style={styles.card}>
+        <CardHeader summary={String(entries.length)} title="New to the team" />
         {shown.map((volunteer, index) => (
           <VolunteerRow
             key={volunteer.member.id}

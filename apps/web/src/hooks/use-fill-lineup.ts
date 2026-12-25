@@ -122,7 +122,7 @@ export const useFillLineup = ({
             message:
               error instanceof Error
                 ? formatScheduleClientError(error)
-                : "Failed to schedule",
+                : "Couldn't schedule them.",
           });
         }
       }

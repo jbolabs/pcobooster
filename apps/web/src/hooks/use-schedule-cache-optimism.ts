@@ -555,7 +555,20 @@ const updateFilledPersonStatus = (
   }
 
   if (!status) {
-    return removeFilledPerson(position, planPersonId);
+    // They stay on the position as a decline to cover, as the next read lists them.
+    return {
+      ...removeFilledPerson(position, planPersonId),
+      declinedPeople: [
+        ...(position.declinedPeople ?? []),
+        {
+          planPersonId,
+          personId: existingPerson.personId ?? existingPerson.id,
+          name: existingPerson.name,
+          photoThumbnailUrl: existingPerson.photoThumbnailUrl ?? null,
+          reason: null,
+        },
+      ],
+    };
   }
 
   const filledPeople = currentPeople

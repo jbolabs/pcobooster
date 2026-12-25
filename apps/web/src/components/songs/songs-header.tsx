@@ -28,7 +28,7 @@ export const SongsHeader = ({
           });
         }}
       >
-        <TabsList className="h-9 max-md:h-10">
+        <TabsList>
           <TabsTrigger value="library">Library</TabsTrigger>
           <TabsTrigger value="sets">Recent sets</TabsTrigger>
         </TabsList>

@@ -3,11 +3,7 @@ import {
   formatCalendarDayInTimeZone,
   orgCalendarDaysBetween,
 } from "./calendar";
-import {
-  formatCompactDays,
-  songHistoryCountLabel,
-  summarizeSongHistory,
-} from "./song-library";
+import { formatCompactDays } from "./song-library";
 import type { ArrangementOption, KeyOption } from "./types";
 
 /**
@@ -53,25 +49,6 @@ export const splitSongHistory = <Entry extends SongHistoryEntry>(
 
 export const serviceTypeLabel = (name: string): string =>
   name === "" ? "Unknown service" : name;
-
-export interface ServiceTypeCount {
-  readonly name: string;
-  readonly count: number;
-}
-
-/** How the past year splits across service types, most first: "10 at Sunday Gathering". */
-export const serviceTypeCounts = (
-  past: readonly SongHistoryEntry[]
-): ServiceTypeCount[] => {
-  const counts = new Map<string, number>();
-  for (const entry of past) {
-    const name = serviceTypeLabel(entry.serviceTypeName);
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return [...counts]
-    .map(([name, count]) => ({ name, count }))
-    .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-};
 
 /** More than one arrangement shows up in the history, so its rows name theirs. */
 export const historyNamesArrangements = (
@@ -247,24 +224,6 @@ export const songFacts = (
       accessibilityValue: times,
     },
   ];
-};
-
-/** "Sung 12 times in the past year · 10 at Sunday Gathering, 2 at Youth Night". */
-export const historyCountLine = (
-  history: readonly SongHistoryEntry[],
-  now: Date,
-  truncated: boolean
-): string => {
-  const summary = summarizeSongHistory(history, now, null);
-  const label = songHistoryCountLabel(summary, null, truncated);
-  const counts = serviceTypeCounts(splitSongHistory(history, now).past);
-  if (counts.length === 0) {
-    return label;
-  }
-  if (counts.length === 1) {
-    return `${label} · ${counts[0]?.name ?? ""}`;
-  }
-  return `${label} · ${counts.map(({ name, count }) => `${count} at ${name}`).join(", ")}`;
 };
 
 const SECONDS_PER_MINUTE = 60;

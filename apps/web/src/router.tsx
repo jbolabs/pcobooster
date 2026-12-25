@@ -26,7 +26,11 @@ const createQueryClient = (presentationScope: string): QueryClient => {
   const expireSession = browserSessionExpiry();
   return new QueryClient({
     queryCache: createReadErrorCache(captureAnalyticsException, expireSession),
-    mutationCache: new MutationCache({ onError: expireSession }),
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        expireSession?.(error, "write");
+      },
+    }),
     defaultOptions: {
       queries: {
         gcTime: QUERY_GC_TIME_MS,

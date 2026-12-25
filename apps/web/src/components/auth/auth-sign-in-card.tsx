@@ -217,14 +217,35 @@ const forgetDeviceAccount = async (userId: string): Promise<void> => {
   });
 };
 
+const LegalLinks = () => (
+  <p className="text-muted-foreground text-center text-xs">
+    <a
+      className="-m-2 inline-block p-2 underline underline-offset-4"
+      href="/privacy"
+    >
+      Privacy
+    </a>
+    {" · "}
+    <a
+      className="-m-2 inline-block p-2 underline underline-offset-4"
+      href="/terms"
+    >
+      Terms
+    </a>
+  </p>
+);
+
 export const AuthSignInCard = ({
   returnPath,
+  sessionEnding,
   initialError,
   errorCode,
   deviceAccounts,
   renderedAt,
 }: {
   returnPath: string;
+  /** Said in place of the introduction to someone whose session ended under them. */
+  sessionEnding: string | null;
   initialError: string | null;
   /** The provider callback's `?error=` code, reported so failures show up in analytics. */
   errorCode: string | null;
@@ -416,9 +437,10 @@ export const AuthSignInCard = ({
                   {heading}
                 </h1>
                 <p className="text-muted-foreground text-pretty">
-                  {hasRemembered
-                    ? "Choose an account to keep planning."
-                    : "Plan services and schedule your team with your Planning Center account."}
+                  {sessionEnding ??
+                    (hasRemembered
+                      ? "Choose an account to keep planning."
+                      : "Plan services and schedule your team with your Planning Center account.")}
                 </p>
               </div>
 
@@ -504,15 +526,7 @@ export const AuthSignInCard = ({
             ? "Accounts you switched away from stay signed in on this browser. Remove one to sign it out."
             : "You’ll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
         </p>
-        <p className="text-muted-foreground text-center text-xs">
-          <a className="underline underline-offset-4" href="/privacy">
-            Privacy
-          </a>
-          {" · "}
-          <a className="underline underline-offset-4" href="/terms">
-            Terms
-          </a>
-        </p>
+        <LegalLinks />
       </div>
     </main>
   );

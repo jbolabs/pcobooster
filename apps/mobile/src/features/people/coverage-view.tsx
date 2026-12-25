@@ -8,20 +8,19 @@ import type {
   PositionCoverage as PositionCoverageOf,
   PositionPerson as PositionPersonOf,
 } from "@pcobooster/planning-center-models/team-coverage";
-import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
+import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
@@ -30,8 +29,9 @@ import { Metrics, Spacing } from "../../design/metrics";
 import { toneColors } from "../../design/status";
 import { normalizeQuery, peopleCount, teamLabel, teamScope } from "./dashboard";
 import type { PeopleDashboard, PeopleRow } from "./dashboard";
+import { useOpenPerson } from "./person-selection";
 import { peopleReads } from "./reads";
-import { peopleDestinations, peopleTestIds } from "./routes";
+import { peopleTestIds } from "./routes";
 import type { RosterPerson, RosterTeam } from "./types";
 import type { PeopleDashboardModel } from "./use-people-dashboard";
 
@@ -41,7 +41,6 @@ type PositionPerson = PositionPersonOf<RosterPerson>;
 const styles = StyleSheet.create({
   banner: { padding: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
-  header: { gap: Spacing.xxs, paddingHorizontal: Spacing.lg },
   people: { paddingBottom: Spacing.sm },
   person: {
     alignItems: "center",
@@ -58,7 +57,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + 2,
   },
-  section: { gap: Spacing.sm },
   text: { flex: 1, gap: Spacing.xxs },
   title: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
   titleText: { flex: 1 },
@@ -73,7 +71,7 @@ const PersonRow = ({
   entry: PositionPerson;
   loading: boolean;
 }) => {
-  const router = useRouter();
+  const { open, selectedId } = useOpenPerson();
   const { person, active } = entry;
   const served = loading ? "Loading schedule…" : describePositionPerson(entry);
   return (
@@ -81,10 +79,14 @@ const PersonRow = ({
       accessibilityHint="Shows their serving, month, and blockouts"
       accessibilityLabel={`${person.name}, ${served}`}
       accessibilityRole="button"
+      accessibilityState={{ selected: selectedId === person.id }}
       onPress={() => {
-        router.push(peopleDestinations.person(person.id));
+        open(person.id);
       }}
-      style={({ pressed }) => [styles.person, pressed ? pressedStyle : null]}
+      style={({ pressed }) => [
+        styles.person,
+        pressed || selectedId === person.id ? pressedStyle : null,
+      ]}
     >
       <PersonAvatar name={person.name} photoUrl={person.photoThumbnailUrl} />
       <View style={styles.text}>
@@ -198,14 +200,11 @@ const matchesPosition = (position: PositionCoverage, query: string): boolean =>
 
 const TeamCoverage = ({
   team,
-  isOnly,
   rows,
   query,
   todayKey,
 }: {
   team: RosterTeam;
-  /** The summary above already names the only team. */
-  isOnly: boolean;
   /** The scope's rows; the team's own are picked out here. */
   rows: readonly PeopleRow[];
   query: string;
@@ -229,16 +228,6 @@ const TeamCoverage = ({
   const shown = coverage?.filter((position) =>
     matchesPosition(position, query)
   );
-  if (query !== "" && shown?.length === 0) {
-    return (
-      <View style={styles.header}>
-        {isOnly ? null : <SectionHeader title={teamLabel(team)} />}
-        <AppText color={colors.inkSecondary} font="meta">
-          No position or person here matches this search.
-        </AppText>
-      </View>
-    );
-  }
   const isSettled =
     coverage !== undefined &&
     coverage.length > 0 &&
@@ -249,7 +238,9 @@ const TeamCoverage = ({
       shown.length === 0 ? (
         <View style={styles.position}>
           <AppText color={colors.inkSecondary} font="rowDetail">
-            This team has no positions.
+            {query === ""
+              ? "This team has no positions."
+              : "No position or person here matches this search."}
           </AppText>
         </View>
       ) : (
@@ -291,19 +282,13 @@ const TeamCoverage = ({
     );
   }
   return (
-    <View style={styles.section}>
-      <View style={styles.header}>
-        {isOnly ? null : <SectionHeader title={teamLabel(team)} />}
-        {isSettled ? (
-          <AppText color={colors.inkSecondary} font="meta">
-            {describeTeamCoverage(coverage)}
-          </AppText>
-        ) : null}
-      </View>
-      <SurfaceCard padding="none" style={styles.card}>
-        {body}
-      </SurfaceCard>
-    </View>
+    <SurfaceCard padding="none" style={styles.card}>
+      <CardHeader
+        summary={isSettled ? describeTeamCoverage(coverage) : null}
+        title={teamLabel(team)}
+      />
+      {body}
+    </SurfaceCard>
   );
 };
 
@@ -330,49 +315,45 @@ const TeamChoice = ({
     );
   }
   return (
-    <View style={styles.section}>
-      <View style={styles.header}>
-        <SectionHeader title="Choose a team" />
-      </View>
-      <SurfaceCard padding="none" style={styles.card}>
-        {shown.map((team, index) => (
-          <View key={team.id}>
-            {index === 0 ? null : (
-              <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-            )}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                onChoose(team.id);
-              }}
-              style={({ pressed }) => [
-                styles.position,
-                pressed ? pressedStyle : null,
-              ]}
-              testID={peopleTestIds.coverageTeam(team.id)}
-            >
-              <View style={styles.title}>
-                <AppText
-                  color={colors.ink}
-                  font="rowTitleEmphasized"
-                  style={styles.titleText}
-                >
-                  {teamLabel(team)}
-                </AppText>
-                <Glyph
-                  color={colors.inkTertiary}
-                  size={12}
-                  symbol="chevronRight"
-                />
-              </View>
-              <AppText color={colors.inkSecondary} font="meta" tabular>
-                {peopleCount(team.personIds.length)}
+    <SurfaceCard padding="none" style={styles.card}>
+      <CardHeader title="Choose a team" />
+      {shown.map((team, index) => (
+        <View key={team.id}>
+          {index === 0 ? null : (
+            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              onChoose(team.id);
+            }}
+            style={({ pressed }) => [
+              styles.position,
+              pressed ? pressedStyle : null,
+            ]}
+            testID={peopleTestIds.coverageTeam(team.id)}
+          >
+            <View style={styles.title}>
+              <AppText
+                color={colors.ink}
+                font="rowTitleEmphasized"
+                style={styles.titleText}
+              >
+                {teamLabel(team)}
               </AppText>
-            </Pressable>
-          </View>
-        ))}
-      </SurfaceCard>
-    </View>
+              <Glyph
+                color={colors.inkTertiary}
+                size={12}
+                symbol="chevronRight"
+              />
+            </View>
+            <AppText color={colors.inkSecondary} font="meta" tabular>
+              {peopleCount(team.personIds.length)}
+            </AppText>
+          </Pressable>
+        </View>
+      ))}
+    </SurfaceCard>
   );
 };
 
@@ -402,7 +383,6 @@ export const CoverageView = ({
   const { scopeTeams } = model;
   return scopeTeams.map((team) => (
     <TeamCoverage
-      isOnly={scopeTeams.length === 1}
       key={team.id}
       query={query}
       rows={dashboard.scopeRows}

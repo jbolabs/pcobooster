@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreateChordChart } from "@/hooks/use-chord-chart-song";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 
 /** What a new arrangement starts with. */
 export interface ChordChartCreateContent {
@@ -85,13 +86,14 @@ export const ChordChartCreateDialog = ({
   const nameId = useId();
   const [name, setName] = useState("");
   const createChart = useCreateChordChart(songId);
+  const createChartOnce = useMutateOnce(createChart);
   const trimmedName = name.trim();
 
   const create = () => {
-    if (trimmedName === "" || createChart.isPending) {
+    if (trimmedName === "") {
       return;
     }
-    createChart.mutate(
+    createChartOnce(
       {
         songId,
         name: trimmedName,

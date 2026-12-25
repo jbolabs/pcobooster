@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { BackClosesLayer } from "@/components/back-closes-layer";
 import { AppCrash } from "@/components/page-crash";
 import { ProductNotFound } from "@/components/product-not-found";
 import { Providers } from "@/components/providers";
@@ -49,6 +50,7 @@ const RootDocument = ({ children }: { children: ReactNode }) => (
 
 const RootComponent = () => (
   <Providers>
+    <BackClosesLayer />
     <Outlet />
   </Providers>
 );

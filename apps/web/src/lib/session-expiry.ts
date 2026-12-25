@@ -4,6 +4,7 @@ import { failureStatus } from "@pcobooster/client/product-client";
 import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { authClient } from "@/lib/auth-client";
 import { signInPath } from "@/lib/auth-redirect";
+import type { SessionEnding } from "@/lib/auth-redirect";
 
 const UNAUTHENTICATED_STATUS = 401;
 
@@ -16,21 +17,34 @@ export interface SessionExpiryDependencies {
   readonly assign: (path: string) => void;
 }
 
+export type HandleSessionExpiry = (
+  error: Error,
+  request: "read" | "write"
+) => void;
+
 /**
  * Sends the person to sign-in, once, when the API answers 401: their session ended, or
  * Planning Center no longer accepts their connection. The session is ended first, because the
  * sign-in page returns anyone still signed in straight to the app, where the same 401 would
- * repeat. Afterwards sign-in returns them to the page they were on. Any other failure stays
- * with the screen that asked.
+ * repeat. Sign-in says why they are there and returns them to the page they were on. Any other
+ * failure stays with the screen that asked.
  */
 export const createSessionExpiryHandler = ({
   signOut,
   currentUrl,
   assign,
-}: SessionExpiryDependencies): ((error: Error) => void) => {
+}: SessionExpiryDependencies): HandleSessionExpiry => {
   let leaving = false;
-  return (error) => {
-    if (leaving || failureStatus(error) !== UNAUTHENTICATED_STATUS) {
+  let ending: SessionEnding = "signed-out";
+  return (error, request) => {
+    if (failureStatus(error) !== UNAUTHENTICATED_STATUS) {
+      return;
+    }
+    // A write can fail just after the read that started the way out.
+    if (request === "write") {
+      ending = "unsaved";
+    }
+    if (leaving) {
       return;
     }
     const url = currentUrl();
@@ -38,22 +52,19 @@ export const createSessionExpiryHandler = ({
       return;
     }
     leaving = true;
-    const destination = signInPath(url);
     void (async () => {
       try {
         await signOut();
       } catch {
         // Sign-in still opens; a session that outlived this is ended by the next 401.
       }
-      assign(destination);
+      assign(signInPath(url, ending));
     })();
   };
 };
 
 /** The browser's handler, leaving things as a manual sign-out does; none on the server. */
-export const browserSessionExpiry = ():
-  | ((error: Error) => void)
-  | undefined => {
+export const browserSessionExpiry = (): HandleSessionExpiry | undefined => {
   if (import.meta.env.SSR) {
     return undefined;
   }
