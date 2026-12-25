@@ -326,6 +326,8 @@ export const peopleDashboardMonthDaySchema = Schema.Struct({
   serviceTypeName: Schema.optional(Schema.String),
   status: Schema.optional(Schema.String),
   planUrl: Schema.optional(Schema.String),
+  /** Their assignment on that plan; absent when the day stands for several. */
+  planPersonId: Schema.optional(Schema.String),
 });
 
 /** A team position someone served in the last 180 days; `lastServedOn` is an org `YYYY-MM-DD`. */

@@ -47,6 +47,7 @@ export interface PeopleDashboardMonthDay {
   serviceTypeName?: string;
   status?: string;
   planUrl?: string;
+  planPersonId?: string;
 }
 
 /** A team position someone served in the last 180 days. */

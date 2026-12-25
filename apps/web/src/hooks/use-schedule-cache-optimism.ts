@@ -1,5 +1,7 @@
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
+  PeopleDashboardMonthDay,
+  PeopleDashboardPersonDetail,
   PlanWindowHistoryBatch,
   PositionCandidates,
 } from "@pcobooster/contracts/http/people-schemas";
@@ -85,12 +87,15 @@ const activeRefetchTimers = new WeakMap<
 const CANDIDATES_QUERY_KEY = ["people"] as const;
 const WINDOW_HISTORY_QUERY_KEY = ["people-plan-window-history"] as const;
 const CANDIDATE_DETAILS_QUERY_KEY = ["people-candidate-details"] as const;
+const PERSON_DETAIL_QUERY_KEY = ["people-dashboard-person"] as const;
+const PEOPLE_ACTIVITY_QUERY_KEY = ["people-dashboard-activity"] as const;
 
 interface ScheduleMutationSnapshot {
   applied?: ScheduleMutationSnapshot;
   candidates: [QueryKey, PositionCandidates | undefined][];
   windowHistory: [QueryKey, PlanWindowHistoryBatch[] | undefined][];
   teamPositions: [QueryKey, TeamPositionGroup[] | undefined][];
+  personDetails: [QueryKey, PeopleDashboardPersonDetail | undefined][];
 }
 
 const snapshotScheduleCaches = (
@@ -104,6 +109,9 @@ const snapshotScheduleCaches = (
   }),
   teamPositions: queryClient.getQueriesData<TeamPositionGroup[]>({
     queryKey: ["team-positions"],
+  }),
+  personDetails: queryClient.getQueriesData<PeopleDashboardPersonDetail>({
+    queryKey: PERSON_DETAIL_QUERY_KEY,
   }),
 });
 
@@ -210,6 +218,56 @@ const updateCandidateRosterLabels = (
                 selectedPlanRosterLabels: labels.get(candidate.id) ?? [],
               })),
             }
+    );
+  }
+};
+
+const monthDayKey = (entry: PeopleDashboardMonthDay): string =>
+  JSON.stringify([
+    entry.day,
+    entry.kind,
+    entry.planPersonId ?? [
+      entry.positionName,
+      entry.serviceTypeName,
+      entry.status,
+    ],
+  ]);
+
+const withMonthDays = (
+  detail: PeopleDashboardPersonDetail,
+  monthDays: PeopleDashboardMonthDay[]
+): PeopleDashboardPersonDetail => ({
+  ...detail,
+  person: { ...detail.person, monthDays },
+});
+
+const restorePersonDetails = (
+  queryClient: QueryClient,
+  snapshot: ScheduleMutationSnapshot,
+  applied: ScheduleMutationSnapshot
+) => {
+  for (const [index, [key, before]] of snapshot.personDetails.entries()) {
+    const after = applied.personDetails[index]?.[1];
+    if (!before || !after || before === after) {
+      continue;
+    }
+    queryClient.setQueryData<PeopleDashboardPersonDetail>(key, (current) =>
+      current === undefined
+        ? current
+        : withMonthDays(
+            current,
+            // In date order, services before that day's rehearsals, as the API lists them.
+            restoreChangedRows(
+              before.person.monthDays,
+              after.person.monthDays,
+              current.person.monthDays,
+              monthDayKey
+            ).toSorted(
+              (a, b) =>
+                a.day - b.day ||
+                Number(a.kind === "rehearsal") - Number(b.kind === "rehearsal")
+            )
+          )
     );
   }
 };
@@ -322,6 +380,7 @@ export const restoreScheduleCaches = (
     );
   }
   updateCandidateRosterLabels(queryClient, applied);
+  restorePersonDetails(queryClient, snapshot, applied);
 };
 
 interface ScheduleMutationQueryFilters extends InvalidateQueryFilters {
@@ -342,8 +401,24 @@ const getScheduleMutationQueryFilters = (
 ): ScheduleMutationQueryFilters[] => {
   const serviceTypeId = context.serviceTypeId ?? null;
   const planId = context.planId ?? null;
+  const { personId } = context;
 
   return [
+    ...(isNonEmptyString(personId)
+      ? [
+          {
+            queryKey: [...PERSON_DETAIL_QUERY_KEY, personId],
+            refetchInactive: false,
+          },
+          // Only the batch that holds them: each one reads several people's schedules.
+          {
+            queryKey: PEOPLE_ACTIVITY_QUERY_KEY,
+            predicate: ({ queryKey }: { queryKey: QueryKey }) =>
+              queryKey.includes(personId, 1),
+            refetchInactive: false,
+          },
+        ]
+      : []),
     {
       queryKey: ["my-scheduled-plans"],
       refetchInactive: true,
@@ -669,6 +744,31 @@ const updateWindowRosterRows = (
   );
 };
 
+/** The month on a person's own page; a null `status` takes the assignment off it. */
+const updatePersonMonthDays = (
+  queryClient: QueryClient,
+  planPersonId: string,
+  status: "C" | "U" | null
+) => {
+  queryClient.setQueriesData<PeopleDashboardPersonDetail>(
+    { queryKey: PERSON_DETAIL_QUERY_KEY },
+    (detail) =>
+      detail?.person.monthDays.some(
+        (entry) => entry.planPersonId === planPersonId
+      ) === true
+        ? withMonthDays(
+            detail,
+            detail.person.monthDays.flatMap((entry) => {
+              if (entry.planPersonId !== planPersonId) {
+                return [entry];
+              }
+              return status === null ? [] : [{ ...entry, status }];
+            })
+          )
+        : detail
+  );
+};
+
 /** Each person added to a position closes one open slot and covers its oldest decline. */
 const takeOpenSlot = (
   position: TeamPosition,
@@ -859,6 +959,12 @@ export const optimisticallyUpdatePlanPersonStatus = (
     status: statusCode,
     declineReason: null,
   }));
+  // Their page lists only what they are still on.
+  updatePersonMonthDays(
+    queryClient,
+    planPersonId,
+    statusCode === "D" ? null : statusCode
+  );
 
   queryClient.setQueriesData<TeamPositionGroup[]>(
     { queryKey: ["team-positions"] },
@@ -889,6 +995,7 @@ export const optimisticallyUnschedulePlanPerson = (
       : candidate
   );
   updateWindowRosterRows(queryClient, planPersonId, () => null);
+  updatePersonMonthDays(queryClient, planPersonId, null);
 
   queryClient.setQueriesData<TeamPositionGroup[]>(
     { queryKey: ["team-positions"] },
