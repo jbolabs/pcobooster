@@ -4,6 +4,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 import { collectUnnotifiedPeople } from "./scheduling-notifications";
 
@@ -106,6 +107,7 @@ export interface PlanSong {
 }
 
 export interface PlanOrder {
+  /** What the church sings: a warm-up kept as a song isn't one of them. */
   songs: PlanSong[];
   songsWithoutKey: number;
   /** Songs during the service whose length nobody has set, so `serviceLength` leaves them out. */
@@ -158,9 +160,10 @@ export const keyOptionLabelOf = (key: NonNullable<PlanItem["key"]>): string => {
 
 export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
+  const warmUpId = warmUpIdOf(ordered);
   const songs: PlanSong[] = [];
   for (const item of ordered) {
-    if (item.itemType === "song") {
+    if (item.itemType === "song" && item.id !== warmUpId) {
       songs.push({
         id: item.id,
         songId: item.song?.id ?? null,
@@ -178,7 +181,10 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
     songs,
     songsWithoutKey: songs.filter((song) => song.keyLabel === null).length,
     songsWithoutLength: during.filter(
-      (item) => item.itemType === "song" && (item.length ?? 0) <= 0
+      (item) =>
+        item.itemType === "song" &&
+        item.id !== warmUpId &&
+        (item.length ?? 0) <= 0
     ).length,
     serviceLength: during.reduce(
       (sum, item) => sum + Math.max(0, item.length ?? 0),

@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { briefStartLabel } from "@pcobooster/planning-center-models/plan-brief";
 import type {
   BriefItem,
   BriefPosition,
@@ -97,8 +98,7 @@ const itemHtml = (item: BriefItem, timeZone: string): string => {
   if (item.kind === "header") {
     return line("h3", "", item.title);
   }
-  const starts =
-    item.startsAt === null ? "" : formatTimeOfDay(item.startsAt, timeZone);
+  const starts = briefStartLabel(item, timeZone) ?? "";
   const length = item.length === null ? null : formatDuration(item.length);
   const notes = item.notes
     .map(
