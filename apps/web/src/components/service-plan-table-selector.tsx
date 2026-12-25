@@ -443,13 +443,13 @@ const MyScheduledServices = ({
                       }}
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-semibold tabular-nums">
                           {formatCalendarDateLabel(
                             row.sortDate,
                             orgTimeZone,
                             "weekdayMonthDay"
                           )}
-                          <span className="text-status-confirmed truncate text-xs font-medium">
+                          <span className="text-status-confirmed text-xs font-medium">
                             {formatPlanRelativeDay(
                               row.sortDate,
                               now,

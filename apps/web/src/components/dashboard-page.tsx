@@ -635,7 +635,7 @@ export const DashboardPage = ({
     planId: routePlanId,
     dateKey: toPlanDateKey(planReferenceDate),
     groups: teamPositionGroups,
-    times: planTimes,
+    timesQuery: planTimesQuery,
   });
   if (workspaceFailure !== null) {
     return (
