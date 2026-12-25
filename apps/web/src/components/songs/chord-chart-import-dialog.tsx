@@ -199,7 +199,7 @@ export const ChordChartImportDialog = ({
               }
             }}
           >
-            <TabsList className="w-full">
+            <TabsList className="w-full overflow-x-auto overscroll-x-contain">
               <TabsTrigger value="search">Search lyrics</TabsTrigger>
               <TabsTrigger value="paste">Paste</TabsTrigger>
               <TabsTrigger

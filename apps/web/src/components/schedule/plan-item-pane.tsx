@@ -271,10 +271,10 @@ const SheetActions = ({
             href={planningCenterSongUrl(item.song.id)}
             target="_blank"
             rel="noreferrer"
-            className={buttonVariants({
-              variant: "outline",
-              className: "h-11 w-full",
-            })}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-auto min-h-11 w-full whitespace-normal"
+            )}
           >
             <ExternalLink />
             Open in Planning Center
@@ -304,7 +304,7 @@ const SavedSongFields = ({
   item: PlanItem;
   failure: LoadFailure | null;
 }) => (
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1">
     <Field>
       <FieldLabel htmlFor={`pane-arrangement-${item.id}`}>
         Arrangement
@@ -388,7 +388,7 @@ const SongChoices = ({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1">
       <Field>
         <FieldLabel htmlFor={`pane-arrangement-${item.id}`}>
           Arrangement
@@ -492,7 +492,7 @@ const SongFields = ({
     return <SongChoices songOptions={songOptions} {...choices} />;
   }
   return isLoading ? (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1">
       <Skeleton variant="control" className="h-9 w-full" />
       <Skeleton variant="control" className="h-9 w-full" />
     </div>
@@ -569,7 +569,7 @@ const TimingFields = ({
   const [lengthError, setLengthError] = useState<string | null>(null);
   const ran = ranLabel(item);
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1">
       <Field data-invalid={lengthError === null ? undefined : true}>
         <FieldLabel htmlFor={`pane-length-${item.id}`}>Length</FieldLabel>
         <Input
