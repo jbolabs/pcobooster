@@ -168,22 +168,36 @@ export const playersAfter = (
   );
 };
 
-/** By item id, the plan's songs that some of their own service's players are new to. */
+export interface PlanNewcomers {
+  /** By item id, the songs some of their own service's players are new to. */
+  readonly bySong: ReadonlyMap<string, SongNewcomers>;
+  /** Who is new to every song they are on for. Songs new only to them aren't in `bySong`. */
+  readonly toEverySong: readonly Musician[];
+}
+
+/** With fewer songs than this, a mark on each is still short. */
+const FEWEST_SONGS = 3;
+
+/** Who of a plan's players is new to which of its songs, said once where that is all of them. */
 export const songNewcomers = (
   { items, times, musicians }: PlanWithPlayers,
   histories: ReadonlyMap<string, SongPast>,
   pastPlans: PastPlans,
   todayKey: string,
   orgTimeZone: string
-): ReadonlyMap<string, SongNewcomers> => {
+): PlanNewcomers => {
   const spares = sparesOf(items);
   const needs = musicians.map((musician) => ({
     musician,
     itemIds: new Set(itemsToLearn(musician, items, times).map(({ id }) => id)),
   }));
-  return new Map(
-    items.flatMap(({ id, itemType, song }): [string, SongNewcomers][] => {
-      if (itemType !== "song" || song === null || spares.has(id)) {
+  const sungItems = items.filter(
+    ({ id, itemType, song }) =>
+      itemType === "song" && song !== null && !spares.has(id)
+  );
+  const bySong = new Map(
+    sungItems.flatMap(({ id, song }): [string, SongNewcomers][] => {
+      if (song === null) {
         return [];
       }
       const found = newcomersTo(
@@ -198,4 +212,37 @@ export const songNewcomers = (
       return found === null ? [] : [[id, found]];
     })
   );
+  /** A song nobody sang in the past year is new to everyone, and has no mark to say so. */
+  const isUnsung = ({ song }: PlanItem): boolean =>
+    song !== null &&
+    plansBefore(histories.get(song.id), todayKey, orgTimeZone)?.size === 0;
+  const toEverySong = needs.flatMap(({ musician, itemIds }) => {
+    const own = sungItems.filter(({ id }) => itemIds.has(id));
+    const isNewToAll = own.every(
+      (item) =>
+        isUnsung(item) ||
+        bySong
+          .get(item.id)
+          ?.people.some(({ personId }) => personId === musician.personId) ===
+          true
+    );
+    const marked = own.filter(({ id }) => bySong.has(id));
+    return new Set(marked.map(({ song }) => song?.id)).size >= FEWEST_SONGS &&
+      isNewToAll
+      ? [musician]
+      : [];
+  });
+  const saidOnce = new Set(toEverySong.map(({ personId }) => personId));
+  return {
+    bySong: new Map(
+      [...bySong].filter(([, { people }]) =>
+        people.some(({ personId }) => !saidOnce.has(personId))
+      )
+    ),
+    toEverySong,
+  };
 };
+
+/** "1 person is new to every song". */
+export const newToEverySongLabel = (count: number): string =>
+  `${count === 1 ? "1 person is" : `${count} people are`} new to every song`;

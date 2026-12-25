@@ -1,8 +1,12 @@
 import { rehearseReasons } from "@pcobooster/planning-center-models/rehearse-first";
-import type { RehearseSong } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
 import { Drum } from "lucide-react";
 
-import { SongNewcomersMark } from "@/components/songs/song-newcomers-mark";
+import {
+  NewToEverySongMark,
+  SongNewcomersMark,
+} from "@/components/songs/song-newcomers-mark";
 import {
   Panel,
   PanelBody,
@@ -10,12 +14,12 @@ import {
   PanelSection,
 } from "@/components/ui/panel";
 
-/** Songs with why each needs the time. On paper, which goes to other people, nothing names who. */
+/** Songs with why each needs the time, and who needs it for all of them. On paper, which goes to other people, nothing names who. */
 export const RehearseList = ({
-  songs,
+  rehearsal: { songs, newToEverySong },
   surface,
 }: {
-  songs: readonly RehearseSong[];
+  rehearsal: Rehearsal;
   surface: "screen" | "paper";
 }) => (
   <ol className="flex flex-col gap-2 text-sm">
@@ -44,16 +48,29 @@ export const RehearseList = ({
         </li>
       );
     })}
+    {newToEverySong.length === 0 ? null : (
+      <li className="text-muted-foreground flex text-xs">
+        {surface === "screen" ? (
+          <NewToEverySongMark people={newToEverySong} />
+        ) : (
+          newToEverySongLabel(newToEverySong.length)
+        )}
+      </li>
+    )}
   </ol>
 );
 
-export const RehearsePanel = ({ songs }: { songs: readonly RehearseSong[] }) =>
-  songs.length === 0 ? null : (
+export const RehearsePanel = ({
+  rehearsal,
+}: {
+  rehearsal: Rehearsal | null;
+}) =>
+  rehearsal === null ? null : (
     <Panel>
       <PanelHeading icon={<Drum />} title="Rehearse first" />
       <PanelBody>
         <PanelSection>
-          <RehearseList songs={songs} surface="screen" />
+          <RehearseList rehearsal={rehearsal} surface="screen" />
         </PanelSection>
       </PanelBody>
     </Panel>
