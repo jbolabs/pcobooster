@@ -78,7 +78,10 @@ export const SetList = ({
   </section>
 );
 
-/** One song on its own page, in the plan's key or the one an instrument reads it in. A song with no text chart prints nothing. */
+/**
+ * One song on its own page, in the plan's key or the one an instrument reads it in. A song with
+ * no text chart prints nothing.
+ */
 export const SongSheet = ({
   item,
   arrangement,
@@ -96,26 +99,45 @@ export const SongSheet = ({
   });
   return (
     <section className="break-before-page">
-      {instrument === undefined ? null : <PagesFor instrument={instrument} />}
-      <header className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-xl font-semibold">{item.title}</h2>
-        <p className="shrink-0 text-sm">
-          {songFacts({ item, arrangement }, instrument)}
-        </p>
-      </header>
-      {note === null ? null : <p className="mb-3 text-xs">{note}</p>}
-      {item.description.trim() === "" ? null : (
-        <p className="mb-3 text-sm whitespace-pre-line">{item.description}</p>
-      )}
-      <div className="columns-2 gap-10">
-        <PracticeChart
-          paged
-          sections={chartSections(chordsOverWords(lines))}
-          textSize="base"
-          highlighted={null}
-          sectionRef={noSectionRef}
-        />
-      </div>
+      {/* Paper repeats a table's head on every sheet, so a long chart's pages can't be mixed up. */}
+      <table role="presentation" className="w-full">
+        <thead>
+          <tr>
+            <td className="pb-4">
+              {instrument === undefined ? null : (
+                <PagesFor instrument={instrument} />
+              )}
+              <header className="flex items-baseline justify-between gap-4">
+                <h2 className="text-xl font-semibold">{item.title}</h2>
+                <p className="shrink-0 text-sm">
+                  {songFacts({ item, arrangement }, instrument)}
+                </p>
+              </header>
+            </td>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              {note === null ? null : <p className="mb-3 text-xs">{note}</p>}
+              {item.description.trim() === "" ? null : (
+                <p className="mb-3 text-sm whitespace-pre-line">
+                  {item.description}
+                </p>
+              )}
+              <div className="columns-2 gap-10">
+                <PracticeChart
+                  paged
+                  sections={chartSections(chordsOverWords(lines))}
+                  textSize="base"
+                  highlighted={null}
+                  sectionRef={noSectionRef}
+                />
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   );
 };
