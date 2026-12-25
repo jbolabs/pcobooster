@@ -16,7 +16,6 @@ import { failureMessage } from "../../app-shell/queries";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
-import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
@@ -33,7 +32,8 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
-import { RECENT_SETS_HREF } from "./reads";
+import { RECENT_SETS_HREF, ROTATION_HREF } from "./reads";
+import { RowSeparator } from "./row-separator";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -49,10 +49,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.sm,
     paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
-  },
-  separator: {
-    backgroundColor: colors.surfaceCard,
-    marginHorizontal: Spacing.lg,
   },
   setsCard: { marginHorizontal: Spacing.lg, marginVertical: Spacing.sm },
   setsRow: {
@@ -98,12 +94,6 @@ const LibrarySkeleton = () => (
         </View>
       ))}
     </SurfaceCard>
-  </View>
-);
-
-const RowSeparator = () => (
-  <View style={styles.separator}>
-    <Hairline color={colors.hairlineSubtle} />
   </View>
 );
 
@@ -313,25 +303,33 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
     </View>
   );
 
-/** The way to the last few sets, above the songs themselves. */
-const RecentSetsRow = () => {
+const PLAYED_LINKS = [
+  { href: RECENT_SETS_HREF, testID: "songs-recent-sets", title: "Recent sets" },
+  { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
+] as const;
+
+/** The ways to what was played lately, above the songs themselves. */
+const PlayedLinks = () => {
   const router = useRouter();
   return (
     <SurfaceCard padding="none" style={styles.setsCard}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          router.push(RECENT_SETS_HREF);
-        }}
-        style={({ pressed }) => [
-          styles.setsRow,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-        ]}
-        testID="songs-recent-sets"
-      >
-        <AppText font="rowTitle">Recent sets</AppText>
-        <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
-      </Pressable>
+      {PLAYED_LINKS.map(({ href, testID, title }) => (
+        <Pressable
+          accessibilityRole="button"
+          key={href}
+          onPress={() => {
+            router.push(href);
+          }}
+          style={({ pressed }) => [
+            styles.setsRow,
+            pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          ]}
+          testID={testID}
+        >
+          <AppText font="rowTitle">{title}</AppText>
+          <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+        </Pressable>
+      ))}
     </SurfaceCard>
   );
 };
@@ -397,7 +395,7 @@ export const SongsHome = () => {
             <OfflineNotice savedAt={model.library.dataUpdatedAt} />
             <RefreshFailure model={model} />
             <Summary model={model} />
-            {model.isSearching || model.isTidying ? null : <RecentSetsRow />}
+            {model.isSearching || model.isTidying ? null : <PlayedLinks />}
           </>
         }
         contentContainerStyle={styles.content}

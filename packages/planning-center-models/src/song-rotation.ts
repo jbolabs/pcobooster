@@ -1,6 +1,12 @@
 /** How often each song comes around at one service type: songs against the services they were in. */
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { splitSets } from "@pcobooster/planning-center-models/recent-sets";
+import type {
+  DatedPlan,
+  SplitSets,
+} from "@pcobooster/planning-center-models/recent-sets";
+import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 
 /** One service and its run sheet. */
 export interface RotationService {
@@ -81,4 +87,100 @@ export const buildSongRotation = (
         (b.lastPlayed?.getTime() ?? 0) - (a.lastPlayed?.getTime() ?? 0) ||
         a.title.localeCompare(b.title)
     );
+};
+
+/** The nearest dates on each side of today, for a list with no room for every service. */
+export const nearestDates = (
+  { lastPlayed, nextPlanned }: RotationRow,
+  timeZone: string
+): string =>
+  [
+    { label: "Last", date: lastPlayed },
+    { label: "Next", date: nextPlanned },
+  ]
+    .flatMap(({ label, date }) =>
+      date === null
+        ? []
+        : [`${label} ${formatCalendarDateLabel(date, timeZone, "monthDay")}`]
+    )
+    .join(" · ");
+
+/** A page is about eight weeks: two 30-day windows of plans, two weeks ahead always included. */
+export const ROTATION_WINDOWS_PER_PAGE = 2;
+/** Each service is one read, so a church with services most days gets fewer weeks a page. */
+const SERVICES_PER_PAGE = 12;
+
+/** The windows a page reads: the one ahead, then its own and every earlier page's. */
+const windowCount = (pageIndex: number) =>
+  1 + (pageIndex + 1) * ROTATION_WINDOWS_PER_PAGE;
+
+/**
+ * Each page's services, latest first, later pages holding the earlier ones too. `windows` are
+ * the plans of each `setWindows` window, undefined until read.
+ */
+export const rotationPages = (
+  windows: readonly (readonly Plan[] | undefined)[],
+  pages: number,
+  todayKey: string,
+  timeZone: string
+): SplitSets[] =>
+  Array.from({ length: pages }, (_, index) => {
+    const { upcoming, past } = splitSets(
+      windows.slice(0, windowCount(index)).flatMap((plans) => plans ?? []),
+      todayKey,
+      timeZone
+    );
+    return {
+      upcoming: upcoming.toReversed(),
+      past: past.slice(0, (index + 1) * SERVICES_PER_PAGE),
+    };
+  });
+
+/** One plan's run sheet read: its items once they are here, and whether it is still on its way. */
+export interface RunSheetRead {
+  readonly items: readonly PlanItem[] | undefined;
+  readonly isSettled: boolean;
+}
+
+export interface SongRotation {
+  /** Latest first; the first `upcomingCount` are still ahead. */
+  readonly services: readonly DatedPlan[];
+  readonly upcomingCount: number;
+  readonly rows: readonly RotationRow[];
+}
+
+/**
+ * The rotation over the longest page that is all read, or null before the first is. A page
+ * joins whole, so counts are never of half a page and rows move once.
+ */
+export const rotationOfPages = (
+  pages: readonly SplitSets[],
+  settledWindows: readonly boolean[],
+  runSheets: ReadonlyMap<string, RunSheetRead>
+): SongRotation | null => {
+  const page = pages.findLast(
+    ({ upcoming, past }, index) =>
+      settledWindows.slice(0, windowCount(index)).every(Boolean) &&
+      [...upcoming, ...past].every(
+        ({ id }) => runSheets.get(id)?.isSettled === true
+      )
+  );
+  if (page === undefined) {
+    return null;
+  }
+  // A service whose songs didn't load is left out: a blank would read as not played.
+  const isRead = ({ id }: DatedPlan) => runSheets.get(id)?.items !== undefined;
+  const upcoming = page.upcoming.filter(isRead);
+  const services = [...upcoming, ...page.past.filter(isRead)];
+  return {
+    services,
+    upcomingCount: upcoming.length,
+    rows: buildSongRotation(
+      services.map(({ id, sortDate }) => ({
+        sortDate,
+        items: runSheets.get(id)?.items ?? [],
+      })),
+      upcoming.length
+    ),
+  };
 };
