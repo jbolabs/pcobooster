@@ -19,6 +19,7 @@ import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useToasts } from "../../lib/toasts";
 import { AddToPlanButton } from "./add-to-plan";
+import { chartTargetId, openingChart } from "./chart";
 import { songLoadFailureCopy } from "./detail";
 import { songChartHref } from "./reads";
 import { copySongTitle } from "./song-actions";
@@ -211,14 +212,31 @@ export const SongDetailPane = ({ songId }: { songId: string }) => {
  * (from a link or the run sheet); chart parts hide when it is off. Pull to refresh.
  */
 export const SongDetailScreen = () => {
-  const { songId } = useLocalSearchParams<{ songId: string }>();
-  const model = useSongDetail(songId);
+  const { songId, arrangement, keyId } = useLocalSearchParams<{
+    songId: string;
+    arrangement?: string;
+    keyId?: string;
+  }>();
+  const model = useSongDetail(songId, {
+    arrangementId: arrangement ?? null,
+    keyId: keyId ?? null,
+  });
   const router = useRouter();
   const songPath = useSongPath();
   const toasts = useToasts();
   const openChart = () => {
-    const [first] = model.chartArrangements;
-    router.push(songPath(songChartHref(songId, first?.id)));
+    const shown = openingChart(model.chartArrangements, model.openedIn);
+    router.push(
+      songPath(
+        shown === null
+          ? songChartHref(songId, arrangement ?? model.chartArrangements[0]?.id)
+          : songChartHref(
+              songId,
+              shown.arrangement.id,
+              chartTargetId(shown.target)
+            )
+      )
+    );
   };
   return (
     <>

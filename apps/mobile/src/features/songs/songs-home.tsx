@@ -34,7 +34,7 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
-import { RECENT_SETS_HREF, ROTATION_HREF } from "./reads";
+import { SETS_HREF, ROTATION_HREF } from "./reads";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -310,7 +310,7 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
   );
 
 const PLAYED_LINKS = [
-  { href: RECENT_SETS_HREF, testID: "songs-recent-sets", title: "Recent sets" },
+  { href: SETS_HREF, testID: "songs-sets", title: "Sets" },
   { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
 ] as const;
 
