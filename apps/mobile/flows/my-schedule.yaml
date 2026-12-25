@@ -30,3 +30,5 @@ appId: com.pcobooster.ios
     notVisible: "This declines a request"
     timeout: 10000
 - takeScreenshot: my-schedule-blocked
+# The page comes back to the calendar, with its month in view.
+- assertVisible: "October 2026"

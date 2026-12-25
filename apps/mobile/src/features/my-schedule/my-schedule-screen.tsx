@@ -7,6 +7,7 @@ import {
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { Stack, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -18,7 +19,6 @@ import {
   View,
 } from "react-native";
 import type { ScrollViewInstance } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePullToRefresh } from "../../app-shell/connection";
 import { InfoBanner } from "../../components/info-banner";
@@ -39,9 +39,6 @@ import { ScheduleMonth } from "./schedule-month";
 import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
-
-/** The standard iOS bar, which the page scrolls under. */
-const NAVIGATION_BAR_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   content: {
@@ -145,7 +142,7 @@ export const MyScheduleScreen = () => {
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const pull = usePullToRefresh(model.refresh);
-  const headerHeight = useSafeAreaInsets().top + NAVIGATION_BAR_HEIGHT;
+  const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
 
@@ -156,7 +153,8 @@ export const MyScheduleScreen = () => {
     // After the panel and any declined request have left the page.
     requestAnimationFrame(() => {
       scroll.current?.scrollTo({
-        y: Math.max(-headerHeight, calendarTop.current - headerHeight),
+        // The page scrolls under the navigation bar.
+        y: calendarTop.current - headerHeight,
         animated: true,
       });
     });
@@ -167,6 +165,8 @@ export const MyScheduleScreen = () => {
       <Stack.Screen options={{ title: "My schedule" }} />
       <ScrollView
         ref={scroll}
+        // With no request above it the calendar rests below the bar, at an offset under zero.
+        scrollToOverflowEnabled={model.pending.length === 0}
         // Only the reason field needs room; the decline prompt keeps its own.
         automaticallyAdjustKeyboardInsets={picked !== null}
         contentContainerStyle={styles.content}
