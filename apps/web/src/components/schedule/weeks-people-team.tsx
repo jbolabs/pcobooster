@@ -230,6 +230,7 @@ export const WeeksPeopleTeam = ({
         teamName={teamName}
         weeks={weeks}
         query={query}
+        openingsQuery={positions}
       />
       {rows.map(({ person, served, cells }) => {
         const positionIds = new Set(
