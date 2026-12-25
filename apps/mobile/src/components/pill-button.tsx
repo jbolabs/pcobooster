@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import type { ColorValue } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
@@ -101,6 +101,15 @@ const styles = StyleSheet.create({
   wide: { alignSelf: "stretch" },
 });
 
+/** Grows with the title beside it. A round button keeps its size, so its symbol does too. */
+const useSymbolSize = (
+  font: FontName | TextStyleName,
+  isFixed: boolean
+): number => {
+  const { fontScale } = useWindowDimensions();
+  return fontSize(font) * ICON_SCALE * (isFixed ? 1 : Math.max(1, fontScale));
+};
+
 interface PillButtonProps {
   readonly title: string;
   readonly onPress: () => void;
@@ -140,6 +149,7 @@ export const PillButton = ({
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
   const metrics = sizes[size];
+  const symbolSize = useSymbolSize(metrics.font, iconOnly);
   // Most sizes are shorter than a tap target; the slop makes up the difference. A title is wide
   // enough already, and slop beside it would reach into the next button.
   const slop = Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2);
@@ -188,7 +198,7 @@ export const PillButton = ({
         {symbol === undefined ? null : (
           <Glyph
             color={ink}
-            size={fontSize(metrics.font) * ICON_SCALE}
+            size={symbolSize}
             symbol={symbol}
             weight="medium"
           />

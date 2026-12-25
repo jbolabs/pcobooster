@@ -29,6 +29,10 @@ export const peopleTestIds = {
   person: (personId: string) => `person-${personId}`,
   /** The answer menu for the day's assignment. */
   answer: (day: number, kind: string) => `person-answer-${day}-${kind}`,
+  schedule: "person-schedule",
+  laterPlans: "person-later-plans",
+  opening: (planId: string, positionId: string) =>
+    `person-opening-${planId}-${positionId}`,
   monthPrevious: "person-month-previous",
   monthNext: "person-month-next",
   blockouts: "person-blockouts",

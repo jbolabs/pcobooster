@@ -13,6 +13,7 @@
     "./lineup-suggestions": "./src/lineup-suggestions.ts",
     "./open-seats": "./src/open-seats.ts",
     "./person-availability": "./src/person-availability.ts",
+    "./person-openings": "./src/person-openings.ts",
     "./varied-pairings": "./src/varied-pairings.ts",
     "./weeks-lineup": "./src/weeks-lineup.ts",
     "./tiredness": "./src/tiredness.ts",
