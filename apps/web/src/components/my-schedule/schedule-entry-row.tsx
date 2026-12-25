@@ -174,6 +174,7 @@ export const ScheduleEntryRow = ({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="max-sm:order-last"
                   aria-label={`More for ${label}`}
                 />
               }
