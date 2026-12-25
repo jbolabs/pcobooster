@@ -22,6 +22,7 @@ import {
   toPlanDateKey,
 } from "@/hooks/use-position-candidates";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
+import { useFoldUsuallyOpen } from "@/hooks/use-usual-staffing";
 import { currentDate } from "@/lib/clock";
 import { savedTeamPositions } from "@/lib/plan-cache";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
@@ -34,7 +35,7 @@ export interface WeekPlan {
   plan: Plan;
   /** The plan's sort instant as an ISO string. */
   dateKey: string;
-  /** Undefined until its positions load. */
+  /** Undefined until its positions load. Spots usually left open are set apart. */
   groups: TeamPositionGroup[] | undefined;
   /** False while `groups` is this browser's saved copy, which may show filled seats as open. */
   current: boolean;
@@ -72,12 +73,16 @@ export const useWeeks = (serviceTypeId: string) => {
       return options;
     }),
   });
-  const weeks = upcoming.map((week, index): WeekPlan => ({
-    ...week,
-    groups: positionQueries[index]?.data,
-    // A saved roster reads as last updated at time zero.
-    current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
-  }));
+  const fold = useFoldUsuallyOpen(serviceTypeId);
+  const weeks = upcoming.map((week, index): WeekPlan => {
+    const groups = positionQueries[index]?.data;
+    return {
+      ...week,
+      groups: groups === undefined ? undefined : fold(groups),
+      // A saved roster reads as last updated at time zero.
+      current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
+    };
+  });
   const failed = positionQueries.find(({ isError }) => isError);
   return {
     weeks,

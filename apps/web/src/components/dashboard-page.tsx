@@ -712,6 +712,7 @@ export const DashboardPage = ({
               planId={routePlanId}
               selectedPlan={selectedPlan}
               teamPositionsQuery={teamPositionsQuery}
+              teamPositionGroups={teamPositionGroups}
               planTimesQuery={planTimesQuery}
               conflicts={conflicts}
               getSlotIntentProps={getSlotIntentProps}
@@ -819,7 +820,12 @@ export const DashboardPage = ({
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               heading={briefHeading}
-              teamPositionsQuery={teamPositionsQuery}
+              teamPositionsQuery={{
+                data: teamPositionGroups,
+                error: teamPositionsQuery.error,
+                isFetching: teamPositionsQuery.isFetching,
+                refetch: teamPositionsQuery.refetch,
+              }}
               planTimesQuery={planTimesQuery}
             />
           </TabsContent>

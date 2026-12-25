@@ -3,6 +3,11 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import {
+  countUsuallyOpen,
+  isUsuallyLeftOpen,
+  usuallyOpenPart,
+} from "@pcobooster/planning-center-models/usual-staffing";
 
 export interface WeeksGridRow {
   key: string;
@@ -57,6 +62,45 @@ export const buildWeeksGrid = (
       ),
     }))
     .toSorted((a, b) => a.teamName.localeCompare(b.teamName));
+};
+
+export interface SplitWeeksRows {
+  rows: WeeksGridRow[];
+  usuallyOpenRows: WeeksGridRow[];
+  usuallyOpenCount: number;
+}
+
+/** Nobody is on it and nothing on it is needed. */
+const isIdle = (position: TeamPosition | null): boolean =>
+  position === null ||
+  isUsuallyLeftOpen(position) ||
+  (openSlotCount(position) === 0 &&
+    (position.filledPeople ?? []).length === 0 &&
+    (position.declinedPeople ?? []).length === 0);
+
+/**
+ * Sets the spots usually left open apart: `rows` drops the positions nothing else happens on, and
+ * `usuallyOpenRows` holds only those spots, a position that has both on each side.
+ */
+export const splitUsuallyOpen = (
+  rows: readonly WeeksGridRow[]
+): SplitWeeksRows => {
+  const usuallyOpenRows = rows.flatMap((row) => {
+    const cells = row.cells.map((position) =>
+      position === null ? null : usuallyOpenPart(position)
+    );
+    return cells.every((cell) => cell === null) ? [] : [{ ...row, cells }];
+  });
+  const apart = new Set(usuallyOpenRows.map(({ key }) => key));
+  return {
+    rows: rows.filter(
+      ({ key, cells }) => !(apart.has(key) && cells.every(isIdle))
+    ),
+    usuallyOpenRows,
+    usuallyOpenCount: countUsuallyOpen(
+      rows.flatMap(({ cells }) => cells.filter((cell) => cell !== null))
+    ),
+  };
 };
 
 export interface WeekCounts {
