@@ -1,12 +1,8 @@
 import { ParentLink } from "@/components/parent-link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export const BackToServices = () => (
-  <Button
-    variant="outline"
-    nativeButton={false}
-    render={<ParentLink to="/services" />}
-  >
+  <ParentLink to="/services" className={buttonVariants({ variant: "outline" })}>
     Go to Services
-  </Button>
+  </ParentLink>
 );
