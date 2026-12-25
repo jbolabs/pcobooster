@@ -1,5 +1,8 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { seeSongs } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  seenSongsOf,
+  seeSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { listsEverySong } from "@pcobooster/planning-center-models/songs-to-learn";
 import type { SongsToLearnDay } from "@pcobooster/planning-center-models/songs-to-learn";
@@ -26,7 +29,7 @@ export const useCompareSongs = () => {
   const plans = useMemo(() => parseSeenPlans(stored), [stored]);
   const today = useSeenSongsDay();
   return (planId: string, items: readonly PlanItem[]): SeenSongs =>
-    seeSongs(plans.get(planId), items, today);
+    seeSongs(seenSongsOf(plans, planId), items, today);
 };
 
 /** One plan's songs with what changed, remembered once they have been `shown`. */

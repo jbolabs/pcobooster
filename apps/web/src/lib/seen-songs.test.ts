@@ -54,8 +54,8 @@ const songIn = (startingKey: string): PlanItem => ({
 });
 
 const remembered = () =>
-  [...parseSeenPlans(readBrowserStorage(SEEN_SONGS_STORAGE_KEY))].map(
-    ([planId, songs]) =>
+  parseSeenPlans(readBrowserStorage(SEEN_SONGS_STORAGE_KEY)).map(
+    ({ planId, songs }) =>
       `${planId}: ${songs.grace?.key ?? "none"}, ${songChangeNote(songs.grace) ?? "same"}`
   );
 

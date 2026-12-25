@@ -191,6 +191,20 @@ export const MyScheduleScreen = () => {
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
+  /** Where the page is scrolled to, and where the songs start on it. */
+  const view = useRef({
+    top: 0,
+    height: 0,
+    songsTop: Number.POSITIVE_INFINITY,
+  });
+  const [songsOnScreen, setSongsOnScreen] = useState(false);
+  const trackSongs = (change: Partial<typeof view.current>) => {
+    view.current = { ...view.current, ...change };
+    const { top, height, songsTop } = view.current;
+    if (top + height > songsTop) {
+      setSongsOnScreen(true);
+    }
+  };
 
   /** Closes the panel on the calendar, where the days now show as blocked. */
   const finishBlocking = () => {
@@ -250,9 +264,16 @@ export const MyScheduleScreen = () => {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl {...pull} />}
+        onLayout={({ nativeEvent }) => {
+          trackSongs({ height: nativeEvent.layout.height });
+        }}
+        onScroll={({ nativeEvent }) => {
+          trackSongs({ top: nativeEvent.contentOffset.y });
+        }}
         onScrollBeginDrag={() => {
           setHasScrolled(true);
         }}
+        scrollEventThrottle={100}
         style={styles.scroll}
         testID={myScheduleTestIds.screen}
       >
@@ -338,7 +359,14 @@ export const MyScheduleScreen = () => {
             ) : null}
           </Section>
         ) : null}
-        <SongsToLearn model={songs} todayKey={todayKey} />
+        <SongsToLearn
+          isOnScreen={songsOnScreen}
+          model={songs}
+          onTop={(songsTop) => {
+            trackSongs({ songsTop });
+          }}
+          todayKey={todayKey}
+        />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}
