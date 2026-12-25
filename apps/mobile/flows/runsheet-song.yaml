@@ -43,15 +43,21 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "plan-editor-close"
 # Picking a key in the song's editor changes the badge.
-- assertVisible: "Key G"
+- assertVisible:
+    id: "run-sheet-row-88126100404"
+    text: "G"
 - tapOn: "Morning Light"
 - tapOn:
     id: "plan-item-key"
 - tapOn: "A"
 - tapOn:
     id: "plan-editor-close"
-- assertVisible: "Key A"
-- assertNotVisible: "Key G"
+- assertVisible:
+    id: "run-sheet-row-88126100404"
+    text: "A"
+- assertNotVisible:
+    id: "run-sheet-row-88126100404"
+    text: "G"
 # Add a song below Morning Light: the preview shows facts against it, and the song lands.
 - assertNotVisible: "A New Morning"
 - longPressOn: "Morning Light"
