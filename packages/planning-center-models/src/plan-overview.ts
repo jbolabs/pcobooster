@@ -110,9 +110,10 @@ export const summarizeStaffing = (
 
 export interface PlanSong {
   id: string;
-  /** The song in the library, and the arrangement the plan uses; null for an unlinked item. */
+  /** The song in the library, and the arrangement and key the plan uses; null for an unlinked item. */
   songId: string | null;
   arrangementId: string | null;
+  keyId: string | null;
   title: string;
   /** "G", or "G to A" when the song modulates; null when the item has no key. */
   keyLabel: string | null;
@@ -181,6 +182,7 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
         id: item.id,
         songId: item.song?.id ?? null,
         arrangementId: item.arrangement?.id ?? null,
+        keyId: item.key?.id ?? null,
         title: item.song?.title ?? item.title,
         keyLabel: keyLabelOf(item.key),
         length: item.length,

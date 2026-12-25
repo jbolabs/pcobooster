@@ -18,8 +18,9 @@ export interface RotationService {
 export interface RotationRow {
   readonly songId: string;
   readonly title: string;
-  /** The arrangement its latest service used. */
+  /** The arrangement its latest service used, and that arrangement's key. */
   readonly arrangementId: string | null;
+  readonly keyId: string | null;
   /** Services already held that had the song, however many times each. */
   readonly playedCount: number;
   readonly lastPlayed: Date | null;
@@ -31,6 +32,7 @@ export interface RotationRow {
 interface SongUse {
   readonly title: string;
   readonly arrangementId: string | null;
+  readonly keyId: string | null;
   readonly keys: readonly string[];
 }
 
@@ -42,9 +44,13 @@ const songUses = (items: readonly PlanItem[]): Map<string, SongUse> => {
       const known = uses.get(song.id);
       const label = keyLabelOf(key);
       const keys = known?.keys ?? [];
+      const chosen =
+        known === undefined || known.arrangementId === null
+          ? { arrangementId: arrangement?.id ?? null, keyId: key?.id ?? null }
+          : { arrangementId: known.arrangementId, keyId: known.keyId };
       uses.set(song.id, {
         title: song.title,
-        arrangementId: known?.arrangementId ?? arrangement?.id ?? null,
+        ...chosen,
         keys: label === null || keys.includes(label) ? keys : [...keys, label],
       });
     }
@@ -77,6 +83,7 @@ export const buildSongRotation = (
         songId,
         title: latest?.title ?? "",
         arrangementId: latest?.arrangementId ?? null,
+        keyId: latest?.keyId ?? null,
         playedCount: played.length,
         lastPlayed: played[0]?.sortDate ?? null,
         nextPlanned: planned.at(-1)?.sortDate ?? null,

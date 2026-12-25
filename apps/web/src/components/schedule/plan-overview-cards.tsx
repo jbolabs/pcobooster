@@ -551,6 +551,7 @@ export const SongsCard = ({
               <SongLink
                 songId={song.songId}
                 arrangementId={song.arrangementId}
+                keyId={song.keyId}
                 wholeRow
               >
                 {song.title}

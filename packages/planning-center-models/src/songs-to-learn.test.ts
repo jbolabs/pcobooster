@@ -43,7 +43,12 @@ const song = (id: string, startingKey: string | null): PlanItem =>
       themes: "",
       lastScheduledAt: null,
     },
-    key: { id: "key", name: "", startingKey, endingKey: startingKey },
+    key: {
+      id: `key-${startingKey ?? "none"}`,
+      name: "",
+      startingKey,
+      endingKey: startingKey,
+    },
   });
 
 const summary = (plans: Parameters<typeof songsToLearn>[0]) =>
@@ -155,6 +160,18 @@ describe("songs to learn", () => {
     ).toStrictEqual([
       { dayKey: "2026-01-04", songs: ["Song 1 | G | Also 01-11 in A"] },
     ]);
+  });
+
+  it("opens a song in the key of the first day it is needed", () => {
+    const [day] = songsToLearn(
+      [
+        { sortDate: NEXT_SUNDAY, items: [song("1", "A")] },
+        { sortDate: SUNDAY, items: [song("1", "G")] },
+      ],
+      ZONE
+    );
+
+    expect(day?.songs[0]?.keyId).toBe("key-G");
   });
 
   it("joins services on one congregation day, with both keys if they differ", () => {
