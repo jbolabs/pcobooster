@@ -46,6 +46,7 @@ import type { AllPlanFiles } from "@/hooks/use-all-plan-files";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
 import type { ClickControls } from "@/hooks/use-practice-click";
+import { useSeenSong } from "@/hooks/use-seen-songs";
 import { useSongPractice } from "@/hooks/use-song-practice";
 import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
 import type { ChartView, PracticeFiles } from "@/lib/practice";
@@ -404,22 +405,31 @@ const ItemNotes = ({ notes }: { notes: string }) =>
 
 const StageTitle = ({
   item,
+  change,
   navigation,
 }: {
   item: PlanItem;
+  /** "Now in A, was G", when it changed since the person last looked. */
+  change: string | null;
   navigation: ReactNode;
 }) => {
   const meta = songMeta(item);
   return (
-    <header className="flex min-h-8 shrink-0 items-center gap-2">
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <h2 className="truncate text-lg font-semibold tracking-tight">
-          {item.title}
-        </h2>
-        {meta === "" ? null : (
-          <p className="text-muted-foreground shrink-0 truncate text-sm max-md:hidden">
-            {meta}
-          </p>
+    <header className="flex min-h-8 shrink-0 items-center gap-2 max-[19rem]:flex-wrap">
+      <div className="min-w-0 flex-1 max-[19rem]:basis-full">
+        <div className="flex items-baseline gap-2">
+          <h2 className="truncate text-lg font-semibold tracking-tight">
+            {item.title}
+          </h2>
+          {meta === "" ? null : (
+            <p className="text-muted-foreground shrink-0 truncate text-sm max-md:hidden">
+              {meta}
+            </p>
+          )}
+        </div>
+        {/* Beside the stage, the setlist says it. */}
+        {change === null ? null : (
+          <p className="text-status-scheduled text-xs lg:hidden">{change}</p>
         )}
       </div>
       {navigation}
@@ -537,6 +547,7 @@ export const PracticeStage = ({
   navigation: ReactNode;
 }) => {
   const { prefs, updatePrefs, song, setSong } = useSongPractice(item);
+  const change = useSeenSong(serviceTypeId, planId, item);
   const chart = useArrangementChart(item);
   const itemFiles = useMemo(
     () => practiceFiles(planFiles.files, item),
@@ -585,7 +596,7 @@ export const PracticeStage = ({
       className="group/panes min-h-0 flex-1"
       data-to-edge={itemFiles.tracks.length === 0 || undefined}
     >
-      <StageTitle item={item} navigation={navigation} />
+      <StageTitle item={item} change={change} navigation={navigation} />
       <ChartPane
         label="Chart"
         tools={
