@@ -46,6 +46,7 @@ appId: com.pcobooster.ios
 - assertNotVisible:
     id: "time-delete"
 - assertVisible: "Deleted Extra rehearsal. Undo"
+- assertVisible: "Add time"
 - takeScreenshot: times-undo
 - tapOn:
     id: "undo"

@@ -23,9 +23,7 @@ appId: com.pcobooster.ios
 - tapOn: "Frankie Turner"
 - tapOn:
     id: "assign-detail-unschedule"
-- assertVisible: "Unschedule Frankie Turner?"
-- tapOn:
-    id: "confirm-destructive"
+- assertVisible: "Unscheduled Frankie Turner. Undo"
 - scrollUntilVisible:
     element: "Add Frankie Turner"
     direction: DOWN

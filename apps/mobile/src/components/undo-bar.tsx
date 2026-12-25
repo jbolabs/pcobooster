@@ -13,13 +13,15 @@ import { AppText } from "../design/app-text";
 import { colors, tokenColor } from "../design/colors";
 import { playHaptic } from "../design/haptics";
 import { Radius, Spacing } from "../design/metrics";
-import { UNDO_WINDOW_MS, UndoContext } from "../lib/undo";
+import { UNDO_WINDOW_MS, UndoClearanceContext, UndoContext } from "../lib/undo";
 import type { OfferUndo, Undoable } from "../lib/undo";
 import { TapShield } from "./tap-shield";
 
 const MAX_WIDTH = 520;
 /** Clear of the tab bar. */
 const BOTTOM = 110;
+/** Clear of the tab bar and the floating buttons over it. */
+const BOTTOM_ABOVE_BUTTONS = 156;
 const HEIGHT = 50;
 const PRESSED_OPACITY = 0.85;
 
@@ -31,6 +33,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: Spacing.lg,
   },
+  aboveButtons: { bottom: BOTTOM_ABOVE_BUTTONS },
   entrance: { maxWidth: MAX_WIDTH, width: "100%" },
   bar: {
     alignItems: "center",
@@ -50,12 +53,17 @@ export const UndoBar = ({
   message,
   onUndo,
   testID,
+  aboveButtons = false,
 }: {
   message: string;
   onUndo: () => void;
   testID: string;
+  aboveButtons?: boolean;
 }) => (
-  <View pointerEvents="box-none" style={styles.place}>
+  <View
+    pointerEvents="box-none"
+    style={[styles.place, aboveButtons && styles.aboveButtons]}
+  >
     <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.entrance}>
       <Pressable
         testID={testID}
@@ -98,9 +106,17 @@ interface Offer {
 export const UndoProvider = ({ children }: { children: ReactNode }) => {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [presses, setPresses] = useState(0);
+  const [buttonBars, setButtonBars] = useState(0);
   const current = useRef<Offer | null>(null);
   const nextId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clear = useCallback(() => {
+    setButtonBars((count) => count + 1);
+    return () => {
+      setButtonBars((count) => count - 1);
+    };
+  }, []);
 
   const end = useCallback((id: number) => {
     if (current.current?.id !== id) {
@@ -155,13 +171,14 @@ export const UndoProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <UndoContext value={show}>
-      {children}
+      <UndoClearanceContext value={clear}>{children}</UndoClearanceContext>
       {presses === 0 ? null : <TapShield key={presses} />}
       {offer === null ? null : (
         <UndoBar
           key={offer.id}
           message={offer.message}
           testID="undo"
+          aboveButtons={buttonBars > 0}
           onUndo={() => {
             offer.change.undo();
           }}

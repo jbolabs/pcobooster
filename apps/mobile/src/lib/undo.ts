@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 /** How long a change can be taken back, the same as on the web. */
 export const UNDO_WINDOW_MS = 8000;
@@ -22,4 +22,18 @@ export const useOfferUndo = (): OfferUndo => {
     throw new Error("useOfferUndo needs an UndoProvider above it");
   }
   return offer;
+};
+
+/** Counts floating buttons on screen; each call returns the way to take its own back. */
+export const UndoClearanceContext = createContext<(() => () => void) | null>(
+  null
+);
+
+/** Keeps the Undo bar above the caller's floating buttons while they are on screen. */
+export const useUndoClearance = (onScreen: boolean): void => {
+  const clear = useContext(UndoClearanceContext);
+  useEffect(
+    () => (onScreen && clear !== null ? clear() : undefined),
+    [clear, onScreen]
+  );
 };
