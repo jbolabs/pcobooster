@@ -1,8 +1,8 @@
 import {
   chooseForSeat,
   keepEarlierTeam,
+  secondSeatsOf,
   suggestablePeople,
-  suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type {
   EarlierPerson,
@@ -11,11 +11,17 @@ import type {
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import {
+  alsoOn,
+  choosePlanSeat,
+  seatChoices,
+  suggestPlanLineup,
+} from "@pcobooster/planning-center-models/second-seats";
+import type { PositionSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useId, useMemo, useState } from "react";
@@ -47,6 +53,7 @@ import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
+import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -58,18 +65,19 @@ export interface PlanRef {
   dateKey: string;
 }
 
+const NO_LINEUP: SuggestedLineup = new Map();
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
 /** Who they stand in for, or the other positions they have, or else their own fact. */
 const SeatFact = ({
   person,
   earlierPerson,
-  alsoOn,
+  otherPositions,
   dateKey,
 }: {
   person: PersonWithAvailability;
   earlierPerson: EarlierPerson | undefined;
-  alsoOn: readonly string[];
+  otherPositions: readonly string[];
   dateKey: string;
 }) => {
   if (earlierPerson !== undefined && earlierPerson.id !== person.id) {
@@ -79,8 +87,8 @@ const SeatFact = ({
       </>
     );
   }
-  return alsoOn.length > 0 ? (
-    `also on ${alsoOn.join(", ")}`
+  return otherPositions.length > 0 ? (
+    `also on ${otherPositions.join(", ")}`
   ) : (
     <PersonFact person={person} dateKey={dateKey} />
   );
@@ -95,7 +103,7 @@ const SeatRowContent = ({
   seat,
   person,
   earlierPerson,
-  alsoOn,
+  otherPositions,
   hasChoices,
   dateKey,
   state,
@@ -108,7 +116,7 @@ const SeatRowContent = ({
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
   /** Their other positions on this plan. */
-  alsoOn: readonly string[];
+  otherPositions: readonly string[];
   hasChoices: boolean;
   dateKey: string;
   state: SeatState;
@@ -148,7 +156,7 @@ const SeatRowContent = ({
           <SeatFact
             person={person}
             earlierPerson={earlierPerson}
-            alsoOn={alsoOn}
+            otherPositions={otherPositions}
             dateKey={dateKey}
           />
         ) : null}
@@ -178,7 +186,7 @@ const SeatRow = ({
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
-  alsoOn: readonly string[];
+  otherPositions: readonly string[];
   choices: readonly PersonWithAvailability[];
   dateKey: string;
   state: SeatState;
@@ -289,28 +297,23 @@ const useLineupReview = (
     staleTime: Number.POSITIVE_INFINITY,
   });
   const { data } = query;
-  const choices = useMemo(
-    () =>
-      data === undefined
-        ? NO_CHOICES
-        : suggestablePeople(
-            seats.map(({ key }, index) => ({ key, people: data[index] ?? [] })),
-            planId,
-            earlierTeam
-          ),
-    [data, earlierTeam, planId, seats]
-  );
-  const suggested = useMemo(
-    () =>
-      earlierTeam === undefined
-        ? varyPairings(
-            suggestLineup(choices),
-            choices,
-            new Map(seats.map(({ key, teamId }) => [key, teamId]))
-          )
-        : keepEarlierTeam(choices, earlierTeam),
-    [choices, earlierTeam, seats]
-  );
+  const { choices, suggested } = useMemo(() => {
+    if (data === undefined) {
+      return { choices: NO_CHOICES, suggested: NO_LINEUP };
+    }
+    const filled = seats.map((seat, index): PositionSeat => ({
+      ...seat,
+      people: data[index] ?? [],
+    }));
+    if (earlierTeam === undefined) {
+      return {
+        choices: seatChoices(filled, planId),
+        suggested: suggestPlanLineup(filled, planId),
+      };
+    }
+    const free = suggestablePeople(filled, planId, secondSeatsOf(earlierTeam));
+    return { choices: free, suggested: keepEarlierTeam(free, earlierTeam) };
+  }, [data, earlierTeam, planId, seats]);
   const [edited, setEdited] = useState<SuggestedLineup | null>(null);
   const lineup = edited ?? suggested;
   const picks = new Map<string, LineupPick>();
@@ -322,9 +325,13 @@ const useLineupReview = (
     }
   }
   const choose = (seatKey: string, personId: string | null) => {
-    setEdited(chooseForSeat(lineup, choices, seatKey, personId, earlierTeam));
+    setEdited(
+      earlierTeam === undefined
+        ? choosePlanSeat(lineup, choices, seats, seatKey, personId)
+        : chooseForSeat(lineup, choices, seatKey, personId, earlierTeam)
+    );
   };
-  return { query, choices, picks, choose };
+  return { query, choices, lineup, picks, choose };
 };
 
 export const LineupReview = ({
@@ -339,7 +346,7 @@ export const LineupReview = ({
   earlierTeam?: EarlierTeam;
   onClose: () => void;
 }) => {
-  const { query, choices, picks, choose } = useLineupReview(
+  const { query, choices, lineup, picks, choose } = useLineupReview(
     seats,
     plan,
     earlierTeam
@@ -358,24 +365,6 @@ export const LineupReview = ({
       takenIds.add(person.id);
     }
   }
-  const otherPositions = (
-    { key }: OpenRosterSeat,
-    person: PersonWithAvailability | null
-  ): string[] => {
-    const earlier = earlierTeam?.get(key);
-    return person === null
-      ? []
-      : [
-          ...new Set([
-            ...(earlier?.id === person.id ? (earlier.alsoOn ?? []) : []),
-            ...[...picks.values()].flatMap((pick) =>
-              pick.seat.key !== key && pick.person.id === person.id
-                ? [pick.seat.positionName]
-                : []
-            ),
-          ]),
-        ];
-  };
   const seatState = (key: string): SeatState => {
     if (adding === key) {
       return "adding";
@@ -407,10 +396,15 @@ export const LineupReview = ({
                       choices={(choices.get(seat.key) ?? []).filter(
                         ({ id }) =>
                           !takenIds.has(id) ||
+                          lineup.get(seat.key) === id ||
                           earlierTeam?.get(seat.key)?.id === id
                       )}
                       earlierPerson={earlierTeam?.get(seat.key)}
-                      alsoOn={otherPositions(seat, person)}
+                      otherPositions={
+                        person === null
+                          ? []
+                          : alsoOn(person, seat.key, seats, lineup)
+                      }
                       dateKey={plan.dateKey}
                       state={seatState(seat.key)}
                       failure={
@@ -459,6 +453,7 @@ export const FillLineupButton = ({
   dateKey: string | null;
 }) => {
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const isCounting = useIsCountingOpen(serviceTypeId);
   const openSeats = useMemo(
     () => openRosterSeats(planId, groups ?? []),
     [groups, planId]
@@ -480,6 +475,8 @@ export const FillLineupButton = ({
           type="button"
           variant="secondary"
           className="w-full md:w-fit"
+          // Suggestions keep the seats they open with, so they wait for the final count.
+          disabled={isCounting}
           onClick={() => {
             setSeats(openSeats);
             setOpen(true);

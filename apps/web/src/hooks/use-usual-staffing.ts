@@ -111,6 +111,10 @@ export const useFoldUsuallyOpen = (
   );
 };
 
+/** True on a first visit until the usual staffing answers, when open counts may still drop. */
+export const useIsCountingOpen = (serviceTypeId: string): boolean =>
+  useUsualStaffing(serviceTypeId, true).isLoading;
+
 /** One plan's positions, the same way while it is still ahead; undefined until they load. */
 export const useUsualGroups = (
   serviceTypeId: string | null,
