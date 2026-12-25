@@ -3,6 +3,7 @@
  * ways to smooth a rough one, and songs repeated from recent weeks. Carries the order of service
  * only; who is serving is never read.
  */
+import type { EarlierPlays } from "@pcobooster/planning-center-models/earlier-plays";
 import {
   suggestionNote,
   transitionSuggestions,
@@ -28,7 +29,7 @@ export interface ReviewedItem {
     readonly why: string;
     readonly ideas: readonly string[];
   };
-  /** Set when the song was also sung within the past four weeks. */
+  /** Set when the song is also on a plan in the four weeks before this one. */
   daysSinceLastSung?: number;
 }
 
@@ -39,9 +40,15 @@ export interface SetReview {
 
 export const reviewSet = (
   items: readonly PlanItem[],
-  planDate: Date | null
+  planDate: Date | null,
+  /** From the songs' histories, where they were read. */
+  earlierPlays: EarlierPlays
 ): SetReview => {
-  const { transitions, recentPlays } = buildPlanInsights(items, planDate);
+  const { transitions, recentPlays } = buildPlanInsights(
+    items,
+    planDate,
+    earlierPlays
+  );
   let totalSeconds = 0;
   const reviewed = items.map((item): ReviewedItem => {
     totalSeconds += item.length ?? 0;

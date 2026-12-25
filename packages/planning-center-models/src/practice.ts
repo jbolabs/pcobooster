@@ -5,6 +5,7 @@
  */
 import { transposeKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 import { Schema } from "effect";
@@ -17,6 +18,12 @@ const isStep = (item: PlanItem): boolean =>
 export const practiceSteps = (items: readonly PlanItem[]): PlanItem[] => {
   const warmUpId = warmUpIdOf(items);
   return items.filter((item) => isStep(item) && item.id !== warmUpId);
+};
+
+/** The steps the service plans on, which are numbered; backups are practiced without a number. */
+export const numberedSteps = (items: readonly PlanItem[]): PlanItem[] => {
+  const spares = sparesOf(items);
+  return practiceSteps(items).filter(({ id }) => !spares.has(id));
 };
 
 export interface SetlistGroup {
@@ -77,12 +84,12 @@ export const adjacentStep = (
   );
 };
 
-/** Where `current` sits among the songs and media, counting from one; null for other items. */
+/** Where `current` sits among the numbered steps, counting from one; null for other items. */
 export const stepPosition = (
   items: readonly PlanItem[],
   current: PlanItem
 ): { readonly position: number; readonly total: number } | null => {
-  const steps = practiceSteps(items);
+  const steps = numberedSteps(items);
   const index = steps.findIndex((item) => item.id === current.id);
   return index === -1 ? null : { position: index + 1, total: steps.length };
 };

@@ -110,6 +110,11 @@ export const liveItemTimesParams = fieldsParams({
   ItemTime: ["live_start_at", "live_end_at", "exclude", "item", "plan_time"],
 });
 
+/** For what a past plan sang, under which headers. */
+export const pastOrderFieldsParams = fieldsParams({
+  Item: ["title", "item_type", "sequence", "song"],
+});
+
 /** For a person's schedules with `include=plan_times`. */
 export const personScheduleFieldsParams = fieldsParams({
   Schedule: SCHEDULE_FIELDS,

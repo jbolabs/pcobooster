@@ -5,6 +5,10 @@ import {
   briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import { useLocalSearchParams } from "expo-router";
 
 import { usePullToRefresh } from "../../../app-shell/connection";
@@ -13,6 +17,8 @@ import { useVisibleQuery } from "../../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planHeader } from "../header";
 import { planReads } from "../reads";
+import { useSeenSongs } from "../use-seen-songs";
+import { useSeenTimes } from "../use-seen-times";
 import type { Brief } from "./brief-page";
 
 export interface ShareableBrief {
@@ -46,6 +52,14 @@ export const useBrief = () => {
     // The team read is keyed by the plan's series, so it waits for the plan.
     enabled: plan.data !== undefined && plan.data !== null,
   });
+  const seen = useSeenSongs(planIds.planId, items.data);
+  const seenTimes = useSeenTimes(planIds.planId, times.data, { shown: true });
+  const changes = new Map(
+    (items.data ?? []).flatMap((item): [string, string][] => {
+      const note = itemChangeNote(item, seen);
+      return note === null ? [] : [[item.id, note]];
+    })
+  );
   const header = planHeader(
     plan.data,
     types.data?.find((type) => type.id === planIds.serviceTypeId)?.name ?? "",
@@ -97,6 +111,9 @@ export const useBrief = () => {
     times,
     items,
     groups,
+    changes,
+    removed: removedSongs(seen),
+    seenTimes,
     shareable,
     ...refresh,
   };

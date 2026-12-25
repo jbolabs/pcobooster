@@ -120,7 +120,7 @@ export const RotationSkeleton = () => (
 
 const LibrarySkeleton = () => (
   <>
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_9rem_10rem_auto]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-md:-mt-1 lg:grid-cols-[minmax(0,1fr)_9rem_10rem_auto]">
       <Skeleton variant="round" className="h-9 pointer-coarse:h-11" />
       <Skeleton
         variant="round"

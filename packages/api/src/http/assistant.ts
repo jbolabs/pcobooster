@@ -184,7 +184,7 @@ const createServer = (
     {
       title: "Review a set",
       description:
-        "A plan's order of service with each song's key and arrangement, how each key change will feel with ideas for the rough ones, songs repeated from the past four weeks, and the total length.",
+        "A plan's order of service with each song's key and arrangement, how each key change will feel with ideas for the rough ones, songs also planned in the four weeks before, and the total length.",
       inputSchema: toolInput(reviewSetInput),
       annotations: readOnly,
     },

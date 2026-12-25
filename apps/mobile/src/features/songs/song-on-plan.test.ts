@@ -9,7 +9,7 @@ import { makeFixtureFetch } from "../../harness/fixture-transport";
 import { planReads } from "../plan/reads";
 import { PlanWriter } from "../plan/writes";
 import { songsReads } from "./reads";
-import { songOnPlan } from "./song-on-plan";
+import { firstPick, songOnPlan } from "./song-on-plan";
 
 const ids = { serviceTypeId: "1101", planId: "881261011" };
 const MORNING_LIGHT = "5501";
@@ -51,6 +51,7 @@ const setup = async () => {
   );
   const { input, item } = songOnPlan(options, IN_A);
   return {
+    options,
     count: before.length,
     errors,
     held: writer.addItemWithUndo(input, item),
@@ -59,6 +60,19 @@ const setup = async () => {
       await client.run((api) => api.planItems.list({ params: ids })),
   };
 };
+
+describe("the arrangement and key a song starts in", () => {
+  it("is what its page was opened in, else the usual one", async () => {
+    const { options } = await setup();
+    expect([
+      firstPick(options, IN_A),
+      firstPick(options, { arrangementId: "gone", keyId: "550112" }),
+    ]).toStrictEqual([
+      { arrangementId: "55011", keyId: "550112" },
+      { arrangementId: "55011", keyId: "550111" },
+    ]);
+  });
+});
 
 describe("adding a song to a plan with Undo", () => {
   it("shows it at the end in the chosen key, and saves it once Undo ends", async () => {

@@ -32,7 +32,10 @@ import { signOutLabel, useAccountPanel } from "@/hooks/use-account-panel";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
-import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
+import {
+  useEditableServiceTypes,
+  useSectionAccess,
+} from "@/hooks/use-planning-center-access";
 import { loadServiceTypes, useServiceTypes } from "@/hooks/use-service-types";
 import {
   PLAN_VIEW_HOTKEYS,
@@ -113,8 +116,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const planRoute = usePlanRoute();
-  const peopleEnabled = useFeatureEnabled("people");
-  const songsEnabled = useFeatureEnabled("chordCharts");
+  const { people: peopleEnabled, songs: songsEnabled } = useSectionAccess();
   // A demo visitor has no schedule of their own.
   const { demo } = useAccountPanel();
   // Looked up when asked for, so pages that need no service types don't load them for a key.
@@ -198,7 +200,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
 /** The Songs page's other views; they appear once someone types for them. */
 export const useSongViewActions = (): readonly PaletteAction[] => {
   const navigate = useNavigate();
-  const songsEnabled = useFeatureEnabled("chordCharts");
+  const { songs: songsEnabled } = useSectionAccess();
   const open = (view: SongsView) => () => {
     void navigate({ to: "/songs", search: { view } });
   };

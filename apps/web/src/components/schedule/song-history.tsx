@@ -1,9 +1,8 @@
 import type { SongHistoryEntry } from "@pcobooster/contracts/http/songs";
 import {
-  formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
-import { historyRowFullLabel } from "@pcobooster/planning-center-models/song-detail";
+  compactDate,
+  historyRowFullLabel,
+} from "@pcobooster/planning-center-models/song-detail";
 import {
   songHistoryCountLabel,
   songHistoryNote,
@@ -19,12 +18,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSongHistory } from "@/hooks/use-song-history";
+import { currentDate } from "@/lib/clock";
 import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
-
-/** The calendar year in the org's zone, from its "YYYY-MM-DD" day. */
-const yearOf = (instant: Date, timeZone: string) =>
-  formatCalendarDayInTimeZone(instant, timeZone).slice(0, 4);
 
 const HistoryRowContent = ({
   entry,
@@ -39,13 +35,7 @@ const HistoryRowContent = ({
 }) => (
   <>
     <span className="text-muted-foreground text-xs tabular-nums">
-      {formatCalendarDateLabel(
-        entry.sortDate,
-        timeZone,
-        yearOf(entry.sortDate, timeZone) === yearOf(planDate, timeZone)
-          ? "monthDay"
-          : "monthDayYear"
-      )}
+      {compactDate(entry.sortDate, planDate, timeZone)}
     </span>
     <span className="flex min-w-0 items-baseline gap-1.5">
       <span className="truncate">
@@ -171,7 +161,8 @@ export const SongHistory = ({
     );
   }
   const { entries } = history.data;
-  const summary = summarizeSongHistory(entries, planDate, serviceTypeId);
+  const now = currentDate();
+  const summary = summarizeSongHistory(entries, planDate, serviceTypeId, now);
   const rows = showAll ? entries : entries.slice(0, previewRows);
   return (
     <div className="flex flex-col gap-1.5">
@@ -182,17 +173,13 @@ export const SongHistory = ({
           history.data.truncated
         )}
       </p>
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Not scheduled in the past year.
-        </p>
-      ) : (
+      {rows.length === 0 ? null : (
         <ul className="flex flex-col">
           {rows.map((entry) => (
             <HistoryRow
               key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}-${entry.arrangementName}`}
               entry={entry}
-              note={songHistoryNote(entry, planId, planDate)}
+              note={songHistoryNote(entry, planId, planDate, now)}
               planId={planId}
               planDate={planDate}
               timeZone={timeZone}

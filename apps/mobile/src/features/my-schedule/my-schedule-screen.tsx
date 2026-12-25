@@ -1,5 +1,6 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  dayToBlock,
   joinPositions,
   monthKeyOf,
   pickDay,
@@ -10,6 +11,7 @@ import type {
   DaySpan,
   MyScheduleService,
 } from "@pcobooster/planning-center-models/my-schedule";
+import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment, useRef, useState } from "react";
@@ -25,6 +27,7 @@ import {
 import type { ScrollViewInstance } from "react-native";
 
 import { usePullToRefresh } from "../../app-shell/connection";
+import { useProductClient } from "../../app-shell/queries";
 import { CardHeader } from "../../components/card-header";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
@@ -46,6 +49,7 @@ import { BlockoutRow, ScheduleEntryRow } from "./schedule-rows";
 import { SongsToLearn } from "./songs-to-learn";
 import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
+import { refreshRowTimes } from "./use-row-times";
 import { useSongsToLearn } from "./use-songs-to-learn";
 
 /** Lets the last blocked days scroll clear of the Undo bar over the tab bar. */
@@ -143,11 +147,30 @@ const Entries = ({
           void model.answer(positions, "accept");
         }}
         onDecline={() => {
+          const blockDay = model.knowsBlocked
+            ? dayToBlock(entry, model.blockedDates, model.orgTimeZone)
+            : null;
           requestDecline(
             { service: entry, positions },
             {
-              onDecline: (reason) => {
-                void model.answer(positions, "decline", reason);
+              blockDay,
+              entries: model.entries,
+              orgTimeZone: model.orgTimeZone,
+              onDecline: (reason, alsoBlocks) => {
+                void (async () => {
+                  const isDeclined = await model.answer(
+                    positions,
+                    "decline",
+                    reason
+                  );
+                  // Blocking declines what is unanswered that day, so a refused answer comes first.
+                  if (isDeclined && alsoBlocks && blockDay !== null) {
+                    await model.block(
+                      { startDay: blockDay, endDay: blockDay },
+                      reason
+                    );
+                  }
+                })();
               },
               onOpenPlanningCenter: () => {
                 void openPlanningCenter(entry.planId);
@@ -169,6 +192,8 @@ const Entries = ({
 /** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
+  const cache = useQueryClient();
+  const { scope } = useProductClient();
   const songs = useSongsToLearn(model.entries, model.orgTimeZone);
   const now = useClock().now();
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
@@ -186,11 +211,30 @@ export const MyScheduleScreen = () => {
   const requests = joinPositions(model.pending, separate);
   const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
-    async () => await Promise.all([model.refresh(), songs.refresh()])
+    async () =>
+      await Promise.all([
+        model.refresh(),
+        songs.refresh(),
+        refreshRowTimes(cache, scope),
+      ])
   );
   const headerHeight = useHeaderHeight();
   const scroll = useRef<ScrollViewInstance>(null);
   const calendarTop = useRef(0);
+  /** Where the page is scrolled to, and where the songs start on it. */
+  const view = useRef({
+    top: 0,
+    height: 0,
+    songsTop: Number.POSITIVE_INFINITY,
+  });
+  const [songsOnScreen, setSongsOnScreen] = useState(false);
+  const trackSongs = (change: Partial<typeof view.current>) => {
+    view.current = { ...view.current, ...change };
+    const { top, height, songsTop } = view.current;
+    if (top + height > songsTop) {
+      setSongsOnScreen(true);
+    }
+  };
 
   /** Closes the panel on the calendar, where the days now show as blocked. */
   const finishBlocking = () => {
@@ -213,6 +257,8 @@ export const MyScheduleScreen = () => {
       <>
         <Stack.Screen options={{ title: "My schedule" }} />
         <ScrollView
+          // Its own view: one reused for the page wouldn't report its height again.
+          key="loading"
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
           style={styles.scroll}
@@ -240,6 +286,7 @@ export const MyScheduleScreen = () => {
     <>
       <Stack.Screen options={{ title: "My schedule" }} />
       <ScrollView
+        key="page"
         ref={scroll}
         // With no request above it the calendar rests below the bar, at an offset under zero.
         scrollToOverflowEnabled={model.pending.length === 0}
@@ -250,9 +297,16 @@ export const MyScheduleScreen = () => {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl {...pull} />}
+        onLayout={({ nativeEvent }) => {
+          trackSongs({ height: nativeEvent.layout.height });
+        }}
+        onScroll={({ nativeEvent }) => {
+          trackSongs({ top: nativeEvent.contentOffset.y });
+        }}
         onScrollBeginDrag={() => {
           setHasScrolled(true);
         }}
+        scrollEventThrottle={100}
         style={styles.scroll}
         testID={myScheduleTestIds.screen}
       >
@@ -338,7 +392,14 @@ export const MyScheduleScreen = () => {
             ) : null}
           </Section>
         ) : null}
-        <SongsToLearn model={songs} todayKey={todayKey} />
+        <SongsToLearn
+          isOnScreen={songsOnScreen}
+          model={songs}
+          onTop={(songsTop) => {
+            trackSongs({ songsTop });
+          }}
+          todayKey={todayKey}
+        />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}

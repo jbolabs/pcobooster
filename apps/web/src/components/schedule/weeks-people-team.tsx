@@ -35,9 +35,11 @@ import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { usePlanControls } from "@/hooks/use-planning-center-access";
+import {
+  usePlanControls,
+  useSectionAccess,
+} from "@/hooks/use-planning-center-access";
 import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
@@ -54,7 +56,7 @@ const PersonName = ({
   served: number;
   weekCount: number;
 }) => {
-  const canSeePeople = useFeatureEnabled("people");
+  const { people: canSeePeople } = useSectionAccess();
   return (
     <span className="flex min-h-10 items-center gap-2">
       <Avatar size="sm" className="shrink-0 max-md:hidden">

@@ -99,6 +99,28 @@ export const formatCalendarDateLabel = (
   return formatter.format(instant);
 };
 
+/** Dates this close need no year to be understood, even across New Year. */
+const YEARLESS_DAYS = 183;
+
+const isYearObvious = (instant: Date, now: Date, timeZone: string): boolean =>
+  formatCalendarDayInTimeZone(instant, timeZone).slice(0, 4) ===
+    formatCalendarDayInTimeZone(now, timeZone).slice(0, 4) ||
+  Math.abs(orgCalendarDaysBetween(instant, now, timeZone)) <= YEARLESS_DAYS;
+
+/** A date in this year or within half a year of `now` without its year; any other in `farStyle`. */
+export const formatNearbyDateLabel = (
+  instant: Date,
+  now: Date,
+  timeZone: string,
+  style: "monthDay" | "weekdayMonthDay",
+  farStyle: "monthDayYear" | "weekdayMonthDayYear" = "monthDayYear"
+): string =>
+  formatCalendarDateLabel(
+    instant,
+    timeZone,
+    isYearObvious(instant, now, timeZone) ? style : farStyle
+  );
+
 export interface ZonedWallTime {
   dateKey: string;
   timeValue: string;

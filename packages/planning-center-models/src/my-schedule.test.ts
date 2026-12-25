@@ -1,4 +1,5 @@
 import {
+  dayToBlock,
   blockoutEffects,
   formatDaySpan,
   isFullyBlocked,
@@ -131,6 +132,21 @@ describe(requestNote, () => {
     expect(statusByDay([request, monday], PACIFIC).get("2027-01-11")).toBe(
       "confirmed"
     );
+  });
+});
+
+describe(dayToBlock, () => {
+  it("is the service’s day at the church, unless that is blocked", () => {
+    // 6 PM Pacific on the 10th is already the 11th in UTC.
+    const evening = entry("eve", "pending", "2027-01-11T02:00:00Z");
+    expect([
+      dayToBlock(evening, [week], PACIFIC),
+      dayToBlock(
+        evening,
+        [{ startDay: "2027-01-09", endDay: "2027-01-10" }],
+        PACIFIC
+      ),
+    ]).toStrictEqual(["2027-01-10", null]);
   });
 });
 

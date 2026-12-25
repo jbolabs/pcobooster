@@ -632,10 +632,7 @@ export const DashboardPage = ({
     dateKey: toPlanDateKey(planReferenceDate),
   };
   const fillLineup = (
-    <div
-      key={routePlanId}
-      className="flex flex-col gap-2 empty:hidden md:flex-row md:flex-wrap"
-    >
+    <div key={routePlanId} className="flex flex-wrap gap-2 empty:hidden">
       <FillLineupButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
     </div>
@@ -791,6 +788,7 @@ export const DashboardPage = ({
             className="mt-0 flex min-h-0 flex-1 flex-col"
           >
             <PlanBriefTab
+              planDate={planReferenceDate}
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               heading={briefHeading}

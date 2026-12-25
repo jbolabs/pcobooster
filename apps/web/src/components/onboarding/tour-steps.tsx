@@ -8,16 +8,15 @@ export const appTourSteps: readonly TourStep[] = [
     body: "Your home base. Every upcoming plan for the service types you can see in Planning Center.",
   },
   {
-    target: "your-services",
-    title: "Plans you’re on",
-    body: "Services you’re scheduled for are pinned here. Open one to jump straight into its plan.",
-    side: "bottom",
-  },
-  {
     target: "plan-search",
     title: "Find a plan",
     body: "Scroll down for later plans or up for earlier ones. Search loaded plans by name, series, or date, or narrow by service type. Open a plan to build its run sheet and schedule its teams.",
     side: "bottom",
+  },
+  {
+    target: "nav-my-schedule",
+    title: "My schedule",
+    body: "Plans you’re on, requests to answer, and the days you can’t serve.",
   },
   {
     target: "nav-people",

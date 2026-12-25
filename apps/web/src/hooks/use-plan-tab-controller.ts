@@ -1,7 +1,6 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import {
   invertPlanItemEdit,
   planItemEditField,
@@ -42,6 +41,7 @@ import { toast } from "sonner";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { useSeenSongs } from "@/hooks/use-seen-songs";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
@@ -61,6 +61,7 @@ import {
   applyPlanItemsOptimisticUpdate,
   attemptedPlanItemChange,
   changedPlanItem,
+  changePlanItems,
   collectPlanSongOptionPrefetchIds,
   discardPlanItemsSnapshot,
   failedPlanItemsChange,
@@ -73,6 +74,8 @@ import type {
 } from "@/lib/plan-items-query-state";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
+import { savePlanItemEdit } from "@/lib/save-plan-item-edit";
+import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
 export type AddedPlanItemKind = "song" | "header" | "item";
@@ -104,18 +107,6 @@ interface PendingDelete {
 export const isOptimisticItemId = (itemId: string) =>
   itemId.startsWith("optimistic-");
 
-const toPlanItemServicePosition = (
-  value: string
-): "pre" | "during" | "post" | undefined => {
-  if (value === "pre" || value === "during" || value === "post") {
-    return value;
-  }
-  return undefined;
-};
-
-const savedLengthOf = (length: number | null) =>
-  length === null ? null : clampPlanItemLength(length) || null;
-
 export const usePlanTabController = ({
   serviceTypeId,
   planId,
@@ -128,6 +119,8 @@ export const usePlanTabController = ({
   usePrefetchPlanFiles(serviceTypeId, planId);
   const { data: itemsData } = planItemsQuery;
   const isLoading = isWaiting(planItemsQuery);
+  // Compared before anything is hidden here: a removal the person can still undo isn't news.
+  const seenSongs = useSeenSongs(serviceTypeId, planId);
   const planScope = JSON.stringify([serviceTypeId, planId]);
   // Writes to one plan run one after another, so quick keyboard edits land in order.
   const mutationScope = { id: `plan-items:${planScope}` };
@@ -438,6 +431,9 @@ export const usePlanTabController = ({
     },
   });
 
+  const cachedItems = (): readonly PlanItem[] =>
+    queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
+
   const deleteItemMutation = useMutation<undefined, Error, PlanItem>({
     mutationKey: queryKey,
     scope: mutationScope,
@@ -452,19 +448,26 @@ export const usePlanTabController = ({
         })
       );
     },
-    onMutate: () => {
-      // A tab closed before the delete answers must not reopen on the plan as it was.
+    onMutate: (item) => {
+      // A tab closed before the delete answers must not reopen on the plan as it was, nor
+      // report this person's own removal to them as news.
       savedPlanItems.clear();
+      if (isNonEmptyString(planId)) {
+        rememberOwnRemoval(planId, cachedItems(), item.id);
+      }
     },
     onSuccess: async (_result, item) => {
       // Drop it from the cache before it stops being hidden, or it shows again until
       // the delayed refetch lands; a read already in flight could still hold it.
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<PlanItem[]>(queryKey, (current) =>
+      changePlanItems(queryClient, queryKey, (current) =>
         current?.filter((candidate) => candidate.id !== item.id)
       );
     },
-    onError: (error) => {
+    onError: (error, item) => {
+      if (isNonEmptyString(planId)) {
+        forgetOwnRemoval(planId, cachedItems(), item.id);
+      }
       toast.error(failureMessage(error, "Couldn’t remove that."));
     },
     onSettled: (_result, _error, item) => {
@@ -581,7 +584,7 @@ export const usePlanTabController = ({
       if (deletes.size > 0) {
         // The plan's other views read the same items, so they lose the removed ones too.
         savedPlanItems.clear();
-        queryClient.setQueryData<PlanItem[]>(itemsKey, (current) =>
+        changePlanItems(queryClient, itemsKey, (current) =>
           current?.filter((item) => !deletes.has(item.id))
         );
       }
@@ -667,32 +670,11 @@ export const usePlanTabController = ({
   > = {
     mutationKey: queryKey,
     scope: mutationScope,
-    mutationFn: async ({
-      item,
-      draft,
-      length,
-      optimisticArrangement: _optimisticArrangement,
-      optimisticKey: _optimisticKey,
-    }: PlanItemEdit) => {
+    mutationFn: async (edit) => {
       if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
         throw new Error("A service type and plan must be selected.");
       }
-
-      return await productClient.run((api) =>
-        api.planItems.update({
-          params: { itemId: item.id, serviceTypeId, planId },
-          payload: {
-            title: item.song ? item.title : draft.title,
-            servicePosition: toPlanItemServicePosition(draft.servicePosition),
-            length:
-              item.itemType === "header" ? undefined : savedLengthOf(length),
-            description: draft.description,
-            songId: undefined,
-            arrangementId: draft.arrangementId || undefined,
-            keyId: draft.keyId || undefined,
-          },
-        })
-      );
+      return await savePlanItemEdit({ serviceTypeId, planId }, edit);
     },
     onMutate: async (edit) => {
       const { item, draft, length, optimisticArrangement, optimisticKey } =
@@ -739,9 +721,8 @@ export const usePlanTabController = ({
       });
     },
     onSuccess: (updatedItem) => {
-      queryClient.setQueryData<PlanItem[]>(
-        queryKey,
-        (current = EMPTY_PLAN_ITEMS) => replacePlanItem(current, updatedItem)
+      changePlanItems(queryClient, queryKey, (current = EMPTY_PLAN_ITEMS) =>
+        replacePlanItem(current, updatedItem)
       );
     },
     onSettled: (_result, _error, _input, context) => {
@@ -882,6 +863,7 @@ export const usePlanTabController = ({
     },
     isLoading,
     planItemsQuery,
+    seenSongs,
     songPickerOpen,
     pendingItemId,
     pendingSongId,

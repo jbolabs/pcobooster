@@ -51,6 +51,10 @@ const styles = StyleSheet.create({
     minHeight: 32,
     justifyContent: "space-between",
     flexDirection: "row",
+    // Wraps at the largest text sizes.
+    flexWrap: "wrap",
+    columnGap: 12,
+    rowGap: 4,
     alignItems: "center",
   },
   dates: { paddingHorizontal: 16, marginTop: -6, marginBottom: 6 },

@@ -501,6 +501,21 @@ Kindle (G), led by Ana Ruiz and Drums (open)
 Harbor (D)`);
   });
 
+  it("says what to rehearse first after the songs", () => {
+    expect(
+      briefText(heading, [song("Kindle", "G", {})], [], [], zone, [
+        "Kindle (G): New to 4 of 11",
+      ])
+    ).toBe(`Come and See
+Sunday Service · Sun, Dec 27
+
+Songs
+Kindle (G)
+
+Rehearse first
+Kindle (G): New to 4 of 11`);
+  });
+
   it("leaves out what the plan doesn't have yet", () => {
     expect(briefText(heading, [], [time({})], [], zone)).toBe(
       `Come and See

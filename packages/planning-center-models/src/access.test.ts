@@ -2,6 +2,7 @@ import {
   deriveFeatureAccess,
   hasRestrictedAccess,
   planControls,
+  sectionAccess,
   serviceTypeAbilities,
   servicesPermissionLevelSchema,
 } from "@pcobooster/planning-center-models/access";
@@ -291,5 +292,54 @@ describe(planControls, () => {
       service: false,
       rehearsal: false,
     });
+  });
+});
+
+describe(sectionAccess, () => {
+  it("leaves out People and Songs for a volunteer who only sees their own plans", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          planLevel: "Scheduled Viewer",
+          maxPlanLevel: "Scheduled Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: false, songs: false });
+  });
+
+  it("judges People by the highest plan level anywhere, and Songs by the song level", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          planLevel: "Scheduled Viewer",
+          maxPlanLevel: "Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: true, songs: false });
+    expect(
+      sectionAccess(
+        snapshot({ maxPlanLevel: "Scheduled Viewer", songLevel: "Viewer" })
+      )
+    ).toStrictEqual({ people: false, songs: true });
+  });
+
+  it("holds nothing back from an organization administrator", () => {
+    expect(
+      sectionAccess(
+        snapshot({
+          organizationAdministrator: true,
+          maxPlanLevel: "Scheduled Viewer",
+          songLevel: "Scheduled Viewer",
+        })
+      )
+    ).toStrictEqual({ people: true, songs: true });
+  });
+
+  it("holds nothing back when Planning Center doesn’t say the level", () => {
+    expect(
+      sectionAccess(snapshot({ maxPlanLevel: null, songLevel: null }))
+    ).toStrictEqual({ people: true, songs: true });
   });
 });

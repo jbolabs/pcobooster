@@ -34,14 +34,20 @@ describe(warmUpIdOf, () => {
     expect(warmUpIdOf([worship, entry("scales", "song")])).toBe("scales");
   });
 
+  it("needs no header when it is called one", () => {
+    const warmUp = { ...entry("scales", "song"), title: "VOCAL WARM UPS" };
+    expect(warmUpIdOf([warmUp, entry("Kindle", "song", inG)])).toBe("scales");
+  });
+
   it("is never a song someone still has to fill in", () => {
     const found = [
       [entry("new", "song"), entry("Kindle", "song", { ...inG, sequence: 1 })],
       [entry("Kindle", "song", inG), worship],
       [entry("Kindle", "song", { length: 200 }), worship],
       [worship, entry("new", "song", { sequence: 2 })],
+      [entry("new", "song"), entry("Backup", "header", { sequence: 1 })],
       [entry("scales", "song"), worship],
     ].map((items) => warmUpIdOf(items));
-    expect(found).toStrictEqual([null, null, null, null, "scales"]);
+    expect(found).toStrictEqual([null, null, null, null, null, "scales"]);
   });
 });

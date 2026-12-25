@@ -5,11 +5,22 @@ import {
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
+import type {
+  Musician,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
+import {
+  recentHeading,
+  songsOnOffer,
+  splitSongOffer,
+} from "@pcobooster/planning-center-models/song-offer";
+import type { SongSuggestionLists } from "@pcobooster/planning-center-models/song-offer";
+import type { ReadySong } from "@pcobooster/planning-center-models/songs-ready";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useDeferredValue, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
 import { InlineRetry } from "@/components/inline-retry";
@@ -29,19 +40,24 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useNearbyPlays } from "@/hooks/use-nearby-plays";
+import type { ServiceChoice } from "@/hooks/use-plan-services";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
+import { useNewcomersTo } from "@/hooks/use-song-newcomers";
 import {
   createSongOptionsQueryOptions,
   useSongOptions,
 } from "@/hooks/use-song-options";
 import { useSongSearch } from "@/hooks/use-song-search";
 import { useSongSuggestions } from "@/hooks/use-song-suggestions";
+import { useSongsReady } from "@/hooks/use-songs-ready";
 import { currentDate } from "@/lib/clock";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
@@ -70,15 +86,11 @@ const KEEP_OPEN_STORAGE_KEY = "add-song:keep-open";
 /** The row that adds what was typed to the library; song ids are numbers. */
 const NEW_SONG_ROW = "new-song";
 const RETRY_ROW = "try-again";
-
-/** "3w" before the service, or "later" when it's already planned after it. */
-const whenLabel = (song: SongCatalogEntry, planDate: Date) => {
-  if (song.lastScheduledAt === null) {
-    return "";
-  }
-  return song.lastScheduledAt > planDate
-    ? "later"
-    : formatCompactAgo(song.lastScheduledAt, planDate);
+const NO_SONGS: readonly SongCatalogEntry[] = [];
+const NO_SUGGESTIONS: SongSuggestionLists = {
+  recentlyPlayed: [],
+  comingUp: [],
+  resting: [],
 };
 
 /** What matters while choosing a song: its keys, tempo, and where it's been sung. */
@@ -105,6 +117,7 @@ const SongPreview = ({
     serviceTypeId,
     previousSong,
     planDate,
+    now: currentDate(),
   });
   const optionsPending = isWaiting(options);
   const optionsFailure = loadFailureOf([options]);
@@ -165,35 +178,40 @@ const SongPreview = ({
   );
 };
 
-/** The nearby set that has the song already, or how long since it was sung. */
+/** Where else the song is planned or was just sung, or how long since it was. */
 const WhenSung = ({
-  song,
+  sungAt,
   planDate,
-  otherSet,
+  nearby,
 }: {
-  song: SongCatalogEntry;
+  sungAt: Date | null;
   planDate: Date;
-  otherSet: string | null;
-}) =>
-  otherSet === null ? (
-    whenLabel(song, planDate)
-  ) : (
-    <span className="text-status-scheduled">on {otherSet}</span>
-  );
+  nearby: string | null;
+}) => {
+  if (nearby !== null) {
+    return <span className="text-status-scheduled">{nearby}</span>;
+  }
+  return sungAt === null ? null : formatCompactAgo(sungAt, planDate);
+};
 
 const PaletteSongRow = ({
   song,
+  sungAt,
+  newcomers,
   inPlan,
-  otherSet,
+  nearby,
   pending,
   planDate,
   intentProps,
   onAdd,
 }: {
   song: SongCatalogEntry;
+  sungAt: Date | null;
+  /** How many of the plan's players would be new to it. */
+  newcomers?: SongNewcomers;
   inPlan: boolean;
-  /** Another set that already has the song, such as "Jan 10". */
-  otherSet: string | null;
+  /** Another plan close by that has the song, such as "Midweek, Jan 27". */
+  nearby: string | null;
   pending: boolean;
   planDate: Date;
   intentProps: IntentPrefetchProps;
@@ -208,18 +226,51 @@ const PaletteSongRow = ({
     }}
   >
     <span className="min-w-0 flex-1 truncate">{song.title}</span>
+    {newcomers === undefined || inPlan ? null : (
+      <span className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums">
+        New to {newcomers.people.length} of {newcomers.total}
+      </span>
+    )}
     <span
       data-slot="command-shortcut"
-      className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums"
+      className="text-muted-foreground max-w-1/2 shrink-0 truncate text-xs font-normal tabular-nums"
     >
       {inPlan ? (
         <Check className="size-3.5" aria-label="In plan" />
       ) : (
-        <WhenSung song={song} planDate={planDate} otherSet={otherSet} />
+        <WhenSung sungAt={sungAt} planDate={planDate} nearby={nearby} />
       )}
     </span>
   </CommandItem>
 );
+
+/** The songs to lead with: rested, and still known. */
+const ReadySongs = ({
+  ready,
+  players,
+  rowProps,
+}: {
+  ready: readonly ReadySong[];
+  players: readonly Musician[];
+  rowProps: (song: SongCatalogEntry) => ComponentProps<typeof PaletteSongRow>;
+}) => {
+  const newcomers = useNewcomersTo(
+    ready.map(({ song }) => song.id),
+    players
+  );
+  return ready.length === 0 ? null : (
+    <CommandGroup heading="Ready to sing again">
+      {ready.map(({ song, lastSung }) => (
+        <PaletteSongRow
+          key={song.id}
+          {...rowProps(song)}
+          sungAt={lastSung}
+          newcomers={newcomers.get(song.id)}
+        />
+      ))}
+    </CommandGroup>
+  );
+};
 
 /**
  * cmdk leaves nothing highlighted when results change under it, so Enter would do
@@ -244,24 +295,80 @@ const activeSongOf = (
   );
 };
 
-/** What the list shows: matches for what was typed, or the songs sung most recently. */
-const usePaletteSongs = (query: string) => {
+/**
+ * What the list shows: matches for what was typed, or the songs ready to come back and then
+ * those sung most recently or planned next.
+ */
+const usePaletteSongs = (
+  query: string,
+  {
+    open,
+    planId,
+    serviceTypeId,
+    planDate,
+    otherSets,
+  }: Pick<
+    AddSongPaletteProps,
+    "open" | "planId" | "serviceTypeId" | "planDate" | "otherSets"
+  >
+) => {
+  // The rested songs shown when someone first pointed at a row; they stay put from then on.
+  const [heldReadyIds, setHeldReadyIds] = useState<ReadonlySet<string> | null>(
+    null
+  );
   const search = useSongSearch(query);
   const suggestions = useSongSuggestions();
+  const offered = useSongsReady(suggestions.data, serviceTypeId, planDate);
+  const lists = suggestions.data ?? NO_SUGGESTIONS;
+  const listed =
+    query === ""
+      ? songsOnOffer(lists, offered, currentDate())
+      : (search.data ?? NO_SONGS);
+  const nearbyPlays = useNearbyPlays(open ? listed : NO_SONGS, {
+    planId,
+    serviceTypeId,
+    planDate: planDate ?? currentDate(),
+  });
+  const { ready, songs, hasComingUp } = splitSongOffer(lists, offered, {
+    nearbyPlays,
+    heldReadyIds,
+    now: currentDate(),
+  });
+  const rows = {
+    nearbyPlays,
+    hold: () => {
+      setHeldReadyIds(
+        (held) => held ?? new Set(ready.map(({ song }) => song.id))
+      );
+    },
+    release: () => {
+      setHeldReadyIds(null);
+    },
+  };
   if (query === "") {
+    const failure = loadFailureOf([suggestions]);
+    const isPlannedElsewhere = songs.some(
+      ({ id }) => otherSets?.has(id) === true
+    );
     return {
+      ...rows,
       browsing: true,
-      songs: [
-        ...(suggestions.data?.recentlyPlayed ?? []),
-        ...(suggestions.data?.resting ?? []),
-      ],
+      ready,
+      songs,
+      heading:
+        failure === null && songs.length > 0
+          ? recentHeading(hasComingUp || isPlannedElsewhere)
+          : undefined,
       loading: suggestions.data === undefined && !suggestions.isError,
-      failure: loadFailureOf([suggestions]),
+      failure,
     };
   }
   return {
+    ...rows,
     browsing: false,
-    songs: search.data ?? [],
+    ready: [],
+    heading: undefined,
+    songs: listed,
     loading: isWaiting(search),
     failure: loadFailureOf([search]),
   };
@@ -398,6 +505,25 @@ const TappedSongPreview = ({
   </div>
 );
 
+const ServiceTabs = ({ choice }: { choice: ServiceChoice | undefined }) =>
+  choice === undefined || choice.services.length === 0 ? null : (
+    <Tabs
+      className="mx-3 mt-2"
+      value={choice.timeId}
+      onValueChange={(timeId: string) => {
+        choice.choose(timeId);
+      }}
+    >
+      <TabsList aria-label="Service">
+        {choice.services.map(({ timeId, label }) => (
+          <TabsTrigger key={timeId} value={timeId}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+
 interface AddSongPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -408,10 +534,14 @@ interface AddSongPaletteProps {
   /** The song a new one would follow, for how its key sits against it. */
   previousSong: PreviousSong | null;
   planSongIds: ReadonlySet<string>;
+  /** Who would play the song. */
+  players: readonly Musician[];
   /** Songs other sets being planned already have, with the day of the nearest one. */
   otherSets?: ReadonlyMap<string, string>;
   /** The set's day, such as "Jan 10", where the page behind shows several. */
   dayLabel?: string;
+  /** Which service to add to, where the plan holds several. */
+  service?: ServiceChoice;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
@@ -430,8 +560,10 @@ export const AddSongPalette = ({
   planDate,
   previousSong,
   planSongIds,
+  players,
   otherSets,
   dayLabel,
+  service,
   pendingSongId,
   onChooseSong,
   onNewSong,
@@ -453,20 +585,38 @@ export const AddSongPalette = ({
   const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
   const serviceDate = planDate ?? currentDate();
-  const { browsing, songs, loading, failure } = usePaletteSongs(deferredQuery);
+  const {
+    browsing,
+    heading,
+    ready,
+    songs,
+    loading,
+    failure,
+    nearbyPlays,
+    hold,
+    release,
+  } = usePaletteSongs(deferredQuery, {
+    open,
+    planId,
+    serviceTypeId,
+    planDate,
+    otherSets,
+  });
+  const listedSongs = [...ready.map(({ song }) => song), ...songs];
   // After a failed search the song may well be there, so adding it could make a second one.
   const canAddNew = onNewSong !== null && !browsing && failure === null;
   const activeSongId =
     failure === null
       ? activeSongOf(
-          songs,
+          listedSongs,
           highlightedSongId,
           new Set([...planSongIds, ...chosenSongIds]),
           canAddNew
         )
       : RETRY_ROW;
   const previewSongId = useSettledValue(activeSongId, PREVIEW_SETTLE_MS);
-  const previewSong = songs.find((song) => song.id === previewSongId) ?? null;
+  const previewSong =
+    listedSongs.find((song) => song.id === previewSongId) ?? null;
   const getIntentProps = useSongOptionsIntent(serviceTypeId);
 
   const startFresh = () => {
@@ -474,6 +624,7 @@ export const AddSongPalette = ({
     setHighlightedSongId("");
     setTappedSong(null);
     setChosenSongIds(new Set());
+    release();
   };
   /** Closing starts the next search fresh. */
   const setOpen = (nextOpen: boolean) => {
@@ -501,6 +652,16 @@ export const AddSongPalette = ({
   const close = () => {
     setOpen(false);
   };
+  const rowProps = (song: SongCatalogEntry) => ({
+    song,
+    sungAt: song.lastScheduledAt,
+    inPlan: planSongIds.has(song.id),
+    nearby: otherSets?.get(song.id) ?? nearbyPlays.get(song.id)?.label ?? null,
+    pending: pendingSongId === song.id,
+    planDate: serviceDate,
+    intentProps: getIntentProps(song.id),
+    onAdd: sidePreview ? chooseSong : setTappedSong,
+  });
 
   return (
     <CommandDialog
@@ -530,7 +691,10 @@ export const AddSongPalette = ({
         className={cn(tappedSong !== null && "hidden")}
         shouldFilter={false}
         value={activeSongId}
-        onValueChange={setHighlightedSongId}
+        onValueChange={(songId) => {
+          hold();
+          setHighlightedSongId(songId);
+        }}
         label="Add song"
       >
         <CommandInput
@@ -544,6 +708,7 @@ export const AddSongPalette = ({
           }
           autoFocus
         />
+        <ServiceTabs choice={service} />
         <div
           className={cn(
             "mt-1 grid h-[min(26rem,60svh)] grid-cols-1",
@@ -559,14 +724,17 @@ export const AddSongPalette = ({
               </div>
             ) : (
               <>
-                {songs.length === 0 && failure === null ? (
+                {listedSongs.length === 0 && failure === null ? (
                   <NoSongs query={deferredQuery} />
                 ) : null}
-                <CommandGroup
-                  heading={
-                    browsing && failure === null ? "Recently sung" : undefined
-                  }
-                >
+                {failure === null ? (
+                  <ReadySongs
+                    ready={ready}
+                    players={players}
+                    rowProps={rowProps}
+                  />
+                ) : null}
+                <CommandGroup heading={heading}>
                   {failure === null ? null : (
                     <CommandRetry
                       value={RETRY_ROW}
@@ -579,16 +747,7 @@ export const AddSongPalette = ({
                     />
                   )}
                   {songs.map((song) => (
-                    <PaletteSongRow
-                      key={song.id}
-                      song={song}
-                      inPlan={planSongIds.has(song.id)}
-                      otherSet={otherSets?.get(song.id) ?? null}
-                      pending={pendingSongId === song.id}
-                      planDate={serviceDate}
-                      intentProps={getIntentProps(song.id)}
-                      onAdd={sidePreview ? chooseSong : setTappedSong}
-                    />
+                    <PaletteSongRow key={song.id} {...rowProps(song)} />
                   ))}
                   {canAddNew ? (
                     <NewSongRow

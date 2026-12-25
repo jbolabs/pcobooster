@@ -1,21 +1,18 @@
 appId: com.pcobooster.ios
 ---
+# A song in the order opens its editor, and the tabs switch between the parts of the plan.
 - extendedWaitUntil:
-    visible: "Overview"
+    visible: "Countdown"
     timeout: 60000
+- tapOn: "Times"
+- assertVisible:
+    id: "time-row-8812610041"
+- tapOn: "Order"
+- assertVisible: "Countdown"
 - scrollUntilVisible:
     element:
       text: ".*Morning Light.*"
     centerElement: true
 - tapOn: ".*Morning Light.*"
-- assertVisible: "Countdown"
-- tapOn: "Overview"
-- scrollUntilVisible:
-    element:
-      text: ".*9 AM Gathering.*"
-    centerElement: true
-- tapOn: ".*9 AM Gathering.*"
 - assertVisible:
-    id: "time-row-8812610041"
-- tapOn: "Plan"
-- assertVisible: "Countdown"
+    id: "plan-editor-close"

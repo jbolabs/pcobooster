@@ -4,14 +4,7 @@ import type { ComponentProps } from "react";
 
 import { AddSongPalette } from "@/components/schedule/add-song-palette";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
-import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
-
-/** Whether this person can add songs to the library, where the app has song pages. */
-const useCanAddToLibrary = () => {
-  const access = useChordChartEditAccess();
-  return useFeatureEnabled("chordCharts") && access === "editor";
-};
+import { useCanAddToLibrary } from "@/hooks/use-chord-chart-access";
 
 /** Choosing songs for a plan, with a way to add one the library doesn't have. */
 export const AddSongs = ({

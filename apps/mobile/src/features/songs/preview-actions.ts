@@ -1,6 +1,8 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
+import { whileSharing } from "../../components/action-sheet";
+import type { AnchorRect } from "../../components/share-anchor";
 import type { PreviewFileType } from "./preview-file-types";
 import type { PreviewFile } from "./previews";
 
@@ -10,7 +12,9 @@ import type { PreviewFile } from "./previews";
  */
 export const sharePreviewFile = async (
   file: PreviewFile,
-  type: PreviewFileType
+  type: PreviewFileType,
+  /** What iPad's share window points at. */
+  anchor: AnchorRect | undefined
 ): Promise<boolean> => {
   if (!(await Sharing.isAvailableAsync())) {
     return false;
@@ -22,7 +26,12 @@ export const sharePreviewFile = async (
   if (type.uti !== null) {
     options.UTI = type.uti;
   }
-  await Sharing.shareAsync(file.uri, options);
+  if (anchor !== undefined) {
+    options.anchor = anchor;
+  }
+  await whileSharing(async () => {
+    await Sharing.shareAsync(file.uri, options);
+  });
   return true;
 };
 

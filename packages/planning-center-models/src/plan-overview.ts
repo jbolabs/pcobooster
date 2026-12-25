@@ -1,4 +1,8 @@
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import {
+  groupSpares,
+  sparesOf,
+} from "@pcobooster/planning-center-models/spare-items";
+import type { SpareSongs } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanTime,
@@ -121,8 +125,11 @@ export interface PlanSong {
 }
 
 export interface PlanOrder {
-  /** What the church sings: a warm-up kept as a song isn't one of them. */
+  /** What the church sings: a warm-up kept as a song isn't one of them, nor is a backup. */
   songs: PlanSong[];
+  /** Songs under a header such as "Backup". */
+  spares: SpareSongs<PlanSong>[];
+  /** Of the songs and the backups, since the team has to be ready for both. */
   songsWithoutKey: number;
   /** Songs during the service whose length nobody has set, so `serviceLength` leaves them out. */
   songsWithoutLength: number;
@@ -175,10 +182,12 @@ export const keyOptionLabelOf = (key: NonNullable<PlanItem["key"]>): string => {
 export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
   const warmUpId = warmUpIdOf(ordered);
+  const spares = sparesOf(ordered);
   const songs: PlanSong[] = [];
+  const aside: PlanSong[] = [];
   for (const item of ordered) {
     if (item.itemType === "song" && item.id !== warmUpId) {
-      songs.push({
+      (spares.has(item.id) ? aside : songs).push({
         id: item.id,
         songId: item.song?.id ?? null,
         arrangementId: item.arrangement?.id ?? null,
@@ -189,16 +198,18 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
       });
     }
   }
-  const spareIds = spareIdsOf(ordered);
   const during = ordered.filter(
     (item) =>
       item.servicePosition === "during" &&
       item.itemType !== "header" &&
-      !spareIds.has(item.id)
+      !spares.has(item.id)
   );
   return {
     songs,
-    songsWithoutKey: songs.filter((song) => song.keyLabel === null).length,
+    spares: groupSpares(aside, spares),
+    songsWithoutKey: [...songs, ...aside].filter(
+      ({ id, keyLabel }) => keyLabel === null && spares.get(id) !== "To learn"
+    ).length,
     songsWithoutLength: during.filter(
       (item) =>
         item.itemType === "song" &&

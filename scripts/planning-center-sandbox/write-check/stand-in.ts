@@ -1,0 +1,510 @@
+/**
+ * An in-memory stand-in for the sandbox church, to rehearse the write check without touching
+ * Planning Center. Its answers to the open questions are assumptions, set by `Behavior`; only a
+ * run on the sandbox says which are true.
+ */
+import { isString } from "@pcobooster/planning-center-models/json";
+import { Schema } from "effect";
+
+import { sandboxOrganization } from "../api";
+import { sandboxPeople, sandboxPositions } from "../roster";
+import { SERVICES } from "./guard";
+
+type Json = Schema.Json;
+interface Identifier {
+  type: string;
+  id: string;
+}
+interface Row {
+  type: string;
+  id: string;
+  attributes: Record<string, Json>;
+  relationships: Record<string, { data: Identifier | Identifier[] | null }>;
+}
+
+export interface StandIn {
+  readonly fetch: typeof fetch;
+  /** Every write it received, in order. */
+  readonly writes: readonly string[];
+}
+
+export interface Behavior {
+  /** Unscheduling someone puts their open spot back. */
+  readonly removalReopensSpot: boolean;
+  /** A write Planning Center accepts and then ignores, by the end of its path. */
+  readonly ignoredWrite?: string;
+  /** The organization the credential belongs to. */
+  readonly organizationId?: string;
+}
+
+const bodySchema = Schema.Struct({
+  data: Schema.Struct({
+    attributes: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+    relationships: Schema.optional(
+      Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          data: Schema.NullOr(
+            Schema.Union([
+              Schema.Struct({ type: Schema.String, id: Schema.String }),
+              Schema.Array(
+                Schema.Struct({ type: Schema.String, id: Schema.String })
+              ),
+            ])
+          ),
+        })
+      )
+    ),
+  }),
+});
+type Body = (typeof bodySchema.Type)["data"];
+
+const TYPES = new Map(
+  Object.entries({
+    arrangements: "Arrangement",
+    blockouts: "Blockout",
+    item_assignments: "ItemAssignment",
+    item_note_categories: "ItemNoteCategory",
+    item_notes: "ItemNote",
+    items: "Item",
+    needed_positions: "NeededPosition",
+    people: "Person",
+    person_team_position_assignments: "PersonTeamPositionAssignment",
+    plan_people: "PlanPerson",
+    plan_templates: "PlanTemplate",
+    plan_times: "PlanTime",
+    plans: "Plan",
+    schedules: "PlanPerson",
+    service_types: "ServiceType",
+    songs: "Song",
+    team_members: "PlanPerson",
+    team_positions: "TeamPosition",
+    teams: "Team",
+  })
+);
+const parentTypes = ["Item", "Plan", "Song", "Person", "ServiceType"] as const;
+/** `song_id` in a body is the `song` relationship in the answer. */
+const LINKS = new Map(
+  Object.entries({
+    song_id: "Song",
+    arrangement_id: "Arrangement",
+    key_id: "Key",
+    person_id: "Person",
+    team_id: "Team",
+    item_note_category_id: "ItemNoteCategory",
+  })
+);
+const identifiers = (
+  data: Identifier | readonly Identifier[] | null | undefined
+): Identifier[] => [data ?? []].flat();
+const relationName = (type: string): string =>
+  type.replaceAll(/(?<=[a-z])(?=[A-Z])/gu, "_").toLowerCase();
+
+const SERVICE_TYPE_ID = "1700001";
+const BAND_ID = "7100001";
+const FIRST_PLAN_DAY = "2027-02-21";
+
+export const makeStandIn = (behavior: Behavior): StandIn => {
+  const rows = new Map<string, Row>();
+  const writes: string[] = [];
+  let lastId = 9_000_000;
+  const add = (
+    type: string,
+    attributes: Row["attributes"],
+    links: Record<string, Identifier | Identifier[] | null> = {},
+    id = String((lastId += 1))
+  ): Row => {
+    const row: Row = {
+      type,
+      id,
+      attributes,
+      relationships: Object.fromEntries(
+        Object.entries(links).map(([name, data]) => [name, { data }])
+      ),
+    };
+    rows.set(`${type}:${id}`, row);
+    return row;
+  };
+  const find = (type: string, id: string) => rows.get(`${type}:${id}`);
+  const linkId = (row: Row, name: string): string | undefined => {
+    const data = row.relationships[name]?.data;
+    return data === null || data === undefined || Array.isArray(data)
+      ? undefined
+      : data.id;
+  };
+  const all = (type: string, link?: string, id?: string): Row[] =>
+    [...rows.values()].filter(
+      (row) =>
+        row.type === type && (link === undefined || linkId(row, link) === id)
+    );
+  const ref = ({ type, id }: Row): Identifier => ({ type, id });
+
+  const serviceType = add(
+    "ServiceType",
+    { name: "Agent Sandbox • Sunday", sequence: 1, archived_at: null },
+    {},
+    SERVICE_TYPE_ID
+  );
+  const band = add(
+    "Team",
+    { name: "Sandbox Band" },
+    { service_type: ref(serviceType) },
+    BAND_ID
+  );
+  add(
+    "ItemNoteCategory",
+    { name: "Sound", sequence: 1 },
+    {
+      service_type: ref(serviceType),
+    }
+  );
+  for (const [name, id] of Object.entries(sandboxPeople)) {
+    add("Person", { first_name: name, last_name: "Sandbox", name }, {}, id);
+  }
+  const holders = {
+    vocals: ["avery", "morgan"],
+    guitar: ["riley", "avery"],
+    keys: ["morgan", "jake"],
+  } as const;
+  for (const [key, people] of Object.entries(holders)) {
+    const position = add(
+      "TeamPosition",
+      { name: `${key[0]?.toUpperCase()}${key.slice(1)}` },
+      { team: ref(band), service_type: ref(serviceType) },
+      sandboxPositions[
+        Schema.decodeUnknownSync(Schema.Literals(["vocals", "guitar", "keys"]))(
+          key
+        )
+      ]
+    );
+    for (const person of people) {
+      add(
+        "PersonTeamPositionAssignment",
+        {},
+        {
+          person: { type: "Person", id: sandboxPeople[person] },
+          team_position: ref(position),
+        }
+      );
+    }
+  }
+
+  const addPlan = (day: string, title: Json): Row => {
+    const plan = add(
+      "Plan",
+      {
+        title,
+        series_title: null,
+        sort_date: `${day}T10:00:00Z`,
+        created_at: "2026-12-01T00:00:00Z",
+        service_time_count: 1,
+        reminders_disabled: false,
+        planning_center_url:
+          "https://services.planningcenteronline.com/plans/1",
+      },
+      { service_type: ref(serviceType), series: null }
+    );
+    for (const [name, kind, start, end] of [
+      ["Rehearsal", "rehearsal", "16:30", "17:30"],
+      ["Service", "service", "18:00", "19:15"],
+    ] as const) {
+      add(
+        "PlanTime",
+        {
+          name,
+          time_type: kind,
+          starts_at: `${day}T${start}:00Z`,
+          ends_at: `${day}T${end}:00Z`,
+        },
+        { plan: ref(plan) }
+      );
+    }
+    return plan;
+  };
+  addPlan(FIRST_PLAN_DAY, `Sandbox Sunday ${FIRST_PLAN_DAY}`);
+  const template = add(
+    "PlanTemplate",
+    { name: "Usual Sunday" },
+    {
+      service_type: ref(serviceType),
+    }
+  );
+  add(
+    "Item",
+    { title: "Welcome", item_type: "item", sequence: 1 },
+    {
+      plan_template: ref(template),
+    }
+  );
+
+  /** Moves a named spot's quantity, as scheduling and unscheduling do. */
+  const changeSpots = (member: Row, change: number): void => {
+    const planId = linkId(member, "plan");
+    const { team_position_name: name } = member.attributes;
+    const spot = all("NeededPosition", "plan", planId).find(
+      (row) => row.attributes.team_position_name === name
+    );
+    if (spot !== undefined) {
+      const quantity = Number(spot.attributes.quantity) + change;
+      spot.attributes.quantity = quantity;
+      if (quantity === 0) {
+        rows.delete(`NeededPosition:${spot.id}`);
+      }
+    } else if (change > 0 && planId !== undefined) {
+      add(
+        "NeededPosition",
+        { quantity: change, team_position_name: name ?? null },
+        { plan: { type: "Plan", id: planId }, team: ref(band) }
+      );
+    }
+  };
+
+  const apply = (row: Row, { attributes, relationships }: Body): void => {
+    for (const [name, value] of Object.entries(attributes ?? {})) {
+      const type = LINKS.get(name);
+      if (type === undefined) {
+        row.attributes[name] = value;
+      } else if (isString(value)) {
+        row.relationships[relationName(type)] = { data: { type, id: value } };
+      }
+    }
+    for (const [name, { data }] of Object.entries(relationships ?? {})) {
+      row.relationships[name] = {
+        data:
+          data !== null && "id" in data
+            ? data
+            : (data?.map(({ type, id }) => ({ type, id })) ?? null),
+      };
+    }
+    row.attributes.updated_at = "2027-01-01T00:00:00Z";
+  };
+
+  const createPlans = (body: Body): Row => {
+    const [source] = identifiers(body.relationships?.plan?.data);
+    const [from] = identifiers(body.relationships?.template?.data);
+    const day = body.attributes?.base_date;
+    const original = source === undefined ? undefined : find("Plan", source.id);
+    const plan = addPlan(
+      isString(day) ? day : FIRST_PLAN_DAY,
+      original?.attributes.title ?? null
+    );
+    const items =
+      from === undefined
+        ? all("Item", "plan", source?.id ?? "none")
+        : all("Item", "plan_template", from.id);
+    for (const item of items) {
+      add(
+        "Item",
+        { ...item.attributes },
+        {
+          ...Object.fromEntries(
+            Object.entries(item.relationships)
+              .filter(([name]) => name !== "plan_template")
+              .map(([name, { data }]) => [name, data])
+          ),
+          plan: ref(plan),
+        }
+      );
+    }
+    return plan;
+  };
+
+  const answerRequest = (id: string, answer: string, body: Body): boolean => {
+    const row = find("PlanPerson", id);
+    if (row === undefined) {
+      return false;
+    }
+    row.attributes.status = answer === "accept" ? "C" : "D";
+    row.attributes.decline_reason = body.attributes?.reason ?? null;
+    return true;
+  };
+
+  const finishNew = (row: Row): void => {
+    const planId = linkId(row, "plan");
+    if (row.type === "Item") {
+      row.attributes.sequence = all("Item", "plan", planId).length;
+      row.attributes.item_type =
+        linkId(row, "song") === undefined
+          ? (row.attributes.item_type ?? "item")
+          : "song";
+      const song = find("Song", linkId(row, "song") ?? "");
+      if (song !== undefined) {
+        song.attributes.last_scheduled_at =
+          find("Plan", planId ?? "")?.attributes.sort_date ?? null;
+      }
+    }
+    if (row.type === "PlanPerson") {
+      row.relationships.times = {
+        data: all("PlanTime", "plan", planId).map(ref),
+      };
+      changeSpots(row, -1);
+    }
+    if (row.type === "NeededPosition") {
+      const position = find("TeamPosition", linkId(row, "team_position") ?? "");
+      row.attributes.team_position_name = position?.attributes.name ?? null;
+    }
+    if (row.type === "Blockout") {
+      for (const request of all(
+        "PlanPerson",
+        "person",
+        linkId(row, "person")
+      )) {
+        if (request.attributes.status === "U") {
+          request.attributes.status = "D";
+        }
+      }
+    }
+  };
+
+  const listed = (path: readonly string[]): Row[] | null => {
+    const type = TYPES.get(path.at(-1) ?? "");
+    if (type === undefined) {
+      return null;
+    }
+    const parent = path.length > 1 ? TYPES.get(path.at(-3) ?? "") : undefined;
+    return parent === undefined
+      ? all(type)
+      : all(type, relationName(parent), path.at(-2));
+  };
+
+  const included = (found: readonly Row[], url: URL): Row[] =>
+    (url.searchParams.get("include") ?? "").split(",").flatMap((name) => {
+      if (name === "item_notes") {
+        return found.flatMap((row) => all("ItemNote", "item", row.id));
+      }
+      return found.flatMap((row) =>
+        [row.relationships[name]?.data ?? []]
+          .flat()
+          .flatMap(({ type, id }) => find(type, id) ?? [])
+      );
+    });
+
+  const answer = (data: Row | Row[], url: URL): Response =>
+    Response.json({ data, included: included([data].flat(), url) });
+
+  const read = (path: readonly string[], url: URL): Response => {
+    if (path[0] === "me") {
+      const me = find("Person", sandboxPeople.jake);
+      return me === undefined
+        ? new Response(null, { status: 404 })
+        : answer(me, url);
+    }
+    if (path.length === 0) {
+      return Response.json({
+        data: {
+          type: "Organization",
+          id: behavior.organizationId ?? sandboxOrganization.id,
+          attributes: {
+            name: sandboxOrganization.name,
+            time_zone: sandboxOrganization.timeZone,
+            people_allowed: 5,
+          },
+        },
+      });
+    }
+    const found =
+      path.length % 2 === 0
+        ? find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "")
+        : listed(path);
+    return found === undefined || found === null
+      ? Response.json({ errors: [{ title: "Not found" }] }, { status: 404 })
+      : answer(found, url);
+  };
+
+  const create = (path: readonly string[], body: Body, url: URL): Response => {
+    const action = path.at(-1) ?? "";
+    if (action === "create_plans") {
+      return Response.json({ data: [createPlans(body)] });
+    }
+    if (action === "item_reorder") {
+      const { sequence } = body.attributes ?? {};
+      for (const [index, id] of (Array.isArray(sequence)
+        ? sequence
+        : []
+      ).entries()) {
+        const item = find("Item", String(id));
+        if (item !== undefined) {
+          item.attributes.sequence = index + 1;
+        }
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (action === "accept" || action === "decline") {
+      const done = answerRequest(path.at(-2) ?? "", action, body);
+      return new Response(null, { status: done ? 204 : 404 });
+    }
+    const type = TYPES.get(action);
+    if (type === undefined) {
+      return new Response(null, { status: 404 });
+    }
+    const row = add(type, {});
+    for (const [index, name] of path.entries()) {
+      const parent = TYPES.get(name);
+      const id = path[index + 1];
+      if (
+        id !== undefined &&
+        parentTypes.some((candidate) => candidate === parent)
+      ) {
+        row.relationships[relationName(parent ?? "")] = {
+          data: { type: parent ?? "", id },
+        };
+      }
+    }
+    apply(row, body);
+    finishNew(row);
+    return answer(row, url);
+  };
+
+  const remove = (row: Row): void => {
+    rows.delete(`${row.type}:${row.id}`);
+    if (row.type === "PlanPerson" && behavior.removalReopensSpot) {
+      changeSpots(row, 1);
+    }
+    for (const child of all("Item", relationName(row.type), row.id)) {
+      rows.delete(`Item:${child.id}`);
+    }
+  };
+
+  const respond = async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    const path = url.pathname
+      .replace(/^\/people\/v2/u, SERVICES)
+      .slice(SERVICES.length)
+      .split("/")
+      .filter((part) => part !== "");
+    if (request.method === "GET") {
+      return read(path, url);
+    }
+    writes.push(`${request.method} ${url.pathname}`);
+    const row = find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "");
+    const ignored =
+      behavior.ignoredWrite !== undefined &&
+      `${request.method} ${url.pathname}`.includes(behavior.ignoredWrite);
+    if (request.method === "DELETE") {
+      if (row !== undefined && !ignored) {
+        remove(row);
+      }
+      return new Response(null, { status: row === undefined ? 404 : 204 });
+    }
+    const { data: body } = Schema.decodeUnknownSync(bodySchema)(
+      await request.json()
+    );
+    if (request.method === "POST") {
+      return create(path, body, url);
+    }
+    if (row === undefined) {
+      return new Response(null, { status: 404 });
+    }
+    if (!ignored) {
+      apply(row, body);
+    }
+    return answer(row, url);
+  };
+
+  const send = async (input: RequestInfo | URL, init?: RequestInit) =>
+    await respond(new Request(input, init));
+  return {
+    fetch: send,
+    writes,
+  };
+};

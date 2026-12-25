@@ -13,6 +13,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import type { AppSymbolName } from "../../design/symbols";
+import { rosterAccess } from "../plan/access";
 import { EditorNote, EditorSheet } from "../plan/editor-sheet";
 import { positionSymbol } from "../plan/position-symbol";
 import { ReadStatus } from "../plan/read-status";
@@ -95,7 +96,12 @@ export const AddPositionSheet = ({
   const positions = useQuery(planReads.positions(context, serviceTypeId));
   const [text, setText] = useState("");
   const typed = text.trim();
-  const offered = positionsToAdd(positions.data ?? [], groups, {
+  const access = useQuery(planReads.access(context));
+  const { canScheduleTeam } = rosterAccess(access.data, serviceTypeId, false);
+  const teams = (positions.data ?? []).filter(({ teamId }) =>
+    canScheduleTeam(teamId)
+  );
+  const offered = positionsToAdd(teams, groups, {
     teamId: team?.teamId ?? null,
     search: text,
   });
@@ -115,6 +121,12 @@ export const AddPositionSheet = ({
       ? undefined
       : { teamId: team.teamId, teamName: team.teamName, name: typed };
   const submitted = exact ?? custom;
+  const onlyTheirTeams = teams.length < (positions.data ?? []).length;
+  const teamsOnPlan = onlyTheirTeams
+    ? "Every team you lead is on this plan"
+    : "Every team is on this plan";
+  const emptyNote =
+    team === undefined ? teamsOnPlan : "Every position is on this plan";
   const isEmpty =
     positions.data !== undefined &&
     offered.length === 0 &&
@@ -194,9 +206,7 @@ export const AddPositionSheet = ({
       ) : null}
       {isEmpty ? (
         <EditorNote>
-          {typed === ""
-            ? `Every ${team === undefined ? "team" : "position"} is on this plan`
-            : "No positions found"}
+          {typed === "" ? emptyNote : "No positions found"}
         </EditorNote>
       ) : null}
     </EditorSheet>

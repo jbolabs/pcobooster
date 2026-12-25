@@ -2,6 +2,14 @@
   "default": [],
   "cases": [
     {
+      "match": {"planId": "881260816"},
+      "output": [
+        {"song": null, "arrangement": null, "id": "88126081601", "title": "Worship", "itemType": "header", "sequence": 1, "servicePosition": "during", "length": null, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
+        {"song": {"lastScheduledAt": "2026-08-16T16:00:00.000Z", "id": "5529", "title": "Hallelujah Road", "author": "Iris Calder", "themes": "Journey, Praise"}, "arrangement": {"archivedAt": null, "id": "55291", "sequence": ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge", "Chorus", "Outro"], "length": 250, "name": "Default Arrangement"}, "id": "88126081602", "title": "Hallelujah Road", "itemType": "song", "sequence": 2, "servicePosition": "during", "length": 250, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": {"id": "552911", "name": "Original", "startingKey": "D", "endingKey": null}, "layout": null},
+        {"song": {"lastScheduledAt": "2026-08-16T16:00:00.000Z", "id": "5530", "title": "Mountains Move", "author": "Caleb Rhodes", "themes": "Faith, Prayer"}, "arrangement": {"archivedAt": null, "id": "55301", "sequence": ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge", "Chorus", "Outro"], "length": 280, "name": "Default Arrangement"}, "id": "88126081603", "title": "Mountains Move", "itemType": "song", "sequence": 3, "servicePosition": "during", "length": 280, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": {"id": "553011", "name": "Original", "startingKey": "C", "endingKey": null}, "layout": null}
+      ]
+    },
+    {
       "match": {"planId": "881260830"},
       "output": [
         {"song": null, "arrangement": null, "id": "88126083001", "title": "Pre-service", "itemType": "header", "sequence": 1, "servicePosition": "pre", "length": null, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},
@@ -1334,7 +1342,7 @@
           "description": "",
           "htmlDetails": "",
           "customArrangementSequence": [],
-          "key": {"id": "550111", "name": "Original", "startingKey": "G", "endingKey": null},
+          "key": {"id": "550112", "name": "Jordan's key", "startingKey": "A", "endingKey": null},
           "layout": {"id": "550101", "name": "Default Layout"}
         },
         {"song": null, "arrangement": null, "id": "88126110112", "title": "Benediction", "itemType": "item", "sequence": 12, "servicePosition": "during", "length": 120, "description": "", "htmlDetails": "", "customArrangementSequence": [], "key": null, "layout": null},

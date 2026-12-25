@@ -6,12 +6,14 @@ import { PageShell } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { chordChartLoadFailure } from "@/hooks/use-chord-chart-song";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 
-export const BackToSongs = () => (
-  <ParentLink to="/songs" className={buttonVariants({ variant: "outline" })}>
-    Back to Songs
-  </ParentLink>
-);
+export const BackToSongs = () =>
+  useSectionAccess().songs ? (
+    <ParentLink to="/songs" className={buttonVariants({ variant: "outline" })}>
+      Back to Songs
+    </ParentLink>
+  ) : null;
 
 /** Says why a song didn't open, and offers what would help. */
 export const SongLoadError = ({

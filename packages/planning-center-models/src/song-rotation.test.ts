@@ -49,6 +49,30 @@ const service = (day: string, ...items: PlanItem[]) => ({
 });
 
 describe("song rotation", () => {
+  it("leaves out songs a held service only set aside, but not a coming one", () => {
+    const backup: PlanItem = {
+      ...songItem("Backup", null),
+      itemType: "header",
+      title: "Backup",
+      song: null,
+      sequence: 2,
+    };
+    const spare = { ...songItem("Harbor", "E"), sequence: 3 };
+    const rows = buildSongRotation(
+      [
+        service("2026-03-15", backup, spare),
+        service("2026-03-08", songItem("Lantern", "G"), backup, spare),
+      ],
+      1
+    );
+    expect(
+      rows.map(({ title, playedCount, cells }) => [title, playedCount, cells])
+    ).toStrictEqual([
+      ["Lantern", 1, [null, ["G"]]],
+      ["Harbor", 0, [["E"], null]],
+    ]);
+  });
+
   it("lines each song up with its services, most played first", () => {
     const rows = buildSongRotation(
       [

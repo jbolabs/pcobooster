@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { createPlanFileQueryOptions } from "@/lib/plan-file-query";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { requestScheduler } from "@/lib/request-priority";
 import { productClient } from "@/product-client";
 
@@ -51,11 +52,14 @@ export const usePlanFiles = (
   serviceTypeId: string,
   planId: string,
   enabled = true
-) =>
-  useInfiniteQuery({
+) => {
+  const queryClient = useQueryClient();
+  return useInfiniteQuery({
     ...createPlanFilesQueryOptions(serviceTypeId, planId),
     enabled,
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
   });
+};
 
 /** Plans past this many pages of files finish loading once their list is open. */
 const PREFETCHED_PLAN_FILE_PAGES = 5;

@@ -6,11 +6,13 @@ import {
 } from "@pcobooster/planning-center-models/plan-overview";
 import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
+import type { Musician } from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
 
 import { NotesMenu } from "@/components/schedule/notes-menu";
 import { PrintSetButton } from "@/components/schedule/print-set";
+import { NewToEverySongMark } from "@/components/songs/song-newcomers-mark";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import { usePastRunSheets } from "@/hooks/use-usual-length";
@@ -134,6 +136,7 @@ export const RunSheetSummary = ({
   categories,
   category,
   onChooseCategory,
+  newToEverySong,
 }: {
   items: readonly PlanItem[];
   serviceTypeId: string | null;
@@ -142,6 +145,7 @@ export const RunSheetSummary = ({
   categories: readonly string[];
   category: string | null;
   onChooseCategory: (category: string | null) => void;
+  newToEverySong: readonly Musician[];
 }) => {
   const times = usePlanTimes(serviceTypeId, planId);
   const timeZone = useOrganizationTimeZone();
@@ -170,6 +174,9 @@ export const RunSheetSummary = ({
         ))}
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <div className="mr-3 empty:hidden max-sm:hidden">
+          <NewToEverySongMark people={newToEverySong} />
+        </div>
         <div className="max-sm:hidden">
           <PrintSetButton items={items} planDate={planDate} />
         </div>

@@ -10,6 +10,10 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -36,12 +40,13 @@ import type { PlanIds } from "../reads";
 import { itemTitle, sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
-import { RunSheetRow } from "./rows";
+import { RemovedSongsRow, RunSheetRow } from "./rows";
 import { SongPalette } from "./song-palette";
 import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
 import { SummaryRow } from "./summary-row";
 import { RunSheetToolbar } from "./toolbar";
 import { TransitionSheet } from "./transition-sheet";
+import { useEarlierPlays } from "./use-earlier-plays";
 import { useRunSheet } from "./use-run-sheet";
 
 const CachedRow = ({
@@ -70,7 +75,8 @@ export const PlanRunSheet = ({
   toolbar,
 }: {
   ids: PlanIds;
-  toolbar: Parameters<typeof PlanToolbar>[0];
+  /** Null while another tab covers the order, whose header shows instead. */
+  toolbar: Parameters<typeof PlanToolbar>[0] | null;
 }) => {
   const variant = useColorVariant();
   const {
@@ -91,11 +97,14 @@ export const PlanRunSheet = ({
     removePresses,
     removals,
     items,
+    seen,
     insert,
     actions,
     save,
-  } = useRunSheet(ids);
+  } = useRunSheet(ids, toolbar !== null);
   const savedSet = useSavedSet(ids, items);
+  const planDate = plan.data?.sortDate ?? null;
+  const earlierPlays = useEarlierPlays(items, planDate, access.canEdit);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -113,7 +122,7 @@ export const PlanRunSheet = ({
     );
   }
   const sheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
+  const insights = buildPlanInsights(items, planDate, earlierPlays);
   const selection = items.find((item) => item.id === selected);
   const lastRemoval = removed.at(-1);
   return (
@@ -194,11 +203,14 @@ export const PlanRunSheet = ({
                   sectionEnd={sectionEnd(items, item.id)}
                   sectionLength={sheet.get(item.id)?.sectionLength ?? null}
                   recent={insights.recentPlays.get(item.id) ?? null}
+                  change={itemChangeNote(item, seen)}
+                  isNew={insights.newSongs.has(item.id)}
                   transition={insights.transitions.get(item.id)}
                   actions={actions}
                 />
               )}
             </List.ForEach>
+            <RemovedSongsRow songs={removedSongs(seen)} />
           </Section>
         </List>
       </Host>
