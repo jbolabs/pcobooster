@@ -1,11 +1,15 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  joinPositions,
   monthKeyOf,
   pickDay,
   requestNote,
   statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
-import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import type {
+  DaySpan,
+  MyScheduleService,
+} from "@pcobooster/planning-center-models/my-schedule";
 import { Stack, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Fragment, useRef, useState } from "react";
@@ -48,6 +52,7 @@ import { useSongsToLearn } from "./use-songs-to-learn";
 const MONTH_SKELETON_HEIGHT = 360;
 
 const styles = StyleSheet.create({
+  belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
   content: {
     gap: Spacing.md,
     paddingBottom: Spacing.xxxl,
@@ -93,11 +98,13 @@ const Failure = ({
 );
 
 const Entries = ({
-  entries,
+  services,
   model,
+  onSeparate,
 }: {
-  entries: readonly MyScheduleEntry[];
+  services: readonly MyScheduleService<MyScheduleEntry>[];
   model: MyScheduleModel;
+  onSeparate: (planId: string) => void;
 }) => {
   const router = useRouter();
   const toasts = useToasts();
@@ -107,14 +114,15 @@ const Entries = ({
         `https://services.planningcenteronline.com/plans/${planId}`
       );
     } catch {
-      toasts.showError("Couldn't open Planning Center.");
+      toasts.showError("Couldn’t open Planning Center.");
     }
   };
-  return entries.map((entry, index) => (
+  return services.map(({ service: entry, positions }, index) => (
     <Fragment key={entry.id}>
       {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
       <ScheduleEntryRow
-        entry={entry}
+        service={entry}
+        positions={positions}
         note={
           entry.status === "pending"
             ? requestNote(
@@ -126,17 +134,23 @@ const Entries = ({
             : null
         }
         onAccept={() => {
-          void model.answer(entry, "accept");
+          void model.answer(positions, "accept");
         }}
         onDecline={() => {
-          requestDecline(entry, {
-            onDecline: (reason) => {
-              void model.answer(entry, "decline", reason);
-            },
-            onOpenPlanningCenter: () => {
-              void openPlanningCenter(entry.planId);
-            },
-          });
+          requestDecline(
+            { service: entry, positions },
+            {
+              onDecline: (reason) => {
+                void model.answer(positions, "decline", reason);
+              },
+              onOpenPlanningCenter: () => {
+                void openPlanningCenter(entry.planId);
+              },
+            }
+          );
+        }}
+        onSeparate={() => {
+          onSeparate(entry.planId);
         }}
         onOpen={() => {
           router.push(`/services/${entry.serviceTypeId}/plans/${entry.planId}`);
@@ -154,6 +168,15 @@ export const MyScheduleScreen = () => {
   const todayKey = formatCalendarDayInTimeZone(now, model.orgTimeZone);
   const [month, setMonth] = useState(() => monthKeyOf(todayKey));
   const [picked, setPicked] = useState<DaySpan | null>(null);
+  /** Plans whose positions the person chose to answer one by one. */
+  const [separate, setSeparate] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const separatePlan = (planId: string) => {
+    setSeparate(new Set([...separate, planId]));
+  };
+  const requests = joinPositions(model.pending, separate);
+  const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
     async () => await Promise.all([model.refresh(), songs.refresh()])
   );
@@ -221,12 +244,16 @@ export const MyScheduleScreen = () => {
             onRetry={() => {
               model.retrySchedule();
             }}
-            title="Couldn't load your schedule."
+            title="Couldn’t load your schedule."
           />
         )}
         {model.pending.length === 0 ? null : (
-          <Section count={model.pending.length} title="Waiting for your answer">
-            <Entries entries={model.pending} model={model} />
+          <Section count={requests.length} title="Waiting for your answer">
+            <Entries
+              services={requests}
+              model={model}
+              onSeparate={separatePlan}
+            />
           </Section>
         )}
         <View
@@ -234,7 +261,7 @@ export const MyScheduleScreen = () => {
             calendarTop.current = nativeEvent.layout.y;
           }}
         >
-          <SurfaceCard padding="compact">
+          <SurfaceCard padding="none">
             <ScheduleMonth
               blocked={model.blockedDates}
               month={month}
@@ -246,33 +273,39 @@ export const MyScheduleScreen = () => {
               statuses={statusByDay(model.entries, model.orgTimeZone)}
               todayKey={todayKey}
             />
-            {picked === null || !model.isLoaded ? (
-              <AppText color={colors.inkSecondary} font="meta">
-                Tap the first and last day you’re away.
-              </AppText>
-            ) : (
-              <BlockPanel
-                entries={model.entries}
-                isSaving={model.isBlocking}
-                onBlock={(reason) => {
-                  void (async () => {
-                    if (await model.block(picked, reason)) {
-                      finishBlocking();
-                    }
-                  })();
-                }}
-                onCancel={() => {
-                  setPicked(null);
-                }}
-                orgTimeZone={model.orgTimeZone}
-                picked={picked}
-              />
-            )}
+            <View style={styles.belowMonth}>
+              {picked === null || !model.isLoaded ? (
+                <AppText color={colors.inkSecondary} font="meta">
+                  Tap the first and last day you’re away.
+                </AppText>
+              ) : (
+                <BlockPanel
+                  entries={model.entries}
+                  isSaving={model.isBlocking}
+                  onBlock={(reason) => {
+                    void (async () => {
+                      if (await model.block(picked, reason)) {
+                        finishBlocking();
+                      }
+                    })();
+                  }}
+                  onCancel={() => {
+                    setPicked(null);
+                  }}
+                  orgTimeZone={model.orgTimeZone}
+                  picked={picked}
+                />
+              )}
+            </View>
           </SurfaceCard>
         </View>
         {model.isLoaded ? (
-          <Section count={model.confirmed.length} title="Coming up">
-            <Entries entries={model.confirmed} model={model} />
+          <Section count={upcoming.length} title="Coming up">
+            <Entries
+              services={upcoming}
+              model={model}
+              onSeparate={separatePlan}
+            />
             {model.confirmed.length === 0 ? (
               <AppText
                 color={colors.inkSecondary}
@@ -291,7 +324,7 @@ export const MyScheduleScreen = () => {
             onRetry={() => {
               model.retryBlockouts();
             }}
-            title="Couldn't load your blocked days."
+            title="Couldn’t load your blocked days."
           />
         )}
         {model.blockouts.length === 0 ? null : (
@@ -302,7 +335,7 @@ export const MyScheduleScreen = () => {
                 <BlockoutRow
                   blockout={blockout}
                   onUnblock={() => {
-                    void model.unblock(blockout);
+                    model.unblock(blockout);
                   }}
                 />
               </Fragment>

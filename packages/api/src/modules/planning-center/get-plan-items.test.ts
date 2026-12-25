@@ -14,6 +14,19 @@ const createFixture = () => {
 
 const ofItem = (id: string) => ({ item: { data: { type: "Item", id } } });
 
+const assignment = (id: string, type: string, assignableId: string) => ({
+  id,
+  type: "ItemAssignment",
+  attributes: { assignable_type: type },
+  relationships: { assignable: { data: { type, id: assignableId } } },
+});
+
+const ledBy = (...ids: string[]) => ({
+  item_assignments: {
+    data: ids.map((id) => ({ type: "ItemAssignment", id })),
+  },
+});
+
 describe(getPlanItems, () => {
   it("normalizes items with included song metadata and layout fallback", async () => {
     const { getPlanItemsMock, planItemsReader } = createFixture();
@@ -188,6 +201,44 @@ describe(getPlanItems, () => {
       liveLengths: [90, 130],
     });
     expect(items[1]).toMatchObject({ notes: [], liveLengths: [] });
+  });
+
+  it("reads who leads each item from the item's own list of assignments", async () => {
+    const { getPlanItemsMock, planItemsReader } = createFixture();
+    getPlanItemsMock.mockReturnValue(
+      Effect.succeed<SuccessOf<typeof getPlanItemsMock>>({
+        data: [
+          {
+            id: "1",
+            type: "Item",
+            attributes: { title: "Praise", sequence: 1 },
+            relationships: ledBy("a1", "a2"),
+          },
+          {
+            id: "2",
+            type: "Item",
+            attributes: { title: "Sermon", sequence: 2 },
+            relationships: ledBy(),
+          },
+        ],
+        included: [
+          assignment("a2", "TeamPosition", "vocals"),
+          assignment("a1", "Person", "sam"),
+        ],
+      })
+    );
+
+    const items = await Effect.runPromise(
+      getPlanItems("1", "2", planItemsReader)
+    );
+
+    expect(items.map(({ leaders }) => leaders)).toStrictEqual([
+      [
+        { kind: "person", id: "sam" },
+        { kind: "position", id: "vocals" },
+      ],
+      [],
+    ]);
   });
 
   it("falls back to starting and ending key values when key name is blank", async () => {

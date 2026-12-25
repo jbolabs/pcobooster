@@ -12,6 +12,7 @@ import type {
   PersonWithAvailability,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
+import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
@@ -38,7 +39,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import { countWeek } from "@/lib/schedule/weeks-grid";
 
 const FilledPerson = ({
   serviceTypeId,

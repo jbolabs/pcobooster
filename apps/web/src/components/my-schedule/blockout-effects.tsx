@@ -2,6 +2,7 @@ import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/
 import {
   blockoutEffects,
   formatDayKey,
+  joinPositions,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 
@@ -47,7 +48,9 @@ export const BlockoutEffects = ({
   const effects = spans.map((span) =>
     blockoutEffects(span, entries, orgTimeZone)
   );
-  const declined = effects.flatMap((effect) => effect.declined);
+  const declined = joinPositions(
+    effects.flatMap((effect) => effect.declined)
+  ).map(({ service }) => service);
   return (
     <>
       <EffectList
@@ -61,7 +64,9 @@ export const BlockoutEffects = ({
       />
       <EffectList
         title="You’ll still be serving"
-        entries={effects.flatMap((effect) => effect.kept)}
+        entries={joinPositions(effects.flatMap((effect) => effect.kept)).map(
+          ({ service }) => service
+        )}
         orgTimeZone={orgTimeZone}
       />
     </>

@@ -1,4 +1,5 @@
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+/** A character with its accents. `Intl.Segmenter` would do more, but the iPhone app has none. */
+const CHARACTER = /\P{M}\p{M}*/gu;
 
 /** Generational suffixes read as a last name only by accident ("… Montgomery III" is not "CI"). */
 const SUFFIX = /^(?:jr|sr|ii|iii|iv|v)\.?$/iu;
@@ -6,13 +7,11 @@ const SUFFIX = /^(?:jr|sr|ii|iii|iv|v)\.?$/iu;
 const STARTS_WITH_LETTER = /^\p{L}/u;
 
 const leadingGraphemes = (word: string, count: number): string =>
-  Array.from(graphemes.segment(word), ({ segment }) => segment)
-    .slice(0, count)
-    .join("");
+  (word.match(CHARACTER) ?? []).slice(0, count).join("");
 
 /**
- * Two-letter avatar initials from the first and last name words, by grapheme so accents and
- * surrogate pairs stay whole. One word gives its first two letters; no letters gives "?".
+ * Two-letter avatar initials from the first and last name words. Accents and surrogate pairs
+ * stay whole. One word gives its first two letters; no letters gives "?".
  */
 export const getInitials = (name: string): string => {
   const words = name

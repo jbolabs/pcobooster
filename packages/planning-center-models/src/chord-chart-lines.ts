@@ -326,15 +326,14 @@ export const sequenceSections = (
   });
 };
 
-/** Names churches use for the same part, so one in the chart answers for the other. */
-const SAME_PART: readonly (readonly string[])[] = [
-  ["interlude", "instrumental", "turnaround", "solo", "breakdown"],
-  ["outro", "ending", "tag"],
-];
+/**
+ * The parts a chart writes out because people sing them. A sequence starts out with Services'
+ * own list, whose intros, vamps, tags and endings bands play without ever writing them down.
+ */
+const SUNG_PARTS: ReadonlySet<string> = new Set(["verse", "chorus", "bridge"]);
 
-const samePart = (left: string, right: string): boolean =>
-  left === right ||
-  SAME_PART.some((names) => names.includes(left) && names.includes(right));
+/** `x2` or `2x` in a heading: `Verse 3 x2` can hold the words of verse 4 as well. */
+const REPEAT_MARK = /\bx\s*\d|\d\s*x\b/iu;
 
 /** A section's full name opening a line. Codes don't count: `I sing` isn't an intro. */
 const NAMED_AT_START = new RegExp(
@@ -361,9 +360,10 @@ const sectionLabel = ({ name, number }: SectionName): string => {
 };
 
 /**
- * Sections the sequence calls for that the chart never writes out, each named once, such as
- * `Bridge` or `Verse 3`. It only speaks when sure: a chart without headings, a label Services
- * doesn't know, and a section the chart may name some other way all count as present.
+ * Verses, choruses and bridges the sequence calls for that the chart never writes out, each
+ * named once, such as `Bridge` or `Verse 3`. It only speaks when sure: a chart without headings,
+ * a label Services doesn't know, and a section the chart may name some other way all count as
+ * present.
  */
 export const missingSections = (
   chordChart: string,
@@ -371,8 +371,13 @@ export const missingSections = (
 ): string[] => {
   const lines = parseChartLines(chordChart);
   const headings = lines.flatMap((line) => {
-    const heading = line.kind === "heading" ? sectionName(line.text) : null;
-    return heading === null ? [] : [heading];
+    if (line.kind !== "heading") {
+      return [];
+    }
+    const heading = sectionName(line.text);
+    return heading === null
+      ? []
+      : [{ ...heading, isRepeated: REPEAT_MARK.test(line.text) }];
   });
   if (headings.length === 0) {
     return [];
@@ -382,11 +387,15 @@ export const missingSections = (
     const wanted = sectionName(label);
     const present =
       wanted === null ||
+      !SUNG_PARTS.has(wanted.name) ||
       loose.has(wanted.name) ||
       headings.some(
         (heading) =>
           headingCovers(heading, wanted) ||
-          (heading.name !== wanted.name && samePart(heading.name, wanted.name))
+          (heading.isRepeated &&
+            heading.name === wanted.name &&
+            heading.number !== null &&
+            wanted.number === heading.number + 1)
       );
     return present ? [] : [sectionLabel(wanted)];
   });

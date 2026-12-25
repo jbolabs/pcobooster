@@ -6,10 +6,12 @@ import {
   formatDaySpan,
   monthKeyOf,
 } from "@pcobooster/planning-center-models/my-schedule";
+import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { showActionSheet } from "../../components/action-sheet";
 import { DayLabel, useDayColumnWidth } from "../../components/day-label";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
@@ -50,20 +52,23 @@ const styles = StyleSheet.create({
   textStacked: { gap: Spacing.xxs },
 });
 
-/** One service the person is on or asked to be on. Requests are answered in place. */
+/** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
-  entry,
+  service: entry,
+  positions,
   note,
   onOpen,
   onAccept,
   onDecline,
-}: {
-  entry: MyScheduleEntry;
+  onSeparate,
+}: MyScheduleService<MyScheduleEntry> & {
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
   onOpen: () => void;
   onAccept: () => void;
   onDecline: () => void;
+  /** Gives each position its own row. */
+  onSeparate: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
   const isAccessibilitySize = useIsAccessibilitySize();
@@ -72,6 +77,8 @@ export const ScheduleEntryRow = ({
   const today = formatCalendarDayInTimeZone(useClock().now(), timeZone);
   const day = formatCalendarDayInTimeZone(entry.sortDate, timeZone);
   const isPending = entry.status === "pending";
+  // A second button beside the text would squeeze it.
+  const actionsBelow = isPending || isAccessibilitySize || positions.length > 1;
   const decline = (
     <PillButton
       kind="secondary"
@@ -81,6 +88,40 @@ export const ScheduleEntryRow = ({
       title="Decline"
     />
   );
+  const assignments = [
+    ...new Set(
+      positions.flatMap(({ assignment }) =>
+        assignment === "" ? [] : [assignment]
+      )
+    ),
+  ];
+  const more =
+    positions.length === 1 ? null : (
+      <PillButton
+        iconOnly
+        kind="secondary"
+        onPress={() => {
+          showActionSheet(
+            {
+              cancelButtonIndex: 1,
+              options: [
+                isPending ? "Answer separately" : "Decline separately",
+                "Cancel",
+              ],
+            },
+            (index) => {
+              if (index === 0) {
+                onSeparate();
+              }
+            }
+          );
+        }}
+        size={isPending ? "regular" : "small"}
+        symbol="more"
+        testID={myScheduleTestIds.more(entry.id)}
+        title={`More for ${entry.serviceTypeName}`}
+      />
+    );
   const times = entry.serviceTimes
     .map((time) => formatTimeOfDay(time, timeZone))
     .join(", ");
@@ -102,7 +143,7 @@ export const ScheduleEntryRow = ({
             entry.serviceTypeName,
             formatPlanDate(entry.sortDate, timeZone),
             times,
-            entry.assignment,
+            ...assignments,
             note,
           ]
             .filter((part) => part !== null && part !== "")
@@ -119,11 +160,15 @@ export const ScheduleEntryRow = ({
           <DayLabel date={entry.sortDate} isToday={day === today} />
           <View style={isAccessibilitySize ? styles.textStacked : styles.text}>
             <AppText font="rowTitleEmphasized">{entry.serviceTypeName}</AppText>
-            {entry.assignment === "" ? null : (
-              <AppText color={colors.inkSecondary} font="rowDetail">
-                {entry.assignment}
+            {assignments.map((assignment) => (
+              <AppText
+                color={colors.inkSecondary}
+                font="rowDetail"
+                key={assignment}
+              >
+                {assignment}
               </AppText>
-            )}
+            ))}
             {when === "" ? null : (
               <AppText color={colors.inkSecondary} font="rowDetail" tabular>
                 {when}
@@ -136,9 +181,9 @@ export const ScheduleEntryRow = ({
             )}
           </View>
         </Pressable>
-        {isPending || isAccessibilitySize ? null : decline}
+        {actionsBelow ? null : decline}
       </View>
-      {isPending || isAccessibilitySize ? (
+      {actionsBelow ? (
         <View
           style={[
             styles.actions,
@@ -153,6 +198,7 @@ export const ScheduleEntryRow = ({
             />
           ) : null}
           {decline}
+          {more}
         </View>
       ) : null}
     </View>

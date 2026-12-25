@@ -329,7 +329,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
             title="View chart"
           />
           <PillButton
-            accessibilityHint="Opens Planning Center's PDF of this chart"
+            accessibilityHint="Opens Planning Center’s PDF of this chart"
             kind="secondary"
             onPress={() => {
               router.push(
@@ -348,7 +348,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
             title="PDF"
           />
           <PillButton
-            accessibilityHint="Lists the arrangement's attached files"
+            accessibilityHint="Lists the arrangement’s attached files"
             kind="secondary"
             onPress={() => {
               router.push(songPath(songFilesHref(model.songId, withChart.id)));

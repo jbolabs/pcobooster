@@ -2,6 +2,7 @@ import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-c
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import { isString } from "@pcobooster/planning-center-models/json";
 import type { JsonValue } from "@pcobooster/planning-center-models/json";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
@@ -31,8 +32,6 @@ const readString = (value: JsonValue): string => (isString(value) ? value : "");
 const readPhotoThumbnailUrl = (value: JsonValue): string | null =>
   isString(value) ? value : null;
 
-const WHITESPACE = /\s+/u;
-
 const toSearchResult = (person: PCResource): PeopleSearchResult => {
   const firstName = readString(person.attributes.first_name);
   const lastName = readString(person.attributes.last_name);
@@ -57,13 +56,10 @@ export const searchPeople = (
     if (identity) {
       // Search aliases locally; fictional names must never be sent to PCO's real-name search.
       const people = yield* dependencies.people.getAllPeople();
-      const terms = query.trim().toLowerCase().split(WHITESPACE);
       const matches: PeopleSearchResult[] = [];
       for (const person of people) {
         const result = { id: person.id, ...identity(person.id) };
-        if (
-          terms.every((term) => result.fullName.toLowerCase().includes(term))
-        ) {
+        if (matchesSearchText(query, result.fullName)) {
           matches.push(result);
         }
       }

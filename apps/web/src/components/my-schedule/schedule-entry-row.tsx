@@ -1,9 +1,17 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { Link } from "@tanstack/react-router";
+import { Ellipsis } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   ResponsivePopover,
@@ -16,10 +24,15 @@ import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const DeclineButton = ({
   entry,
+  label,
+  canAnswerByTime,
   variant,
   onDecline,
 }: {
   entry: MyScheduleEntry;
+  /** Names the service and positions to a screen reader. */
+  label: string;
+  canAnswerByTime: boolean;
   variant: "outline" | "ghost";
   onDecline: (reason: string | undefined) => void;
 }) => {
@@ -30,11 +43,7 @@ const DeclineButton = ({
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger
         render={
-          <Button
-            variant={variant}
-            size="sm"
-            aria-label={`Decline ${entry.serviceTypeName}`}
-          />
+          <Button variant={variant} size="sm" aria-label={`Decline ${label}`} />
         }
       >
         Decline
@@ -69,7 +78,7 @@ const DeclineButton = ({
           <p className="text-muted-foreground text-sm">
             Only your leader can add you back.
           </p>
-          {entry.canAnswerByTime ? (
+          {canAnswerByTime ? (
             <a
               href={`https://services.planningcenteronline.com/plans/${entry.planId}`}
               target="_blank"
@@ -88,30 +97,43 @@ const DeclineButton = ({
   );
 };
 
-/** One service the person is on or asked to be on, answered in place. */
+/** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
-  entry,
+  service: entry,
+  positions,
   orgTimeZone,
   note,
   onPoint,
-}: {
-  entry: MyScheduleEntry;
+  onSeparate,
+}: MyScheduleService<MyScheduleEntry> & {
   orgTimeZone: string;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
   onPoint: (pointed: boolean) => void;
+  /** Gives each position its own row. */
+  onSeparate: () => void;
 }) => {
-  const answer = useAnswerRequest();
+  const answerRequest = useAnswerRequest();
   const pending = entry.status === "pending";
-  const detail = [
-    entry.assignment,
-    entry.serviceTimes
-      // A narrow row wraps between times, never inside one.
-      .map((time) => formatTimeOfDay(time, orgTimeZone).replace(" ", "\u00A0"))
-      .join(", "),
-  ]
-    .filter((part) => part !== "")
-    .join(" · ");
+  const isJoined = positions.length > 1;
+  const answer = (choice: "accept" | "decline", reason?: string) => {
+    answerRequest.mutate({ positions, answer: choice, reason });
+  };
+  const assignments = [
+    ...new Set(
+      positions.flatMap(({ assignment }) =>
+        assignment === "" ? [] : [assignment]
+      )
+    ),
+  ];
+  const times = entry.serviceTimes
+    // A narrow row wraps between times, never inside one.
+    .map((time) => formatTimeOfDay(time, orgTimeZone).replace(" ", "\u00A0"))
+    .join(", ");
+  const details = isJoined
+    ? [...assignments, times]
+    : [[...assignments, times].filter((part) => part !== "").join(" · ")];
+  const label = [entry.serviceTypeName, ...assignments].join(", ");
   const date = (style: "weekday" | "monthDay") =>
     formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
   return (
@@ -134,26 +156,55 @@ export const ScheduleEntryRow = ({
         </span>
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-medium">{entry.serviceTypeName}</span>
-          <span className="text-muted-foreground block">{detail}</span>
+          {details.map((detail) => (
+            <span key={detail} className="text-muted-foreground block">
+              {detail}
+            </span>
+          ))}
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
           )}
         </span>
       </Link>
       <div className="flex flex-wrap items-center gap-2 max-sm:ml-18 sm:shrink-0">
+        {isJoined ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="max-sm:order-last"
+                  aria-label={`More for ${label}`}
+                />
+              }
+            >
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={onSeparate}>
+                {pending ? "Answer separately" : "Decline separately"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
         <DeclineButton
           entry={entry}
+          label={label}
+          canAnswerByTime={positions.some(
+            (position) => position.canAnswerByTime
+          )}
           variant={pending ? "outline" : "ghost"}
           onDecline={(reason) => {
-            answer.mutate({ entry, answer: "decline", reason });
+            answer("decline", reason);
           }}
         />
         {pending ? (
           <Button
             size="sm"
-            aria-label={`Accept ${entry.serviceTypeName}`}
+            aria-label={`Accept ${label}`}
             onClick={() => {
-              answer.mutate({ entry, answer: "accept" });
+              answer("accept");
             }}
           >
             Accept

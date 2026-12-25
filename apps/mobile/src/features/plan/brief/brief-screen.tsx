@@ -195,7 +195,11 @@ export const PlanBriefScreen = () => {
           )}
         </BriefCard>
         <BriefCard
-          summary={briefClockLabel(times.data ?? [], timeZone)}
+          summary={briefClockLabel(
+            items.data ?? [],
+            times.data ?? [],
+            timeZone
+          )}
           title="Order"
         >
           {items.data === undefined ? (

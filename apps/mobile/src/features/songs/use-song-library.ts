@@ -141,7 +141,7 @@ export const useSongLibrary = () => {
       chartsEnabled: features.chordCharts,
       tidying: filter !== "all",
       onCopyError: () => {
-        toasts.showError("Couldn't copy the song title.");
+        toasts.showError("Couldn’t copy the song title.");
       },
       onOpen: () => {
         open(row.id);

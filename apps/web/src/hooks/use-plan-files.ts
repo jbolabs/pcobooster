@@ -47,8 +47,15 @@ export const createPlanFilesQueryOptions = (
     staleTime: 60_000,
   });
 
-export const usePlanFiles = (serviceTypeId: string, planId: string) =>
-  useInfiniteQuery(createPlanFilesQueryOptions(serviceTypeId, planId));
+export const usePlanFiles = (
+  serviceTypeId: string,
+  planId: string,
+  enabled = true
+) =>
+  useInfiniteQuery({
+    ...createPlanFilesQueryOptions(serviceTypeId, planId),
+    enabled,
+  });
 
 /** Plans past this many pages of files finish loading once their list is open. */
 const PREFETCHED_PLAN_FILE_PAGES = 5;

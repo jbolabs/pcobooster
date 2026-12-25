@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -139,9 +139,64 @@ export const PageScrollArea = ({
  * Content in a `PageScrollArea` that is wider than a phone, such as a grid: it scrolls sideways
  * on its own there and runs to the screen's right edge. It is `relative` so screen-reader text
  * inside stays inside instead of widening the page.
+ *
+ * A table's own headings can't stick to a phone's screen from inside a sideways scroller, so
+ * `headings` stands in for them once they have scrolled away, moving sideways with the grid.
+ * Headings marked `snap-start` are where a sideways swipe comes to rest.
  */
-export const PhoneSideScroll = ({ children }: { children: ReactNode }) => (
-  <div className="relative pt-1 max-md:-mr-(--page-gutter) max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pr-(--page-gutter)">
-    {children}
-  </div>
-);
+export const PhoneSideScroll = ({
+  headings,
+  children,
+}: {
+  /** As wide as the grid's own headings. Screen readers skip it. */
+  headings: ReactNode;
+  children: ReactNode;
+}) => {
+  const pinnedRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    const strip = pinnedRef.current;
+    const grid = gridRef.current;
+    const follow = () => {
+      if (strip === null || grid === null) {
+        return;
+      }
+      strip.scrollLeft = grid.scrollLeft;
+      const own = grid.querySelector("thead")?.getBoundingClientRect();
+      setPinned(
+        own !== undefined && own.bottom <= strip.getBoundingClientRect().top
+      );
+    };
+    follow();
+    window.addEventListener("scroll", follow, { passive: true });
+    grid?.addEventListener("scroll", follow, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", follow);
+      grid?.removeEventListener("scroll", follow);
+    };
+  }, []);
+
+  return (
+    <>
+      <div className="pointer-events-none sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 -mr-(--page-gutter) h-0 md:hidden">
+        <div
+          ref={pinnedRef}
+          aria-hidden
+          className={cn("overflow-hidden", !pinned && "invisible")}
+        >
+          <div className="bg-card border-border/60 mr-(--page-gutter) w-fit border-x border-b">
+            {headings}
+          </div>
+        </div>
+      </div>
+      <div
+        ref={gridRef}
+        className="relative pt-1 max-md:-mr-(--page-gutter) max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pr-(--page-gutter)"
+      >
+        {children}
+      </div>
+    </>
+  );
+};

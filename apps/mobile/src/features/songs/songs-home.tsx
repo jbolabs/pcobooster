@@ -51,7 +51,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
   },
-  setsCard: { marginHorizontal: Spacing.lg, marginVertical: Spacing.sm },
+  setsCard: {
+    marginBottom: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
+  },
   setsRow: {
     alignItems: "center",
     flexDirection: "row",

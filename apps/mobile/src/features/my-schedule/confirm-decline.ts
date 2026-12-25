@@ -1,10 +1,11 @@
+import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { Alert } from "react-native";
 
 import type { MyScheduleEntry } from "./data";
 
 /** Asks once before declining, with an optional reason for the leader. */
 export const requestDecline = (
-  entry: MyScheduleEntry,
+  { service, positions }: MyScheduleService<MyScheduleEntry>,
   {
     onDecline,
     onOpenPlanningCenter,
@@ -15,11 +16,11 @@ export const requestDecline = (
   }
 ): void => {
   Alert.prompt(
-    `Decline ${entry.serviceTypeName}?`,
+    `Decline ${service.serviceTypeName}?`,
     "Only your leader can add you back. You can add a reason.",
     [
       { text: "Cancel", style: "cancel" },
-      ...(entry.canAnswerByTime
+      ...(positions.some(({ canAnswerByTime }) => canAnswerByTime)
         ? [
             {
               text: "Decline some times…",

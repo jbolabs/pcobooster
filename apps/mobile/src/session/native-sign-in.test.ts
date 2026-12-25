@@ -204,7 +204,7 @@ describe(readCallback, () => {
     );
     expect(denied?.reason).toBe("callback");
     expect(denied?.message).toBe(
-      "Planning Center access wasn't granted. Try again when you're ready."
+      "Planning Center access wasn’t granted. Try again when you’re ready."
     );
     expect(
       failureOf(() =>

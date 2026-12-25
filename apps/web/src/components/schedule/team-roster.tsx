@@ -30,6 +30,11 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import {
+  countUsuallyOpen,
+  isUsuallyLeftOpen,
+  usuallyOpenPart,
+} from "@pcobooster/planning-center-models/usual-staffing";
+import {
   CalendarDays,
   ChevronDown,
   GripVertical,
@@ -65,6 +70,7 @@ import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
 import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
+import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -538,7 +544,7 @@ const PositionRows = ({
             { teamId, positionId: position.id }
           );
           return (
-            <li key={`${person.id}-${person.rawStatus}`}>
+            <li key={person.planPersonId}>
               {context.personAction === "edit" ? (
                 <EditablePersonRow
                   context={context}
@@ -612,19 +618,29 @@ const TeamPanel = ({
     0
   );
   const open = !collapsed;
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
   const {
     groups,
     serviceTypeId,
     onAddPosition: handleAddPosition,
     onSelectPosition: handleSelect,
   } = context;
-  // A collapsed team still shows its selected position, so the selection never hides.
+  const isSelected = ({ id }: TeamPosition) =>
+    context.selected?.teamId === group.teamId &&
+    context.selected.positionId === id;
+  // The selected position never hides, in a collapsed team or among those usually left open.
+  const listed = group.positions.flatMap((position) =>
+    isUsuallyLeftOpen(position)
+      ? ((isSelected(position) ? usuallyOpenPart(position) : null) ?? [])
+      : [position]
+  );
+  const usuallyOpen = group.positions.filter(
+    (position) =>
+      (position.usuallyOpenCount ?? 0) > 0 &&
+      !(isSelected(position) && isUsuallyLeftOpen(position))
+  );
   const selectedWhileCollapsed = collapsed
-    ? group.positions.find(
-        (position) =>
-          context.selected?.teamId === group.teamId &&
-          context.selected.positionId === position.id
-      )
+    ? listed.find(isSelected)
     : undefined;
   const renderPosition = (position: TeamPosition) => (
     <PositionRows
@@ -705,7 +721,24 @@ const TeamPanel = ({
         ) : null}
         <CollapsibleContent>
           <PanelBody render={<ul />}>
-            {group.positions.map(renderPosition)}
+            {listed.map(renderPosition)}
+            {usuallyOpen.length === 0 ? null : (
+              <PanelRows render={<li />}>
+                <UsuallyOpenToggle
+                  count={countUsuallyOpen(usuallyOpen)}
+                  open={showsUsuallyOpen}
+                  onToggle={() => {
+                    setShowsUsuallyOpen((shown) => !shown);
+                  }}
+                />
+              </PanelRows>
+            )}
+            {showsUsuallyOpen
+              ? usuallyOpen.flatMap((position) => {
+                  const part = usuallyOpenPart(position);
+                  return part === null ? [] : [renderPosition(part)];
+                })
+              : null}
             {handleAddPosition !== undefined && serviceTypeId !== null ? (
               <PanelRows render={<li />}>
                 <AddPositionPopover

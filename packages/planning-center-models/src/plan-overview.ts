@@ -4,6 +4,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 import { collectUnnotifiedPeople } from "./scheduling-notifications";
 
@@ -44,6 +45,8 @@ export interface PlanStaffing {
   unnotified: number;
   teams: TeamStaffing[];
   openPositions: OpenPosition[];
+  /** Positions with spots recent plans left open too, which the counts above leave out. */
+  usuallyOpenPositions: OpenPosition[];
 }
 
 /** Counts filled and open slots per team; teams with nothing requested or scheduled drop out. */
@@ -52,6 +55,7 @@ export const summarizeStaffing = (
 ): PlanStaffing => {
   const teams: TeamStaffing[] = [];
   const openPositions: OpenPosition[] = [];
+  const usuallyOpenPositions: OpenPosition[] = [];
   for (const group of groups) {
     const team: TeamStaffing = {
       teamId: group.teamId,
@@ -65,15 +69,19 @@ export const summarizeStaffing = (
       team.confirmed += position.filledConfirmedCount ?? 0;
       team.pending += position.filledPendingCount ?? 0;
       team.open += openCount;
+      const ref = {
+        teamId: group.teamId,
+        teamName: group.teamName,
+        positionId: position.id,
+        positionName: position.name,
+        source: position.source,
+      };
       if (openCount > 0) {
-        openPositions.push({
-          teamId: group.teamId,
-          teamName: group.teamName,
-          positionId: position.id,
-          positionName: position.name,
-          source: position.source,
-          openCount,
-        });
+        openPositions.push({ ...ref, openCount });
+      }
+      const usuallyOpen = position.usuallyOpenCount ?? 0;
+      if (usuallyOpen > 0) {
+        usuallyOpenPositions.push({ ...ref, openCount: usuallyOpen });
       }
     }
     if (team.confirmed + team.pending + team.open > 0) {
@@ -91,6 +99,7 @@ export const summarizeStaffing = (
     unnotified: collectUnnotifiedPeople(groups).length,
     teams,
     openPositions,
+    usuallyOpenPositions,
   };
 };
 
@@ -106,8 +115,11 @@ export interface PlanSong {
 }
 
 export interface PlanOrder {
+  /** What the church sings: a warm-up kept as a song isn't one of them. */
   songs: PlanSong[];
   songsWithoutKey: number;
+  /** Songs during the service whose length nobody has set, so `serviceLength` leaves them out. */
+  songsWithoutLength: number;
   /** Seconds of items during the service; pre- and post-service items don't count. */
   serviceLength: number;
   itemCount: number;
@@ -156,9 +168,10 @@ export const keyOptionLabelOf = (key: NonNullable<PlanItem["key"]>): string => {
 
 export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
+  const warmUpId = warmUpIdOf(ordered);
   const songs: PlanSong[] = [];
   for (const item of ordered) {
-    if (item.itemType === "song") {
+    if (item.itemType === "song" && item.id !== warmUpId) {
       songs.push({
         id: item.id,
         songId: item.song?.id ?? null,
@@ -169,15 +182,22 @@ export const summarizeOrder = (items: readonly PlanItem[]): PlanOrder => {
       });
     }
   }
-  const serviceLength = ordered
-    .filter(
-      (item) => item.servicePosition === "during" && item.itemType !== "header"
-    )
-    .reduce((sum, item) => sum + Math.max(0, item.length ?? 0), 0);
+  const during = ordered.filter(
+    (item) => item.servicePosition === "during" && item.itemType !== "header"
+  );
   return {
     songs,
     songsWithoutKey: songs.filter((song) => song.keyLabel === null).length,
-    serviceLength,
+    songsWithoutLength: during.filter(
+      (item) =>
+        item.itemType === "song" &&
+        item.id !== warmUpId &&
+        (item.length ?? 0) <= 0
+    ).length,
+    serviceLength: during.reduce(
+      (sum, item) => sum + Math.max(0, item.length ?? 0),
+      0
+    ),
     itemCount: ordered.filter((item) => item.itemType !== "header").length,
   };
 };
@@ -197,11 +217,19 @@ export const summarizeTimes = (times: readonly PlanTime[]): PlanSchedule => ({
 
 const MS_PER_SECOND = 1000;
 
+/** Past this many times the slot, an order holds several services rather than running over. */
+const SEVERAL_SERVICES = 1.5;
+
 /**
- * Seconds the service has: its start to its end, or the shortest of several services, since
- * one order has to fit them all. Null when no service time has an end.
+ * Seconds a service has for the `planned` seconds of its order, from its start to its end. Null
+ * when no service time has an end, and when the plan seems to hold several services' orders in
+ * one, such as a morning and an evening: their lengths differ, or the order is far too long for
+ * either. Nothing on an item says which service it is for, so nobody can tell what fits.
  */
-export const serviceSlot = (times: readonly PlanTime[]): number | null => {
+export const serviceSlot = (
+  times: readonly PlanTime[],
+  planned: number
+): number | null => {
   const slots = times.flatMap(({ timeType, startsAt, endsAt }) => {
     const seconds =
       endsAt === null
@@ -209,7 +237,12 @@ export const serviceSlot = (times: readonly PlanTime[]): number | null => {
         : (endsAt.getTime() - startsAt.getTime()) / MS_PER_SECOND;
     return timeType === "service" && seconds > 0 ? [seconds] : [];
   });
-  return slots.length === 0 ? null : Math.min(...slots);
+  const [slot] = slots;
+  const holdsSeveral =
+    slots.length > 1 &&
+    (slots.some((seconds) => seconds !== slot) ||
+      planned >= (slot ?? 0) * SEVERAL_SERVICES);
+  return slot === undefined || holdsSeveral ? null : slot;
 };
 
 export type ReadinessState = "done" | "todo";
@@ -221,6 +254,7 @@ export interface ReadinessCheck {
     | "responses"
     | "songs"
     | "keys"
+    | "files"
     | "times"
     | "conflicts";
   state: ReadinessState;
@@ -253,7 +287,10 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
       : {
           id: "positions",
           state: "done",
-          label: "Every position is filled",
+          label:
+            staffing.usuallyOpenPositions.length === 0
+              ? "Every position is filled"
+              : "Every usual position is filled",
           view: "lineup",
         },
   ];
@@ -326,6 +363,19 @@ const timeChecks = (schedule: PlanSchedule): ReadinessCheck[] => [
       },
 ];
 
+/** Shown only when there is something to look at, like the people who may not make it. */
+const fileChecks = (songsWithoutFiles: number): ReadinessCheck[] =>
+  songsWithoutFiles === 0
+    ? []
+    : [
+        {
+          id: "files",
+          state: "todo",
+          label: `${plural(songsWithoutFiles, "song has", "songs have")} no files`,
+          view: "plan",
+        },
+      ];
+
 /** Shown only when there is something to look at, and last, so arriving late moves nothing. */
 const conflictChecks = (peopleInConflict: number): ReadinessCheck[] =>
   peopleInConflict === 0
@@ -347,17 +397,21 @@ export const buildReadinessChecks = ({
   staffing,
   order,
   schedule,
+  songsWithoutFiles = 0,
   peopleInConflict = 0,
 }: {
   staffing: PlanStaffing | null;
   order: PlanOrder | null;
   schedule: PlanSchedule | null;
+  /** Songs known to have no chart, recording or other file. */
+  songsWithoutFiles?: number;
   /** People found so far who blocked the day out or serve elsewhere at the same time. */
   peopleInConflict?: number;
 }): ReadinessCheck[] => [
   ...(staffing ? staffingChecks(staffing) : []),
   ...(order ? orderChecks(order) : []),
   ...(schedule ? timeChecks(schedule) : []),
+  ...fileChecks(songsWithoutFiles),
   ...conflictChecks(peopleInConflict),
 ];
 

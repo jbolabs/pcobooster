@@ -7,9 +7,11 @@ import {
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { serviceRanLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
-  serviceSlot,
+  formatTimeOfDay,
   summarizeOrder,
 } from "@pcobooster/planning-center-models/plan-overview";
+import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
 
@@ -80,6 +82,46 @@ const RealLength = ({
   );
 };
 
+/** Whether one service fits its time, named by when it starts if the order holds several. */
+const FitLine = ({
+  length: { time, items, planned, slot, isComplete },
+  serviceTypeId,
+  canStillChange,
+}: {
+  length: ServiceLength;
+  serviceTypeId: string;
+  canStillChange: boolean;
+}) => {
+  const timeZone = useOrgTimeZone();
+  const real = useRealLength(items, serviceTypeId, canStillChange);
+  const measured =
+    planned === 0 || !canStillChange ? null : fitLabel(planned, slot);
+  // Time looks spare that a song without a length will take.
+  const fit = measured?.isOver === false && !isComplete ? null : measured;
+  if (fit === null && real === null && (time === null || planned === 0)) {
+    return null;
+  }
+  const service =
+    time === null
+      ? []
+      : [
+          `${formatTimeOfDay(time.startsAt, timeZone)} · ${lengthLabel(planned)}`,
+        ];
+  return (
+    <HStack>
+      <NativeLabel
+        font="footnote"
+        color={fit?.isOver === true ? "statusDeclinedText" : "inkSecondary"}
+        tabular
+      >
+        {[...service, ...(fit === null ? [] : [fit.text])].join(", ")}
+      </NativeLabel>
+      <Spacer />
+      {real === null ? null : <RealLength {...real} slot={slot} />}
+    </HStack>
+  );
+};
+
 /** What the order holds and how long it runs, as the card's first row. */
 export const SummaryRow = ({
   items,
@@ -95,13 +137,8 @@ export const SummaryRow = ({
   const variant = useColorVariant();
   const times = useQuery(planReads.times(useProductClient(), ids));
   const canStillChange = useCanStillChange(plan?.sortDate);
-  const real = useRealLength(items, ids.serviceTypeId, canStillChange);
   const order = summarizeOrder(items);
-  const slot = serviceSlot(times.data ?? []);
-  const fit =
-    order.serviceLength === 0 || !canStillChange
-      ? null
-      : fitLabel(order.serviceLength, slot);
+  const lengths = serviceLengths(items, times.data ?? []);
   return (
     <VStack
       spacing={2}
@@ -133,21 +170,14 @@ export const SummaryRow = ({
           {lengthLabel(order.serviceLength)}
         </NativeLabel>
       </HStack>
-      {fit === null && real === null ? null : (
-        <HStack>
-          {fit === null ? null : (
-            <NativeLabel
-              font="footnote"
-              color={fit.isOver ? "statusDeclinedText" : "inkSecondary"}
-              tabular
-            >
-              {fit.text}
-            </NativeLabel>
-          )}
-          <Spacer />
-          {real === null ? null : <RealLength {...real} slot={slot} />}
-        </HStack>
-      )}
+      {lengths.map((length) => (
+        <FitLine
+          key={length.time?.id ?? "all"}
+          length={length}
+          serviceTypeId={ids.serviceTypeId}
+          canStillChange={canStillChange}
+        />
+      ))}
     </VStack>
   );
 };

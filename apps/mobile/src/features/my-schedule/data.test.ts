@@ -37,6 +37,7 @@ describe("answering a request", () => {
         })
       );
     await answer("71000002", "accept");
+    await answer("71000007", "accept");
     await answer("71000003", "decline");
     const { entries } = await client.run((api) =>
       api.people.mySchedule({ query: { offset: 0 } })
@@ -45,6 +46,7 @@ describe("answering a request", () => {
     expect(entries.map(({ id, status }) => [id, status])).toStrictEqual([
       ["71000001", "confirmed"],
       ["71000002", "confirmed"],
+      ["71000007", "confirmed"],
       ["71000004", "confirmed"],
       ["71000005", "confirmed"],
       ["71000006", "confirmed"],
@@ -66,6 +68,6 @@ describe("blocking days", () => {
       })
     );
     const left = await pending();
-    expect(left.map(({ id }) => id)).toStrictEqual(["71000002"]);
+    expect(left.map(({ id }) => id)).toStrictEqual(["71000002", "71000007"]);
   });
 });

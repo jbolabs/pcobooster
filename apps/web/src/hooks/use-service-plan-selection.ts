@@ -1,6 +1,7 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { joinPositions } from "@pcobooster/planning-center-models/my-schedule";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
@@ -335,8 +336,8 @@ export const useServicePlanSelection = ({
       },
     },
     myScheduledRows,
-    myPendingRequestCount: myScheduledPlansQuery.entries.filter(
-      ({ status }) => status === "pending"
+    myPendingRequestCount: joinPositions(myScheduledPlansQuery.entries).filter(
+      ({ service }) => service.status === "pending"
     ).length,
     myScheduledPlanIdSet,
     handleSelectRow,

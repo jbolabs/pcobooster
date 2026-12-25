@@ -25,7 +25,7 @@ export const PersonAvatar = ({
   person: PersonWithAvailability;
   size?: "default" | "sm";
 }) => (
-  <Avatar size={size} className="shrink-0">
+  <Avatar size={size} className="shrink-0 max-[19rem]:hidden">
     <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
     <AvatarFallback>{getInitials(person.fullName)}</AvatarFallback>
   </Avatar>

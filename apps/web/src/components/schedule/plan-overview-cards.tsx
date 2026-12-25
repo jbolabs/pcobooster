@@ -25,6 +25,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PackedColumns } from "@/components/packed-columns";
@@ -32,6 +33,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
+import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { SongLink } from "@/components/songs/song-link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
@@ -163,6 +165,10 @@ const ReadinessCheckItem = ({
   );
 };
 
+/** Everyone's blocked days and other plans, and the songs' files. */
+type LateCheck = RosterConflicts["status"];
+const NO_LATE_CHECKS: readonly LateCheck[] = [];
+
 /** The checks a plan usually shows, so loading fills whole rows of cells. */
 const READINESS_CHECK_COUNT = 6;
 
@@ -170,7 +176,7 @@ const renderReadinessDescription = (
   checks: readonly ReadinessCheck[],
   isLoading: boolean,
   incomplete: boolean,
-  conflictStatus: RosterConflicts["status"]
+  lateChecks: readonly LateCheck[]
 ): ReactNode => {
   if (incomplete) {
     return "Couldn’t check everything";
@@ -179,12 +185,12 @@ const renderReadinessDescription = (
   if (isLoading) {
     return <SummarySkeleton />;
   }
-  // Only "Ready" also promises that everyone can make it, so only it waits for that check.
+  // Only "Ready" also promises what the late checks look for, so only it waits for them.
   if (checks.every(({ state }) => state === "done")) {
-    if (conflictStatus === "failed") {
+    if (lateChecks.includes("failed")) {
       return "Couldn’t check everything";
     }
-    if (conflictStatus === "checking") {
+    if (lateChecks.includes("checking")) {
       return <SummarySkeleton />;
     }
   }
@@ -196,7 +202,7 @@ export const ReadinessCard = ({
   checks,
   isLoading,
   incomplete,
-  conflictStatus = "checked",
+  lateChecks = NO_LATE_CHECKS,
   planningCenterUrl,
   onOpenPlanningCenter,
 }: {
@@ -204,8 +210,8 @@ export const ReadinessCard = ({
   checks: ReadinessCheck[];
   isLoading: boolean;
   incomplete: boolean;
-  /** Whether everyone's blocked days and other plans have been checked. */
-  conflictStatus?: RosterConflicts["status"];
+  /** How far the checks that fill in after the rest have come. */
+  lateChecks?: readonly LateCheck[];
   planningCenterUrl: string | null;
   onOpenPlanningCenter: () => void;
 }) => (
@@ -217,7 +223,7 @@ export const ReadinessCard = ({
         checks,
         isLoading,
         incomplete,
-        conflictStatus
+        lateChecks
       )}
     />
     <PanelBody>
@@ -400,66 +406,89 @@ export const PeopleCard = ({
   staffing: PlanStaffing | null;
   seatFor: (position: OpenPosition) => PickerSeat | null;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
-}) => (
-  <Panel>
-    <PanelHeading
-      icon={<Users />}
-      title="People"
-      summary={
-        staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
-      }
-      action={<OpenViewLink plan={plan} view="lineup" />}
-    />
-    <PanelBody render={<ul />}>
-      {staffing === null ? (
-        <RowsSkeleton rows={6} />
-      ) : (
-        <>
-          {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
-          {staffing.openPositions.map((position) => (
-            <li key={`${position.teamId}:${position.positionId}`}>
-              <OpenPositionRow
-                plan={plan}
-                position={position}
-                seat={seatFor(position)}
-                getSlotIntentProps={getSlotIntentProps}
-              />
-            </li>
-          ))}
-          {staffing.teams.map((team) => {
-            const filled = team.confirmed + team.pending;
-            const total = filled + team.open;
-            return (
-              <li
-                key={team.teamId}
-                className="flex min-h-11 items-center gap-3 px-3.5"
-              >
-                <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
-                  <TeamPickerIcon teamName={team.teamName} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {team.teamName}
-                </span>
-                <FilledBar
-                  confirmed={team.confirmed}
-                  pending={team.pending}
-                  total={total}
-                  className="h-1.5 w-24 shrink-0 lg:w-36"
+}) => {
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
+  const positionRow = (position: OpenPosition) => (
+    <li key={`${position.teamId}:${position.positionId}`}>
+      <OpenPositionRow
+        plan={plan}
+        position={position}
+        seat={seatFor(position)}
+        getSlotIntentProps={getSlotIntentProps}
+      />
+    </li>
+  );
+  return (
+    <Panel>
+      <PanelHeading
+        icon={<Users />}
+        title="People"
+        summary={
+          staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
+        }
+        action={<OpenViewLink plan={plan} view="lineup" />}
+      />
+      <PanelBody render={<ul />}>
+        {staffing === null ? (
+          <RowsSkeleton rows={6} />
+        ) : (
+          <>
+            {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
+            {staffing.openPositions.map(positionRow)}
+            {staffing.teams.map((team) => {
+              const filled = team.confirmed + team.pending;
+              const total = filled + team.open;
+              return (
+                <li
+                  key={team.teamId}
+                  className="flex min-h-11 items-center gap-3 px-3.5"
+                >
+                  <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
+                    <TeamPickerIcon teamName={team.teamName} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {team.teamName}
+                  </span>
+                  <FilledBar
+                    confirmed={team.confirmed}
+                    pending={team.pending}
+                    total={total}
+                    className="h-1.5 w-24 shrink-0 lg:w-36"
+                  />
+                  <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
+                    {filled}/{total}
+                  </span>
+                </li>
+              );
+            })}
+            {staffing.teams.length === 0 &&
+            staffing.usuallyOpenPositions.length === 0 ? (
+              <EmptyRow>No positions yet.</EmptyRow>
+            ) : null}
+            {staffing.usuallyOpenPositions.length === 0 ? null : (
+              <li>
+                <UsuallyOpenToggle
+                  size="flush"
+                  count={staffing.usuallyOpenPositions.reduce(
+                    (sum, { openCount }) => sum + openCount,
+                    0
+                  )}
+                  open={showsUsuallyOpen}
+                  onToggle={() => {
+                    setShowsUsuallyOpen((shown) => !shown);
+                  }}
                 />
-                <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
-                  {filled}/{total}
-                </span>
               </li>
-            );
-          })}
-          {staffing.teams.length === 0 ? (
-            <EmptyRow>No positions yet.</EmptyRow>
-          ) : null}
-        </>
-      )}
-    </PanelBody>
-  </Panel>
-);
+            )}
+            {showsUsuallyOpen
+              ? staffing.usuallyOpenPositions.map(positionRow)
+              : null}
+          </>
+        )}
+      </PanelBody>
+    </Panel>
+  );
+};
 
 const describeOrder = (order: PlanOrder): string | null => {
   const length = formatDuration(order.serviceLength);
@@ -474,9 +503,12 @@ const describeOrder = (order: PlanOrder): string | null => {
 export const SongsCard = ({
   plan,
   order,
+  withoutFiles,
 }: {
   plan: PlanRef;
   order: PlanOrder | null;
+  /** Songs with nothing to practice from. */
+  withoutFiles?: ReadonlySet<string>;
 }) => (
   <Panel>
     <PanelHeading
@@ -509,6 +541,9 @@ export const SongsCard = ({
               </SongLink>
             )}
           </span>
+          {withoutFiles?.has(song.id) === true ? (
+            <span className="text-status-scheduled shrink-0">No files</span>
+          ) : null}
           {song.keyLabel === null ? (
             <span className="text-status-scheduled">No key</span>
           ) : (

@@ -51,6 +51,7 @@ import {
   showFailedSave,
 } from "@/lib/failed-save-toast";
 import { isWaiting } from "@/lib/is-waiting";
+import { newSongItem } from "@/lib/new-song-item";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { createPlanHistory, noteContent, stepOf } from "@/lib/plan-history";
 import type { HistoryDirection, PlanChange } from "@/lib/plan-history";
@@ -372,26 +373,10 @@ export const usePlanTabController = ({
           songOptionsQuery.queryKey
         ) ?? null;
 
-      const suggestedArrangement =
-        songOptions?.arrangements.find(
-          (arrangement) => arrangement.id === songOptions.suggestedArrangementId
-        ) ?? null;
-
       const created = await productClient.run((api) =>
         api.planItems.create({
           params: { serviceTypeId, planId },
-          payload: {
-            title: songOptions?.song.title ?? song.title,
-            songId: song.id,
-            arrangementId: songOptions?.suggestedArrangementId ?? undefined,
-            keyId: songOptions?.suggestedKeyId ?? undefined,
-            selectedLayoutId: songOptions?.suggestedLayoutId ?? undefined,
-            length:
-              suggestedArrangement?.length === undefined ||
-              suggestedArrangement.length === null
-                ? undefined
-                : clampPlanItemLength(suggestedArrangement.length),
-          },
+          payload: newSongItem(song, songOptions),
         })
       );
       return await confirmPlanItemCreation({

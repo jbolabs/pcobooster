@@ -49,6 +49,8 @@ import {
 import type { PersonSignal } from "@/lib/team-health";
 import type { KeptState } from "@/lib/visit-trail";
 
+const NOBODY = "No one is on these teams.";
+
 type RosterSort = KeptState["people.sort"];
 
 const sortLabels: Record<RosterSort, string> = {
@@ -199,7 +201,6 @@ interface TeamRosterProps {
   signalsById: ReadonlyMap<string, readonly PersonSignal[]>;
   /** The roster itself has not loaded yet. */
   isLoading: boolean;
-  empty: string;
   /** Below the rows, such as how many people are shown and a way to load more. */
   footer?: ReactNode;
   getPersonIntentProps: GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
@@ -210,7 +211,6 @@ export const TeamRoster = ({
   rows,
   signalsById,
   isLoading,
-  empty,
   footer,
   getPersonIntentProps,
 }: TeamRosterProps) => {
@@ -225,11 +225,13 @@ export const TeamRoster = ({
   );
 
   return (
-    <Panel className="shrink-0">
+    // Clipped rather than hidden, so the headings can stick to the top of the page.
+    <Panel className="shrink-0 overflow-clip">
       {/* The columns need the page's width, not the screen's: a tablet's sidebar takes its share. */}
       <div className="hidden @3xl:block">
         <Table className="table-fixed">
-          <TableHeader>
+          {/* The offset is the space above the first thing on a page. */}
+          <TableHeader className="sticky -top-4 z-10">
             <TableRow className="[&>th]:h-9">
               <SortHeader
                 sort="name"
@@ -272,7 +274,7 @@ export const TeamRoster = ({
             {!isLoading && sorted.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={COLUMN_COUNT} className="text-center">
-                  {empty}
+                  {NOBODY}
                 </TableCell>
               </TableRow>
             ) : null}
@@ -354,7 +356,7 @@ export const TeamRoster = ({
             ))
           : null}
         {!isLoading && sorted.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-3 text-sm">{empty}</p>
+          <p className="text-muted-foreground px-2 py-3 text-sm">{NOBODY}</p>
         ) : null}
         {isLoading
           ? null

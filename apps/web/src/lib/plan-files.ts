@@ -54,6 +54,22 @@ export const fileBelongsToItem = (file: PlanFile, item: PlanItem): boolean =>
   (file.ownerType === "Song" && file.ownerId === item.song?.id) ||
   (file.ownerType === "Arrangement" && file.ownerId === item.arrangement?.id) ||
   (file.ownerType === "Key" && file.ownerId === item.key?.id);
+/**
+ * The song items with nothing to practice from: no chart, recording or other file. None when
+ * no song has any, because that church keeps its files somewhere else.
+ */
+export const songsWithoutFiles = (
+  items: readonly PlanItem[],
+  files: readonly PlanFile[]
+): ReadonlySet<string> => {
+  const songs = items.filter((item) => item.itemType === "song");
+  const without = songs.filter(
+    (item) => !files.some((file) => fileBelongsToItem(file, item))
+  );
+  return new Set(
+    without.length === songs.length ? [] : without.map(({ id }) => id)
+  );
+};
 export const PLAN_LEVEL_GROUP = "Plan files";
 export const fileGroupLabel = (file: PlanFile, items: PlanItem[]): string =>
   items.find((item) => fileBelongsToItem(file, item))?.title ??

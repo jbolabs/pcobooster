@@ -1,4 +1,5 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import {
   buildServicePlanRows,
   formatPlanDate,
@@ -28,15 +29,13 @@ export const matchesPlanSearch = (
   search: string,
   orgTimeZone: string
 ): boolean =>
-  [
+  matchesSearchText(
+    search,
     row.serviceTypeName,
     row.planTitle,
     row.seriesTitle ?? "",
-    formatPlanDate(row.sortDate, orgTimeZone),
-  ]
-    .join(" ")
-    .toLowerCase()
-    .includes(search);
+    formatPlanDate(row.sortDate, orgTimeZone)
+  );
 
 /**
  * Plans before `beforeDay`, latest first. A page of a weekly service covers less time than a page of a

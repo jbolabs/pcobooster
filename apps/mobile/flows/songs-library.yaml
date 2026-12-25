@@ -10,8 +10,9 @@ appId: com.pcobooster.ios
     id: "song-row-5501"
 - assertVisible:
     id: "song-facts"
-- assertVisible:
-    id: "song-arrangement-55011"
+- scrollUntilVisible:
+    element:
+      id: "song-arrangement-55011"
 - takeScreenshot: songs-detail
 - tapOn:
     id: "song-view-chart"
@@ -19,5 +20,5 @@ appId: com.pcobooster.ios
     id: "chart-lines"
 - tapOn: "Choose the arrangement and key"
 - tapOn: "Jordan's key (A)"
-- assertVisible: "Default Arrangement · Jordan's key (A)"
+- assertVisible: "Default Arrangement · Jordan's key \\(A\\).*"
 - takeScreenshot: songs-chart

@@ -7,6 +7,7 @@ import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 
@@ -162,8 +163,9 @@ export const defaultPlanSource = (
 export const matchesPlanSearch = (
   { plan, day }: DatedPlan,
   search: string
-): boolean => {
-  const text = [
+): boolean =>
+  matchesSearchText(
+    search,
     plan.title,
     plan.seriesTitle ?? "",
     churchOccasion(day) ?? "",
@@ -171,15 +173,8 @@ export const matchesPlanSearch = (
       new Date(`${day}T12:00:00Z`),
       "UTC",
       "weekdayMonthDayYear"
-    ),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return search
-    .toLowerCase()
-    .split(/\s+/u)
-    .every((word) => text.includes(word));
-};
+    )
+  );
 
 /** The value that appears most often, the first of them on a tie. */
 const mostCommon = (values: readonly number[]): number | undefined => {

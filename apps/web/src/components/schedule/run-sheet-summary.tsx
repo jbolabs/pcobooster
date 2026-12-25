@@ -2,9 +2,10 @@ import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/
 import { serviceRanLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   formatDuration,
-  serviceSlot,
-  summarizeOrder,
+  formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
 
@@ -22,15 +23,20 @@ import { currentDate } from "@/lib/clock";
 const PlannedLength = ({
   planned,
   slot,
+  isComplete,
 }: {
   planned: number;
   slot: number | null;
+  /** Every song has a length. Without one, time looks spare that the song will take. */
+  isComplete: boolean;
 }) => {
   const spare = slot === null ? 0 : slot - planned;
   return (
     <span>
       {formatDuration(planned)} planned
-      {spare > 0 ? `, ${formatDuration(spare) ?? ""} to spare` : null}
+      {spare > 0 && isComplete
+        ? `, ${formatDuration(spare) ?? ""} to spare`
+        : null}
       {spare < 0 ? (
         <>
           {", "}
@@ -75,6 +81,50 @@ const LikelyLength = ({
   );
 };
 
+/** One service's planned length, and what it will likely run or really ran. */
+const LengthLine = ({
+  length: { time, items, planned, slot, isComplete },
+  serviceTypeId,
+  canStillChange,
+}: {
+  length: ServiceLength;
+  serviceTypeId: string | null;
+  canStillChange: boolean;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const ran = serviceRanLength(items);
+  if (planned === 0 && ran === null) {
+    return null;
+  }
+  // Whether it fits only matters while there is time to cut something.
+  const openSlot = canStillChange ? slot : null;
+  return (
+    <p className="text-muted-foreground text-sm tabular-nums">
+      {time === null ? null : (
+        <span className="text-foreground inline-block w-18 font-medium">
+          {formatTimeOfDay(time.startsAt, timeZone)}
+        </span>
+      )}
+      {planned === 0 ? null : (
+        <PlannedLength
+          planned={planned}
+          slot={openSlot}
+          isComplete={isComplete}
+        />
+      )}
+      {canStillChange && planned > 0 && ran === null ? (
+        <LikelyLength
+          items={items}
+          serviceTypeId={serviceTypeId}
+          slot={openSlot}
+        />
+      ) : null}
+      {planned === 0 || ran === null ? null : " · "}
+      {ran === null ? null : `ran ${formatDuration(ran) ?? ""}`}
+    </p>
+  );
+};
+
 /** Over the run sheet: the service's planned and real length, its charts to print, and whose notes show. */
 export const RunSheetSummary = ({
   items,
@@ -99,28 +149,26 @@ export const RunSheetSummary = ({
     planDate !== null &&
     formatCalendarDayInTimeZone(planDate, timeZone) >=
       formatCalendarDayInTimeZone(currentDate(), timeZone);
-  // Whether it fits only matters while there is time to cut something.
-  const slot = canStillChange ? serviceSlot(times.data ?? []) : null;
-  const planned = summarizeOrder(items).serviceLength;
-  const ran = serviceRanLength(items);
+  const lengths = serviceLengths(items, times.data ?? []);
   const hasSongs = items.some((item) => item.itemType === "song");
-  if (planned === 0 && ran === null && categories.length < 2 && !hasSongs) {
+  const hasLength = lengths.some(
+    (length) => length.planned > 0 || serviceRanLength(length.items) !== null
+  );
+  if (!hasLength && categories.length < 2 && !hasSongs) {
     return null;
   }
   return (
     <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
-      <p className="text-muted-foreground text-sm tabular-nums">
-        {planned === 0 ? null : <PlannedLength planned={planned} slot={slot} />}
-        {canStillChange && planned > 0 && ran === null ? (
-          <LikelyLength
-            items={items}
+      <div className="flex flex-col gap-0.5">
+        {lengths.map((length) => (
+          <LengthLine
+            key={length.time?.id ?? "all"}
+            length={length}
             serviceTypeId={serviceTypeId}
-            slot={slot}
+            canStillChange={canStillChange}
           />
-        ) : null}
-        {planned === 0 || ran === null ? null : " · "}
-        {ran === null ? null : `ran ${formatDuration(ran) ?? ""}`}
-      </p>
+        ))}
+      </div>
       <div className="flex shrink-0 items-center gap-1">
         <div className="max-sm:hidden">
           <PrintSetButton items={items} planDate={planDate} />

@@ -1,4 +1,6 @@
 import {
+  itemsToLearn,
+  mayHoldOtherServices,
   nextPlans,
   songsToLearn,
 } from "@pcobooster/planning-center-models/songs-to-learn";
@@ -22,16 +24,27 @@ export const useSongsToLearn = (
   const reads = useVisibleQueries({
     queries: plans.map((plan) => planReads.items(context, plan)),
   });
-  const isLoading = reads.some(
-    ({ data, isError }) => data === undefined && !isError
-  );
+  const times = useVisibleQueries({
+    queries: plans.map((plan, index) => ({
+      ...planReads.times(context, plan),
+      enabled: mayHoldOtherServices(plan, reads[index]?.data ?? []),
+    })),
+  });
+  // Without a plan's times, all its songs are listed.
+  const isLoading =
+    reads.some(({ data, isError }) => data === undefined && !isError) ||
+    times.some((read) => read.isLoading);
   const failed = reads.filter(
     ({ data, isError }) => data === undefined && isError
   );
   const [failure] = failed;
   const found = plans.map((plan, index) => ({
     ...plan,
-    items: reads[index]?.data ?? [],
+    items: itemsToLearn(
+      plan,
+      reads[index]?.data ?? [],
+      times[index]?.data ?? []
+    ),
   }));
   return {
     isLoading,

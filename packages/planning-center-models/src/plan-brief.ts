@@ -1,4 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
+import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
   formatTimeOfDay,
   keyLabelOf,
@@ -12,6 +14,7 @@ import {
  * What someone who steps in late to lead needs from a plan, on one page: when things start,
  * the order with its cues, and who is serving.
  */
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -20,6 +23,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 export interface BriefTime {
   id: string;
@@ -34,8 +38,10 @@ export interface BriefItem {
   id: string;
   kind: "header" | "song" | "item";
   title: string;
-  /** When it starts in the first service; null when that can't be worked out. */
+  /** When it starts, in the first service that has it; null when that can't be worked out. */
   startsAt: Date | null;
+  /** Whether that is a guess, because a song before it has no length. */
+  isStartAbout: boolean;
   length: number | null;
   key: string | null;
   /** Arrangement name, tempo, and meter. */
@@ -45,6 +51,8 @@ export interface BriefItem {
   /** "B to Bb: a hard jump", when the key change into this song is hard. */
   keyChange: string | null;
   description: string;
+  /** Who leads it; empty until the team has loaded. */
+  leaders: readonly ItemLeader[];
   notes: readonly PlanItemNote[];
 }
 
@@ -78,46 +86,106 @@ const timeTypeNames: Record<PlanTime["timeType"], string> = {
 const secondsOf = (item: PlanItem): number =>
   item.itemType === "header" ? 0 : Math.max(0, item.length ?? 0);
 
-/** A song always takes time, so one without a length hides when everything after it starts. */
-const hidesClock = (item: PlanItem): boolean =>
-  item.itemType === "song" && secondsOf(item) === 0;
+interface Start {
+  readonly at: Date;
+  /** A length before it had to be guessed. */
+  readonly isAbout: boolean;
+}
+
+/** Seconds a song without a length will take, by item id; null when too few songs have one to go by. */
+const guessLengths = (
+  ordered: readonly PlanItem[]
+): ReadonlyMap<string, number> | null => {
+  const warmUpId = warmUpIdOf(ordered);
+  const songs = ordered.filter(
+    ({ id, itemType }) => itemType === "song" && id !== warmUpId
+  );
+  const known = songs.flatMap((song) => secondsOf(song) || []);
+  if (known.length * 2 < songs.length) {
+    return null;
+  }
+  const average =
+    known.reduce((sum, seconds) => sum + seconds, 0) / known.length;
+  const guesses = new Map<string, number>();
+  for (const song of songs) {
+    if (secondsOf(song) === 0) {
+      const usual = song.arrangement?.length ?? 0;
+      guesses.set(song.id, usual > 0 ? usual : average);
+    }
+  }
+  return guesses;
+};
 
 /**
- * When each item starts, counting on from the service's start and, for items before the
- * service, back from it. Headers have no time of their own.
+ * When each item starts, counting on from the service's start and, for items before the service,
+ * back from it. Headers and a warm-up have no time of their own. A song without a
+ * length takes a guessed one, and without a guess the clock stops there, because a song always
+ * takes time.
  */
 const startTimes = (
   ordered: readonly PlanItem[],
-  serviceStart: Date | null
-): Map<string, Date> => {
-  const starts = new Map<string, Date>();
-  if (serviceStart === null) {
-    return starts;
-  }
+  serviceStart: Date,
+  guesses: ReadonlyMap<string, number> | null,
+  warmUpId: string | null
+): [string, Start][] => {
+  const starts: [string, Start][] = [];
+  const isUnknown = (item: PlanItem): boolean =>
+    item.itemType === "song" && secondsOf(item) === 0 && item.id !== warmUpId;
   const before = ordered.filter((item) => item.servicePosition === "pre");
   let clock = serviceStart.getTime();
+  let isAbout = false;
   for (const item of before.toReversed()) {
-    if (hidesClock(item)) {
-      break;
+    if (isUnknown(item)) {
+      if (guesses === null) {
+        break;
+      }
+      isAbout = true;
     }
-    clock -= secondsOf(item) * SECOND_MS;
-    if (item.itemType !== "header") {
-      starts.set(item.id, new Date(clock));
+    clock -= (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
+    if (item.itemType !== "header" && item.id !== warmUpId) {
+      starts.push([item.id, { at: new Date(clock), isAbout }]);
     }
   }
   clock = serviceStart.getTime();
+  isAbout = false;
   const during = ordered.filter((item) => item.servicePosition === "during");
   const after = ordered.filter((item) => item.servicePosition === "post");
   for (const item of [...during, ...after]) {
-    if (item.itemType !== "header") {
-      starts.set(item.id, new Date(clock));
+    if (item.itemType !== "header" && item.id !== warmUpId) {
+      starts.push([item.id, { at: new Date(clock), isAbout }]);
     }
-    if (hidesClock(item)) {
-      break;
+    if (isUnknown(item)) {
+      if (guesses === null) {
+        break;
+      }
+      isAbout = true;
     }
-    clock += secondsOf(item) * SECOND_MS;
+    clock += (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
   }
   return starts;
+};
+
+/** The clock runs from the first service, or afresh in each one the order holds. */
+const clockOf = (
+  ordered: readonly PlanItem[],
+  times: readonly PlanTime[]
+): ReadonlyMap<string, Start> => {
+  const firstService = summarizeTimes(times).times.find(
+    ({ timeType }) => timeType === "service"
+  );
+  if (firstService === undefined) {
+    return new Map();
+  }
+  const guesses = guessLengths(ordered);
+  const warmUpId = warmUpIdOf(ordered);
+  const parts = servicePartsOf(ordered, times) ?? [
+    { time: firstService, items: ordered },
+  ];
+  return new Map(
+    parts.flatMap(({ time, items }) =>
+      startTimes(items, time.startsAt, guesses, warmUpId)
+    )
+  );
 };
 
 const sequenceOf = (item: PlanItem): readonly string[] =>
@@ -143,13 +211,11 @@ const arrangementNameOf = (item: PlanItem): string => {
 
 export const briefOrder = (
   items: readonly PlanItem[],
-  times: readonly PlanTime[]
+  times: readonly PlanTime[],
+  groups: readonly TeamPositionGroup[] | null = null
 ): BriefItem[] => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
-  const firstService =
-    summarizeTimes(times).times.find((time) => time.timeType === "service") ??
-    null;
-  const starts = startTimes(ordered, firstService?.startsAt ?? null);
+  const starts = clockOf(ordered, times);
   const keyChanges = new Map(
     keyTransitions(ordered).map((transition) => [
       transition.toItemId,
@@ -160,7 +226,8 @@ export const briefOrder = (
     id: item.id,
     kind: kindOf(item),
     title: titleOf(item),
-    startsAt: starts.get(item.id) ?? null,
+    startsAt: starts.get(item.id)?.at ?? null,
+    isStartAbout: starts.get(item.id)?.isAbout ?? false,
     length: secondsOf(item) || null,
     key: keyLabelOf(item.key),
     arrangement: [
@@ -172,6 +239,7 @@ export const briefOrder = (
     sequence: sequenceOf(item),
     keyChange: keyChanges.get(item.id) ?? null,
     description: item.description.trim(),
+    leaders: itemLeaders(item, groups),
     notes: item.notes ?? [],
   }));
 };
@@ -225,11 +293,27 @@ export const briefTimes = (
   });
 };
 
-/** "9:00 AM service": which service the order's clock follows, when the plan has more than one. */
+/** "10:25 AM", or "~10:25 AM" when that is a guess; null when it can't be worked out. */
+export const briefStartLabel = (
+  { startsAt, isStartAbout }: BriefItem,
+  timeZone: string
+): string | null =>
+  startsAt === null
+    ? null
+    : `${isStartAbout ? "~" : ""}${formatTimeOfDay(startsAt, timeZone)}`;
+
+/**
+ * "9:00 AM service": which service the order's clock follows, when the plan has more than one.
+ * Null when the order holds them all, because the clock then follows each.
+ */
 export const briefClockLabel = (
+  items: readonly PlanItem[],
   times: readonly PlanTime[],
   timeZone: string
 ): string | null => {
+  if (servicePartsOf(items, times) !== null) {
+    return null;
+  }
   const [first, second] = summarizeTimes(times).times.filter(
     ({ timeType }) => timeType === "service"
   );
@@ -244,6 +328,20 @@ const seatText = ({ name, people, openCount }: BriefPosition): string => {
   );
   const open = openCount === 0 ? [] : [`${openCount} open`];
   return `${name}: ${[...names, ...open].join(", ")}`;
+};
+
+/** "Way Maker (E), led by Sam Rivera"; a leader who can't lead is left for the plan itself. */
+const songText = ({ title, key, leaders }: BriefItem): string => {
+  const names = leaders.flatMap(({ name, status }) => {
+    if (name === null || status === "declined") {
+      return [];
+    }
+    return [status === "open" ? `${name} (open)` : name];
+  });
+  return [
+    key === null ? title : `${title} (${key})`,
+    ...(names.length === 0 ? [] : [`led by ${names.join(" and ")}`]),
+  ].join(", ");
 };
 
 /**
@@ -262,7 +360,9 @@ export const briefText = (
     day: formatCalendarDateLabel(time.startsAt, timeZone, "weekdayMonthDay"),
   }));
   const manyDays = new Set(listedTimes.map(({ day }) => day)).size > 1;
-  const songs = briefOrder(items, times).filter(({ kind }) => kind === "song");
+  const songs = briefOrder(items, times, groups).filter(
+    ({ kind }) => kind === "song"
+  );
   const blocks = [
     [heading.title, heading.detail],
     listedTimes.map(({ day, startsAt, name, called }) =>
@@ -275,14 +375,7 @@ export const briefText = (
         .filter((part) => part !== "")
         .join(" ")
     ),
-    songs.length === 0
-      ? []
-      : [
-          "Songs",
-          ...songs.map(({ title, key }) =>
-            key === null ? title : `${title} (${key})`
-          ),
-        ],
+    songs.length === 0 ? [] : ["Songs", ...songs.map(songText)],
     ...briefTeams(groups).map(({ name, positions }) => [
       name,
       ...positions.map(seatText),

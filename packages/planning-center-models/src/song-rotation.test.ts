@@ -105,6 +105,21 @@ describe("song rotation", () => {
     ]);
   });
 
+  it("leaves out a warm-up that opens the order", () => {
+    const rows = buildSongRotation(
+      [
+        service(
+          "2026-03-08",
+          { ...songItem("Scales", null), length: 0, sequence: 0 },
+          { ...songItem("Worship", null), itemType: "header", song: null },
+          { ...songItem("Lantern", "G"), sequence: 2 }
+        ),
+      ],
+      0
+    );
+    expect(rows.map(({ title }) => title)).toStrictEqual(["Lantern"]);
+  });
+
   it("counts a song repeated in one service once and keeps both keys", () => {
     const [row] = buildSongRotation(
       [

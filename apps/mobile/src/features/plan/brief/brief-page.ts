@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { briefStartLabel } from "@pcobooster/planning-center-models/plan-brief";
 import type {
   BriefItem,
   BriefPosition,
@@ -97,8 +98,7 @@ const itemHtml = (item: BriefItem, timeZone: string): string => {
   if (item.kind === "header") {
     return line("h3", "", item.title);
   }
-  const starts =
-    item.startsAt === null ? "" : formatTimeOfDay(item.startsAt, timeZone);
+  const starts = briefStartLabel(item, timeZone) ?? "";
   const length = item.length === null ? null : formatDuration(item.length);
   const notes = item.notes
     .map(
@@ -119,7 +119,7 @@ const positionHtml = (position: BriefPosition): string => {
   const open =
     position.openCount === 0
       ? ""
-      : line("p", "amber", openLabel(position.openCount));
+      : line("p", "red", openLabel(position.openCount));
   return `<div class="row"><span class="position quiet">${escapeHtml(position.name)}</span><div class="fill">${people}${open}</div></div>`;
 };
 
@@ -144,6 +144,7 @@ h2 + h3, h2 + .team h3 { margin-top: 0; }
 b { font-weight: 600; }
 .quiet { color: #626a65; }
 .amber { color: #8a5a00; }
+.red { color: #ac002c; }
 .small { font-size: .85em; }
 .lines { white-space: pre-line; }
 .clock { font-size: .75em; font-weight: 400; margin-left: .5em; }

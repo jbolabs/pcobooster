@@ -7,6 +7,7 @@ import type {
   SplitSets,
 } from "@pcobooster/planning-center-models/recent-sets";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 /** One service and its run sheet. */
 export interface RotationService {
@@ -35,8 +36,9 @@ interface SongUse {
 
 const songUses = (items: readonly PlanItem[]): Map<string, SongUse> => {
   const uses = new Map<string, SongUse>();
-  for (const { song, arrangement, key } of items) {
-    if (song !== null) {
+  const warmUpId = warmUpIdOf(items);
+  for (const { id, song, arrangement, key } of items) {
+    if (song !== null && id !== warmUpId) {
       const known = uses.get(song.id);
       const label = keyLabelOf(key);
       const keys = known?.keys ?? [];

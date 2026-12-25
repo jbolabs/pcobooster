@@ -1,3 +1,4 @@
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 /**
  * The Services agenda's window, search, and labels (Swift `ServicesHomeModel`), on top of the
  * shared rules in `@pcobooster/planning-center-models/service-plans`.
@@ -52,24 +53,6 @@ export const windowTitle: Record<ServicesWindow, string> = {
   recent: "Recent",
 };
 
-/** Combining marks, which `normalize("NFD")` splits from their letters. */
-const SEARCH_FOLD = /[\u0300-\u036F]/gu;
-
-/** Case and diacritic insensitive, as `range(of:options:)` matches. */
-const fold = (text: string): string =>
-  text.normalize("NFD").replace(SEARCH_FOLD, "").toLowerCase();
-
-/** What the search matches a row against, folded. */
-const rowSearchText = (row: ServicePlanRow, timeZone: string): string =>
-  fold(
-    [
-      row.serviceTypeName,
-      row.planTitle,
-      row.seriesTitle ?? "",
-      formatPlanDate(row.sortDate, timeZone),
-    ].join(" ")
-  );
-
 interface VisibleRowsInput {
   readonly upcoming: readonly ServicePlanRow[];
   /** Recent plans in agenda order (oldest first); the window shows them newest first. */
@@ -99,13 +82,15 @@ export const visibleRows = ({
       : upcoming.filter((row) =>
           isInDateWindow(row.sortDate, range, timeZone, now)
         );
-  const query = fold(searchText.trim());
-  if (query === "") {
-    return rows;
-  }
-  const matchesQuery = (row: ServicePlanRow): boolean =>
-    rowSearchText(row, timeZone).includes(query);
-  return rows.filter(matchesQuery);
+  return rows.filter((row) =>
+    matchesSearchText(
+      searchText,
+      row.serviceTypeName,
+      row.planTitle,
+      row.seriesTitle ?? "",
+      formatPlanDate(row.sortDate, timeZone)
+    )
+  );
 };
 
 /** Upcoming plans the signed-in person is on, within the window ("Your services"). */
