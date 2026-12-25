@@ -103,6 +103,7 @@ export const PlanBriefScreen = () => {
     times,
     items,
     groups,
+    changes,
     shareable,
     refreshing,
     onRefresh,
@@ -219,6 +220,7 @@ export const PlanBriefScreen = () => {
             <Pending error={items.error} retry={onRefresh} />
           ) : (
             <BriefOrder
+              changes={changes}
               openChart={chordCharts ? openChart : null}
               order={briefOrder(items.data, times.data ?? [])}
             />

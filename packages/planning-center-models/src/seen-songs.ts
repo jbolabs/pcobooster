@@ -1,21 +1,35 @@
 /** What is different on a plan since the person last looked at its songs. */
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { Schema } from "effect";
 
-export interface SongChange {
-  /** The day the person first saw it. */
-  readonly seenOn: string;
-  /** What they saw before that; null when the song wasn't on the plan. */
-  readonly before: { readonly key: string | null } | null;
-}
-
-export interface SeenSong {
-  readonly key: string | null;
-  readonly change: SongChange | null;
-}
+const seenSongSchema = Schema.Struct({
+  key: Schema.NullOr(Schema.String),
+  change: Schema.NullOr(
+    Schema.Struct({
+      /** The day the person first saw it. */
+      seenOn: Schema.String,
+      /** What they saw before that; null when the song wasn't on the plan. */
+      before: Schema.NullOr(
+        Schema.Struct({ key: Schema.NullOr(Schema.String) })
+      ),
+    })
+  ),
+});
+export type SeenSong = typeof seenSongSchema.Type;
 
 /** One plan's songs as the person last saw them, by `songRefOf`. */
-export type SeenSongs = Readonly<Record<string, SeenSong>>;
+const seenSongsSchema = Schema.Record(Schema.String, seenSongSchema);
+export type SeenSongs = typeof seenSongsSchema.Type;
+
+/** Plans as this device last showed them, the one that changed most recently first. */
+export const seenPlansSchema = Schema.Array(
+  Schema.Struct({ planId: Schema.String, songs: seenSongsSchema })
+);
+export type SeenPlans = typeof seenPlansSchema.Type;
+
+/** Past plans are never looked at again, so the ones changed longest ago make room. */
+const MAX_PLANS = 60;
 
 type SongItem = Pick<PlanItem, "itemType" | "title" | "song" | "key">;
 
@@ -103,3 +117,21 @@ export const songChangeNote = (song: SeenSong | undefined): string | null => {
     ? `Now in ${song.key ?? ""}`
     : `Now in ${song.key ?? ""}, was ${before.key}`;
 };
+
+export const seenSongsOf = (
+  plans: SeenPlans,
+  planId: string
+): SeenSongs | undefined => plans.find((plan) => plan.planId === planId)?.songs;
+
+/** The plans with one plan's songs replaced, or the same list when nothing is new to keep. */
+export const withSeenSongs = (
+  plans: SeenPlans,
+  planId: string,
+  songs: SeenSongs
+): SeenPlans =>
+  JSON.stringify(seenSongsOf(plans, planId)) === JSON.stringify(songs)
+    ? plans
+    : [
+        { planId, songs },
+        ...plans.filter((plan) => plan.planId !== planId),
+      ].slice(0, MAX_PLANS);
