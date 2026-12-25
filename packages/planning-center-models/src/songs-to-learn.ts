@@ -17,7 +17,7 @@ import type {
 } from "@pcobooster/planning-center-models/seen-songs";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import type { ServicePart } from "@pcobooster/planning-center-models/service-parts";
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanTime,
@@ -198,7 +198,7 @@ export const songsToLearn = (
     (a, b) => a.sortDate.getTime() - b.sortDate.getTime()
   )) {
     const dayKey = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
-    const spareIds = spareIdsOf(items);
+    const spares = sparesOf(items);
     for (const item of items) {
       if (item.itemType !== "song") {
         continue;
@@ -213,7 +213,7 @@ export const songsToLearn = (
         seen: undefined,
       };
       song.days.set(dayKey, day);
-      day.isBackup &&= spareIds.has(item.id);
+      day.isBackup &&= spares.get(item.id) === "Backup";
       // Of two services on one day, the one that changed is the one to tell about.
       if (day.seen === undefined || day.seen.change === null) {
         day.seen = seen === undefined ? undefined : seenItemOf(item, seen);

@@ -5,7 +5,7 @@
  */
 import { transposeKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 import { Schema } from "effect";
@@ -22,8 +22,8 @@ export const practiceSteps = (items: readonly PlanItem[]): PlanItem[] => {
 
 /** The steps the service plans on, which are numbered; backups are practiced without a number. */
 export const numberedSteps = (items: readonly PlanItem[]): PlanItem[] => {
-  const spareIds = spareIdsOf(items);
-  return practiceSteps(items).filter(({ id }) => !spareIds.has(id));
+  const spares = sparesOf(items);
+  return practiceSteps(items).filter(({ id }) => !spares.has(id));
 };
 
 export interface SetlistGroup {

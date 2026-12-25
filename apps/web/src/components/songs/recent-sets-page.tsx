@@ -8,7 +8,7 @@ import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
 import { Plus, Repeat } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
@@ -135,7 +135,10 @@ const SetBody = ({
   const set = setSongsOf(data);
   const isShown = ({ id }: PlanItem) => !heldIds.has(id);
   const songs = set.songs.filter(isShown);
-  const backups = set.backups.filter(isShown);
+  const spares = set.spares.flatMap(({ reason, songs: spare }) => {
+    const shown = spare.filter(isShown);
+    return shown.length === 0 ? [] : [{ reason, songs: shown }];
+  });
   const rows = {
     newSongs,
     pointed,
@@ -157,18 +160,18 @@ const SetBody = ({
   };
   return (
     <>
-      {songs.length === 0 && backups.length === 0 ? (
+      {songs.length === 0 && spares.length === 0 ? (
         <p className="text-muted-foreground py-1 text-sm">No songs</p>
       ) : null}
       {songs.length === 0 ? null : <SetSongs songs={songs} {...rows} />}
-      {backups.length === 0 ? null : (
-        <>
+      {spares.map((group) => (
+        <Fragment key={group.reason}>
           <h4 className="text-muted-foreground pt-1 text-xs font-medium">
-            Backup
+            {group.reason}
           </h4>
-          <SetSongs songs={backups} {...rows} />
-        </>
-      )}
+          <SetSongs songs={group.songs} {...rows} />
+        </Fragment>
+      ))}
       {renderAction(data)}
     </>
   );

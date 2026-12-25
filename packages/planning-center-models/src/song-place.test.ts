@@ -89,14 +89,43 @@ describe(songPlaceOf, () => {
     ).toStrictEqual({ afterItemId: "Harbor" });
   });
 
-  it("ends the service when it has no songs yet", () => {
+  it("starts under a template’s first header for songs", () => {
+    const template = order(
+      { ...song("Vocal warm-up"), length: 0 },
+      header("*** MORNING SERVICE ***"),
+      header("Call to worship"),
+      header("Worship set (4 songs)"),
+      row("Prayer"),
+      header("Closing song"),
+      header("************"),
+      header("*** EVENING WORSHIP SERVICE ***"),
+      row("Opening prayer"),
+      header("Praise"),
+      row("Sermon"),
+      header("New songs we will learn")
+    );
+    const times = [morning, evening];
+    expect([
+      songPlaceInOrder(template),
+      ...["morning", "evening"].map((timeId) =>
+        songPlaceOf(template, { times, timeId })
+      ),
+    ]).toStrictEqual([
+      { afterItemId: "Worship set (4 songs)" },
+      { afterItemId: "Worship set (4 songs)" },
+      { afterItemId: "Praise" },
+    ]);
+  });
+
+  it("ends the service when it has no songs yet, nor a header for them", () => {
     const places = [
-      order(header("Worship"), row("Sermon"), header("Backup"), song("Kindle")),
+      order(header("Welcome"), row("Sermon"), header("Backup"), song("Kindle")),
+      order(row("Sermon"), header("*****")),
       order({ ...song("Scales"), length: 0 }, header("Worship")),
       order(header("Backup"), song("Kindle")),
       [],
     ].map((items) => songPlaceOf(items, oneService).afterItemId);
-    expect(places).toStrictEqual(["Sermon", "Worship", null, null]);
+    expect(places).toStrictEqual(["Sermon", "Sermon", "Worship", null, null]);
   });
 
   it("goes in the service chosen, or the first", () => {

@@ -1,5 +1,5 @@
 /** How long each item of an order is taken to run, and so when each one starts. */
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
@@ -49,11 +49,9 @@ const areItemsUnplanned = (timed: readonly PlanItem[]): boolean => {
  */
 export const planClockOf = (items: readonly PlanItem[]): PlanClock => {
   const warmUpId = warmUpIdOf(items);
-  const spareIds = spareIdsOf(items);
+  const spares = sparesOf(items);
   const hasTime = (item: PlanItem): boolean =>
-    item.itemType !== "header" &&
-    item.id !== warmUpId &&
-    !spareIds.has(item.id);
+    item.itemType !== "header" && item.id !== warmUpId && !spares.has(item.id);
   const timed = items.filter(hasTime);
   const average = averageSongLength(
     timed.filter(({ itemType }) => itemType === "song")

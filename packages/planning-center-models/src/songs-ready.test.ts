@@ -98,9 +98,40 @@ describe("songs ready to sing again", () => {
         }
       )
     ).toStrictEqual([
+      ["shared", "2026-09-20"],
       ["older", "2026-08-16"],
       ["months after", "2026-09-08"],
-      ["shared", "2026-09-20"],
     ]);
+  });
+
+  it("doesn’t take a song kept as a backup for sung", () => {
+    const kept = set("2026-10-11T17:00:00Z", "opener", "sung before", "never");
+    const [opener, ...backups] = kept.items;
+    const header = {
+      ...createOptimisticBasicPlanItem("backup", "header", 1),
+      title: "Backup",
+    };
+    expect(
+      ready(
+        [
+          song("sung before", "2026-10-11T17:00:00Z"),
+          song("never", "2026-10-11T17:00:00Z"),
+        ],
+        {
+          sets: [
+            {
+              ...kept,
+              items: [
+                ...(opener === undefined ? [] : [opener]),
+                header,
+                ...backups.map((item) => ({ ...item, sequence: 2 })),
+              ],
+            },
+            set("2026-09-13T17:00:00Z", "sung before"),
+          ],
+          completeSince: "2026-09-07",
+        }
+      )
+    ).toStrictEqual([["sung before", "2026-09-13"]]);
   });
 });

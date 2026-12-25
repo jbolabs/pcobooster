@@ -701,7 +701,7 @@ export const SongsCard = ({
       />
       <PanelBody render={<ol />}>
         {order === null ? <RowsSkeleton rows={3} /> : null}
-        {order?.songs.length === 0 && order.backups.length === 0 ? (
+        {order?.songs.length === 0 && order.spares.length === 0 ? (
           <EmptyRow>No songs yet.</EmptyRow>
         ) : null}
         {order?.songs.map((song, index, songs) => {
@@ -721,19 +721,21 @@ export const SongsCard = ({
             </Fragment>
           );
         })}
-        {order === null || order.backups.length === 0 ? null : (
-          <li className="bg-muted/40 flex min-h-9 items-center px-3.5 text-sm">
-            <h3 className="text-muted-foreground font-medium">Backup</h3>
-          </li>
-        )}
-        {order?.backups.map((song) => (
-          <SongRow
-            key={song.id}
-            song={song}
-            number={null}
-            isWithoutFiles={withoutFiles?.has(song.id) === true}
-            isNew={newSongs?.has(song.id) === true}
-          />
+        {order?.spares.map(({ reason, songs }) => (
+          <Fragment key={reason}>
+            <li className="bg-muted/40 flex min-h-9 items-center px-3.5 text-sm">
+              <h3 className="text-muted-foreground font-medium">{reason}</h3>
+            </li>
+            {songs.map((song) => (
+              <SongRow
+                key={song.id}
+                song={song}
+                number={null}
+                isWithoutFiles={withoutFiles?.has(song.id) === true}
+                isNew={newSongs?.has(song.id) === true}
+              />
+            ))}
+          </Fragment>
         ))}
       </PanelBody>
     </Panel>
@@ -834,7 +836,10 @@ export const OverviewLayout = ({
           {
             key: "songs",
             rows:
-              order === null ? 4 : order.songs.length + order.backups.length,
+              order === null
+                ? 4
+                : order.songs.length +
+                  order.spares.flatMap(({ songs: spare }) => spare).length,
             card: songs,
           },
           { key: "times", rows: schedule?.times.length ?? 3, card: times },

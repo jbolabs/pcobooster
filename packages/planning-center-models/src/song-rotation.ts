@@ -6,6 +6,7 @@ import type {
   DatedPlan,
   SplitSets,
 } from "@pcobooster/planning-center-models/recent-sets";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
@@ -36,11 +37,16 @@ interface SongUse {
   readonly keys: readonly string[];
 }
 
-const songUses = (items: readonly PlanItem[]): Map<string, SongUse> => {
+/** A held service sang none of the songs it set aside; one to come still might. */
+const songUses = (
+  items: readonly PlanItem[],
+  isHeld: boolean
+): Map<string, SongUse> => {
   const uses = new Map<string, SongUse>();
   const warmUpId = warmUpIdOf(items);
+  const spares = sparesOf(items);
   for (const { id, song, arrangement, key } of items) {
-    if (song !== null && id !== warmUpId) {
+    if (song !== null && id !== warmUpId && !(isHeld && spares.has(id))) {
       const known = uses.get(song.id);
       const label = keyLabelOf(key);
       const keys = known?.keys ?? [];
@@ -66,7 +72,9 @@ export const buildSongRotation = (
   services: readonly RotationService[],
   upcomingCount: number
 ): RotationRow[] => {
-  const usesByService = services.map(({ items }) => songUses(items));
+  const usesByService = services.map(({ items }, index) =>
+    songUses(items, index >= upcomingCount)
+  );
   const songIds = new Set(usesByService.flatMap((uses) => [...uses.keys()]));
   return [...songIds]
     .map((songId): RotationRow => {
