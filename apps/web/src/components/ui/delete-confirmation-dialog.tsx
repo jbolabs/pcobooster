@@ -48,7 +48,7 @@ export const DeleteConfirmationDialog = ({
             {resolvedDescription}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <ResponsiveDialogFooter className="max-md:pt-5">
+        <ResponsiveDialogFooter>
           <Button
             type="button"
             variant="outline"
