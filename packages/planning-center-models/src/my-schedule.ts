@@ -80,6 +80,49 @@ export const monthDays = (monthKey: string): (string | null)[] => {
   ];
 };
 
+interface PositionOnService extends MyScheduleItem {
+  readonly planId: string;
+  readonly serviceTimes: readonly Date[];
+}
+
+/** One service the person is on, with every position they hold there. */
+export interface MyScheduleService<Item> {
+  /** The first position, which speaks for the service: its plan, day, times, and status. */
+  readonly service: Item;
+  readonly positions: readonly Item[];
+}
+
+/**
+ * Joins the positions someone holds at one service, so it is answered once. Positions at
+ * different times, or with different answers so far, stay apart, and so do those on a plan in
+ * `separate`.
+ */
+export const joinPositions = <Item extends PositionOnService>(
+  entries: readonly Item[],
+  separate: ReadonlySet<string> = new Set()
+): MyScheduleService<Item>[] => {
+  const services = new Map<string, Item[]>();
+  for (const entry of entries) {
+    const key = separate.has(entry.planId)
+      ? entry.id
+      : [
+          entry.planId,
+          entry.status,
+          ...entry.serviceTimes.map((time) => time.toISOString()),
+        ].join(" ");
+    const positions = services.get(key);
+    if (positions === undefined) {
+      services.set(key, [entry]);
+    } else {
+      positions.push(entry);
+    }
+  }
+  return [...services.values()].flatMap((positions) => {
+    const [service] = positions;
+    return service === undefined ? [] : [{ service, positions }];
+  });
+};
+
 interface BlockoutEffects<Item> {
   readonly declined: Item[];
   readonly kept: Item[];

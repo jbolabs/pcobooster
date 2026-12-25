@@ -36,3 +36,16 @@ appId: com.pcobooster.ios
 - assertVisible:
     id: "my-schedule-day-2026-10-12"
     text: ".*blocked"
+# Unblocking can be taken back until the bar goes.
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-unblock-72000001"
+    centerElement: true
+- tapOn:
+    id: "my-schedule-unblock-72000001"
+- assertNotVisible:
+    id: "my-schedule-unblock-72000001"
+- takeScreenshot: my-schedule-unblocked
+- tapOn: "Unblocked .*Undo"
+- assertVisible:
+    id: "my-schedule-unblock-72000001"

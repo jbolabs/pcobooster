@@ -3,10 +3,15 @@ import type {
   MyBlockoutsPage,
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
-import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  formatDaySpan,
+  joinPositions,
+  listBlockouts,
+} from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import {
@@ -16,6 +21,8 @@ import {
 import { playHaptic } from "../../design/haptics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { useToasts } from "../../lib/toasts";
+import { useOfferUndo } from "../../lib/undo";
+import { HeldWrite } from "../plan/held-write";
 import { PlanReconciler, realTimer } from "../plan/reconcile";
 import { myScheduleReads, withAnswer, withoutBlockedRequests } from "./data";
 import type { MyScheduleEntry } from "./data";
@@ -27,8 +34,9 @@ export const usePendingRequestCount = (enabled: boolean): number => {
     enabled,
   });
   return enabled
-    ? (schedule.data?.entries.filter(({ status }) => status === "pending")
-        .length ?? 0)
+    ? joinPositions(schedule.data?.entries ?? []).filter(
+        ({ service }) => service.status === "pending"
+      ).length
     : 0;
 };
 
@@ -39,11 +47,28 @@ export const useMySchedule = () => {
   const cache = useQueryClient();
   const toasts = useToasts();
   const orgTimeZone = useOrgTimeZone();
+  const offerUndo = useOfferUndo();
   const [isBlocking, setIsBlocking] = useState(false);
+  /** Blocked days taken off the screen whose removal can still be undone, or isn't saved yet. */
+  const [unblocking, setUnblocking] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const held = useRef<HeldWrite | null>(null);
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (!isFocused) {
+      held.current?.send();
+    }
+    return () => {
+      held.current?.send();
+    };
+  }, [isFocused]);
 
   const scheduleQuery = useQuery(myScheduleReads.schedule(context));
   const blockoutsQuery = useQuery(myScheduleReads.blockouts(context));
-  const allBlockouts = blockoutsQuery.data?.blockouts ?? [];
+  const allBlockouts = (blockoutsQuery.data?.blockouts ?? []).filter(
+    ({ id }) => !unblocking.has(id)
+  );
   const repeating = allBlockouts.filter(({ repeats }) => repeats);
   const dateQueries = useQueries({
     queries: repeating.map(({ id }) =>
@@ -77,7 +102,10 @@ export const useMySchedule = () => {
   const blockoutsKey = myScheduleReads.blockouts(context).queryKey;
 
   /** Runs a write whose result is already on screen; a refusal rereads what Planning Center has. */
-  const save = async (write: () => Promise<void>): Promise<boolean> => {
+  const save = async (
+    write: () => Promise<void>,
+    failure = () => "Couldn't save this change."
+  ): Promise<boolean> => {
     reconciler.hold(lists);
     let saved = false;
     try {
@@ -85,7 +113,7 @@ export const useMySchedule = () => {
       playHaptic("success");
       saved = true;
     } catch (error) {
-      toasts.showError("Couldn't save this change.", {
+      toasts.showError(failure(), {
         detail: failureMessage(
           error instanceof Error ? error : new Error(String(error))
         ),
@@ -97,28 +125,49 @@ export const useMySchedule = () => {
     return saved;
   };
 
+  /** Answers every position given. One that is refused goes back to waiting, named in the error. */
   const answer = async (
-    entry: MyScheduleEntry,
+    positions: readonly MyScheduleEntry[],
     choice: "accept" | "decline",
     reason?: string
   ) => {
     await cache.cancelQueries({ queryKey: scheduleKey });
-    cache.setQueryData<MySchedulePage>(scheduleKey, (current) =>
-      current === undefined ? current : withAnswer(current, entry.id, choice)
-    );
-    await save(async () => {
-      await client.run((api) =>
-        api.mySchedule.answer({
-          params: { scheduleId: entry.id },
-          payload: {
-            answer: choice,
-            reason,
-            serviceTypeId: entry.serviceTypeId,
-            planId: entry.planId,
-          },
-        })
-      );
+    cache.setQueryData<MySchedulePage>(scheduleKey, (current) => {
+      let next = current;
+      for (const { id } of positions) {
+        next = next === undefined ? next : withAnswer(next, id, choice);
+      }
+      return next;
     });
+    let refused: readonly MyScheduleEntry[] = [];
+    await save(
+      async () => {
+        const results = await Promise.allSettled(
+          positions.map(
+            async ({ id, serviceTypeId, planId }) =>
+              await client.run((api) =>
+                api.mySchedule.answer({
+                  params: { scheduleId: id },
+                  payload: { answer: choice, reason, serviceTypeId, planId },
+                })
+              )
+          )
+        );
+        refused = positions.filter(
+          (_, index) => results[index]?.status === "rejected"
+        );
+        const failure = results.find(({ status }) => status === "rejected");
+        if (failure?.status === "rejected") {
+          throw failure.reason;
+        }
+      },
+      () =>
+        refused.length < positions.length
+          ? `Couldn't save your answer for ${refused
+              .map(({ assignment }) => assignment)
+              .join(" and ")}.`
+          : "Couldn't save your answer."
+    );
   };
 
   /** Resolves whether the days were blocked; they show once Planning Center has them. */
@@ -144,21 +193,37 @@ export const useMySchedule = () => {
     return saved;
   };
 
-  const unblock = async (blockout: MyBlockout) => {
-    await cache.cancelQueries({ queryKey: blockoutsKey });
-    cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) =>
-      current === undefined
-        ? current
-        : {
-            ...current,
-            blockouts: current.blockouts.filter(({ id }) => id !== blockout.id),
-          }
-    );
-    await save(async () => {
-      await client.run((api) =>
-        api.mySchedule.removeBlockout({ params: { blockoutId: blockout.id } })
+  /** Takes the days off the screen now, and off Planning Center once Undo is gone. */
+  const unblock = (blockout: MyBlockout) => {
+    const waiting = new HeldWrite();
+    held.current = waiting;
+    setUnblocking((current) => new Set([...current, blockout.id]));
+    offerUndo(`Unblocked ${formatDaySpan(blockout)}`, waiting);
+    void (async () => {
+      if (await waiting.released) {
+        await save(async () => {
+          await client.run((api) =>
+            api.mySchedule.removeBlockout({
+              params: { blockoutId: blockout.id },
+            })
+          );
+          await cache.cancelQueries({ queryKey: blockoutsKey });
+          cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) =>
+            current === undefined
+              ? current
+              : {
+                  ...current,
+                  blockouts: current.blockouts.filter(
+                    ({ id }) => id !== blockout.id
+                  ),
+                }
+          );
+        });
+      }
+      setUnblocking(
+        (current) => new Set([...current].filter((id) => id !== blockout.id))
       );
-    });
+    })();
   };
 
   const entries = scheduleQuery.data?.entries ?? [];

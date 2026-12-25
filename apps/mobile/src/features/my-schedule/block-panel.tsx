@@ -3,6 +3,7 @@ import {
   blockoutEffects,
   formatDayKey,
   formatDaySpan,
+  joinPositions,
   spanDayCount,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
@@ -73,7 +74,11 @@ export const BlockPanel = ({
   onCancel: () => void;
 }) => {
   const [reason, setReason] = useState("");
-  const { declined, kept } = blockoutEffects(picked, entries, orgTimeZone);
+  const effects = blockoutEffects(picked, entries, orgTimeZone);
+  const declined = joinPositions(effects.declined).map(
+    ({ service }) => service
+  );
+  const kept = joinPositions(effects.kept).map(({ service }) => service);
   const days = spanDayCount(picked);
   return (
     <View style={styles.panel}>
