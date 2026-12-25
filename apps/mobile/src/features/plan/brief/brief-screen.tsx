@@ -130,7 +130,6 @@ export const PlanBriefScreen = () => {
   };
   const options = {
     title: "Brief",
-    headerStyle: { backgroundColor: colors.surfaceCanvas },
     unstable_headerRightItems: () => [
       {
         type: "menu" as const,
