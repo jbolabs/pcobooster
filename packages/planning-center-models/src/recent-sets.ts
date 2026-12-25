@@ -3,21 +3,36 @@ import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 
 const PAST_WINDOW_DAYS = 30;
+const SOON_DAYS = 14;
+/** Six Sundays: a month of songs with room on either side. */
+const SETS_AHEAD = 6;
 
 export interface SetWindow {
   readonly startDay: string;
   readonly days: "14" | "30";
 }
 
-/** The next two weeks, then `pastWindows` stretches of 30 days going back from yesterday. */
+/**
+ * The next two weeks, then `pastWindows` stretches of 30 days going back from yesterday.
+ * `monthAfter` adds the 30 days after those two weeks, for choosing songs well ahead.
+ */
 export const setWindows = (
   todayKey: string,
-  pastWindows: number
+  pastWindows: number,
+  { monthAfter = false }: { monthAfter?: boolean } = {}
 ): SetWindow[] => [
   { startDay: todayKey, days: "14" },
+  ...(monthAfter
+    ? [
+        {
+          startDay: addCalendarDaysToDayKey(todayKey, SOON_DAYS),
+          days: "30" as const,
+        },
+      ]
+    : []),
   ...Array.from({ length: pastWindows }, (_, index) => ({
     startDay: addCalendarDaysToDayKey(
       todayKey,
@@ -54,4 +69,42 @@ export const splitSets = (
     upcoming: dated.filter((plan) => !isPast(plan)),
     past: dated.filter(isPast).toReversed(),
   };
+};
+
+/** The sets to choose songs for: the next six, or everything in two weeks when that is more. */
+export const setsAhead = (
+  upcoming: readonly DatedPlan[],
+  todayKey: string,
+  timeZone: string
+): readonly DatedPlan[] => {
+  const soonEnds = addCalendarDaysToDayKey(todayKey, SOON_DAYS);
+  return upcoming.filter(
+    ({ sortDate }, index) =>
+      index < SETS_AHEAD ||
+      formatCalendarDayInTimeZone(sortDate, timeZone) < soonEnds
+  );
+};
+
+export interface SetSongs {
+  readonly plan: DatedPlan;
+  readonly items: readonly PlanItem[];
+}
+
+/** The songs of the other sets, each with the nearest day to this one that has it. */
+export const songsOnOtherSets = (
+  sets: readonly SetSongs[],
+  plan: DatedPlan
+): ReadonlyMap<string, Date> => {
+  const gap = (date: Date) =>
+    Math.abs(date.getTime() - plan.sortDate.getTime());
+  const nearestLast = sets
+    .filter((set) => set.plan.id !== plan.id)
+    .toSorted((a, b) => gap(b.plan.sortDate) - gap(a.plan.sortDate));
+  return new Map(
+    nearestLast.flatMap((set) =>
+      set.items.flatMap(({ song }): [string, Date][] =>
+        song === null ? [] : [[song.id, set.plan.sortDate]]
+      )
+    )
+  );
 };
