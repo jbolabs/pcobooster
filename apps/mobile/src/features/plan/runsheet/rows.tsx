@@ -374,6 +374,7 @@ const RowMenu = ({
 export const RunSheetRow = (props: RowProps) => {
   const variant = useColorVariant();
   const header = props.item.itemType === "header";
+  const previewFacts = rowFacts(props.item, props.options, false);
   return (
     <SwipeActions
       modifiers={[
@@ -415,17 +416,19 @@ export const RunSheetRow = (props: RowProps) => {
             spacing={12}
             modifiers={[
               padding({ all: 20 }),
-              frame({ width: 340 }),
+              frame({ width: 340, alignment: "leading" }),
               onAppear(() => {
                 props.actions.prefetch(props.item);
               }),
             ]}
           >
             <NativeLabel font="pageTitle">{itemTitle(props.item)}</NativeLabel>
-            <NativeLabel color="inkSecondary">
-              {rowFacts(props.item, props.options, false)}
-            </NativeLabel>
-            <NativeLabel>{props.item.description}</NativeLabel>
+            {previewFacts === "" ? null : (
+              <NativeLabel color="inkSecondary">{previewFacts}</NativeLabel>
+            )}
+            {props.item.description === "" ? null : (
+              <NativeLabel>{props.item.description}</NativeLabel>
+            )}
           </VStack>
         </ContextMenu.Preview>
         <ContextMenu.Items>

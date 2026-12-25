@@ -1,3 +1,4 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
   formatPlanDate,
   formatPlanRelativeDay,
@@ -54,11 +55,13 @@ const MyServiceRow = ({
   const timeZone = useOrgTimeZone();
   const stacked = useStacksDay();
   const lines = stacked ? 3 : 1;
-  const relativeDay = formatPlanRelativeDay(
-    row.sortDate,
-    useClock().now(),
-    timeZone
-  );
+  const now = useClock().now();
+  const relativeDay = formatPlanRelativeDay(row.sortDate, now, timeZone);
+  const month = formatCalendarDateLabel(row.sortDate, timeZone, "monthShort");
+  const isThisMonth =
+    month === formatCalendarDateLabel(now, timeZone, "monthShort");
+  // The day column has no month, so a later month's plan names it.
+  const when = relativeDay ?? (isThisMonth ? null : month);
   const label = [
     relativeDay,
     row.serviceTypeName,
@@ -94,9 +97,9 @@ const MyServiceRow = ({
           </AppText>
         )}
       </View>
-      {relativeDay === null ? null : (
+      {when === null ? null : (
         <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-          {relativeDay}
+          {when}
         </AppText>
       )}
     </Pressable>
