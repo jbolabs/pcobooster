@@ -644,7 +644,7 @@ const AppSidebar = ({
                 <ServicesSidebarMenuItem />
               </SidebarMenuItem>
               {myScheduleNavEnabled ? (
-                <SidebarMenuItem>
+                <SidebarMenuItem data-tour="nav-my-schedule">
                   <SidebarMenuButton
                     render={<Link to="/my-schedule" />}
                     isActive={pathname.startsWith("/my-schedule")}

@@ -7,6 +7,7 @@ import type {
   PlanStaffing,
   ReadinessCheck,
   PlanView,
+  TeamStaffing,
 } from "@pcobooster/planning-center-models/plan-overview";
 import {
   buildReadinessChecks,
@@ -308,34 +309,23 @@ const FilledBar = ({
   );
 };
 
-const StaffingBar = ({ staffing }: { staffing: PlanStaffing }) => (
-  <li className="flex flex-col gap-2.5 px-3.5 py-3.5">
-    <FilledBar
-      confirmed={staffing.confirmed}
-      pending={staffing.pending}
-      total={staffing.total}
-      className="h-2"
-    />
-    <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums">
-      <span className="flex items-center gap-1.5">
-        <span className="bg-status-confirmed-bright size-2 rounded-full" />
-        {staffing.confirmed} confirmed
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="bg-status-scheduled-bright size-2 rounded-full" />
-        {staffing.pending} pending
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="bg-muted-foreground/30 size-2 rounded-full" />
-        {staffing.open} open
-      </span>
-    </p>
-  </li>
-);
-
 type OpenPosition = PlanStaffing["openPositions"][number];
 
-/** A position still open on this plan. It opens the people who could fill it, or Assign. */
+const slotOf = ({
+  teamId,
+  teamName,
+  positionId,
+  positionName,
+  source,
+}: OpenPosition): SlotRef => ({
+  teamId,
+  teamName,
+  positionId,
+  positionName,
+  source,
+});
+
+/** A position usually left open. It opens the people who could fill it, or Assign. */
 const OpenPositionRow = ({
   plan,
   position,
@@ -351,13 +341,7 @@ const OpenPositionRow = ({
   const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
     position.teamId
   );
-  const slot: SlotRef = {
-    teamId: position.teamId,
-    teamName: position.teamName,
-    positionId: position.positionId,
-    positionName: position.positionName,
-    source: position.source,
-  };
+  const slot = slotOf(position);
   const label = `Assign ${position.positionName} on ${position.teamName}`;
   const content = (
     <>
@@ -421,6 +405,75 @@ const OpenPositionRow = ({
   );
 };
 
+/** How full a team is. While it has open positions, it opens the first of them in Assign. */
+const TeamRow = ({
+  plan,
+  team,
+  firstOpen,
+  getSlotIntentProps,
+}: {
+  plan: PlanRef;
+  team: TeamStaffing;
+  firstOpen: OpenPosition | undefined;
+  getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
+}) => {
+  const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
+    team.teamId
+  );
+  const filled = team.confirmed + team.pending;
+  const total = filled + team.open;
+  const content = (
+    <>
+      <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
+        <TeamPickerIcon teamName={team.teamName} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {team.teamName}
+      </span>
+      <FilledBar
+        confirmed={team.confirmed}
+        pending={team.pending}
+        total={total}
+        className="h-1.5 w-24 shrink-0 max-[19rem]:hidden lg:w-36"
+      />
+      <span
+        className={cn(
+          "w-9 text-right text-sm tabular-nums",
+          team.open === 0
+            ? "text-muted-foreground"
+            : "text-status-declined font-medium"
+        )}
+      >
+        {filled}/{total}
+      </span>
+    </>
+  );
+  return firstOpen === undefined || !canSchedule ? (
+    <Item size="flush" className="flex-nowrap">
+      {content}
+    </Item>
+  ) : (
+    <Item
+      size="flush"
+      className="flex-nowrap"
+      render={
+        <Link
+          {...planSlotLink({
+            ...plan,
+            view: "assign",
+            teamId: firstOpen.teamId,
+            positionId: firstOpen.positionId,
+          })}
+        />
+      }
+      aria-label={`${team.teamName}, ${filled} of ${total} filled. Open Assign`}
+      {...getSlotIntentProps(slotOf(firstOpen))}
+    >
+      {content}
+    </Item>
+  );
+};
+
 const describeStaffing = (staffing: PlanStaffing): string | null =>
   staffing.total === 0
     ? null
@@ -463,34 +516,18 @@ export const PeopleCard = ({
           <RowsSkeleton rows={6} />
         ) : (
           <>
-            {staffing.total === 0 ? null : <StaffingBar staffing={staffing} />}
-            {staffing.openPositions.map(positionRow)}
-            {staffing.teams.map((team) => {
-              const filled = team.confirmed + team.pending;
-              const total = filled + team.open;
-              return (
-                <li
-                  key={team.teamId}
-                  className="flex min-h-11 items-center gap-3 px-3.5"
-                >
-                  <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
-                    <TeamPickerIcon teamName={team.teamName} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {team.teamName}
-                  </span>
-                  <FilledBar
-                    confirmed={team.confirmed}
-                    pending={team.pending}
-                    total={total}
-                    className="h-1.5 w-24 shrink-0 lg:w-36"
-                  />
-                  <span className="text-muted-foreground w-9 text-right text-sm tabular-nums">
-                    {filled}/{total}
-                  </span>
-                </li>
-              );
-            })}
+            {staffing.teams.map((team) => (
+              <li key={team.teamId}>
+                <TeamRow
+                  plan={plan}
+                  team={team}
+                  firstOpen={staffing.openPositions.find(
+                    ({ teamId }) => teamId === team.teamId
+                  )}
+                  getSlotIntentProps={getSlotIntentProps}
+                />
+              </li>
+            ))}
             {staffing.teams.length === 0 &&
             staffing.usuallyOpenPositions.length === 0 ? (
               <EmptyRow>No positions yet.</EmptyRow>
@@ -737,29 +774,22 @@ export const OverviewLayout = ({
   /** Null while there are none to show, so an ordinary plan has no empty card. */
   notes?: { rows: number; card: ReactNode } | null;
   files: ReactNode;
-}) => {
-  // The staffing bar and its legend take a row of their own.
-  const peopleRows =
-    staffing === null
-      ? 7
-      : 1 + staffing.openPositions.length + staffing.teams.length;
-  return (
-    <PageScrollArea>
-      <div className="flex flex-col gap-3 pt-1">
-        {readiness}
-        <PackedColumns
-          cards={[
-            { key: "people", rows: peopleRows, card: people },
-            { key: "songs", rows: order?.songs.length ?? 4, card: songs },
-            { key: "times", rows: schedule?.times.length ?? 3, card: times },
-            ...(notes === null ? [] : [{ key: "notes", ...notes }]),
-            { key: "files", rows: 0, card: files },
-          ]}
-        />
-      </div>
-    </PageScrollArea>
-  );
-};
+}) => (
+  <PageScrollArea>
+    <div className="flex flex-col gap-3 pt-1">
+      {readiness}
+      <PackedColumns
+        cards={[
+          { key: "people", rows: staffing?.teams.length ?? 6, card: people },
+          { key: "songs", rows: order?.songs.length ?? 4, card: songs },
+          { key: "times", rows: schedule?.times.length ?? 3, card: times },
+          ...(notes === null ? [] : [{ key: "notes", ...notes }]),
+          { key: "files", rows: 0, card: files },
+        ]}
+      />
+    </div>
+  </PageScrollArea>
+);
 
 /** A stand-in for handlers the loading overview never calls. */
 const ignore = () => {
