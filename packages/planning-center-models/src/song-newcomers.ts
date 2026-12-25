@@ -4,6 +4,7 @@ import { isDeclinedAssignmentStatus } from "@pcobooster/planning-center-models/c
 import type { SongPlays } from "@pcobooster/planning-center-models/earlier-plays";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { playsMusic } from "@pcobooster/planning-center-models/musicians";
+import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { itemsToLearn } from "@pcobooster/planning-center-models/songs-to-learn";
 import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
@@ -67,7 +68,7 @@ export const musiciansOf = (
 };
 
 export interface SongNewcomers {
-  /** The people who weren't on a plan with the song in the past year. */
+  /** The people who weren't down to play, sing or lead it in the past year. */
   readonly people: readonly Musician[];
   /** How many play or sing it on this plan. */
   readonly total: number;
@@ -101,13 +102,23 @@ const plansBefore = (
   return planIds;
 };
 
-type PastPlans = ReadonlyMap<string, readonly { readonly planId: string }[]>;
+interface PastSeat {
+  readonly planId: string;
+  readonly teamName: string;
+  readonly positionName: string;
+}
+
+type PastPlans = ReadonlyMap<string, readonly PastSeat[]>;
+
+/** Whether they played, sang or led there: running a camera that day teaches nobody the songs. */
+const learnedSongs = ({ positionName, teamName }: PastSeat): boolean =>
+  playsMusic(positionName, teamName) || mayLeadSongs(positionName, teamName);
 
 /**
- * Who of the players hasn't been on a plan with the song in the past year. Null when nobody is
- * new to it, when the church didn't sing it in that year, or when its past or anyone's can't be
- * read in full. Being on the plan is all Planning Center knows: it doesn't prove that someone
- * played.
+ * Who of the players wasn't down to play, sing or lead on a plan with the song in the past year.
+ * Null when nobody is new to it, when the church didn't sing it in that year, or when its past or
+ * anyone's can't be read in full. Being down for it is all Planning Center knows: it doesn't prove
+ * that someone played, or that the song was at their service when one plan holds two.
  */
 export const newcomersTo = (
   past: SongPast | undefined,
@@ -127,7 +138,9 @@ export const newcomersTo = (
   }
   const people = players.filter(
     ({ personId }) =>
-      pastPlans.get(personId)?.some(({ planId }) => sungOn.has(planId)) !== true
+      pastPlans
+        .get(personId)
+        ?.some((seat) => sungOn.has(seat.planId) && learnedSongs(seat)) !== true
   );
   return people.length === 0 ? null : { people, total: players.length };
 };

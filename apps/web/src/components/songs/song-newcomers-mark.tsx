@@ -40,7 +40,7 @@ export const SongNewcomersMark = ({
     >
       <ResponsivePopoverHeader className="mx-4 mt-4 max-md:mx-0 max-md:mt-0">
         <ResponsivePopoverTitle>
-          Not on a plan with it in a year
+          Not scheduled to play or sing it in a year
         </ResponsivePopoverTitle>
       </ResponsivePopoverHeader>
       <ul className="px-4 pt-2 pb-4 text-sm max-md:px-3">

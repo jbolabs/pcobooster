@@ -91,11 +91,16 @@ const past = (planIds: Record<string, string | null>): SongPast => ({
   truncated: false,
 });
 
+/** Each past plan as "p1" for someone on drums, or "p1/Team/Position". */
 const onPlans = (plans: Record<string, readonly string[]>) =>
   new Map(
     Object.entries(plans).map(([personId, planIds]) => [
       personId,
-      planIds.map((planId) => ({ planId })),
+      planIds.map((seat) => {
+        const [planId = "", teamName = "Band", positionName = "Drums"] =
+          seat.split("/");
+        return { planId, teamName, positionName };
+      }),
     ])
   );
 
@@ -170,6 +175,26 @@ describe(songNewcomers, () => {
         { ana: ["next"], ben: ["next", "p1"] }
       )
     ).toStrictEqual(["s1: ana of 2"]);
+  });
+
+  it("counts past plans they played, sang or led on, not ones they ran a camera or coffee for", () => {
+    const crew = team("Band", {
+      Drums: [person("ana"), person("ben")],
+      Keys: [person("cy"), person("dee")],
+    });
+    expect(
+      summary(
+        [RIVER],
+        [crew],
+        { River: past({ "2026-11-01": "p1" }) },
+        {
+          ana: ["p1/Audio Visual/Camera 2"],
+          ben: ["p1/Leaders/Leader - AM"],
+          cy: ["p1/Cafe/Coffee", "p1/Vocals/Alto - AM"],
+          dee: ["p1/Cafe/Coffee"],
+        }
+      )
+    ).toStrictEqual(["s1: ana, dee of 4"]);
   });
 
   it("asks only the people on the song's own service", () => {
