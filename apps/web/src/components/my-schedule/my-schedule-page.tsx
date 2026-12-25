@@ -35,6 +35,7 @@ import {
   PanelHeading,
   PanelSection,
 } from "@/components/ui/panel";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useUnblockWithUndo } from "@/hooks/use-my-schedule-mutations";
@@ -120,7 +121,9 @@ export const MySchedulePage = () => {
     blockouts,
     blockedDates,
   } = useMySchedule();
-  const [month, setMonth] = useState(() => monthKeyOf(todayKey));
+  const [month, setMonth] = useKeptState("mySchedule.month", () =>
+    monthKeyOf(todayKey)
+  );
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const [pointedDay, setPointedDay] = useState<string | null>(null);
   /** Plans whose positions the person chose to answer one by one. */

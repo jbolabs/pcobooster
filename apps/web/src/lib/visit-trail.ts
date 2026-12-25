@@ -4,6 +4,8 @@ import type { PeopleDashboardScope } from "@/lib/people-dashboard";
 
 /** What lists keep for a return to them; each page's names start with its section. */
 export interface KeptState {
+  /** The calendar's month, `YYYY-MM`. */
+  "mySchedule.month": string;
   "services.search": string;
   /** Whether the search has been taken to past services too. */
   "services.past": boolean;
@@ -15,6 +17,8 @@ export interface KeptState {
   "songs.search": string;
   /** How far back the rotation goes, in pages of services. */
   "songs.rotation": number;
+  /** How far back the recent sets go, in windows of weeks. */
+  "songs.sets": number;
   "songs.shown": { view: string; count: number };
 }
 

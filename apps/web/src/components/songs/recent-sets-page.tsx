@@ -23,6 +23,7 @@ import {
   PanelCells,
   PanelHeading,
 } from "@/components/ui/panel";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { useRecentSets } from "@/hooks/use-recent-sets";
@@ -179,7 +180,7 @@ const SetsSection = ({
 
 /** One service type's sets, or the one thing to say when there are none to show. */
 const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
-  const [pastWindows, setPastWindows] = useState(1);
+  const [pastWindows, setPastWindows] = useKeptState("songs.sets", () => 1);
   const [pointedSongId, setPointedSongId] = useState<string | null>(null);
   const pointed = { songId: pointedSongId, point: setPointedSongId };
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
