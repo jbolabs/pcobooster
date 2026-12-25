@@ -37,6 +37,8 @@ export interface WeekPlan {
   dateKey: string;
   /** Undefined until its positions load. Spots usually left open are set apart. */
   groups: TeamPositionGroup[] | undefined;
+  /** Its positions didn't load, so nothing is on its way. */
+  failed: boolean;
   /** False while `groups` is this browser's saved copy, which may show filled seats as open. */
   current: boolean;
 }
@@ -79,6 +81,7 @@ export const useWeeks = (serviceTypeId: string) => {
     return {
       ...week,
       groups: groups === undefined ? undefined : fold(groups),
+      failed: positionQueries[index]?.isLoadingError ?? false,
       // A saved roster reads as last updated at time zero.
       current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
     };

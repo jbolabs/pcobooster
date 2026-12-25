@@ -21,7 +21,7 @@ import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import { WeeksSchedulePerson } from "@/components/schedule/weeks-schedule-person";
 import {
-  CellSkeleton,
+  MissingWeekCell,
   positionColumnClassName,
   weekColumnClassName,
 } from "@/components/schedule/weeks-skeletons";
@@ -134,7 +134,7 @@ const PersonCell = ({
   positionIds: ReadonlySet<string>;
 }) => {
   if (week.groups === undefined) {
-    return <CellSkeleton />;
+    return <MissingWeekCell failed={week.failed} />;
   }
   const openings =
     away === undefined && !declined
