@@ -1,5 +1,5 @@
 import { FEEDBACK_MESSAGE_MAX_LENGTH } from "@pcobooster/contracts/feedback";
-import { usePathname, useRouter } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Keyboard,
@@ -32,6 +32,28 @@ const availabilityLabels = {
   limited: "Limited",
   none: "Unavailable",
 } as const;
+/** The close button every account sheet has. */
+const CloseHeader = () => {
+  const router = useRouter();
+  return (
+    <Stack.Screen
+      options={{
+        unstable_headerRightItems: () => [
+          {
+            type: "button",
+            label: "Close",
+            accessibilityLabel: "Close",
+            icon: { type: "sfSymbol", name: "xmark" },
+            onPress: () => {
+              router.back();
+            },
+          },
+        ],
+      }}
+    />
+  );
+};
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: Spacing.lg, gap: Spacing.lg },
@@ -69,6 +91,7 @@ export const AccountAccess = () => {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
+      <CloseHeader />
       <AppText font="rowDetail" color={colors.inkSecondary}>
         Your Planning Center permissions determine what you can do here.
       </AppText>
@@ -137,6 +160,7 @@ export const AccountFeedback = () => {
       style={styles.root}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <CloseHeader />
       <ScrollView
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"

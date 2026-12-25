@@ -13,6 +13,7 @@ import { sharedReads, useProductClient } from "../../app-shell/queries";
 import { useSession } from "../../app-shell/session";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
+import { confirmDestructive } from "../../components/confirm-destructive";
 import { ConfirmationSheet } from "../../components/confirmation-sheet";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
@@ -260,7 +261,6 @@ const DeviceAccounts = () => {
   const router = useRouter();
   const [switchingUserId, setSwitchingUserId] = useState<string | null>(null);
   const activeUserId = session.active?.userId ?? null;
-  const [removing, setRemoving] = useState<DeviceAccount | null>(null);
   const select = (account: DeviceAccount) => {
     if (switchingUserId !== null) {
       return;
@@ -285,86 +285,77 @@ const DeviceAccounts = () => {
     footer = `This device remembers up to ${MAX_DEVICE_ACCOUNTS} accounts. Remove one to add another.`;
   }
   return (
-    <>
-      <AccountSection footer={footer} title="On this device">
-        {session.accounts.map((account, index) => (
-          <Fragment key={account.userId}>
-            {index > 0 ? (
-              <Hairline
-                color={colors.hairlineSubtle}
-                inset={ROW_DIVIDER_INSET}
-                trailing={Spacing.lg}
-              />
-            ) : null}
-            <DeviceAccountRow
-              account={account}
-              isActive={account.userId === activeUserId}
-              isPending={
-                switchingUserId === account.userId ||
-                (session.signInActivity.kind === "authenticating" &&
-                  session.signInActivity.userId === account.userId)
-              }
-              onRemove={() => {
-                setRemoving(account);
-              }}
-              onSelect={() => {
-                select(account);
-              }}
+    <AccountSection footer={footer} title="On this device">
+      {session.accounts.map((account, index) => (
+        <Fragment key={account.userId}>
+          {index > 0 ? (
+            <Hairline
+              color={colors.hairlineSubtle}
+              inset={ROW_DIVIDER_INSET}
+              trailing={Spacing.lg}
             />
-          </Fragment>
-        ))}
-        {session.accounts.length < MAX_DEVICE_ACCOUNTS ? (
-          <>
-            {session.accounts.length > 0 ? (
-              <Hairline
-                color={colors.hairlineSubtle}
-                inset={ROW_DIVIDER_INSET}
-                trailing={Spacing.lg}
+          ) : null}
+          <DeviceAccountRow
+            account={account}
+            isActive={account.userId === activeUserId}
+            isPending={
+              switchingUserId === account.userId ||
+              (session.signInActivity.kind === "authenticating" &&
+                session.signInActivity.userId === account.userId)
+            }
+            onRemove={() => {
+              confirmDestructive({
+                title: `Remove ${accountDisplayName(account)} from this device?`,
+                message:
+                  "You'll need to sign in with Planning Center to use this account here again.",
+                action: "Remove",
+                onConfirm: () => {
+                  void session.forget(account);
+                },
+              });
+            }}
+            onSelect={() => {
+              select(account);
+            }}
+          />
+        </Fragment>
+      ))}
+      {session.accounts.length < MAX_DEVICE_ACCOUNTS ? (
+        <>
+          {session.accounts.length > 0 ? (
+            <Hairline
+              color={colors.hairlineSubtle}
+              inset={ROW_DIVIDER_INSET}
+              trailing={Spacing.lg}
+            />
+          ) : null}
+          <AccountRow
+            disabled={session.signInActivity.kind !== "idle"}
+            onPress={() => {
+              void session.signIn({ addingAccount: true });
+            }}
+            testID="add-account-button"
+          >
+            <View style={styles.addCircle}>
+              <Glyph
+                color={colors.ink}
+                size={20}
+                symbol="add"
+                weight="medium"
               />
-            ) : null}
-            <AccountRow
-              disabled={session.signInActivity.kind !== "idle"}
-              onPress={() => {
-                void session.signIn({ addingAccount: true });
-              }}
-              testID="add-account-button"
+            </View>
+            <AppText
+              font="rowTitle"
+              numberOfLines={1}
+              style={styles.deviceText}
             >
-              <View style={styles.addCircle}>
-                <Glyph
-                  color={colors.ink}
-                  size={20}
-                  symbol="add"
-                  weight="medium"
-                />
-              </View>
-              <AppText
-                font="rowTitle"
-                numberOfLines={1}
-                style={styles.deviceText}
-              >
-                Add another account
-              </AppText>
-              {isAddingAccount ? <ActivityIndicator /> : null}
-            </AccountRow>
-          </>
-        ) : null}
-      </AccountSection>
-      <ConfirmationSheet
-        visible={removing !== null}
-        title={`Remove ${removing === null ? "account" : accountDisplayName(removing)} from this device?`}
-        message="You'll need to sign in with Planning Center to use this account here again."
-        action="Remove"
-        onCancel={() => {
-          setRemoving(null);
-        }}
-        onConfirm={() => {
-          if (removing !== null) {
-            void session.forget(removing);
-          }
-          setRemoving(null);
-        }}
-      />
-    </>
+              Add another account
+            </AppText>
+            {isAddingAccount ? <ActivityIndicator /> : null}
+          </AccountRow>
+        </>
+      ) : null}
+    </AccountSection>
   );
 };
 
@@ -434,7 +425,6 @@ export const AccountSheet = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isDemo } = session;
-  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   let signOutMessage =
     "This device forgets this account. You can sign in again with Planning Center anytime.";
   if (isDemo) {
@@ -477,19 +467,6 @@ export const AccountSheet = () => {
         <DeleteAccountSection />
         <AboutSection />
       </ScrollView>
-      <ConfirmationSheet
-        visible={confirmingSignOut}
-        title={isDemo ? "Exit the demo?" : "Sign out of pcobooster.com?"}
-        message={signOutMessage}
-        action={isDemo ? "Exit Demo" : "Sign Out"}
-        onCancel={() => {
-          setConfirmingSignOut(false);
-        }}
-        onConfirm={() => {
-          setConfirmingSignOut(false);
-          void session.signOut();
-        }}
-      />
       <BottomActionBar
         actions={[
           {
@@ -497,7 +474,16 @@ export const AccountSheet = () => {
             role: "destructive",
             isBusy: session.isSigningOut,
             onPress: () => {
-              setConfirmingSignOut(true);
+              confirmDestructive({
+                title: isDemo
+                  ? "Exit the demo?"
+                  : "Sign out of pcobooster.com?",
+                message: signOutMessage,
+                action: isDemo ? "Exit Demo" : "Sign Out",
+                onConfirm: () => {
+                  void session.signOut();
+                },
+              });
             },
             testID: "sign-out-button",
           },

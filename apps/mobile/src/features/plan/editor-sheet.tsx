@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import type { GlassAction } from "../../components/glass-button";
@@ -26,6 +27,45 @@ export const EditorSection = ({
 const CLOSE_ICON_SIZE = 17;
 const CLOSE_PADDING = 12;
 
+/** A sheet's centered title and its close button. */
+export const SheetHeader = ({
+  title,
+  onClose,
+}: {
+  title: string;
+  onClose: () => void;
+}) => (
+  <View
+    style={{
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 16,
+      minHeight: 60,
+    }}
+  >
+    {/* As wide as the close button, so the title sits in the middle. */}
+    <View style={{ width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2 }} />
+    <AppText font="cardTitle" style={{ flex: 1, textAlign: "center" }}>
+      {title}
+    </AppText>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      testID="plan-editor-close"
+      onPress={onClose}
+      style={{
+        alignItems: "center",
+        padding: CLOSE_PADDING,
+        width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2,
+        borderRadius: 999,
+        backgroundColor: colors.surfaceSecondary,
+      }}
+    >
+      <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
+    </Pressable>
+  </View>
+);
+
 const NO_ACTIONS: readonly GlassAction[] = [];
 
 export const EditorSheet = ({
@@ -49,36 +89,9 @@ export const EditorSheet = ({
     allowSwipeDismissal={!holdsDismiss}
     onRequestClose={onClose}
   >
-    <View style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          padding: 16,
-          minHeight: 60,
-        }}
-      >
-        {/* As wide as the close button, so the title sits in the middle. */}
-        <View style={{ width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2 }} />
-        <AppText font="cardTitle" style={{ flex: 1, textAlign: "center" }}>
-          {title}
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          testID="plan-editor-close"
-          onPress={onClose}
-          style={{
-            alignItems: "center",
-            padding: CLOSE_PADDING,
-            width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2,
-            borderRadius: 999,
-            backgroundColor: colors.surfaceSecondary,
-          }}
-        >
-          <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
-        </Pressable>
-      </View>
+    {/* The sheet covers the tab bar, so it measures its own safe area. */}
+    <SafeAreaProvider style={{ backgroundColor: colors.surfaceCanvas }}>
+      <SheetHeader title={title} onClose={onClose} />
       <ScrollView
         // Scrolls the field being typed in above the keyboard.
         automaticallyAdjustKeyboardInsets
@@ -89,6 +102,6 @@ export const EditorSheet = ({
         {children}
       </ScrollView>
       {actions.length > 0 ? <BottomActionBar actions={actions} /> : null}
-    </View>
+    </SafeAreaProvider>
   </Modal>
 );

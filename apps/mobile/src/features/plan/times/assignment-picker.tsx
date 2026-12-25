@@ -39,6 +39,7 @@ const AssignmentToggle = ({
     </View>
     <Switch
       accessibilityLabel={name}
+      style={{ alignSelf: "center" }}
       value={selected}
       disabled={disabled}
       onValueChange={onToggle}
