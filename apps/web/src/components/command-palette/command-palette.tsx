@@ -125,46 +125,50 @@ const usePaletteGroups = (query: string) => {
   const planGroup: PaletteGroup = {
     heading: query === "" ? "Upcoming" : "Plans",
     score: plans.results[0]?.score ?? 0,
-    // The open plan's own views are listed instead.
-    entries: plans.results.flatMap(({ item }) =>
-      item.planId === planRoute?.planId
-        ? []
-        : [
-            {
-              id: `plan:${item.planId}`,
-              icon: Calendar04Icon,
-              label: item.serviceTypeName,
-              detail: formatPlanDetail(item),
-              meta: formatCalendarDateLabel(
-                item.sortDate,
-                orgTimeZone,
-                Math.abs(
-                  orgCalendarDaysBetween(now, item.sortDate, orgTimeZone)
-                ) < YEAR_SHOWN_AFTER_DAYS
-                  ? "weekdayMonthDay"
-                  : "weekdayMonthDayYear"
-              ),
-              target: {
-                page: "plan" as const,
-                serviceTypeId: item.serviceTypeId,
-                planId: item.planId,
-                seriesId: item.seriesId,
-              },
-              run: () => {
-                const link = planWorkspaceLink(item.serviceTypeId, item.planId);
-                // From another plan, stay on the view being compared.
-                void navigate(
-                  planRoute === null
-                    ? link
-                    : {
-                        ...link,
-                        params: { ...link.params, view: planRoute.view },
-                      }
-                );
-              },
-            },
-          ]
-    ),
+    entries: plans.results.flatMap(({ item }): PaletteEntry[] => {
+      const row = {
+        id: `plan:${item.planId}`,
+        icon: Calendar04Icon,
+        label: item.serviceTypeName,
+        detail: formatPlanDetail(item),
+      };
+      if (item.planId === planRoute?.planId) {
+        // With nothing typed, its own views are listed instead. Found by a search, choosing it
+        // closes the palette on it.
+        return query === "" ? [] : [{ ...row, meta: "This plan" }];
+      }
+      return [
+        {
+          ...row,
+          meta: formatCalendarDateLabel(
+            item.sortDate,
+            orgTimeZone,
+            Math.abs(orgCalendarDaysBetween(now, item.sortDate, orgTimeZone)) <
+              YEAR_SHOWN_AFTER_DAYS
+              ? "weekdayMonthDay"
+              : "weekdayMonthDayYear"
+          ),
+          target: {
+            page: "plan",
+            serviceTypeId: item.serviceTypeId,
+            planId: item.planId,
+            seriesId: item.seriesId,
+          },
+          run: () => {
+            const link = planWorkspaceLink(item.serviceTypeId, item.planId);
+            // From another plan, stay on the view being compared.
+            void navigate(
+              planRoute === null
+                ? link
+                : {
+                    ...link,
+                    params: { ...link.params, view: planRoute.view },
+                  }
+            );
+          },
+        },
+      ];
+    }),
   };
   const songGroup: PaletteGroup = {
     heading: query === "" ? "Recent songs" : "Songs",
@@ -277,7 +281,7 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
                 entry={entry}
                 onChoose={(chosen) => {
                   onClose();
-                  chosen.run();
+                  chosen.run?.();
                 }}
               />
             ))}
