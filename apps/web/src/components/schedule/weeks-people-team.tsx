@@ -1,5 +1,16 @@
+import { weekConflicts } from "@pcobooster/client/team-away";
+import type { AwayMember } from "@pcobooster/client/team-away";
 import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import {
+  buildWeeksPeople,
+  keepOrder,
+} from "@pcobooster/planning-center-models/weeks-people";
+import type {
+  WeekAssignment,
+  WeekPerson,
+  WeekPersonCell,
+} from "@pcobooster/planning-center-models/weeks-people";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -20,18 +31,11 @@ import { Item } from "@/components/ui/item";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useTeamAway, weekConflicts } from "@/hooks/use-team-away";
-import type { AwayMember } from "@/hooks/use-team-away";
+import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 import { ReplayMask } from "@/lib/replay-mask";
-import { buildWeeksPeople, keepOrder } from "@/lib/schedule/weeks-people";
-import type {
-  WeekAssignment,
-  WeekPerson,
-  WeekPersonCell,
-} from "@/lib/schedule/weeks-people";
 
 const NO_MEMBERS: readonly WeekPerson[] = [];
 

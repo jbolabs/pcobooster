@@ -66,7 +66,9 @@
     "./planning-center-person-url": "./src/planning-center-person-url.ts",
     "./song-rotation": "./src/song-rotation.ts",
     "./recent-sets": "./src/recent-sets.ts",
-    "./usual-length": "./src/usual-length.ts"
+    "./usual-length": "./src/usual-length.ts",
+    "./weeks-grid": "./src/weeks-grid.ts",
+    "./weeks-people": "./src/weeks-people.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/planning-center-models/src",

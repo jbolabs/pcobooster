@@ -1,5 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import type { WeekPerson } from "@pcobooster/planning-center-models/weeks-people";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useId } from "react";
@@ -16,7 +17,6 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
-import type { WeekPerson } from "@/lib/schedule/weeks-people";
 
 /**
  * A week someone is free, with a position of theirs still open: lists those positions and puts

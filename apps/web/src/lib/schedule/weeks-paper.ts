@@ -1,11 +1,11 @@
 import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
+import type { WeeksGridRow } from "@pcobooster/planning-center-models/weeks-grid";
+import { buildWeeksPeople } from "@pcobooster/planning-center-models/weeks-people";
+import type { WeeksPeopleRow } from "@pcobooster/planning-center-models/weeks-people";
 
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
-import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
-import type { WeeksGridRow } from "@/lib/schedule/weeks-grid";
-import { buildWeeksPeople } from "@/lib/schedule/weeks-people";
-import type { WeeksPeopleRow } from "@/lib/schedule/weeks-people";
 import type { WeeksView } from "@/lib/weeks-view";
 
 export interface PaperEntry {

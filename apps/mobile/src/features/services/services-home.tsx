@@ -21,6 +21,7 @@ import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
 import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
 import { newPlanHref } from "../new-plan/reads";
 import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
+import { WeeksLink } from "../weeks/weeks-link";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -257,6 +258,8 @@ export const ServicesHome = () => {
   }
   if (placeholder === null) {
     children.push(
+      // A null here would shift the pinned headings, which count only what is rendered.
+      ...(showsMyServices ? [<WeeksLink agenda={agenda} key="weeks" />] : []),
       <View key="all-plans" style={styles.allPlans}>
         <SectionHeader
           title={

@@ -1,3 +1,4 @@
+import type { AwayMember } from "@pcobooster/client/team-away";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { Ref } from "react";
 
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/responsive-popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import type { AwayMember, useTeamAway } from "@/hooks/use-team-away";
+import type { useTeamAway } from "@/hooks/use-team-away";
 import type { useTeamPositionPeople } from "@/hooks/use-team-position-people";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { isWaiting } from "@/lib/is-waiting";

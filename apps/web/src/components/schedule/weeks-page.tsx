@@ -1,5 +1,6 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 import { useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -36,7 +37,6 @@ import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
-import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
 import { parseWeeksView } from "@/lib/weeks-view";
 import type { WeeksView } from "@/lib/weeks-view";
 
