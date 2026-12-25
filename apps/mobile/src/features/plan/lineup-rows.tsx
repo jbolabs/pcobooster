@@ -27,6 +27,7 @@ import { colors, tokenColor } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
 import { scheduleStatusLabel } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { positionSymbol } from "./position-symbol";
 import {
   canAddSlot,
@@ -59,6 +60,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xs + 15,
   },
+  notifyText: { gap: Spacing.xxs },
   notifyIcon: {
     alignItems: "center",
     backgroundColor: tokenColor("statusPending", 0.13),
@@ -111,6 +113,7 @@ const styles = StyleSheet.create({
     minHeight: Metrics.minimumTapTarget,
     minWidth: Metrics.minimumTapTarget,
   },
+  stacked: { alignItems: "flex-start", flexDirection: "column" },
   staffing: { flexDirection: "row", flexWrap: "wrap" },
   staffingItem: {
     alignItems: "center",
@@ -223,44 +226,49 @@ export const NotifyBanner = ({
 }: {
   names: string[];
   onSend?: () => void;
-}) => (
-  <View style={styles.notify}>
-    <View style={styles.notifyIcon}>
-      <Glyph
-        symbol="mail"
-        size={23}
-        height={20}
-        color={colors.statusPendingText}
-      />
-    </View>
-    <View style={{ flex: 1, gap: Spacing.xxs }}>
-      <AppText font="rowTitleEmphasized">
-        {names.length === 1
-          ? "1 person hasn’t been notified"
-          : `${names.length} people haven’t been notified`}
-      </AppText>
-      <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
-        {listFormat(names)}
-      </AppText>
-    </View>
-    {onSend === undefined ? null : (
-      <Pressable
-        accessibilityRole="button"
-        onPress={onSend}
-        accessibilityLabel="Send scheduling emails in Planning Center"
-        style={({ pressed }) => [
-          styles.pill,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-        ]}
+}) => {
+  const isStacked = useAccessibilityTextSize();
+  return (
+    <View style={[styles.notify, isStacked ? styles.stacked : null]}>
+      <View style={styles.notifyIcon}>
+        <Glyph
+          symbol="mail"
+          size={23}
+          height={20}
+          color={colors.statusPendingText}
+        />
+      </View>
+      <View
+        style={isStacked ? styles.notifyText : [styles.notifyText, { flex: 1 }]}
       >
-        <Glyph symbol="openExternal" size={13} color={colors.ink} />
-        <AppText font="subheadline" weight="medium" numberOfLines={1}>
-          Send
+        <AppText font="rowTitleEmphasized">
+          {names.length === 1
+            ? "1 person hasn’t been notified"
+            : `${names.length} people haven’t been notified`}
         </AppText>
-      </Pressable>
-    )}
-  </View>
-);
+        <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
+          {listFormat(names)}
+        </AppText>
+      </View>
+      {onSend === undefined ? null : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onSend}
+          accessibilityLabel="Send scheduling emails in Planning Center"
+          style={({ pressed }) => [
+            styles.pill,
+            pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          ]}
+        >
+          <Glyph symbol="openExternal" size={13} color={colors.ink} />
+          <AppText font="subheadline" weight="medium" numberOfLines={1}>
+            Send
+          </AppText>
+        </Pressable>
+      )}
+    </View>
+  );
+};
 
 // MARK: Rows
 

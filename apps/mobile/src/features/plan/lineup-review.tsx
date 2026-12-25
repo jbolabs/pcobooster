@@ -17,6 +17,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { TirednessMeter } from "../assign/candidate-row";
 import { tirednessPresentation } from "../assign/presentation";
@@ -56,6 +57,11 @@ const PersonContent = ({
   captionColor?: typeof colors.inkSecondary;
 }) => {
   const tiredness = tirednessPresentation(person.tiredness);
+  const isStacked = useAccessibilityTextSize();
+  const meter =
+    tiredness === undefined ? null : (
+      <TirednessMeter tiredness={tiredness} grows={isStacked} />
+    );
   return (
     <>
       <PersonAvatar
@@ -63,16 +69,19 @@ const PersonContent = ({
         photoUrl={person.photoThumbnailUrl}
       />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText font="rowTitleEmphasized" numberOfLines={1}>
+        <AppText font="rowTitleEmphasized" numberOfLines={isStacked ? 2 : 1}>
           {person.fullName}
         </AppText>
-        <AppText font="meta" color={captionColor} numberOfLines={1}>
+        <AppText
+          font="meta"
+          color={captionColor}
+          numberOfLines={isStacked ? undefined : 2}
+        >
           {caption}
         </AppText>
+        {isStacked ? meter : null}
       </View>
-      {tiredness === undefined ? null : (
-        <TirednessMeter tiredness={tiredness} />
-      )}
+      {isStacked ? null : meter}
     </>
   );
 };

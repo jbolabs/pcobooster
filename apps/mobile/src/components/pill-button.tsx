@@ -9,6 +9,7 @@ import { Metrics, Radius, Spacing } from "../design/metrics";
 import { CssCurves } from "../design/motion";
 import { Motion } from "../design/motion-tokens";
 import type { AppSymbolName } from "../design/symbols";
+import { useAccessibilityTextSize } from "../design/text-size";
 import { fontSize } from "../design/typography";
 import type { FontName, FontWeight, TextStyleName } from "../design/typography";
 import { Glyph } from "./glyph";
@@ -99,6 +100,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   wide: { alignSelf: "stretch" },
+  wrapping: {
+    flexShrink: 1,
+    paddingVertical: Spacing.sm,
+    textAlign: "center",
+  },
 });
 
 /** Grows with the title beside it. A round button keeps its size, so its symbol does too. */
@@ -108,6 +114,32 @@ const useSymbolSize = (
 ): number => {
   const { fontScale } = useWindowDimensions();
   return fontSize(font) * ICON_SCALE * (isFixed ? 1 : Math.max(1, fontScale));
+};
+
+/** One line, except across a full width at the largest text sizes, where a second line fits. */
+const PillTitle = ({
+  children,
+  color,
+  size,
+  wide,
+}: {
+  children: string;
+  color: ColorValue;
+  size: PillSize;
+  wide: boolean;
+}) => {
+  const wraps = useAccessibilityTextSize() && wide;
+  return (
+    <AppText
+      color={color}
+      font={sizes[size].font}
+      numberOfLines={wraps ? 2 : 1}
+      style={wraps ? styles.wrapping : null}
+      weight={sizes[size].weight}
+    >
+      {children}
+    </AppText>
+  );
 };
 
 interface PillButtonProps {
@@ -204,14 +236,9 @@ export const PillButton = ({
           />
         )}
         {iconOnly ? null : (
-          <AppText
-            color={ink}
-            font={metrics.font}
-            numberOfLines={1}
-            weight={metrics.weight}
-          >
+          <PillTitle color={ink} size={size} wide={wide}>
             {title}
-          </AppText>
+          </PillTitle>
         )}
       </Animated.View>
     </Pressable>

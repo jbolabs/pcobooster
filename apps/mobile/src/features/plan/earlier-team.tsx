@@ -3,7 +3,10 @@ import { tint } from "@expo/ui/swift-ui/modifiers";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { chooseForSeat } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
-import { suggestPlanSources } from "@pcobooster/planning-center-models/new-plan";
+import {
+  churchOccasion,
+  suggestTeamSources,
+} from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import { alsoOn } from "@pcobooster/planning-center-models/second-seats";
 import type {
@@ -122,11 +125,12 @@ const EarlierTeamSheet = ({
   const earlier = pastPlans.filter(
     (dated) => dated.plan.id !== plan.ids.planId
   );
-  const suggestions = suggestPlanSources(earlier, day);
+  const suggestions = suggestTeamSources(earlier, day);
   const suggestedIds = new Set(suggestions.map((dated) => dated.plan.id));
-  // The suggestion can still change while plans load, so nothing is chosen from it yet.
+  // The last time an occasion came round may still be loading; the most recent plan is here first.
   const isFinding =
-    history.data === undefined || (chosenId === null && reachingBack);
+    history.data === undefined ||
+    (chosenId === null && reachingBack && churchOccasion(day) !== null);
   const source = isFinding
     ? undefined
     : (earlier.find((dated) => dated.plan.id === chosenId) ?? suggestions[0]);
