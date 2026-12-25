@@ -34,6 +34,7 @@ import {
 } from "@/components/practice/practice-controls";
 import { PracticePlayer } from "@/components/practice/practice-player";
 import { FilePdfReader } from "@/components/schedule/file-pdf-reader";
+import { MissingSections } from "@/components/schedule/missing-sections";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
 import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
@@ -617,6 +618,13 @@ export const PracticeStage = ({
         }
       >
         <ItemNotes notes={item.description} />
+        {resolved === null ? null : (
+          <MissingSections
+            item={item}
+            arrangement={chart.arrangement}
+            className="shrink-0 px-3 py-2"
+          />
+        )}
         <TabsContent
           value={stage.source ?? "none"}
           className="flex min-h-0 flex-1 flex-col"
