@@ -73,6 +73,15 @@ export const previousSongBefore = (
   return null;
 };
 
+/** The song right before an item in its section, for how their keys meet. */
+export const songBeforeItem = (
+  items: readonly PlanItem[],
+  itemId: string
+): PreviousSong | null => {
+  const before = items[items.findIndex((item) => item.id === itemId) - 1];
+  return before === undefined ? null : previousSongBefore(items, before.id);
+};
+
 const INTERVAL_NAMES = [
   "",
   "a half step",

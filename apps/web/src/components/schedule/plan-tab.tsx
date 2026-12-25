@@ -12,7 +12,10 @@ import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
-import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
+import {
+  previousSongBefore,
+  songBeforeItem,
+} from "@pcobooster/planning-center-models/song-library";
 import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
@@ -249,12 +252,6 @@ const useSelectedRow = () => {
 
 const insertionAfter = (item: PlanItem | null): PlanInsertion | undefined =>
   item === null ? undefined : { afterItemId: item.id };
-
-/** The song right before `item` in its section, for how their keys meet. */
-const songBefore = (items: readonly PlanItem[], item: PlanItem) => {
-  const before = items[items.findIndex((other) => other.id === item.id) - 1];
-  return before === undefined ? null : previousSongBefore(items, before.id);
-};
 
 /** The item whose details show: the selection once it exists in Planning Center. */
 const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
@@ -606,7 +603,7 @@ export const PlanTab = ({
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate ?? currentDate()}
-        previousSong={songBefore(items, detailItem)}
+        previousSong={songBeforeItem(items, detailItem.id)}
         transition={insights.transitions.get(detailItem.id) ?? null}
         teamPositionsQuery={teamPositionsQuery}
         canEdit={canEdit}

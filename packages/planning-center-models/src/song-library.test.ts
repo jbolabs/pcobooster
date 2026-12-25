@@ -6,6 +6,7 @@ import {
   describeKeyChange,
   formatCompactAgo,
   previousSongBefore,
+  songBeforeItem,
   songHistoryNote,
   songPreviewFacts,
   summarizeSongHistory,
@@ -61,6 +62,22 @@ describe(previousSongBefore, () => {
     expect(previousSongBefore(items, "response")).toBeNull();
     expect(previousSongBefore(items, null)).toBeNull();
     expect(previousSongBefore(items, "set")).toBeNull();
+  });
+});
+
+describe(songBeforeItem, () => {
+  it("leaves out the item itself, and stops at the start of its section", () => {
+    const items = [
+      item("opener", "song", { start: "G" }),
+      item("steady", "song", { start: "D" }),
+      item("sermon", "header"),
+      item("response", "song", { start: "C" }),
+    ];
+    expect([
+      songBeforeItem(items, "steady"),
+      songBeforeItem(items, "opener"),
+      songBeforeItem(items, "response"),
+    ]).toStrictEqual([{ title: "opener", endKey: "G" }, null, null]);
   });
 });
 

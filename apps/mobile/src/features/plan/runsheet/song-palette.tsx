@@ -3,6 +3,7 @@ import { createOptimisticSongPlanItem } from "@pcobooster/planning-center-models
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import {
   previousSongBefore,
+  songBeforeItem,
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
@@ -260,7 +261,10 @@ export const SongPalette = ({
   const palette: PaletteContext = {
     ids,
     planDate,
-    previousSong: previousSongBefore(planItems, insertion?.afterItemId ?? null),
+    previousSong:
+      replacing === undefined
+        ? previousSongBefore(planItems, insertion?.afterItemId ?? null)
+        : songBeforeItem(planItems, replacing),
     planSongIds: new Set(
       planItems.flatMap((item) => (item.song === null ? [] : [item.song.id]))
     ),
