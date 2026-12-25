@@ -3,6 +3,7 @@ import {
   keysStartTicked,
   ledSongsOf,
   mayLeadSongs,
+  positionForAnyService,
   songsToLead,
 } from "@pcobooster/planning-center-models/plan-leaders";
 import type {
@@ -147,6 +148,38 @@ describe("who could lead a plan’s songs", () => {
         plays: new Map([["Grace", [play("may", "2026-06-14", "G")]]]),
       })
     ).toStrictEqual(["Grace, not led"]);
+  });
+
+  it.each([
+    ["Leader-Am", "Leader-Pm"],
+    ["Alto - PM", "Alto - AM"],
+    ["Leader (Morning)", "Leader evening"],
+    ["Leader", "Leader A.M."],
+  ])("counts a past %s for %s", (past, open) => {
+    expect(
+      summaryOf({
+        position: { name: open, teamName: "Vocals" },
+        pastPositions: [leading("may", past)],
+      })
+    ).toStrictEqual(["Grace, led, A to G"]);
+  });
+
+  it("keeps different positions of one service apart", () => {
+    expect(
+      summaryOf({
+        position: { name: "Leader-Am", teamName: "Vocals" },
+        pastPositions: [leading("may", "Alto-Am")],
+      })
+    ).toStrictEqual(["Grace, not led"]);
+  });
+
+  it.each([
+    ["Leader-Am", "Leader"],
+    ["Worship Leader", "Worship Leader"],
+    ["Steam", "Steam"],
+    ["Evening", "Evening"],
+  ])("calls %s %s", (name, expected) => {
+    expect(positionForAnyService(name)).toBe(expected);
   });
 
   it("prefers a key that carries their name to the one they last led in", () => {
