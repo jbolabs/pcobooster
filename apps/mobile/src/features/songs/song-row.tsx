@@ -8,6 +8,7 @@ import { Radius, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { neverScheduled } from "./library";
 import type { SongRowData } from "./library";
+import { RowLine } from "./row-line";
 
 /** Text sizes from here up are accessibility sizes (Swift `isAccessibilitySize`). */
 const ACCESSIBILITY_FONT_SCALE = 1.6;
@@ -140,6 +141,7 @@ export const SongRow = ({
       ]}
       testID={`song-row-${row.id}`}
     >
+      {isFirst ? null : <RowLine />}
       <View style={styles.text}>
         <AppText font="rowTitle" numberOfLines={lines}>
           {row.title}

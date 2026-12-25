@@ -211,7 +211,7 @@ export const SongsToLearn = ({
                 }}
                 size="small"
                 testID={myScheduleTestIds.allSongs}
-                title={`Show all ${total} songs`}
+                title={`Show all ${total}`}
               />
             ) : null}
           </View>

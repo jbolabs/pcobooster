@@ -1,5 +1,6 @@
 import type { NativeStackHeaderItem } from "expo-router";
 import { Stack, useRouter } from "expo-router";
+import { Fragment } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -16,6 +17,7 @@ import { failureMessage } from "../../app-shell/queries";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
+import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
@@ -33,7 +35,6 @@ import {
 } from "./library";
 import type { SongRowData } from "./library";
 import { RECENT_SETS_HREF, ROTATION_HREF } from "./reads";
-import { RowSeparator } from "./row-separator";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
@@ -57,6 +58,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
@@ -313,22 +315,24 @@ const PlayedLinks = () => {
   const router = useRouter();
   return (
     <SurfaceCard padding="none" style={styles.setsCard}>
-      {PLAYED_LINKS.map(({ href, testID, title }) => (
-        <Pressable
-          accessibilityRole="button"
-          key={href}
-          onPress={() => {
-            router.push(href);
-          }}
-          style={({ pressed }) => [
-            styles.setsRow,
-            pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-          ]}
-          testID={testID}
-        >
-          <AppText font="rowTitle">{title}</AppText>
-          <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
-        </Pressable>
+      {PLAYED_LINKS.map(({ href, testID, title }, index) => (
+        <Fragment key={href}>
+          {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              router.push(href);
+            }}
+            style={({ pressed }) => [
+              styles.setsRow,
+              pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+            ]}
+            testID={testID}
+          >
+            <AppText font="rowTitle">{title}</AppText>
+            <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+          </Pressable>
+        </Fragment>
       ))}
     </SurfaceCard>
   );
@@ -427,7 +431,6 @@ export const SongsHome = () => {
             </View>
           )
         }
-        ItemSeparatorComponent={RowSeparator}
         sections={sectionsOf(model)}
         stickySectionHeadersEnabled={
           model.sort === "title" && !model.isSearching

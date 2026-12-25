@@ -4,8 +4,7 @@ appId: com.pcobooster.ios
 - tapOn: "Songs"
 - tapOn:
     id: "songs-rotation"
-- assertVisible: "Since .*"
-- assertVisible: "Played"
+- assertVisible: "Since .*, times played"
 - takeScreenshot: songs-rotation
 - scrollUntilVisible:
     element:

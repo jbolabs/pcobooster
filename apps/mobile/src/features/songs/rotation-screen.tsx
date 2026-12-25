@@ -17,15 +17,14 @@ import {
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
-import { OfflineNotice } from "../../components/offline";
+import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
-import { SectionHeader } from "../../components/section-header";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Radius, Spacing } from "../../design/metrics";
 import { ReadStatus } from "../plan/read-status";
 import { songHref } from "./reads";
-import { RowSeparator } from "./row-separator";
+import { RowLine } from "./row-line";
 import { serviceTypeMenu } from "./service-type-menu";
 import { useSongRotation } from "./use-song-rotation";
 import type { SongRotationModel } from "./use-song-rotation";
@@ -40,6 +39,11 @@ const styles = StyleSheet.create({
   },
   footer: { alignItems: "center", gap: Spacing.md, padding: Spacing.lg },
   header: {
+    // Wraps at the largest text sizes.
+    columnGap: Spacing.md,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     paddingBottom: Spacing.sm,
     paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
@@ -99,6 +103,7 @@ const RotationSong = ({
       ]}
       testID={`rotation-song-${row.songId}`}
     >
+      {isFirst ? null : <RowLine />}
       <View style={styles.text}>
         <AppText font="rowTitle" numberOfLines={2}>
           {row.title}
@@ -123,24 +128,24 @@ const RotationHeader = ({
   timeZone: string;
 }) => {
   const earliest = services.slice(upcomingCount).at(-1);
+  const since =
+    earliest === undefined
+      ? "Coming up"
+      : `Since ${formatCalendarDateLabel(earliest.sortDate, timeZone, "monthDay")}`;
   return (
-    <View style={styles.header}>
-      <SectionHeader
-        accessory={
-          <AppText
-            color={colors.inkSecondary}
-            font="sectionLabel"
-            numberOfLines={1}
-          >
-            Played
-          </AppText>
-        }
-        title={
-          earliest === undefined
-            ? "Coming up"
-            : `Since ${formatCalendarDateLabel(earliest.sortDate, timeZone, "monthDay")}`
-        }
-      />
+    <View
+      accessibilityLabel={`${since}, times played`}
+      accessibilityRole="header"
+      accessible
+      style={styles.header}
+      testID="rotation-heading"
+    >
+      <AppText color={colors.inkSecondary} font="sectionLabel">
+        {since}
+      </AppText>
+      <AppText color={colors.inkSecondary} font="sectionLabel">
+        Played
+      </AppText>
     </View>
   );
 };
@@ -152,15 +157,27 @@ const EarlierServices = ({ model }: { model: SongRotationModel }) => (
         {`Some services didn’t load. ${failureMessage(model.error)}`}
       </AppText>
     )}
-    <PillButton
-      disabled={model.isPending}
-      kind="secondary"
-      onPress={() => {
-        model.showEarlier();
-      }}
-      testID="rotation-earlier"
-      title={model.isPending ? "Loading services" : "Show earlier"}
-    />
+    {model.isPending ? (
+      <LoadingOrOffline compact>
+        <PillButton
+          disabled
+          kind="secondary"
+          onPress={() => {
+            model.showEarlier();
+          }}
+          title="Loading services"
+        />
+      </LoadingOrOffline>
+    ) : (
+      <PillButton
+        kind="secondary"
+        onPress={() => {
+          model.showEarlier();
+        }}
+        testID="rotation-earlier"
+        title="Show earlier"
+      />
+    )}
   </View>
 );
 
@@ -224,7 +241,6 @@ export const RotationScreen = () => {
       ) : (
         <FlatList
           ListFooterComponent={<EarlierServices model={model} />}
-          ItemSeparatorComponent={RowSeparator}
           ListHeaderComponent={
             <>
               <OfflineNotice />
