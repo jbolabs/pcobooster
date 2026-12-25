@@ -65,6 +65,7 @@ describe("phone plan tabs", () => {
       "plan",
       "times",
       "practice",
+      "brief",
     ]);
     expect(phonePlanViewTab("assign")).toBe("lineup");
     expect(phonePlanViewTab("times")).toBe("times");

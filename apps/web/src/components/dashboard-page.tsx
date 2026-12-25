@@ -18,7 +18,6 @@ import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { NotFoundMessage } from "@/components/not-found-message";
 import { PageShell } from "@/components/page-shell";
-import { planViewIcons } from "@/components/plan-view-icons";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
@@ -45,7 +44,6 @@ import {
 } from "@/components/schedule/plan-titles-editor";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
 import { TimesTab } from "@/components/schedule/times-tab";
-import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -190,31 +188,6 @@ const FollowLiveLink = ({
       <span className="max-md:hidden">Live</span>
     </Link>
   ) : null;
-};
-
-/** One page for someone stepping in to lead: the order, the team, and the times. */
-const BriefLink = ({
-  serviceTypeId,
-  planId,
-  view,
-}: Pick<PlanNeighbors, "serviceTypeId" | "planId" | "view">) => {
-  const active = view === "brief";
-  return (
-    <Link
-      to="/services/$serviceTypeId/plans/$planId/$view"
-      params={{ serviceTypeId, planId, view: "brief" }}
-      aria-label="Brief"
-      aria-current={active ? "page" : undefined}
-      className={buttonVariants({
-        variant: active ? "secondary" : "outline",
-        size: "sm",
-        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
-      })}
-    >
-      <SidebarNavIcon icon={planViewIcons.brief} className="size-4" />
-      <span className="max-md:hidden">Brief</span>
-    </Link>
-  );
 };
 
 const PLAN_STEP_LABELS = {
@@ -479,7 +452,6 @@ const DashboardPlanHeader = ({
           planId={neighbors.planId}
           sortDate={sortDate}
         />
-        <BriefLink {...neighbors} />
         {isNonEmptyString(planningCenterUrl) ? (
           <PlanningCenterLink href={planningCenterUrl} />
         ) : null}
@@ -545,7 +517,6 @@ const DashboardPlanHeader = ({
               planId={neighbors.planId}
               sortDate={sortDate}
             />
-            <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />
             ) : null}

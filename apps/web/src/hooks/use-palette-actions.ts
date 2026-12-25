@@ -18,7 +18,6 @@ import {
   UsersIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -70,20 +69,17 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
   const navigate = useNavigate();
   const planRoute = usePlanRoute();
   const { isMobile } = useSidebar();
-  const tabs = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
+  const views = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
   if (planRoute === null) {
     return [];
   }
   const { serviceTypeId, planId } = planRoute;
-  // Brief has no tab, so it lists after them and takes no number.
-  const views: readonly PlanView[] = [...tabs, "brief"];
   const actions = views.map((view, index): PlanViewAction => ({
     id: `view:${view}`,
     label: getPlanViewLabel(view),
     keywords: view === "brief" ? "this plan view print" : "this plan view",
     icon: planViewIcons[view],
-    binding:
-      isMobile || view === "brief" ? undefined : PLAN_VIEW_HOTKEYS[index],
+    binding: isMobile ? undefined : PLAN_VIEW_HOTKEYS[index],
     current: view === planRoute.view,
     run: () => {
       void navigate({
