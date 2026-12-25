@@ -365,3 +365,6 @@ export const dayEntries = (day: ScheduleDay) => {
         Number(a.timeType === "rehearsal") - Number(b.timeType === "rehearsal")
     );
 };
+
+export const keysLabel = (count: number): string =>
+  `${count} ${count === 1 ? "key" : "keys"}`;

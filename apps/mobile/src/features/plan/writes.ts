@@ -5,6 +5,9 @@ import {
   withPosition,
 } from "@pcobooster/planning-center-models/add-position";
 import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
+import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
+import { applyPlanItemDraft } from "@pcobooster/planning-center-models/plan-item-order";
+import type { KeyChange } from "@pcobooster/planning-center-models/plan-leaders";
 import type {
   FilledPositionPerson,
   PlanItem,
@@ -51,6 +54,12 @@ import {
   setWindowRowStatus,
 } from "./schedule-optimism";
 import type { CandidatesData, HistoryData } from "./schedule-optimism";
+
+/** A song on the plan and the key someone leads it in. */
+export interface LeaderKeyChange {
+  readonly item: PlanItem;
+  readonly change: KeyChange;
+}
 
 type RosterChange = (groups: TeamPositionGroup[]) => TeamPositionGroup[];
 /** One write's optimistic edit to every cached read it touches. */
@@ -745,6 +754,51 @@ export class PlanWriter {
         (await this.assign(person, position, teamName, false, held)) ===
         "scheduled"
     );
+  }
+
+  /**
+   * Puts a leader on the plan with the keys they lead in. Load its positions and items first.
+   * The keys are for this person, so none change when they can't be added.
+   */
+  assignLeaderWithUndo(
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string,
+    changes: readonly LeaderKeyChange[]
+  ): HeldWrite {
+    return this.hold(async (held) => {
+      const assigned = this.assign(person, position, teamName, false, held);
+      const saves = await Promise.all([
+        assigned,
+        ...changes.map(async ({ item, change: { arrangement, key } }) => {
+          const edit = keyEditOf(item, arrangement, key);
+          return await this.content.updateItem(
+            {
+              prepare: async () =>
+                (await held.released) && !((await assigned) instanceof Error)
+                  ? {
+                      itemId: item.id,
+                      arrangementId: arrangement.id,
+                      keyId: key.id,
+                    }
+                  : null,
+              acknowledge: () => {
+                // Nothing here compares against what was saved.
+              },
+            },
+            applyPlanItemDraft(
+              item,
+              edit.draft,
+              edit.length,
+              edit.optimisticArrangement,
+              edit.optimisticKey
+            ),
+            null
+          );
+        }),
+      ]);
+      return saves.length > 0;
+    });
   }
 
   deleteTimeWithUndo(planTimeId: string): HeldWrite {

@@ -59,7 +59,7 @@ const replace = (times: PlanTime[], time: PlanTime): PlanTime[] =>
 
 /** Prepared inside the shared FIFO, against the editor's last acknowledged value. */
 interface DeferredUpdate<T> {
-  prepare: () => T | null;
+  prepare: () => T | null | Promise<T | null>;
   acknowledge: () => void;
 }
 
@@ -276,7 +276,9 @@ export class PlanContentWriter {
 
   async updateItem(
     input: ItemUpdate | DeferredUpdate<ItemUpdate>,
-    optimistic: PlanItem
+    optimistic: PlanItem,
+    /** Null when the press was answered long before this is saved. */
+    onSaved?: null
   ): Promise<boolean> {
     return await this.items.write(
       (items) =>
@@ -285,7 +287,7 @@ export class PlanContentWriter {
           id: this.placeholders.resolve(optimistic.id),
         }),
       async (items) => {
-        const patch = "prepare" in input ? input.prepare() : input;
+        const patch = "prepare" in input ? await input.prepare() : input;
         if (patch === null) {
           return null;
         }
@@ -306,7 +308,8 @@ export class PlanContentWriter {
           input.acknowledge();
         }
         return replacePlanItem(items, saved);
-      }
+      },
+      onSaved
     );
   }
 
@@ -540,7 +543,7 @@ export class PlanContentWriter {
         let landed: TimeUpdate | null = null;
         try {
           await roster.ready;
-          const prepared = "prepare" in input ? input.prepare() : input;
+          const prepared = "prepare" in input ? await input.prepare() : input;
           const patch =
             prepared === null ? null : await this.savedAssignments(prepared);
           if (patch === null) {
