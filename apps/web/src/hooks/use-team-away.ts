@@ -1,10 +1,7 @@
-import {
-  readRetryDelay,
-  retryTransientReadFailure,
-} from "@pcobooster/client/query";
+import { readRetryDelay } from "@pcobooster/client/query";
+import { retryHeldBackRead } from "@pcobooster/client/quiet-reads";
 import { readTeamAway } from "@pcobooster/client/team-away";
 import type { TeamAway } from "@pcobooster/client/team-away";
-import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
@@ -16,9 +13,6 @@ import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { queryKeys } from "@/lib/query-keys";
 import { readAllQuietly, readQuietly } from "@/lib/read-quietly";
-
-/** Windows a large team waits through; each lets about forty more people be checked. */
-const MAX_RATE_LIMITED_RETRIES = 8;
 
 /** Who on a team is away each week, for people who can schedule. It loads after everything on screen. */
 export const useTeamAway = ({
@@ -61,14 +55,11 @@ export const useTeamAway = ({
               signal
             ),
           blockedTimes: async (personIds, window) =>
-            await readBlockedTimes(queryClient, personIds, window, signal),
+            await readBlockedTimes(queryClient, personIds, window, { signal }),
         }
       ),
     enabled: onScreen && canSeePeople && abilities?.scheduleLedTeams === true,
-    retry: (failureCount, error) =>
-      error instanceof RateLimited
-        ? failureCount < MAX_RATE_LIMITED_RETRIES
-        : retryTransientReadFailure(failureCount, error),
+    retry: retryHeldBackRead,
     retryDelay: readRetryDelay,
   });
 };

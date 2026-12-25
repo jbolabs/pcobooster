@@ -64,11 +64,9 @@ export const queryKeys = {
       scheduleHistory,
       ...personIds,
     ] as const,
-  /** When people are blocked out in a window; a blockout write clears it with the rest. */
-  blockedTimes: (
-    { from, to }: BlockedTimesWindow,
-    personIds: readonly string[]
-  ) => ["blockouts", "times", from, to, ...personIds] as const,
+  /** When one person is blocked out between two instants; a blockout write clears it with the rest. */
+  blockedTimes: ({ from, to }: BlockedTimesWindow, personId: string) =>
+    ["blockouts", "times", from, to, personId] as const,
   /** When everyone on a plan is blocked out around it; composed from `blockedTimes`. */
   rosterBlockouts: (
     planId: string,
