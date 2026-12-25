@@ -30,7 +30,7 @@ export const SongNewcomersMark = ({
         />
       }
     >
-      <span className="text-muted-foreground font-normal tabular-nums">
+      <span className="text-muted-foreground text-xs font-normal tabular-nums">
         New to {people.length} of {total}
       </span>
     </ResponsivePopoverTrigger>

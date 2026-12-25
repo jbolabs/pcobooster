@@ -3,10 +3,7 @@ import {
   MusicNote03Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import {
-  formatCalendarDateLabel,
-  orgCalendarDaysBetween,
-} from "@pcobooster/planning-center-models/calendar";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -52,8 +49,6 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const ACTION_LIMIT = 6;
-/** A plan this many days away could be read as another year's, so its date says which. */
-const YEAR_SHOWN_AFTER_DAYS = 180;
 
 const PaletteRow = ({
   entry,
@@ -140,13 +135,12 @@ const usePaletteGroups = (query: string) => {
       return [
         {
           ...row,
-          meta: formatCalendarDateLabel(
+          meta: formatNearbyDateLabel(
             item.sortDate,
+            now,
             orgTimeZone,
-            Math.abs(orgCalendarDaysBetween(now, item.sortDate, orgTimeZone)) <
-              YEAR_SHOWN_AFTER_DAYS
-              ? "weekdayMonthDay"
-              : "weekdayMonthDayYear"
+            "weekdayMonthDay",
+            "weekdayMonthDayYear"
           ),
           target: {
             page: "plan",

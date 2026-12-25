@@ -2,10 +2,8 @@ import type {
   ChordChartArrangement,
   ChordChartSong,
 } from "@pcobooster/contracts/http/chord-charts";
-import {
-  formatPlanDate,
-  formatPlanDetail,
-} from "@pcobooster/planning-center-models/service-plans";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { keyContextLabel } from "@pcobooster/planning-center-models/song-detail";
 import type {
@@ -48,19 +46,27 @@ interface SongChoice {
 
 const PlanRow = ({
   plan,
+  now,
   hasSong,
   adding,
   disabled,
   onPick,
 }: {
   plan: ServicePlanRow;
+  now: Date;
   hasSong: boolean;
   adding: boolean;
   disabled: boolean;
   onPick: () => void;
 }) => {
   const timeZone = useOrganizationTimeZone();
-  const date = formatPlanDate(plan.sortDate, timeZone);
+  const date = formatNearbyDateLabel(
+    plan.sortDate,
+    now,
+    timeZone,
+    "weekdayMonthDay",
+    "weekdayMonthDayYear"
+  );
   const detail = formatPlanDetail(plan);
   const service =
     detail === undefined || detail === null
@@ -101,11 +107,13 @@ const PlanRow = ({
 /** The services one plan holds, to choose which the song is for. */
 const ServiceRows = ({
   plan,
+  now,
   services,
   addingTo,
   onPick,
 }: {
   plan: ServicePlanRow;
+  now: Date;
   services: readonly PlanService[];
   /** The service the song is being added to. */
   addingTo: string | null;
@@ -115,7 +123,13 @@ const ServiceRows = ({
   return (
     <div className="flex flex-col gap-0.5">
       <h3 className="px-1.5 py-1 text-sm font-medium tabular-nums">
-        {formatPlanDate(plan.sortDate, timeZone)}
+        {formatNearbyDateLabel(
+          plan.sortDate,
+          now,
+          timeZone,
+          "weekdayMonthDay",
+          "weekdayMonthDayYear"
+        )}
       </h3>
       {services.map(({ timeId, label }) => (
         <Item
@@ -182,6 +196,7 @@ const PlanChoices = ({
   if (asked !== null) {
     return (
       <ServiceRows
+        now={now}
         {...asked}
         addingTo={add.isPending ? add.variables.timeId : null}
         onPick={(timeId) => {
@@ -194,6 +209,7 @@ const PlanChoices = ({
     <div className="flex flex-col gap-0.5">
       {plans.map((plan) => (
         <PlanRow
+          now={now}
           key={plan.planId}
           plan={plan}
           hasSong={planned.has(plan.planId)}

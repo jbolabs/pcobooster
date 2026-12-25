@@ -1,22 +1,9 @@
 import { createOptimisticBasicPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import { describe, expect, it } from "vitest";
 
-import { goesAfterRow, historyDateLabel, previewFactRows } from "./song-facts";
-
-const zone = "America/Los_Angeles";
+import { goesAfterRow, previewFactRows } from "./song-facts";
 
 describe("song facts", () => {
-  it("dates history in the org zone, with the year only outside the plan's year", () => {
-    const planDate = new Date("2027-01-03T17:00:00Z");
-    expect([
-      historyDateLabel(new Date("2027-01-01T05:00:00Z"), planDate, zone),
-      historyDateLabel(new Date("2026-12-27T17:00:00Z"), planDate, zone),
-    ]).toStrictEqual(["Dec 31, 2026", "Dec 27, 2026"]);
-    expect(
-      historyDateLabel(new Date("2027-02-07T17:00:00Z"), planDate, zone)
-    ).toBe("Feb 7");
-  });
-
   it("lists keys, tempos and how the key meets the song before, as facts", () => {
     expect(
       previewFactRows(

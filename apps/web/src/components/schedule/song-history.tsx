@@ -1,9 +1,8 @@
 import type { SongHistoryEntry } from "@pcobooster/contracts/http/songs";
 import {
-  formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
-} from "@pcobooster/planning-center-models/calendar";
-import { historyRowFullLabel } from "@pcobooster/planning-center-models/song-detail";
+  compactDate,
+  historyRowFullLabel,
+} from "@pcobooster/planning-center-models/song-detail";
 import {
   songHistoryCountLabel,
   songHistoryNote,
@@ -23,10 +22,6 @@ import { currentDate } from "@/lib/clock";
 import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
-/** The calendar year in the org's zone, from its "YYYY-MM-DD" day. */
-const yearOf = (instant: Date, timeZone: string) =>
-  formatCalendarDayInTimeZone(instant, timeZone).slice(0, 4);
-
 const HistoryRowContent = ({
   entry,
   note,
@@ -40,13 +35,7 @@ const HistoryRowContent = ({
 }) => (
   <>
     <span className="text-muted-foreground text-xs tabular-nums">
-      {formatCalendarDateLabel(
-        entry.sortDate,
-        timeZone,
-        yearOf(entry.sortDate, timeZone) === yearOf(planDate, timeZone)
-          ? "monthDay"
-          : "monthDayYear"
-      )}
+      {compactDate(entry.sortDate, planDate, timeZone)}
     </span>
     <span className="flex min-w-0 items-baseline gap-1.5">
       <span className="truncate">
