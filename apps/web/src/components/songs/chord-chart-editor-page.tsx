@@ -1681,7 +1681,7 @@ const ChartEditor = ({
               The chord chart as Planning Center renders it.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+          <div className="flex min-h-0 flex-1 flex-col px-2 pt-4 pb-2">
             {preview}
           </div>
         </DrawerContent>
