@@ -24,6 +24,7 @@ import {
   scoreCommand,
 } from "@/lib/command-search";
 import type { RankedCommand } from "@/lib/command-search";
+import { isWaiting } from "@/lib/is-waiting";
 import { readCachedPeopleDashboardRoster } from "@/lib/people-dashboard-cache";
 import {
   hydrateQueryFromCache,
@@ -97,7 +98,8 @@ export const usePlanResults = (
 ): CommandResults<ServicePlanRow> => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
-  const { data: serviceTypes, isLoading } = useServiceTypes();
+  const serviceTypesQuery = useServiceTypes();
+  const { data: serviceTypes } = serviceTypesQuery;
   const searching = query !== "";
   const lists = useQueries({
     queries: (serviceTypes ?? []).map((serviceType) => {
@@ -130,7 +132,7 @@ export const usePlanResults = (
           RESULTS_PER_GROUP
         )
       : upcoming.slice(0, BROWSED_PLANS).map((item) => ({ item, score: 0 })),
-    loading: isLoading || lists.some((list) => list.isLoading),
+    loading: isWaiting(serviceTypesQuery) || lists.some(isWaiting),
   };
 };
 
@@ -153,11 +155,12 @@ export const useSongResults = (
     songLibraryQueryOptions.queryKey,
     readSavedSongLibrary
   );
-  const { data, isLoading } = useQuery({
+  const songsQuery = useQuery({
     ...songLibraryQueryOptions,
     staleTime: PALETTE_STALE_TIME_MS,
     enabled: enabled && searching,
   });
+  const { data } = songsQuery;
   const results = useMemo(() => {
     if (!enabled) {
       return [];
@@ -192,7 +195,7 @@ export const useSongResults = (
       })),
     ].slice(0, RESULTS_PER_GROUP);
   }, [data, enabled, now, openSongId, query, searching, storedRecent]);
-  return { results, loading: isLoading };
+  return { results, loading: isWaiting(songsQuery) };
 };
 
 const toPersonResult = (person: PeopleDashboardRosterPerson): PersonResult => ({
@@ -252,7 +255,7 @@ export const usePersonResults = (
   const wantsSearch =
     searching &&
     !HAS_DIGIT.test(query) &&
-    !roster.isLoading &&
+    !isWaiting(roster) &&
     onTeams.length < RESULTS_PER_GROUP;
   const settledQuery = useSettledValue(query, PEOPLE_SEARCH_SETTLE_MS);
   const search = usePeopleSearch(wantsSearch ? settledQuery : "");
@@ -279,7 +282,8 @@ export const usePersonResults = (
       : recent,
     loading:
       searching &&
-      (roster.isLoading ||
-        (wantsSearch && (settledQuery !== query || search.isFetching))),
+      (isWaiting(roster) ||
+        (wantsSearch &&
+          (settledQuery !== query || search.isFetching || isWaiting(search)))),
   };
 };

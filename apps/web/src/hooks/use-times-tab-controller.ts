@@ -24,6 +24,7 @@ import {
   isWorthRetrying,
   showFailedSave,
 } from "@/lib/failed-save-toast";
+import { isWaiting } from "@/lib/is-waiting";
 import {
   savedPlanDetails,
   savedPlanTimes,
@@ -345,8 +346,8 @@ export const useTimesTabController = ({
     edits,
     timeZone,
     teamPositionGroups: teamPositionsQuery.data,
-    assignmentsLoading: teamPositionsQuery.isLoading,
-    isLoading: planTimesQuery.isLoading,
+    assignmentsLoading: isWaiting(teamPositionsQuery),
+    isLoading: isWaiting(planTimesQuery),
     savingId,
     creating,
     addTimeOpen,
