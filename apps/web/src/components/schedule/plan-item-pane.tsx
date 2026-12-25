@@ -795,10 +795,12 @@ export const PlanItemPane = ({
             />
             <NotSaved text={refusedNotes} onRetry={saveNotes} />
           </Field>
-          {serviceTypeId === null ? null : (
+          {serviceTypeId === null || planId === null ? null : (
             <TeamNoteFields
               item={item}
               serviceTypeId={serviceTypeId}
+              planId={planId}
+              planDate={planDate}
               refused={refused}
               onSetNote={onSetNote}
             />

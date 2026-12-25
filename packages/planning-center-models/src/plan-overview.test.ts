@@ -190,6 +190,7 @@ describe(summarizeOrder, () => {
       },
     ]);
     expect(order.songsWithoutKey).toBe(1);
+    expect(order.songsWithoutLength).toBe(1);
     expect(order.serviceLength).toBe(420);
     expect(order.itemCount).toBe(4);
   });
@@ -221,26 +222,55 @@ describe(summarizeTimes, () => {
   });
 });
 
+const serviceFrom = (id: string, start: string, end: string | null) => ({
+  ...planTime(id, "service", start),
+  endsAt: end === null ? null : new Date(end),
+});
+
 describe(serviceSlot, () => {
-  it("is the shortest service, whatever else is on the plan", () => {
-    const from = (id: string, start: string, end: string | null) => ({
-      ...planTime(id, "service", start),
-      endsAt: end === null ? null : new Date(end),
-    });
-    expect(
-      serviceSlot([
-        from("early", "2026-09-27T16:00:00Z", "2026-09-27T17:15:00Z"),
-        from("late", "2026-09-27T18:00:00Z", "2026-09-27T19:30:00Z"),
-        from("open", "2026-09-27T21:00:00Z", null),
-        {
-          ...planTime("soundcheck", "rehearsal", "2026-09-27T15:00:00Z"),
-          endsAt: new Date("2026-09-27T15:30:00Z"),
-        },
-      ])
-    ).toBe(4500);
-    expect(
-      serviceSlot([from("open", "2026-09-27T21:00:00Z", null)])
-    ).toBeNull();
+  const early = serviceFrom(
+    "early",
+    "2026-09-27T16:00:00Z",
+    "2026-09-27T17:15:00Z"
+  );
+
+  it("is how long the service has, whatever else is on the plan", () => {
+    const open = serviceFrom("open", "2026-09-27T21:00:00Z", null);
+    const soundcheck = {
+      ...planTime("soundcheck", "rehearsal", "2026-09-27T15:00:00Z"),
+      endsAt: new Date("2026-09-27T15:30:00Z"),
+    };
+    expect([
+      serviceSlot([early, open, soundcheck], 9000),
+      serviceSlot([open], 9000),
+    ]).toStrictEqual([4500, null]);
+  });
+
+  it("holds for services that repeat the same order", () => {
+    const late = serviceFrom(
+      "late",
+      "2026-09-27T18:00:00Z",
+      "2026-09-27T19:15:00Z"
+    );
+    expect(serviceSlot([early, late], 5000)).toBe(4500);
+  });
+
+  it("can’t be told when one order holds several services", () => {
+    const again = serviceFrom(
+      "again",
+      "2026-09-28T01:00:00Z",
+      "2026-09-28T02:15:00Z"
+    );
+    const evening = serviceFrom(
+      "evening",
+      "2026-09-28T01:00:00Z",
+      "2026-09-28T02:00:00Z"
+    );
+    expect([
+      serviceSlot([early, evening], 4000),
+      serviceSlot([early, again], 8400),
+      serviceSlot([early, again], 4000),
+    ]).toStrictEqual([null, null, 4500]);
   });
 });
 

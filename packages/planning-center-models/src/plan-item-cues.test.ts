@@ -4,6 +4,7 @@ import {
   ranLabel,
   ranLength,
   serviceRanLength,
+  songNotesOn,
   withNote,
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
@@ -44,6 +45,36 @@ describe("team notes", () => {
     const both = item({ notes: [sound, lights] });
     expect(notesFor(both, "Lights")).toStrictEqual([lights]);
     expect(notesFor(both, null)).toStrictEqual([sound, lights]);
+  });
+});
+
+describe("notes from the last time a song was used", () => {
+  const kindle = {
+    id: "kindle",
+    title: "Kindle",
+    author: "",
+    themes: "",
+    lastScheduledAt: null,
+  };
+
+  it("finds that song's notes, for teams the church still writes to", () => {
+    const plan = [
+      item({ id: "a", notes: [sound] }),
+      item({ id: "b", song: kindle, notes: [lights, sound] }),
+    ];
+    expect(
+      songNotesOn(plan, "kindle", new Set(["Sound", "Video"]))
+    ).toStrictEqual([sound]);
+  });
+
+  it("reads past a first time through that had none", () => {
+    const plan = [
+      item({ id: "a", song: kindle, notes: [{ ...sound, content: " " }] }),
+      item({ id: "b", song: kindle, notes: [lights] }),
+    ];
+    expect(
+      songNotesOn(plan, "kindle", new Set(["Sound", "Lights"]))
+    ).toStrictEqual([lights]);
   });
 });
 

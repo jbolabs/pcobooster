@@ -22,15 +22,20 @@ import { currentDate } from "@/lib/clock";
 const PlannedLength = ({
   planned,
   slot,
+  isComplete,
 }: {
   planned: number;
   slot: number | null;
+  /** Every song has a length. Without one, time looks spare that the song will take. */
+  isComplete: boolean;
 }) => {
   const spare = slot === null ? 0 : slot - planned;
   return (
     <span>
       {formatDuration(planned)} planned
-      {spare > 0 ? `, ${formatDuration(spare) ?? ""} to spare` : null}
+      {spare > 0 && isComplete
+        ? `, ${formatDuration(spare) ?? ""} to spare`
+        : null}
       {spare < 0 ? (
         <>
           {", "}
@@ -100,8 +105,8 @@ export const RunSheetSummary = ({
     formatCalendarDayInTimeZone(planDate, timeZone) >=
       formatCalendarDayInTimeZone(currentDate(), timeZone);
   // Whether it fits only matters while there is time to cut something.
-  const slot = canStillChange ? serviceSlot(times.data ?? []) : null;
-  const planned = summarizeOrder(items).serviceLength;
+  const { serviceLength: planned, songsWithoutLength } = summarizeOrder(items);
+  const slot = canStillChange ? serviceSlot(times.data ?? [], planned) : null;
   const ran = serviceRanLength(items);
   const hasSongs = items.some((item) => item.itemType === "song");
   if (planned === 0 && ran === null && categories.length < 2 && !hasSongs) {
@@ -110,7 +115,13 @@ export const RunSheetSummary = ({
   return (
     <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
       <p className="text-muted-foreground text-sm tabular-nums">
-        {planned === 0 ? null : <PlannedLength planned={planned} slot={slot} />}
+        {planned === 0 ? null : (
+          <PlannedLength
+            planned={planned}
+            slot={slot}
+            isComplete={songsWithoutLength === 0}
+          />
+        )}
         {canStillChange && planned > 0 && ran === null ? (
           <LikelyLength
             items={items}

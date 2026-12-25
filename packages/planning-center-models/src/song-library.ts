@@ -14,6 +14,29 @@ export interface SongHistoryFact {
   startingKey: string | null;
 }
 
+/** The plan before this one, at the same service type, that has the song. History is newest first. */
+export const lastPlanWithSong = <Entry extends SongHistoryFact>(
+  history: readonly Entry[],
+  plan: {
+    readonly planId: string;
+    readonly serviceTypeId: string;
+    readonly planDate: Date;
+  }
+): (Entry & { planId: string }) | null => {
+  for (const entry of history) {
+    const { planId } = entry;
+    if (
+      planId !== null &&
+      planId !== plan.planId &&
+      entry.serviceTypeId === plan.serviceTypeId &&
+      entry.sortDate < plan.planDate
+    ) {
+      return { ...entry, planId };
+    }
+  }
+  return null;
+};
+
 /** The song a new song would follow, and the key it ends in. */
 export interface PreviousSong {
   title: string;
@@ -138,6 +161,11 @@ export interface SongHistorySummary<
   keys: string[];
 }
 
+/** How many plans the entries are from: a song used twice in one plan was sung once that day. */
+const countPlans = (entries: readonly SongHistoryFact[]): number =>
+  new Set(entries.map((entry) => entry.planId ?? entry.sortDate.getTime()))
+    .size;
+
 /**
  * What a song's history adds up to, counted from the plan's service date: what came
  * before it and what is planned after it, for one service type. The plan itself is
@@ -159,9 +187,10 @@ export const summarizeSongHistory = <Entry extends SongHistoryFact>(
   return {
     last: past[0] ?? null,
     next: upcoming.at(-1) ?? null,
-    timesThisYear: past.length,
-    timesHere: past.filter((entry) => entry.serviceTypeId === serviceTypeId)
-      .length,
+    timesThisYear: countPlans(past),
+    timesHere: countPlans(
+      past.filter((entry) => entry.serviceTypeId === serviceTypeId)
+    ),
     keys: [...keys],
   };
 };

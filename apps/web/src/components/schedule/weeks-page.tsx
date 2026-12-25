@@ -1,3 +1,4 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
@@ -19,7 +20,9 @@ import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import { WeeksPeopleTeam } from "@/components/schedule/weeks-people-team";
 import {
   positionColumnClassName,
+  positionColumnWidth,
   weekColumnClassName,
+  weekColumnWidth,
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
 import { WeeksTeam } from "@/components/schedule/weeks-team";
@@ -32,6 +35,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
@@ -231,6 +235,25 @@ const WeeksHeader = ({
   </header>
 );
 
+/** The weeks' dates in one line, for the top of a phone. */
+const WeekDates = ({ weeks }: { weeks: readonly WeekPlan[] }) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  return (
+    <div className="flex py-2 text-sm font-semibold">
+      <span className={`${positionColumnWidth} bg-card sticky left-0`} />
+      {weeks.map(({ plan, dateKey }) => (
+        <span key={plan.id} className={`${weekColumnWidth} px-3`}>
+          {formatCalendarDateLabel(
+            new Date(dateKey),
+            orgTimeZone,
+            "weekdayMonthDay"
+          )}
+        </span>
+      ))}
+    </div>
+  );
+};
+
 /** A service type's coming weeks side by side, filled together so no one carries every week. */
 export const WeeksPage = ({
   serviceTypeId,
@@ -324,7 +347,7 @@ export const WeeksPage = ({
         />
       )}
       <PageScrollArea axis="both">
-        <PhoneSideScroll>
+        <PhoneSideScroll headings={<WeekDates weeks={weeks} />}>
           {plansQuery.isPending ? <WeeksGridSkeleton /> : null}
           {!plansQuery.isPending && weeks.length === 0 ? (
             <Empty>
@@ -352,7 +375,7 @@ export const WeeksPage = ({
                         <th
                           key={week.plan.id}
                           scope="col"
-                          className={`${weekColumnClassName} bg-card top-0 z-[15] py-2 text-left md:sticky`}
+                          className={`${weekColumnClassName} bg-card top-0 z-[15] snap-start scroll-ml-28 py-2 text-left md:sticky`}
                         >
                           <WeekHeading
                             serviceTypeId={serviceTypeId}
