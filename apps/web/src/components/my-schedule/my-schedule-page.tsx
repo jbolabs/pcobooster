@@ -3,12 +3,10 @@ import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/
 import {
   formatDaySpan,
   monthKeyOf,
-  spanCoversDay,
+  requestNote,
+  statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
-import type {
-  DaySpan,
-  MyScheduleStatus,
-} from "@pcobooster/planning-center-models/my-schedule";
+import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
@@ -16,6 +14,7 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
   MySchedulePageSkeleton,
   PAGE_GRID,
@@ -100,28 +99,6 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
   );
 };
 
-/** What else is on the request's day: a blockout, or another service. */
-const noteFor = (
-  entry: MyScheduleEntry,
-  dayOf: (entry: MyScheduleEntry) => string,
-  entries: readonly MyScheduleEntry[],
-  blocked: readonly DaySpan[]
-): string | null => {
-  const day = dayOf(entry);
-  if (blocked.some((span) => spanCoversDay(span, day))) {
-    return "You blocked this day";
-  }
-  const other = entries.find(
-    (candidate) =>
-      candidate.status === "confirmed" &&
-      candidate.planId !== entry.planId &&
-      dayOf(candidate) === day
-  );
-  return other === undefined
-    ? null
-    : `Also serving at ${other.serviceTypeName} that day`;
-};
-
 /** Requests to answer, what is coming up, and the days the person is away. */
 export const MySchedulePage = () => {
   const orgTimeZone = useOrganizationTimeZone();
@@ -145,11 +122,6 @@ export const MySchedulePage = () => {
 
   const dayOf = (entry: MyScheduleEntry) =>
     formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone);
-  const statusByDay = new Map<string, MyScheduleStatus>([
-    ...confirmed.map((entry) => [dayOf(entry), "confirmed"] as const),
-    // An unanswered request needs the person, so it wins a shared day.
-    ...pending.map((entry) => [dayOf(entry), "pending"] as const),
-  ]);
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
 
@@ -190,7 +162,7 @@ export const MySchedulePage = () => {
           orgTimeZone={orgTimeZone}
           note={
             entry.status === "pending"
-              ? noteFor(entry, dayOf, entries, blockedDates)
+              ? requestNote(entry, entries, blockedDates, orgTimeZone)
               : null
           }
           onPoint={(pointed) => {
@@ -220,7 +192,7 @@ export const MySchedulePage = () => {
             month={month}
             onMonthChange={setMonth}
             todayKey={todayKey}
-            statusByDay={statusByDay}
+            statusByDay={statusByDay(entries, orgTimeZone)}
             blocked={blockedDates}
             markedDay={pointedDay}
             picked={picked}
@@ -229,6 +201,15 @@ export const MySchedulePage = () => {
             onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
+            importAction={
+              <ImportCalendar
+                disabled={!loaded || blockoutsQuery.data === undefined}
+                todayKey={todayKey}
+                entries={entries}
+                blocked={blockedDates}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           />
         </div>
 

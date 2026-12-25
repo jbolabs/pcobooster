@@ -2,7 +2,7 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
 import { ExternalLink, FileMusic } from "lucide-react";
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -184,19 +184,17 @@ export const usePlanningCenterPdf = ({
 
 /**
  * The PDF's pages, with a letter-shaped placeholder until they are drawn. A chart Planning
- * Center hasn't rendered says so (`missing`), with `missingAction` under it.
+ * Center hasn't rendered says so (`missing`).
  */
 export const PlanningCenterPdfPages = ({
   pdf,
   pagesRef,
   missingLabel,
-  missingAction,
   fallbackHref,
 }: {
   pdf: PlanningCenterPdf;
   pagesRef: RefObject<HTMLDivElement | null>;
   missingLabel: string;
-  missingAction?: ReactNode;
   /** Where Planning Center shows the chart, for when it can't be shown here. */
   fallbackHref: string;
 }) => {
@@ -211,7 +209,6 @@ export const PlanningCenterPdfPages = ({
             </EmptyMedia>
             <EmptyTitle>{missingLabel}</EmptyTitle>
           </EmptyHeader>
-          {missingAction}
         </Empty>
       ) : null}
       {pdf.error === null && !pdf.failed ? null : (

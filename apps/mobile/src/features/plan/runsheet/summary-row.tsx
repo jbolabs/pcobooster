@@ -22,6 +22,8 @@ import {
   useColorVariant,
 } from "../../../design/colors";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
+import { offlineLabel } from "../../practice/offline-label";
+import type { SavedSetControls } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
@@ -79,10 +81,12 @@ export const SummaryRow = ({
   items,
   ids,
   plan,
+  savedSet,
 }: {
   items: readonly PlanItem[];
   ids: PlanIds;
   plan: Plan | null | undefined;
+  savedSet: SavedSetControls | null;
 }) => {
   const variant = useColorVariant();
   const times = useQuery(planReads.times(useProductClient(), ids));
@@ -112,7 +116,10 @@ export const SummaryRow = ({
     >
       <HStack>
         <NativeLabel font="subheadline" weight="semibold">
-          {summaryCounts(order.songs.length, order.itemCount)}
+          {[
+            summaryCounts(order.songs.length, order.itemCount),
+            ...offlineLabel(savedSet),
+          ].join(" · ")}
         </NativeLabel>
         <Spacer />
         <NativeLabel font="subheadline" color="inkSecondary" tabular>

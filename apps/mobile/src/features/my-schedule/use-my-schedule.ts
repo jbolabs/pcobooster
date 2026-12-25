@@ -1,0 +1,205 @@
+import type {
+  MyBlockout,
+  MyBlockoutsPage,
+} from "@pcobooster/contracts/http/my-schedule";
+import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
+import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+
+import { failureMessage, useProductClient } from "../../app-shell/queries";
+import {
+  useVisibleQueries as useQueries,
+  useVisibleQuery as useQuery,
+} from "../../app-shell/visible-queries";
+import { playHaptic } from "../../design/haptics";
+import { useOrgTimeZone } from "../../lib/environment";
+import { useToasts } from "../../lib/toasts";
+import { PlanReconciler, realTimer } from "../plan/reconcile";
+import { myScheduleReads, withAnswer, withoutBlockedRequests } from "./data";
+import type { MyScheduleEntry } from "./data";
+
+/** Requests to answer, for the link on Services. */
+export const usePendingRequestCount = (enabled: boolean): number => {
+  const schedule = useQuery({
+    ...myScheduleReads.schedule(useProductClient()),
+    enabled,
+  });
+  return enabled
+    ? (schedule.data?.entries.filter(({ status }) => status === "pending")
+        .length ?? 0)
+    : 0;
+};
+
+/** The person's requests, services, and blocked days, with writes that show at once. */
+export const useMySchedule = () => {
+  const context = useProductClient();
+  const { client, scope } = context;
+  const cache = useQueryClient();
+  const toasts = useToasts();
+  const orgTimeZone = useOrgTimeZone();
+  const [isBlocking, setIsBlocking] = useState(false);
+
+  const scheduleQuery = useQuery(myScheduleReads.schedule(context));
+  const blockoutsQuery = useQuery(myScheduleReads.blockouts(context));
+  const allBlockouts = blockoutsQuery.data?.blockouts ?? [];
+  const repeating = allBlockouts.filter(({ repeats }) => repeats);
+  const dateQueries = useQueries({
+    queries: repeating.map(({ id }) =>
+      myScheduleReads.blockoutDates(context, id)
+    ),
+  });
+  const datesById = new Map(
+    repeating.map(({ id }, index) => [
+      id,
+      dateQueries[index]?.data?.dates ?? [],
+    ])
+  );
+
+  const reconciler = useMemo(
+    () => new PlanReconciler(cache, realTimer),
+    [cache]
+  );
+  const lists = useMemo(
+    () =>
+      [
+        "people.mySchedule",
+        "people.myScheduledPlans",
+        "mySchedule.blockouts",
+        "people.blockouts",
+        "catalog.teamPositions",
+      ].map((tag) => ({ queryKey: [scope, tag] })),
+    [scope]
+  );
+  const scheduleKey = myScheduleReads.schedule(context).queryKey;
+  const blockoutsKey = myScheduleReads.blockouts(context).queryKey;
+
+  /** Runs a write whose result is already on screen; a refusal rereads what Planning Center has. */
+  const save = async (write: () => Promise<void>): Promise<boolean> => {
+    reconciler.hold(lists);
+    let saved = false;
+    try {
+      await write();
+      playHaptic("success");
+      saved = true;
+    } catch (error) {
+      toasts.showError("Couldn't save this change.", {
+        detail: failureMessage(
+          error instanceof Error ? error : new Error(String(error))
+        ),
+      });
+      void cache.invalidateQueries({ queryKey: scheduleKey });
+      void cache.invalidateQueries({ queryKey: blockoutsKey });
+    }
+    reconciler.release(lists);
+    return saved;
+  };
+
+  const answer = async (
+    entry: MyScheduleEntry,
+    choice: "accept" | "decline",
+    reason?: string
+  ) => {
+    await cache.cancelQueries({ queryKey: scheduleKey });
+    cache.setQueryData<MySchedulePage>(scheduleKey, (current) =>
+      current === undefined ? current : withAnswer(current, entry.id, choice)
+    );
+    await save(async () => {
+      await client.run((api) =>
+        api.mySchedule.answer({
+          params: { scheduleId: entry.id },
+          payload: {
+            answer: choice,
+            reason,
+            serviceTypeId: entry.serviceTypeId,
+            planId: entry.planId,
+          },
+        })
+      );
+    });
+  };
+
+  /** Resolves whether the days were blocked; they show once Planning Center has them. */
+  const block = async (span: DaySpan, reason?: string): Promise<boolean> => {
+    setIsBlocking(true);
+    const saved = await save(async () => {
+      const blockout = await client.run((api) =>
+        api.mySchedule.addBlockout({ payload: { ...span, reason } })
+      );
+      await cache.cancelQueries({ queryKey: blockoutsKey });
+      cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) => ({
+        blockouts: [...(current?.blockouts ?? []), blockout],
+        nextOffset: null,
+      }));
+      await cache.cancelQueries({ queryKey: scheduleKey });
+      cache.setQueryData<MySchedulePage>(scheduleKey, (current) =>
+        current === undefined
+          ? current
+          : withoutBlockedRequests(current, blockout, orgTimeZone)
+      );
+    });
+    setIsBlocking(false);
+    return saved;
+  };
+
+  const unblock = async (blockout: MyBlockout) => {
+    await cache.cancelQueries({ queryKey: blockoutsKey });
+    cache.setQueryData<MyBlockoutsPage>(blockoutsKey, (current) =>
+      current === undefined
+        ? current
+        : {
+            ...current,
+            blockouts: current.blockouts.filter(({ id }) => id !== blockout.id),
+          }
+    );
+    await save(async () => {
+      await client.run((api) =>
+        api.mySchedule.removeBlockout({ params: { blockoutId: blockout.id } })
+      );
+    });
+  };
+
+  const entries = scheduleQuery.data?.entries ?? [];
+  const failedBlockouts = [blockoutsQuery, ...dateQueries].find(
+    ({ isError }) => isError
+  );
+  return {
+    orgTimeZone,
+    entries,
+    pending: entries.filter(({ status }) => status === "pending"),
+    confirmed: entries.filter(({ status }) => status === "confirmed"),
+    blockouts: listBlockouts(allBlockouts, datesById),
+    /** Every blocked stretch, with repeating blockouts expanded to their dates. */
+    blockedDates: [
+      ...allBlockouts.filter(({ repeats }) => !repeats),
+      ...[...datesById.values()].flat(),
+    ] satisfies DaySpan[],
+    isLoaded: scheduleQuery.data !== undefined,
+    scheduleError:
+      scheduleQuery.error === null ? null : failureMessage(scheduleQuery.error),
+    blockoutsError:
+      failedBlockouts === undefined || failedBlockouts.error === null
+        ? null
+        : failureMessage(failedBlockouts.error),
+    retrySchedule: () => {
+      void scheduleQuery.refetch();
+    },
+    retryBlockouts: () => {
+      void failedBlockouts?.refetch();
+    },
+    refresh: async () => {
+      await Promise.all(
+        [scheduleQuery, blockoutsQuery, ...dateQueries].map(
+          async (query) => await query.refetch()
+        )
+      );
+    },
+    isBlocking,
+    answer,
+    block,
+    unblock,
+  };
+};
+
+export type MyScheduleModel = ReturnType<typeof useMySchedule>;

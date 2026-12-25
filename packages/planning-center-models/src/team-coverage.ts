@@ -1,16 +1,38 @@
-import type {
-  PeopleDashboardRosterPerson,
-  TeamPositions,
-} from "@pcobooster/contracts/http/people-schemas";
-import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
-
-import type { PeopleDashboardRow } from "@/lib/people-dashboard";
+import {
+  formatCalendarDateLabel,
+  orgCalendarDaysRefMinusItem,
+} from "@pcobooster/planning-center-models/calendar";
 
 /** Serving a position this recently means a leader can count on them for it. */
 export const ACTIVE_DAYS = 90;
 
-export interface PositionPerson {
-  person: PeopleDashboardRosterPerson;
+/** A team position and the people assigned to it by name. */
+export interface AssignedPosition {
+  readonly id: string;
+  readonly name: string;
+  /** Planning Center fills it from tags, so nobody is assigned by name. */
+  readonly filledByTags: boolean;
+  readonly people: readonly {
+    readonly personId: string;
+    /** The org `YYYY-MM-DD` they were given the position. */
+    readonly assignedOn: string | null;
+  }[];
+}
+
+/** Someone on the team, and what they served; `member` is null until their schedule loads. */
+export interface CoverageRow<Person extends { readonly id: string }> {
+  readonly person: Person;
+  readonly member: {
+    readonly servedPositions: readonly {
+      readonly teamId: string;
+      readonly positionName: string;
+      readonly lastServedOn: string;
+    }[];
+  } | null;
+}
+
+export interface PositionPerson<Person> {
+  person: Person;
   /** The last org day they served this position in the last 180 days. */
   lastServedOn: string | null;
   /** The org day they were given the position; null when they only served it. */
@@ -25,7 +47,7 @@ export interface PositionPerson {
  */
 export type PositionDepth = "single" | "covered" | "idle" | "loading";
 
-export interface PositionCoverage {
+export interface PositionCoverage<Person> {
   id: string;
   name: string;
   depth: PositionDepth;
@@ -33,7 +55,7 @@ export interface PositionCoverage {
   /** Planning Center fills it from tags, so nobody is assigned by name. */
   filledByTags: boolean;
   /** Active people first, the latest to serve leading; then everyone else assigned. */
-  people: PositionPerson[];
+  people: PositionPerson<Person>[];
 }
 
 const DEPTH_ORDER: Record<PositionDepth, number> = {
@@ -62,12 +84,12 @@ const positionDepth = (
  * Who a team can count on for each position: the people assigned to it, plus anyone who served
  * it lately without being assigned. Positions one absence would leave empty come first.
  */
-export const computeTeamCoverage = (
+export const computeTeamCoverage = <Person extends { readonly id: string }>(
   teamId: string,
-  positions: TeamPositions["positions"],
-  teamRows: readonly PeopleDashboardRow[],
+  positions: readonly AssignedPosition[],
+  teamRows: readonly CoverageRow<Person>[],
   todayKey: string
-): PositionCoverage[] => {
+): PositionCoverage<Person>[] => {
   // A substitute's schedule can add to any position, so none is settled before every row is.
   const loading = teamRows.some((row) => row.member === null);
   return positions
@@ -79,7 +101,7 @@ export const computeTeamCoverage = (
         ])
       );
       const people = teamRows
-        .flatMap(({ person, member }): PositionPerson[] => {
+        .flatMap(({ person, member }): PositionPerson<Person>[] => {
           const lastServedOn =
             member?.servedPositions.find(
               (served) =>
@@ -122,7 +144,7 @@ export const computeTeamCoverage = (
 
 /** "2 of 7 positions rest on one person." for the positions served lately. */
 export const describeTeamCoverage = (
-  coverage: readonly PositionCoverage[]
+  coverage: readonly Pick<PositionCoverage<unknown>, "activeCount" | "depth">[]
 ): string => {
   const served = coverage.filter(({ activeCount }) => activeCount > 0);
   const single = served.filter(({ depth }) => depth === "single").length;
@@ -134,4 +156,40 @@ export const describeTeamCoverage = (
   }
   const positions = served.length === 1 ? "position" : "positions";
   return `${single} of ${served.length} ${positions} ${single === 1 ? "rests" : "rest"} on one person.`;
+};
+
+/** "One person", "4 people", or why nobody is counted. */
+export const describePositionDepth = ({
+  depth,
+  activeCount,
+  filledByTags,
+  people,
+}: PositionCoverage<unknown>): string => {
+  if (depth === "loading") {
+    return "Loading";
+  }
+  if (depth === "idle") {
+    if (people.length > 0) {
+      return "Not served lately";
+    }
+    return filledByTags ? "Filled by tags" : "No one assigned";
+  }
+  return activeCount === 1 ? "One person" : `${activeCount} people`;
+};
+
+// UTC noon on the org day: a civil-date carrier, so it is read in UTC.
+const dayLabel = (dayKey: string): string =>
+  formatCalendarDateLabel(new Date(`${dayKey}T12:00:00Z`), "UTC", "monthDay");
+
+/** "Last served this Dec 7", or that they have not lately. */
+export const describePositionPerson = ({
+  lastServedOn,
+  assignedOn,
+}: Pick<PositionPerson<unknown>, "lastServedOn" | "assignedOn">): string => {
+  if (lastServedOn !== null) {
+    return `Last served this ${dayLabel(lastServedOn)}`;
+  }
+  return assignedOn === null
+    ? "Not in the last 6 months"
+    : `Not in the last 6 months. Assigned ${dayLabel(assignedOn)}.`;
 };

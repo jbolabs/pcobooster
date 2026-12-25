@@ -1,12 +1,16 @@
 import {
   churchOccasion,
+  datedPlanLabel,
   datePlans,
+  defaultPlanSource,
   easterDay,
   matchesPlanSearch,
   nextPlanDay,
+  reachesLastYear,
   repeatPlanDays,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
+import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -106,6 +110,21 @@ describe(nextPlanDay, () => {
     ["a service last held a while ago", ["2026-12-06"], "2026-12-27"],
     ["a service with no plans", [], "2026-12-24"],
     [
+      "one-off events within the week",
+      ["2025-12-24", "2026-11-25"],
+      "2026-12-30",
+    ],
+    [
+      "a service every quarter",
+      ["2026-03-25", "2026-06-24", "2026-09-23"],
+      "2027-03-24",
+    ],
+    [
+      "a yearly service",
+      ["2024-12-24", "2025-12-23", "2026-12-22"],
+      "2027-12-21",
+    ],
+    [
       "the open weeks before an Easter planned early",
       ["2026-12-13", "2026-12-20", "2026-12-27", "2027-01-03", "2027-03-28"],
       "2027-01-10",
@@ -145,5 +164,41 @@ describe(repeatPlanDays, () => {
     expect(
       repeatPlanDays(["2026-10-25", "2026-11-29"], "2027-01-31", 4)
     ).toStrictEqual(["2027-01-31", "2027-02-28", "2027-03-28", "2027-04-25"]);
+  });
+});
+
+const titledPlan = (id: string, title: string, day: string): DatedPlan => ({
+  plan: { ...plan(id, `${day}T17:00:00Z`), title },
+  day,
+});
+
+describe(reachesLastYear, () => {
+  it("reads back far enough for an Easter that moved five weeks", () => {
+    // Easter 2024 was March 31; Easter 2025 was April 20.
+    expect(
+      reachesLastYear(["2025-04-13", "2024-04-07"], "2025-04-20")
+    ).toBeFalsy();
+    expect(
+      reachesLastYear(["2025-04-13", "2024-03-10"], "2025-04-20")
+    ).toBeTruthy();
+  });
+});
+
+describe(defaultPlanSource, () => {
+  const past = [
+    titledPlan("recent", "", "2026-03-22"),
+    titledPlan("easter", "He Is Risen", "2025-04-20"),
+  ];
+
+  it("starts one Easter plan from last Easter, and a run of them from the most recent", () => {
+    expect(defaultPlanSource(past, "2026-04-05", 1)?.plan.id).toBe("easter");
+    expect(defaultPlanSource(past, "2026-04-05", 4)?.plan.id).toBe("recent");
+  });
+
+  it("names a plan by its title, or else its occasion", () => {
+    expect(past.map(datedPlanLabel)).toStrictEqual([null, "He Is Risen"]);
+    expect(datedPlanLabel(titledPlan("untitled", "", "2025-04-20"))).toBe(
+      "Easter"
+    );
   });
 });

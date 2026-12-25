@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "../src/app-shell/app-providers";
 import { LaunchRoute } from "../src/app-shell/launch-route";
 import { useSession } from "../src/app-shell/session";
+import { ActionSheetAnchor } from "../src/components/action-sheet-anchor";
 import { colors } from "../src/design/colors";
 import { RenderProbe } from "../src/diagnostics/render-probe";
 import { launchOptions } from "../src/harness/current-launch-options";
@@ -45,6 +46,20 @@ const RootStack = () => {
               headerShown: true,
               headerShadowVisible: false,
               headerTintColor: colors.ink,
+              contentStyle: { backgroundColor: colors.surfaceCanvas },
+            }}
+          />
+          <Stack.Screen
+            name="new-plan"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: true,
+              title: "New plan",
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { color: colors.ink },
               contentStyle: { backgroundColor: colors.surfaceCanvas },
             }}
           />
@@ -112,7 +127,9 @@ const RootLayout = () => {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
         <AppProviders>
-          <RootStack />
+          <ActionSheetAnchor>
+            <RootStack />
+          </ActionSheetAnchor>
         </AppProviders>
       </ThemeProvider>
     </GestureHandlerRootView>

@@ -1,4 +1,5 @@
 /** Validated local data uses the same scoped cache and revocable storage lease as API reads. */
+import { planFileSchema } from "@pcobooster/contracts/http/plan-files";
 import { Schema } from "effect";
 
 const id = Schema.String.check(
@@ -37,9 +38,19 @@ export const peoplePreferencesSchema = Schema.Struct({
       ),
     ])
   ),
-  view: Schema.Literals(["list", "month"]),
+  view: Schema.Literals(["list", "month", "coverage"]),
 });
 export type PeoplePreferences = typeof peoplePreferencesSchema.Type;
+/** One plan saved for offline use: its songs with a chart here, and its files on the device. */
+export const savedSetSchema = Schema.Struct({
+  serviceTypeId: id,
+  planId: id,
+  songIds: Schema.Array(id),
+  files: Schema.Array(planFileSchema),
+  /** When the set may be cleared, in epoch milliseconds. */
+  keepUntil: Schema.Number,
+});
+export type SavedSet = typeof savedSetSchema.Type;
 export const localQuerySchemas = {
   "songs.recent": Schema.Array(
     Schema.Struct({ id, title: label, author: label })
@@ -48,4 +59,5 @@ export const localQuerySchemas = {
     Schema.isMaxLength(10)
   ),
   "people.preferences": peoplePreferencesSchema,
+  "practice.savedSets": Schema.Array(savedSetSchema),
 } satisfies Readonly<Record<string, Schema.Top>>;

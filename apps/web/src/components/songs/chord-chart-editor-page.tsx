@@ -120,6 +120,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
+import { readChordChartSession } from "@/lib/chord-chart-draft";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
 import { topOpenLayer } from "@/lib/open-layer";
 import { padToPoint, tabbedLineWidth } from "@/lib/pad-to-point";
@@ -387,6 +388,9 @@ const InsertItems = ({
   </>
 );
 
+/** Beside the preview on a tablet or small laptop, the tools fit one row without icons. */
+const roomyIconClass = "@max-[29.5rem]/pane:hidden";
+
 const InsertMenu = ({
   textareaRef,
   disabled,
@@ -398,7 +402,7 @@ const InsertMenu = ({
     <DropdownMenuTrigger
       render={<Button variant="ghost" size="sm" disabled={disabled} />}
     >
-      <Plus aria-hidden />
+      <Plus aria-hidden className={roomyIconClass} />
       Insert
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-56">
@@ -457,7 +461,10 @@ const TransposeMenu = ({
       }
     >
       <span>Transpose</span>
-      <ChevronDown className="text-muted-foreground" aria-hidden />
+      <ChevronDown
+        className={`text-muted-foreground ${roomyIconClass}`}
+        aria-hidden
+      />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-48">
       <TransposeItems writtenKey={writtenKey} onTranspose={onTranspose} />
@@ -481,6 +488,7 @@ const WrittenKeySelect = ({
 }) => (
   <NativeSelect
     aria-label="Key the chords are written in"
+    className="@max-[29.5rem]/pane:w-36"
     size="sm"
     value={value ?? ""}
     disabled={disabled}
@@ -873,6 +881,10 @@ const ChartReader = ({
     arrangement,
     keyId: chartKey?.id ?? null,
   });
+  // Edits that never reached Planning Center aren't in the chart below; Edit brings them back.
+  const hasDraft =
+    onEdit !== null &&
+    (readChordChartSession(arrangement.id)?.draft ?? null) !== null;
   const editRef = useRef<HTMLButtonElement>(null);
   const phoneEditRef = useRef<HTMLButtonElement>(null);
   const focusOnOpen = useRef(takeFocus);
@@ -887,6 +899,11 @@ const ChartReader = ({
       <ChartToolbar
         actions={
           <>
+            {hasDraft ? (
+              <p className="text-muted-foreground px-1 text-sm">
+                Unsaved draft
+              </p>
+            ) : null}
             {onEdit === null ? null : (
               <Button
                 ref={editRef}
@@ -940,18 +957,6 @@ const ChartReader = ({
                         pdf={pdf}
                         pagesRef={pagesRef}
                         missingLabel={missingChartLabel(chartKey)}
-                        missingAction={
-                          onEdit === null ? null : (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="max-md:hidden"
-                              onClick={onEdit}
-                            >
-                              Edit chart
-                            </Button>
-                          )
-                        }
                         fallbackHref={planningCenterArrangementUrl(
                           song.id,
                           arrangement.id
@@ -1039,7 +1044,11 @@ const EditorPane = ({
               aria-label={empty ? "Find lyrics" : "Import lyrics or chords"}
               onClick={onImport}
             >
-              {empty ? <Search aria-hidden /> : <FileInput aria-hidden />}
+              {empty ? (
+                <Search aria-hidden />
+              ) : (
+                <FileInput aria-hidden className={roomyIconClass} />
+              )}
               {empty ? "Find lyrics" : "Import"}
             </Button>
           </div>

@@ -1,0 +1,13 @@
+{
+  "default": {
+    "id": "72000099",
+    "startDay": "2026-10-10",
+    "endDay": "2026-10-12",
+    "startsAt": "2026-10-10T07:00:00.000Z",
+    "endsAt": "2026-10-13T06:59:59.000Z",
+    "timeZone": "America/Los_Angeles",
+    "allDay": true,
+    "reason": "",
+    "repeats": false
+  }
+}

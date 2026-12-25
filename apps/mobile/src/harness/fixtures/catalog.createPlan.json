@@ -1,0 +1,9 @@
+{
+  "default": {"id": "881261206", "hasTimes": true},
+  "cases": [
+    {
+      "match": {"serviceTypeId": "1103"},
+      "output": {"id": "883261224", "hasTimes": false}
+    }
+  ]
+}
