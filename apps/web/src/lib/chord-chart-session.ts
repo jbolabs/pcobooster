@@ -444,7 +444,13 @@ export const chordChartExit = (
     : { kind: "blocked", reason: "manual" };
 };
 
-export type ChordChartSaveStatus = "saved" | "saving" | "unsaved" | "keyless";
+/** `failed`: the last save didn't land, and nothing saves again until the person does. */
+export type ChordChartSaveStatus =
+  | "saved"
+  | "saving"
+  | "unsaved"
+  | "keyless"
+  | "failed";
 
 export const chordChartSaveStatus = (
   session: ChordChartSession
@@ -455,7 +461,10 @@ export const chordChartSaveStatus = (
   if (!isDirty(session)) {
     return "saved";
   }
-  return needsWrittenKey(session) ? "keyless" : "unsaved";
+  if (needsWrittenKey(session)) {
+    return "keyless";
+  }
+  return session.paused && session.conflict === null ? "failed" : "unsaved";
 };
 
 /**
