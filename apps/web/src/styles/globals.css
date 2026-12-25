@@ -1056,6 +1056,15 @@
   }
 }
 
+/* Weeks side by side need the long edge of the sheet. */
+@page landscape {
+  size: landscape;
+}
+
+@utility paper-landscape {
+  page: landscape;
+}
+
 /*
  * Windows high contrast drops backgrounds and shadows, which otherwise carry the focus ring, the
  * selected row or tab, and the status dots and bars.
