@@ -73,11 +73,13 @@ const PersonHeading = ({
     <div className="flex min-w-0 items-center gap-3">
       <PersonAvatar person={person} size="lg" />
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
+        <h1 className="line-clamp-2 text-xl font-semibold tracking-tight wrap-break-word md:text-2xl">
           <ReplayMask>{person.name}</ReplayMask>
         </h1>
         {subtitle === "" ? null : (
-          <p className="text-muted-foreground truncate text-sm">{subtitle}</p>
+          <p className="text-muted-foreground line-clamp-2 text-sm">
+            {subtitle}
+          </p>
         )}
       </div>
     </div>

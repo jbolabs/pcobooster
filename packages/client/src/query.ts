@@ -1,7 +1,8 @@
 /**
  * TanStack Query glue for product calls, shared by web and Expo: which lane a query's call goes
  * out in (`speculativeQuery`, `callForQuery`), which read failures are worth one retry, and when
- * a batched read may start behind the one ahead (`batchHasAnswered`).
+ * a batched read may start behind the one ahead (`batchHasAnswered`), and whether a prefetch would
+ * read anything new (`isQueryFresh`).
  */
 import type {
   ProductClient,
@@ -11,7 +12,9 @@ import { failureStatus } from "@pcobooster/client/product-client";
 import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import type { RequestPriority } from "@pcobooster/contracts/request-priority";
 import type {
+  QueryClient,
   QueryFunctionContext,
+  QueryKey,
   QueryMeta,
   QueryState,
 } from "@tanstack/query-core";
@@ -80,6 +83,30 @@ export const callForQuery = async <Result, Failure>(
     }
     throw error;
   }
+};
+
+/**
+ * True when the query has data newer than `staleTime` that was not invalidated, or is
+ * already fetching. Either way a prefetch would add no Planning Center requests.
+ */
+export const isQueryFresh = (
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  staleTime: number,
+  now: number = Date.now()
+): boolean => {
+  const state = queryClient.getQueryState(queryKey);
+  if (state === undefined) {
+    return false;
+  }
+  if (state.fetchStatus === "fetching") {
+    return true;
+  }
+  return (
+    state.dataUpdatedAt > 0 &&
+    !state.isInvalidated &&
+    now - state.dataUpdatedAt < staleTime
+  );
 };
 
 /** Automatic retries a failed read gets (`retryTransientReadFailure`). */

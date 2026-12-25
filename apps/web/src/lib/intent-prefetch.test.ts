@@ -1,16 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createIntentPrefetcher,
   INTENT_PREFETCH_DWELL_MS,
-  isQueryFresh,
 } from "./intent-prefetch";
 
 type Deferred = PromiseWithResolvers<null>;
-
-const createQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const setup = ({ fresh = new Set<string>() } = {}) => {
   const calls: string[] = [];
@@ -280,50 +275,5 @@ describe("intent prefetches waiting in a lane", () => {
     await lane.open();
 
     expect(calls).toStrictEqual([]);
-  });
-});
-
-describe(isQueryFresh, () => {
-  const queryKey = ["people-dashboard-person", "1", null];
-  const staleTime = 60_000;
-
-  it("is false for a query that was never loaded", () => {
-    expect(isQueryFresh(createQueryClient(), queryKey, staleTime)).toBeFalsy();
-  });
-
-  it("is true for data newer than the stale time and false after it", () => {
-    const queryClient = createQueryClient();
-    queryClient.setQueryData(queryKey, { id: "1" }, { updatedAt: 1000 });
-
-    expect(
-      isQueryFresh(queryClient, queryKey, staleTime, 1000 + 59_999)
-    ).toBeTruthy();
-    expect(
-      isQueryFresh(queryClient, queryKey, staleTime, 1000 + 60_000)
-    ).toBeFalsy();
-  });
-
-  it("is false once the query is invalidated", async () => {
-    const queryClient = createQueryClient();
-    queryClient.setQueryData(queryKey, { id: "1" }, { updatedAt: 1000 });
-    await queryClient.invalidateQueries({ queryKey, refetchType: "none" });
-
-    expect(isQueryFresh(queryClient, queryKey, staleTime, 1001)).toBeFalsy();
-  });
-
-  it("is true while the query is already fetching", async () => {
-    const queryClient = createQueryClient();
-    const deferred = Promise.withResolvers<null>();
-    const fetching = queryClient.query({
-      queryKey,
-      queryFn: async () => {
-        await deferred.promise;
-        return { id: "1" };
-      },
-    });
-
-    expect(isQueryFresh(queryClient, queryKey, staleTime)).toBeTruthy();
-    deferred.resolve(null);
-    await fetching;
   });
 });

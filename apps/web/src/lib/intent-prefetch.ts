@@ -1,5 +1,3 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
-
 /**
  * How long the pointer or keyboard focus must rest on one target before a prefetch starts.
  * Sweeping the pointer across a list never rests this long, so it prefetches nothing.
@@ -122,28 +120,4 @@ export const createIntentPrefetcher = <Target>({
   };
 
   return { start, end, cancel };
-};
-
-/**
- * True when the query has data newer than `staleTime` that was not invalidated, or is
- * already fetching. Either way a prefetch would add no Planning Center requests.
- */
-export const isQueryFresh = (
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-  staleTime: number,
-  now: number = Date.now()
-): boolean => {
-  const state = queryClient.getQueryState(queryKey);
-  if (state === undefined) {
-    return false;
-  }
-  if (state.fetchStatus === "fetching") {
-    return true;
-  }
-  return (
-    state.dataUpdatedAt > 0 &&
-    !state.isInvalidated &&
-    now - state.dataUpdatedAt < staleTime
-  );
 };

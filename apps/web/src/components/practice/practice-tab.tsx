@@ -1,4 +1,4 @@
-import { speculativeQuery } from "@pcobooster/client/query";
+import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import {
   adjacentStep,
   NO_SONG_PRACTICE,
@@ -45,7 +45,6 @@ import { usePracticeClick } from "@/hooks/use-practice-click";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { arrangementWithChart, chartView } from "@/lib/practice";
 
 const PLAN_VIEW_ROUTE = "/_app/services/$serviceTypeId/plans/$planId/$view";

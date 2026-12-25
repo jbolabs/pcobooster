@@ -286,6 +286,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@pcobooster/contracts": "workspace:*",
+        "@pcobooster/planning-center-models": "workspace:*",
         "@tanstack/query-core": "5.104.3",
         "effect": "4.2.2",
       },
