@@ -20,6 +20,7 @@ import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import { useSongHistories } from "./runsheet/use-song-histories";
+import { usePastSongs } from "./use-past-songs";
 import { usePeoplePastPlans } from "./use-people-past-plans";
 
 const NOBODY: PlanNewcomers = { bySong: new Map(), toEverySong: [] };
@@ -68,15 +69,28 @@ const usePlanPast = ({
   const { plans, isSettled } = usePeoplePastPlans(
     songIds.length === 0 ? [] : musicians.map(({ personId }) => personId)
   );
+  const todayKey = formatCalendarDayInTimeZone(now, orgTimeZone);
+  const { result: newcomers, isSettled: areOrdersSettled } = usePastSongs(
+    histories.values(),
+    (orderOf) =>
+      plan === null
+        ? NOBODY
+        : songNewcomers(
+            plan,
+            histories,
+            { plans, orderOf },
+            todayKey,
+            orgTimeZone
+          )
+  );
   if (plan === null) {
     return null;
   }
-  const todayKey = formatCalendarDayInTimeZone(now, orgTimeZone);
   return {
     items: plan.items,
     histories,
-    newcomers: songNewcomers(plan, histories, plans, todayKey, orgTimeZone),
-    isSettled,
+    newcomers,
+    isSettled: isSettled && areOrdersSettled,
     todayKey,
     orgTimeZone,
   };

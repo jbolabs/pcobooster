@@ -59,10 +59,24 @@ describe(peoplePastPlansQuery, () => {
       )
     );
 
+    const { plans: pastOrders } = await context.client.run((api) =>
+      api.planItems.pastSongs({
+        payload: { plans: [{ serviceTypeId: "1101", planId: "881260927" }] },
+      })
+    );
+    const orders = new Map(
+      pastOrders.map(({ planId, songs }) => [planId, songs])
+    );
     const rehearsal = rehearseFirst(
       items,
       histories,
-      songNewcomers({ items, times, musicians }, histories, plans, TODAY, ZONE),
+      songNewcomers(
+        { items, times, musicians },
+        histories,
+        { plans, orderOf: (planId) => orders.get(planId) },
+        TODAY,
+        ZONE
+      ),
       { serviceTypeId: "1101", todayKey: TODAY, orgTimeZone: ZONE }
     );
     expect(rehearsal === null ? null : rehearsalLines(rehearsal)).toStrictEqual(

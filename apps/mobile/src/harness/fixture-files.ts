@@ -56,6 +56,7 @@ import planItemsCreate from "./fixtures/planItems.create.json";
 import planItemsDelete from "./fixtures/planItems.delete.json";
 import planItemsList from "./fixtures/planItems.list.json";
 import planItemsNoteCategories from "./fixtures/planItems.noteCategories.json";
+import planItemsPastSongs from "./fixtures/planItems.pastSongs.json";
 import planItemsReorder from "./fixtures/planItems.reorder.json";
 import planItemsSetNote from "./fixtures/planItems.setNote.json";
 import planItemsUpdate from "./fixtures/planItems.update.json";
@@ -153,6 +154,7 @@ export const fixtureFiles = {
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
   "planItems.noteCategories": planItemsNoteCategories,
+  "planItems.pastSongs": planItemsPastSongs,
   "planItems.reorder": planItemsReorder,
   "planItems.setNote": planItemsSetNote,
   "planItems.update": planItemsUpdate,
