@@ -438,7 +438,7 @@ export const describeSignal = (signal: PersonSignal): PersonSignalText => {
       const later = signal.pending > 1 ? ` (${signal.pending} open)` : "";
       return {
         label: "No reply",
-        detail: `Hasn't answered for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
+        detail: `Hasn’t answered for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
       };
     }
     case "declining": {

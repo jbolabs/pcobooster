@@ -137,7 +137,7 @@ export const someoneElseDisabledReason = (
   }
   return canSearch
     ? undefined
-    : "You can schedule team members, but can't search the rest of your church.";
+    : "You can schedule team members, but can’t search the rest of your church.";
 };
 
 export const emptyCandidatesMessage = (

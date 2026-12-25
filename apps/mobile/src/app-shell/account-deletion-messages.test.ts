@@ -26,13 +26,13 @@ describe(accountDeletionFailureMessage, () => {
       ),
     }).toStrictEqual({
       keychain:
-        "Your account was deleted, but this iPhone couldn't remove its saved sign-in. If the account appears again, remove it from this iPhone, or delete the app.",
+        "Your account was deleted, but this iPhone couldn’t remove its saved sign-in. If the account appears again, remove it from this iPhone, or delete the app.",
       cache:
-        "Your account was deleted, but this iPhone couldn't clear some saved data for it. Deleting the app removes it.",
+        "Your account was deleted, but this iPhone couldn’t clear some saved data for it. Deleting the app removes it.",
       signedOut:
-        "This iPhone's sign-in for the account no longer works, so the deletion couldn't be confirmed. If you already deleted the account, remove it from this iPhone. Otherwise, sign in again and retry.",
+        "This iPhone’s sign-in for the account no longer works, so the deletion couldn’t be confirmed. If you already deleted the account, remove it from this iPhone. Otherwise, sign in again and retry.",
       offline:
-        "Couldn't reach pcobooster.com, so the deletion may not have finished. Try again. If it already went through, you'll be asked to sign in.",
+        "Couldn’t reach pcobooster.com, so the deletion may not have finished. Try again. If it already went through, you’ll be asked to sign in.",
     });
   });
 });

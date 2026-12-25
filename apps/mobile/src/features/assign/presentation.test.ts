@@ -291,7 +291,7 @@ describe("Swift Assign presentation rules", () => {
       someoneElseDisabledReason(true, true),
     ]).toStrictEqual([
       "Scheduling is turned off for you here.",
-      "You can schedule team members, but can't search the rest of your church.",
+      "You can schedule team members, but can’t search the rest of your church.",
       undefined,
     ]);
     const [position] = groups[0].positions;

@@ -257,7 +257,7 @@ export const SignInScreen = () => {
   const safeHeight = height - insets.top - insets.bottom;
   const hasAccounts = session.accounts.length > 0;
   const showLinkError = () => {
-    toasts.showError("Couldn't open the link.");
+    toasts.showError("Couldn’t open the link.");
   };
   return (
     <View style={styles.root}>
@@ -347,7 +347,7 @@ export const SignInScreen = () => {
           >
             {hasAccounts
               ? "Accounts you switched away from stay signed in on this device. Remove one to sign it out."
-              : "You'll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
+              : "You’ll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
           </AppText>
           <AppText
             color={colors.inkSecondary}

@@ -152,7 +152,7 @@ export const AccountFeedback = () => {
       toasts.showError(
         error instanceof Error
           ? failureMessage(error)
-          : "Couldn't send feedback. Try again."
+          : "Couldn’t send feedback. Try again."
       );
     }
     setSending(false);
@@ -195,8 +195,8 @@ export const AccountFeedback = () => {
           style={styles.editor}
         />
         <AppText color={colors.inkSecondary} font="meta" style={styles.note}>
-          We&apos;ll see the screen you were on, not your data.{" "}
-          {draft.text.length}/{FEEDBACK_MESSAGE_MAX_LENGTH}
+          We’ll see the screen you were on, not your data. {draft.text.length}/
+          {FEEDBACK_MESSAGE_MAX_LENGTH}
         </AppText>
       </ScrollView>
       {editing ? (

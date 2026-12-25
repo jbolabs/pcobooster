@@ -85,7 +85,7 @@ export const useMySchedule = () => {
       playHaptic("success");
       saved = true;
     } catch (error) {
-      toasts.showError("Couldn't save this change.", {
+      toasts.showError("Couldn’t save this change.", {
         detail: failureMessage(
           error instanceof Error ? error : new Error(String(error))
         ),

@@ -43,6 +43,7 @@ import { useMySchedule } from "./use-my-schedule";
 import type { MyScheduleModel } from "./use-my-schedule";
 
 const styles = StyleSheet.create({
+  belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
   content: {
     gap: Spacing.md,
     paddingBottom: Spacing.xxxl,
@@ -102,7 +103,7 @@ const Entries = ({
         `https://services.planningcenteronline.com/plans/${planId}`
       );
     } catch {
-      toasts.showError("Couldn't open Planning Center.");
+      toasts.showError("Couldn’t open Planning Center.");
     }
   };
   return entries.map((entry, index) => (
@@ -191,7 +192,7 @@ export const MyScheduleScreen = () => {
             onRetry={() => {
               model.retrySchedule();
             }}
-            title="Couldn't load your schedule."
+            title="Couldn’t load your schedule."
           />
         )}
         {model.pending.length === 0 ? null : (
@@ -204,7 +205,7 @@ export const MyScheduleScreen = () => {
             calendarTop.current = nativeEvent.layout.y;
           }}
         >
-          <SurfaceCard padding="compact">
+          <SurfaceCard padding="none">
             <ScheduleMonth
               blocked={model.blockedDates}
               month={month}
@@ -216,28 +217,30 @@ export const MyScheduleScreen = () => {
               statuses={statusByDay(model.entries, model.orgTimeZone)}
               todayKey={todayKey}
             />
-            {picked === null || !model.isLoaded ? (
-              <AppText color={colors.inkSecondary} font="meta">
-                Tap the first and last day you’re away.
-              </AppText>
-            ) : (
-              <BlockPanel
-                entries={model.entries}
-                isSaving={model.isBlocking}
-                onBlock={(reason) => {
-                  void (async () => {
-                    if (await model.block(picked, reason)) {
-                      finishBlocking();
-                    }
-                  })();
-                }}
-                onCancel={() => {
-                  setPicked(null);
-                }}
-                orgTimeZone={model.orgTimeZone}
-                picked={picked}
-              />
-            )}
+            <View style={styles.belowMonth}>
+              {picked === null || !model.isLoaded ? (
+                <AppText color={colors.inkSecondary} font="meta">
+                  Tap the first and last day you’re away.
+                </AppText>
+              ) : (
+                <BlockPanel
+                  entries={model.entries}
+                  isSaving={model.isBlocking}
+                  onBlock={(reason) => {
+                    void (async () => {
+                      if (await model.block(picked, reason)) {
+                        finishBlocking();
+                      }
+                    })();
+                  }}
+                  onCancel={() => {
+                    setPicked(null);
+                  }}
+                  orgTimeZone={model.orgTimeZone}
+                  picked={picked}
+                />
+              )}
+            </View>
           </SurfaceCard>
         </View>
         {model.scheduleError !== null && !model.isLoaded ? null : (
@@ -269,7 +272,7 @@ export const MyScheduleScreen = () => {
             onRetry={() => {
               model.retryBlockouts();
             }}
-            title="Couldn't load your blocked days."
+            title="Couldn’t load your blocked days."
           />
         )}
         {model.blockouts.length === 0 ? null : (

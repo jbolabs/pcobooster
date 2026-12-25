@@ -82,8 +82,8 @@ export const failureMessage = (error: Error): string => {
   }
   if (error instanceof TransportFailure) {
     return error.reason === "network"
-      ? "Couldn't reach pcobooster.com. Check your connection."
-      : "pcobooster.com sent an answer this app couldn't read.";
+      ? "Couldn’t reach pcobooster.com. Check your connection."
+      : "pcobooster.com sent an answer this app couldn’t read.";
   }
   return "Something went wrong.";
 };

@@ -97,7 +97,7 @@ export const RunSheetEmptyCard = ({
       >
         {canEdit
           ? "Pick a song from the library, or start with a header or item."
-          : "Nothing is on this plan's run sheet in Planning Center."}
+          : "Nothing is on this plan’s run sheet in Planning Center."}
       </AppText>
     </View>
     {canEdit ? (

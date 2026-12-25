@@ -375,7 +375,7 @@ const RowMenu = ({
                 try {
                   await Linking.openURL(songUrl(item.song?.id ?? ""));
                 } catch {
-                  toasts.showError("Couldn't open Planning Center.");
+                  toasts.showError("Couldn’t open Planning Center.");
                 }
               })();
             }}
