@@ -3,10 +3,13 @@ import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { AddSongToSet } from "@/components/songs/add-song-to-set";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
 import {
@@ -21,6 +24,7 @@ import {
   PanelHeading,
 } from "@/components/ui/panel";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { useRecentSets } from "@/hooks/use-recent-sets";
 import { readFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
@@ -78,10 +82,13 @@ const SetBody = ({
   serviceTypeId,
   planId,
   pointed,
+  addSong,
 }: {
   serviceTypeId: string;
   planId: string;
   pointed: PointedSong;
+  /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
+  addSong: ReactNode;
 }) => {
   const items = usePlanItems(serviceTypeId, planId);
   const failure = readFailureOf([items]);
@@ -93,10 +100,15 @@ const SetBody = ({
     return <SetSongsSkeleton />;
   }
   const songs = data.filter((item) => item.itemType === "song");
-  return songs.length === 0 ? (
-    <p className="text-muted-foreground text-sm">No songs</p>
-  ) : (
-    <SetSongs songs={songs} pointed={pointed} />
+  return (
+    <>
+      {songs.length === 0 ? (
+        <p className="text-muted-foreground py-1 text-sm">No songs</p>
+      ) : (
+        <SetSongs songs={songs} pointed={pointed} />
+      )}
+      {addSong}
+    </>
   );
 };
 
@@ -106,12 +118,15 @@ const SetsSection = ({
   plans,
   timeZone,
   pointed,
+  onAddSong = null,
 }: {
   title: string;
   serviceTypeId: string;
   plans: readonly DatedPlan[];
   timeZone: string;
   pointed: PointedSong;
+  /** Null where songs can't be added: sets already played, or without permission. */
+  onAddSong?: ((plan: DatedPlan) => void) | null;
 }) =>
   plans.length === 0 ? null : (
     <Panel>
@@ -137,6 +152,23 @@ const SetsSection = ({
                 serviceTypeId={serviceTypeId}
                 planId={plan.id}
                 pointed={pointed}
+                addSong={
+                  onAddSong === null ? null : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2.5 self-start"
+                      aria-label={`Add song to ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
+                      onClick={() => {
+                        onAddSong(plan);
+                      }}
+                    >
+                      <Plus />
+                      Add song
+                    </Button>
+                  )
+                }
               />
             </li>
           ))}
@@ -152,6 +184,11 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const pointed = { songId: pointedSongId, point: setPointedSongId };
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
     useRecentSets(serviceTypeId, pastWindows);
+  const canAdd = useCanEditPlans(serviceTypeId);
+  const [adding, setAdding] = useState<{
+    plan: DatedPlan;
+    open: boolean;
+  } | null>(null);
 
   if (upcoming.length === 0 && past.length === 0) {
     if (error !== null) {
@@ -176,7 +213,27 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         plans={upcoming}
         timeZone={timeZone}
         pointed={pointed}
+        onAddSong={
+          canAdd
+            ? (plan) => {
+                setAdding({ plan, open: true });
+              }
+            : null
+        }
       />
+      {adding === null ? null : (
+        <AddSongToSet
+          key={adding.plan.id}
+          plan={adding.plan}
+          sets={upcoming}
+          serviceTypeId={serviceTypeId}
+          timeZone={timeZone}
+          open={adding.open}
+          onOpenChange={(open) => {
+            setAdding({ ...adding, open });
+          }}
+        />
+      )}
       <SetsSection
         title="Played"
         serviceTypeId={serviceTypeId}

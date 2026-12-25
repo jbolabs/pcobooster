@@ -1,6 +1,7 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  setsAhead,
   setWindows,
   splitSets,
 } from "@pcobooster/planning-center-models/recent-sets";
@@ -46,8 +47,8 @@ export const useRecentSets = (
     queries:
       serviceTypeId === null
         ? []
-        : setWindows(todayKey, pastWindows).map((window) =>
-            planWindowQueryOptions(serviceTypeId, window)
+        : setWindows(todayKey, pastWindows, { monthAfter: true }).map(
+            (window) => planWindowQueryOptions(serviceTypeId, window)
           ),
     combine: (results) => {
       const failed = results.filter(({ isError }) => isError);
@@ -72,14 +73,13 @@ export const useRecentSets = (
     }
   }, [serviceTypeId, opening, isPending, error, plans]);
   const readSavedPlans = useSavedPlaceholder(savedSetPlans, serviceTypeId);
-  const sets = useMemo(
-    () =>
-      splitSets(
-        (opening && isPending ? readSavedPlans() : undefined) ?? plans,
-        todayKey,
-        timeZone
-      ),
-    [opening, isPending, readSavedPlans, plans, timeZone, todayKey]
-  );
+  const sets = useMemo(() => {
+    const { upcoming, past } = splitSets(
+      (opening && isPending ? readSavedPlans() : undefined) ?? plans,
+      todayKey,
+      timeZone
+    );
+    return { upcoming: setsAhead(upcoming, todayKey, timeZone), past };
+  }, [opening, isPending, readSavedPlans, plans, timeZone, todayKey]);
   return { ...sets, ...state, timeZone };
 };
