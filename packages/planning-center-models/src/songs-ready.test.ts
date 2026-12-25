@@ -82,18 +82,22 @@ describe("songs ready to sing again", () => {
           // Before the sets read, so nobody can tell whose it was.
           song("older", "2026-08-16T17:00:00Z"),
           song("planned", "2026-09-13T17:00:00Z"),
+          // Coming up at the youth night, but rested here.
+          song("coming up elsewhere", "2026-10-28T02:00:00Z"),
         ],
         {
           sets: [
             set("2026-10-11T17:00:00Z", "planned"),
             set("2026-09-20T17:00:00Z", "shared"),
             set("2026-09-13T17:00:00Z", "shared", "planned"),
+            set("2026-09-08T17:00:00Z", "coming up elsewhere"),
           ],
           completeSince: "2026-09-07",
         }
       )
     ).toStrictEqual([
       ["older", "2026-08-16"],
+      ["coming up elsewhere", "2026-09-08"],
       ["shared", "2026-09-20"],
     ]);
   });

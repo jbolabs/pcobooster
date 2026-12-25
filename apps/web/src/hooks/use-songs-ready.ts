@@ -80,7 +80,11 @@ export const useSongsReady = (
     }
     const now = currentDate();
     return songsReadyAgain(
-      [...suggestions.recentlyPlayed, ...suggestions.resting],
+      [
+        ...suggestions.recentlyPlayed,
+        ...suggestions.comingUp,
+        ...suggestions.resting,
+      ],
       readKnownSets(
         queryClient,
         serviceTypeId,

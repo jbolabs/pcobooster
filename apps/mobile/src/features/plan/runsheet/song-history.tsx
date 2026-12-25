@@ -46,6 +46,7 @@ export const SongHistory = ({
 }) => {
   const context = useProductClient();
   const zone = useOrgTimeZone();
+  const now = useClock().now();
   const history = useQuery(songReads.schedule(context, songId));
   const serviceTypes = useQuery(planReads.serviceTypes(context));
   const [showsAll, setShowsAll] = useState(false);
@@ -62,7 +63,12 @@ export const SongHistory = ({
     );
   }
   const { entries, truncated } = history.data;
-  const summary = summarizeSongHistory(entries, planDate, ids.serviceTypeId);
+  const summary = summarizeSongHistory(
+    entries,
+    planDate,
+    ids.serviceTypeId,
+    now
+  );
   const serviceTypeName =
     serviceTypes.data?.find((type) => type.id === ids.serviceTypeId)?.name ??
     null;
@@ -78,7 +84,7 @@ export const SongHistory = ({
         </AppText>
       ) : (
         rows.map((entry) => {
-          const note = songHistoryNote(entry, ids.planId, planDate);
+          const note = songHistoryNote(entry, ids.planId, planDate, now);
           return (
             <View
               key={`${entry.serviceTypeId ?? ""}:${entry.planId ?? ""}:${entry.sortDate.toISOString()}:${entry.arrangementName}`}
