@@ -255,6 +255,21 @@ const SeatRowSkeleton = ({ seat }: { seat: OpenRosterSeat }) => (
   </div>
 );
 
+/** Rows while the number of open spots is still being worked out. */
+const CountingSkeleton = () => (
+  <div className="flex flex-col max-md:px-2.5 md:-mx-1.5" aria-busy>
+    {["first", "second", "third", "fourth"].map((row) => (
+      <div key={row} className="flex min-h-12 items-center gap-3 px-1.5">
+        <Skeleton variant="round" className="size-8 shrink-0" />
+        <span className="flex flex-1 flex-col gap-1.5">
+          <Skeleton variant="text" className="h-3.5 w-32" />
+          <Skeleton variant="text" className="h-3 w-20" />
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
 const groupSeatsByTeam = (
   seats: readonly OpenRosterSeat[]
 ): { teamId: string; teamName: string; seats: OpenRosterSeat[] }[] => {
@@ -459,8 +474,14 @@ export const FillLineupButton = ({
     [groups, planId]
   );
   const [open, setOpen] = useState(false);
-  /** The seats as they were on opening, so rows stay put while people are added. */
-  const [seats, setSeats] = useState<readonly OpenRosterSeat[]>([]);
+  /**
+   * The seats as they were on opening, so rows stay put while people are added; null until the
+   * open spots are counted.
+   */
+  const [seats, setSeats] = useState<readonly OpenRosterSeat[] | null>(null);
+  if (open && seats === null && !isCounting) {
+    setSeats(openSeats);
+  }
   const canSuggest =
     dateKey !== null &&
     isUpcoming(dateKey) &&
@@ -475,16 +496,15 @@ export const FillLineupButton = ({
           type="button"
           variant="secondary"
           className="w-full md:w-fit"
-          // Suggestions keep the seats they open with, so they wait for the final count.
-          disabled={isCounting}
           onClick={() => {
-            setSeats(openSeats);
+            setSeats(null);
             setOpen(true);
           }}
         >
           <Sparkles aria-hidden />
-          Fill {openSeats.length} open{" "}
-          {openSeats.length === 1 ? "position" : "positions"}
+          {isCounting
+            ? "Fill open positions"
+            : `Fill ${openSeats.length} open ${openSeats.length === 1 ? "position" : "positions"}`}
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
@@ -492,7 +512,13 @@ export const FillLineupButton = ({
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Suggested lineup</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
-          {dateKey === null ? null : (
+          {seats === null ? <CountingSkeleton /> : null}
+          {seats?.length === 0 ? (
+            <p className="text-muted-foreground py-10 text-center text-sm">
+              Nothing left to fill
+            </p>
+          ) : null}
+          {dateKey === null || seats === null || seats.length === 0 ? null : (
             <LineupReview
               seats={seats}
               plan={{ serviceTypeId, planId, dateKey }}
