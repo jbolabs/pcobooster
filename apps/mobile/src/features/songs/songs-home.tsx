@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceCard,
     marginHorizontal: Spacing.lg,
   },
-  setsCard: { marginHorizontal: Spacing.lg, marginTop: Spacing.sm },
+  setsCard: { marginHorizontal: Spacing.lg, marginVertical: Spacing.sm },
   setsRow: {
     alignItems: "center",
     flexDirection: "row",

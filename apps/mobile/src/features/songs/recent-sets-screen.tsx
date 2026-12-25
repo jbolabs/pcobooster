@@ -1,3 +1,4 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { NativeStackHeaderItem } from "expo-router";
 import { Stack } from "expo-router";
@@ -51,24 +52,34 @@ const serviceTypeMenu = (model: RecentSetsModel): NativeStackHeaderItem => ({
   },
 });
 
-const EarlierSets = ({ model }: { model: RecentSetsModel }) => (
-  <View style={styles.footer}>
-    {model.error === null ? null : (
-      <AppText color={colors.inkSecondary} font="meta">
-        {`Some sets didn’t load. ${failureMessage(model.error)}`}
-      </AppText>
-    )}
-    <PillButton
-      disabled={model.isPending}
-      kind="secondary"
-      onPress={() => {
-        model.showEarlier();
-      }}
-      testID="sets-earlier"
-      title={model.isPending ? "Loading sets" : "Show earlier sets"}
-    />
-  </View>
-);
+const EarlierSets = ({ model }: { model: RecentSetsModel }) => {
+  // The day counts back with every press, so an empty month still shows something happened.
+  const earliest = formatCalendarDateLabel(
+    new Date(`${model.earliestDay}T12:00:00Z`),
+    "UTC",
+    "monthDay"
+  );
+  return (
+    <View style={styles.footer}>
+      {model.error === null ? null : (
+        <AppText color={colors.inkSecondary} font="meta">
+          {`Some sets didn’t load. ${failureMessage(model.error)}`}
+        </AppText>
+      )}
+      <PillButton
+        disabled={model.isPending}
+        kind="secondary"
+        onPress={() => {
+          model.showEarlier();
+        }}
+        testID="sets-earlier"
+        title={
+          model.isPending ? "Loading sets" : `Show sets before ${earliest}`
+        }
+      />
+    </View>
+  );
+};
 
 /** What stands in for the sets when there are none to list, or null to list them. */
 const setsPlaceholder = (model: RecentSetsModel) => {

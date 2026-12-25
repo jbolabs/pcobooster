@@ -43,26 +43,18 @@ const PlannedLength = ({
   );
 };
 
-/** What the service will really take, going by the last few, while the plan can still change. */
+/** What the service will really take, going by the last few. */
 const LikelyLength = ({
   items,
   serviceTypeId,
-  planDate,
   slot,
 }: {
   items: readonly PlanItem[];
   serviceTypeId: string | null;
-  planDate: Date | null;
   slot: number | null;
 }) => {
-  const timeZone = useOrganizationTimeZone();
-  const canStillChange =
-    planDate !== null &&
-    formatCalendarDayInTimeZone(planDate, timeZone) >=
-      formatCalendarDayInTimeZone(currentDate(), timeZone);
-  const past = usePastRunSheets(serviceTypeId, canStillChange);
-  const likely =
-    canStillChange && past !== null ? likelyServiceLength(items, past) : null;
+  const past = usePastRunSheets(serviceTypeId, true);
+  const likely = past === null ? null : likelyServiceLength(items, past);
   if (likely === null) {
     return null;
   }
@@ -102,7 +94,13 @@ export const RunSheetSummary = ({
   onChooseCategory: (category: string | null) => void;
 }) => {
   const times = usePlanTimes(serviceTypeId, planId);
-  const slot = serviceSlot(times.data ?? []);
+  const timeZone = useOrganizationTimeZone();
+  const canStillChange =
+    planDate !== null &&
+    formatCalendarDayInTimeZone(planDate, timeZone) >=
+      formatCalendarDayInTimeZone(currentDate(), timeZone);
+  // Whether it fits only matters while there is time to cut something.
+  const slot = canStillChange ? serviceSlot(times.data ?? []) : null;
   const planned = summarizeOrder(items).serviceLength;
   const ran = serviceRanLength(items);
   const hasSongs = items.some((item) => item.itemType === "song");
@@ -113,14 +111,13 @@ export const RunSheetSummary = ({
     <div className="mb-2 flex min-h-8 items-center justify-between gap-2 pl-3.5">
       <p className="text-muted-foreground text-sm tabular-nums">
         {planned === 0 ? null : <PlannedLength planned={planned} slot={slot} />}
-        {planned === 0 || ran !== null ? null : (
+        {canStillChange && planned > 0 && ran === null ? (
           <LikelyLength
             items={items}
             serviceTypeId={serviceTypeId}
-            planDate={planDate}
             slot={slot}
           />
-        )}
+        ) : null}
         {planned === 0 || ran === null ? null : " · "}
         {ran === null ? null : `ran ${formatDuration(ran) ?? ""}`}
       </p>

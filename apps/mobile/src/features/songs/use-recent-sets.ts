@@ -23,11 +23,12 @@ export const useRecentSets = () => {
   const types = useVisibleQuery(planReads.serviceTypes(context));
   const serviceTypes = types.data ?? [];
   const serviceTypeId = chosen ?? serviceTypes[0]?.id ?? null;
+  const days = setWindows(todayKey, pastWindows);
   const windows = useVisibleQueries({
     queries:
       serviceTypeId === null
         ? []
-        : setWindows(todayKey, pastWindows).map((window) =>
+        : days.map((window) =>
             planReads.window(context, serviceTypeId, window)
           ),
     combine: (results) => ({
@@ -43,6 +44,8 @@ export const useRecentSets = () => {
   return {
     ...splitSets(windows.plans, todayKey, timeZone),
     timeZone,
+    /** The first day read so far. */
+    earliestDay: days.at(-1)?.startDay ?? todayKey,
     serviceTypes,
     serviceTypeId,
     isPending: types.isPending || windows.isPending,

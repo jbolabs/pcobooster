@@ -66,7 +66,7 @@ const SetSong = ({ item }: { item: PlanItem }) => {
       <AppText font="rowTitle" numberOfLines={2} style={styles.title}>
         {item.title}
       </AppText>
-      {songKey(item)}
+      <View>{songKey(item)}</View>
     </Pressable>
   );
 };

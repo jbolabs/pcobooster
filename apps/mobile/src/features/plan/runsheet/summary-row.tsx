@@ -30,27 +30,31 @@ import type { PlanIds } from "../reads";
 import { fitLabel, lengthLabel, summaryCounts } from "./formatting";
 import { usePastRunSheets } from "./use-usual-length";
 
+/** Whether the service is today or later, so its plan can still be cut to fit. */
+const useCanStillChange = (planDate: Date | undefined): boolean => {
+  const timeZone = useOrgTimeZone();
+  const now = useClock().now();
+  return (
+    planDate !== undefined &&
+    formatCalendarDayInTimeZone(planDate, timeZone) >=
+      formatCalendarDayInTimeZone(now, timeZone)
+  );
+};
+
 /** What the service really takes: what it ran, or what it likely will while it can still change. */
 const useRealLength = (
   items: readonly PlanItem[],
   serviceTypeId: string,
-  planDate: Date | undefined
+  canStillChange: boolean
 ): { length: number; hasRun: boolean } | null => {
-  const timeZone = useOrgTimeZone();
-  const now = useClock().now();
   const ran = serviceRanLength(items);
-  const canStillChange =
-    ran === null &&
-    items.length > 0 &&
-    planDate !== undefined &&
-    formatCalendarDayInTimeZone(planDate, timeZone) >=
-      formatCalendarDayInTimeZone(now, timeZone);
-  const past = usePastRunSheets(serviceTypeId, canStillChange);
+  const isWanted = canStillChange && ran === null && items.length > 0;
+  const past = usePastRunSheets(serviceTypeId, isWanted);
   if (ran !== null) {
     return { length: ran, hasRun: true };
   }
   const likely =
-    canStillChange && past !== null ? likelyServiceLength(items, past) : null;
+    isWanted && past !== null ? likelyServiceLength(items, past) : null;
   return likely === null ? null : { length: likely, hasRun: false };
 };
 
@@ -90,11 +94,14 @@ export const SummaryRow = ({
 }) => {
   const variant = useColorVariant();
   const times = useQuery(planReads.times(useProductClient(), ids));
-  const real = useRealLength(items, ids.serviceTypeId, plan?.sortDate);
+  const canStillChange = useCanStillChange(plan?.sortDate);
+  const real = useRealLength(items, ids.serviceTypeId, canStillChange);
   const order = summarizeOrder(items);
   const slot = serviceSlot(times.data ?? []);
   const fit =
-    order.serviceLength === 0 ? null : fitLabel(order.serviceLength, slot);
+    order.serviceLength === 0 || !canStillChange
+      ? null
+      : fitLabel(order.serviceLength, slot);
   return (
     <VStack
       spacing={2}
