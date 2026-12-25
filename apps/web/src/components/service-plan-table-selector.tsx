@@ -2,6 +2,7 @@ import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
+import type { MyScheduleStatus } from "@pcobooster/planning-center-models/my-schedule";
 import type {
   PlanDayGroup,
   ServicePlanRow,
@@ -64,7 +65,8 @@ interface PlanListProps {
   /** The last day listed so far; null when no service type is selected. */
   searchedThrough: string | null;
   selectedPlanId: string | null;
-  myScheduledPlanIdSet: Set<string>;
+  /** The person's own answer on each plan that has them. */
+  myStatusByPlan: ReadonlyMap<string, MyScheduleStatus>;
   handleSelectRow: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -97,28 +99,57 @@ const PlanDay = ({
   );
 };
 
+const scheduledMarks: Record<
+  MyScheduleStatus,
+  {
+    readonly text: string;
+    readonly description: string;
+    readonly className: string;
+    readonly dotClassName: string;
+  }
+> = {
+  confirmed: {
+    text: "You’re on",
+    description: "you are scheduled",
+    className: "text-status-confirmed",
+    dotClassName: "bg-status-confirmed-bright",
+  },
+  pending: {
+    text: "Unanswered",
+    description: "waiting for your answer",
+    className: "text-status-scheduled",
+    dotClassName: "bg-status-scheduled-bright",
+  },
+};
+
 /** A dot and words on wider screens; just the dot on phones, where titles need the room. */
-const ScheduledMark = () => (
-  <span
-    aria-hidden
-    className="text-status-confirmed inline-flex shrink-0 items-center gap-2 text-sm font-medium"
-  >
-    <span className="bg-status-confirmed-bright size-2 rounded-full" />
-    <span className="max-sm:hidden">You’re on</span>
-  </span>
-);
+const ScheduledMark = ({ status }: { status: MyScheduleStatus }) => {
+  const { text, className, dotClassName } = scheduledMarks[status];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2 text-sm font-medium",
+        className
+      )}
+    >
+      <span className={cn("size-2 rounded-full", dotClassName)} />
+      <span className="max-sm:hidden">{text}</span>
+    </span>
+  );
+};
 
 const PlanAgendaRow = ({
   row,
   isActive,
-  isScheduledForCurrentUser,
+  myStatus,
   onSelect,
   getPlanIntentProps,
   orgTimeZone,
 }: {
   row: ServicePlanRow;
   isActive: boolean;
-  isScheduledForCurrentUser: boolean;
+  myStatus: MyScheduleStatus | null;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -142,7 +173,9 @@ const PlanAgendaRow = ({
           data-plan-key={`${row.serviceTypeId}:${row.planId}`}
           aria-current={isActive ? "page" : undefined}
           aria-label={
-            isScheduledForCurrentUser ? `${label}: you are scheduled` : label
+            myStatus === null
+              ? label
+              : `${label}: ${scheduledMarks[myStatus].description}`
           }
         />
       }
@@ -164,7 +197,7 @@ const PlanAgendaRow = ({
           </span>
         )}
       </span>
-      {isScheduledForCurrentUser ? <ScheduledMark /> : null}
+      {myStatus === null ? null : <ScheduledMark status={myStatus} />}
       <ChevronRight
         className="text-muted-foreground/60 size-4 shrink-0 md:hidden"
         aria-hidden
@@ -177,7 +210,7 @@ const PlanAgendaDay = ({
   day,
   todayKey,
   selectedPlanId,
-  myScheduledPlanIdSet,
+  myStatusByPlan,
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
@@ -200,7 +233,7 @@ const PlanAgendaDay = ({
           <PlanAgendaRow
             row={row}
             isActive={row.planId === selectedPlanId}
-            isScheduledForCurrentUser={myScheduledPlanIdSet.has(row.planId)}
+            myStatus={myStatusByPlan.get(row.planId) ?? null}
             onSelect={handleSelectRow}
             getPlanIntentProps={getPlanIntentProps}
             orgTimeZone={orgTimeZone}
@@ -520,7 +553,7 @@ export const ServicePlanTableSelector = ({
     pastSearch,
     myScheduledRows,
     myPendingRequestCount,
-    myScheduledPlanIdSet,
+    myStatusByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,
@@ -641,7 +674,7 @@ export const ServicePlanTableSelector = ({
     !failedToOpen && !(pastSearch.active && visibleRows.length === 0);
   const dayProps = {
     selectedPlanId,
-    myScheduledPlanIdSet,
+    myStatusByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,
