@@ -177,12 +177,8 @@ appId: com.pcobooster.ios
     timeout: 2000
 - takeScreenshot: tour-people-lower
 - openLink: "pcobooster://people"
-- tapOn:
-    id: "people-scope-menu"
-    optional: true
-- tapOn:
-    text: "Coverage"
-    optional: true
+- tapOn: "Choose teams and order.*"
+- tapOn: "Coverage"
 - runFlow: steps/settle.yaml
 - waitForAnimationToEnd:
     timeout: 4000

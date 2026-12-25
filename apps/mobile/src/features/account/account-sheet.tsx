@@ -1,4 +1,4 @@
-import { Button, ContextMenu, Host, RNHostView } from "@expo/ui/swift-ui";
+import { Button } from "@expo/ui/swift-ui";
 import { Stack, useRouter } from "expo-router";
 import { Fragment, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
@@ -19,6 +19,7 @@ import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { RocketMark } from "../../components/rocket-mark";
+import { RowContextMenu } from "../../components/row-context-menu";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -232,12 +233,9 @@ const DeviceAccountRow = ({
     return row;
   }
   return (
-    <Host matchContents>
-      <ContextMenu>
-        <ContextMenu.Trigger>
-          <RNHostView matchContents>{row}</RNHostView>
-        </ContextMenu.Trigger>
-        <ContextMenu.Items>
+    <RowContextMenu
+      items={
+        <>
           <Button
             label="Switch to this account"
             systemImage="arrow.left.arrow.right"
@@ -249,9 +247,11 @@ const DeviceAccountRow = ({
             role={destructiveRole}
             onPress={onRemove}
           />
-        </ContextMenu.Items>
-      </ContextMenu>
-    </Host>
+        </>
+      }
+    >
+      {row}
+    </RowContextMenu>
   );
 };
 

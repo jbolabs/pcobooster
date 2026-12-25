@@ -43,6 +43,7 @@ type PositionPerson = PositionPersonOf<RosterPerson>;
 const styles = StyleSheet.create({
   banner: { padding: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
+  depth: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
   people: { paddingBottom: Spacing.sm },
   person: {
     alignItems: "center",
@@ -151,23 +152,27 @@ const PositionRow = ({
           >
             {name}
           </AppText>
-          <AppText
-            color={
-              depth === "single" ? toneColors.pending.text : colors.inkSecondary
-            }
-            font="meta"
-            tabular
-            weight={depth === "single" ? "medium" : undefined}
-          >
-            {depthText}
-          </AppText>
-          {isEmpty ? null : (
-            <Glyph
-              color={colors.inkTertiary}
-              symbol={expanded ? "chevronDown" : "chevronRight"}
-              size={12}
-            />
-          )}
+          <View style={styles.depth}>
+            <AppText
+              color={
+                depth === "single"
+                  ? toneColors.pending.text
+                  : colors.inkSecondary
+              }
+              font="meta"
+              tabular
+              weight={depth === "single" ? "medium" : undefined}
+            >
+              {depthText}
+            </AppText>
+            {isEmpty ? null : (
+              <Glyph
+                color={colors.inkTertiary}
+                symbol={expanded ? "chevronDown" : "chevronRight"}
+                size={12}
+              />
+            )}
+          </View>
         </View>
         {isEmpty || expanded ? null : (
           <AppText color={colors.inkSecondary} font="meta" numberOfLines={2}>
