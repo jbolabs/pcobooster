@@ -45,7 +45,7 @@ const settledOnly =
     }
   };
 
-export const useRunSheet = (ids: PlanIds) => {
+export const useRunSheet = (ids: PlanIds, shown: boolean) => {
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
@@ -89,6 +89,12 @@ export const useRunSheet = (ids: PlanIds) => {
       removals.flush();
     };
   }, [removals]);
+  // Undo goes with the tab it is on.
+  useEffect(() => {
+    if (!shown) {
+      removals.flush();
+    }
+  }, [removals, shown]);
   const hidden = new Set(removed.map((item) => item.id));
   const items = (query.data ?? []).filter((item) => !hidden.has(item.id));
   const insert = (kind: "song" | "header" | "item", afterItemId?: string) => {

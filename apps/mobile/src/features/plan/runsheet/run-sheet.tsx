@@ -75,7 +75,8 @@ export const PlanRunSheet = ({
   toolbar,
 }: {
   ids: PlanIds;
-  toolbar: Parameters<typeof PlanToolbar>[0];
+  /** Null while another tab covers the order, whose header shows instead. */
+  toolbar: Parameters<typeof PlanToolbar>[0] | null;
 }) => {
   const variant = useColorVariant();
   const {
@@ -100,7 +101,7 @@ export const PlanRunSheet = ({
     insert,
     actions,
     save,
-  } = useRunSheet(ids);
+  } = useRunSheet(ids, toolbar !== null);
   const savedSet = useSavedSet(ids, items);
   const planDate = plan.data?.sortDate ?? null;
   const earlierPlays = useEarlierPlays(items, planDate, access.canEdit);
