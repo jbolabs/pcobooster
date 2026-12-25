@@ -3,7 +3,13 @@ import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
-import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
+import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
+import type {
+  Plan,
+  PlanItem,
+  PlanItemSong,
+} from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 const PAST_WINDOW_DAYS = 30;
 const SOON_DAYS = 14;
@@ -107,4 +113,25 @@ export const songsOnOtherSets = (
       )
     )
   );
+};
+
+export type SungItem = PlanItem & { readonly song: PlanItemSong };
+
+/** The library songs a set sang, in order and once each: no warm-up, and none kept as a backup. */
+export const songsSung = (items: readonly PlanItem[]): SungItem[] => {
+  const warmUpId = warmUpIdOf(items);
+  const spareIds = spareIdsOf(items);
+  const sung = new Map<string, SungItem>();
+  for (const item of items.toSorted((a, b) => a.sequence - b.sequence)) {
+    const { id, song } = item;
+    if (
+      song !== null &&
+      id !== warmUpId &&
+      !spareIds.has(id) &&
+      !sung.has(song.id)
+    ) {
+      sung.set(song.id, { ...item, song });
+    }
+  }
+  return [...sung.values()];
 };

@@ -3,7 +3,6 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { readSavedMySchedule, writeSavedMySchedule } from "@/lib/agenda-cache";
-import { personalServiceRows } from "@/lib/personal-service-rows";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
@@ -12,7 +11,7 @@ export const myScheduledServicesKey = () =>
   [...queryKeys.myScheduledPlans(), "services"] as const;
 
 /** Read only the signed-in person's upcoming assignments, one provider page per call. */
-export const useMyScheduledServices = () => {
+export const useMyScheduledServices = (enabled = true) => {
   useHydrateQueryFromCache(myScheduledServicesKey(), readSavedMySchedule);
   const query = useInfiniteQuery({
     queryKey: myScheduledServicesKey(),
@@ -23,6 +22,7 @@ export const useMyScheduledServices = () => {
       ),
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     staleTime: 60 * 1000,
+    enabled,
   });
   const { data, hasNextPage, isFetching, isError, isStale, fetchNextPage } =
     query;
@@ -31,12 +31,12 @@ export const useMyScheduledServices = () => {
       writeSavedMySchedule(data.pages);
     }
   }, [data, isFetching, isStale]);
-  // "Your services" loads the person's whole upcoming schedule, without listing other plans.
+  // Services and My schedule load the person's whole upcoming schedule, without listing other plans.
   useEffect(() => {
-    if (hasNextPage && !isFetching && !isError) {
+    if (enabled && hasNextPage && !isFetching && !isError) {
       void fetchNextPage();
     }
-  }, [hasNextPage, isFetching, isError, fetchNextPage]);
+  }, [enabled, hasNextPage, isFetching, isError, fetchNextPage]);
   const entries = query.data?.pages.flatMap((page) => page.entries) ?? [];
-  return { ...query, entries, rows: personalServiceRows(entries) };
+  return { ...query, entries };
 };

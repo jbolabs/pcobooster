@@ -552,6 +552,32 @@ export class PlanningCenterPeopleService {
     );
   }
 
+  /** One page of the plans and teams this organization had the person on, newest first. */
+  getPersonPlansPage(
+    personId: string,
+    after: string,
+    offset: number
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    const params = {
+      // Declined schedules stay excluded unless `with_declined` asks for them.
+      filter: "after,not_across_organizations",
+      after,
+      order: "-starts_at",
+      "fields[Schedule]": "status,team_name,plan",
+    };
+    return this.cachedPage(
+      ["person-schedules", personId, "plans", stableParams(params)],
+      PERSON_READ_CACHE_TTL_MS,
+      offset,
+      () =>
+        this.core.fetchPage(
+          `/services/v2/people/${personId}/schedules`,
+          params,
+          offset
+        )
+    );
+  }
+
   /**
    * One page of the schedules `getPersonSchedulesAfter` reads, cached per page, for reads that
    * go page by page within a request budget and stop once they pass the dates they need.

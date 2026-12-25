@@ -1,3 +1,4 @@
+import type { EarlierPlays } from "@pcobooster/planning-center-models/earlier-plays";
 import {
   keyName,
   parseMusicalKey,
@@ -9,6 +10,7 @@ import type {
   TransitionSongs,
 } from "@pcobooster/planning-center-models/key-transition-advice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Songs played within this many days before the plan count as a repeat. */
@@ -93,18 +95,18 @@ export const keyChangeNote = ({
 /**
  * Whole days between a song's last play and this plan, when that was recent enough to
  * feel like a repeat. Plays on or after the plan's date (this plan, or later ones) don't count.
+ * Planning Center gives a song on a coming plan that plan's date as its last, so pass the date
+ * from its history once that has been read.
  */
 export const daysSinceRecentPlay = (
   item: PlanItem,
-  planDate: Date | null
+  planDate: Date | null,
+  lastPlayed: Date | null = item.song?.lastScheduledAt ?? null
 ): number | null => {
-  const lastScheduledAt = item.song?.lastScheduledAt ?? null;
-  if (planDate === null || lastScheduledAt === null) {
+  if (planDate === null || lastPlayed === null) {
     return null;
   }
-  const days = Math.floor(
-    (planDate.getTime() - lastScheduledAt.getTime()) / DAY_MS
-  );
+  const days = Math.floor((planDate.getTime() - lastPlayed.getTime()) / DAY_MS);
   return days >= 1 && days <= RECENT_REPEAT_DAYS ? days : null;
 };
 
@@ -130,16 +132,35 @@ export const formatPlayedAgo = (playedAt: Date, now: Date): string => {
   return `${Math.floor(days / YEAR_DAYS)} yr ago`;
 };
 
+/** The items whose song is new to the church; a warm-up is nobody's new song. */
+export const newSongItems = (
+  items: readonly PlanItem[],
+  earlierPlays: EarlierPlays | undefined
+): ReadonlySet<string> => {
+  const warmUpId = warmUpIdOf(items);
+  return new Set(
+    items.flatMap(({ id, song }) =>
+      song !== null && id !== warmUpId && earlierPlays?.get(song.id) === null
+        ? [id]
+        : []
+    )
+  );
+};
+
 export interface PlanInsights {
   /** Key changes into each song, by the song's item id. */
   transitions: ReadonlyMap<string, KeyTransition>;
   /** Days since each recently repeated song was last played, by item id. */
   recentPlays: ReadonlyMap<string, number>;
+  /** Item ids of songs no service sang in the year before the plan, as far as is known. */
+  newSongs: ReadonlySet<string>;
 }
 
 export const buildPlanInsights = (
   items: readonly PlanItem[],
-  planDate: Date | null
+  planDate: Date | null,
+  /** From the songs' histories, where they have been read. */
+  earlierPlays?: EarlierPlays
 ): PlanInsights => {
   const transitions = new Map<string, KeyTransition>();
   for (const transition of keyTransitions(items)) {
@@ -147,10 +168,18 @@ export const buildPlanInsights = (
   }
   const recentPlays = new Map<string, number>();
   for (const item of items) {
-    const days = daysSinceRecentPlay(item, planDate);
+    const days = daysSinceRecentPlay(
+      item,
+      planDate,
+      earlierPlays?.get(item.song?.id ?? "")
+    );
     if (days !== null) {
       recentPlays.set(item.id, days);
     }
   }
-  return { transitions, recentPlays };
+  return {
+    transitions,
+    recentPlays,
+    newSongs: newSongItems(items, earlierPlays),
+  };
 };

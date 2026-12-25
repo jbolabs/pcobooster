@@ -1,15 +1,19 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import { songsSung } from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Repeat } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { SongKeyMenu } from "@/components/schedule/plan-item-inline-editors";
 import { AddSongToSet } from "@/components/songs/add-song-to-set";
+import { NewSongMark } from "@/components/songs/new-song-mark";
+import { RepeatSetDialog } from "@/components/songs/repeat-set-dialog";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
 import {
@@ -23,10 +27,13 @@ import {
   PanelCells,
   PanelHeading,
 } from "@/components/ui/panel";
+import { useEditSet } from "@/hooks/use-edit-set";
 import { useKeptState } from "@/hooks/use-kept-state";
+import { useNewSongs } from "@/hooks/use-new-songs";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { useRecentSets } from "@/hooks/use-recent-sets";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { readFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
@@ -36,19 +43,27 @@ interface PointedSong {
   readonly point: (songId: string | null) => void;
 }
 
+const NO_ITEMS: ReadonlySet<string> = new Set();
+
 const SetSongs = ({
   songs,
+  newSongs,
   pointed,
+  renderKey,
 }: {
   songs: readonly PlanItem[];
+  /** Ids of the items whose song is new to the church. */
+  newSongs: ReadonlySet<string>;
   pointed: PointedSong;
+  /** A song's key as something to change; null where the set is only read. */
+  renderKey: ((item: PlanItem) => ReactElement | null) | null;
 }) => (
   <ol className="flex flex-col">
     {songs.map((item) => (
       <li
         key={item.id}
         className={cn(
-          "relative -mx-2 flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm",
+          "relative -mx-2 flex items-baseline gap-3 rounded-md px-2 py-1 text-sm",
           item.song !== null && item.song.id === pointed.songId && "bg-muted"
         )}
         onPointerEnter={() => {
@@ -72,8 +87,11 @@ const SetSongs = ({
             </SongLink>
           )}
         </span>
-        <span className="shrink-0 text-sm font-medium tabular-nums">
-          {keyLabelOf(item.key)}
+        {newSongs.has(item.id) ? <NewSongMark /> : null}
+        <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
+          {renderKey !== null && item.song !== null
+            ? renderKey(item)
+            : keyLabelOf(item.key)}
         </span>
       </li>
     ))}
@@ -83,16 +101,24 @@ const SetSongs = ({
 const SetBody = ({
   serviceTypeId,
   planId,
+  newSongs,
   pointed,
-  addSong,
+  canEdit,
+  dateLabel,
+  renderAction,
 }: {
   serviceTypeId: string;
   planId: string;
+  newSongs: ReadonlySet<string>;
   pointed: PointedSong;
+  /** Whether a song's key can be changed and the song taken off. */
+  canEdit: boolean;
+  dateLabel: string;
   /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
-  addSong: ReactNode;
+  renderAction: (items: readonly PlanItem[]) => ReactElement | null;
 }) => {
   const items = usePlanItems(serviceTypeId, planId);
+  const { heldIds, changeKey, remove } = useEditSet(serviceTypeId, planId);
   const failure = readFailureOf([items]);
   if (failure !== null) {
     return <InlineRetry label="Couldn’t load these songs." failure={failure} />;
@@ -101,15 +127,38 @@ const SetBody = ({
   if (data === undefined) {
     return <SetSongsSkeleton />;
   }
-  const songs = data.filter((item) => item.itemType === "song");
+  const songs = data.filter(
+    ({ id, itemType }) => itemType === "song" && !heldIds.has(id)
+  );
   return (
     <>
       {songs.length === 0 ? (
         <p className="text-muted-foreground py-1 text-sm">No songs</p>
       ) : (
-        <SetSongs songs={songs} pointed={pointed} />
+        <SetSongs
+          songs={songs}
+          newSongs={newSongs}
+          pointed={pointed}
+          renderKey={
+            canEdit
+              ? (item) => (
+                  <SongKeyMenu
+                    item={item}
+                    isQuiet
+                    serviceTypeId={serviceTypeId}
+                    onChange={(arrangement, key) => {
+                      changeKey(item, arrangement, key);
+                    }}
+                    onRemove={() => {
+                      remove(item, dateLabel);
+                    }}
+                  />
+                )
+              : null
+          }
+        />
       )}
-      {addSong}
+      {renderAction(data)}
     </>
   );
 };
@@ -119,16 +168,22 @@ const SetsSection = ({
   serviceTypeId,
   plans,
   timeZone,
+  newSongs = NO_ITEMS,
   pointed,
-  onAddSong = null,
+  canEdit = false,
+  renderAction,
 }: {
   title: string;
   serviceTypeId: string;
   plans: readonly DatedPlan[];
   timeZone: string;
+  newSongs?: ReadonlySet<string>;
   pointed: PointedSong;
-  /** Null where songs can't be added: sets already played, or without permission. */
-  onAddSong?: ((plan: DatedPlan) => void) | null;
+  canEdit?: boolean;
+  renderAction: (
+    plan: DatedPlan,
+    items: readonly PlanItem[]
+  ) => ReactElement | null;
 }) =>
   plans.length === 0 ? null : (
     <Panel>
@@ -153,24 +208,15 @@ const SetsSection = ({
               <SetBody
                 serviceTypeId={serviceTypeId}
                 planId={plan.id}
+                newSongs={newSongs}
                 pointed={pointed}
-                addSong={
-                  onAddSong === null ? null : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2.5 self-start"
-                      aria-label={`Add song to ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
-                      onClick={() => {
-                        onAddSong(plan);
-                      }}
-                    >
-                      <Plus />
-                      Add song
-                    </Button>
-                  )
-                }
+                canEdit={canEdit}
+                dateLabel={formatCalendarDateLabel(
+                  plan.sortDate,
+                  timeZone,
+                  "monthDay"
+                )}
+                renderAction={(items) => renderAction(plan, items)}
               />
             </li>
           ))}
@@ -178,6 +224,32 @@ const SetsSection = ({
       </PanelBody>
     </Panel>
   );
+
+const SetAction = ({
+  label,
+  icon,
+  plan,
+  timeZone,
+  onPress,
+}: {
+  label: string;
+  icon: ReactNode;
+  plan: DatedPlan;
+  timeZone: string;
+  onPress: () => void;
+}) => (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    className="-ml-2.5 self-start"
+    aria-label={`${label}, ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
+    onClick={onPress}
+  >
+    {icon}
+    {label}
+  </Button>
+);
 
 /** One service type's sets, or the one thing to say when there are none to show. */
 const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
@@ -187,10 +259,18 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
     useRecentSets(serviceTypeId, pastWindows);
   const canAdd = useCanEditPlans(serviceTypeId);
+  useSendHeldRemovals();
+  const newSongs = useNewSongs(serviceTypeId, { upcoming, past }, canAdd);
   const [adding, setAdding] = useState<{
     plan: DatedPlan;
     open: boolean;
   } | null>(null);
+  const [repeating, setRepeating] = useState<{
+    set: DatedPlan;
+    items: readonly PlanItem[];
+    open: boolean;
+  } | null>(null);
+  const [nextSet, ...laterSets] = upcoming;
 
   if (upcoming.length === 0 && past.length === 0) {
     if (error !== null) {
@@ -214,13 +294,21 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         serviceTypeId={serviceTypeId}
         plans={upcoming}
         timeZone={timeZone}
+        newSongs={newSongs}
         pointed={pointed}
-        onAddSong={
-          canAdd
-            ? (plan) => {
+        canEdit={canAdd}
+        renderAction={(plan) =>
+          canAdd ? (
+            <SetAction
+              label="Add song"
+              icon={<Plus />}
+              plan={plan}
+              timeZone={timeZone}
+              onPress={() => {
                 setAdding({ plan, open: true });
-              }
-            : null
+              }}
+            />
+          ) : null
         }
       />
       {adding === null ? null : (
@@ -242,7 +330,33 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         plans={past}
         timeZone={timeZone}
         pointed={pointed}
+        renderAction={(set, items) =>
+          canAdd && nextSet !== undefined && songsSung(items).length > 0 ? (
+            <SetAction
+              label="Use again"
+              icon={<Repeat />}
+              plan={set}
+              timeZone={timeZone}
+              onPress={() => {
+                setRepeating({ set, items, open: true });
+              }}
+            />
+          ) : null
+        }
       />
+      {repeating === null || nextSet === undefined ? null : (
+        <RepeatSetDialog
+          open={repeating.open}
+          onOpenChange={(open) => {
+            setRepeating({ ...repeating, open });
+          }}
+          set={repeating.set}
+          items={repeating.items}
+          sets={[nextSet, ...laterSets]}
+          serviceTypeId={serviceTypeId}
+          timeZone={timeZone}
+        />
+      )}
       {error === null ? null : (
         <LoadErrorAlert
           title="Couldn’t load every set"

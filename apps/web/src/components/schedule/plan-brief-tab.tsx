@@ -18,6 +18,10 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type {
   PlanItem,
   PlanTime,
@@ -44,6 +48,8 @@ import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
+import { NewSongMark } from "@/components/songs/new-song-mark";
+import { RemovedSongs } from "@/components/songs/removed-songs";
 import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,13 +66,18 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useCopyText } from "@/hooks/use-copy-text";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useOwnSongNotes } from "@/hooks/use-own-song-notes";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePlanNotes } from "@/hooks/use-plan-notes";
+import { useSeenSongs } from "@/hooks/use-seen-songs";
 import { useSetCharts } from "@/hooks/use-set-charts";
+import { usePlanNewSongs } from "@/hooks/use-song-histories";
 import { ReplayMask } from "@/lib/replay-mask";
+import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
 /** Names the plan on paper, where the page's own header isn't printed. */
@@ -206,11 +217,20 @@ const ItemTitle = ({ item, plan }: { item: BriefItem; plan: PlanRef }) => {
 const OrderItem = ({
   item,
   plan,
+  change,
+  isNew,
+  ownNote,
   chartMissing,
   surface,
 }: {
   item: BriefItem;
   plan: PlanRef;
+  /** "Now in A, was G", when the song changed since the reader last looked. */
+  change: string | null;
+  /** Whether the church hasn't sung it in the past year. */
+  isNew: boolean;
+  /** "You last did this in G, Oct 4", or that it is the reader's first time. */
+  ownNote: string | null;
   chartMissing: boolean;
   surface: Surface;
 }) => {
@@ -243,6 +263,7 @@ const OrderItem = ({
           <span className="font-medium">
             <ItemTitle item={item} plan={plan} />
           </span>
+          {isNew ? <NewSongMark /> : null}
           {item.key === null ? null : (
             <span className="font-semibold">{item.key}</span>
           )}
@@ -253,6 +274,12 @@ const OrderItem = ({
           )}
           <ItemLeaders leaders={item.leaders} className="text-xs" />
         </p>
+        {change === null ? null : (
+          <p className="text-status-scheduled text-xs">{change}</p>
+        )}
+        {ownNote === null ? null : (
+          <p className="text-muted-foreground text-xs">{ownNote}</p>
+        )}
         {item.keyChange === null ? null : (
           <p className="text-status-scheduled text-xs">{item.keyChange}</p>
         )}
@@ -281,12 +308,21 @@ const Order = ({
   plan,
   surface,
   missingCharts,
+  changes,
+  newSongs,
+  ownNotes,
 }: {
   items: readonly BriefItem[];
   plan: PlanRef;
   surface: Surface;
   /** On paper with the charts behind it: the songs whose chart couldn't come along. */
   missingCharts?: ReadonlySet<string>;
+  /** What changed since the reader last looked, by item; never on paper. */
+  changes?: ReadonlyMap<string, string>;
+  /** The songs new to the church, by item; never on paper, which goes to other people. */
+  newSongs?: ReadonlySet<string>;
+  /** What a song is to the reader, by item; never on paper either. */
+  ownNotes?: ReadonlyMap<string, string>;
 }) =>
   items.length === 0 ? (
     <Nothing row={surface === "screen"}>Nothing in the order yet</Nothing>
@@ -303,11 +339,57 @@ const Order = ({
           item={item}
           plan={plan}
           surface={surface}
+          change={changes?.get(item.id) ?? null}
+          isNew={newSongs?.has(item.id) === true}
+          ownNote={ownNotes?.get(item.id) ?? null}
           chartMissing={missingCharts?.has(item.id) === true}
         />
       ))}
     </ol>
   );
+
+/** The order on screen, with what changed since the reader last looked and what is new. */
+const ScreenOrder = ({
+  items,
+  briefItems,
+  plan,
+  planDate,
+}: {
+  items: readonly PlanItem[];
+  briefItems: readonly BriefItem[];
+  plan: PlanRef;
+  planDate: Date | null;
+}) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
+  const newSongs = usePlanNewSongs(items, planDate, beenOnScreen);
+  const ownNotes = useOwnSongNotes(
+    items,
+    beenOnScreen && planDate !== null && isUpcoming(planDate.toISOString())
+  );
+  const seen = useSeenSongs(plan.serviceTypeId, plan.planId, beenOnScreen);
+  const changes = new Map(
+    items.flatMap((item): [string, string][] => {
+      const note = itemChangeNote(item, seen);
+      return note === null ? [] : [[item.id, note]];
+    })
+  );
+  return (
+    <div ref={ref}>
+      <Order
+        items={briefItems}
+        plan={plan}
+        surface="screen"
+        changes={changes}
+        newSongs={newSongs}
+        ownNotes={ownNotes}
+      />
+      <RemovedSongs
+        songs={removedSongs(seen)}
+        className="border-border/60 border-t px-3.5 py-2.5"
+      />
+    </div>
+  );
+};
 
 const Position = ({ position }: { position: BriefPosition }) => (
   <div className="col-span-full grid grid-cols-subgrid">
@@ -584,10 +666,13 @@ const PrintBrief = ({
 export const PlanBriefTab = ({
   serviceTypeId,
   planId,
+  planDate,
   heading,
   teamPositionsQuery,
   planTimesQuery,
 }: PlanRef & {
+  /** Null until the plan has loaded. */
+  planDate: Date | null;
   heading: BriefHeading | null;
   teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
   planTimesQuery: ReadQueryState<PlanTime[]>;
@@ -663,10 +748,12 @@ export const PlanBriefTab = ({
                 {items === undefined ? (
                   <RowsSkeleton />
                 ) : (
-                  <Order
-                    items={briefOrder(items, times ?? [], groups)}
+                  <ScreenOrder
+                    key={planId}
+                    items={items}
+                    briefItems={briefOrder(items, times ?? [], groups)}
                     plan={plan}
-                    surface="screen"
+                    planDate={planDate}
                   />
                 )}
               </QueryDataBoundary>

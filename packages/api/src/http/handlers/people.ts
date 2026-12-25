@@ -1,4 +1,5 @@
 import {
+  getMyPastYear,
   getMyScheduledPlans,
   getMySchedule,
   getPeopleBlockedTimes,
@@ -41,5 +42,6 @@ export const PeopleHandlers = HttpApiBuilder.group(
       )
       .handle("teamPositions", ({ params }) => getPeopleTeamPositions(params))
       .handle("mySchedule", ({ query }) => getMySchedule(query.offset ?? 0))
+      .handle("myPastYear", ({ query }) => getMyPastYear(query.offset ?? 0))
       .handle("myScheduledPlans", () => getMyScheduledPlans())
 );

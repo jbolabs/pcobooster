@@ -82,6 +82,8 @@ interface RowProps {
   sectionLength: number | null;
   sectionEnd: string;
   recent: number | null;
+  /** No service sang it in the past year. */
+  isNew: boolean;
   options?: SongOptionSet;
   transition?: KeyTransition;
   actions: RowActions;
@@ -111,8 +113,24 @@ const InsertMenu = ({
     />
   ));
 
+/** "3w ago" for a song sung shortly before this plan, or "New"; null for any other. */
+const playHintOf = (recent: number | null, isNew: boolean) => {
+  if (recent !== null) {
+    return (
+      <NativeLabel font="meta" color="statusPendingText" lines={1}>
+        ◷ {recentLabel(recent)}
+      </NativeLabel>
+    );
+  }
+  return isNew ? (
+    <NativeLabel font="meta" color="inkSecondary" lines={1}>
+      New
+    </NativeLabel>
+  ) : null;
+};
+
 const RowContent = (props: RowProps) => {
-  const { item, actions, canEdit, options, recent } = props;
+  const { item, actions, canEdit, options, recent, isNew } = props;
   const variant = useColorVariant();
   const { fontScale } = useWindowDimensions();
   const largeText = useIsAccessibilitySize();
@@ -158,17 +176,17 @@ const RowContent = (props: RowProps) => {
       </HStack>
     );
   }
-  const facts = rowFacts(item, options, recent !== null);
+  const playHint = playHintOf(recent, isNew);
+  const facts = rowFacts(item, options, playHint !== null);
   const [length, ...lengthNotes] = timeFacts(item);
-  const recentPlay =
-    recent === null ? null : (
-      <NativeLabel font="meta" color="statusPendingText">
-        ◷ {recentLabel(recent)}
-      </NativeLabel>
-    );
   const factsLine =
     facts === "" ? null : (
-      <NativeLabel font="meta" color="inkSecondary">
+      // Beside a hint it stays on its line, so a hint that arrives late moves nothing.
+      <NativeLabel
+        font="meta"
+        color="inkSecondary"
+        lines={playHint === null || largeText ? undefined : 1}
+      >
         {facts}
       </NativeLabel>
     );
@@ -235,13 +253,13 @@ const RowContent = (props: RowProps) => {
         {largeText ? (
           <>
             {factsLine}
-            {recentPlay}
+            {playHint}
           </>
         ) : null}
-        {largeText || (factsLine === null && recentPlay === null) ? null : (
+        {largeText || (factsLine === null && playHint === null) ? null : (
           <HStack spacing={8}>
             {factsLine}
-            {recentPlay}
+            {playHint}
           </HStack>
         )}
         {item.description === "" ? null : (

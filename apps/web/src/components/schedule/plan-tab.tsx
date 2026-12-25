@@ -6,11 +6,12 @@ import {
   buildRunSheet,
 } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
-import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
-import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
+import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -58,6 +59,7 @@ import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
+import { usePlanInsights } from "@/hooks/use-song-histories";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
@@ -122,6 +124,7 @@ const PlanBuilderDragPreview = ({
   items,
   runSheet,
   insights,
+  seenSongs,
   team,
   serviceTypeId,
   handlers,
@@ -130,6 +133,7 @@ const PlanBuilderDragPreview = ({
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
+  seenSongs: SeenSongs;
   team: readonly TeamPositionGroup[] | null;
   serviceTypeId: string | null;
   handlers: PlanItemRowHandlers;
@@ -145,6 +149,8 @@ const PlanBuilderDragPreview = ({
             entry={runSheet.get(item.id)}
             transition={insights.transitions.get(item.id) ?? null}
             recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+            isNew={insights.newSongs.has(item.id)}
+            change={itemChangeNote(item, seenSongs)}
             leaders={itemLeaders(item, team)}
             selected={false}
             isBusy={false}
@@ -169,17 +175,7 @@ const inlineEditHandlers = (
 > => ({
   onChangeKey: (item, arrangement, key) => {
     runQuietly(async () => {
-      await saveItem({
-        item,
-        draft: {
-          ...buildDraft(item),
-          arrangementId: arrangement.id,
-          keyId: key.id,
-        },
-        length: item.length,
-        optimisticArrangement: planItemArrangementOf(arrangement),
-        optimisticKey: key,
-      });
+      await saveItem(keyEditOf(item, arrangement, key));
     });
   },
   onChangeLength: (item, length) => {
@@ -448,7 +444,7 @@ export const PlanTab = ({
 
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
   const runSheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, planDate);
+  const insights = usePlanInsights(items, planDate, canEdit);
   const insertion = insertionAfter(selectedItem);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
@@ -574,6 +570,17 @@ export const PlanTab = ({
     ...inlineEditHandlers(saveItem),
   };
 
+  /** What the run sheet and the row being dragged both show. */
+  const rows = {
+    items,
+    runSheet,
+    insights,
+    seenSongs: controller.seenSongs,
+    team,
+    serviceTypeId,
+    handlers,
+  };
+
   const detailItem = detailItemOf(detailsOpen, selectedItem);
   const pane =
     detailItem === null ? null : (
@@ -664,17 +671,11 @@ export const PlanTab = ({
                 planId={planId}
                 planDate={planDate}
                 revealClassName={revealClassName}
-                items={items}
-                runSheet={runSheet}
-                transitions={insights.transitions}
-                recentPlays={insights.recentPlays}
-                team={team}
+                {...rows}
                 selectedItemId={selectedItem?.id ?? null}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
-                serviceTypeId={serviceTypeId}
                 canEdit={canEdit}
-                handlers={handlers}
                 getItemIntentProps={controller.getItemIntentProps}
               />
             </QueryDataBoundary>
@@ -696,15 +697,7 @@ export const PlanTab = ({
         </div>
         {isWide ? <DetailsAside ref={paneRef} pane={pane} /> : null}
       </div>
-      <PlanBuilderDragPreview
-        itemId={drag.activeItemId}
-        items={items}
-        runSheet={runSheet}
-        insights={insights}
-        team={team}
-        serviceTypeId={serviceTypeId}
-        handlers={handlers}
-      />
+      <PlanBuilderDragPreview itemId={drag.activeItemId} {...rows} />
     </DndContext>
   );
 };

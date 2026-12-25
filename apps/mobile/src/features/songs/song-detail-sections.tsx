@@ -41,9 +41,8 @@ import { planHref } from "../plan/reads";
 import {
   chartTargetId,
   chartTargetLabel,
-  hasChart,
+  openingChart,
   readChart,
-  resolveChartTarget,
 } from "./chart";
 import { ChartLines } from "./chart-lines";
 import { keyOptionLabel } from "./detail";
@@ -256,8 +255,8 @@ export const SongFactsCard = ({ model }: { model: SongDetailModel }) => {
 };
 
 /**
- * The chart of the first arrangement that has one, in its first key, as text drawn from the
- * saved Lyrics & Chords. "View chart" opens it full screen with every arrangement and key; "PDF"
+ * The chart the page was opened for, else the first there is, as text drawn from the saved
+ * Lyrics & Chords. "View chart" opens it full screen with every arrangement and key; "PDF"
  * opens Planning Center's own render of it, and "Files" the arrangement's attachments.
  */
 export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
@@ -269,7 +268,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
   }
   let body: ReactNode = null;
   const arrangements = model.chartArrangements;
-  const withChart = arrangements.find(hasChart);
+  const shown = openingChart(arrangements, model.openedIn);
   if (chart.data === undefined) {
     body =
       chart.error === null ? (
@@ -287,17 +286,17 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
     body = (
       <InlineFailure message="This song has no arrangements in Planning Center yet." />
     );
-  } else if (withChart === undefined) {
+  } else if (shown === null) {
     body = (
       <InlineFailure message="No chart yet: no arrangement has lyrics or chords in Planning Center." />
     );
   } else {
-    const target = resolveChartTarget(withChart, null);
-    const reading = readChart(withChart, target);
+    const { arrangement, target } = shown;
+    const reading = readChart(arrangement, target);
     body = (
       <View style={styles.stack}>
         <AppText color={colors.inkSecondary} font="meta">
-          {`${withChart.name} · ${chartTargetLabel(target)}`}
+          {`${arrangement.name} · ${chartTargetLabel(target)}`}
         </AppText>
         <ChartLines
           lines={reading.lines.slice(0, CHART_PREVIEW_LINES)}
@@ -317,7 +316,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
                 songPath(
                   songChartHref(
                     model.songId,
-                    withChart.id,
+                    arrangement.id,
                     chartTargetId(target)
                   )
                 )
@@ -336,7 +335,7 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
                 songPath(
                   songChartPdfHref(
                     model.songId,
-                    withChart.id,
+                    arrangement.id,
                     chartTargetId(target)
                   )
                 )
@@ -351,7 +350,9 @@ export const SongChartCard = ({ model }: { model: SongDetailModel }) => {
             accessibilityHint="Lists the arrangement’s attached files"
             kind="secondary"
             onPress={() => {
-              router.push(songPath(songFilesHref(model.songId, withChart.id)));
+              router.push(
+                songPath(songFilesHref(model.songId, arrangement.id))
+              );
             }}
             size="small"
             symbol="attachment"
@@ -410,8 +411,11 @@ const ArrangementRow = ({
 }) => {
   const router = useRouter();
   const songPath = useSongPath();
+  const { arrangementId, keyId } = model.openedIn;
+  const target =
+    row.id === arrangementId && keyId !== null ? `key-${keyId}` : null;
   const openChart = () => {
-    router.push(songPath(songChartHref(model.songId, row.id)));
+    router.push(songPath(songChartHref(model.songId, row.id, target)));
   };
   const openFiles = () => {
     router.push(songPath(songFilesHref(model.songId, row.id)));

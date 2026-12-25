@@ -43,6 +43,19 @@ describe("moving through a set", () => {
     });
   });
 
+  it("skips a warm-up that opens the order", () => {
+    const opening = setSongs([
+      { ...song("1", "500", "Scales"), sequence: 0 },
+      {
+        ...createOptimisticBasicPlanItem("2", "header", 1),
+        title: "Worship",
+        sequence: 1,
+      },
+      { ...song("3", "501", "Morning Light"), sequence: 2 },
+    ]);
+    expect(opening.map(({ title }) => title)).toStrictEqual(["Morning Light"]);
+  });
+
   it("finds the songs on either side", () => {
     const { previous, next } = setNeighbors(set, "502", "4");
     expect(previous?.itemId).toBe("2");

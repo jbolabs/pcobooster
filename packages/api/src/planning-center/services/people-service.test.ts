@@ -995,6 +995,33 @@ describe("upcoming personal services", () => {
   });
 });
 
+describe("the plans a person was on", () => {
+  it("reads one small page, newest first, without declined ones", async () => {
+    const { service, sent } = serviceOver(() => ({
+      data: [resource("1", "Schedule", { status: "C", team_name: "Band" })],
+    }));
+    const plansPage = await Effect.runPromise(
+      service.getPersonPlansPage("person-7", "2025-10-30", 0)
+    );
+    expect(plansPage).toStrictEqual({
+      data: [resource("1", "Schedule", { status: "C", team_name: "Band" })],
+      included: [],
+      nextOffset: null,
+    });
+    expect(
+      sent.map(({ url }) => Object.fromEntries(url.searchParams))
+    ).toStrictEqual([
+      {
+        filter: "after,not_across_organizations",
+        after: "2025-10-30",
+        order: "-starts_at",
+        "fields[Schedule]": "status,team_name,plan",
+        per_page: "100",
+      },
+    ]);
+  });
+});
+
 const upcoming = async (service: PlanningCenterPeopleService) =>
   await Effect.runPromise(
     service.getPersonUpcomingSchedulesPage("person-7", "2026-10-30", 0)
