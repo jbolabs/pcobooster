@@ -14,6 +14,7 @@ import {
 } from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
+import { WeeksPeopleTeam } from "@/components/schedule/weeks-people-team";
 import {
   positionColumnClassName,
   weekColumnClassName,
@@ -27,6 +28,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
@@ -34,8 +36,32 @@ import { useServiceTypes } from "@/hooks/use-service-types";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
 import { buildWeeksGrid } from "@/lib/schedule/weeks-grid";
+import { parseWeeksView } from "@/lib/weeks-view";
+import type { WeeksView } from "@/lib/weeks-view";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
+
+const WeeksViewTabs = ({ view }: { view: WeeksView }) => {
+  const navigate = useNavigate({ from: "/services/$serviceTypeId/" });
+  return (
+    <Tabs
+      value={view}
+      onValueChange={(value) => {
+        const next = parseWeeksView(String(value));
+        void navigate({
+          search: next === "positions" ? {} : { view: next },
+          replace: true,
+          resetScroll: false,
+        });
+      }}
+    >
+      <TabsList>
+        <TabsTrigger value="positions">Positions</TabsTrigger>
+        <TabsTrigger value="people">People</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+};
 
 const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const navigate = useNavigate();
@@ -49,6 +75,7 @@ const ServiceTypeSelect = ({ serviceTypeId }: { serviceTypeId: string }) => {
         void navigate({
           to: "/services/$serviceTypeId",
           params: { serviceTypeId: event.target.value },
+          search: true,
           replace: true,
         });
       }}
@@ -134,8 +161,76 @@ const NoWeekPositions = ({ weeks }: { weeks: readonly WeekPlan[] }) =>
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
 
+/** The service type and view, or what the open review can do. */
+const WeeksHeader = ({
+  serviceTypeId,
+  view,
+  openCount,
+  review,
+  onFill,
+  onCancel,
+  onAdd,
+}: {
+  serviceTypeId: string;
+  view: WeeksView;
+  /** Open seats that can be filled together; none hides the button. */
+  openCount: number;
+  review: {
+    readonly adding: boolean;
+    readonly added: number;
+    readonly picked: number;
+    readonly remaining: number;
+  } | null;
+  onFill: () => void;
+  onCancel: () => void;
+  onAdd: () => void;
+}) => (
+  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+    <h1 className="sr-only">Weeks</h1>
+    <ServiceTypeSelect serviceTypeId={serviceTypeId} />
+    {review === null ? (
+      <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
+        {openCount === 0 ? null : (
+          <Button type="button" variant="secondary" onClick={onFill}>
+            <Sparkles aria-hidden />
+            Fill {openCount} open
+          </Button>
+        )}
+        <WeeksViewTabs view={view} />
+      </div>
+    ) : (
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={review.adding}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          disabled={review.adding || review.remaining === 0}
+          onClick={onAdd}
+        >
+          {review.adding ? <Spinner /> : null}
+          {review.adding
+            ? `Adding ${review.added + 1} of ${review.picked}`
+            : `Add ${review.remaining || ""}`.trim()}
+        </Button>
+      </div>
+    )}
+  </header>
+);
+
 /** A service type's coming weeks side by side, filled together so no one carries every week. */
-export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
+export const WeeksPage = ({
+  serviceTypeId,
+  view,
+}: {
+  serviceTypeId: string;
+  view: WeeksView;
+}) => {
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
@@ -152,12 +247,12 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
     serviceTypeId,
     onFilled: closeReview,
   });
-  const isReviewing = reviewWeeks.length > 0;
   const remaining = [...review.picks.values()].filter(
     ({ seat }) => !added.has(seat.key)
   );
   const fillable = openWeeks(weeks);
   const canFill =
+    view === "positions" &&
     fillable.length > 0 &&
     weeks.every(({ current }) => current) &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
@@ -178,47 +273,29 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
 
   return (
     <PageShell layout="fill">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="sr-only">Weeks</h1>
-        <ServiceTypeSelect serviceTypeId={serviceTypeId} />
-        {isReviewing ? (
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={adding !== null}
-              onClick={closeReview}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={adding !== null || remaining.length === 0}
-              onClick={() => {
-                void fill(remaining);
-              }}
-            >
-              {adding === null ? null : <Spinner />}
-              {adding === null
-                ? `Add ${remaining.length || ""}`.trim()
-                : `Adding ${added.size + 1} of ${review.picks.size}`}
-            </Button>
-          </div>
-        ) : null}
-        {!isReviewing && canFill ? (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              reset();
-              setReviewWeeks(fillable);
-            }}
-          >
-            <Sparkles aria-hidden />
-            Fill {countSeats(fillable)} open
-          </Button>
-        ) : null}
-      </header>
+      <WeeksHeader
+        serviceTypeId={serviceTypeId}
+        view={view}
+        openCount={canFill ? countSeats(fillable) : 0}
+        review={
+          reviewWeeks.length > 0
+            ? {
+                adding: adding !== null,
+                added: added.size,
+                picked: review.picks.size,
+                remaining: remaining.length,
+              }
+            : null
+        }
+        onFill={() => {
+          reset();
+          setReviewWeeks(fillable);
+        }}
+        onCancel={closeReview}
+        onAdd={() => {
+          void fill(remaining);
+        }}
+      />
       {error === null ? null : (
         <LoadErrorAlert
           title="Couldn’t load some weeks"
@@ -258,7 +335,9 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                         scope="col"
                         className={`${positionColumnClassName} bg-card top-0 z-20`}
                       >
-                        <span className="sr-only">Position</span>
+                        <span className="sr-only">
+                          {view === "people" ? "Person" : "Position"}
+                        </span>
                       </th>
                       {weeks.map((week) => (
                         <th
@@ -275,27 +354,36 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
                     </tr>
                   </thead>
                   {buildWeeksGrid(weeks.map(({ groups }) => groups)).map(
-                    (team) => (
-                      <WeeksTeam
-                        key={team.teamId}
-                        serviceTypeId={serviceTypeId}
-                        team={team}
-                        weeks={weeks}
-                        renderCell={({ week, position, conflicts }) => (
-                          <WeekCell
-                            serviceTypeId={serviceTypeId}
-                            week={week}
-                            position={position}
-                            conflicts={conflicts}
-                            seats={seatsFor(week.plan.id, position)}
-                            review={review}
-                            added={added}
-                            failures={failures}
-                            adding={adding}
-                          />
-                        )}
-                      />
-                    )
+                    (team) =>
+                      view === "people" ? (
+                        <WeeksPeopleTeam
+                          key={team.teamId}
+                          serviceTypeId={serviceTypeId}
+                          teamId={team.teamId}
+                          teamName={team.teamName}
+                          weeks={weeks}
+                        />
+                      ) : (
+                        <WeeksTeam
+                          key={team.teamId}
+                          serviceTypeId={serviceTypeId}
+                          team={team}
+                          weeks={weeks}
+                          renderCell={({ week, position, conflicts }) => (
+                            <WeekCell
+                              serviceTypeId={serviceTypeId}
+                              week={week}
+                              position={position}
+                              conflicts={conflicts}
+                              seats={seatsFor(week.plan.id, position)}
+                              review={review}
+                              added={added}
+                              failures={failures}
+                              adding={adding}
+                            />
+                          )}
+                        />
+                      )
                   )}
                   <NoWeekPositions weeks={weeks} />
                 </table>

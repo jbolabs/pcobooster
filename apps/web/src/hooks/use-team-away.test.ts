@@ -55,6 +55,7 @@ const weekOf = (planId: string, dateKey: string, times: string[]) => ({
 
 /** Ana is away 5 PM to 9 PM on Sunday, January 3. */
 const away = {
+  members: [],
   byPlanId: new Map(),
   blockedByPersonId: new Map([
     [

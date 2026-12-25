@@ -21,7 +21,9 @@ import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 
-const headingClassName = "bg-muted/40 border-border/60 border-t";
+// Opaque, so nothing shows through the name while the weeks scroll under it.
+const headingClassName =
+  "bg-card from-muted/40 to-muted/40 border-border/60 border-t bg-linear-to-r";
 
 const AwayPeople = ({
   teamName,
