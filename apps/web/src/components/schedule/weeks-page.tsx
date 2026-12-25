@@ -38,7 +38,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import {
+  usePlanControls,
+  useServiceTypeAbilities,
+} from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
@@ -275,6 +278,7 @@ export const WeeksPage = ({
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
   const abilities = useServiceTypeAbilities(serviceTypeId);
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
@@ -423,6 +427,7 @@ export const WeeksPage = ({
                               serviceTypeId={serviceTypeId}
                               week={week}
                               position={position}
+                              canSchedule={canScheduleTeam(team.teamId)}
                               conflicts={conflicts}
                               seats={
                                 usuallyOpen
