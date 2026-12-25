@@ -428,7 +428,8 @@
           "htmlDetails": "",
           "customArrangementSequence": [],
           "key": {"id": "550211", "name": "Original", "startingKey": "D", "endingKey": null},
-          "layout": {"id": "550201", "name": "Default Layout"}
+          "layout": {"id": "550201", "name": "Default Layout"},
+          "notes": [{"id": "9211", "category": "Band", "content": "Bass out until chorus 2"}, {"id": "9212", "category": "Sound", "content": "Click only in the ears for the tag"}]
         },
         {
           "song": {"lastScheduledAt": "2026-09-20T16:00:00.000Z", "id": "5509", "title": "Kingdom Come Slowly", "author": "Ruth Okafor", "themes": "Kingdom, Patience"},

@@ -104,6 +104,28 @@ describe("chart readings", () => {
     );
   });
 
+  it("writes the chart for a B♭ instrument, whatever the capo", () => {
+    const target = resolveChartTarget(chart, "key-k1");
+    const song = { capo: 3 };
+    const reading = readChart(chart, target, song, "Bb");
+    // A trumpet reads A to sound in G.
+    expect([reading.key, reading.written, reading.fingered]).toStrictEqual([
+      "G",
+      "A",
+      null,
+    ]);
+    expect(reading.lines[1]).toStrictEqual({
+      kind: "lyric",
+      segments: [
+        { chord: "A", text: "Rise, my " },
+        { chord: "E/G#", text: "soul" },
+      ],
+    });
+    expect(playedKeyLabel(target, reading, song)).toBe(
+      "Original (G) · Written A"
+    );
+  });
+
   it("shows the lyrics without chord lines or inline chords", () => {
     expect(readChart(chart, { kind: "lyrics" }).lines).toStrictEqual([
       { kind: "heading", text: "CHORUS" },
