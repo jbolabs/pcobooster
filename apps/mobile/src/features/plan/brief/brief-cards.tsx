@@ -23,6 +23,7 @@ import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
 import { RemovedSongs } from "../removed-songs";
@@ -42,6 +43,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + Spacing.xxs,
   },
+  rowStacked: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    gap: Spacing.xxs,
+  },
+  stacked: { flex: 0, gap: Spacing.xxs },
   divided: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -59,10 +66,26 @@ const styles = StyleSheet.create({
   },
 });
 
-/** The column every time of day lines up in, wide enough for the reader's text size. */
-const useTimeColumn = () => {
+/**
+ * A row's columns, the time of day's wide enough for the reader's text size. At the largest sizes
+ * two would break words, so they stack.
+ */
+const useColumns = (divided: boolean) => {
   const { fontScale } = useWindowDimensions();
-  return { width: TIME_WIDTH * Math.max(1, fontScale) };
+  const isStacked = useIsAccessibilitySize();
+  return {
+    // A row turned back from a stack keeps the stack's sizes, so it starts over.
+    key: isStacked ? "stacked" : "beside",
+    row: [
+      styles.row,
+      isStacked ? styles.rowStacked : null,
+      divided ? styles.divided : null,
+    ],
+    time: isStacked ? null : { width: TIME_WIDTH * Math.max(1, fontScale) },
+    fill: isStacked ? styles.stacked : styles.fill,
+    position: isStacked ? null : styles.position,
+    people: isStacked ? styles.stacked : styles.people,
+  };
 };
 
 /** A card that is still loading, failed, or has nothing in it. */
@@ -104,13 +127,13 @@ const TimeRow = ({
   divided: boolean;
 }) => {
   const timeZone = useOrgTimeZone();
-  const timeColumn = useTimeColumn();
+  const columns = useColumns(divided);
   return (
-    <View accessible style={[styles.row, divided ? styles.divided : null]}>
-      <AppText font="rowDetail" style={timeColumn} tabular weight="medium">
+    <View accessible key={columns.key} style={columns.row}>
+      <AppText font="rowDetail" style={columns.time} tabular weight="medium">
         {formatTimeOfDay(time.startsAt, timeZone)}
       </AppText>
-      <View style={styles.fill}>
+      <View style={columns.fill}>
         <AppText font="rowDetail">{time.name}</AppText>
         {change === null ? null : (
           <AppText color={colors.statusPendingText} font="meta" tabular>
@@ -217,12 +240,12 @@ const ItemRow = ({
   onOpen: (() => void) | null;
 }) => {
   const timeZone = useOrgTimeZone();
-  const timeColumn = useTimeColumn();
+  const columns = useColumns(divided);
   const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
   const content = (
     <>
-      <View style={timeColumn}>
+      <View style={columns.time}>
         {start === null ? null : (
           <AppText color={colors.inkSecondary} font="meta" tabular>
             {start}
@@ -234,7 +257,7 @@ const ItemRow = ({
           </AppText>
         )}
       </View>
-      <View style={styles.fill}>
+      <View style={columns.fill}>
         {item.keyChange === null ? null : (
           <AppText color={colors.statusPendingText} font="meta">
             {item.keyChange}
@@ -259,13 +282,13 @@ const ItemRow = ({
       </View>
     </>
   );
-  const rowStyle = [styles.row, divided ? styles.divided : null];
   return onOpen === null ? (
-    <View accessible style={rowStyle}>
+    <View accessible key={columns.key} style={columns.row}>
       {content}
     </View>
   ) : (
     <Pressable
+      key={columns.key}
       accessibilityHint="Opens the chart"
       accessibilityLabel={
         change === null ? itemLabel(item) : `${itemLabel(item)}. ${change}`
@@ -273,7 +296,7 @@ const ItemRow = ({
       accessibilityRole="button"
       onPress={onOpen}
       style={({ pressed }) => [
-        rowStyle,
+        columns.row,
         pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
       testID={`brief-song-${item.id}`}
@@ -339,34 +362,37 @@ const PositionRow = ({
 }: {
   position: BriefPosition;
   divided: boolean;
-}) => (
-  <View accessible style={[styles.row, divided ? styles.divided : null]}>
-    <AppText
-      color={colors.inkSecondary}
-      font="rowDetail"
-      style={styles.position}
-    >
-      {position.name}
-    </AppText>
-    <View style={styles.people}>
-      {position.people.map((person) => (
-        <AppText key={person.id} font="rowDetail">
-          {person.name}
-          {person.confirmed ? null : (
-            <AppText color={colors.statusPendingText} font="meta">
-              {"  not confirmed"}
-            </AppText>
-          )}
-        </AppText>
-      ))}
-      {position.openCount === 0 ? null : (
-        <AppText color={colors.statusDeclinedText} font="rowDetail">
-          {openLabel(position.openCount)}
-        </AppText>
-      )}
+}) => {
+  const columns = useColumns(divided);
+  return (
+    <View accessible key={columns.key} style={columns.row}>
+      <AppText
+        color={colors.inkSecondary}
+        font="rowDetail"
+        style={columns.position}
+      >
+        {position.name}
+      </AppText>
+      <View style={columns.people}>
+        {position.people.map((person) => (
+          <AppText key={person.id} font="rowDetail">
+            {person.name}
+            {person.confirmed ? null : (
+              <AppText color={colors.statusPendingText} font="meta">
+                {"  not confirmed"}
+              </AppText>
+            )}
+          </AppText>
+        ))}
+        {position.openCount === 0 ? null : (
+          <AppText color={colors.statusDeclinedText} font="rowDetail">
+            {openLabel(position.openCount)}
+          </AppText>
+        )}
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 export const BriefTeams = ({ teams }: { teams: readonly BriefTeam[] }) =>
   teams.length === 0 ? (

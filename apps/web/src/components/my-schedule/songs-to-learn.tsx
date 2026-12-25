@@ -48,20 +48,25 @@ interface OwnPlans {
 const SongRow = ({
   song,
   own,
+  isReadingOwn,
   todayKey,
   orgTimeZone,
 }: {
   song: SongToLearn;
   own: OwnPlans | null;
+  /** Their past year is still to come. */
+  isReadingOwn: boolean;
   todayKey: string;
   orgTimeZone: string;
 }) => {
   const { songId, arrangementId, keyId, title, keys } = song;
   // Someone may not be allowed to read a song's history; the row then says nothing about it.
-  const { data: history } = useQuery({
+  const { data: history, isLoading } = useQuery({
     ...createSongHistoryQueryOptions(songId),
     enabled: songId !== null,
   });
+  // Most songs get a note, so its line is held until it is known.
+  const mayGetNote = isLoading || (history !== undefined && isReadingOwn);
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, orgTimeZone, "monthDay");
   const notes = [
@@ -104,8 +109,8 @@ const SongRow = ({
             </SongLink>
           )}
         </span>
-        {notes.length === 0 ? null : (
-          <span className="text-muted-foreground block">
+        {notes.length === 0 && !mayGetNote ? null : (
+          <span className="text-muted-foreground block min-h-lh">
             {notes.map(({ text, changed }, index) => (
               <Fragment key={text}>
                 {index === 0 ? null : " · "}
@@ -141,7 +146,7 @@ const SongDays = ({
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
   useRememberListedSongs(days, plans, beenOnScreen);
   // Someone's own past isn't worth a request until their songs are in view.
-  const { data: ownPlans } = useMyPastYear(beenOnScreen);
+  const { data: ownPlans, isError } = useMyPastYear(beenOnScreen);
   const own = ownPlans === undefined ? null : { plans: ownPlans, aheadPlanIds };
   return (
     <div ref={ref} className="divide-border/60 flex flex-col divide-y">
@@ -160,6 +165,7 @@ const SongDays = ({
                   key={song.songId ?? song.title}
                   song={song}
                   own={own}
+                  isReadingOwn={own === null && !isError}
                   todayKey={todayKey}
                   orgTimeZone={orgTimeZone}
                 />

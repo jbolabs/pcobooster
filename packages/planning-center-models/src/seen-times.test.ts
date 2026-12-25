@@ -5,6 +5,7 @@ import {
   knowOwnTime,
   knowOwnTimeChange,
   knowOwnTimeRemoval,
+  lookAtTimes,
   removedTimeNotes,
   seeTimes,
   serviceTimeNotes,
@@ -178,5 +179,21 @@ describe("times since the last look", () => {
       isKept([SERVICE, AT_SEVEN]),
       isKept([SERVICE, AT_SIX_THIRTY]),
     ]).toStrictEqual([true, false]);
+  });
+
+  it("shows a service where the person moved it while their schedule lags behind", () => {
+    const own = { serviceTimes: [SERVICE.startsAt], otherTimeIds: [] };
+    const first = lookAtTimes(undefined, [SERVICE], TUESDAY, own);
+    const atEight = { ...SERVICE, startsAt: new Date("2026-12-27T16:00:00Z") };
+    const moved = lookAtTimes(
+      knowOwnTimeChange(first, [SERVICE], [atEight]),
+      [atEight],
+      TUESDAY,
+      own
+    );
+    expect([
+      currentServiceTimes(own.serviceTimes, moved),
+      serviceTimeNotes(moved, PACIFIC),
+    ]).toStrictEqual([[new Date("2026-12-27T16:00:00Z")], []]);
   });
 });

@@ -5,8 +5,9 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Waiting for your answer.*"
     timeout: 30000
+# iOS puts a narrow space before AM and PM.
 - scrollUntilVisible:
-    element: ".*Rehearsal, Thu, Oct 1, 7:00 PM.*"
+    element: ".*Rehearsal, Thu, Oct 1, 7:00.PM.*"
     centerElement: true
 - assertNotVisible: ".*oved from.*"
 # Back to the top, where a pull reads the times again.
@@ -19,16 +20,19 @@ appId: com.pcobooster.ios
           start: 50%, 35%
           end: 50%, 85%
           duration: 500
-- waitForAnimationToEnd:
-    timeout: 25000
-- swipe:
-    start: 50%, 35%
-    end: 50%, 85%
-    duration: 500
-- waitForAnimationToEnd:
-    timeout: 4000
+- repeat:
+    while:
+      notVisible: ".*oved from.*"
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 35%
+          end: 50%, 85%
+          duration: 500
+      - waitForAnimationToEnd:
+          timeout: 4000
 - scrollUntilVisible:
-    element: ".*Moved from 7:00 PM.*"
+    element: ".*Moved from 7:00.PM.*"
     centerElement: true
-- assertVisible: ".*11:30 AM service moved from 11:00 AM.*"
+- assertVisible: ".*11:30.AM service moved from 11:00.AM.*"
 - takeScreenshot: times-moved-schedule

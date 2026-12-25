@@ -85,21 +85,26 @@ interface OwnPlans {
 const SongRow = ({
   song,
   own,
+  isReadingOwn,
   todayKey,
   onOpen,
 }: {
   song: SongToLearn;
   own: OwnPlans | null;
+  /** Their past year is still to come. */
+  isReadingOwn: boolean;
   todayKey: string;
   onOpen: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
   const { songId, title, keys, date } = song;
   // Someone may not be allowed to read a song's history; the row then says nothing about it.
-  const { data: history } = useVisibleQuery({
+  const { data: history, isLoading } = useVisibleQuery({
     ...songsReads.schedule(useProductClient(), songId ?? ""),
     enabled: songId !== null,
   });
+  // Most songs get a note, so its line is held until it is known.
+  const mayGetNote = isLoading || (history !== undefined && isReadingOwn);
   const formatDay = (day: Date) =>
     formatCalendarDateLabel(day, timeZone, "monthDay");
   const notes = [
@@ -142,8 +147,9 @@ const SongRow = ({
     >
       <View style={styles.text}>
         <AppText font="rowTitle">{title}</AppText>
-        {notes.length === 0 ? null : (
+        {notes.length === 0 && !mayGetNote ? null : (
           <AppText color={colors.inkSecondary} font="rowDetail" tabular>
+            {notes.length === 0 ? " " : null}
             {notes.map(({ text, changed }, index) => (
               <Fragment key={text}>
                 {index === 0 ? null : " · "}
@@ -197,7 +203,7 @@ export const SongsToLearn = ({
   );
   useRememberSongs(shown);
   // Someone's own past isn't worth a request until their songs are in view.
-  const { data: pastYear } = useVisibleQuery({
+  const { data: pastYear, isError } = useVisibleQuery({
     ...myScheduleReads.pastYear(useProductClient()),
     enabled: isOnScreen,
   });
@@ -250,6 +256,7 @@ export const SongsToLearn = ({
                         )
                       );
                     }}
+                    isReadingOwn={own === null && !isError}
                     own={own}
                     song={song}
                     todayKey={todayKey}

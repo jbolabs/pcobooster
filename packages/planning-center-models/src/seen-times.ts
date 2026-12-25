@@ -14,6 +14,8 @@ const seenTimeSchema = Schema.Struct({
   timeType: Schema.Literals(["service", "rehearsal", "other"]),
   /** Whether the person was on it when their own schedule last showed it. */
   isTheirs: Schema.Boolean,
+  /** When their schedule last said this service starts; it can lag behind the plan. */
+  listedAt: Schema.NullOr(Schema.Date),
   /** The day the person first saw that it was gone; null while it is on the plan. */
   removedOn: Schema.NullOr(Schema.String),
   change: Schema.NullOr(
@@ -42,13 +44,14 @@ const MAX_PLANS = 60;
 
 const seenNow = (
   time: PlanTime,
-  isTheirs: boolean,
+  known: SeenTime | undefined,
   change: SeenTime["change"]
 ): SeenTime => ({
   startsAt: time.startsAt,
   name: planTimeName(time),
   timeType: time.timeType,
-  isTheirs,
+  isTheirs: known?.isTheirs ?? false,
+  listedAt: known?.listedAt ?? null,
   removedOn: null,
   change,
 });
@@ -59,21 +62,17 @@ const seeAgain = (
   today: string
 ): SeenTime => {
   if (known === undefined) {
-    return seenNow(time, false, { seenOn: today, before: null });
+    return seenNow(time, undefined, { seenOn: today, before: null });
   }
   // A change stays marked for the rest of the day it was seen, so one glance doesn't lose it.
   const change = known.change?.seenOn === today ? known.change : null;
   const isSame = time.startsAt.getTime() === known.startsAt.getTime();
   if (isSame || (change !== null && change.before === null)) {
-    return seenNow(time, known.isTheirs, change);
+    return seenNow(time, known, change);
   }
   const before = change?.before ?? known.startsAt;
   const isBack = before.getTime() === time.startsAt.getTime();
-  return seenNow(
-    time,
-    known.isTheirs,
-    isBack ? null : { seenOn: today, before }
-  );
+  return seenNow(time, known, isBack ? null : { seenOn: today, before });
 };
 
 /**
@@ -87,7 +86,7 @@ export const seeTimes = (
 ): SeenTimes => {
   if (known === undefined || Object.keys(known).length === 0) {
     return Object.fromEntries(
-      times.map((time) => [time.id, seenNow(time, false, null)])
+      times.map((time) => [time.id, seenNow(time, undefined, null)])
     );
   }
   const seen = new Map(
@@ -117,22 +116,25 @@ export const withOwnTimes = (
 ): SeenTimes => {
   const starts = new Set(serviceTimes.map((time) => time.getTime()));
   const otherIds = new Set(otherTimeIds);
-  // A schedule read before the plan's times still has a moved service where it was.
-  const isTheirService = ({ startsAt, change }: SeenTime) =>
-    starts.size === 0 ||
-    starts.has(startsAt.getTime()) ||
-    starts.has(change?.before?.getTime() ?? Number.NaN);
+  const own = (id: string, time: SeenTime): SeenTime => {
+    if (time.timeType !== "service") {
+      return { ...time, isTheirs: otherIds.has(id) };
+    }
+    // A schedule read before the plan's times still has a moved service where it was.
+    const listedAt =
+      [time.startsAt, time.change?.before, time.listedAt].find((start) =>
+        starts.has(start?.getTime() ?? Number.NaN)
+      ) ?? null;
+    return {
+      ...time,
+      isTheirs: starts.size === 0 || listedAt !== null,
+      listedAt,
+    };
+  };
   return Object.fromEntries(
     Object.entries(seen).map(([id, time]) => [
       id,
-      time.removedOn === null
-        ? {
-            ...time,
-            isTheirs:
-              otherIds.has(id) ||
-              (time.timeType === "service" && isTheirService(time)),
-          }
-        : time,
+      time.removedOn === null ? own(id, time) : time,
     ])
   );
 };
@@ -155,13 +157,10 @@ export const currentServiceTimes = (
 ): Date[] => {
   const listed = new Set(serviceTimes.map((time) => time.getTime()));
   const movedTo = new Map(
-    Object.values(seen).flatMap(({ timeType, startsAt, change }) =>
-      timeType !== "service" ||
-      change?.before === undefined ||
-      change.before === null ||
-      listed.has(startsAt.getTime())
+    Object.values(seen).flatMap(({ listedAt, removedOn, startsAt }) =>
+      listedAt === null || removedOn !== null || listed.has(startsAt.getTime())
         ? []
-        : [[change.before.getTime(), startsAt] as const]
+        : [[listedAt.getTime(), startsAt] as const]
     )
   );
   return serviceTimes
@@ -172,7 +171,7 @@ export const currentServiceTimes = (
 /** What the person knows once they added or changed a time themselves, which is no news to them. */
 export const knowOwnTime = (known: SeenTimes, time: PlanTime): SeenTimes => ({
   ...known,
-  [time.id]: seenNow(time, known[time.id]?.isTheirs ?? false, null),
+  [time.id]: seenNow(time, known[time.id], null),
 });
 
 /** The same once they removed one. */
