@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ReplayMask } from "@/lib/replay-mask";
@@ -35,6 +35,7 @@ const NOT_STARTED: LeaderProgress = {
 export const useScheduleLeader = (onSaved: () => void) => {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState(NOT_STARTED);
+  const announcement = useRef<string | number | undefined>();
 
   const undo = async (input: AssignPersonInput, saved: SavedLeader) => {
     const { personStays, keysStay } = await undoLeader(
@@ -78,7 +79,7 @@ export const useScheduleLeader = (onSaved: () => void) => {
         : undefined,
     };
     if (failures.size > 0) {
-      toast.error(
+      announcement.current = toast.error(
         <>
           {added}. {keysLabel(failures.size)} didn’t change.
         </>,
@@ -103,6 +104,10 @@ export const useScheduleLeader = (onSaved: () => void) => {
     input: AssignPersonInput,
     changes: readonly LeaderKeyChange[]
   ): Promise<boolean> => {
+    // On a retry, its Undo would cover only what was saved before.
+    if (announcement.current !== undefined) {
+      toast.dismiss(announcement.current);
+    }
     const run = await scheduleLeader(
       queryClient,
       input,
