@@ -31,8 +31,13 @@ export const confirmPlanItemCreation = async ({
 }): Promise<ConfirmedPlanItemCreation> => {
   await queryClient.cancelQueries({ queryKey });
   queryClient.setQueryData<PlanItem[]>(queryKey, (current = []) => {
-    if (current.some((row) => row.id === optimisticItemId)) {
-      return replacePlanItemById(current, optimisticItemId, item);
+    const shown = current.find((row) => row.id === optimisticItemId);
+    if (shown !== undefined) {
+      // Saved at the end for now; it keeps the place it is about to be moved to.
+      return replacePlanItemById(current, optimisticItemId, {
+        ...item,
+        sequence: shown.sequence,
+      });
     }
     if (current.some((row) => row.id === item.id)) {
       return replacePlanItemById(current, item.id, item);

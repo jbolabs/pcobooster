@@ -49,6 +49,7 @@
     "./plan-brief": "./src/plan-brief.ts",
     "./plan-overview": "./src/plan-overview.ts",
     "./service-parts": "./src/service-parts.ts",
+    "./song-place": "./src/song-place.ts",
     "./spare-items": "./src/spare-items.ts",
     "./warm-up": "./src/warm-up.ts",
     "./scheduling-notifications": "./src/scheduling-notifications.ts",

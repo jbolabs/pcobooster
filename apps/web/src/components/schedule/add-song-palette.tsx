@@ -30,11 +30,13 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { ServiceChoice } from "@/hooks/use-plan-services";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
 import {
@@ -432,6 +434,25 @@ const TappedSongPreview = ({
   </div>
 );
 
+const ServiceTabs = ({ choice }: { choice: ServiceChoice | undefined }) =>
+  choice === undefined || choice.services.length === 0 ? null : (
+    <Tabs
+      className="mx-3 mt-2"
+      value={choice.timeId}
+      onValueChange={(timeId: string) => {
+        choice.choose(timeId);
+      }}
+    >
+      <TabsList aria-label="Service">
+        {choice.services.map(({ timeId, label }) => (
+          <TabsTrigger key={timeId} value={timeId}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+
 interface AddSongPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -446,6 +467,8 @@ interface AddSongPaletteProps {
   otherSets?: ReadonlyMap<string, string>;
   /** The set's day, such as "Jan 10", where the page behind shows several. */
   dayLabel?: string;
+  /** Which service to add to, where the plan holds several. */
+  service?: ServiceChoice;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
@@ -466,6 +489,7 @@ export const AddSongPalette = ({
   planSongIds,
   otherSets,
   dayLabel,
+  service,
   pendingSongId,
   onChooseSong,
   onNewSong,
@@ -594,6 +618,7 @@ export const AddSongPalette = ({
           }
           autoFocus
         />
+        <ServiceTabs choice={service} />
         <div
           className={cn(
             "mt-1 grid h-[min(26rem,60svh)] grid-cols-1",

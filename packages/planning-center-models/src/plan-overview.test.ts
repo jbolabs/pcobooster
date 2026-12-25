@@ -248,6 +248,19 @@ describe(summarizeOrder, () => {
     expect(order.itemCount).toBe(4);
   });
 
+  it("sets backups apart, but still counts their missing keys", () => {
+    const order = summarizeOrder([
+      songItem("a", 1, { id: "k", name: "", startingKey: "D", endingKey: "D" }),
+      planItem({ id: "h", itemType: "header", title: "Backup", sequence: 2 }),
+      songItem("b", 3, null),
+    ]);
+    expect([
+      order.songs.map(({ id }) => id),
+      order.backups.map(({ id }) => id),
+      order.songsWithoutKey,
+    ]).toStrictEqual([["a"], ["b"], 1]);
+  });
+
   it("shows one key when the song ends where it starts", () => {
     const order = summarizeOrder([
       songItem("a", 1, { id: "k", name: "", startingKey: "D", endingKey: "D" }),

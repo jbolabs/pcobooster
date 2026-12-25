@@ -2,11 +2,12 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import {
   createOptimisticSongPlanItem,
   insertPlanItem,
-  nextPlanItemSequence,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { SungItem } from "@pcobooster/planning-center-models/recent-sets";
+import { withSongsPlaced } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
+  PlanTime,
   SongCatalogEntry,
 } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
 import { newSongItem, songItemAgain } from "@/lib/new-song-item";
+import { placeAddedSongs } from "@/lib/place-added-songs";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
 import {
   applyPlanItemsOptimisticUpdate,
@@ -32,6 +34,8 @@ const UNDO_MS = 8000;
 interface SetAddress {
   readonly serviceTypeId: string;
   readonly planId: string;
+  /** Which service the songs are for, when the plan holds several in one order. */
+  readonly timeId: string | null;
 }
 
 export interface SongToAdd {
@@ -80,11 +84,35 @@ const dropItems = (
   );
 };
 
+const optimisticItemOf = ({
+  song,
+  earlier,
+  optimisticItemId,
+}: SongToAdd): PlanItem => {
+  // Placing it gives it its number.
+  const item = createOptimisticSongPlanItem(optimisticItemId, song, 0);
+  return earlier === null
+    ? item
+    : {
+        ...item,
+        title: earlier.title,
+        arrangement: earlier.arrangement,
+        key: earlier.key,
+        length: earlier.length,
+      };
+};
+
 /** Whether the item was removed. */
 const deleteItem = async (set: SetAddress, itemId: string) => {
   try {
     await productClient.run((api) =>
-      api.planItems.delete({ params: { itemId, ...set } })
+      api.planItems.delete({
+        params: {
+          itemId,
+          serviceTypeId: set.serviceTypeId,
+          planId: set.planId,
+        },
+      })
     );
     return true;
   } catch {
@@ -92,7 +120,7 @@ const deleteItem = async (set: SetAddress, itemId: string) => {
   }
 };
 
-/** Saves one song already shown at the end of the set; if it can't be, it leaves the set. */
+/** Saves one song already shown in the set; if it can't be, it leaves the set. */
 const saveSong = async (
   queryClient: QueryClient,
   set: SetAddress,
@@ -106,14 +134,17 @@ const saveSong = async (
         await songOptionsOf(queryClient, song.id, set.serviceTypeId)
       );
     const created = await productClient.run((api) =>
-      api.planItems.create({ params: set, payload })
+      api.planItems.create({
+        params: { serviceTypeId: set.serviceTypeId, planId: set.planId },
+        payload,
+      })
     );
     const { item } = await confirmPlanItemCreation({
       queryClient,
       queryKey: queryKeys.planItems(set.serviceTypeId, set.planId),
       item: created,
       optimisticItemId,
-      // Planning Center puts a new item at the end, which is where it belongs.
+      // They are moved together once all are saved.
       place: async () => {
         await Promise.resolve();
       },
@@ -161,6 +192,7 @@ const announce = (
   dateLabel: string,
   added: readonly PlanItem[],
   failed: readonly FailedSong[],
+  isPlaced: boolean,
   onUndo: () => void
 ) => {
   const [first] = added;
@@ -168,6 +200,11 @@ const announce = (
     toast(
       `Added ${added.length === 1 ? quoted([first]) : `${added.length} songs`} to ${dateLabel}`,
       { duration: UNDO_MS, action: { label: "Undo", onClick: onUndo } }
+    );
+  }
+  if (!isPlaced) {
+    toast.error(
+      `${quoted(added)} couldn’t be moved up to the other songs. Look at the end of the plan.`
     );
   }
   const [failure] = failed;
@@ -183,15 +220,15 @@ const announce = (
 };
 
 /**
- * Adds songs to the end of one set, shown there at once. They are saved one after another, so
- * they land in the order given, and one that fails leaves the others in place.
+ * Adds songs to one set after those it has, shown there at once. They are saved one after
+ * another, so they land in the order given, and one that fails leaves the others in place.
  */
 export const useAddSongsToSet = (set: SetAddress, dateLabel: string) => {
-  const { serviceTypeId, planId } = set;
+  const { serviceTypeId, planId, timeId } = set;
   const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
   return useMutation<
-    { added: PlanItem[]; failed: FailedSong[] },
+    { added: PlanItem[]; failed: FailedSong[]; isPlaced: boolean },
     Error,
     readonly SongToAdd[],
     { snapshot: PlanItemsOptimisticSnapshot }
@@ -204,29 +241,14 @@ export const useAddSongsToSet = (set: SetAddress, dateLabel: string) => {
         snapshot: applyPlanItemsOptimisticUpdate(
           queryClient,
           queryKey,
-          (current) => {
-            let items = current;
-            for (const { song, earlier, optimisticItemId } of songs) {
-              const item = createOptimisticSongPlanItem(
-                optimisticItemId,
-                song,
-                nextPlanItemSequence(items)
-              );
-              items = insertPlanItem(
-                items,
-                earlier === null
-                  ? item
-                  : {
-                      ...item,
-                      title: earlier.title,
-                      arrangement: earlier.arrangement,
-                      key: earlier.key,
-                      length: earlier.length,
-                    }
-              );
-            }
-            return items;
-          }
+          (current) =>
+            withSongsPlaced(current, songs.map(optimisticItemOf), {
+              times:
+                queryClient.getQueryData<PlanTime[]>(
+                  queryKeys.planTimes(serviceTypeId, planId)
+                ) ?? [],
+              timeId,
+            })
         ),
       };
     },
@@ -242,10 +264,14 @@ export const useAddSongsToSet = (set: SetAddress, dateLabel: string) => {
           added.push(saved);
         }
       }
-      return { added, failed };
+      return {
+        added,
+        failed,
+        isPlaced: await placeAddedSongs(queryClient, set, added, timeId),
+      };
     },
-    onSuccess: ({ added, failed }) => {
-      announce(dateLabel, added, failed, () => {
+    onSuccess: ({ added, failed, isPlaced }) => {
+      announce(dateLabel, added, failed, isPlaced, () => {
         void removeAdded(queryClient, set, added);
       });
     },

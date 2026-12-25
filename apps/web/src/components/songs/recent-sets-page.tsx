@@ -1,6 +1,9 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import { songsSung } from "@pcobooster/planning-center-models/recent-sets";
+import {
+  setSongsOf,
+  songsSung,
+} from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
@@ -127,36 +130,42 @@ const SetBody = ({
   if (data === undefined) {
     return <SetSongsSkeleton />;
   }
-  const songs = data.filter(
-    ({ id, itemType }) => itemType === "song" && !heldIds.has(id)
-  );
+  const set = setSongsOf(data);
+  const isShown = ({ id }: PlanItem) => !heldIds.has(id);
+  const songs = set.songs.filter(isShown);
+  const backups = set.backups.filter(isShown);
+  const rows = {
+    newSongs,
+    pointed,
+    renderKey: canEdit
+      ? (item: PlanItem) => (
+          <SongKeyMenu
+            item={item}
+            isQuiet
+            serviceTypeId={serviceTypeId}
+            onChange={(arrangement, key) => {
+              changeKey(item, arrangement, key);
+            }}
+            onRemove={() => {
+              remove(item, dateLabel);
+            }}
+          />
+        )
+      : null,
+  };
   return (
     <>
-      {songs.length === 0 ? (
+      {songs.length === 0 && backups.length === 0 ? (
         <p className="text-muted-foreground py-1 text-sm">No songs</p>
-      ) : (
-        <SetSongs
-          songs={songs}
-          newSongs={newSongs}
-          pointed={pointed}
-          renderKey={
-            canEdit
-              ? (item) => (
-                  <SongKeyMenu
-                    item={item}
-                    isQuiet
-                    serviceTypeId={serviceTypeId}
-                    onChange={(arrangement, key) => {
-                      changeKey(item, arrangement, key);
-                    }}
-                    onRemove={() => {
-                      remove(item, dateLabel);
-                    }}
-                  />
-                )
-              : null
-          }
-        />
+      ) : null}
+      {songs.length === 0 ? null : <SetSongs songs={songs} {...rows} />}
+      {backups.length === 0 ? null : (
+        <>
+          <h4 className="text-muted-foreground pt-1 text-xs font-medium">
+            Backup
+          </h4>
+          <SetSongs songs={backups} {...rows} />
+        </>
       )}
       {renderAction(data)}
     </>
