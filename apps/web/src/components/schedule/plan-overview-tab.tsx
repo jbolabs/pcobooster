@@ -31,7 +31,6 @@ import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
-import { readFailureOf } from "@/lib/load-failure";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -134,7 +133,7 @@ export const PlanOverviewTab = ({
   const isLoading = queries.some(
     (query) => query.data === undefined && query.error === null
   );
-  const incomplete = readFailureOf(queries) !== null;
+  const incomplete = queries.some((query) => query.error !== null);
 
   return (
     <OverviewLayout
