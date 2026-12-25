@@ -28,6 +28,7 @@ const brief: Brief = {
     {
       id: "h1",
       kind: "header",
+      song: null,
       title: "Worship",
       startsAt: null,
       length: null,
@@ -43,6 +44,7 @@ const brief: Brief = {
     {
       id: "s1",
       kind: "song",
+      song: null,
       title: "Morning Light",
       startsAt: new Date("2026-12-28T17:05:00Z"),
       length: 330,
