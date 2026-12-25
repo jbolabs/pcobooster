@@ -225,11 +225,13 @@ export const TeamRoster = ({
   );
 
   return (
-    <Panel className="shrink-0">
+    // Clipped rather than hidden, so the headings can stick to the top of the page.
+    <Panel className="shrink-0 overflow-clip">
       {/* The columns need the page's width, not the screen's: a tablet's sidebar takes its share. */}
       <div className="hidden @3xl:block">
         <Table className="table-fixed">
-          <TableHeader>
+          {/* The offset is the space above the first thing on a page. */}
+          <TableHeader className="sticky -top-4 z-10">
             <TableRow className="[&>th]:h-9">
               <SortHeader
                 sort="name"
