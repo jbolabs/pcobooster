@@ -29,6 +29,7 @@ import {
   resolvedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import {
@@ -43,8 +44,12 @@ import {
 import { timeTint } from "./time-colors";
 
 const styles = StyleSheet.create({
+  details: { flex: 1, gap: 4 },
+  detailsStacked: { gap: 4 },
   // A ring in the card's color keeps overlapping initials apart.
   face: { backgroundColor: colors.surfaceCard, borderRadius: 14, padding: 2 },
+  mark: { borderRadius: 999, width: 3 },
+  markStacked: { borderRadius: 999, height: 3, width: 40 },
   more: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
@@ -54,6 +59,7 @@ const styles = StyleSheet.create({
     minWidth: 24,
     paddingHorizontal: 6,
   },
+  clock: { alignItems: "flex-end", width: 74 },
   overlap: { marginLeft: -8 },
 });
 
@@ -71,6 +77,7 @@ const TimeRowContent = ({
   const people = peopleAtTime(time.id, groups);
   const summary = rowAssignments(time, groups);
   const end = endClock(time, zone);
+  const stacked = useIsAccessibilitySize();
   return (
     <Pressable
       testID={`time-row-${time.id}`}
@@ -78,7 +85,7 @@ const TimeRowContent = ({
       onPress={onOpen}
       disabled={isPlaceholderId(time.id)}
       style={{
-        flexDirection: "row",
+        flexDirection: stacked ? "column" : "row",
         backgroundColor: colors.surfaceCard,
         gap: 12,
         paddingHorizontal: 16,
@@ -86,7 +93,7 @@ const TimeRowContent = ({
         opacity: isPlaceholderId(time.id) ? 0.55 : 1,
       }}
     >
-      <View style={{ width: 74, alignItems: "flex-end" }}>
+      <View style={stacked ? null : styles.clock}>
         <AppText font="rowTitle" tabular>
           {formatTimeOfDay(time.startsAt, zone)}
         </AppText>
@@ -97,9 +104,12 @@ const TimeRowContent = ({
         )}
       </View>
       <View
-        style={{ width: 3, borderRadius: 999, backgroundColor: timeTint(time) }}
+        style={[
+          stacked ? styles.markStacked : styles.mark,
+          { backgroundColor: timeTint(time) },
+        ]}
       />
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={stacked ? styles.detailsStacked : styles.details}>
         <View style={{ gap: 2 }}>
           <AppText font="rowTitleEmphasized">{timeTitle(time)}</AppText>
           <AppText font="rowDetail" color={colors.inkSecondary}>
@@ -110,7 +120,11 @@ const TimeRowContent = ({
           {summary === null ? null : (
             <Glyph symbol="people" size={13} color={colors.inkTertiary} />
           )}
-          <AppText font="meta" color={colors.inkSecondary}>
+          <AppText
+            font="meta"
+            color={colors.inkSecondary}
+            style={{ flexShrink: 1 }}
+          >
             {summary ?? "No teams assigned"}
           </AppText>
           {people.length === 0 ? null : (

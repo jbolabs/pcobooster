@@ -43,7 +43,13 @@ export const SwipeActionButton = ({
     style={[styles.action, { backgroundColor: tint }]}
   >
     <Glyph symbol={symbol} size={20} color={ACTION_LABEL} />
-    <AppText font="footnote" weight="semibold" color={ACTION_LABEL}>
+    <AppText
+      font="footnote"
+      weight="semibold"
+      color={ACTION_LABEL}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+    >
       {title}
     </AppText>
   </Pressable>

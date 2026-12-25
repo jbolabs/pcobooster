@@ -13,6 +13,7 @@ import { Hairline } from "../../../components/hairline";
 import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { useOfferUndo } from "../../../lib/undo";
 import { useContentAccess } from "../content-access";
@@ -44,6 +45,8 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
   const zone = useOrgTimeZone();
   const clock = useClock();
   const insets = useSafeAreaInsets();
+  // Its labels can’t grow with the text, and the rows say the same.
+  const largeText = useIsAccessibilitySize();
   const times = useQuery(planReads.times(context, ids));
   const groups = useQuery(planReads.groups(context, ids));
   const plan = useQuery(planReads.plan(context, ids));
@@ -112,15 +115,15 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
         {days.map((day) => (
           <SurfaceCard key={day.key} padding="none">
             <CardHeader title={day.label} summary={day.relative} />
-            {day.times.length < 2 ? null : (
+            {day.times.length < 2 || largeText ? null : (
               <View style={styles.timeline}>
                 <TimelineTrack times={day.times} zone={zone} onSelect={open} />
               </View>
             )}
             {day.times.map((time, index) => (
               <View key={time.id}>
-                {index === 0 && day.times.length < 2 ? null : (
-                  <Hairline inset={16} color={colors.hairlineSubtle} />
+                {index === 0 && (day.times.length < 2 || largeText) ? null : (
+                  <Hairline inset={16} trailing={16} />
                 )}
                 <TimeRow
                   time={time}

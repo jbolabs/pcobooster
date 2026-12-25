@@ -12,7 +12,8 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { AppText } from "../design/app-text";
 import { colors, tokenColor } from "../design/colors";
 import { playHaptic } from "../design/haptics";
-import { Radius, Spacing } from "../design/metrics";
+import { Spacing } from "../design/metrics";
+import { useIsAccessibilitySize } from "../design/use-accessibility-size";
 import { UNDO_WINDOW_MS, UndoClearanceContext, UndoContext } from "../lib/undo";
 import type { OfferUndo, Undoable } from "../lib/undo";
 import { TapShield } from "./tap-shield";
@@ -21,7 +22,7 @@ const MAX_WIDTH = 520;
 /** Clear of the tab bar. */
 const BOTTOM = 110;
 /** Clear of the tab bar and the floating buttons over it. */
-const BOTTOM_ABOVE_BUTTONS = 156;
+const BOTTOM_ABOVE_BUTTONS = 160;
 const HEIGHT = 50;
 const PRESSED_OPACITY = 0.85;
 
@@ -38,14 +39,21 @@ const styles = StyleSheet.create({
   bar: {
     alignItems: "center",
     borderCurve: "continuous",
-    borderRadius: Radius.capsule,
+    // A capsule on one line; a taller message keeps its text inside the corners.
+    borderRadius: HEIGHT / 2,
     flexDirection: "row",
     gap: Spacing.lg,
     minHeight: HEIGHT,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.sm,
   },
-  message: { flex: 1 },
+  message: { flexShrink: 1, flexGrow: 1 },
+  stacked: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.lg,
+  },
 });
 
 /** What just went, and the way to get it back. Ink on every appearance, so it reads as new. */
@@ -59,38 +67,46 @@ export const UndoBar = ({
   onUndo: () => void;
   testID: string;
   aboveButtons?: boolean;
-}) => (
-  <View
-    pointerEvents="box-none"
-    style={[styles.place, aboveButtons && styles.aboveButtons]}
-  >
-    <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.entrance}>
-      <Pressable
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={`${message}. Undo`}
-        onPress={onUndo}
-        style={({ pressed }) => [
-          styles.bar,
-          {
-            backgroundColor: pressed
-              ? tokenColor("inkFill", PRESSED_OPACITY)
-              : colors.inkFill,
-          },
-        ]}
+}) => {
+  const stacked = useIsAccessibilitySize();
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.place, aboveButtons && styles.aboveButtons]}
+    >
+      <Animated.View
+        entering={FadeIn}
+        exiting={FadeOut}
+        style={styles.entrance}
       >
-        <View style={styles.message}>
-          <AppText font="rowTitle" color={colors.onInkFill} numberOfLines={3}>
-            {message}
+        <Pressable
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={`${message}. Undo`}
+          onPress={onUndo}
+          style={({ pressed }) => [
+            styles.bar,
+            stacked && styles.stacked,
+            {
+              backgroundColor: pressed
+                ? tokenColor("inkFill", PRESSED_OPACITY)
+                : colors.inkFill,
+            },
+          ]}
+        >
+          <View style={styles.message}>
+            <AppText font="rowTitle" color={colors.onInkFill}>
+              {message}
+            </AppText>
+          </View>
+          <AppText font="rowTitleEmphasized" color={colors.onInkFill}>
+            Undo
           </AppText>
-        </View>
-        <AppText font="rowTitleEmphasized" color={colors.onInkFill}>
-          Undo
-        </AppText>
-      </Pressable>
-    </Animated.View>
-  </View>
-);
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+};
 
 interface Offer {
   readonly id: number;
