@@ -177,7 +177,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
     if (error !== null) {
       return (
         <LoadErrorPage
-          title="Couldn't load sets"
+          title="Couldn’t load sets"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -206,7 +206,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
       />
       {error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't load every set"
+          title="Couldn’t load every set"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -269,7 +269,7 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
       {isPending ? <RecentSetsSkeleton /> : null}
       {serviceTypeId === null && error !== null ? (
         <LoadErrorPage
-          title="Couldn't load sets"
+          title="Couldn’t load sets"
           error={error}
           retrying={isFetching}
           onRetry={() => {

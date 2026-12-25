@@ -133,7 +133,7 @@ export const PlanNeighborList = ({
       ))}
       {plans.length === 0 && loadingCount === 0 ? (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
-          {lookup.isError ? "Couldn't load plans." : `No ${side} plans`}
+          {lookup.isError ? "Couldn’t load plans." : `No ${side} plans`}
         </p>
       ) : null}
     </div>

@@ -338,7 +338,7 @@ export const usePlanTabController = ({
     },
     onError: (error, _kind, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(failureMessage(error, "Couldn't add that."));
+      toast.error(failureMessage(error, "Couldn’t add that."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -441,7 +441,7 @@ export const usePlanTabController = ({
     },
     onError: (error, _song, context) => {
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(failureMessage(error, "Couldn't add the song."));
+      toast.error(failureMessage(error, "Couldn’t add the song."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
@@ -481,7 +481,7 @@ export const usePlanTabController = ({
       );
     },
     onError: (error) => {
-      toast.error(failureMessage(error, "Couldn't remove that."));
+      toast.error(failureMessage(error, "Couldn’t remove that."));
     },
     onSettled: (_result, _error, item) => {
       setPendingDeleteIds((current) => {
@@ -613,7 +613,7 @@ export const usePlanTabController = ({
                 })
               );
             } catch {
-              toast.error(`Couldn't remove “${item.title}”.`);
+              toast.error(`Couldn’t remove “${item.title}”.`);
               void queryClient.invalidateQueries({ queryKey: itemsKey });
             }
           })();
@@ -659,7 +659,7 @@ export const usePlanTabController = ({
     onError: (error, _nextItems, context) => {
       setChosenOrder(null);
       restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
-      toast.error(failureMessage(error, "Couldn't move that."));
+      toast.error(failureMessage(error, "Couldn’t move that."));
     },
     onSettled: (_result, _error, _input, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);

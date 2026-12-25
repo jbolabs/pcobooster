@@ -17,7 +17,7 @@ import type {
 import { Effect } from "effect";
 
 const viewDenied = explainPlanningCenterDenial(
-  "Your Planning Center account can't view songs in Services. Ask a Services administrator for access."
+  "Your Planning Center account can’t view songs in Services. Ask a Services administrator for access."
 );
 
 /** An arrangement's files and its keys' files, read only. */

@@ -259,7 +259,7 @@ const LiveBody = ({
     return (
       <Centered>
         <LoadErrorPage
-          title="Couldn't load the service"
+          title="Couldn’t load the service"
           error={live.error}
           retrying={live.isRetrying}
           onRetry={live.handleRetry}

@@ -254,7 +254,7 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
     checks.push({
       id: "notifications",
       state: "todo",
-      label: `${plural(staffing.unnotified, "person hasn't", "people haven't")} been notified`,
+      label: `${plural(staffing.unnotified, "person hasn’t", "people haven’t")} been notified`,
       view: "lineup",
     });
   }
@@ -262,7 +262,7 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
     checks.push({
       id: "responses",
       state: "todo",
-      label: `${plural(staffing.pending, "person hasn't", "people haven't")} responded`,
+      label: `${plural(staffing.pending, "person hasn’t", "people haven’t")} responded`,
       view: "lineup",
     });
   } else if (staffing.confirmed > 0) {

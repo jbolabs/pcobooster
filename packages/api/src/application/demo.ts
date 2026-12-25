@@ -21,7 +21,7 @@ export const startDemoSession = (
     if (configuration === null || !isDemoAccessKey(configuration, input.key)) {
       return yield* Effect.fail(
         new NotFound({
-          message: "This demo link isn't active.",
+          message: "This demo link isn’t active.",
           resource: "demo",
         })
       );

@@ -688,7 +688,7 @@ export const chordCharts = new Map<string, DemoChordChart>([
         "",
         "CHORUS",
         "[G]Here I [D]stand, here I [A]stay",
-        "[Bm]On the [G]rock that won't [A]move away",
+        "[Bm]On the [G]rock that won’t [A]move away",
       ].join("\n"),
     },
   ],

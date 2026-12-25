@@ -171,7 +171,7 @@ const renderReadinessDescription = (
   incomplete: boolean
 ): ReactNode => {
   if (incomplete) {
-    return "Couldn't check everything";
+    return "Couldn’t check everything";
   }
   // "Ready" and the count wait for every check, or one early answer would call the plan ready.
   if (isLoading) {

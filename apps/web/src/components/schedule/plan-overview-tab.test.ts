@@ -104,11 +104,11 @@ describe("plan Overview failed reads", () => {
       queryKeys.planItems("service", "plan")
     );
     const markup = await renderOverview(client);
-    expect(markup).toContain("Couldn't load songs");
+    expect(markup).toContain("Couldn’t load songs");
     expect(markup).toContain("Try again");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No times on this plan yet.");
-    expect(markup).toContain("Couldn't check everything");
+    expect(markup).toContain("Couldn’t check everything");
   });
 
   it("stops the People and Times skeletons when those reads fail", async () => {
@@ -121,8 +121,8 @@ describe("plan Overview failed reads", () => {
       ),
       planTimesQuery: await failedQuery<PlanTime[]>(createClient(), ["times"]),
     });
-    expect(markup).toContain("Couldn't load people");
-    expect(markup).toContain("Couldn't load times");
+    expect(markup).toContain("Couldn’t load people");
+    expect(markup).toContain("Couldn’t load times");
     expect(markup).not.toContain('data-slot="skeleton"');
     expect(markup).toContain("No songs in the order of service yet.");
     expect(markup).not.toContain(">Ready<");
@@ -136,16 +136,16 @@ describe("plan Overview failed reads", () => {
       []
     );
     const markup = await renderOverview(client);
-    expect(markup).toContain("Couldn't load songs");
+    expect(markup).toContain("Couldn’t load songs");
     expect(markup).toContain("No songs in the order of service yet.");
-    expect(markup).toContain("Couldn't check everything");
+    expect(markup).toContain("Couldn’t check everything");
     expect(markup).not.toContain('data-slot="skeleton"');
   });
 
   it("still shows skeletons for genuinely pending reads", async () => {
     const markup = await renderOverview(createClient());
     expect(markup).toContain('data-slot="skeleton"');
-    expect(markup).not.toContain("Couldn't load songs");
+    expect(markup).not.toContain("Couldn’t load songs");
   });
 
   it("returns to loaded content after retry succeeds", async () => {
@@ -164,14 +164,14 @@ describe("plan Overview failed reads", () => {
       "Planning Center request failed."
     );
     await expect(renderOverview(client)).resolves.toContain(
-      "Couldn't load songs"
+      "Couldn’t load songs"
     );
     failing = false;
     await new QueryObserver(client, { queryKey, queryFn }).refetch();
     const markup = await renderOverview(client);
-    expect(markup).not.toContain("Couldn't load songs");
+    expect(markup).not.toContain("Couldn’t load songs");
     expect(markup).not.toMatch(
-      /Couldn't check everything|data-slot="skeleton"/u
+      /Couldn’t check everything|data-slot="skeleton"/u
     );
     expect(markup).toContain("No songs in the order of service yet.");
   });
