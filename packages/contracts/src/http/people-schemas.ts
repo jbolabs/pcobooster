@@ -211,6 +211,25 @@ export const candidateDetailSchema = Schema.Struct({
   history: Schema.optional(candidateHistorySchema),
 });
 
+/** When people are blocked out, without why. */
+export const blockedTimesBatchSchema = Schema.Struct({
+  /** People whose every blockout in the window is listed. */
+  people: mutableArray(
+    Schema.Struct({
+      personId: Schema.String,
+      blocked: mutableArray(
+        Schema.Struct({
+          startsAt: Schema.Date,
+          endsAt: Schema.Date,
+          timeZone: Schema.NullOr(Schema.String),
+        })
+      ),
+    })
+  ),
+  /** Requested people left for a follow-up call to stay within the budget. */
+  deferredPersonIds: mutableArray(Schema.String),
+});
+
 /**
  * Plans whose times earlier calls read page by page for one person (`nextOffset` is `null` once
  * read to the end), and the times found that the person's schedules list.
@@ -466,6 +485,7 @@ export const myScheduledPlansDataSchema = Schema.Struct({
 export type Blockout = typeof blockoutSchema.Type;
 export type PositionCandidates = typeof positionCandidatesSchema.Type;
 export type PlanWindowHistoryBatch = typeof planWindowHistoryBatchSchema.Type;
+export type BlockedTimesBatch = typeof blockedTimesBatchSchema.Type;
 export type CandidateDetailsBatch = typeof candidateDetailsBatchSchema.Type;
 export type PeopleDashboardDayKind = typeof peopleDashboardDayKindSchema.Type;
 export type PeopleDashboardMonth = typeof peopleDashboardMonthSchema.Type;

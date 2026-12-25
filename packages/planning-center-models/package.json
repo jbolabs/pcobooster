@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./access": "./src/access.ts",
+    "./blocked-times": "./src/blocked-times.ts",
     "./blockouts": "./src/blockouts.ts",
     "./calendar": "./src/calendar.ts",
     "./calendar-day": "./src/calendar-day.ts",

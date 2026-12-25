@@ -5,6 +5,9 @@
  */
 export const PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE = 16;
 
+/** People per `people.blockedTimes` call, which costs the same pages as candidate details. */
+export const PEOPLE_BLOCKED_TIMES_BATCH_SIZE = 16;
+
 /**
  * People per `people.dashboardActivity` call. Each person costs one schedule
  * page (two at most), so a full batch stays well under the per-call budget.

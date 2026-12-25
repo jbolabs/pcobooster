@@ -1,5 +1,10 @@
 export const scheduleMutationKey = ["schedule-write"] as const;
 
+interface BlockedTimesWindow {
+  readonly from: string;
+  readonly to: string;
+}
+
 export const queryKeys = {
   accounts: () => ["planning-center-accounts"] as const,
   /** The signed-in person's Planning Center permissions in one linked account. */
@@ -52,12 +57,27 @@ export const queryKeys = {
     personIds: readonly string[]
   ) =>
     ["people-candidate-details", dateKey, historyPlanId, ...personIds] as const,
-  /** Who on a plan blocked its date out; composed from candidate details. */
+  /** When people are blocked out in a window; a blockout write clears it with the rest. */
+  blockedTimes: (
+    { from, to }: BlockedTimesWindow,
+    personIds: readonly string[]
+  ) => ["blockouts", "times", from, to, ...personIds] as const,
+  /** When everyone on a plan is blocked out around it; composed from `blockedTimes`. */
   rosterBlockouts: (
     planId: string,
-    dateKey: string | null,
+    window: BlockedTimesWindow | null,
     personIds: readonly string[]
-  ) => ["roster-blockouts", planId, dateKey, ...personIds] as const,
+  ) =>
+    [
+      "roster-blockouts",
+      planId,
+      window?.from,
+      window?.to,
+      ...personIds,
+    ] as const,
+  /** Who on a team is away for each of these plans; composed from `blockedTimes`. */
+  teamAway: (teamId: string, planIds: readonly string[]) =>
+    ["team-away", teamId, ...planIds] as const,
   /** Rosters of other plans with a service starting when one of this plan's does. */
   sameTimePlans: (planId: string, times: readonly string[]) =>
     ["same-time-plans", planId, ...times] as const,
