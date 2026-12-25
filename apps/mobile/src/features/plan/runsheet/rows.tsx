@@ -117,13 +117,13 @@ const InsertMenu = ({
 const playHintOf = (recent: number | null, isNew: boolean) => {
   if (recent !== null) {
     return (
-      <NativeLabel font="meta" color="statusPendingText">
+      <NativeLabel font="meta" color="statusPendingText" lines={1}>
         ◷ {recentLabel(recent)}
       </NativeLabel>
     );
   }
   return isNew ? (
-    <NativeLabel font="meta" color="inkSecondary">
+    <NativeLabel font="meta" color="inkSecondary" lines={1}>
       New
     </NativeLabel>
   ) : null;
@@ -181,7 +181,12 @@ const RowContent = (props: RowProps) => {
   const [length, ...lengthNotes] = timeFacts(item);
   const factsLine =
     facts === "" ? null : (
-      <NativeLabel font="meta" color="inkSecondary">
+      // Beside a hint it stays on its line, so a hint that arrives late moves nothing.
+      <NativeLabel
+        font="meta"
+        color="inkSecondary"
+        lines={playHint === null || largeText ? undefined : 1}
+      >
         {facts}
       </NativeLabel>
     );
