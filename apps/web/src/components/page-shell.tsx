@@ -165,8 +165,12 @@ export const PhoneSideScroll = ({
       }
       strip.scrollLeft = grid.scrollLeft;
       const own = grid.querySelector("thead")?.getBoundingClientRect();
+      const { top, bottom } = strip.getBoundingClientRect();
+      // Gone again before the grid is, so it never covers what follows.
       setPinned(
-        own !== undefined && own.bottom <= strip.getBoundingClientRect().top
+        own !== undefined &&
+          own.bottom <= top &&
+          grid.getBoundingClientRect().bottom > bottom
       );
     };
     follow();

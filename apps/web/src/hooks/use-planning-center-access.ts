@@ -116,6 +116,15 @@ export const useServiceTypeAbilities = (
   return serviceTypeAbilities(snapshot, serviceTypeId);
 };
 
+/** Whether the person leads any team; false until that is known. */
+export const useLeadsTeams = (): boolean => {
+  const { data: snapshot } = usePlanningCenterAccessQuery();
+  return (
+    snapshot?.services.status === "granted" &&
+    (snapshot.services.ledTeamIds?.length ?? 0) > 0
+  );
+};
+
 /** The service types whose plans the person can edit; empty in the read-only demo. */
 export const useEditableServiceTypes = (
   serviceTypes: readonly ServiceType[]
