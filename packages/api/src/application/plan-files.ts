@@ -17,7 +17,7 @@ import type {
 import { Effect } from "effect";
 
 const viewDenied = explainPlanningCenterDenial(
-  "Your Planning Center account can't view this plan's files. Ask a Services administrator for access."
+  "Your Planning Center account can’t view this plan’s files. Ask a Services administrator for access."
 );
 
 /** One page of the plan's files, read only. */

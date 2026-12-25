@@ -1,4 +1,5 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 
 import { useFeatures } from "../../app-shell/features";
@@ -6,6 +7,7 @@ import { useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
 import { usePlanFiles } from "../plan/files/use-plan-files";
 import { planReads } from "../plan/reads";
+import { savedSetsQuery } from "./saved-sets";
 import { TrackPlayer } from "./track-player";
 import { practiceTracks } from "./tracks";
 
@@ -30,14 +32,19 @@ const PlanTracks = ({
   itemId: string | undefined;
 }) => {
   const ids = { serviceTypeId, planId };
-  const items = useVisibleQuery(planReads.items(useProductClient(), ids));
+  const context = useProductClient();
+  const items = useVisibleQuery(planReads.items(context, ids));
   const files = usePlanFiles(ids);
+  // With no connection the list comes from the saved set.
+  const saved = useQuery(savedSetsQuery(context.scope)).data?.find(
+    (set) => set.planId === planId
+  );
   const item = itemFor(items.data ?? [], songId, itemId);
   const tracks =
     item === undefined
       ? []
       : practiceTracks(
-          files.data?.pages.flatMap((page) => page.files) ?? [],
+          files.data?.pages.flatMap((page) => page.files) ?? saved?.files ?? [],
           item
         );
   return tracks.length === 0 ? null : (

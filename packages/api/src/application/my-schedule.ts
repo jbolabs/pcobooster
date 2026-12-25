@@ -37,7 +37,7 @@ const requireMyPersonId = Effect.gen(function* requirePersonId() {
     return yield* Effect.fail(
       new Forbidden({
         message:
-          "We couldn't match this account to a person in Planning Center, so nothing was changed.",
+          "We couldn’t match this account to a person in Planning Center, so nothing was changed.",
       })
     );
   }

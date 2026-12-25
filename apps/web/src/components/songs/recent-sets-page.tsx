@@ -1,5 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
+import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -26,7 +27,6 @@ import {
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useRecentSets } from "@/hooks/use-recent-sets";
 import { useServiceTypes } from "@/hooks/use-service-types";
-import type { DatedPlan } from "@/lib/recent-sets";
 import { cn } from "@/lib/utils";
 
 /** The song under the pointer, so every set that has it can show where. */
@@ -177,7 +177,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
     if (error !== null) {
       return (
         <LoadErrorPage
-          title="Couldn't load sets"
+          title="Couldn’t load sets"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -206,7 +206,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
       />
       {error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't load every set"
+          title="Couldn’t load every set"
           error={error}
           retrying={isFetching}
           onRetry={retry}
@@ -269,7 +269,7 @@ export const RecentSetsPage = ({ type }: { type: string | undefined }) => {
       {isPending ? <RecentSetsSkeleton /> : null}
       {serviceTypeId === null && error !== null ? (
         <LoadErrorPage
-          title="Couldn't load sets"
+          title="Couldn’t load sets"
           error={error}
           retrying={isFetching}
           onRetry={() => {

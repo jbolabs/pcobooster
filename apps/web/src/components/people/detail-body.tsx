@@ -34,7 +34,7 @@ import {
   CommitmentLegend,
 } from "@/components/people/shared-components";
 import { TirednessScore } from "@/components/people/tiredness-score";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Metric } from "@/components/ui/metric";
 import {
   Panel,
@@ -146,38 +146,26 @@ const MonthNavigation = ({
   nextMonth: string;
 }) => (
   <div className="flex items-center gap-1">
-    <Button
-      nativeButton={false}
-      render={
-        <Link
-          to="/people/$personId"
-          params={{ personId }}
-          search={{ month: previousMonth }}
-          resetScroll={false}
-          aria-label="Previous month"
-        />
-      }
-      variant="ghost"
-      size="icon-sm"
+    <Link
+      to="/people/$personId"
+      params={{ personId }}
+      search={{ month: previousMonth }}
+      resetScroll={false}
+      aria-label="Previous month"
+      className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
     >
       <ChevronLeft />
-    </Button>
-    <Button
-      nativeButton={false}
-      render={
-        <Link
-          to="/people/$personId"
-          params={{ personId }}
-          search={{ month: nextMonth }}
-          resetScroll={false}
-          aria-label="Next month"
-        />
-      }
-      variant="ghost"
-      size="icon-sm"
+    </Link>
+    <Link
+      to="/people/$personId"
+      params={{ personId }}
+      search={{ month: nextMonth }}
+      resetScroll={false}
+      aria-label="Next month"
+      className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
     >
       <ChevronRight />
-    </Button>
+    </Link>
   </div>
 );
 

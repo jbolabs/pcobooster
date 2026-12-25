@@ -60,7 +60,7 @@ export const checkOpenSpots = async (
       });
     }
   } catch {
-    toast.warning("Couldn't check that the open spots came back", {
+    toast.warning("Couldn’t check that the open spots came back", {
       description: "Look at the plan in Planning Center.",
       duration: NOTICE_MS,
     });

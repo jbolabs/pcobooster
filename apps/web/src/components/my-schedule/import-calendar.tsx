@@ -185,7 +185,7 @@ export const ImportCalendar = ({
       }
       setImported(events);
     } catch {
-      toast.error("Couldn't read that file. Choose an .ics calendar file.");
+      toast.error("Couldn’t read that file. Choose an .ics calendar file.");
     }
   };
 

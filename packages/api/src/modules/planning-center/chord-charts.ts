@@ -395,7 +395,7 @@ export const readPdfBytes = (
     const chunks = yield* Stream.fromReadableStream({
       evaluate: () => body,
       onError: (cause) =>
-        pdfFailure("The chart's PDF could not be read.", cause),
+        pdfFailure("The chart’s PDF could not be read.", cause),
     }).pipe(
       Stream.takeWhile((chunk) => {
         total += chunk.byteLength;
@@ -458,7 +458,7 @@ export const getChordChartPdf = (
     );
     if (!url.startsWith("https://")) {
       return yield* pdfFailure(
-        "Planning Center did not return a secure link to the chart's PDF."
+        "Planning Center did not return a secure link to the chart’s PDF."
       );
     }
     const response = yield* Effect.tryPromise({
@@ -470,16 +470,16 @@ export const getChordChartPdf = (
           ]),
         }),
       catch: (cause) =>
-        pdfFailure("The chart's PDF could not be downloaded.", cause),
+        pdfFailure("The chart’s PDF could not be downloaded.", cause),
     });
     if (!response.ok) {
       return yield* pdfFailure(
-        `The chart's PDF download answered ${String(response.status)}.`
+        `The chart’s PDF download answered ${String(response.status)}.`
       );
     }
     const bytes = yield* readPdfBytes(response);
     if (bytes === null) {
-      return yield* pdfFailure("The chart's PDF is too large to preview.");
+      return yield* pdfFailure("The chart’s PDF is too large to preview.");
     }
     return { data: bytesToBase64(bytes) };
   });

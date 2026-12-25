@@ -136,7 +136,7 @@ export const MySchedulePage = () => {
       <PageShell layout="center">
         <h1 className="sr-only">My schedule</h1>
         <LoadErrorPage
-          title="Couldn't load your schedule"
+          title="Couldn’t load your schedule"
           error={scheduleQuery.error}
           retrying={scheduleQuery.isFetching || blockoutsQuery.isFetching}
           onRetry={() => {
@@ -215,7 +215,7 @@ export const MySchedulePage = () => {
 
         <div className="flex min-w-0 flex-col gap-3">
           <QueryDataBoundary
-            title="Couldn't load your schedule"
+            title="Couldn’t load your schedule"
             query={scheduleQuery}
           >
             <Section
@@ -234,7 +234,7 @@ export const MySchedulePage = () => {
             </Section>
           </QueryDataBoundary>
           <QueryDataBoundary
-            title="Couldn't load your blocked days"
+            title="Couldn’t load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (

@@ -195,10 +195,7 @@ export const PracticeTab = ({
   planId: string;
 }) => {
   const itemsQuery = usePlanItems(serviceTypeId, planId);
-  const { files, loading: filesLoading } = useAllPlanFiles(
-    serviceTypeId,
-    planId
-  );
+  const planFiles = useAllPlanFiles(serviceTypeId, planId);
   const { item: itemId } = useSearch({ from: PLAN_VIEW_ROUTE });
   const navigate = useNavigate();
   const [setlistOpen, setSetlistOpen] = useState(false);
@@ -243,7 +240,7 @@ export const PracticeTab = ({
   }
   if (itemsQuery.isError && items.length === 0) {
     return (
-      <QueryDataBoundary query={itemsQuery} title="Couldn't load the plan">
+      <QueryDataBoundary query={itemsQuery} title="Couldn’t load the plan">
         {null}
       </QueryDataBoundary>
     );
@@ -277,8 +274,7 @@ export const PracticeTab = ({
           serviceTypeId={serviceTypeId}
           planId={planId}
           item={current}
-          files={files}
-          filesLoading={filesLoading}
+          planFiles={planFiles}
           click={click}
           navigation={
             <div className="flex shrink-0 items-center gap-1">
@@ -343,8 +339,7 @@ export const PracticeTab = ({
         planId={planId}
         items={items}
         item={current}
-        files={files}
-        filesLoading={filesLoading}
+        planFiles={planFiles}
         onSelect={select}
       />
       <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>

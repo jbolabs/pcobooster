@@ -34,11 +34,11 @@ import type {
 import { Effect } from "effect";
 
 const viewDenied = explainPlanningCenterDenial(
-  "Your Planning Center account can't view songs in Services. Ask a Services administrator for access."
+  "Your Planning Center account can’t view songs in Services. Ask a Services administrator for access."
 );
 
 const editDenied = explainPlanningCenterDenial(
-  "Your Planning Center account can't edit songs in Services. Ask a Services administrator for permission to edit songs."
+  "Your Planning Center account can’t edit songs in Services. Ask a Services administrator for permission to edit songs."
 );
 
 export const readChordChartSong = (

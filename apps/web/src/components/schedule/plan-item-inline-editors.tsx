@@ -30,6 +30,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDraftPopover } from "@/hooks/use-persist-on-close-popover";
 import { useSongOptions } from "@/hooks/use-song-options";
+import { isWaiting } from "@/lib/is-waiting";
 
 /** The key first, then whose key it is or how it is sung, on its own line. */
 const KeyOptionContent = ({ keyOption }: { keyOption: KeyOption }) => {
@@ -64,10 +65,11 @@ export const SongKeyPicker = ({
   onAddNote,
 }: SongKeyPickerProps) => {
   const [open, setOpen] = useState(false);
-  const { data: options, isLoading } = useSongOptions(
+  const optionsQuery = useSongOptions(
     open ? (item.song?.id ?? null) : null,
     serviceTypeId
   );
+  const { data: options } = optionsQuery;
   const label =
     item.key === null ? null : (keyLabelOf(item.key) ?? item.key.name);
   const arrangements =
@@ -111,7 +113,7 @@ export const SongKeyPicker = ({
         >
           <Command>
             <CommandList>
-              {isLoading && options === undefined ? (
+              {isWaiting(optionsQuery) ? (
                 <div className="flex flex-col gap-2 p-3" aria-busy>
                   <Skeleton variant="text" className="h-3.5 w-24" />
                   <Skeleton variant="text" className="h-3.5 w-32" />

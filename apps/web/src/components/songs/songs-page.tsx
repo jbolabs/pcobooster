@@ -514,7 +514,7 @@ export const SongsPage = ({
       {isPending ? <SongRowsSkeleton rows={10} /> : null}
       {isError && data === undefined ? (
         <LoadErrorPage
-          title="Couldn't load songs"
+          title="Couldn’t load songs"
           error={error}
           retrying={isFetching}
           onRetry={() => {

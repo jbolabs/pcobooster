@@ -37,8 +37,8 @@ export const unscheduleWithUndo = (
       } catch (error) {
         toast.error(
           error instanceof Error
-            ? failureMessage(error, "Couldn't unschedule them.")
-            : "Couldn't unschedule them."
+            ? failureMessage(error, "Couldn’t unschedule them.")
+            : "Couldn’t unschedule them."
         );
       }
     }

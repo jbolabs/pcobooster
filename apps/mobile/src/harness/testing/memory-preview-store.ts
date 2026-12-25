@@ -43,6 +43,10 @@ export const makeMemoryPreviewStore = (
     playable: async (_scope, _folder, _name, url) =>
       await Promise.resolve(url.href),
     exists: (uri) => saved.has(uri),
+    saved: (scope, folder, name) => {
+      const uri = uriOf(scope, folder, name);
+      return saved.has(uri) ? uri : null;
+    },
     discard: (uri) => {
       saved.delete(uri);
     },

@@ -344,7 +344,7 @@ const TeamSection = ({
   <Panel>
     <PanelHeading icon={<UsersRound />} title="Team" />
     <PanelBody>
-      <QueryDataBoundary query={query} title="Couldn't load the team">
+      <QueryDataBoundary query={query} title="Couldn’t load the team">
         {query.data === undefined ? (
           <RowsSkeleton />
         ) : (
@@ -513,7 +513,7 @@ export const PlanBriefTab = ({
               <PanelBody>
                 <QueryDataBoundary
                   query={planTimesQuery}
-                  title="Couldn't load times"
+                  title="Couldn’t load times"
                 >
                   {times === undefined ? (
                     <RowsSkeleton />
@@ -550,7 +550,7 @@ export const PlanBriefTab = ({
             <PanelBody>
               <QueryDataBoundary
                 query={planItemsQuery}
-                title="Couldn't load the order"
+                title="Couldn’t load the order"
               >
                 {items === undefined ? (
                   <RowsSkeleton />

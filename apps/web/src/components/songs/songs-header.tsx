@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 import { SongsTitle } from "@/components/songs/songs-skeletons";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { parseSongsView } from "@/lib/recent-sets";
-import type { SongsView } from "@/lib/recent-sets";
+import { parseSongsView } from "@/lib/songs-view";
+import type { SongsView } from "@/lib/songs-view";
 
 /** The page's two views, and what the open view can do. */
 export const SongsHeader = ({

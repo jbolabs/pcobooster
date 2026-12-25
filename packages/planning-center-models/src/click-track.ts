@@ -9,6 +9,16 @@ export interface ClickTrack {
   readonly bar: readonly ClickLevel[];
 }
 
+/** How each click sounds, the same in every app: its pitch in hertz and how loud it is, to 1. */
+export const CLICK_SOUNDS: Record<
+  ClickLevel,
+  { readonly pitch: number; readonly volume: number }
+> = {
+  bar: { pitch: 1600, volume: 0.6 },
+  beat: { pitch: 1100, volume: 0.4 },
+  between: { pitch: 1100, volume: 0.12 },
+};
+
 const SECONDS_PER_MINUTE = 60;
 /** Tempos outside this are typing slips, not songs. */
 const SLOWEST_BPM = 20;

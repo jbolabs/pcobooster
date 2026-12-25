@@ -131,7 +131,7 @@ const PersonLoadError = ({
 }) => (
   <PageShell>
     <LoadErrorPage
-      title="Couldn't load this person"
+      title="Couldn’t load this person"
       error={error}
       retrying={retrying}
       onRetry={onRetry}
@@ -231,7 +231,7 @@ export const PersonDetailPage = ({
 
       {error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't refresh this person"
+          title="Couldn’t refresh this person"
           error={error}
           retrying={isFetching}
           onRetry={retry}

@@ -298,7 +298,7 @@ const Teams = () => (
       <Stage className="pb-popover-room">
         <DemoFrame
           overflow="visible"
-          label="Candidates for Acoustic Guitar with one person's recent serving history open"
+          label="Candidates for Acoustic Guitar with one person’s recent serving history open"
         >
           <HistoryShowcase />
         </DemoFrame>

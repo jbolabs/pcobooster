@@ -16,6 +16,7 @@ import { useServiceTypes } from "@/hooks/use-service-types";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useUpcomingPlans } from "@/hooks/use-upcoming-plans";
+import { isWaiting } from "@/lib/is-waiting";
 import { openingsFor, positionIdsOf } from "@/lib/person-openings";
 
 const NO_SERVICE_TYPES: ServiceType[] = [];
@@ -92,8 +93,7 @@ export const usePersonOpenings = (
     serviceTypes.filter(({ id }) => serviceTypeIds.has(id)),
     { enabled: true, now }
   );
-  const positionsLoading =
-    roster.isLoading || teamPositions.some(({ isLoading }) => isLoading);
+  const positionsLoading = isWaiting(roster) || teamPositions.some(isWaiting);
   // Every list has to answer first, or a later one would push plans out of the limit.
   const ready =
     !positionsLoading && !upcoming.loading && blockouts.data !== undefined;
@@ -125,7 +125,7 @@ export const usePersonOpenings = (
     openings,
     loading:
       (!ready && !parts.some(({ isError }) => isError) && !upcoming.failed) ||
-      rosters.some(({ isLoading }) => isLoading),
+      rosters.some(isWaiting),
     failed: upcoming.failed || parts.some(({ isError }) => isError),
     hasMorePlans: freePlans.length > planLimit,
     retry: () => {
