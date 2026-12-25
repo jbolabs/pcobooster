@@ -10,7 +10,11 @@ import type {
   PlanTime,
   SongCatalogEntry,
 } from "@pcobooster/planning-center-models/types";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  mutationOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -221,15 +225,14 @@ const announce = (
   }
 };
 
-/**
- * Adds songs to one set after those it has, shown there at once. They are saved one after
- * another, so they land in the order given, and one that fails leaves the others in place.
- */
-export const useAddSongsToSet = (set: SetAddress, dateLabel: string) => {
+const addSongsMutation = (
+  queryClient: QueryClient,
+  set: SetAddress,
+  dateLabel: string
+) => {
   const { serviceTypeId, planId, timeId } = set;
-  const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
-  return useMutation<
+  return mutationOptions<
     { added: PlanItem[]; failed: FailedSong[]; isPlaced: boolean },
     Error,
     readonly SongToAdd[],
@@ -297,4 +300,24 @@ export const useAddSongsToSet = (set: SetAddress, dateLabel: string) => {
       );
     },
   });
+};
+
+/**
+ * Adds songs to one set after those it has, shown there at once. They are saved one after
+ * another, so they land in the order given, and one that fails leaves the others in place.
+ */
+export const useAddSongsToSet = (set: SetAddress, dateLabel: string) =>
+  useMutation(addSongsMutation(useQueryClient(), set, dateLabel));
+
+/** The same, from something that closes as it is chosen, such as a search result. */
+export const addSongsToSet = (
+  queryClient: QueryClient,
+  set: SetAddress,
+  dateLabel: string,
+  songs: readonly SongToAdd[]
+): void => {
+  void queryClient
+    .getMutationCache()
+    .build(queryClient, addSongsMutation(queryClient, set, dateLabel))
+    .execute(songs);
 };
