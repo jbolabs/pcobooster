@@ -227,6 +227,8 @@ export const MyScheduleScreen = () => {
       <>
         <Stack.Screen options={{ title: "My schedule" }} />
         <ScrollView
+          // Its own view: one reused for the page wouldn't report its height again.
+          key="loading"
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
           style={styles.scroll}
@@ -254,6 +256,7 @@ export const MyScheduleScreen = () => {
     <>
       <Stack.Screen options={{ title: "My schedule" }} />
       <ScrollView
+        key="page"
         ref={scroll}
         // With no request above it the calendar rests below the bar, at an offset under zero.
         scrollToOverflowEnabled={model.pending.length === 0}

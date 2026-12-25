@@ -12,6 +12,8 @@ appId: com.pcobooster.ios
       id: "my-schedule-all-songs"
     centerElement: true
 - assertNotVisible: ".*Added.*"
+# Scrolling down shrank the tab bar to Services and Search.
+- tapOn: "Services"
 - tapOn: "Songs"
 - tapOn: "Search songs, writers, or themes"
 - inputText: "lanterns"
