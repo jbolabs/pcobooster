@@ -7,8 +7,8 @@ import {
   getAppSectionLabel,
   parseDetailRoute,
   parsePlanRoute,
-  phonePlanViews,
-  phonePlanViewTab,
+  planViews,
+  planViewTab,
   planViewEnabled,
 } from "@/lib/app-routes";
 
@@ -57,17 +57,17 @@ describe(assertPlanView, () => {
   });
 });
 
-describe("phone plan tabs", () => {
-  it("fold Assign into Lineup, as the iOS app does", () => {
-    expect(phonePlanViews).toStrictEqual([
+describe("plan tabs", () => {
+  it("keep a position’s people under Lineup", () => {
+    expect(planViews).toStrictEqual([
       "overview",
       "lineup",
       "plan",
       "times",
       "practice",
     ]);
-    expect(phonePlanViewTab("assign")).toBe("lineup");
-    expect(phonePlanViewTab("times")).toBe("times");
+    expect(planViewTab("assign")).toBe("lineup");
+    expect(planViewTab("times")).toBe("times");
   });
 });
 

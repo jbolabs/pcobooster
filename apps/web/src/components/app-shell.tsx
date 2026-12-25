@@ -118,6 +118,7 @@ import {
   getPlanViewLabel,
   parseDetailRoute,
   planViews,
+  planViewTab,
 } from "@/lib/app-routes";
 import { presentationMode } from "@/lib/build-settings";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -174,7 +175,7 @@ const PlanViewTabs = () => {
       className="flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain"
     >
       {views.map((view) => {
-        const active = planRoute.view === view;
+        const active = planViewTab(planRoute.view) === view;
         return (
           <Link
             key={view}
@@ -186,7 +187,7 @@ const PlanViewTabs = () => {
             data-tour={`plan-view-${view}`}
             className={headerTabClass(active)}
           >
-            {/* Beside the sidebar on a tablet, six tabs only fit without their icons. */}
+            {/* Beside the sidebar on a tablet, the tabs only fit without their icons. */}
             <SidebarNavIcon
               icon={planViewIcons[view]}
               className="size-4 @max-3xl:hidden"
@@ -577,7 +578,7 @@ const ServicesSidebarMenuItem = () => {
         ];
   let servicesActiveKey: ServicesSidebarKey | null = null;
   if (planRoute !== null) {
-    servicesActiveKey = planRoute.view;
+    servicesActiveKey = planViewTab(planRoute.view);
   } else if (getAppSection(pathname) === "services") {
     servicesActiveKey = "services";
   }

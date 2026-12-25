@@ -6,7 +6,6 @@ import ListMusicIcon from "@hugeicons/core-free-icons/ListMusicIcon";
 import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
 import MusicNote03Icon from "@hugeicons/core-free-icons/MusicNote03Icon";
 import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
-import UserAdd01Icon from "@hugeicons/core-free-icons/UserAdd01Icon";
 import UsersIcon from "@hugeicons/core-free-icons/UsersIcon";
 import type { IconSvgElement } from "@hugeicons/react";
 import { ChevronLeft, ChevronRight, Menu, RotateCcw, X } from "lucide-react";
@@ -45,7 +44,6 @@ interface ViewEntry<Id extends DemoView> {
 /** The plan's views, in the order the product lists them. */
 const planViews: readonly ViewEntry<PlanViewId>[] = [
   { id: "overview", label: "Overview", icon: DashboardSquare01Icon },
-  { id: "assign", label: "Assign", icon: UserAdd01Icon },
   { id: "lineup", label: "Lineup", icon: Layout3ColumnIcon },
   { id: "plan", label: "Plan", icon: ListMusicIcon },
   { id: "times", label: "Times", icon: Clock01Icon },
@@ -62,11 +60,15 @@ const resetDemo = () => {
   resetChordCharts();
 };
 
+/** The tab a view lives under: a position open from Lineup stays there. */
+const tabOf = (view: DemoView): DemoView =>
+  view === "assign" ? "lineup" : view;
+
 const viewLabel = (view: DemoView) =>
   view === "services"
     ? "Services"
-    : ([...planViews, ...sections].find((entry) => entry.id === view)?.label ??
-      "");
+    : ([...planViews, ...sections].find((entry) => entry.id === tabOf(view))
+        ?.label ?? "");
 
 const PlanTitle = () => (
   <h2 className={styles["plan-heading"]}>
@@ -108,7 +110,7 @@ const Sidebar = ({
                 <li key={entry.id}>
                   <DemoButton
                     variant="nav"
-                    aria-current={entry.id === view ? "page" : undefined}
+                    aria-current={entry.id === tabOf(view) ? "page" : undefined}
                     onClick={() => {
                       navigateDemo({ view: entry.id });
                     }}
@@ -125,7 +127,7 @@ const Sidebar = ({
           <li key={entry.id}>
             <DemoButton
               variant="nav"
-              aria-current={entry.id === view ? "page" : undefined}
+              aria-current={entry.id === tabOf(view) ? "page" : undefined}
               onClick={() => {
                 navigateDemo({ view: entry.id, songId: null });
               }}
@@ -178,7 +180,7 @@ const PlanViewTabs = ({ view }: { view: DemoView }) => (
       <DemoButton
         key={entry.id}
         variant="header-tab"
-        aria-current={entry.id === view ? "page" : undefined}
+        aria-current={entry.id === tabOf(view) ? "page" : undefined}
         onClick={() => {
           navigateDemo({ view: entry.id });
         }}
@@ -197,7 +199,7 @@ const PhonePlanTabs = ({ view }: { view: DemoView }) => (
       <DemoButton
         key={entry.id}
         variant="phone-tab"
-        aria-current={entry.id === view ? "page" : undefined}
+        aria-current={entry.id === tabOf(view) ? "page" : undefined}
         onClick={() => {
           navigateDemo({ view: entry.id });
         }}
@@ -284,7 +286,7 @@ const PhoneMenu = ({
         <li key={entry.id}>
           <DemoButton
             variant="nav"
-            aria-current={entry.id === view ? "page" : undefined}
+            aria-current={entry.id === tabOf(view) ? "page" : undefined}
             onClick={() => {
               navigateDemo({ view: entry.id, songId: null });
               onClose();

@@ -15,8 +15,6 @@ import type { ReadQueryState } from "@/components/query-data-boundary";
 import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { useCollapsedTeams } from "@/hooks/use-collapsed-teams";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import {
@@ -43,10 +41,6 @@ import type {
   PlanSlotSelection,
 } from "@/lib/schedule-navigation";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import {
-  findFirstPosition,
-  findNextOpenPosition,
-} from "@/lib/schedule/open-positions";
 
 interface RouteSelectionIds {
   teamId: string | null;
@@ -54,32 +48,11 @@ interface RouteSelectionIds {
   view: DashboardView;
 }
 
-const withFirstPositionDefault = (
-  teamPositionGroups: readonly TeamPositionGroup[],
-  routeIds: RouteSelectionIds
-): Pick<RouteSelectionIds, "teamId" | "positionId"> => {
-  if (isNonEmptyString(routeIds.positionId)) {
-    return routeIds;
-  }
-  const first =
-    findNextOpenPosition(teamPositionGroups, null) ??
-    findFirstPosition(teamPositionGroups);
-  return first ?? routeIds;
-};
-
-/**
- * The slot the URL names. With `openFirstPosition`, a URL without one opens the first
- * position that still needs someone (or the first position), so wide layouts never show
- * an empty pane beside the position list.
- */
+/** The slot the URL names, when this plan has it. */
 const resolveSelectedSlot = (
   teamPositionGroups: TeamPositionGroup[] | undefined,
-  routeIds: RouteSelectionIds,
-  openFirstPosition: boolean
+  { teamId, positionId }: RouteSelectionIds
 ) => {
-  const { teamId, positionId } = openFirstPosition
-    ? withFirstPositionDefault(teamPositionGroups ?? [], routeIds)
-    : routeIds;
   const selectedTeamGroup =
     teamPositionGroups?.find((group) => group.teamId === teamId) ?? null;
   const selectedPositionObj =
@@ -127,12 +100,6 @@ const listedNeighbors = (
   };
 };
 
-/** Assign on wide layouts keeps its position list in a sidebar (Tailwind `lg`). */
-const useOpensFirstPosition = (view: DashboardView): boolean => {
-  const isWideLayout = useMediaQuery("(min-width: 1024px)");
-  return view === "assign" && isWideLayout;
-};
-
 interface FailedWorkspaceRead {
   error: Error;
   isRetrying: boolean;
@@ -173,7 +140,6 @@ const usePlanWorkspaceData = (
   planId: string,
   routeIds: RouteSelectionIds
 ) => {
-  const opensFirstPosition = useOpensFirstPosition(routeIds.view);
   const serviceTypesQuery = useServiceTypes();
   const { data: serviceTypes } = serviceTypesQuery;
   const serviceTypesLoading = isWaiting(serviceTypesQuery);
@@ -222,7 +188,7 @@ const usePlanWorkspaceData = (
     selectedPosition,
     selectedPositionUsesRoster,
     selectedTimePreferenceOptionId,
-  } = resolveSelectedSlot(teamPositionGroups, routeIds, opensFirstPosition);
+  } = resolveSelectedSlot(teamPositionGroups, routeIds);
   const candidateSlot = useMemo<CandidateSlot | null>(
     () =>
       routeIds.view === "assign" &&
@@ -298,9 +264,13 @@ export const useDashboardController = ({
     from: "/_app/services/$serviceTypeId/plans/$planId/$view",
   });
   const queryClient = useQueryClient();
-  const isPhone = useIsMobile();
-  /** True once a slot was opened from the phone position list, so Back can pop history. */
-  const openedSlotFromListRef = useRef(false);
+  /** The plan whose Lineup the open slot was pressed on, so closing it can pop history. */
+  const openedFromLineupRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (openedFromLineupRef.current !== planId) {
+      openedFromLineupRef.current = null;
+    }
+  }, [planId]);
 
   const [collapsedTeamsByPlan, setCollapsedTeamsByPlan] = useCollapsedTeams();
 
@@ -386,24 +356,6 @@ export const useDashboardController = ({
     teamPositionsLoading,
     view,
   ]);
-
-  // Phones have no Assign tab: without a position, Assign is Lineup's position list.
-  const phoneAssignWithoutPosition =
-    isPhone && view === "assign" && !isNonEmptyString(routeIds.positionId);
-  useEffect(() => {
-    if (phoneAssignWithoutPosition) {
-      void navigate({
-        ...planSlotLink({
-          serviceTypeId,
-          planId,
-          view: "lineup",
-          teamId: null,
-          positionId: null,
-        }),
-        replace: true,
-      });
-    }
-  }, [navigate, phoneAssignWithoutPosition, planId, serviceTypeId]);
 
   // What the other tabs need waits in the speculative lane, behind the view on screen: the
   // Plan tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view
@@ -503,12 +455,9 @@ export const useDashboardController = ({
       prefetch: prefetchSlotPeople,
     });
 
-  const handleSlotSelect = (
-    slot: SlotRef,
-    { replace = false }: { replace?: boolean } = {}
-  ) => {
-    if (!isNonEmptyString(routeIds.positionId)) {
-      openedSlotFromListRef.current = true;
+  const handleSlotSelect = (slot: SlotRef) => {
+    if (activeView !== "assign") {
+      openedFromLineupRef.current = planId;
     }
     // The selected slot's queries load its list as interactive work.
     cancelSlotIntent();
@@ -538,14 +487,15 @@ export const useDashboardController = ({
         positionId: slot.positionId,
         view: "assign",
       },
-      replace ? "replace" : "push"
+      // Moving between open positions keeps Back returning to Lineup.
+      activeView === "assign" ? "replace" : "push"
     );
   };
 
-  /** Returns a phone from a position's candidates to Lineup, or Assign to its position list. */
+  /** Closes the open position, back to the whole lineup. */
   const handleSlotClear = () => {
-    if (openedSlotFromListRef.current) {
-      openedSlotFromListRef.current = false;
+    if (openedFromLineupRef.current !== null) {
+      openedFromLineupRef.current = null;
       router.history.back();
       return;
     }
@@ -555,7 +505,7 @@ export const useDashboardController = ({
         planId: routePlanId,
         teamId: null,
         positionId: null,
-        view: isPhone ? "lineup" : "assign",
+        view: "lineup",
       },
       "replace"
     );

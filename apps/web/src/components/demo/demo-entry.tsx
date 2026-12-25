@@ -2,7 +2,6 @@ import {
   ArrowRight01Icon,
   Layout3ColumnIcon,
   ListMusicIcon,
-  UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -38,14 +37,8 @@ interface DemoHighlight {
 
 const highlights: readonly DemoHighlight[] = [
   {
-    title: "Assign",
-    description:
-      "Pick an open position and see who’s available and who’s tired.",
-    icon: UserAdd01Icon,
-  },
-  {
     title: "Lineup",
-    description: "Every team’s filled and open roles for a service.",
+    description: "Fill an open position with who’s available and rested.",
     icon: Layout3ColumnIcon,
   },
   {
