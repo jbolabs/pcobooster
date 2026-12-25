@@ -33,6 +33,7 @@ import { SectionLabel } from "@/components/schedule/section-label";
 import { SelectedPositionHeader } from "@/components/schedule/selected-position-header";
 import { SomeoneElseRow } from "@/components/schedule/someone-else-row";
 import { NoPositions, TeamRoster } from "@/components/schedule/team-roster";
+import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -52,6 +53,9 @@ import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { ReplayMask } from "@/lib/replay-mask";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
+
+/** More people than any screen shows before scrolling. */
+const CANDIDATES_ON_SCREEN = 10;
 
 interface ScheduleViewTabProps {
   /** Shown above the positions, such as the button that suggests a lineup. */
@@ -365,7 +369,9 @@ const SchedulePeopleList = ({
           dates={dates}
         />
         <ItemList bleed="phone">
-          {candidates.map(renderTile)}
+          <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
+            {renderTile}
+          </ScreenfulFirst>
           {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
             <p className="text-muted-foreground px-4 py-2.5 text-sm">
               This position has no roster. Search for anyone below.

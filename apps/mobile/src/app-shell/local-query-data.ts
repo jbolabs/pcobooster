@@ -37,7 +37,7 @@ export const peoplePreferencesSchema = Schema.Struct({
       ),
     ])
   ),
-  view: Schema.Literals(["list", "month"]),
+  view: Schema.Literals(["list", "month", "coverage"]),
 });
 export type PeoplePreferences = typeof peoplePreferencesSchema.Type;
 export const localQuerySchemas = {

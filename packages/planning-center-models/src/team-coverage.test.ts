@@ -1,45 +1,21 @@
-import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
+import {
+  computeTeamCoverage,
+  describePositionDepth,
+  describePositionPerson,
+  describeTeamCoverage,
+} from "@pcobooster/planning-center-models/team-coverage";
 import { describe, expect, it } from "vitest";
-
-import type { PeopleDashboardRow } from "@/lib/people-dashboard";
-import { computeTeamCoverage, describeTeamCoverage } from "@/lib/team-coverage";
 
 const TODAY = "2026-10-10";
 
-const row = (
-  id: string,
-  served: Record<string, string>,
-  teamId = "band"
-): PeopleDashboardRow => {
-  const member: PeopleDashboardPerson = {
-    id,
-    name: id,
-    initials: id,
-    photoThumbnailUrl: null,
-    teams: ["Band"],
-    rhythm: {
-      lastServedOn: null,
-      nextServingOn: null,
-      servedDays30: 0,
-      servedDays90: 0,
-      servedDays180: 0,
-      upcomingDays30: 0,
-      typicalGapDays: null,
-      requests180: 0,
-      declined180: 0,
-      pendingUpcoming: 0,
-      nextPendingOn: null,
-      declinedAhead: [],
-    },
-    roles: [],
+const row = (id: string, served: Record<string, string>, teamId = "band") => ({
+  person: { id },
+  member: {
     servedPositions: Object.entries(served).map(
       ([positionName, lastServedOn]) => ({ teamId, positionName, lastServedOn })
     ),
-    tirednessDays: [],
-    monthDays: [],
-  };
-  return { person: member, member, loading: false };
-};
+  },
+});
 
 const position = (name: string, personIds: readonly string[]) => ({
   id: name.toLowerCase(),
@@ -82,6 +58,15 @@ describe(computeTeamCoverage, () => {
     expect(describeTeamCoverage(coverage)).toBe(
       "1 of 2 positions rests on one person."
     );
+    expect(coverage.map(describePositionDepth)).toStrictEqual([
+      "One person",
+      "2 people",
+      "Not served lately",
+    ]);
+    expect(coverage[0]?.people.map(describePositionPerson)).toStrictEqual([
+      "Last served this Sep 27",
+      "Last served this Jul 11",
+    ]);
   });
 
   it("counts someone who served without being assigned, on this team only", () => {
@@ -101,13 +86,12 @@ describe(computeTeamCoverage, () => {
   });
 
   it("waits for every schedule before judging a position", () => {
-    const { person } = row("ben", {});
     const coverage = computeTeamCoverage(
       "band",
       [position("Drums", ["ana"])],
       [
         row("ana", { Drums: "2026-10-04" }),
-        { person, member: null, loading: true },
+        { person: { id: "ben" }, member: null },
       ],
       TODAY
     );

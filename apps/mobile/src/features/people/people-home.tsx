@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -23,6 +23,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { CoverageView } from "./coverage-view";
 import {
   describeCoverage,
   describeDayCount,
@@ -34,12 +35,13 @@ import {
   sortRows,
 } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
+import { NewVolunteers } from "./new-volunteers";
 import { peopleMenuItem } from "./people-menu";
 import { PersonListRow } from "./people-row";
 import { describeCommitment, formatMonthDay } from "./person-detail";
 import { PersonPane } from "./person-screen";
 import { PersonSelection } from "./person-selection";
-import { peopleDestinations, peopleTestIds } from "./routes";
+import { peopleTestIds } from "./routes";
 import { describeHealth, needsAttention } from "./team-health";
 import type { PersonSignal } from "./team-health";
 import { usePeopleDashboard } from "./use-people-dashboard";
@@ -323,6 +325,14 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
       text={sampleFooter(model.dashboard.coverage)}
     />
   );
+  if (model.view === "coverage") {
+    return (
+      <>
+        <CoverageView dashboard={model.dashboard} model={model} />
+        {model.isSearching ? null : footer}
+      </>
+    );
+  }
   if (rows.length === 0) {
     const copy = emptyCopy(model);
     return (
@@ -344,8 +354,10 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
       </>
     );
   }
+  const showsNew = !model.isSearching && model.show === "everyone";
   return (
     <>
+      {showsNew ? <NewVolunteers entries={model.newVolunteers} /> : null}
       <RowStack>
         <CardHeader
           summary={
@@ -380,20 +392,10 @@ export const PeopleHome = () => {
   const model = usePeopleDashboard();
   const pull = usePullToRefresh(model.refresh);
   const beside = useTwoPanes();
-  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selection = useMemo(
-    () => ({
-      selectedId: beside ? selectedId : null,
-      open: (personId: string) => {
-        // Kept in a narrow window too, so widening it shows the person last opened.
-        setSelectedId(personId);
-        if (!beside) {
-          router.push(peopleDestinations.person(personId));
-        }
-      },
-    }),
-    [beside, router, selectedId]
+    () => ({ beside, personId: selectedId, select: setSelectedId }),
+    [beside, selectedId]
   );
   if (!features.isPending && !features.people) {
     return (
