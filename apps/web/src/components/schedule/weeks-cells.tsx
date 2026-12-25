@@ -357,17 +357,63 @@ export const WeekHeading = ({
   );
 };
 
+/** A lineup being filled across weeks. */
+export interface WeeksFill {
+  /** A position's seats in the lineup under review; empty when there is none. */
+  readonly seatsFor: (
+    planId: string,
+    position: TeamPosition | null
+  ) => readonly OpenRosterSeat[];
+  readonly review: WeeksReview;
+  readonly added: ReadonlySet<string>;
+  readonly failures: ReturnType<typeof useFillLineup>["failures"];
+  readonly adding: string | null;
+}
+
+const ReviewedSeat = ({
+  seat,
+  dateKey,
+  fill: { review, added, failures, adding },
+}: {
+  seat: OpenRosterSeat;
+  dateKey: string;
+  fill: WeeksFill;
+}) => {
+  // Once someone is being added they show with everyone else on the position.
+  if (added.has(seat.key) || adding === seat.key) {
+    return null;
+  }
+  if (review.query.data === undefined) {
+    return <CellSkeleton />;
+  }
+  const person = review.picks.get(seat.key)?.person ?? null;
+  const failure = failures.get(seat.key);
+  return (
+    <SuggestedSeat
+      seat={seat}
+      dateKey={dateKey}
+      person={person}
+      choices={review.choices.get(seat.key) ?? []}
+      failure={
+        failure !== undefined && failure.personId === person?.id
+          ? failure.message
+          : null
+      }
+      locked={adding !== null}
+      onChoose={(personId) => {
+        review.choose(seat, personId);
+      }}
+    />
+  );
+};
+
 export const WeekCell = ({
   serviceTypeId,
   week,
   position,
   canSchedule,
   conflicts,
-  seats,
-  review,
-  added,
-  failures,
-  adding,
+  fill,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
@@ -376,12 +422,8 @@ export const WeekCell = ({
   canSchedule: boolean;
   /** Scheduled people who are away that week, by person id. */
   conflicts: ReadonlyMap<string, RosterConflict> | undefined;
-  /** This position's seats in the lineup under review; empty when there is none. */
-  seats: readonly OpenRosterSeat[];
-  review: WeeksReview;
-  added: ReadonlySet<string>;
-  failures: ReturnType<typeof useFillLineup>["failures"];
-  adding: string | null;
+  /** Absent where lineups aren't filled, and on spots usually left open. */
+  fill: WeeksFill | undefined;
 }) => {
   if (week.groups === undefined) {
     return <MissingWeekCell failed={week.failed} />;
@@ -390,6 +432,7 @@ export const WeekCell = ({
     return null;
   }
   const open = openBeyondDeclines(position);
+  const seats = fill?.seatsFor(week.plan.id, position) ?? [];
   return (
     <div className="flex flex-col gap-0.5">
       {position.filledPeople?.map((person) => (
@@ -424,35 +467,16 @@ export const WeekCell = ({
           canSchedule={canSchedule}
         />
       ) : null}
-      {seats.map((seat) => {
-        // Once someone is being added they show with everyone else on the position.
-        if (added.has(seat.key) || adding === seat.key) {
-          return null;
-        }
-        if (review.query.data === undefined) {
-          return <CellSkeleton key={seat.key} />;
-        }
-        const person = review.picks.get(seat.key)?.person ?? null;
-        const failure = failures.get(seat.key);
-        return (
-          <SuggestedSeat
-            key={seat.key}
-            seat={seat}
-            dateKey={week.dateKey}
-            person={person}
-            choices={review.choices.get(seat.key) ?? []}
-            failure={
-              failure !== undefined && failure.personId === person?.id
-                ? failure.message
-                : null
-            }
-            locked={adding !== null}
-            onChoose={(personId) => {
-              review.choose(seat, personId);
-            }}
-          />
-        );
-      })}
+      {fill === undefined
+        ? null
+        : seats.map((seat) => (
+            <ReviewedSeat
+              key={seat.key}
+              seat={seat}
+              dateKey={week.dateKey}
+              fill={fill}
+            />
+          ))}
     </div>
   );
 };

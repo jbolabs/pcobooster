@@ -34,6 +34,7 @@ import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import {
   useEditableServiceTypes,
+  useLeadsTeams,
   useSectionAccess,
 } from "@/hooks/use-planning-center-access";
 import { loadServiceTypes, useServiceTypes } from "@/hooks/use-service-types";
@@ -119,6 +120,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   const { people: peopleEnabled, songs: songsEnabled } = useSectionAccess();
   // A demo visitor has no schedule of their own.
   const { demo } = useAccountPanel();
+  const leadsTeams = useLeadsTeams();
   // Looked up when asked for, so pages that need no service types don't load them for a key.
   const openWeeks = async () => {
     const serviceTypes = await loadServiceTypes(queryClient).catch(() => []);
@@ -158,6 +160,17 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       },
     },
   ];
+  if (leadsTeams) {
+    actions.push({
+      id: "go:led-teams-weeks",
+      label: "Weeks for teams I lead",
+      keywords: "go to my teams grid schedule side by side all services",
+      icon: Calendar03Icon,
+      run: () => {
+        void navigate({ to: "/services/teams-i-lead" });
+      },
+    });
+  }
   if (!demo) {
     actions.push({
       id: "go:my-schedule",
