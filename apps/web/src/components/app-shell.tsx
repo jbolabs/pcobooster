@@ -46,6 +46,7 @@ import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
 import { SavesFieldOnLeave } from "@/components/saves-field-on-leave";
+import { LeaderSearchProvider } from "@/components/schedule/leader-search-provider";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
@@ -105,8 +106,10 @@ import {
 import { useSongTitle } from "@/hooks/use-chord-chart-song";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePersonName } from "@/hooks/use-people-dashboard-person";
+import { usePlanParent } from "@/hooks/use-plan-parent";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import {
   COMMAND_PALETTE_HOTKEY,
   SHORTCUTS_PALETTE_HOTKEY,
@@ -229,15 +232,16 @@ const DetailBreadcrumbLabel = ({ detail }: { detail: DetailRoute }) => {
 const AppTopBar = () => {
   const pathname = usePathname();
   const planRoute = usePlanRoute();
+  const planParent = usePlanParent();
   const detail = parseDetailRoute(pathname);
   const section = getAppSection(pathname);
 
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        <ParentLink to="/services" className={headerTabClass(false)}>
+        <ParentLink to={planParent.to} className={headerTabClass(false)}>
           <ChevronLeft className="size-4" aria-hidden />
-          <span>Services</span>
+          <span>{planParent.label}</span>
         </ParentLink>
         <span aria-hidden className="bg-border mx-1 h-4 w-px shrink-0" />
         <PlanViewTabs />
@@ -593,12 +597,15 @@ const ServicesSidebarMenuItem = () => {
   );
 };
 
-const useNavFeatures = () => ({
-  // A demo visitor is not a person in the demo church, so they have no schedule.
-  myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
-  peopleNavEnabled: useFeatureEnabled("people"),
-  songsNavEnabled: useFeatureEnabled("chordCharts"),
-});
+const useNavFeatures = () => {
+  const { people, songs } = useSectionAccess();
+  return {
+    // A demo visitor is not a person in the demo church, so they have no schedule.
+    myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
+    peopleNavEnabled: people,
+    songsNavEnabled: songs,
+  };
+};
 
 const AppSidebar = ({
   myScheduleNavEnabled,
@@ -643,7 +650,7 @@ const AppSidebar = ({
                 <ServicesSidebarMenuItem />
               </SidebarMenuItem>
               {myScheduleNavEnabled ? (
-                <SidebarMenuItem>
+                <SidebarMenuItem data-tour="nav-my-schedule">
                   <SidebarMenuButton
                     render={<Link to="/my-schedule" />}
                     isActive={pathname.startsWith("/my-schedule")}
@@ -821,29 +828,31 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
       >
         <OnboardingProvider>
           <CommandPaletteProvider>
-            <SkipToPage />
-            <FocusKeeper />
-            <WaitingChangesGuard />
-            <SavesFieldOnLeave />
-            <SidebarToggleHotkey />
-            <AppSidebar
-              myScheduleNavEnabled={myScheduleNavEnabled}
-              peopleNavEnabled={peopleNavEnabled}
-              songsNavEnabled={songsNavEnabled}
-            />
-            <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
-              <AppInsetChromeHeader>
-                <SidebarChromeTrigger when="inset" />
-                <AppTopBar />
-                <OfflineStatus className="ml-auto shrink-0" />
-                <DemoBadge />
-                {presentationMode ? <PresentationModeBadge /> : null}
-              </AppInsetChromeHeader>
-              <MobileChromeHeader />
-              <div className="page-gutters flex flex-1 flex-col md:min-h-0">
-                <AppShellContent>{children}</AppShellContent>
-              </div>
-            </SidebarInset>
+            <LeaderSearchProvider>
+              <SkipToPage />
+              <FocusKeeper />
+              <WaitingChangesGuard />
+              <SavesFieldOnLeave />
+              <SidebarToggleHotkey />
+              <AppSidebar
+                myScheduleNavEnabled={myScheduleNavEnabled}
+                peopleNavEnabled={peopleNavEnabled}
+                songsNavEnabled={songsNavEnabled}
+              />
+              <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
+                <AppInsetChromeHeader>
+                  <SidebarChromeTrigger when="inset" />
+                  <AppTopBar />
+                  <OfflineStatus className="ml-auto shrink-0" />
+                  <DemoBadge />
+                  {presentationMode ? <PresentationModeBadge /> : null}
+                </AppInsetChromeHeader>
+                <MobileChromeHeader />
+                <div className="page-gutters flex flex-1 flex-col md:min-h-0">
+                  <AppShellContent>{children}</AppShellContent>
+                </div>
+              </SidebarInset>
+            </LeaderSearchProvider>
           </CommandPaletteProvider>
         </OnboardingProvider>
       </SidebarProvider>

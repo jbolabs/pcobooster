@@ -8,11 +8,13 @@ import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { readBlockedTimes } from "@/hooks/use-blocked-times";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { peopleDashboardRosterQueryOptions } from "@/hooks/use-people-dashboard";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import {
+  useSectionAccess,
+  useServiceTypeAbilities,
+} from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { queryKeys } from "@/lib/query-keys";
 import { readAllQuietly, readQuietly } from "@/lib/read-quietly";
@@ -36,7 +38,7 @@ export const useTeamAway = ({
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const abilities = useServiceTypeAbilities(serviceTypeId);
-  const canSeePeople = useFeatureEnabled("people");
+  const { people: canSeePeople } = useSectionAccess();
   return useQuery({
     queryKey: queryKeys.teamAway(
       teamId,

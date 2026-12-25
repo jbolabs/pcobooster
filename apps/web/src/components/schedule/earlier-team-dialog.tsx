@@ -202,14 +202,14 @@ export const EarlierTeamButton = ({
         <Button
           type="button"
           variant="secondary"
-          className="w-full md:w-fit"
+          className="flex-1 md:flex-none"
           onClick={() => {
             setGroupsBefore(groups);
             setOpen(true);
           }}
         >
           <History aria-hidden />
-          Use an earlier team
+          Earlier team
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>

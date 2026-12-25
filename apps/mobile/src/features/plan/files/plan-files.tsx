@@ -36,6 +36,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
     <>
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.surfaceCanvas }}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
         refreshControl={
           <RefreshControl

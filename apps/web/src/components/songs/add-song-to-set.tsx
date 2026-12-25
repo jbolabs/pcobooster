@@ -2,11 +2,16 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { songsOnOtherSets } from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
+import { songPlaceOf } from "@pcobooster/planning-center-models/song-place";
 import { useQueries } from "@tanstack/react-query";
 
 import { AddSongs } from "@/components/schedule/add-songs";
-import { useAddSongToSet } from "@/hooks/use-add-song-to-set";
+import { useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
+import { usePlanServices } from "@/hooks/use-plan-services";
+import { usePlanTimes } from "@/hooks/use-plan-times";
+import { useSongPlayers } from "@/hooks/use-song-newcomers";
+import { useTeamPositions } from "@/hooks/use-team-positions";
 
 /** Choosing songs for one of the sets coming up, marking those another of them already has. */
 export const AddSongToSet = ({
@@ -46,7 +51,27 @@ export const AddSongToSet = ({
     ])
   );
   const dayLabel = formatCalendarDateLabel(plan.sortDate, timeZone, "monthDay");
-  const add = useAddSongToSet({ serviceTypeId, planId: plan.id }, dayLabel);
+  const service = usePlanServices(serviceTypeId, plan.id, items);
+  const { data: times } = usePlanTimes(serviceTypeId, plan.id);
+  const { timeId } = service;
+  const { afterItemId } = songPlaceOf(items, { times: times ?? [], timeId });
+  const { data: groups } = useTeamPositions(
+    serviceTypeId,
+    plan.id,
+    plan.seriesId ?? null
+  );
+  const players = useSongPlayers({
+    serviceTypeId,
+    planDate: plan.sortDate,
+    items,
+    groups,
+    times,
+    afterItemId,
+  });
+  const add = useAddSongsToSet(
+    { serviceTypeId, planId: plan.id, timeId },
+    dayLabel
+  );
   return (
     <AddSongs
       open={open}
@@ -54,18 +79,25 @@ export const AddSongToSet = ({
       serviceTypeId={serviceTypeId}
       planId={plan.id}
       planDate={plan.sortDate}
-      previousSong={previousSongBefore(items, null)}
+      previousSong={
+        afterItemId === null ? null : previousSongBefore(items, afterItemId)
+      }
       planSongIds={
         new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])))
       }
+      players={players}
       otherSets={otherSets}
       dayLabel={dayLabel}
+      service={service}
       pendingSongId={null}
       onChooseSong={(song) => {
-        add.mutate({
-          song,
-          optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
-        });
+        add.mutate([
+          {
+            song,
+            earlier: null,
+            optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
+          },
+        ]);
       }}
     />
   );

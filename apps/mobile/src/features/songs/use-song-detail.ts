@@ -11,7 +11,7 @@ import { useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery } from "../../app-shell/visible-queries";
 import { useClock } from "../../lib/environment";
 import { songIdentity, songScreenFailure } from "./detail";
-import type { SongHistoryEntry } from "./detail";
+import type { SongHistoryEntry, SongOpenedIn } from "./detail";
 import type { RecentSong, SongLibraryEntry } from "./library";
 import { recentSongsQuery, rememberRecentSong, songsReads } from "./reads";
 import type { SongsReadContext } from "./reads";
@@ -83,13 +83,18 @@ const useRememberSong = (
   }, [cache, scope, id, title, author]);
 };
 
+const NOT_ASKED: SongOpenedIn = { arrangementId: null, keyId: null };
+
 /**
  * One song's reads (Swift `SongDetailModel`): where and when it was sung (`songs.schedule`), its
  * arrangements with keys, tempo, meter, length, and sequence (`songs.options`), and with the
  * `chordCharts` flag its charts (`chordCharts.song`). The library's cached row or this device's
  * recent list names the song at once. Facts only.
  */
-export const useSongDetail = (songId: string) => {
+export const useSongDetail = (
+  songId: string,
+  { arrangementId, keyId }: SongOpenedIn = NOT_ASKED
+) => {
   const context = useProductClient();
   const cache = useQueryClient();
   const features = useFeatures();
@@ -146,6 +151,7 @@ export const useSongDetail = (songId: string) => {
 
   return {
     songId,
+    openedIn: { arrangementId, keyId },
     now,
     chartsEnabled,
     history,

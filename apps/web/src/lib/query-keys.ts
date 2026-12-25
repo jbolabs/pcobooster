@@ -100,6 +100,20 @@ export const queryKeys = {
   allBlockouts: () => ["blockouts"] as const,
   blockouts: (personId: string | null) => ["blockouts", personId] as const,
   myScheduledPlans: () => ["my-scheduled-plans"] as const,
+  /** The plans one person was on in the past year; `usePeoplePastPlans` fills these in batches. */
+  personPastPlans: (personId: string) =>
+    ["people-past-plans", "person", personId] as const,
+  peoplePastPlansBatch: (personIds: readonly string[]) =>
+    ["people-past-plans", "batch", ...personIds] as const,
+  peoplePastPlans: (personIds: readonly string[]) =>
+    ["people-past-plans", "people", ...personIds] as const,
+  /** Every past plan's songs read so far; `usePastSongs` adds to it a batch at a time. */
+  pastSongs: () => ["past-songs"] as const,
+  pastSongsRound: (planIds: readonly string[]) =>
+    ["past-songs", "round", ...planIds] as const,
+  pastSongsBatch: (planIds: readonly string[]) =>
+    ["past-songs", "batch", ...planIds] as const,
+  myPastYear: () => ["my-past-year"] as const,
   myBlockouts: () => ["my-blockouts"] as const,
   myBlockoutDates: (blockoutId: string) =>
     ["my-blockout-dates", blockoutId] as const,
@@ -122,6 +136,9 @@ export const queryKeys = {
   songSearch: (query: string) => ["song-search", query] as const,
   songLibrary: () => ["song-library"] as const,
   songSuggestions: () => ["song-suggestions"] as const,
+  /** What `song-history` holds for several songs at once. */
+  songHistories: (songIds: readonly string[]) =>
+    ["song-histories", songIds] as const,
   songHistory: (songId: string | null) => ["song-history", songId] as const,
   songOptions: (songId: string | null, serviceTypeId: string | null) =>
     ["song-options", songId, serviceTypeId] as const,

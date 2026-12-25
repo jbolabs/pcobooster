@@ -1,4 +1,6 @@
 import {
+  getMyPastYear,
+  getPeoplePastPlans,
   getMyScheduledPlans,
   getMySchedule,
   getPeopleBlockedTimes,
@@ -29,6 +31,7 @@ export const PeopleHandlers = HttpApiBuilder.group(
       .handle("candidateDetails", ({ params, payload }) =>
         getPeopleCandidateDetails({ ...params, ...payload })
       )
+      .handle("pastPlans", ({ query }) => getPeoplePastPlans(query))
       .handle("blockedTimes", ({ query }) => getPeopleBlockedTimes(query))
       .handle("search", ({ query }) => getPeopleSearch(query))
       .handle("blockouts", ({ params }) => getPeopleBlockouts(params))
@@ -41,5 +44,6 @@ export const PeopleHandlers = HttpApiBuilder.group(
       )
       .handle("teamPositions", ({ params }) => getPeopleTeamPositions(params))
       .handle("mySchedule", ({ query }) => getMySchedule(query.offset ?? 0))
+      .handle("myPastYear", ({ query }) => getMyPastYear(query.offset ?? 0))
       .handle("myScheduledPlans", () => getMyScheduledPlans())
 );

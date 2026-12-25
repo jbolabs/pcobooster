@@ -9,6 +9,12 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
+import {
+  removedTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
+import type { SeenTimes } from "@pcobooster/planning-center-models/seen-times";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -17,8 +23,10 @@ import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
+import { RemovedSongs } from "../removed-songs";
 import { briefDays, eachKey, openLabel } from "./brief-page";
 
 const TIME_WIDTH = 72;
@@ -39,8 +47,15 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  stacked: { alignItems: "stretch", flexDirection: "column", gap: Spacing.xs },
+  stackedPart: { gap: Spacing.xxs },
+  stackedTimes: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
   titleText: { flex: 1 },
+  removed: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
   section: {
     backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
     paddingHorizontal: Spacing.lg,
@@ -82,16 +97,44 @@ const Nothing = ({ children }: { children: string }) => (
   </CardBody>
 );
 
-const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
+const TimeRow = ({
+  time,
+  change,
+  divided,
+}: {
+  time: BriefTime;
+  /** "Moved from 7:00 PM", when it did since the reader last looked. */
+  change: string | null;
+  divided: boolean;
+}) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
   return (
-    <View accessible style={[styles.row, divided ? styles.divided : null]}>
-      <AppText font="rowDetail" style={timeColumn} tabular weight="medium">
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
+    >
+      <AppText
+        font="rowDetail"
+        style={stacked ? null : timeColumn}
+        tabular
+        weight="medium"
+      >
         {formatTimeOfDay(time.startsAt, timeZone)}
       </AppText>
-      <View style={styles.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         <AppText font="rowDetail">{time.name}</AppText>
+        {change === null ? null : (
+          <AppText color={colors.statusPendingText} font="meta" tabular>
+            {change}
+          </AppText>
+        )}
         {time.called.length === 0 ? null : (
           <AppText color={colors.inkSecondary} font="meta">
             {time.called.join(", ")}
@@ -102,12 +145,16 @@ const TimeRow = ({ time, divided }: { time: BriefTime; divided: boolean }) => {
   );
 };
 
-export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
+export const BriefTimes = ({
+  times,
+  seen,
+}: {
+  times: readonly BriefTime[];
+  /** What changed since the reader last looked. */
+  seen: SeenTimes;
+}) => {
   const timeZone = useOrgTimeZone();
-  if (times.length === 0) {
-    return <Nothing>No times yet</Nothing>;
-  }
-  return briefDays(times, timeZone).map((day) => (
+  const days = briefDays(times, timeZone).map((day) => (
     <View key={day.label ?? "day"}>
       {day.label === null ? null : (
         <View style={styles.section}>
@@ -117,10 +164,30 @@ export const BriefTimes = ({ times }: { times: readonly BriefTime[] }) => {
         </View>
       )}
       {day.times.map((time, index) => (
-        <TimeRow key={time.id} divided={index > 0} time={time} />
+        <TimeRow
+          key={time.id}
+          change={timeChangeNote(seen[time.id], timeZone)}
+          divided={index > 0}
+          time={time}
+        />
       ))}
     </View>
   ));
+  return (
+    <>
+      {times.length === 0 ? <Nothing>No times yet</Nothing> : days}
+      {removedTimeNotes(seen, timeZone).map(({ id, text }) => (
+        <AppText
+          key={id}
+          color={colors.statusPendingText}
+          font="meta"
+          style={styles.removed}
+        >
+          {text}
+        </AppText>
+      ))}
+    </>
+  );
 };
 
 const itemLabel = (item: BriefItem): string =>
@@ -156,21 +223,26 @@ const ItemFacts = ({ item }: { item: BriefItem }) => (
 
 const ItemRow = ({
   item,
+  change,
   divided,
   onOpen,
 }: {
   item: BriefItem;
+  /** "Now in A, was G", when the song changed since the reader last looked. */
+  change: string | null;
   divided: boolean;
   /** Opens the song's chart; null when it has none to open. */
   onOpen: (() => void) | null;
 }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
+  const stacked = useIsAccessibilitySize();
+  const layout = stacked ? "stacked" : "beside";
   const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
   const content = (
     <>
-      <View style={timeColumn}>
+      <View style={stacked ? styles.stackedTimes : timeColumn}>
         {start === null ? null : (
           <AppText color={colors.inkSecondary} font="meta" tabular>
             {start}
@@ -182,14 +254,17 @@ const ItemRow = ({
           </AppText>
         )}
       </View>
-      <View style={styles.fill}>
+      <View style={stacked ? styles.stackedPart : styles.fill}>
         {item.keyChange === null ? null : (
           <AppText color={colors.statusPendingText} font="meta">
             {item.keyChange}
           </AppText>
         )}
-        <View style={styles.title}>
-          <AppText font="rowTitleEmphasized" style={styles.titleText}>
+        <View style={stacked ? styles.stackedPart : styles.title}>
+          <AppText
+            font="rowTitleEmphasized"
+            style={stacked ? null : styles.titleText}
+          >
             {item.title}
           </AppText>
           {item.key === null ? null : (
@@ -198,19 +273,31 @@ const ItemRow = ({
             </AppText>
           )}
         </View>
+        {change === null ? null : (
+          <AppText color={colors.statusPendingText} font="meta">
+            {change}
+          </AppText>
+        )}
         <ItemFacts item={item} />
       </View>
     </>
   );
-  const rowStyle = [styles.row, divided ? styles.divided : null];
+  const rowStyle = [
+    styles.row,
+    stacked ? styles.stacked : null,
+    divided ? styles.divided : null,
+  ];
   return onOpen === null ? (
-    <View accessible style={rowStyle}>
+    <View key={layout} accessible style={rowStyle}>
       {content}
     </View>
   ) : (
     <Pressable
+      key={layout}
       accessibilityHint="Opens the chart"
-      accessibilityLabel={itemLabel(item)}
+      accessibilityLabel={
+        change === null ? itemLabel(item) : `${itemLabel(item)}. ${change}`
+      }
       accessibilityRole="button"
       onPress={onOpen}
       style={({ pressed }) => [
@@ -226,43 +313,53 @@ const ItemRow = ({
 
 export const BriefOrder = ({
   order,
+  changes,
+  removed,
   openChart,
 }: {
   order: readonly BriefItem[];
+  /** What changed since the reader last looked, by item. */
+  changes: ReadonlyMap<string, string>;
+  removed: readonly RemovedSong[];
   /** Null while charts are off. */
   openChart: ((itemId: string) => void) | null;
-}) =>
-  order.length === 0 ? (
-    <Nothing>Nothing in the order yet</Nothing>
-  ) : (
-    order.map((item, index) =>
-      item.kind === "header" ? (
-        <View
-          key={item.id}
-          accessibilityRole="header"
-          accessible
-          style={styles.section}
-        >
-          <AppText font="subheadline" weight="semibold">
-            {item.title}
-          </AppText>
-        </View>
-      ) : (
-        <ItemRow
-          key={item.id}
-          divided={index > 0 && order[index - 1]?.kind !== "header"}
-          item={item}
-          onOpen={
-            item.kind === "song" && openChart !== null
-              ? () => {
-                  openChart(item.id);
-                }
-              : null
-          }
-        />
+}) => (
+  <>
+    {order.length === 0 ? (
+      <Nothing>Nothing in the order yet</Nothing>
+    ) : (
+      order.map((item, index) =>
+        item.kind === "header" ? (
+          <View
+            key={item.id}
+            accessibilityRole="header"
+            accessible
+            style={styles.section}
+          >
+            <AppText font="subheadline" weight="semibold">
+              {item.title}
+            </AppText>
+          </View>
+        ) : (
+          <ItemRow
+            key={item.id}
+            divided={index > 0 && order[index - 1]?.kind !== "header"}
+            change={changes.get(item.id) ?? null}
+            item={item}
+            onOpen={
+              item.kind === "song" && openChart !== null
+                ? () => {
+                    openChart(item.id);
+                  }
+                : null
+            }
+          />
+        )
       )
-    )
-  );
+    )}
+    <RemovedSongs songs={removed} style={styles.removed} />
+  </>
+);
 
 const PositionRow = ({
   position,
@@ -270,34 +367,45 @@ const PositionRow = ({
 }: {
   position: BriefPosition;
   divided: boolean;
-}) => (
-  <View accessible style={[styles.row, divided ? styles.divided : null]}>
-    <AppText
-      color={colors.inkSecondary}
-      font="rowDetail"
-      style={styles.position}
+}) => {
+  const stacked = useIsAccessibilitySize();
+  return (
+    <View
+      accessible
+      key={stacked ? "stacked" : "beside"}
+      style={[
+        styles.row,
+        stacked ? styles.stacked : null,
+        divided ? styles.divided : null,
+      ]}
     >
-      {position.name}
-    </AppText>
-    <View style={styles.people}>
-      {position.people.map((person) => (
-        <AppText key={person.id} font="rowDetail">
-          {person.name}
-          {person.confirmed ? null : (
-            <AppText color={colors.statusPendingText} font="meta">
-              {"  not confirmed"}
-            </AppText>
-          )}
-        </AppText>
-      ))}
-      {position.openCount === 0 ? null : (
-        <AppText color={colors.statusDeclinedText} font="rowDetail">
-          {openLabel(position.openCount)}
-        </AppText>
-      )}
+      <AppText
+        color={colors.inkSecondary}
+        font="rowDetail"
+        style={stacked ? null : styles.position}
+      >
+        {position.name}
+      </AppText>
+      <View style={stacked ? styles.stackedPart : styles.people}>
+        {position.people.map((person) => (
+          <AppText key={person.id} font="rowDetail">
+            {person.name}
+            {person.confirmed ? null : (
+              <AppText color={colors.statusPendingText} font="meta">
+                {"  not confirmed"}
+              </AppText>
+            )}
+          </AppText>
+        ))}
+        {position.openCount === 0 ? null : (
+          <AppText color={colors.statusDeclinedText} font="rowDetail">
+            {openLabel(position.openCount)}
+          </AppText>
+        )}
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 export const BriefTeams = ({ teams }: { teams: readonly BriefTeam[] }) =>
   teams.length === 0 ? (

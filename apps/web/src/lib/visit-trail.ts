@@ -41,8 +41,8 @@ export interface VisitTrail {
     value: KeptState[Name]
   ) => void;
   /**
-   * How far back the list above this page is, as a negative step for `history.go`. Null when
-   * the way here led through another section, so going up opens the list afresh.
+   * How far back the list this page was opened from is, as a negative step for `history.go`.
+   * Null when the way here led through any other section, so going up opens the list afresh.
    */
   readonly stepsUpTo: (parentPath: string) => number | null;
   /** Whether Back or Forward led here, so the page returns to where it was scrolled. */
@@ -93,12 +93,13 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
     },
     stepsUpTo: (parentPath) => {
       const index = currentIndex();
+      const [, section = ""] = currentVisit().pathname.split("/");
       for (let step = 1; step <= index; step += 1) {
         const visit = visits.get(index - step);
         if (visit?.pathname === parentPath) {
           return -step;
         }
-        if (visit?.pathname.startsWith(`${parentPath}/`) !== true) {
+        if (visit?.pathname.startsWith(`/${section}/`) !== true) {
           return null;
         }
       }

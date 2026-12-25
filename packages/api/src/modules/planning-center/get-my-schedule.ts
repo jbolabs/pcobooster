@@ -1,6 +1,10 @@
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  MyPastYearPage,
+  MySchedulePage,
+  PastPlan,
+} from "@pcobooster/contracts/http/people-schemas";
 import {
   isNonEmptyString,
   isString,
@@ -115,4 +119,37 @@ export const getMySchedulePage = (
       });
     }
     return { entries, nextOffset: page.nextOffset };
+  });
+
+/** The plan, team and position of each schedule; one without a plan says nothing. */
+export const toPastPlans = (schedules: readonly PCResource[]): PastPlan[] =>
+  schedules.flatMap((schedule) => {
+    const planId = relatedId(schedule, "plan");
+    const {
+      status,
+      team_name: teamName,
+      team_position_name: positionName,
+    } = schedule.attributes;
+    return isNonEmptyString(planId)
+      ? [
+          {
+            planId,
+            teamName: isString(teamName) ? teamName : "",
+            positionName: isString(positionName) ? positionName : "",
+            status: isConfirmed(status) ? "confirmed" : "pending",
+          },
+        ]
+      : [];
+  });
+
+/** One page of the plans the person was or is on since `after`, without ones they declined. */
+export const getMyPastYearPage = (
+  personId: string,
+  offset: number,
+  after: string,
+  people: Pick<PlanningCenterPeopleService, "getPersonPlansPage">
+): Effect.Effect<MyPastYearPage, PlanningCenterError> =>
+  Effect.gen(function* readPastYearPage() {
+    const page = yield* people.getPersonPlansPage(personId, after, offset);
+    return { entries: toPastPlans(page.data), nextOffset: page.nextOffset };
   });

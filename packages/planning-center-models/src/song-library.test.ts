@@ -6,6 +6,7 @@ import {
   describeKeyChange,
   formatCompactAgo,
   previousSongBefore,
+  songBeforeItem,
   songHistoryNote,
   songPreviewFacts,
   summarizeSongHistory,
@@ -61,6 +62,22 @@ describe(previousSongBefore, () => {
     expect(previousSongBefore(items, "response")).toBeNull();
     expect(previousSongBefore(items, null)).toBeNull();
     expect(previousSongBefore(items, "set")).toBeNull();
+  });
+});
+
+describe(songBeforeItem, () => {
+  it("leaves out the item itself, and stops at the start of its section", () => {
+    const items = [
+      item("opener", "song", { start: "G" }),
+      item("steady", "song", { start: "D" }),
+      item("sermon", "header"),
+      item("response", "song", { start: "C" }),
+    ];
+    expect([
+      songBeforeItem(items, "steady"),
+      songBeforeItem(items, "opener"),
+      songBeforeItem(items, "response"),
+    ]).toStrictEqual([{ title: "opener", endKey: "G" }, null, null]);
   });
 });
 
@@ -126,7 +143,8 @@ describe(summarizeSongHistory, () => {
         entry("2026-07-05", "youth", null),
       ],
       new Date("2026-10-04T17:00:00Z"),
-      "youth"
+      "youth",
+      new Date("2026-10-01T17:00:00Z")
     );
 
     expect(summary).toStrictEqual({
@@ -146,37 +164,69 @@ describe(summarizeSongHistory, () => {
         entry("2026-08-02", "agape", "G"),
       ],
       new Date("2026-10-04T17:00:00Z"),
-      "youth"
+      "youth",
+      new Date("2026-10-01T17:00:00Z")
     );
     expect([timesThisYear, timesHere, keys]).toStrictEqual([2, 1, ["F", "G"]]);
+  });
+});
+
+describe("a song planned ahead", () => {
+  it("isn't counted as sung before its day comes", () => {
+    const { last, timesThisYear, timesHere } = summarizeSongHistory(
+      [
+        entry("2026-10-04", "youth", "E"),
+        entry("2026-09-27", "youth", "F"),
+        entry("2026-08-02", "agape", "G"),
+      ],
+      new Date("2026-10-11T17:00:00Z"),
+      "youth",
+      new Date("2026-10-01T17:00:00Z")
+    );
+    expect([last?.planId, timesThisYear, timesHere]).toStrictEqual([
+      "plan-2026-10-04",
+      2,
+      1,
+    ]);
   });
 });
 
 describe(songHistoryNote, () => {
   it("marks the plan being built and plans after its date", () => {
     const planDate = new Date("2026-10-11T17:00:00Z");
+    const now = new Date("2026-10-02T17:00:00Z");
     expect([
       songHistoryNote(
         entry("2026-10-11", "agape", "G"),
         "plan-2026-10-11",
-        planDate
+        planDate,
+        now
       ),
       songHistoryNote(
         entry("2026-10-18", "agape", "G"),
         "plan-2026-10-11",
-        planDate
+        planDate,
+        now
       ),
       songHistoryNote(
         entry("2026-10-04", "agape", "G"),
         "plan-2026-10-11",
-        planDate
+        planDate,
+        now
       ),
       songHistoryNote(
         { ...entry("2026-10-11", "agape", "G"), planId: null },
         null,
-        planDate
+        planDate,
+        now
       ),
-    ]).toStrictEqual(["this plan", "later", null, null]);
+      songHistoryNote(
+        entry("2026-09-27", "agape", "G"),
+        "plan-2026-10-11",
+        planDate,
+        now
+      ),
+    ]).toStrictEqual(["this plan", "later", "planned", null, null]);
   });
 });
 
@@ -231,6 +281,7 @@ describe(songPreviewFacts, () => {
       serviceTypeId: "youth",
       previousSong: { title: "Egypt", endKey: "Eb" },
       planDate: new Date("2026-10-05T17:00:00Z"),
+      now: new Date("2026-10-04T17:00:00Z"),
     });
 
     expect(facts).toMatchObject({
@@ -247,6 +298,7 @@ describe(songPreviewFacts, () => {
       serviceTypeId: "youth",
       previousSong: null,
       planDate: new Date("2026-10-05T17:00:00Z"),
+      now: new Date("2026-10-04T17:00:00Z"),
     });
 
     expect(facts.keys).toStrictEqual(["F"]);

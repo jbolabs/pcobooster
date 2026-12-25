@@ -63,3 +63,13 @@ export const spotsNotReopened = async (
   );
   return [...new Set(names.flat())];
 };
+
+const NAMES_SHOWN = 2;
+
+/** "Drums and Bass", or "Drums, Bass, and 3 more" so a long list still fits a short message. */
+export const shortNames = (names: readonly string[]): string => {
+  const rest = names.length - NAMES_SHOWN;
+  return rest > 0
+    ? `${names.slice(0, NAMES_SHOWN).join(", ")}, and ${rest} more`
+    : names.join(" and ");
+};

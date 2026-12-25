@@ -13,11 +13,12 @@ import {
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
+import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
 import { PinnedHeader } from "../../components/pinned-header";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Spacing } from "../../design/metrics";
+import { Metrics, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { ReadStatus } from "../plan/read-status";
 import { weeksTestIds } from "./routes";
@@ -29,7 +30,13 @@ import { WEEK_COLUMN_WIDTH, WeeksTeam } from "./weeks-team";
 const DATE_MAX_SCALE = 1.2;
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: Spacing.xxxl },
+  // Keeps the marks near the names on iPad.
+  content: {
+    alignSelf: "center",
+    maxWidth: Metrics.readableWidth,
+    paddingBottom: Spacing.xxxl,
+    width: "100%",
+  },
   date: { alignItems: "center", width: WEEK_COLUMN_WIDTH },
   dates: {
     backgroundColor: colors.surfaceCanvas,
@@ -151,6 +158,7 @@ export const WeeksScreen = () => {
   const model = useWeeks();
   const pull = usePullToRefresh(model.refresh);
   const { serviceTypeId, serviceTypes, weeks } = model;
+  const serviceType = serviceTypes.find(({ id }) => id === serviceTypeId);
   const teams = buildWeeksGrid(weeks.map(({ groups }) => groups));
   const placeholder = weeksPlaceholder(model, teams.length);
   const refreshControl = <RefreshControl {...pull} />;
@@ -158,9 +166,7 @@ export const WeeksScreen = () => {
     <>
       <Stack.Screen
         options={{
-          title:
-            serviceTypes.find(({ id }) => id === serviceTypeId)?.name ??
-            "Weeks",
+          ...pageTitleOptions("Weeks", serviceType?.name),
           unstable_headerRightItems: () =>
             serviceTypes.length > 1 ? [serviceTypeMenu(model)] : [],
         }}

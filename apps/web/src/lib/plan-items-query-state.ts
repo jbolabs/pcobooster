@@ -5,6 +5,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { savedPlanItems } from "@/lib/plan-cache";
 import { queryKeys } from "@/lib/query-keys";
+import { rememberOwnChange } from "@/lib/seen-songs";
 import { clearCachedSongOptionsForSong } from "@/lib/song-options-cache";
 import { clearCachedSongSearch } from "@/lib/song-search-cache";
 
@@ -123,6 +124,23 @@ export const collectPlanSongOptionPrefetchIds = (
   return [...songIds];
 };
 
+/**
+ * Changes a plan's items as this person did, here or in an answer to them. A read replaces the
+ * items without coming through here, so what it changes is someone else's.
+ */
+export const changePlanItems = (
+  queryClient: QueryClient,
+  queryKey: PlanItemsQueryKey,
+  update: (items: PlanItem[] | undefined) => PlanItem[] | undefined
+): void => {
+  const before = queryClient.getQueryData<PlanItem[]>(queryKey);
+  const after = queryClient.setQueryData<PlanItem[]>(queryKey, update(before));
+  const { 2: planId } = queryKey;
+  if (planId !== null && after !== undefined) {
+    rememberOwnChange(planId, before ?? [], after);
+  }
+};
+
 export const applyPlanItemsOptimisticUpdate = (
   queryClient: QueryClient,
   queryKey: PlanItemsQueryKey,
@@ -131,8 +149,8 @@ export const applyPlanItemsOptimisticUpdate = (
   // A tab closed before the write answers must not reopen on the plan as it was.
   savedPlanItems.clear();
   const previousItems = queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
-  const nextItems =
-    queryClient.setQueryData<PlanItem[]>(queryKey, update(previousItems)) ?? [];
+  const nextItems = update(previousItems);
+  changePlanItems(queryClient, queryKey, () => nextItems);
   const snapshot = { previousItems, nextItems };
   let clientSnapshots = pendingSnapshots.get(queryClient);
   if (clientSnapshots === undefined) {
@@ -244,7 +262,7 @@ export const restorePlanItemsSnapshot = (
       pending.nextItems = rollbackPlanItems(snapshot, pending.nextItems);
     }
   }
-  queryClient.setQueryData<PlanItem[]>(queryKey, (current = []) =>
+  changePlanItems(queryClient, queryKey, (current = []) =>
     rollbackPlanItems(snapshot, current)
   );
   discardPlanItemsSnapshot(queryClient, queryKey, snapshot);

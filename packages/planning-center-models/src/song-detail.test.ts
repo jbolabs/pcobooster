@@ -21,6 +21,7 @@ import {
   keyContextLabel,
   songCreditParts,
   sungAgoLabel,
+  sungInPastYearLabel,
   songFacts,
   songFileGroups,
   songNotes,
@@ -107,6 +108,21 @@ describe("song history facts", () => {
     );
   });
 
+  it("counts only the times sung in the heading over the history", () => {
+    expect([
+      sungInPastYearLabel(history, now, false),
+      sungInPastYearLabel(history, now, true),
+      sungInPastYearLabel(history.slice(3, 4), now, false),
+      // Two plans, both still ahead.
+      sungInPastYearLabel(history.slice(0, 2), now, false),
+    ]).toStrictEqual([
+      "3 times in the past year",
+      "3+ times in the past year",
+      "Once in the past year",
+      "Not sung in the past year",
+    ]);
+  });
+
   it("names only the keys it was sung in, not a key planned ahead", () => {
     const planned = [
       entry("2026-12-06T17:00:00.000Z", "Sunday Gathering", {
@@ -183,13 +199,16 @@ describe("song history facts", () => {
     );
   });
 
-  it("dates history rows with the weekday this year and the year otherwise", () => {
+  it("dates history rows with the weekday, and the year only when it is needed", () => {
     expect(
       historyDateLabel(new Date("2026-10-04T03:30:00.000Z"), now, zone)
     ).toBe("Sat, Oct 3");
     expect(
       historyDateLabel(new Date("2025-12-21T17:00:00.000Z"), now, zone)
     ).toBe("Dec 21, 2025");
+    expect(
+      historyDateLabel(new Date("2027-01-24T17:00:00.000Z"), now, zone)
+    ).toBe("Sun, Jan 24");
   });
 });
 

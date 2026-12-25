@@ -1,4 +1,4 @@
-import { Button, ContextMenu, Host, RNHostView } from "@expo/ui/swift-ui";
+import { Button } from "@expo/ui/swift-ui";
 import { Stack, useRouter } from "expo-router";
 import { Fragment, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
@@ -19,10 +19,12 @@ import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { RocketMark } from "../../components/rocket-mark";
+import { RowContextMenu } from "../../components/row-context-menu";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { useClock } from "../../lib/environment";
 import { MAX_DEVICE_ACCOUNTS } from "../../session/device-session";
 import type { DeviceAccount } from "../../session/device-session";
@@ -106,6 +108,7 @@ const identityOf = (
 const IdentityCard = () => {
   const session = useSession();
   const accounts = useQuery(sharedReads.accounts(useProductClient())).data;
+  const largeText = useIsAccessibilitySize();
   if (session.isDemo) {
     return (
       <SurfaceCard contentStyle={[styles.identity, styles.identityPadding]}>
@@ -133,14 +136,14 @@ const IdentityCard = () => {
     <SurfaceCard contentStyle={[styles.identity, styles.identityPadding]}>
       <PersonAvatar name={name} photoUrl={image} size="hero" />
       <View style={styles.identityText}>
-        <AppText font="pageTitle" numberOfLines={2}>
+        <AppText font="pageTitle" numberOfLines={largeText ? undefined : 2}>
           {name}
         </AppText>
         <AppText
           color={colors.inkSecondary}
           ellipsizeMode="middle"
           font="rowDetail"
-          numberOfLines={1}
+          numberOfLines={largeText ? undefined : 1}
         >
           {email}
         </AppText>
@@ -148,7 +151,7 @@ const IdentityCard = () => {
           <AppText
             color={colors.inkSecondary}
             font="rowDetail"
-            numberOfLines={2}
+            numberOfLines={largeText ? undefined : 2}
           >
             {organization}
           </AppText>
@@ -172,6 +175,7 @@ const DeviceAccountRow = ({
   onRemove: () => void;
 }) => {
   const now = useClock().now();
+  const lines = useIsAccessibilitySize() ? undefined : 1;
   const name = accountDisplayName(account);
   const detail = account.needsSignIn
     ? "Sign in again"
@@ -197,7 +201,7 @@ const DeviceAccountRow = ({
     >
       <PersonAvatar name={name} photoUrl={account.image} size="large" />
       <View style={styles.deviceText}>
-        <AppText font="rowTitle" numberOfLines={1}>
+        <AppText font="rowTitle" numberOfLines={lines}>
           {name}
         </AppText>
         {detail === "" ? null : (
@@ -208,7 +212,7 @@ const DeviceAccountRow = ({
                 : colors.inkSecondary
             }
             font="meta"
-            numberOfLines={1}
+            numberOfLines={lines}
           >
             {detail}
           </AppText>
@@ -229,12 +233,9 @@ const DeviceAccountRow = ({
     return row;
   }
   return (
-    <Host matchContents>
-      <ContextMenu>
-        <ContextMenu.Trigger>
-          <RNHostView matchContents>{row}</RNHostView>
-        </ContextMenu.Trigger>
-        <ContextMenu.Items>
+    <RowContextMenu
+      items={
+        <>
           <Button
             label="Switch to this account"
             systemImage="arrow.left.arrow.right"
@@ -246,9 +247,11 @@ const DeviceAccountRow = ({
             role={destructiveRole}
             onPress={onRemove}
           />
-        </ContextMenu.Items>
-      </ContextMenu>
-    </Host>
+        </>
+      }
+    >
+      {row}
+    </RowContextMenu>
   );
 };
 
@@ -344,11 +347,7 @@ const DeviceAccounts = () => {
                 weight="medium"
               />
             </View>
-            <AppText
-              font="rowTitle"
-              numberOfLines={1}
-              style={styles.deviceText}
-            >
+            <AppText font="rowTitle" style={styles.deviceText}>
               Add another account
             </AppText>
             {isAddingAccount ? <ActivityIndicator /> : null}

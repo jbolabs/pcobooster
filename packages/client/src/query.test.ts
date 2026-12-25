@@ -84,12 +84,14 @@ describe(callForQuery, () => {
       | "search"
       | "teamPositions"
       | "blockedTimes"
+      | "pastPlans"
       | "blockouts"
       | "dashboardRoster"
       | "dashboardActivity"
       | "dashboardPerson"
       | "myScheduledPlans"
       | "mySchedule"
+      | "myPastYear"
     >();
   });
 

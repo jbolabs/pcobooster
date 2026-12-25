@@ -2,10 +2,8 @@ import type {
   ChordChartArrangement,
   ChordChartSong,
 } from "@pcobooster/contracts/http/chord-charts";
-import {
-  formatPlanDate,
-  formatPlanDetail,
-} from "@pcobooster/planning-center-models/service-plans";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 import { keyContextLabel } from "@pcobooster/planning-center-models/song-detail";
 import type {
@@ -30,6 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAddSongToPlan } from "@/hooks/use-add-song-to-plan";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { PlanService } from "@/hooks/use-plan-services";
 import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSongHistory } from "@/hooks/use-song-history";
@@ -47,19 +46,27 @@ interface SongChoice {
 
 const PlanRow = ({
   plan,
+  now,
   hasSong,
   adding,
   disabled,
   onPick,
 }: {
   plan: ServicePlanRow;
+  now: Date;
   hasSong: boolean;
   adding: boolean;
   disabled: boolean;
   onPick: () => void;
 }) => {
   const timeZone = useOrganizationTimeZone();
-  const date = formatPlanDate(plan.sortDate, timeZone);
+  const date = formatNearbyDateLabel(
+    plan.sortDate,
+    now,
+    timeZone,
+    "weekdayMonthDay",
+    "weekdayMonthDayYear"
+  );
   const detail = formatPlanDetail(plan);
   const service =
     detail === undefined || detail === null
@@ -97,6 +104,56 @@ const PlanRow = ({
   );
 };
 
+/** The services one plan holds, to choose which the song is for. */
+const ServiceRows = ({
+  plan,
+  now,
+  services,
+  addingTo,
+  onPick,
+}: {
+  plan: ServicePlanRow;
+  now: Date;
+  services: readonly PlanService[];
+  /** The service the song is being added to. */
+  addingTo: string | null;
+  onPick: (timeId: string) => void;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  return (
+    <div className="flex flex-col gap-0.5">
+      <h3 className="px-1.5 py-1 text-sm font-medium tabular-nums">
+        {formatNearbyDateLabel(
+          plan.sortDate,
+          now,
+          timeZone,
+          "weekdayMonthDay",
+          "weekdayMonthDayYear"
+        )}
+      </h3>
+      {services.map(({ timeId, label }) => (
+        <Item
+          key={timeId}
+          size="row"
+          render={
+            <button
+              type="button"
+              disabled={addingTo !== null}
+              aria-label={label}
+            />
+          }
+          onClick={() => {
+            onPick(timeId);
+          }}
+        >
+          <span className="flex-1 text-left tabular-nums">{label}</span>
+          {addingTo === timeId ? <Spinner /> : null}
+        </Item>
+      ))}
+    </div>
+  );
+};
+
 const PlanChoices = ({
   choice,
   serviceTypes,
@@ -117,18 +174,49 @@ const PlanChoices = ({
   const planned = plansWithSong(useSongHistory(choice.song.id).data);
   const add = useAddSongToPlan(choice);
   const addOnce = useMutateOnce(add);
+  const [asked, setAsked] = useState<{
+    plan: ServicePlanRow;
+    services: readonly PlanService[];
+  } | null>(null);
+  const pick = (plan: ServicePlanRow, timeId: string | null) => {
+    addOnce(
+      { plan, timeId },
+      {
+        onSuccess: (result) => {
+          if (result.kind === "ask") {
+            setAsked({ plan, services: result.services });
+          } else {
+            onAdded();
+          }
+        },
+      }
+    );
+  };
 
+  if (asked !== null) {
+    return (
+      <ServiceRows
+        now={now}
+        {...asked}
+        addingTo={add.isPending ? add.variables.timeId : null}
+        onPick={(timeId) => {
+          pick(asked.plan, timeId);
+        }}
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-0.5">
       {plans.map((plan) => (
         <PlanRow
+          now={now}
           key={plan.planId}
           plan={plan}
           hasSong={planned.has(plan.planId)}
-          adding={add.isPending && add.variables.planId === plan.planId}
+          adding={add.isPending && add.variables.plan.planId === plan.planId}
           disabled={add.isPending}
           onPick={() => {
-            addOnce(plan, { onSuccess: onAdded });
+            pick(plan, null);
           }}
         />
       ))}

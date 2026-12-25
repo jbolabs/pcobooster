@@ -40,12 +40,14 @@ describe(reviewSet, () => {
   it("rates each key change, offers ideas for rough ones, and flags repeats", () => {
     const review = reviewSet(
       [
-        song("1", "Abide", "G", new Date("2026-09-20T17:00:00Z")),
+        // Planning Center gives a song on a coming plan that plan's date as its last.
+        song("1", "Abide", "G", new Date("2026-10-04T17:00:00Z")),
         song("2", "Way Maker", "D"),
         song("3", "King of Kings", "Ab"),
         item("4", "Welcome", { length: null }),
       ],
-      new Date("2026-10-04T17:00:00Z")
+      new Date("2026-10-04T17:00:00Z"),
+      new Map([["s1", new Date("2026-09-20T17:00:00Z")]])
     );
 
     expect(review.totalSeconds).toBe(900);
@@ -70,7 +72,7 @@ describe(reviewSet, () => {
   });
 
   it("leaves out an item's own notes, which can name people", () => {
-    const review = reviewSet([item("1", "Prayer")], null);
+    const review = reviewSet([item("1", "Prayer")], null, new Map());
 
     expect(review.items).toStrictEqual([
       { title: "Prayer", type: "item", lengthSeconds: 60 },

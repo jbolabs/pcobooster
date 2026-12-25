@@ -15,14 +15,17 @@ import type {
   ServiceOverrun,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { changedSongCount } from "@pcobooster/planning-center-models/seen-songs";
 import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type {
+  PlanItem,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import type { ComponentProps } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
@@ -44,6 +47,9 @@ import { usePlanNotes } from "@/hooks/use-plan-notes";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
+import { useCompareSongs } from "@/hooks/use-seen-songs";
+import { usePlanNewSongs } from "@/hooks/use-song-histories";
+import { useSongNewcomers } from "@/hooks/use-song-newcomers";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -157,6 +163,52 @@ interface PlanOverviewTabProps {
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }
 
+/** The plan's songs, marking the new ones for someone who can still change them, and counting what changed. */
+const PlanSongsCard = ({
+  items,
+  groups,
+  times,
+  selectedPlan,
+  canEdit,
+  ...card
+}: Omit<
+  ComponentProps<typeof SongsCard>,
+  "newSongs" | "newcomers" | "changedSongs"
+> & {
+  groups: readonly TeamPositionGroup[] | undefined;
+  times: readonly PlanTime[] | undefined;
+  items: readonly PlanItem[] | undefined;
+  selectedPlan: PlanOverviewTabProps["selectedPlan"];
+  canEdit: boolean;
+}) => {
+  const newSongs = usePlanNewSongs(
+    items,
+    selectedPlan?.sortDate ?? null,
+    canEdit
+  );
+  const newcomers = useSongNewcomers({
+    serviceTypeId: card.plan.serviceTypeId,
+    planDate: selectedPlan?.sortDate ?? null,
+    items,
+    groups,
+    times,
+  });
+  // Only compares: the change itself is on the Plan tab, and counts as seen there.
+  const compareSongs = useCompareSongs();
+  return (
+    <SongsCard
+      {...card}
+      newSongs={newSongs}
+      newcomers={newcomers}
+      changedSongs={
+        items === undefined
+          ? 0
+          : changedSongCount(items, compareSongs(card.plan.planId, items))
+      }
+    />
+  );
+};
+
 /** A plan's home: what's ready, what isn't, and a way into each view. */
 export const PlanOverviewTab = ({
   serviceTypeId,
@@ -259,7 +311,12 @@ export const PlanOverviewTab = ({
       }
       songs={
         <QueryDataBoundary query={planItemsQuery} title="Couldn’t load songs">
-          <SongsCard
+          <PlanSongsCard
+            items={planItems}
+            groups={teamPositionGroups}
+            times={planTimes}
+            selectedPlan={selectedPlan}
+            canEdit={editPlan}
             plan={plan}
             order={order}
             services={services}

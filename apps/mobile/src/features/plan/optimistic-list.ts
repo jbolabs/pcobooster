@@ -3,6 +3,7 @@ import type {
   QueryClient,
   QueryKey,
 } from "@tanstack/react-query";
+import { notifyManager } from "@tanstack/react-query";
 
 import { PlaceholderIdError } from "./placeholder-ids";
 import type { PlanReconciler } from "./reconcile";
@@ -22,6 +23,10 @@ export class OptimisticList<T> {
   private readonly key: QueryKey;
   private readonly cache: QueryClient;
   private readonly onCommit: ((change: ListChange<T>) => void) | undefined;
+  /** Told what the person's own edits did to the list, before it shows. */
+  private readonly onOwnChange:
+    | ((before: readonly T[], after: readonly T[]) => void)
+    | undefined;
   private base: T[] = [];
   private initialized = false;
   private readonly pending: ListChange<T>[] = [];
@@ -33,8 +38,10 @@ export class OptimisticList<T> {
     onSuccess: () => void,
     reconciler: PlanReconciler,
     related: readonly InvalidateQueryFilters[] = [],
-    onCommit?: (change: ListChange<T>) => void
+    onCommit?: (change: ListChange<T>) => void,
+    onOwnChange?: (before: readonly T[], after: readonly T[]) => void
   ) {
+    this.onOwnChange = onOwnChange;
     this.onCommit = onCommit;
     this.reconciler = reconciler;
     this.related = related;
@@ -50,7 +57,11 @@ export class OptimisticList<T> {
     for (const change of this.pending) {
       values = change(values);
     }
-    this.cache.setQueryData(this.key, values);
+    // In one step, so no screen draws the edit as someone else's.
+    notifyManager.batch(() => {
+      this.onOwnChange?.(this.current, values);
+      this.cache.setQueryData(this.key, values);
+    });
   }
 
   /** Reads acknowledged facts during writes, or the latest authoritative cache while idle. */

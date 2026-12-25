@@ -1,6 +1,6 @@
 import {
   formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
+  formatNearbyDateLabel,
   orgCalendarDaysBetween,
 } from "./calendar";
 import { formatCompactDays } from "./song-library";
@@ -98,29 +98,16 @@ export const historyRowFullLabel = (
   return detail === null ? day : `${day} · ${detail}`;
 };
 
-const sameOrgYear = (a: Date, b: Date, timeZone: string): boolean =>
-  formatCalendarDayInTimeZone(a, timeZone).slice(0, 4) ===
-  formatCalendarDayInTimeZone(b, timeZone).slice(0, 4);
-
-/** "Sep 27" this year, "Mar 10, 2024" before or after it, in the org's calendar. */
+/** "Sep 27", or "Mar 10, 2024" when it is far enough from now to need its year. */
 export const compactDate = (date: Date, now: Date, timeZone: string): string =>
-  formatCalendarDateLabel(
-    date,
-    timeZone,
-    sameOrgYear(date, now, timeZone) ? "monthDay" : "monthDayYear"
-  );
+  formatNearbyDateLabel(date, now, timeZone, "monthDay");
 
-/** "Sun, Oct 4" this year, "Nov 9, 2025" in another, for history rows. */
+/** "Sun, Oct 4", or "Nov 9, 2025" when it needs its year, for history rows. */
 export const historyDateLabel = (
   date: Date,
   now: Date,
   timeZone: string
-): string =>
-  formatCalendarDateLabel(
-    date,
-    timeZone,
-    sameOrgYear(date, now, timeZone) ? "weekdayMonthDay" : "monthDayYear"
-  );
+): string => formatNearbyDateLabel(date, now, timeZone, "weekdayMonthDay");
 
 /**
  * How long ago a service was, in the congregation's calendar days: "Today", "Yesterday", then
@@ -149,10 +136,29 @@ export interface SongFact {
   readonly accessibilityValue: string;
 }
 
+/** A truncated history read only its newest page, so its count is a floor: "100+ times". */
+const timesLabel = (count: number, truncated: boolean): string => {
+  if (truncated) {
+    return `${count}+ times`;
+  }
+  return count === 1 ? "Once" : `${count} times`;
+};
+
+/** "10 times in the past year", for the heading over a song's history. */
+export const sungInPastYearLabel = (
+  history: readonly SongHistoryEntry[],
+  now: Date,
+  truncated: boolean
+): string => {
+  const { past } = splitSongHistory(history, now);
+  return past.length === 0
+    ? "Not sung in the past year"
+    : `${timesLabel(past.length, truncated)} in the past year`;
+};
+
 /**
  * Last sung, next planned (and where), and how often in the past year (and in which keys),
- * counted from `now`. A truncated history read only its newest page, so its count is a floor:
- * "100+ times".
+ * counted from `now`.
  */
 export const songFacts = (
   history: readonly SongHistoryEntry[],
@@ -208,12 +214,7 @@ export const songFacts = (
             "weekdayMonthDayYear"
           ),
         };
-  let times = `${past.length} times`;
-  if (truncated) {
-    times = `${past.length}+ times`;
-  } else if (past.length === 1) {
-    times = "Once";
-  }
+  const times = timesLabel(past.length, truncated);
   return [
     lastSung,
     nextPlanned,

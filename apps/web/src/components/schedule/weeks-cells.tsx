@@ -8,6 +8,7 @@ import {
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   PersonWithAvailability,
   TeamPosition,
@@ -18,7 +19,10 @@ import { CircleAlert, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
-import { ReplaceDeclined } from "@/components/schedule/declined-person";
+import {
+  DeclinedPersonContent,
+  ReplaceDeclined,
+} from "@/components/schedule/declined-person";
 import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
@@ -49,17 +53,43 @@ const FilledPerson = ({
   position,
   person,
   conflict,
+  canSchedule,
 }: {
   serviceTypeId: string;
   planId: string;
   position: TeamPosition;
   person: FilledPositionPerson;
   conflict: RosterConflict | undefined;
+  canSchedule: boolean;
 }) => {
   const { isHighlighted, highlightProps } = usePersonHighlight(
     person.personId ?? null
   );
   const nameId = useId();
+  const variant = isHighlighted ? "selected" : "default";
+  const content = (
+    <>
+      <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
+        <Avatar size="sm">
+          <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
+          <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+        </Avatar>
+      </AvatarStatus>
+      <span id={nameId} className="flex min-w-0 flex-col">
+        <span className="truncate text-sm">
+          <ReplayMask>{person.name}</ReplayMask>
+        </span>
+        <RosterConflictLine conflict={conflict} />
+      </span>
+    </>
+  );
+  if (!canSchedule) {
+    return (
+      <Item size="row" variant={variant} {...highlightProps}>
+        {content}
+      </Item>
+    );
+  }
   return (
     <WeeksPersonMenu
       serviceTypeId={serviceTypeId}
@@ -69,22 +99,11 @@ const FilledPerson = ({
       trigger={
         <Item
           size="row"
-          variant={isHighlighted ? "selected" : "default"}
+          variant={variant}
           {...highlightProps}
           render={<button type="button" aria-labelledby={nameId} />}
         >
-          <AvatarStatus status={getPlanPersonStatusValue(person)} size="sm">
-            <Avatar size="sm">
-              <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
-              <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
-            </Avatar>
-          </AvatarStatus>
-          <span id={nameId} className="flex min-w-0 flex-col">
-            <span className="truncate text-sm">
-              <ReplayMask>{person.name}</ReplayMask>
-            </span>
-            <RosterConflictLine conflict={conflict} />
-          </span>
+          {content}
         </Item>
       }
     />
@@ -96,11 +115,13 @@ const OpenSlots = ({
   week,
   position,
   open,
+  canSchedule,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition;
   open: number;
+  canSchedule: boolean;
 }) => {
   const label = `${position.name}, ${open} open. Choose someone`;
   const content = (
@@ -109,13 +130,16 @@ const OpenSlots = ({
         aria-hidden
         className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
-        <UserPlus className="size-3" />
+        {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
       <span className="text-status-declined text-sm">
         {open === 1 ? "Open" : `${open} open`}
       </span>
     </>
   );
+  if (!canSchedule) {
+    return <Item size="row">{content}</Item>;
+  }
   // A position made for one plan has no roster to choose from, so Assign searches everyone.
   if (!usesRoster(position)) {
     return (
@@ -153,6 +177,37 @@ const OpenSlots = ({
     </SeatPicker>
   );
 };
+
+/** Someone who said no; pressing the row finds someone else, for whoever schedules the team. */
+const DeclinedPerson = ({
+  serviceTypeId,
+  week,
+  position,
+  person,
+  canSchedule,
+}: {
+  serviceTypeId: string;
+  week: WeekPlan;
+  position: TeamPosition;
+  person: DeclinedPositionPerson;
+  canSchedule: boolean;
+}) =>
+  canSchedule ? (
+    <ReplaceDeclined
+      person={person}
+      size="sm"
+      seat={{
+        serviceTypeId,
+        planId: week.plan.id,
+        dateKey: week.dateKey,
+        position,
+      }}
+    />
+  ) : (
+    <Item size="row">
+      <DeclinedPersonContent person={person} size="sm" replaceable={false} />
+    </Item>
+  );
 
 type WeeksReview = ReturnType<typeof useWeeksReview>;
 
@@ -306,6 +361,7 @@ export const WeekCell = ({
   serviceTypeId,
   week,
   position,
+  canSchedule,
   conflicts,
   seats,
   review,
@@ -316,6 +372,8 @@ export const WeekCell = ({
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition | null;
+  /** Whether the viewer can schedule this team; without it the cell is only read. */
+  canSchedule: boolean;
   /** Scheduled people who are away that week, by person id. */
   conflicts: ReadonlyMap<string, RosterConflict> | undefined;
   /** This position's seats in the lineup under review; empty when there is none. */
@@ -342,20 +400,18 @@ export const WeekCell = ({
           position={position}
           person={person}
           conflict={conflicts?.get(person.personId ?? "")}
+          canSchedule={canSchedule}
         />
       ))}
       {seats.length === 0
         ? position.declinedPeople?.map((person) => (
-            <ReplaceDeclined
+            <DeclinedPerson
               key={person.planPersonId}
+              serviceTypeId={serviceTypeId}
+              week={week}
+              position={position}
               person={person}
-              size="sm"
-              seat={{
-                serviceTypeId,
-                planId: week.plan.id,
-                dateKey: week.dateKey,
-                position,
-              }}
+              canSchedule={canSchedule}
             />
           ))
         : null}
@@ -365,6 +421,7 @@ export const WeekCell = ({
           week={week}
           position={position}
           open={open}
+          canSchedule={canSchedule}
         />
       ) : null}
       {seats.map((seat) => {

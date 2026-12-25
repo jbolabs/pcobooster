@@ -1,6 +1,7 @@
 import type { MyBlockout } from "@pcobooster/contracts/http/my-schedule";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  dayToBlock,
   formatDaySpan,
   joinPositions,
   monthKeyOf,
@@ -139,6 +140,12 @@ export const MySchedulePage = () => {
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
 
+  // Blocking a day names what else is on it, and is never offered twice.
+  const knowsBlocked =
+    loaded &&
+    blockoutsQuery.data !== undefined &&
+    failedDatesQuery === undefined;
+
   // With neither list there is nothing to act on, so one message replaces the page.
   const nothingLoaded =
     scheduleQuery.data === undefined &&
@@ -180,6 +187,10 @@ export const MySchedulePage = () => {
               ? requestNote(entry, entries, blockedDates, orgTimeZone)
               : null
           }
+          blockDay={
+            knowsBlocked ? dayToBlock(entry, blockedDates, orgTimeZone) : null
+          }
+          entries={entries}
           onPoint={(pointed) => {
             setPointedDay(pointed ? dayOf(entry) : null);
           }}

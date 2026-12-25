@@ -252,6 +252,18 @@ export class PlanningCenterSongsService {
       );
   }
 
+  /** The latest plan before a day that had the song; null when none ever did. */
+  getLastSongSchedule(
+    songId: string,
+    beforeDayKey: string
+  ): Effect.Effect<PCResource | null, PlanningCenterError> {
+    return this.core
+      .fetchCollection(
+        `/services/v2/songs/${songId}/song_schedules?filter=before&before=${beforeDayKey}&order=-plan_sort_date&per_page=1`
+      )
+      .pipe(Effect.map(({ data }) => data[0] ?? null));
+  }
+
   /** A song never scheduled for the service type has no last item. */
   getSongLastScheduledItem(
     songId: string,

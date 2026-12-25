@@ -14,10 +14,12 @@ describe(parseLaunchOptions, () => {
         PCOBMockSession: "signedOut",
         PCOBMockLatency: "0",
         PCOBFeatures: "all",
+        PCOBAccess: "scheduler",
         PCOBFixedNow: "YES",
         PCOBRoute: "/account",
         PCOBTab: "people",
         PCOBOfflineAfter: "5",
+        PCOBPlanEditAfter: "20",
         PCOBGallery: "NO",
       })
     ).toStrictEqual({
@@ -25,11 +27,13 @@ describe(parseLaunchOptions, () => {
       mockSession: "signedOut",
       mockLatencyMs: 0,
       features: "all",
+      access: "scheduler",
       fixedNow: true,
       route: "/account",
       serviceTypeId: null,
       tab: "people",
       offlineAfterSeconds: 5,
+      planEditAfterSeconds: 20,
       showsGallery: false,
     });
   });

@@ -2,6 +2,7 @@ import {
   itemsToLearn,
   mayHoldOtherServices,
   nextPlans,
+  removedToLearn,
   songsToLearn,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import type {
@@ -13,6 +14,7 @@ import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQueries } from "../../app-shell/visible-queries";
 import { planReads } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
+import { useCompareSongs } from "../plan/use-seen-songs";
 
 /** The songs on the person's next few plans, once every plan has answered. */
 export const useSongsToLearn = (
@@ -20,6 +22,7 @@ export const useSongsToLearn = (
   orgTimeZone: string
 ) => {
   const context = useProductClient();
+  const compareSongs = useCompareSongs();
   const plans = nextPlans(entries);
   const reads = useVisibleQueries({
     queries: plans.map((plan) => planReads.items(context, plan)),
@@ -38,14 +41,19 @@ export const useSongsToLearn = (
     ({ data, isError }) => data === undefined && isError
   );
   const [failure] = failed;
-  const found = plans.map((plan, index) => ({
-    ...plan,
-    items: itemsToLearn(
-      plan,
-      reads[index]?.data ?? [],
-      times[index]?.data ?? []
-    ),
-  }));
+  const found = plans.map((plan, index) => {
+    const allItems = reads[index]?.data;
+    const planTimes = times[index]?.data ?? [];
+    const seen = compareSongs(plan.planId, allItems);
+    return {
+      ...plan,
+      /** The whole plan, null until it is read; `items` are the ones this person needs. */
+      allItems: allItems ?? null,
+      seen,
+      items: itemsToLearn(plan, allItems ?? [], planTimes),
+      removed: removedToLearn(plan, allItems ?? [], planTimes, seen),
+    };
+  });
   return {
     isLoading,
     error:
@@ -54,6 +62,9 @@ export const useSongsToLearn = (
         : failureMessage(failure.error),
     // A song belongs under its first day, so a list missing a plan would move rows as it loads.
     days: isLoading ? [] : songsToLearn(found, orgTimeZone),
+    plans: found,
+    /** Every plan the person is on, which say what teams they are on now. */
+    aheadPlanIds: new Set(entries.map(({ planId }) => planId)),
     /** The first plan that needs the song, so it opens among that plan's set. */
     planOf: ({ songId }: SongToLearn): PlanIds | undefined =>
       found.find(({ items }) => items.some(({ song }) => song?.id === songId)),

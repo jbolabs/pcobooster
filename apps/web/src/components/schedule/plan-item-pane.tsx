@@ -457,23 +457,25 @@ const SongChoices = ({
             <span className="-my-1.5 inline-flex pointer-coarse:-my-2.5">
               <KeyTransitionPopover
                 transition={transition}
-                serviceTypeId={serviceTypeId}
-                songId={item.song?.id ?? null}
-                notes={item.description}
-                onChangeKey={(arrangement, key) => {
-                  onChangeKey(item, arrangement, key);
-                }}
-                onAddNote={(note) => {
-                  onSave({
-                    item,
-                    draft: {
-                      ...buildDraft(item),
-                      description: appendNote(item.description, note),
-                    },
-                    length: item.length,
-                    optimisticArrangement: item.arrangement,
-                    optimisticKey: item.key,
-                  });
+                edits={{
+                  serviceTypeId,
+                  songId: item.song?.id ?? null,
+                  notes: item.description,
+                  onChangeKey: (arrangement, key) => {
+                    onChangeKey(item, arrangement, key);
+                  },
+                  onAddNote: (note) => {
+                    onSave({
+                      item,
+                      draft: {
+                        ...buildDraft(item),
+                        description: appendNote(item.description, note),
+                      },
+                      length: item.length,
+                      optimisticArrangement: item.arrangement,
+                      optimisticKey: item.key,
+                    });
+                  },
                 }}
               />
             </span>
@@ -682,7 +684,7 @@ const HistorySection = ({
             type="button"
             variant="ghost"
             size="sm"
-            className="-ml-2 self-start"
+            className="-ml-3 self-start pointer-coarse:ml-0"
           />
         }
       >
