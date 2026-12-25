@@ -6,7 +6,7 @@ import {
 import { planTimeName } from "@pcobooster/planning-center-models/plan-brief";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Schema } from "effect";
+import { Equal, Schema } from "effect";
 
 const seenTimeSchema = Schema.Struct({
   startsAt: Schema.Date,
@@ -273,13 +273,16 @@ export const seenTimesOf = (
   planId: string
 ): SeenTimes | undefined => plans.find((plan) => plan.planId === planId)?.times;
 
-/** The plans with one plan's times replaced, or the same list when nothing is new to keep. */
+/**
+ * The plans with one plan's times replaced, or the same list when nothing is new to keep. Their
+ * order says nothing, as for songs in `withSeenSongs`.
+ */
 export const withSeenTimes = (
   plans: SeenTimePlans,
   planId: string,
   times: SeenTimes
 ): SeenTimePlans =>
-  JSON.stringify(seenTimesOf(plans, planId)) === JSON.stringify(times)
+  Equal.equals(seenTimesOf(plans, planId), times)
     ? plans
     : [
         { planId, times },

@@ -9,6 +9,7 @@ import {
   seeTimes,
   serviceTimeNotes,
   timeChangeNote,
+  withSeenTimes,
   withOwnTimes,
 } from "./seen-times";
 import type { SeenTimes } from "./seen-times";
@@ -165,5 +166,17 @@ describe("times since the last look", () => {
       noteOf(own, "sound"),
       removedTimeNotes(removed, PACIFIC),
     ]).toStrictEqual(["Moved from 7:00 PM", null, null, []]);
+  });
+
+  it("has nothing new to keep when a cache reorders the same times", () => {
+    const first = seeTimes(undefined, [AT_SEVEN, SERVICE], TUESDAY);
+    const plans = [{ planId: "sunday", times: first }];
+    const isKept = (times: PlanTime[]) =>
+      withSeenTimes(plans, "sunday", seeTimes(undefined, times, TUESDAY)) ===
+      plans;
+    expect([
+      isKept([SERVICE, AT_SEVEN]),
+      isKept([SERVICE, AT_SIX_THIRTY]),
+    ]).toStrictEqual([true, false]);
   });
 });
