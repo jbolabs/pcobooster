@@ -1,3 +1,4 @@
+import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { describeCoverage, noSchedulesLoaded } from "@/lib/people-dashboard";
@@ -69,14 +70,9 @@ export const PeopleDashboardProgress = ({
     );
   }
   return (
-    <div
-      className="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-      aria-live="polite"
-    >
-      <span className="text-destructive">Couldn’t load some schedules.</span>
-      <Button variant="outline" size="xs" disabled={retrying} onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
+    <InlineRetry
+      label="Couldn’t load some schedules."
+      failure={{ error, retrying, handleRetry: onRetry }}
+    />
   );
 };
