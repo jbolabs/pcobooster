@@ -41,18 +41,16 @@ const pastPlansRead = (
   });
 
 /**
- * How long an item has been running at this service type lately. Null until the last few plans
- * are read, when LIVE never recorded it, and once the item itself has been recorded.
+ * The run sheets of the last few plans at this service type, for what LIVE recorded in them.
+ * Null until all of them are read, so a number made from them doesn't move while it is read.
  */
-export const useUsualLength = (
-  item: PlanItem,
-  serviceTypeId: string
-): number | null => {
+export const usePastRunSheets = (
+  serviceTypeId: string,
+  isWanted: boolean
+): readonly (readonly PlanItem[])[] | null => {
   const context = useProductClient();
   const timeZone = useOrgTimeZone();
   const todayKey = formatCalendarDayInTimeZone(useClock().now(), timeZone);
-  const isWanted =
-    item.itemType !== "header" && (item.liveLengths ?? []).length === 0;
   const plans = useQuery({
     ...pastPlansRead(
       context,
@@ -69,13 +67,23 @@ export const useUsualLength = (
       ...planReads.items(context, { serviceTypeId, planId: plan.id }),
       staleTime: PAST_ITEMS_STALE_MS,
     })),
-    // Waits for every plan, so the number doesn't move while it is being read.
     combine: (results) =>
       results.every(({ isSuccess }) => isSuccess)
-        ? usualLength(
-            item,
-            results.map(({ data }) => data ?? [])
-          )
+        ? results.map(({ data }) => data ?? [])
         : null,
   });
+};
+
+/**
+ * How long an item has been running at this service type lately. Null until that is known, when
+ * LIVE never recorded it, and once the item itself has been recorded.
+ */
+export const useUsualLength = (
+  item: PlanItem,
+  serviceTypeId: string
+): number | null => {
+  const isWanted =
+    item.itemType !== "header" && (item.liveLengths ?? []).length === 0;
+  const past = usePastRunSheets(serviceTypeId, isWanted);
+  return isWanted && past !== null ? usualLength(item, past) : null;
 };
