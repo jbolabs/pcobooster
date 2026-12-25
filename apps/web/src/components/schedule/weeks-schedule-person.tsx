@@ -67,7 +67,10 @@ const OpeningsGroup = ({
       {lines.length === 0 ? null : (
         <DropdownMenuLabel>
           {lines.map((line) => (
-            <span key={line} className="text-status-scheduled block">
+            <span
+              key={line}
+              className="text-status-scheduled block text-balance"
+            >
               {line}
             </span>
           ))}
