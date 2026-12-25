@@ -1,3 +1,4 @@
+import { compactDate } from "@pcobooster/planning-center-models/song-detail";
 import {
   songHistoryCountLabel,
   songHistoryNote,
@@ -17,7 +18,6 @@ import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { songReads } from "./reads";
-import { historyDateLabel } from "./song-facts";
 
 /** The plan's service date, which song history and "later" are counted from. */
 export const usePlanDate = (ids: PlanIds): Date => {
@@ -98,7 +98,7 @@ export const SongHistory = ({
               tabular
               style={{ minWidth: 64 }}
             >
-              {historyDateLabel(entry.sortDate, planDate, zone)}
+              {compactDate(entry.sortDate, planDate, zone)}
             </AppText>
             <AppText font="rowDetail" numberOfLines={1} style={{ flex: 1 }}>
               {entry.serviceTypeName === ""

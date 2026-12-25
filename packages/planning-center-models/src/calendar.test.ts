@@ -2,6 +2,7 @@ import {
   addCalendarDaysToDayKey,
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
+  formatNearbyDateLabel,
 } from "@pcobooster/planning-center-models/calendar";
 import type { CalendarDateLabelStyle } from "@pcobooster/planning-center-models/calendar";
 import { describe, expect, it } from "vitest";
@@ -134,5 +135,29 @@ describe(addCalendarDaysToDayKey, () => {
     expect(newYearsDay).toBe("2027-01-01");
     expect(addCalendarDaysToDayKey(newYearsDay, 0)).toBe("2027-01-01");
     expect(addCalendarDaysToDayKey(newYearsDay, -1)).toBe("2026-12-31");
+  });
+});
+
+describe(formatNearbyDateLabel, () => {
+  const zone = "America/Los_Angeles";
+  const now = new Date("2026-12-25T18:00:00.000Z");
+  const label = (iso: string) =>
+    formatNearbyDateLabel(
+      new Date(iso),
+      now,
+      zone,
+      "weekdayMonthDay",
+      "weekdayMonthDayYear"
+    );
+
+  it("leaves out the year within this year and within half a year of now", () => {
+    expect(label("2026-01-04T18:00:00.000Z")).toBe("Sun, Jan 4");
+    expect(label("2027-01-24T18:00:00.000Z")).toBe("Sun, Jan 24");
+  });
+
+  it("says the year once a date in another year is more than half a year away", () => {
+    expect(label("2027-06-26T18:00:00.000Z")).toBe("Sat, Jun 26");
+    expect(label("2027-06-27T18:00:00.000Z")).toBe("Sun, Jun 27, 2027");
+    expect(label("2025-12-21T18:00:00.000Z")).toBe("Sun, Dec 21, 2025");
   });
 });

@@ -1,5 +1,5 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
-import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, Check } from "lucide-react";
@@ -37,17 +37,25 @@ const SKELETON_ROWS = ["a", "b", "c", "d"];
 const OpeningRow = ({
   opening: { plan, position },
   scheduled,
+  now,
   isNewPress,
   onSchedule,
 }: {
   opening: PersonOpening;
   scheduled: boolean;
+  now: Date;
   /** False for the second half of a double click, by when the row has become a link. */
   isNewPress: () => boolean;
   onSchedule: () => void;
 }) => {
   const timeZone = useOrganizationTimeZone();
-  const date = formatPlanDate(plan.sortDate, timeZone);
+  const date = formatNearbyDateLabel(
+    plan.sortDate,
+    now,
+    timeZone,
+    "weekdayMonthDay",
+    "weekdayMonthDayYear"
+  );
   const label = [date, position.name, plan.serviceTypeName].join(", ");
   const text = (
     <span className="flex min-w-0 flex-1 flex-col">
@@ -162,6 +170,7 @@ const Openings = ({
     <div className="flex flex-col gap-0.5">
       {rows.map((opening) => (
         <OpeningRow
+          now={now}
           key={opening.key}
           opening={opening}
           scheduled={scheduled.has(opening.key)}
