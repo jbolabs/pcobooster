@@ -178,7 +178,7 @@ describe("run sheet rules", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("offers five seconds to undo and flushes each pending deletion once", () => {
+  it("offers eight seconds to undo and flushes each pending deletion once", () => {
     vi.useFakeTimers();
     try {
       const remove = vi
@@ -188,18 +188,18 @@ describe("run sheet rules", () => {
       const removals = new RunSheetRemovals(remove, changed);
       removals.request(item);
       removals.request(item);
-      vi.advanceTimersByTime(4999);
+      vi.advanceTimersByTime(7999);
       expect(remove).not.toHaveBeenCalled();
       removals.undo(item.id);
       vi.advanceTimersByTime(1);
       expect(remove).not.toHaveBeenCalled();
       removals.request(item);
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(8000);
       expect(remove).toHaveBeenCalledExactlyOnceWith(item.id);
       removals.request({ ...item, id: "b" });
       removals.flush();
       removals.flush();
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(8000);
       expect(remove).toHaveBeenCalledTimes(2);
       expect(changed).toHaveBeenLastCalledWith([]);
     } finally {
