@@ -11,9 +11,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import type { LoadFailure } from "@/hooks/use-arrangement-chart";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import type { LoadFailure } from "@/lib/load-failure";
 
 /** Opens the item's arrangement in the chart editor, for people who can write one. */
 const AddChart = ({ item }: { item: PlanItem }) => {
