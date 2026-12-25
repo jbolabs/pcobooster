@@ -475,7 +475,7 @@ const TeamRow = ({
           })}
         />
       }
-      aria-label={`${team.teamName}, ${filled} of ${total} filled. Open Assign`}
+      aria-label={`${team.teamName}, ${filled} of ${total} filled. Open in Lineup`}
       {...getSlotIntentProps(slotOf(firstOpen))}
     >
       {content}
