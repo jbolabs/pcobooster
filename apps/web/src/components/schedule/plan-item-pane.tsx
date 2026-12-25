@@ -29,6 +29,7 @@ import type {
   PlanItemArrangement,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
+import { isOffUsualLength } from "@pcobooster/planning-center-models/usual-length";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Music, Trash2, X } from "lucide-react";
@@ -71,6 +72,7 @@ import type { RefusedText } from "@/hooks/use-refused-text";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
+import { isWaiting } from "@/lib/is-waiting";
 import { runQuietly } from "@/lib/run-quietly";
 import { cn } from "@/lib/utils";
 
@@ -439,9 +441,6 @@ const SongFields = ({
   );
 };
 
-/** A planned length this close to the usual one isn't worth a mention. */
-const LENGTH_TOLERANCE_SECONDS = 15;
-
 /** What the item really takes, offered while the plan can still change. */
 const UsualLength = ({
   item,
@@ -453,10 +452,7 @@ const UsualLength = ({
   onUse: (length: number) => void;
 }) => {
   const usual = useUsualLength(item, serviceTypeId);
-  if (
-    usual === null ||
-    Math.abs(usual - (item.length ?? 0)) < LENGTH_TOLERANCE_SECONDS
-  ) {
+  if (usual === null || !isOffUsualLength(item.length, usual)) {
     return null;
   }
   return (
@@ -676,7 +672,7 @@ export const PlanItemPane = ({
             <SongFields
               item={item}
               songOptions={songOptions.data ?? undefined}
-              isLoading={songOptions.isLoading}
+              isLoading={isWaiting(songOptions)}
               serviceTypeId={serviceTypeId}
               previousSong={previousSong}
               transition={transition}

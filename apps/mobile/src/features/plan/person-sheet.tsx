@@ -147,12 +147,6 @@ const PersonEditor = ({
               ))}
             </Picker>
           </Host>
-          {status === "declined" ? (
-            <AppText font="meta" color={colors.inkSecondary}>
-              Declining takes them off this position. They stay in Assign as
-              declined.
-            </AppText>
-          ) : null}
           {notification === null ? null : (
             <AppText font="meta" color={colors.inkSecondary}>
               {notification}

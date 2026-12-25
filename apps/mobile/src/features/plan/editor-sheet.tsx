@@ -23,6 +23,9 @@ export const EditorSection = ({
   </View>
 );
 
+const CLOSE_ICON_SIZE = 17;
+const CLOSE_PADDING = 12;
+
 const NO_ACTIONS: readonly GlassAction[] = [];
 
 export const EditorSheet = ({
@@ -55,6 +58,8 @@ export const EditorSheet = ({
           minHeight: 60,
         }}
       >
+        {/* As wide as the close button, so the title sits in the middle. */}
+        <View style={{ width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2 }} />
         <AppText font="cardTitle" style={{ flex: 1, textAlign: "center" }}>
           {title}
         </AppText>
@@ -64,15 +69,19 @@ export const EditorSheet = ({
           testID="plan-editor-close"
           onPress={onClose}
           style={{
-            padding: 12,
+            alignItems: "center",
+            padding: CLOSE_PADDING,
+            width: CLOSE_ICON_SIZE + CLOSE_PADDING * 2,
             borderRadius: 999,
             backgroundColor: colors.surfaceSecondary,
           }}
         >
-          <Glyph symbol="close" size={17} color={colors.ink} />
+          <Glyph symbol="close" size={CLOSE_ICON_SIZE} color={colors.ink} />
         </Pressable>
       </View>
       <ScrollView
+        // Scrolls the field being typed in above the keyboard.
+        automaticallyAdjustKeyboardInsets
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}

@@ -1,0 +1,34 @@
+appId: com.pcobooster.ios
+---
+- extendedWaitUntil:
+    visible: "2 to answer"
+    timeout: 30000
+- takeScreenshot: my-schedule-services
+- tapOn:
+    id: "my-schedule-link"
+- assertVisible: "Waiting for your answer"
+- takeScreenshot: my-schedule-top
+- tapOn:
+    id: "my-schedule-accept-71000002"
+- assertNotVisible:
+    id: "my-schedule-accept-71000002"
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-day-2026-10-14"
+- tapOn:
+    id: "my-schedule-day-2026-10-12"
+- tapOn:
+    id: "my-schedule-day-2026-10-14"
+- assertVisible: "This declines a request"
+- takeScreenshot: my-schedule-block
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-block"
+- tapOn:
+    id: "my-schedule-block"
+- extendedWaitUntil:
+    notVisible: "This declines a request"
+    timeout: 10000
+- takeScreenshot: my-schedule-blocked
+# The page comes back to the calendar, with its month in view.
+- assertVisible: "October 2026"

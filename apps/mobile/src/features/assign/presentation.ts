@@ -174,15 +174,16 @@ export interface TirednessPresentation {
   tone: StatusTone;
 }
 
-const tirednessPresentation = (
-  value: number | undefined
-): TirednessPresentation | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
+/** A tiredness score with the word and color that go with it. */
+export const scorePresentation = (value: number): TirednessPresentation => {
   const level = tirednessLevel(value);
   return { value, label: TIREDNESS_LABELS[level], tone: tirednessTone[level] };
 };
+
+export const tirednessPresentation = (
+  value: number | undefined
+): TirednessPresentation | undefined =>
+  value === undefined ? undefined : scorePresentation(value);
 
 export const candidatePresentation = (
   person: PersonWithAvailability,

@@ -1,4 +1,5 @@
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
@@ -46,9 +47,11 @@ export const staffing = (groups: readonly TeamPositionGroup[]) => {
       result.confirmed += position.filledConfirmedCount ?? 0;
       result.pending += position.filledPendingCount ?? 0;
       result.open += openSlots(position);
-      result.declined += (position.filledPeople ?? []).filter(
-        (person) => personStatus(person) === "declined"
-      ).length;
+      result.declined +=
+        (position.declinedPeople?.length ?? 0) +
+        (position.filledPeople ?? []).filter(
+          (person) => personStatus(person) === "declined"
+        ).length;
     }
   }
   return result;
@@ -65,7 +68,32 @@ export const listFormat = (names: readonly string[]): string => {
   return `${names.slice(0, -1).join(", ")}, and ${names.at(-1) ?? ""}`;
 };
 
-/** Declines and removals remove the roster row without changing requested open slots. */
+/** Declines still to cover once this person's status changes: only their own can come or go. */
+const declinesAfter = (
+  declines: readonly DeclinedPositionPerson[],
+  person: FilledPositionPerson,
+  status: PersonStatus | "remove"
+): DeclinedPositionPerson[] => {
+  const personId = person.personId ?? person.id;
+  const others = declines.filter((decline) => decline.personId !== personId);
+  return status === "declined"
+    ? [
+        ...others,
+        {
+          planPersonId: person.planPersonId,
+          personId,
+          name: person.name,
+          photoThumbnailUrl: person.photoThumbnailUrl ?? null,
+          reason: null,
+        },
+      ]
+    : others;
+};
+
+/**
+ * Declines and removals take the person off the roster without changing requested open slots. A
+ * declined person stays on the position as a decline to cover.
+ */
 export const editRosterPerson = (
   groups: readonly TeamPositionGroup[],
   identity: AssignmentIdentity,
@@ -85,7 +113,14 @@ export const editRosterPerson = (
           (candidate.personId ?? candidate.id) === identity.personId
       );
       if (person === undefined) {
-        return position;
+        return status === "remove" && position.declinedPeople !== undefined
+          ? {
+              ...position,
+              declinedPeople: position.declinedPeople.filter(
+                ({ personId }) => personId !== identity.personId
+              ),
+            }
+          : position;
       }
       const removes = status === "remove" || status === "declined";
       const people = position.filledPeople ?? [];
@@ -109,6 +144,11 @@ export const editRosterPerson = (
       return {
         ...position,
         filledPeople: updatedPeople,
+        declinedPeople: declinesAfter(
+          position.declinedPeople ?? [],
+          person,
+          status
+        ),
         filledConfirmedCount: updatedPeople.filter(
           (candidate) => candidate.status === "confirmed"
         ).length,
@@ -165,7 +205,11 @@ export const focusLineup = (
     const filledPeople = (position.filledPeople ?? []).filter(
       (person) => personStatus(person) === focus
     );
-    return filledPeople.length > 0 ? [{ ...position, filledPeople }] : [];
+    const declinedPeople =
+      focus === "declined" ? position.declinedPeople : undefined;
+    return filledPeople.length > 0 || (declinedPeople?.length ?? 0) > 0
+      ? [{ ...position, filledPeople, declinedPeople }]
+      : [];
   };
   return groups.flatMap((group) => {
     const positions = group.positions.flatMap(focused);

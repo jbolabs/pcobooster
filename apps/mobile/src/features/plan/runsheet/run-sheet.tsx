@@ -27,6 +27,7 @@ import { useProductClient } from "../../../app-shell/queries";
 import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { LoadingOrOffline } from "../../../components/offline";
 import { PillButton } from "../../../components/pill-button";
+import { TapShield } from "../../../components/tap-shield";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
@@ -37,6 +38,7 @@ import {
 import { playHaptic } from "../../../design/haptics";
 import { offlineLabel } from "../../practice/offline-label";
 import { useSavedSet } from "../../practice/use-saved-set";
+import type { SavedSetControls } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
@@ -81,14 +83,13 @@ const CachedRow = ({
 /** What the order holds and how long it runs, as the card's first row. */
 const SummaryRow = ({
   items,
-  order,
   savedSet,
 }: {
   items: readonly PlanItem[];
-  order: ReturnType<typeof summarizeOrder>;
-  savedSet: ReturnType<typeof useSavedSet> | null;
+  savedSet: SavedSetControls | null;
 }) => {
   const variant = useColorVariant();
+  const order = summarizeOrder(items);
   return (
     <HStack
       modifiers={[
@@ -144,13 +145,14 @@ export const PlanRunSheet = ({
     setReordering,
     creating,
     removed,
+    removePresses,
     removals,
     items,
     insert,
     actions,
     save,
   } = useRunSheet(ids);
-  const savedSet = useSavedSet(ids);
+  const savedSet = useSavedSet(ids, items);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -167,10 +169,8 @@ export const PlanRunSheet = ({
       </View>
     );
   }
-  const order = summarizeOrder(items);
   const sheet = buildRunSheet(items);
   const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
-  const offline = order.songs.length === 0 ? null : savedSet;
   const selection = items.find((item) => item.id === selected);
   const lastRemoval = removed.at(-1);
   return (
@@ -180,7 +180,7 @@ export const PlanRunSheet = ({
         canReorder={access.canEdit && items.length > 1}
         canAdd={access.canEdit && !reordering && !creating}
         onAdd={insert}
-        savedSet={offline}
+        savedSet={savedSet}
         reordering={reordering}
         onReorder={() => {
           setReordering(!reordering);
@@ -205,7 +205,7 @@ export const PlanRunSheet = ({
           <Section
             modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
           >
-            <SummaryRow items={items} order={order} savedSet={offline} />
+            <SummaryRow items={items} savedSet={savedSet} />
             <List.ForEach
               data={items}
               keyExtractor={(item) => item.id}
@@ -276,6 +276,7 @@ export const PlanRunSheet = ({
           />
         </ScrollView>
       ) : null}
+      {removePresses === 0 ? null : <TapShield key={removePresses} />}
       {lastRemoval === undefined ? null : (
         <View
           style={{ position: "absolute", bottom: 110, left: 16, right: 16 }}
@@ -302,8 +303,7 @@ export const PlanRunSheet = ({
             setSelected(null);
           }}
           onRemove={() => {
-            setSelected(null);
-            removals.request(selection);
+            actions.remove(selection);
           }}
           onReplace={() => {
             actions.replace(selection);

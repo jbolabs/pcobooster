@@ -1,6 +1,8 @@
 {
   "default": null,
   "cases": [
+    {"match": {"planId": "881261206"}, "output": {"id": "881261206", "title": "", "seriesId": null, "planningCenterUrl": "https://services.planningcenteronline.com/plans/881261206", "createdAt": "2026-10-01T17:00:00.000Z", "sortDate": "2026-12-06T17:00:00.000Z"}},
+    {"match": {"planId": "883261224"}, "output": {"id": "883261224", "title": "", "seriesId": null, "planningCenterUrl": "https://services.planningcenteronline.com/plans/883261224", "createdAt": "2026-10-01T17:00:00.000Z"}},
     {"match": {"planId": "881251005"}, "output": {"id": "881251005", "title": "Known by Name", "seriesId": "77001", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881251005", "createdAt": "2025-07-27T18:22:00.000Z", "sortDate": "2025-10-05T16:00:00.000Z", "seriesTitle": "Known"}},
     {"match": {"planId": "881251012"}, "output": {"id": "881251012", "title": "Known in Weakness", "seriesId": "77001", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881251012", "createdAt": "2025-08-03T18:22:00.000Z", "sortDate": "2025-10-12T16:00:00.000Z", "seriesTitle": "Known"}},
     {"match": {"planId": "881251019"}, "output": {"id": "881251019", "title": "Known in Doubt", "seriesId": "77001", "planningCenterUrl": "https://services.planningcenteronline.com/plans/881251019", "createdAt": "2025-08-10T18:22:00.000Z", "sortDate": "2025-10-19T16:00:00.000Z", "seriesTitle": "Known"}},

@@ -1,0 +1,16 @@
+{
+  "default": [
+    {
+      "id": "9101",
+      "name": "Band"
+    },
+    {
+      "id": "9102",
+      "name": "Sound"
+    },
+    {
+      "id": "9103",
+      "name": "Lights"
+    }
+  ]
+}

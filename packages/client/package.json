@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./abort-signal": "./src/abort-signal.ts",
+    "./create-plans": "./src/create-plans.ts",
     "./product-client": "./src/product-client.ts",
     "./query": "./src/query.ts",
     "./request-scheduler": "./src/request-scheduler.ts"

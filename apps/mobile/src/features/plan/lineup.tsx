@@ -2,16 +2,18 @@ import { collectUnnotifiedPeople } from "@pcobooster/planning-center-models/sche
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActionSheetIOS, View } from "react-native";
+import { View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { EmptyState } from "../../components/empty-state";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { RosterAccess } from "./access";
+import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
 import { assignHref, planReads } from "./reads";
@@ -33,7 +35,7 @@ const showSlotActions = (
       ? [{ change: "remove" as const, label: "Remove Open Spot" }]
       : []),
   ];
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: position.name,
       options: ["Cancel", ...changes.map(({ label }) => label)],
@@ -116,6 +118,10 @@ export const PlanLineup = ({
         </View>
       )}
       <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
+      {/* Someone who schedules only the teams they lead can't fill a whole plan. */}
+      {canSchedule && notice === null ? (
+        <FillLineupButton ids={ids} groups={groups} />
+      ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
           <View

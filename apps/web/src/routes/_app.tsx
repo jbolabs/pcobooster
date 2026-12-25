@@ -1,13 +1,17 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/app-shell";
+import { usePagesAhead } from "@/hooks/use-pages-ahead";
 import { featuresQueryOptions } from "@/lib/features";
 
-const AppLayout = () => (
-  <AppShell>
-    <Outlet />
-  </AppShell>
-);
+const AppLayout = () => {
+  usePagesAhead();
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  );
+};
 
 /**
  * Signed-in product pages. The shell renders on the server; each page renders in the

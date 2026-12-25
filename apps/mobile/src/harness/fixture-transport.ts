@@ -13,6 +13,7 @@ import { Effect, Schema } from "effect";
 import type { Json } from "effect/Schema";
 
 import { fixtureFiles } from "./fixture-files";
+import { makeFixtureMySchedule } from "./fixture-my-schedule";
 import { makeFixturePlan } from "./fixture-plan";
 import { makeFixtureRoster } from "./fixture-roster";
 import accountsFixture from "./fixtures/accounts.list.json";
@@ -151,6 +152,7 @@ export const makeFixtureFetch = ({
   latencyMs,
   overrides = {},
 }: FixtureFetchOptions): typeof globalThis.fetch => {
+  const updateMySchedule = makeFixtureMySchedule();
   const updateRoster = makeFixtureRoster();
   const updatePlan = makeFixturePlan((tag, payload) => {
     const answer = fixtureAnswer(tag, payload);
@@ -246,7 +248,7 @@ export const makeFixtureFetch = ({
             updateRoster(
               match.route.tag,
               payload,
-              answer.value,
+              updateMySchedule(match.route.tag, payload, answer.value),
               accountId ?? "default"
             ),
             accountId ?? "default"

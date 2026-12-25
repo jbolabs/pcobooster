@@ -71,11 +71,33 @@ export const describeSignInError = (code: string | null): string | null => {
   return SIGN_IN_ERROR_MESSAGES.get(code) ?? GENERIC_SIGN_IN_ERROR;
 };
 
-/** The sign-in page, returning to `url` afterwards. Same-origin and relative. */
-export const signInPath = (url: URL): string => {
+/** How a session ended under someone: with everything saved, or while a change was on its way. */
+export type SessionEnding = "signed-out" | "unsaved";
+
+const SESSION_ENDING_MESSAGES = new Map<string, string>([
+  ["signed-out", "You were signed out. Sign in to carry on where you were."],
+  [
+    "unsaved",
+    "You were signed out before your last change was saved. Sign in to carry on where you were.",
+  ],
+] satisfies [SessionEnding, string][]);
+
+/** What sign-in says to someone whose session ended; null for anyone else. */
+export const describeSessionEnding = (ended: string | null): string | null =>
+  SESSION_ENDING_MESSAGES.get(ended ?? "") ?? null;
+
+/**
+ * The sign-in page, returning to `url` afterwards. Same-origin and relative. `ended` tells
+ * someone whose session ended why they are there.
+ */
+export const signInPath = (url: URL, ended?: SessionEnding): string => {
   const returnPath = sanitizeReturnPath(`${url.pathname}${url.search}`);
-  if (returnPath === DEFAULT_SIGN_IN_RETURN_PATH) {
-    return "/auth";
+  const params = new URLSearchParams();
+  if (returnPath !== DEFAULT_SIGN_IN_RETURN_PATH) {
+    params.set(SIGN_IN_RETURN_PARAM, returnPath);
   }
-  return `/auth?${new URLSearchParams({ [SIGN_IN_RETURN_PARAM]: returnPath }).toString()}`;
+  if (ended !== undefined) {
+    params.set("ended", ended);
+  }
+  return params.size === 0 ? "/auth" : `/auth?${params.toString()}`;
 };

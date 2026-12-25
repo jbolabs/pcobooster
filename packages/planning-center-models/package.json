@@ -14,6 +14,8 @@
     "./varied-pairings": "./src/varied-pairings.ts",
     "./weeks-lineup": "./src/weeks-lineup.ts",
     "./tiredness": "./src/tiredness.ts",
+    "./team-coverage": "./src/team-coverage.ts",
+    "./new-volunteers": "./src/new-volunteers.ts",
     "./candidate-scoring": "./src/candidate-scoring.ts",
     "./initials": "./src/initials.ts",
     "./chord-chart": "./src/chord-chart.ts",
@@ -55,7 +57,8 @@
     "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
     "./custom-position": "./src/custom-position.ts",
-    "./planning-center-person-url": "./src/planning-center-person-url.ts"
+    "./planning-center-person-url": "./src/planning-center-person-url.ts",
+    "./usual-length": "./src/usual-length.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/planning-center-models/src",

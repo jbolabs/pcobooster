@@ -1,3 +1,4 @@
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useFeatures } from "../../app-shell/features";
@@ -26,8 +27,11 @@ export interface SavedSetControls {
   readonly remove: () => void;
 }
 
-/** Saving the plan's songs to the device; null while Practice is off. */
-export const useSavedSet = (ids: PlanIds): SavedSetControls | null => {
+/** Saving the plan's songs to the device; null without songs, or while Practice is off. */
+export const useSavedSet = (
+  ids: PlanIds,
+  items: readonly PlanItem[]
+): SavedSetControls | null => {
   const context = useProductClient();
   const cache = useQueryClient();
   const persist = usePersistSavedSets();
@@ -39,7 +43,8 @@ export const useSavedSet = (ids: PlanIds): SavedSetControls | null => {
   useReadVisibility();
   useQuery(savedSetsQuery(scope));
   const { data: progress = null } = useQuery(savingQuery(scope, ids.planId));
-  if (!practice || !chordCharts) {
+  const hasSongs = items.some((item) => item.itemType === "song");
+  if (!practice || !chordCharts || !hasSongs) {
     return null;
   }
   const save = async () => {

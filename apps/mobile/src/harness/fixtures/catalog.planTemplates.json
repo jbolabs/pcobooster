@@ -1,0 +1,16 @@
+{
+  "default": [],
+  "cases": [
+    {
+      "match": {"serviceTypeId": "1101"},
+      "output": [
+        {"id": "7101", "name": "Communion Sunday"},
+        {"id": "7102", "name": "Standard Sunday"}
+      ]
+    },
+    {
+      "match": {"serviceTypeId": "1103"},
+      "output": [{"id": "7301", "name": "Night of Worship"}]
+    }
+  ]
+}

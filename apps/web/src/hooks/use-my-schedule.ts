@@ -4,6 +4,7 @@ import type {
   MyBlockoutDate,
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
@@ -62,16 +63,8 @@ export const useMySchedule = () => {
       staleTime: STALE_MS,
     })),
   });
-  const nextDates = new Map(
-    dateQueries.flatMap(({ data = [] }, index) => {
-      const blockout = repeating[index];
-      const [next] = data.toSorted((left, right) =>
-        left.startDay.localeCompare(right.startDay)
-      );
-      return blockout === undefined || next === undefined
-        ? []
-        : [[blockout.id, next] as const];
-    })
+  const datesById = new Map(
+    repeating.map(({ id }, index) => [id, dateQueries[index]?.data ?? []])
   );
   const { entries } = scheduleQuery;
   return {
@@ -81,14 +74,7 @@ export const useMySchedule = () => {
     pending: entries.filter(({ status }) => status === "pending"),
     confirmed: entries.filter(({ status }) => status === "confirmed"),
     entries,
-    /** A repeating blockout is listed under its next dates. */
-    blockouts: blockouts
-      .map((blockout) => ({
-        ...blockout,
-        ...nextDates.get(blockout.id),
-        id: blockout.id,
-      }))
-      .toSorted((left, right) => left.startDay.localeCompare(right.startDay)),
+    blockouts: listBlockouts(blockouts, datesById),
     /** Every blocked stretch, with repeating blockouts expanded to their dates. */
     blockedDates: [
       ...blockouts.filter(({ repeats }) => !repeats),

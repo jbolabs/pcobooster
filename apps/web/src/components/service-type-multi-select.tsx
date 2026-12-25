@@ -1,7 +1,7 @@
 import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +62,7 @@ export const ServiceTypeMultiSelect = ({
 }: ServiceTypeMultiSelectProps) => {
   const listId = useId();
   const [open, setOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const label = useMemo(
     () => buildLabel(options, selectedIds),
@@ -110,6 +111,7 @@ export const ServiceTypeMultiSelect = ({
         title="Service types"
         className="w-[420px] max-w-[calc(100vw-2rem)]"
         align="start"
+        initialFocus={searchRef}
       >
         <div className="flex items-center justify-between px-3 pt-2">
           <span className="text-muted-foreground text-xs">
@@ -141,7 +143,7 @@ export const ServiceTypeMultiSelect = ({
           </div>
         </div>
         <Command>
-          <CommandInput placeholder="Search service types" />
+          <CommandInput ref={searchRef} placeholder="Search service types" />
           <CommandList id={listId}>
             <CommandEmpty>No service types found.</CommandEmpty>
             <CommandGroup>

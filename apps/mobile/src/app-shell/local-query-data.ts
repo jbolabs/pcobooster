@@ -38,7 +38,7 @@ export const peoplePreferencesSchema = Schema.Struct({
       ),
     ])
   ),
-  view: Schema.Literals(["list", "month"]),
+  view: Schema.Literals(["list", "month", "coverage"]),
 });
 export type PeoplePreferences = typeof peoplePreferencesSchema.Type;
 /** One plan saved for offline use: its songs with a chart here, and its files on the device. */
