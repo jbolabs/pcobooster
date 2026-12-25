@@ -84,23 +84,6 @@ export const usePrefetchPlanFiles = (
   }, [queryClient, serviceTypeId, planId]);
 };
 
-/** Every page of the plan's files, loaded one after another: the list is only useful whole. */
-export const useAllPlanFiles = (serviceTypeId: string, planId: string) => {
-  const query = usePlanFiles(serviceTypeId, planId);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = query;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) {
-      void fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
-  return {
-    query,
-    files: query.data?.pages.flatMap((page) => page.files) ?? [],
-    /** Still loading pages, so counts would be short. */
-    complete: query.isSuccess && !hasNextPage,
-  };
-};
-
 /** Reuse PDF bytes between visits; other media still gets a fresh signed link. */
 export const usePlanFileLink = (
   serviceTypeId: string,

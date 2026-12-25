@@ -65,7 +65,7 @@ export interface PlanFileGroup {
 }
 /** Plan-wide files first, then each item's files in order-of-service order. */
 export const groupPlanFiles = (
-  files: PlanFile[],
+  files: readonly PlanFile[],
   items: PlanItem[]
 ): PlanFileGroup[] => {
   const groups = new Map<string, PlanFile[]>([[PLAN_LEVEL_GROUP, []]]);
@@ -129,7 +129,7 @@ export const planFileSection = (file: PlanFile): FileSection => {
  * nothing corresponds, and the first file opens instead.
  */
 export const continuingFile = (
-  files: PlanFile[],
+  files: readonly PlanFile[],
   previous: PlanFile | undefined
 ): PlanFile | null => {
   if (previous === undefined) {
@@ -191,7 +191,7 @@ export const sectionPlanFiles = (files: PlanFile[]): PlanFileSection[] =>
 
 /** Files in the order the browser lists them: by song, then by section. */
 export const orderedPlanFiles = (
-  files: PlanFile[],
+  files: readonly PlanFile[],
   items: PlanItem[]
 ): PlanFile[] =>
   groupPlanFiles(files, items).flatMap((group) =>
