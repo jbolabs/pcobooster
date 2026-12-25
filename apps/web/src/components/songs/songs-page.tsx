@@ -1,6 +1,9 @@
 import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
+import {
+  compactDate,
+  planningCenterSongUrl,
+} from "@pcobooster/planning-center-models/song-detail";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -79,18 +82,18 @@ interface SongRowData {
   readonly dated: boolean;
 }
 
-const toRow = (song: SongLibraryEntry, orgTimeZone: string): SongRowData => ({
+const toRow = (
+  song: SongLibraryEntry,
+  now: Date,
+  orgTimeZone: string
+): SongRowData => ({
   id: song.id,
   title: song.title || "Untitled song",
   author: song.author,
   lastScheduled:
     song.lastScheduledAt === null
       ? null
-      : formatCalendarDateLabel(
-          song.lastScheduledAt,
-          orgTimeZone,
-          "monthDayYear"
-        ),
+      : compactDate(song.lastScheduledAt, now, orgTimeZone),
   added:
     song.createdAt === null
       ? null
@@ -353,7 +356,7 @@ const SongsToolbar = ({
 }) => (
   <div
     className={cn(
-      "grid gap-2",
+      "grid gap-2 max-md:-mt-1",
       onAdd === null
         ? "lg:grid-cols-[minmax(0,1fr)_auto_auto]"
         : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
@@ -433,7 +436,7 @@ export const SongsPage = ({
     [data, deferredQuery, now, show, sort]
   );
   const rows = useMemo(() => {
-    const libraryRows = listed.map((song) => toRow(song, orgTimeZone));
+    const libraryRows = listed.map((song) => toRow(song, now, orgTimeZone));
     if (deferredQuery === "" || show !== "all" || data === undefined) {
       return libraryRows;
     }
@@ -443,7 +446,7 @@ export const SongsPage = ({
       (song) => (libraryIds.has(song.id) ? [] : [recentRow(song)])
     );
     return [...justAdded, ...libraryRows];
-  }, [data, deferredQuery, listed, orgTimeZone, recentSongs, show]);
+  }, [data, deferredQuery, listed, now, orgTimeZone, recentSongs, show]);
 
   const view = `${show}:${sort}:${deferredQuery}`;
   const [shownCount, showMore] = useShownCount(view);

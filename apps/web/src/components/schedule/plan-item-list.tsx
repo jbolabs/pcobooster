@@ -143,7 +143,7 @@ const HardKeyChange = ({
   handlers: PlanItemRowHandlers;
 }) =>
   transition === null || transition.level === "smooth" ? null : (
-    <span className="pointer-events-auto -ml-2.5 self-start">
+    <span className="pointer-events-auto -ml-2.5 self-start pointer-coarse:ml-0">
       <KeyTransitionPopover
         labeled
         transition={transition}
@@ -269,7 +269,10 @@ const ItemRowContent = ({
               : "@5xl/plan-item:hidden"
           )}
         >
-          <ItemLeaders leaders={leaders} className="text-xs" />
+          <ItemLeaders
+            leaders={leaders}
+            className="text-xs @max-md/plan-item:basis-full"
+          />
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 @3xl/plan-item:hidden">
             {tempo === "" ? null : (
               <span className="text-muted-foreground text-xs">{tempo}</span>
