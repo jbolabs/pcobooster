@@ -18,11 +18,12 @@ import type {
   SongPractice,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { FileMusic, NotebookText } from "lucide-react";
+import { NotebookText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import { NoChart } from "@/components/practice/no-chart";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
   CapoMenu,
@@ -36,15 +37,10 @@ import { FilePdfReader } from "@/components/schedule/file-pdf-reader";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
 import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { AllPlanFiles } from "@/hooks/use-all-plan-files";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
 import type { ClickControls } from "@/hooks/use-practice-click";
@@ -180,20 +176,6 @@ const ChartSkeleton = () => (
     <Skeleton variant="text" className="h-4 w-64" />
   </div>
 );
-
-const NothingToShow = ({ filesLoading }: { filesLoading: boolean }) =>
-  filesLoading ? (
-    <ChartSkeleton />
-  ) : (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileMusic />
-        </EmptyMedia>
-        <EmptyTitle>No chart</EmptyTitle>
-      </EmptyHeader>
-    </Empty>
-  );
 
 const songMeta = (item: PlanItem): string =>
   [
@@ -443,7 +425,7 @@ const StageBody = ({
   resolved,
   textSize,
   jump,
-  filesLoading,
+  planFiles,
 }: {
   serviceTypeId: string;
   planId: string;
@@ -454,7 +436,7 @@ const StageBody = ({
   resolved: ResolvedChart | null;
   textSize: Parameters<typeof PracticeChart>[0]["textSize"];
   jump: ReturnType<typeof useSectionJump>;
-  filesLoading: boolean;
+  planFiles: AllPlanFiles;
 }) => {
   if (resolved?.kind === "pdf") {
     return <ChartPdf data={resolved.data} keyId={resolved.keyId} />;
@@ -501,7 +483,15 @@ const StageBody = ({
   }
   return (
     <div className="flex flex-1 flex-col p-4">
-      <NothingToShow filesLoading={filesLoading} />
+      {planFiles.loading ? (
+        <ChartSkeleton />
+      ) : (
+        <NoChart
+          item={item}
+          failure={chart.failure ?? planFiles.failure}
+          canAdd
+        />
+      )}
     </div>
   );
 };
@@ -515,23 +505,24 @@ export const PracticeStage = ({
   serviceTypeId,
   planId,
   item,
-  files,
-  filesLoading,
+  planFiles,
   click,
   navigation,
 }: {
   serviceTypeId: string;
   planId: string;
   item: PlanItem;
-  files: readonly PlanFile[];
-  filesLoading: boolean;
+  planFiles: AllPlanFiles;
   click: ClickControls | null;
   /** Previous and next controls and the phone setlist button, beside the title. */
   navigation: ReactNode;
 }) => {
   const { prefs, updatePrefs, song, setSong } = useSongPractice(item);
   const chart = useArrangementChart(item);
-  const itemFiles = useMemo(() => practiceFiles(files, item), [files, item]);
+  const itemFiles = useMemo(
+    () => practiceFiles(planFiles.files, item),
+    [planFiles.files, item]
+  );
   const stage = useStageSource(
     { hasChart: chart.arrangement !== null, loading: chart.loading },
     prefs.mode,
@@ -640,7 +631,7 @@ export const PracticeStage = ({
             resolved={resolved}
             textSize={prefs.textSize}
             jump={jump}
-            filesLoading={filesLoading}
+            planFiles={planFiles}
           />
         </TabsContent>
       </ChartPane>

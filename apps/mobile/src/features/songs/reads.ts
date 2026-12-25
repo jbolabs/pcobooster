@@ -122,6 +122,8 @@ export const prefetchSong = async (
 export const songHref = (songId: string): string =>
   `/songs/${encodeURIComponent(songId)}`;
 
+export const RECENT_SETS_HREF = "/songs/sets";
+
 export const songChartHref = (
   songId: string,
   arrangementId?: string | null,

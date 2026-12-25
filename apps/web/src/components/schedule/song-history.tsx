@@ -12,12 +12,14 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSongHistory } from "@/hooks/use-song-history";
+import { loadFailureOf } from "@/lib/load-failure";
 import { cn } from "@/lib/utils";
 
 /** The calendar year in the org's zone, from its "YYYY-MM-DD" day. */
@@ -152,8 +154,14 @@ export const SongHistory = ({
     serviceTypes.data?.find((type) => type.id === serviceTypeId)?.name ?? null;
   const [showAll, setShowAll] = useState(false);
   if (history.data === undefined) {
+    const failure = loadFailureOf([history]);
+    if (failure !== null) {
+      return <InlineRetry label="Couldn’t load history." failure={failure} />;
+    }
     return history.isError ? (
-      <p className="text-muted-foreground text-sm">History didn&apos;t load.</p>
+      <p className="text-muted-foreground text-sm">
+        Your Planning Center account can’t see this song’s history.
+      </p>
     ) : (
       <div className="flex flex-col gap-2 py-1" aria-busy>
         <Skeleton variant="text" className="h-3.5 w-full" />

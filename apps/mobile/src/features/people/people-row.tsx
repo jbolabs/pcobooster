@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleReadSignal } from "../../app-shell/visible-queries";
@@ -13,6 +13,7 @@ import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
 import type { StatusTone } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useToasts } from "../../lib/toasts";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { describeRoles, SEPARATOR } from "./dashboard";
@@ -30,8 +31,6 @@ import type { PersonSignal } from "./team-health";
 import { PersonTiredness } from "./tiredness";
 import type { RosterPerson } from "./types";
 
-/** From here the text needs the whole width, so tiredness joins it as a line. */
-const ACCESSIBILITY_FONT_SCALE = 1.6;
 /** Hairlines start under the name, past the avatar. */
 const AVATAR_INSET = Spacing.lg + 32 + Spacing.md;
 
@@ -159,7 +158,7 @@ export const PersonListRow = ({
   detail?: string;
 }) => {
   const actions = usePersonActions();
-  const stacked = useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
+  const stacked = useAccessibilityTextSize();
   const { person } = row;
   const selected = actions.selectedId === person.id;
   const roles = describeRoles(person, row.member);

@@ -181,13 +181,13 @@ export const describePositionDepth = ({
 const dayLabel = (dayKey: string): string =>
   formatCalendarDateLabel(new Date(`${dayKey}T12:00:00Z`), "UTC", "monthDay");
 
-/** "Last served this Dec 7", or that they have not lately. */
+/** "Last in this position Dec 7", or that they have not lately. */
 export const describePositionPerson = ({
   lastServedOn,
   assignedOn,
 }: Pick<PositionPerson<unknown>, "lastServedOn" | "assignedOn">): string => {
   if (lastServedOn !== null) {
-    return `Last served this ${dayLabel(lastServedOn)}`;
+    return `Last in this position ${dayLabel(lastServedOn)}`;
   }
   return assignedOn === null
     ? "Not in the last 6 months"

@@ -4,17 +4,13 @@ import { LoadErrorPage } from "@/components/load-error";
 import { NotFoundMessage } from "@/components/not-found-message";
 import { PageShell } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { chordChartLoadFailure } from "@/hooks/use-chord-chart-song";
 
 export const BackToSongs = () => (
-  <Button
-    variant="outline"
-    nativeButton={false}
-    render={<ParentLink to="/songs" />}
-  >
+  <ParentLink to="/songs" className={buttonVariants({ variant: "outline" })}>
     Back to Songs
-  </Button>
+  </ParentLink>
 );
 
 /** Says why a song didn't open, and offers what would help. */

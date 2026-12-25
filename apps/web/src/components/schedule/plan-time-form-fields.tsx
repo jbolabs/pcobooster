@@ -248,18 +248,20 @@ export const PlanTimeNameField = ({
   />
 );
 
+const NO_GROUPS: TeamPositionGroup[] = [];
+
 export const PlanTimeAssignmentField = ({
   edit,
   variant,
   groups,
-  loading,
   onCommitEdit,
 }: PlanTimeFieldProps & {
-  groups: TeamPositionGroup[];
-  loading: boolean;
+  /** Undefined until the plan's teams load. */
+  groups: TeamPositionGroup[] | undefined;
 }) => (
   <TimeAssignmentSelector
-    groups={groups}
+    groups={groups ?? NO_GROUPS}
+    known={groups !== undefined}
     variant={variant}
     value={{
       teamIds: edit.assignedTeamIds,
@@ -267,7 +269,6 @@ export const PlanTimeAssignmentField = ({
       neededPositionIds: edit.assignedNeededPositionIds,
       planPersonIds: edit.assignedPlanPersonIds,
     }}
-    disabled={loading}
     onChange={(assignment) => {
       onCommitEdit({
         assignedTeamIds: assignment.teamIds,
@@ -415,8 +416,7 @@ interface PlanTimeFormFieldsProps {
   idPrefix: string;
   edit: EditablePlanTime;
   valid: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
 }
 
@@ -426,7 +426,6 @@ export const PlanTimeFormFields = ({
   edit,
   valid,
   assignmentGroups,
-  assignmentsLoading,
   onEditChange,
 }: PlanTimeFormFieldsProps) => (
   <div className="flex flex-col gap-4">
@@ -471,7 +470,6 @@ export const PlanTimeFormFields = ({
       <PlanTimeAssignmentField
         edit={edit}
         groups={assignmentGroups}
-        loading={assignmentsLoading}
         onCommitEdit={onEditChange}
       />
     </Field>
