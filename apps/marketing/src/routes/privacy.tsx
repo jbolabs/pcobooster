@@ -4,7 +4,7 @@ import { LegalContact, LegalPage } from "../components/legal";
 import { pageHead } from "../lib/site-head";
 
 const PrivacyPage = () => (
-  <LegalPage title="Privacy Policy">
+  <LegalPage title="Privacy Policy" effective="December 24, 2026">
     <p>
       This policy explains what pcobooster.com (“PCOBooster,” “we,” “us”)
       collects when you use the site and the scheduling app, why, and what
@@ -61,10 +61,12 @@ const PrivacyPage = () => (
       scheduling changes succeeded or failed. We mirror the activity log above,
       plus your name, email, and organization, to PostHog under your account so
       usage can be understood per user. Planning Center people you schedule are
-      not identified in analytics. A sample of signed-in app sessions may be
-      recorded as session replays with all text and inputs masked. We honor Do
-      Not Track. Analytics uses cookies or similar browser storage to recognize
-      a returning browser.
+      not identified in analytics. Signed-in app sessions may be recorded as
+      session replays. A replay shows the pages you used and the text on them,
+      such as plans, songs, and team names. We hide the names and photos of
+      people, the reasons they give for declining or blocking days, and anything
+      you type. We honor Do Not Track. Analytics uses cookies or similar browser
+      storage to recognize a returning browser.
     </p>
     <p>
       <strong>iPhone app errors.</strong> When the iPhone app hits an error, it
