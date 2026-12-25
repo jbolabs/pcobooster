@@ -10,11 +10,11 @@ appId: com.pcobooster.ios
     centerElement: true
 - tapOn:
     id: "set-song-88126091304"
+- assertVisible: "Default Arrangement · Jordan's key \\(C\\)"
 - scrollUntilVisible:
     element:
       id: "song-view-chart"
     centerElement: true
-- assertVisible: "Default Arrangement · Jordan's key \\(C\\)"
 - takeScreenshot: songs-open-in-plan-key
 - tapOn:
     id: "song-view-chart"
