@@ -3,6 +3,7 @@ import {
   briefClockLabel,
   briefOrder,
   briefTeams,
+  briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import type {
@@ -21,7 +22,14 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { Clock3, ListMusic, Printer, UsersRound } from "lucide-react";
+import {
+  Check,
+  Clock3,
+  Copy,
+  ListMusic,
+  Printer,
+  UsersRound,
+} from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -47,6 +55,7 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useCopyText } from "@/hooks/use-copy-text";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
@@ -404,6 +413,30 @@ const PaperBrief = ({
   );
 };
 
+/** Copies the times, songs, and team as plain text, ready for a group chat. */
+const CopyBrief = ({
+  heading,
+  data: { items, times, groups },
+}: {
+  heading: BriefHeading;
+  data: BriefData;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const { copied, copy } = useCopyText("Your browser blocked copying.");
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => {
+        void copy(briefText(heading, items, times, groups, timeZone));
+      }}
+    >
+      {copied ? <Check /> : <Copy />}
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </Button>
+  );
+};
+
 const PrintBrief = ({
   heading,
   plan,
@@ -539,11 +572,17 @@ export const PlanBriefTab = ({
                 items !== undefined &&
                 times !== undefined &&
                 groups !== undefined ? (
-                  <PrintBrief
-                    heading={heading}
-                    plan={plan}
-                    data={{ items, times, groups }}
-                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <CopyBrief
+                      heading={heading}
+                      data={{ items, times, groups }}
+                    />
+                    <PrintBrief
+                      heading={heading}
+                      plan={plan}
+                      data={{ items, times, groups }}
+                    />
+                  </div>
                 ) : undefined
               }
             />
