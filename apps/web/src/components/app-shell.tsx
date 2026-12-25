@@ -729,11 +729,11 @@ const PresentationModeBadge = () => (
   </span>
 );
 
-const mobileBackLinkClassName = buttonVariants({
-  variant: "ghost",
-  size: "lg",
-  className: "-ml-2 min-w-0 gap-0.5 pl-1.5 text-base",
-});
+// A song's title can be longer than the header, and Search keeps its place beside it.
+const mobileBackLinkClassName = cn(
+  buttonVariants({ variant: "ghost", size: "lg" }),
+  "-ml-2 min-w-0 shrink gap-0.5 pl-1.5 text-base"
+);
 
 /** Back to the section, or from a song's chart back to the song. */
 const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
