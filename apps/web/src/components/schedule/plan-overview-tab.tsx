@@ -125,6 +125,8 @@ interface PlanOverviewTabProps {
   planId: string;
   selectedPlan: Plan | null;
   teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
+  /** Its positions, with the spots usually left open set apart. */
+  teamPositionGroups: TeamPositionGroup[] | undefined;
   planTimesQuery: ReadQueryState<PlanTime[]>;
   conflicts: RosterConflicts;
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
@@ -136,6 +138,7 @@ export const PlanOverviewTab = ({
   planId,
   selectedPlan,
   teamPositionsQuery,
+  teamPositionGroups,
   planTimesQuery,
   conflicts,
   getSlotIntentProps,
@@ -149,7 +152,6 @@ export const PlanOverviewTab = ({
   const planItemsQuery = usePlanItems(serviceTypeId, planId);
   const notes = usePlanNotesCard(plan);
   const { data: planItems } = planItemsQuery;
-  const { data: teamPositionGroups } = teamPositionsQuery;
   const { data: planTimes } = planTimesQuery;
 
   const staffing =

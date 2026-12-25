@@ -73,6 +73,10 @@ const renderOverview = async (
         planId: "plan",
         selectedPlan: null,
         teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([]),
+        teamPositionGroups:
+          props.teamPositionsQuery === undefined
+            ? []
+            : props.teamPositionsQuery.data,
         planTimesQuery: loadedQuery<PlanTime[]>([]),
         conflicts: { byPersonId: new Map(), status: "checked" },
         getSlotIntentProps: () => ({

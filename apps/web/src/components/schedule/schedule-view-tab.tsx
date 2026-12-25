@@ -1,5 +1,4 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
-import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -17,6 +16,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -326,7 +326,7 @@ const SchedulePeopleList = ({
   const offRosterFilled = filledPeople.filter(
     (person) => !onSlotIds.has(person.personId ?? person.id)
   );
-  const open = position === null ? 0 : openSlotCount(position);
+  const open = position === null ? 0 : allOpenSlots(position);
   const filledCount = onSlot.length + offRosterFilled.length;
   const dates = showHistory ? (
     <ScheduleDayDates planReferenceDate={planReferenceDate} />

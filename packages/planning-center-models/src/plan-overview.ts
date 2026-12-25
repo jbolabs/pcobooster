@@ -45,6 +45,8 @@ export interface PlanStaffing {
   unnotified: number;
   teams: TeamStaffing[];
   openPositions: OpenPosition[];
+  /** Positions with spots recent plans left open too, which the counts above leave out. */
+  usuallyOpenPositions: OpenPosition[];
 }
 
 /** Counts filled and open slots per team; teams with nothing requested or scheduled drop out. */
@@ -53,6 +55,7 @@ export const summarizeStaffing = (
 ): PlanStaffing => {
   const teams: TeamStaffing[] = [];
   const openPositions: OpenPosition[] = [];
+  const usuallyOpenPositions: OpenPosition[] = [];
   for (const group of groups) {
     const team: TeamStaffing = {
       teamId: group.teamId,
@@ -66,15 +69,19 @@ export const summarizeStaffing = (
       team.confirmed += position.filledConfirmedCount ?? 0;
       team.pending += position.filledPendingCount ?? 0;
       team.open += openCount;
+      const ref = {
+        teamId: group.teamId,
+        teamName: group.teamName,
+        positionId: position.id,
+        positionName: position.name,
+        source: position.source,
+      };
       if (openCount > 0) {
-        openPositions.push({
-          teamId: group.teamId,
-          teamName: group.teamName,
-          positionId: position.id,
-          positionName: position.name,
-          source: position.source,
-          openCount,
-        });
+        openPositions.push({ ...ref, openCount });
+      }
+      const usuallyOpen = position.usuallyOpenCount ?? 0;
+      if (usuallyOpen > 0) {
+        usuallyOpenPositions.push({ ...ref, openCount: usuallyOpen });
       }
     }
     if (team.confirmed + team.pending + team.open > 0) {
@@ -92,6 +99,7 @@ export const summarizeStaffing = (
     unnotified: collectUnnotifiedPeople(groups).length,
     teams,
     openPositions,
+    usuallyOpenPositions,
   };
 };
 
@@ -279,7 +287,10 @@ const staffingChecks = (staffing: PlanStaffing): ReadinessCheck[] => {
       : {
           id: "positions",
           state: "done",
-          label: "Every position is filled",
+          label:
+            staffing.usuallyOpenPositions.length === 0
+              ? "Every position is filled"
+              : "Every usual position is filled",
           view: "lineup",
         },
   ];

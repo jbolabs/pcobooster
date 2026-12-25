@@ -401,13 +401,22 @@ export const WeeksPage = ({
                           serviceTypeId={serviceTypeId}
                           team={team}
                           weeks={weeks}
-                          renderCell={({ week, position, conflicts }) => (
+                          renderCell={({
+                            week,
+                            position,
+                            conflicts,
+                            usuallyOpen,
+                          }) => (
                             <WeekCell
                               serviceTypeId={serviceTypeId}
                               week={week}
                               position={position}
                               conflicts={conflicts}
-                              seats={seatsFor(week.plan.id, position)}
+                              seats={
+                                usuallyOpen
+                                  ? []
+                                  : seatsFor(week.plan.id, position)
+                              }
                               review={review}
                               added={added}
                               failures={failures}

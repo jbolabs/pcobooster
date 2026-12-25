@@ -97,6 +97,8 @@ export interface TeamPosition {
   timeId?: string | null;
   timePreferenceOptionId?: string | null;
   neededCount?: number;
+  /** Open slots recent plans left open too, once taken out of `neededCount`. Never from the API. */
+  usuallyOpenCount?: number;
   filledPendingCount?: number;
   filledConfirmedCount?: number;
   filledPeople?: FilledPositionPerson[];

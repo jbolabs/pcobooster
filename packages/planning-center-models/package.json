@@ -70,6 +70,7 @@
     "./song-rotation": "./src/song-rotation.ts",
     "./recent-sets": "./src/recent-sets.ts",
     "./usual-length": "./src/usual-length.ts",
+    "./usual-staffing": "./src/usual-staffing.ts",
     "./weeks-grid": "./src/weeks-grid.ts",
     "./weeks-people": "./src/weeks-people.ts"
   },
