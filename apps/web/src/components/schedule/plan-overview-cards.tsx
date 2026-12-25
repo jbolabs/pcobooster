@@ -604,7 +604,8 @@ const SongRow = ({
   isNew,
 }: {
   song: PlanSong;
-  number: number;
+  /** Its place among the songs sung; null for a backup. */
+  number: number | null;
   isWithoutFiles: boolean;
   isNew: boolean;
 }) => (
@@ -687,7 +688,9 @@ export const SongsCard = ({
       />
       <PanelBody render={<ol />}>
         {order === null ? <RowsSkeleton rows={3} /> : null}
-        {order?.songs.length === 0 ? <EmptyRow>No songs yet.</EmptyRow> : null}
+        {order?.songs.length === 0 && order.backups.length === 0 ? (
+          <EmptyRow>No songs yet.</EmptyRow>
+        ) : null}
         {order?.songs.map((song, index, songs) => {
           const service = serviceOf.get(song.id);
           const isFirst =
@@ -705,6 +708,20 @@ export const SongsCard = ({
             </Fragment>
           );
         })}
+        {order === null || order.backups.length === 0 ? null : (
+          <li className="bg-muted/40 flex min-h-9 items-center px-3.5 text-sm">
+            <h3 className="text-muted-foreground font-medium">Backup</h3>
+          </li>
+        )}
+        {order?.backups.map((song) => (
+          <SongRow
+            key={song.id}
+            song={song}
+            number={null}
+            isWithoutFiles={withoutFiles?.has(song.id) === true}
+            isNew={newSongs?.has(song.id) === true}
+          />
+        ))}
       </PanelBody>
     </Panel>
   );
@@ -801,7 +818,12 @@ export const OverviewLayout = ({
       <PackedColumns
         cards={[
           { key: "people", rows: staffing?.teams.length ?? 6, card: people },
-          { key: "songs", rows: order?.songs.length ?? 4, card: songs },
+          {
+            key: "songs",
+            rows:
+              order === null ? 4 : order.songs.length + order.backups.length,
+            card: songs,
+          },
           { key: "times", rows: schedule?.times.length ?? 3, card: times },
           ...(notes === null ? [] : [{ key: "notes", ...notes }]),
           { key: "files", rows: 0, card: files },

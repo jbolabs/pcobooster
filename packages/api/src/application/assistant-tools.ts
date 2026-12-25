@@ -15,13 +15,15 @@ import {
   MAX_DETAILED_SONGS,
 } from "@pcobooster/api/modules/assistant/song-details";
 import { searchSongsForAssistant } from "@pcobooster/api/modules/assistant/song-search";
+import { getSongHistory } from "@pcobooster/api/modules/planning-center/song-history";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import { requiredId } from "@pcobooster/contracts/http/schema";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { earlierPlaysOf } from "@pcobooster/planning-center-models/earlier-plays";
 import { parseMusicalKey } from "@pcobooster/planning-center-models/key-theory";
 import type { MusicalKey } from "@pcobooster/planning-center-models/key-theory";
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 import { Effect, Schema } from "effect";
 
 const MAX_WORDS = 20;
@@ -33,6 +35,9 @@ const MAX_BPM = 400;
 /** Service types one plan search covers; each costs a request. */
 const PLAN_SERVICE_TYPES = 12;
 const PLAN_CONCURRENCY = 4;
+/** Songs whose history one review reads; each costs a request. */
+const REVIEWED_HISTORIES = 16;
+const HISTORY_CONCURRENCY = 4;
 
 const between = (minimum: number, maximum: number, description: string) =>
   Schema.optionalKey(
@@ -225,6 +230,28 @@ export const findPlans = (input: typeof findPlansInput.Type) =>
     };
   }).pipe(withPlanningCenterFaults);
 
+/** When the plan's songs were last on a plan before it, in any service. */
+const readEarlierPlays = (items: readonly PlanItem[], planDate: Date) =>
+  Effect.gen(function* readHistories() {
+    const songs = yield* PlanningCenterSongs;
+    const resolveTimeZone = yield* OrganizationTimeZone;
+    const timeZone = yield* resolveTimeZone;
+    const now = new Date();
+    const songIds = [
+      ...new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id]))),
+    ].slice(0, REVIEWED_HISTORIES);
+    const histories = yield* Effect.forEach(
+      songIds,
+      (songId) =>
+        Effect.map(
+          getSongHistory(songId, now, { songs, resolveTimeZone }),
+          (history) => [songId, history] as const
+        ),
+      { concurrency: HISTORY_CONCURRENCY }
+    );
+    return earlierPlaysOf(new Map(histories), planDate, timeZone);
+  });
+
 export const reviewPlanSet = (input: typeof reviewSetInput.Type) =>
   Effect.gen(function* reviewPlan() {
     const [plan, items] = yield* Effect.all(
@@ -242,10 +269,15 @@ export const reviewPlanSet = (input: typeof reviewSetInput.Type) =>
       "",
       timeZone
     )(plan);
+    const planDate = plan.sortDate ?? null;
+    const earlierPlays =
+      planDate === null
+        ? new Map<string, Date | null>()
+        : yield* readEarlierPlays(items, planDate);
     return {
       date,
       title,
       series,
-      ...reviewSet(items, plan.sortDate ?? null),
+      ...reviewSet(items, planDate, earlierPlays),
     };
   }).pipe(withPlanningCenterFaults);

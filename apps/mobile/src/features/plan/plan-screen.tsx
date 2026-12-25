@@ -113,6 +113,8 @@ const PlanContent = () => {
       <ScrollView
         ref={scroll}
         style={{ backgroundColor: colors.surfaceCanvas }}
+        // The end of the list, where Add team is, rests above the tab bar.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 }}
         onScroll={(event) => {
           offsets.current.Lineup = event.nativeEvent.contentOffset.y;
@@ -132,6 +134,7 @@ const PlanContent = () => {
           onToggle={shell.handleToggle}
           onSend={shell.handleSend}
           canSchedule={shell.canSchedule}
+          canScheduleTeam={shell.canScheduleTeam}
           notice={shell.notice}
         />
       </ScrollView>

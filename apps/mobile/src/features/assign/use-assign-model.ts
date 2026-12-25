@@ -109,7 +109,7 @@ export const useAssignModel = ({
   const access = useQuery(sharedReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
   const features = useQuery(sharedReads.features(context));
-  const { canSchedule, notice } = rosterAccess(
+  const { canScheduleTeam, notice } = rosterAccess(
     access.data,
     ids.serviceTypeId,
     accounts.data?.demo ?? false
@@ -140,7 +140,13 @@ export const useAssignModel = ({
     matchesSearchText(filter, person.fullName);
   const addable = partition.candidates.filter(matched);
   const unavailable = partition.exceptions.filter(matched);
-  const next = nextOpenSlot(groups, slot);
+  const canSchedule = canScheduleTeam(slot.position.teamId);
+  const next = nextOpenSlot(
+    groups.filter(
+      ({ teamId: id }) => id === slot.group.teamId || canScheduleTeam(id)
+    ),
+    slot
+  );
   const detail = people.find((person) => person.id === selected);
   const notificationStates = getPositionNotificationStates(
     groups,

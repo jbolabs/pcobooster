@@ -30,11 +30,14 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useNearbyPlays } from "@/hooks/use-nearby-plays";
+import type { ServiceChoice } from "@/hooks/use-plan-services";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
 import {
@@ -72,14 +75,7 @@ const KEEP_OPEN_STORAGE_KEY = "add-song:keep-open";
 /** The row that adds what was typed to the library; song ids are numbers. */
 const NEW_SONG_ROW = "new-song";
 const RETRY_ROW = "try-again";
-
-/** "3w" before the service, or "later" when it's already planned after it. */
-const whenLabel = (sungAt: Date | null, planDate: Date) => {
-  if (sungAt === null) {
-    return "";
-  }
-  return sungAt > planDate ? "later" : formatCompactAgo(sungAt, planDate);
-};
+const NO_SONGS: readonly SongCatalogEntry[] = [];
 
 /** What matters while choosing a song: its keys, tempo, and where it's been sung. */
 const SongPreview = ({
@@ -105,6 +101,7 @@ const SongPreview = ({
     serviceTypeId,
     previousSong,
     planDate,
+    now: currentDate(),
   });
   const optionsPending = isWaiting(options);
   const optionsFailure = loadFailureOf([options]);
@@ -165,27 +162,27 @@ const SongPreview = ({
   );
 };
 
-/** The nearby set that has the song already, or how long since it was sung. */
+/** Where else the song is planned or was just sung, or how long since it was. */
 const WhenSung = ({
   sungAt,
   planDate,
-  otherSet,
+  nearby,
 }: {
   sungAt: Date | null;
   planDate: Date;
-  otherSet: string | null;
-}) =>
-  otherSet === null ? (
-    whenLabel(sungAt, planDate)
-  ) : (
-    <span className="text-status-scheduled">on {otherSet}</span>
-  );
+  nearby: string | null;
+}) => {
+  if (nearby !== null) {
+    return <span className="text-status-scheduled">{nearby}</span>;
+  }
+  return sungAt === null ? null : formatCompactAgo(sungAt, planDate);
+};
 
 const PaletteSongRow = ({
   song,
   sungAt,
   inPlan,
-  otherSet,
+  nearby,
   pending,
   planDate,
   intentProps,
@@ -194,8 +191,8 @@ const PaletteSongRow = ({
   song: SongCatalogEntry;
   sungAt: Date | null;
   inPlan: boolean;
-  /** Another set that already has the song, such as "Jan 10". */
-  otherSet: string | null;
+  /** Another plan close by that has the song, such as "Midweek, Jan 27". */
+  nearby: string | null;
   pending: boolean;
   planDate: Date;
   intentProps: IntentPrefetchProps;
@@ -212,12 +209,12 @@ const PaletteSongRow = ({
     <span className="min-w-0 flex-1 truncate">{song.title}</span>
     <span
       data-slot="command-shortcut"
-      className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums"
+      className="text-muted-foreground max-w-1/2 shrink-0 truncate text-xs font-normal tabular-nums"
     >
       {inPlan ? (
         <Check className="size-3.5" aria-label="In plan" />
       ) : (
-        <WhenSung sungAt={sungAt} planDate={planDate} otherSet={otherSet} />
+        <WhenSung sungAt={sungAt} planDate={planDate} nearby={nearby} />
       )}
     </span>
   </CommandItem>
@@ -262,9 +259,20 @@ const activeSongOf = (
   );
 };
 
+/** The songs in use now, whether sung last week or planned for the next. */
+const nearestToToday = (songs: readonly SongCatalogEntry[]) => {
+  const today = currentDate().getTime();
+  const gap = ({ lastScheduledAt }: SongCatalogEntry) =>
+    Math.abs((lastScheduledAt?.getTime() ?? 0) - today);
+  return songs.toSorted((a, b) => gap(a) - gap(b));
+};
+
+const recentHeading = (hasComingUp: boolean) =>
+  hasComingUp ? "Recent and coming up" : "Recently sung";
+
 /**
  * What the list shows: matches for what was typed, or the songs ready to come back and then
- * those sung most recently.
+ * those sung most recently or planned next.
  */
 const usePaletteSongs = (
   query: string,
@@ -277,16 +285,20 @@ const usePaletteSongs = (
   if (query === "") {
     const readyIds = new Set(ready.map(({ song }) => song.id));
     const failure = loadFailureOf([suggestions]);
-    const songs = [
+    const comingUp = suggestions.data?.comingUp ?? [];
+    const songs = nearestToToday([
       ...(suggestions.data?.recentlyPlayed ?? []),
+      ...comingUp,
       ...(suggestions.data?.resting ?? []),
-    ].filter(({ id }) => !readyIds.has(id));
+    ]).filter(({ id }) => !readyIds.has(id));
     return {
       browsing: true,
       ready,
       songs,
       heading:
-        failure === null && songs.length > 0 ? "Recently sung" : undefined,
+        failure === null && songs.length > 0
+          ? recentHeading(comingUp.length > 0)
+          : undefined,
       loading: suggestions.data === undefined && !suggestions.isError,
       failure,
     };
@@ -432,6 +444,25 @@ const TappedSongPreview = ({
   </div>
 );
 
+const ServiceTabs = ({ choice }: { choice: ServiceChoice | undefined }) =>
+  choice === undefined || choice.services.length === 0 ? null : (
+    <Tabs
+      className="mx-3 mt-2"
+      value={choice.timeId}
+      onValueChange={(timeId: string) => {
+        choice.choose(timeId);
+      }}
+    >
+      <TabsList aria-label="Service">
+        {choice.services.map(({ timeId, label }) => (
+          <TabsTrigger key={timeId} value={timeId}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+
 interface AddSongPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -446,6 +477,8 @@ interface AddSongPaletteProps {
   otherSets?: ReadonlyMap<string, string>;
   /** The set's day, such as "Jan 10", where the page behind shows several. */
   dayLabel?: string;
+  /** Which service to add to, where the plan holds several. */
+  service?: ServiceChoice;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
@@ -466,6 +499,7 @@ export const AddSongPalette = ({
   planSongIds,
   otherSets,
   dayLabel,
+  service,
   pendingSongId,
   onChooseSong,
   onNewSong,
@@ -493,6 +527,11 @@ export const AddSongPalette = ({
     planDate
   );
   const listedSongs = [...ready.map(({ song }) => song), ...songs];
+  const nearbyPlays = useNearbyPlays(open ? listedSongs : NO_SONGS, {
+    planId,
+    serviceTypeId,
+    planDate: serviceDate,
+  });
   // After a failed search the song may well be there, so adding it could make a second one.
   const canAddNew = onNewSong !== null && !browsing && failure === null;
   const activeSongId =
@@ -545,7 +584,7 @@ export const AddSongPalette = ({
     song,
     sungAt: song.lastScheduledAt,
     inPlan: planSongIds.has(song.id),
-    otherSet: otherSets?.get(song.id) ?? null,
+    nearby: otherSets?.get(song.id) ?? nearbyPlays.get(song.id) ?? null,
     pending: pendingSongId === song.id,
     planDate: serviceDate,
     intentProps: getIntentProps(song.id),
@@ -594,6 +633,7 @@ export const AddSongPalette = ({
           }
           autoFocus
         />
+        <ServiceTabs choice={service} />
         <div
           className={cn(
             "mt-1 grid h-[min(26rem,60svh)] grid-cols-1",

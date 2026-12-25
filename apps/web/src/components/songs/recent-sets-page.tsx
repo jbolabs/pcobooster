@@ -1,6 +1,9 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import { songsSung } from "@pcobooster/planning-center-models/recent-sets";
+import {
+  setSongsOf,
+  songsSung,
+} from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
@@ -34,7 +37,9 @@ import { usePlanItems } from "@/hooks/use-plan-items";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { useRecentSets } from "@/hooks/use-recent-sets";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
+import { useServiceTypes } from "@/hooks/use-service-types";
 import { readFailureOf } from "@/lib/load-failure";
+import { planSubtitlesOf } from "@/lib/plan-heading";
 import { cn } from "@/lib/utils";
 
 /** The song under the pointer, so every set that has it can show where. */
@@ -117,7 +122,7 @@ const SetBody = ({
   /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
   renderAction: (items: readonly PlanItem[]) => ReactElement | null;
 }) => {
-  const items = usePlanItems(serviceTypeId, planId);
+  const items = usePlanItems(serviceTypeId, planId, false);
   const { heldIds, changeKey, remove } = useEditSet(serviceTypeId, planId);
   const failure = readFailureOf([items]);
   if (failure !== null) {
@@ -127,45 +132,80 @@ const SetBody = ({
   if (data === undefined) {
     return <SetSongsSkeleton />;
   }
-  const songs = data.filter(
-    ({ id, itemType }) => itemType === "song" && !heldIds.has(id)
-  );
+  const set = setSongsOf(data);
+  const isShown = ({ id }: PlanItem) => !heldIds.has(id);
+  const songs = set.songs.filter(isShown);
+  const backups = set.backups.filter(isShown);
+  const rows = {
+    newSongs,
+    pointed,
+    renderKey: canEdit
+      ? (item: PlanItem) => (
+          <SongKeyMenu
+            item={item}
+            isQuiet
+            serviceTypeId={serviceTypeId}
+            onChange={(arrangement, key) => {
+              changeKey(item, arrangement, key);
+            }}
+            onRemove={() => {
+              remove(item, dateLabel);
+            }}
+          />
+        )
+      : null,
+  };
   return (
     <>
-      {songs.length === 0 ? (
+      {songs.length === 0 && backups.length === 0 ? (
         <p className="text-muted-foreground py-1 text-sm">No songs</p>
-      ) : (
-        <SetSongs
-          songs={songs}
-          newSongs={newSongs}
-          pointed={pointed}
-          renderKey={
-            canEdit
-              ? (item) => (
-                  <SongKeyMenu
-                    item={item}
-                    isQuiet
-                    serviceTypeId={serviceTypeId}
-                    onChange={(arrangement, key) => {
-                      changeKey(item, arrangement, key);
-                    }}
-                    onRemove={() => {
-                      remove(item, dateLabel);
-                    }}
-                  />
-                )
-              : null
-          }
-        />
+      ) : null}
+      {songs.length === 0 ? null : <SetSongs songs={songs} {...rows} />}
+      {backups.length === 0 ? null : (
+        <>
+          <h4 className="text-muted-foreground pt-1 text-xs font-medium">
+            Backup
+          </h4>
+          <SetSongs songs={backups} {...rows} />
+        </>
       )}
       {renderAction(data)}
     </>
   );
 };
 
+const SetHeading = ({
+  serviceTypeId,
+  plan,
+  subtitle,
+  timeZone,
+}: {
+  serviceTypeId: string;
+  plan: DatedPlan;
+  /** The plan's title and series, when it has any of its own. */
+  subtitle: string | null;
+  timeZone: string;
+}) => (
+  <div>
+    <h3 className="text-sm font-medium">
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/$view"
+        params={{ serviceTypeId, planId: plan.id, view: "plan" }}
+        className="-my-1.5 inline-block py-1.5 underline-offset-4 hover:underline"
+      >
+        {formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}
+      </Link>
+    </h3>
+    {subtitle === null ? null : (
+      <p className="text-muted-foreground truncate text-sm">{subtitle}</p>
+    )}
+  </div>
+);
+
 const SetsSection = ({
   title,
   serviceTypeId,
+  serviceTypeName,
   plans,
   timeZone,
   newSongs = NO_ITEMS,
@@ -175,6 +215,7 @@ const SetsSection = ({
 }: {
   title: string;
   serviceTypeId: string;
+  serviceTypeName: string;
   plans: readonly DatedPlan[];
   timeZone: string;
   newSongs?: ReadonlySet<string>;
@@ -184,27 +225,21 @@ const SetsSection = ({
     plan: DatedPlan,
     items: readonly PlanItem[]
   ) => ReactElement | null;
-}) =>
-  plans.length === 0 ? null : (
+}) => {
+  const { shared, subtitles } = planSubtitlesOf(serviceTypeName, plans);
+  return plans.length === 0 ? null : (
     <Panel>
-      <PanelHeading title={title} />
+      <PanelHeading title={title} summary={shared ?? undefined} />
       <PanelBody>
         <PanelCells className="@xl:grid-cols-2 @4xl:grid-cols-3">
           {plans.map((plan) => (
             <li key={plan.id} className="flex min-w-0 flex-col gap-1.5 p-3.5">
-              <h3 className="text-sm font-medium">
-                <Link
-                  to="/services/$serviceTypeId/plans/$planId/$view"
-                  params={{ serviceTypeId, planId: plan.id, view: "plan" }}
-                  className="-my-1.5 inline-block py-1.5 underline-offset-4 hover:underline"
-                >
-                  {formatCalendarDateLabel(
-                    plan.sortDate,
-                    timeZone,
-                    "weekdayMonthDay"
-                  )}
-                </Link>
-              </h3>
+              <SetHeading
+                serviceTypeId={serviceTypeId}
+                plan={plan}
+                subtitle={subtitles.get(plan.id) ?? null}
+                timeZone={timeZone}
+              />
               <SetBody
                 serviceTypeId={serviceTypeId}
                 planId={plan.id}
@@ -224,6 +259,7 @@ const SetsSection = ({
       </PanelBody>
     </Panel>
   );
+};
 
 const SetAction = ({
   label,
@@ -258,6 +294,9 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const pointed = { songId: pointedSongId, point: setPointedSongId };
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
     useRecentSets(serviceTypeId, pastWindows);
+  const { data: serviceTypes = [] } = useServiceTypes();
+  const serviceTypeName =
+    serviceTypes.find(({ id }) => id === serviceTypeId)?.name ?? "";
   const canAdd = useCanEditPlans(serviceTypeId);
   useSendHeldRemovals();
   const newSongs = useNewSongs(serviceTypeId, { upcoming, past }, canAdd);
@@ -292,6 +331,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
       <SetsSection
         title="Coming up"
         serviceTypeId={serviceTypeId}
+        serviceTypeName={serviceTypeName}
         plans={upcoming}
         timeZone={timeZone}
         newSongs={newSongs}
@@ -327,6 +367,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
       <SetsSection
         title="Played"
         serviceTypeId={serviceTypeId}
+        serviceTypeName={serviceTypeName}
         plans={past}
         timeZone={timeZone}
         pointed={pointed}

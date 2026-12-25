@@ -115,21 +115,33 @@ export const songsOnOtherSets = (
   );
 };
 
+export interface SetSongList {
+  readonly songs: readonly PlanItem[];
+  /** Kept ready under a header such as "Backup". */
+  readonly backups: readonly PlanItem[];
+}
+
+/** A set's songs in order, linked to the library or not, without the warm-up. */
+export const setSongsOf = (items: readonly PlanItem[]): SetSongList => {
+  const warmUpId = warmUpIdOf(items);
+  const spareIds = spareIdsOf(items);
+  const songs = items
+    .filter(({ id, itemType }) => itemType === "song" && id !== warmUpId)
+    .toSorted((a, b) => a.sequence - b.sequence);
+  return {
+    songs: songs.filter(({ id }) => !spareIds.has(id)),
+    backups: songs.filter(({ id }) => spareIds.has(id)),
+  };
+};
+
 export type SungItem = PlanItem & { readonly song: PlanItemSong };
 
 /** The library songs a set sang, in order and once each: no warm-up, and none kept as a backup. */
 export const songsSung = (items: readonly PlanItem[]): SungItem[] => {
-  const warmUpId = warmUpIdOf(items);
-  const spareIds = spareIdsOf(items);
   const sung = new Map<string, SungItem>();
-  for (const item of items.toSorted((a, b) => a.sequence - b.sequence)) {
-    const { id, song } = item;
-    if (
-      song !== null &&
-      id !== warmUpId &&
-      !spareIds.has(id) &&
-      !sung.has(song.id)
-    ) {
+  for (const item of setSongsOf(items).songs) {
+    const { song } = item;
+    if (song !== null && !sung.has(song.id)) {
       sung.set(song.id, { ...item, song });
     }
   }

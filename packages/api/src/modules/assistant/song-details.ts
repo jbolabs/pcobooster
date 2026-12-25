@@ -78,7 +78,7 @@ const readSong = (
       { concurrency: "unbounded" }
     );
     const song = normalizeSongCatalogEntry(resource);
-    const summary = summarizeSongHistory(history.entries, now, null);
+    const summary = summarizeSongHistory(history.entries, now, null, now);
     const toUse = (entry: (typeof history.entries)[number]): SongPlanUse => ({
       date: formatCalendarDayInTimeZone(entry.sortDate, timeZone),
       service: entry.serviceTypeName,
