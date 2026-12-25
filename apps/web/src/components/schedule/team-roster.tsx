@@ -880,6 +880,7 @@ const NO_PLAN_TIMES: PlanTime[] = [];
 
 /** More teams than any screen shows before scrolling. */
 const TEAMS_ON_SCREEN = 8;
+const TEAMS_ON_PHONE = 4;
 
 /** A plan whose teams have no positions to fill. */
 export const NoPositions = () => (
@@ -993,7 +994,7 @@ export const TeamRoster = ({
       <div className={cn(teamRosterLayoutClassNames[layout], revealClassName)}>
         <ScreenfulFirst
           items={orderedGroups}
-          count={TEAMS_ON_SCREEN}
+          count={isMobile ? TEAMS_ON_PHONE : TEAMS_ON_SCREEN}
           whole={isReturn}
         >
           {(group) => (
