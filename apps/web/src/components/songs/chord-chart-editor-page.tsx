@@ -118,6 +118,7 @@ import { useChordChartSong } from "@/hooks/use-chord-chart-song";
 import { useChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import type { ChordChartWorkspace } from "@/hooks/use-chord-chart-workspace";
 import { useCopyText } from "@/hooks/use-copy-text";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
@@ -1018,7 +1019,8 @@ const EditorPane = ({
   const editable = workspace.ready && !workspace.committing;
   const empty = draft.chart.trim() === "";
   const isMobile = useIsMobile();
-  const wraps = isMobile && chartWraps(draft.chart);
+  const isTouch = useMediaQuery("(pointer: coarse)");
+  const wraps = (isMobile || isTouch) && chartWraps(draft.chart);
   return (
     <ChartPane
       label="Chart text"
