@@ -121,6 +121,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { latchChartMode } from "@/lib/chart-mode";
 import type { ChartMode, ChartModeState } from "@/lib/chart-mode";
+import { chartWraps } from "@/lib/chart-wraps";
 import type { ChordChartEditAccess } from "@/lib/chord-chart-access";
 import { readChordChartSession } from "@/lib/chord-chart-draft";
 import type { ChordChartExitBlock } from "@/lib/chord-chart-session";
@@ -1043,6 +1044,8 @@ const EditorPane = ({
   );
   const editable = workspace.ready && !workspace.committing;
   const empty = draft.chart.trim() === "";
+  const isMobile = useIsMobile();
+  const wraps = isMobile && chartWraps(draft.chart);
   return (
     <ChartPane
       label="Chart text"
@@ -1090,7 +1093,8 @@ const EditorPane = ({
           readOnly={!editable}
           value={draft.chart}
           highlight={highlighted}
-          onDoubleClick={padToDoubleClick}
+          wraps={wraps}
+          onDoubleClick={wraps ? undefined : padToDoubleClick}
           onChange={(event) => {
             workspace.handleChartChange(event.target.value);
           }}
@@ -1687,7 +1691,15 @@ const ChartEditor = ({
         onOpenChange={dialogOpenChange("import")}
         song={song}
         arrangements={arrangements}
-        onImport={workspace.handleImport}
+        onImport={(text, mode) => {
+          workspace.handleImport(text, mode);
+          if (mode === "append") {
+            requestAnimationFrame(() => {
+              const textarea = textareaRef.current;
+              textarea?.scrollTo({ top: textarea.scrollHeight });
+            });
+          }
+        }}
       />
       <ChordChartCreateDialog
         open={dialog === "copy"}
