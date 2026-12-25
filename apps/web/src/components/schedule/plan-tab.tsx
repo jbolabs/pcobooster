@@ -9,7 +9,6 @@ import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
-import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { previousSongBefore } from "@pcobooster/planning-center-models/song-library";
 import type {
@@ -58,6 +57,7 @@ import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
+import { usePlanInsights } from "@/hooks/use-song-histories";
 import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
@@ -145,6 +145,7 @@ const PlanBuilderDragPreview = ({
             entry={runSheet.get(item.id)}
             transition={insights.transitions.get(item.id) ?? null}
             recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+            isNew={insights.newSongs.has(item.id)}
             leaders={itemLeaders(item, team)}
             selected={false}
             isBusy={false}
@@ -448,7 +449,7 @@ export const PlanTab = ({
 
   const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
   const runSheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, planDate);
+  const insights = usePlanInsights(items, planDate, canEdit);
   const insertion = insertionAfter(selectedItem);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
@@ -666,8 +667,7 @@ export const PlanTab = ({
                 revealClassName={revealClassName}
                 items={items}
                 runSheet={runSheet}
-                transitions={insights.transitions}
-                recentPlays={insights.recentPlays}
+                insights={insights}
                 team={team}
                 selectedItemId={selectedItem?.id ?? null}
                 activeItemId={drag.activeItemId}

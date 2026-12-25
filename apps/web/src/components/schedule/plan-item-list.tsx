@@ -11,7 +11,10 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
-import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import type {
+  KeyTransition,
+  PlanInsights,
+} from "@pcobooster/planning-center-models/plan-set-insights";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   ArrangementOption,
@@ -40,6 +43,7 @@ import {
 } from "@/components/schedule/plan-item-inline-editors";
 import { TeamNotes } from "@/components/schedule/team-notes";
 import { ScreenfulFirst } from "@/components/screenful-first";
+import { NewSongMark } from "@/components/songs/new-song-mark";
 import { Button } from "@/components/ui/button";
 import { DragHandle } from "@/components/ui/drag-handle";
 import {
@@ -154,6 +158,7 @@ const ItemRowContent = ({
   isWarmUp,
   transition,
   recentPlayDays,
+  isNew,
   leaders,
   serviceTypeId,
   noteCategory,
@@ -165,6 +170,7 @@ const ItemRowContent = ({
   isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  isNew: boolean;
   leaders: readonly ItemLeader[];
   serviceTypeId: string | null;
   noteCategory: string | null;
@@ -175,8 +181,13 @@ const ItemRowContent = ({
   const arrangement = [item.arrangement?.name ?? "", tempo]
     .filter((part) => part !== "")
     .join(" · ");
-  const recentPlay =
-    recentPlayDays === null ? null : <RecentPlayHint days={recentPlayDays} />;
+  const newMark = isNew ? <NewSongMark /> : null;
+  const playHint =
+    recentPlayDays === null ? (
+      newMark
+    ) : (
+      <RecentPlayHint days={recentPlayDays} />
+    );
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       {/* One line tall enough for the key, so the length and grip can center on it too. */}
@@ -193,7 +204,7 @@ const ItemRowContent = ({
         {item.itemType === "song" ? (
           <>
             <span className="w-24 shrink-0 @max-3xl/plan-item:hidden">
-              {recentPlay}
+              {playHint}
             </span>
             <span className="text-muted-foreground w-40 shrink-0 truncate text-sm tabular-nums @max-3xl/plan-item:hidden @4xl/plan-item:w-64">
               {arrangement}
@@ -219,7 +230,7 @@ const ItemRowContent = ({
           </>
         ) : null}
       </span>
-      {tempo === "" && recentPlay === null && leaders.length === 0 ? null : (
+      {tempo === "" && playHint === null && leaders.length === 0 ? null : (
         <span
           className={cn(
             "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5",
@@ -233,7 +244,7 @@ const ItemRowContent = ({
             {tempo === "" ? null : (
               <span className="text-muted-foreground text-xs">{tempo}</span>
             )}
-            {recentPlay}
+            {playHint}
           </span>
         </span>
       )}
@@ -277,6 +288,7 @@ interface PlanItemRowProps {
   entry: RunSheetEntry | undefined;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
+  isNew: boolean;
   /** Who leads it; empty until the plan's team has loaded. */
   leaders: readonly ItemLeader[];
   selected: boolean;
@@ -318,6 +330,7 @@ export const PlanItemRow = ({
   entry,
   transition,
   recentPlayDays,
+  isNew,
   leaders,
   selected,
   isBusy,
@@ -435,6 +448,7 @@ export const PlanItemRow = ({
             isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
+            isNew={isNew}
             leaders={leaders}
             serviceTypeId={serviceTypeId}
             noteCategory={noteCategory}
@@ -618,8 +632,7 @@ const SortablePlanItem = ({
 interface PlanItemListProps {
   items: PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
-  transitions: ReadonlyMap<string, KeyTransition>;
-  recentPlays: ReadonlyMap<string, number>;
+  insights: PlanInsights;
   /** Null until it has loaded. */
   team: readonly TeamPositionGroup[] | null;
   selectedItemId: string | null;
@@ -640,8 +653,7 @@ const ITEMS_ON_PHONE = 12;
 export const PlanItemList = ({
   items,
   runSheet,
-  transitions,
-  recentPlays,
+  insights,
   team,
   selectedItemId,
   activeItemId,
@@ -673,8 +685,9 @@ export const PlanItemList = ({
                 key={item.id}
                 item={item}
                 entry={runSheet.get(item.id)}
-                transition={transitions.get(item.id) ?? null}
-                recentPlayDays={recentPlays.get(item.id) ?? null}
+                transition={insights.transitions.get(item.id) ?? null}
+                recentPlayDays={insights.recentPlays.get(item.id) ?? null}
+                isNew={insights.newSongs.has(item.id)}
                 leaders={itemLeaders(item, team)}
                 selected={selectedItemId === item.id}
                 isBusy={pendingItemId === item.id}

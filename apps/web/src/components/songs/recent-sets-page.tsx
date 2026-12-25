@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from "react";
 import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { AddSongToSet } from "@/components/songs/add-song-to-set";
+import { NewSongMark } from "@/components/songs/new-song-mark";
 import { RepeatSetDialog } from "@/components/songs/repeat-set-dialog";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
@@ -26,6 +27,7 @@ import {
   PanelHeading,
 } from "@/components/ui/panel";
 import { useKeptState } from "@/hooks/use-kept-state";
+import { useNewSongs } from "@/hooks/use-new-songs";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
 import { useRecentSets } from "@/hooks/use-recent-sets";
@@ -38,11 +40,16 @@ interface PointedSong {
   readonly point: (songId: string | null) => void;
 }
 
+const NO_ITEMS: ReadonlySet<string> = new Set();
+
 const SetSongs = ({
   songs,
+  newSongs,
   pointed,
 }: {
   songs: readonly PlanItem[];
+  /** Ids of the items whose song is new to the church. */
+  newSongs: ReadonlySet<string>;
   pointed: PointedSong;
 }) => (
   <ol className="flex flex-col">
@@ -50,7 +57,7 @@ const SetSongs = ({
       <li
         key={item.id}
         className={cn(
-          "relative -mx-2 flex items-baseline justify-between gap-3 rounded-md px-2 py-1 text-sm",
+          "relative -mx-2 flex items-baseline gap-3 rounded-md px-2 py-1 text-sm",
           item.song !== null && item.song.id === pointed.songId && "bg-muted"
         )}
         onPointerEnter={() => {
@@ -74,7 +81,8 @@ const SetSongs = ({
             </SongLink>
           )}
         </span>
-        <span className="shrink-0 text-sm font-medium tabular-nums">
+        {newSongs.has(item.id) ? <NewSongMark /> : null}
+        <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
           {keyLabelOf(item.key)}
         </span>
       </li>
@@ -85,11 +93,13 @@ const SetSongs = ({
 const SetBody = ({
   serviceTypeId,
   planId,
+  newSongs,
   pointed,
   renderAction,
 }: {
   serviceTypeId: string;
   planId: string;
+  newSongs: ReadonlySet<string>;
   pointed: PointedSong;
   /** Follows the songs once they have loaded, so a repeat can be seen before adding. */
   renderAction: (items: readonly PlanItem[]) => ReactElement | null;
@@ -109,7 +119,7 @@ const SetBody = ({
       {songs.length === 0 ? (
         <p className="text-muted-foreground py-1 text-sm">No songs</p>
       ) : (
-        <SetSongs songs={songs} pointed={pointed} />
+        <SetSongs songs={songs} newSongs={newSongs} pointed={pointed} />
       )}
       {renderAction(data)}
     </>
@@ -121,6 +131,7 @@ const SetsSection = ({
   serviceTypeId,
   plans,
   timeZone,
+  newSongs = NO_ITEMS,
   pointed,
   renderAction,
 }: {
@@ -128,6 +139,7 @@ const SetsSection = ({
   serviceTypeId: string;
   plans: readonly DatedPlan[];
   timeZone: string;
+  newSongs?: ReadonlySet<string>;
   pointed: PointedSong;
   renderAction: (
     plan: DatedPlan,
@@ -157,6 +169,7 @@ const SetsSection = ({
               <SetBody
                 serviceTypeId={serviceTypeId}
                 planId={plan.id}
+                newSongs={newSongs}
                 pointed={pointed}
                 renderAction={(items) => renderAction(plan, items)}
               />
@@ -201,6 +214,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const { upcoming, past, isPending, isFetching, error, retry, timeZone } =
     useRecentSets(serviceTypeId, pastWindows);
   const canAdd = useCanEditPlans(serviceTypeId);
+  const newSongs = useNewSongs(serviceTypeId, { upcoming, past }, canAdd);
   const [adding, setAdding] = useState<{
     plan: DatedPlan;
     open: boolean;
@@ -234,6 +248,7 @@ const ServiceTypeSets = ({ serviceTypeId }: { serviceTypeId: string }) => {
         serviceTypeId={serviceTypeId}
         plans={upcoming}
         timeZone={timeZone}
+        newSongs={newSongs}
         pointed={pointed}
         renderAction={(plan) =>
           canAdd ? (
