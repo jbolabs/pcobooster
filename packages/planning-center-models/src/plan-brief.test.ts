@@ -170,6 +170,46 @@ describe("the clock when lengths are missing", () => {
     ]);
   });
 
+  it("stops at an unplanned item when most of them have no length", () => {
+    expect(
+      clockOf(
+        [
+          item("promo", { sequence: 1, length: 300 }),
+          item("hosts", { sequence: 2, length: 0 }),
+          item("message", { sequence: 3, length: 0 }),
+          item("closing", { sequence: 4, length: 0 }),
+        ],
+        start
+      )
+    ).toStrictEqual([
+      ["promo", "18:00:00"],
+      ["hosts", "18:05:00"],
+      ["message", null],
+      ["closing", null],
+    ]);
+  });
+
+  it("gives no time to a song kept aside as a backup", () => {
+    expect(
+      clockOf(
+        [
+          song("opener", "G", { sequence: 1, length: 300 }),
+          item("Backup", { sequence: 2, itemType: "header" }),
+          song("spare", "D", { sequence: 3, length: 240 }),
+          item("Close", { sequence: 4, itemType: "header" }),
+          item("closing", { sequence: 5, length: 60 }),
+        ],
+        start
+      )
+    ).toStrictEqual([
+      ["opener", "18:00:00"],
+      ["Backup", null],
+      ["spare", null],
+      ["Close", null],
+      ["closing", "18:05:00"],
+    ]);
+  });
+
   it("gives a warm-up no time, so the service still starts on time", () => {
     expect(
       clockOf(

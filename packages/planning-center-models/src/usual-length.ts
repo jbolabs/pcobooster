@@ -1,5 +1,6 @@
 /** How long an item usually runs, from what Services LIVE recorded in the last few plans. */
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 
 /** How far back to look, which is one plan window read. */
@@ -79,10 +80,15 @@ export const likelyServiceLength = (
   items: readonly PlanItem[],
   pastPlans: readonly (readonly PlanItem[])[]
 ): number | null => {
+  const spareIds = spareIdsOf(items);
   let planned = 0;
   let likely = 0;
   for (const item of items) {
-    if (item.itemType !== "header" && item.servicePosition === "during") {
+    if (
+      item.itemType !== "header" &&
+      item.servicePosition === "during" &&
+      !spareIds.has(item.id)
+    ) {
       const length = Math.max(0, item.length ?? 0);
       planned += length;
       likely += usualLength(item, pastPlans) ?? length;
