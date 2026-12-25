@@ -17,6 +17,7 @@ import {
 } from "@/components/people/dashboard-progress";
 import { PeopleHealthView } from "@/components/people/health-view";
 import { MonthView } from "@/components/people/month-view";
+import { NoPeopleFound } from "@/components/people/no-people-found";
 import {
   MonthViewSkeleton,
   PeopleTitle,
@@ -249,6 +250,20 @@ export const PeoplePage = ({
     getIntentProps({ page: "person", personId: person.id });
   const callbacks = { getPersonIntentProps };
 
+  const nothingFound =
+    searching && dashboard !== undefined && searchRows.length === 0;
+  const noPeopleFound = (
+    <NoPeopleFound
+      onSearchAllTeams={
+        scope === "all"
+          ? null
+          : () => {
+              showScope("all");
+            }
+      }
+    />
+  );
+
   const renderContent = () => {
     if (rosterError !== null) {
       return (
@@ -259,6 +274,9 @@ export const PeoplePage = ({
           onRetry={retryRoster}
         />
       );
+    }
+    if (view !== "coverage" && nothingFound) {
+      return noPeopleFound;
     }
     if (view === "health") {
       return (
@@ -298,6 +316,7 @@ export const PeoplePage = ({
           dashboard={dashboard}
           teamIds={scopeTeamIds(scope, ledTeamIds)}
           query={searching ? deferredQuery : ""}
+          noMatches={noPeopleFound}
           todayKey={todayKey}
           canLoadMore={canLoadMore}
           isLoadingSample={isLoadingSample}

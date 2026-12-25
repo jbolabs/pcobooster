@@ -11,6 +11,7 @@ import {
 import type { PositionCoverage } from "@pcobooster/planning-center-models/team-coverage";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import type { ReactElement } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { CoverageNote } from "@/components/people/dashboard-progress";
@@ -182,6 +183,7 @@ export const PeopleCoverageView = ({
   dashboard,
   teamIds,
   query,
+  noMatches,
   todayKey,
   isLoadingSample,
   canLoadMore,
@@ -193,6 +195,8 @@ export const PeopleCoverageView = ({
   /** The scope's teams; null for every team, where the viewer picks one first. */
   teamIds: readonly string[] | null;
   query: string;
+  /** Shown when the search leaves nothing. */
+  noMatches: ReactElement;
   todayKey: string;
   isLoadingSample: boolean;
   canLoadMore: boolean;
@@ -205,10 +209,19 @@ export const PeopleCoverageView = ({
   }
   if (teamIds === null) {
     const normalizedQuery = query.trim().toLowerCase();
-    const matches = dashboard.teams.filter((team) =>
-      teamName(team).toLowerCase().includes(normalizedQuery)
+    const namedIds = new Set(
+      dashboard.scopeRows.flatMap(({ person }) =>
+        person.name.toLowerCase().includes(normalizedQuery) ? [person.id] : []
+      )
     );
-    return (
+    const matches = dashboard.teams.filter(
+      (team) =>
+        teamName(team).toLowerCase().includes(normalizedQuery) ||
+        team.personIds.some((id) => namedIds.has(id))
+    );
+    return normalizedQuery !== "" && matches.length === 0 ? (
+      noMatches
+    ) : (
       <div className="flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">Choose a team.</p>
         <ItemList>
@@ -249,16 +262,22 @@ export const PeopleCoverageView = ({
           />
         </p>
       ) : null}
-      {teams.map((team) => (
-        <TeamCoverage
-          key={team.id}
-          team={team}
-          rows={dashboard.scopeRows}
-          query={query}
-          todayKey={todayKey}
-          getPersonIntentProps={getPersonIntentProps}
-        />
-      ))}
+      <div className="flex flex-col gap-3">
+        {teams.map((team) => (
+          <TeamCoverage
+            key={team.id}
+            team={team}
+            rows={dashboard.scopeRows}
+            query={query}
+            todayKey={todayKey}
+            getPersonIntentProps={getPersonIntentProps}
+          />
+        ))}
+        {/* A team with no matching position shows nothing, so this is alone when none has one. */}
+        {query === "" ? null : (
+          <div className="hidden only:block">{noMatches}</div>
+        )}
+      </div>
     </div>
   );
 };
