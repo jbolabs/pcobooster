@@ -17,7 +17,7 @@ export const ChartPane = ({
 }) => (
   <section
     aria-label={label}
-    className="bg-card ring-foreground/5 dark:ring-foreground/10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl shadow-xs ring-1 group-data-to-edge/panes:md:rounded-b-none"
+    className="bg-card ring-foreground/5 dark:ring-foreground/10 @container/pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl shadow-xs ring-1 group-data-to-edge/panes:md:rounded-b-none"
   >
     {tools === undefined ? null : (
       <div className="bg-muted/40 border-border/60 flex min-h-12 shrink-0 flex-wrap items-center gap-1 border-b px-1.5 py-1 pointer-coarse:min-h-13">
