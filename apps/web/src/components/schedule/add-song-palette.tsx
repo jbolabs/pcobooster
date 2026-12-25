@@ -7,17 +7,17 @@ import {
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { Check, ChevronLeft, Plus } from "lucide-react";
+import { useDeferredValue, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { SongHistory } from "@/components/schedule/song-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandDialog,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -26,9 +26,12 @@ import {
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { useBrowserStorage } from "@/hooks/use-browser-storage";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import type { IntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useSettledValue } from "@/hooks/use-settled-value";
 import { useSongHistory } from "@/hooks/use-song-history";
 import {
@@ -45,8 +48,6 @@ import { cn } from "@/lib/utils";
 const PREVIEW_SETTLE_MS = 250;
 /** History rows the preview shows before "Show all". */
 const PREVIEW_HISTORY_ROWS = 8;
-/** Wide enough for the preview beside the list; narrower screens preview on tap. */
-const SIDE_PREVIEW_QUERY = "(min-width: 768px)";
 
 const Property = ({
   label,
@@ -60,6 +61,11 @@ const Property = ({
     <dd className="min-w-0 text-sm">{children}</dd>
   </>
 );
+
+/** Whether the dialog stays up after a song, remembered for whoever builds sets here. */
+const KEEP_OPEN_STORAGE_KEY = "add-song:keep-open";
+/** The row that adds what was typed to the library; song ids are numbers. */
+const NEW_SONG_ROW = "new-song";
 
 /** "3w" before the service, or "later" when it's already planned after it. */
 const whenLabel = (song: SongCatalogEntry, planDate: Date) => {
@@ -192,15 +198,65 @@ const PaletteSongRow = ({
 const activeSongOf = (
   songs: readonly SongCatalogEntry[],
   highlightedSongId: string,
-  planSongIds: ReadonlySet<string>
+  planSongIds: ReadonlySet<string>,
+  canAddNew: boolean
 ): string => {
-  if (songs.some((song) => song.id === highlightedSongId)) {
+  if (
+    (canAddNew && highlightedSongId === NEW_SONG_ROW) ||
+    songs.some((song) => song.id === highlightedSongId)
+  ) {
     return highlightedSongId;
   }
   return (
-    songs.find((song) => !planSongIds.has(song.id))?.id ?? songs[0]?.id ?? ""
+    songs.find((song) => !planSongIds.has(song.id))?.id ??
+    songs[0]?.id ??
+    (canAddNew ? NEW_SONG_ROW : "")
   );
 };
+
+/** What the list shows: matches for what was typed, or the songs sung most recently. */
+const usePaletteSongs = (query: string) => {
+  const search = useSongSearch(query);
+  const suggestions = useSongSuggestions();
+  if (query === "") {
+    return {
+      browsing: true,
+      songs: [
+        ...(suggestions.data?.recentlyPlayed ?? []),
+        ...(suggestions.data?.resting ?? []),
+      ],
+      loading: suggestions.data === undefined && !suggestions.isError,
+    };
+  }
+  return {
+    browsing: false,
+    songs: search.data ?? [],
+    loading: search.isLoading && search.data === undefined,
+  };
+};
+
+const NoSongs = ({ query }: { query: string }) => (
+  <div className="text-muted-foreground px-4 py-6 text-center text-sm">
+    {query === ""
+      ? "No songs sung recently. Search your library to add one."
+      : `No songs match “${query}”.`}
+    <NoResultsNotice />
+  </div>
+);
+
+/** Adds what was typed to the library and the plan. */
+const NewSongRow = ({
+  title,
+  onChoose,
+}: {
+  title: string;
+  onChoose: () => void;
+}) => (
+  <CommandItem value={NEW_SONG_ROW} onSelect={onChoose}>
+    <Plus aria-hidden />
+    <span className="min-w-0 truncate">New song “{title}”</span>
+  </CommandItem>
+);
 
 /** A song whose arrangements and keys are known before it's added lands with them. */
 const useSongOptionsIntent = (serviceTypeId: string | null) => {
@@ -226,25 +282,43 @@ const useSongOptionsIntent = (serviceTypeId: string | null) => {
   return getIntentProps;
 };
 
-const PaletteFooter = () => (
-  <div className="text-muted-foreground flex items-center gap-4 px-4 py-2.5 text-xs pointer-coarse:hidden">
-    <span className="flex items-center gap-1.5">
-      <KbdGroup>
-        <Kbd>↑</Kbd>
-        <Kbd>↓</Kbd>
-      </KbdGroup>
-      Navigate
-    </span>
-    <span className="flex items-center gap-1.5">
-      <Kbd>↵</Kbd>
-      Choose
-    </span>
-    <span className="flex items-center gap-1.5">
-      <Kbd>Esc</Kbd>
-      Close
-    </span>
-  </div>
-);
+const PaletteFooter = ({
+  keepOpen,
+  onKeepOpenChange,
+}: {
+  keepOpen: boolean;
+  onKeepOpenChange: (keepOpen: boolean) => void;
+}) => {
+  const keepOpenId = useId();
+  return (
+    <div className="text-muted-foreground flex items-center gap-4 px-4 py-2.5 text-xs">
+      <span className="flex items-center gap-1.5 pointer-coarse:hidden">
+        <KbdGroup>
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd>
+        </KbdGroup>
+        Navigate
+      </span>
+      <span className="flex items-center gap-1.5 pointer-coarse:hidden">
+        <Kbd>↵</Kbd>
+        Choose
+      </span>
+      <span className="flex items-center gap-1.5 pointer-coarse:hidden">
+        <Kbd>Esc</Kbd>
+        Close
+      </span>
+      <span className="ml-auto flex items-center gap-2 pointer-coarse:min-h-8">
+        <label htmlFor={keepOpenId}>Add several</label>
+        <Switch
+          id={keepOpenId}
+          size="sm"
+          checked={keepOpen}
+          onCheckedChange={onKeepOpenChange}
+        />
+      </span>
+    </div>
+  );
+};
 
 /**
  * On a phone, a tapped song's preview takes the list's place, with a way back and a
@@ -304,11 +378,13 @@ interface AddSongPaletteProps {
   planSongIds: ReadonlySet<string>;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
+  /** Adds a song Planning Center doesn't have yet; null for people who can't. */
+  onNewSong: ((title: string) => void) | null;
 }
 
 /**
  * Choosing a song: search, or browse what was sung most recently, with the highlighted
- * song's keys, tempo, and history beside the list. Enter chooses it and closes.
+ * song's keys, tempo, and history beside the list. Enter chooses it and closes, unless the dialog is kept open for more.
  */
 export const AddSongPalette = ({
   open,
@@ -320,42 +396,65 @@ export const AddSongPalette = ({
   planSongIds,
   pendingSongId,
   onChooseSong,
+  onNewSong,
 }: AddSongPaletteProps) => {
+  const [keepOpenValue, setKeepOpenValue] = useBrowserStorage(
+    KEEP_OPEN_STORAGE_KEY
+  );
+  const keepOpen = keepOpenValue === "true";
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isNewPress = useDoubleClickGuard();
+  // Chosen since the dialog opened, so the highlight moves on before the plan shows them.
+  const [chosenSongIds, setChosenSongIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const [query, setQuery] = useState("");
   const [highlightedSongId, setHighlightedSongId] = useState("");
   const [tappedSong, setTappedSong] = useState<SongCatalogEntry | null>(null);
-  const sidePreview = useMediaQuery(SIDE_PREVIEW_QUERY);
+  // Phones preview on tap; wider screens show the preview beside the list.
+  const sidePreview = !useIsMobile();
   const deferredQuery = useDeferredValue(query).trim();
-  const search = useSongSearch(deferredQuery);
-  const suggestions = useSongSuggestions();
   const serviceDate = planDate ?? currentDate();
-  const browsing = deferredQuery === "";
-  const songs = browsing
-    ? [
-        ...(suggestions.data?.recentlyPlayed ?? []),
-        ...(suggestions.data?.resting ?? []),
-      ]
-    : (search.data ?? []);
-  const activeSongId = activeSongOf(songs, highlightedSongId, planSongIds);
+  const { browsing, songs, loading } = usePaletteSongs(deferredQuery);
+  const canAddNew = onNewSong !== null && !browsing;
+  const activeSongId = activeSongOf(
+    songs,
+    highlightedSongId,
+    new Set([...planSongIds, ...chosenSongIds]),
+    canAddNew
+  );
   const previewSongId = useSettledValue(activeSongId, PREVIEW_SETTLE_MS);
   const previewSong = songs.find((song) => song.id === previewSongId) ?? null;
-  const loading = browsing
-    ? suggestions.data === undefined && !suggestions.isError
-    : search.isLoading && search.data === undefined;
   const getIntentProps = useSongOptionsIntent(serviceTypeId);
 
+  const startFresh = () => {
+    setQuery("");
+    setHighlightedSongId("");
+    setTappedSong(null);
+    setChosenSongIds(new Set());
+  };
   /** Closing starts the next search fresh. */
   const setOpen = (nextOpen: boolean) => {
     if (!nextOpen) {
-      setQuery("");
-      setHighlightedSongId("");
-      setTappedSong(null);
+      startFresh();
     }
     onOpenChange(nextOpen);
   };
-  const chooseAndClose = (song: SongCatalogEntry) => {
+  const chooseSong = (song: SongCatalogEntry) => {
+    // Kept open, a double click or a held Enter must not add a second song.
+    if (!isNewPress()) {
+      return;
+    }
     onChooseSong(song);
-    setOpen(false);
+    if (!keepOpen) {
+      setOpen(false);
+      return;
+    }
+    setChosenSongIds((current) => new Set(current).add(song.id));
+    setHighlightedSongId("");
+    setTappedSong(null);
+    // The next search types over this one.
+    inputRef.current?.select();
   };
   const close = () => {
     setOpen(false);
@@ -377,7 +476,7 @@ export const AddSongPalette = ({
           onBack={() => {
             setTappedSong(null);
           }}
-          onAdd={chooseAndClose}
+          onAdd={chooseSong}
           serviceTypeId={serviceTypeId}
           planId={planId}
           planDate={serviceDate}
@@ -393,6 +492,7 @@ export const AddSongPalette = ({
         label="Add song"
       >
         <CommandInput
+          ref={inputRef}
           value={query}
           onValueChange={setQuery}
           placeholder="Search songs"
@@ -413,11 +513,7 @@ export const AddSongPalette = ({
               </div>
             ) : (
               <>
-                <CommandEmpty>
-                  {browsing
-                    ? "No songs sung recently. Search your library to add one."
-                    : `No songs match “${deferredQuery}”.`}
-                </CommandEmpty>
+                {songs.length === 0 ? <NoSongs query={deferredQuery} /> : null}
                 <CommandGroup heading={browsing ? "Recently sung" : undefined}>
                   {songs.map((song) => (
                     <PaletteSongRow
@@ -427,9 +523,18 @@ export const AddSongPalette = ({
                       pending={pendingSongId === song.id}
                       planDate={serviceDate}
                       intentProps={getIntentProps(song.id)}
-                      onAdd={sidePreview ? chooseAndClose : setTappedSong}
+                      onAdd={sidePreview ? chooseSong : setTappedSong}
                     />
                   ))}
+                  {canAddNew ? (
+                    <NewSongRow
+                      title={deferredQuery}
+                      onChoose={() => {
+                        startFresh();
+                        onNewSong(deferredQuery);
+                      }}
+                    />
+                  ) : null}
                 </CommandGroup>
               </>
             )}
@@ -449,7 +554,12 @@ export const AddSongPalette = ({
           )}
         </div>
         <Separator />
-        <PaletteFooter />
+        <PaletteFooter
+          keepOpen={keepOpen}
+          onKeepOpenChange={(next) => {
+            setKeepOpenValue(next ? "true" : null);
+          }}
+        />
       </Command>
     </CommandDialog>
   );

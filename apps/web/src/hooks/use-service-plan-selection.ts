@@ -2,10 +2,7 @@ import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
-import {
-  buildServicePlanRows,
-  formatPlanDate,
-} from "@pcobooster/planning-center-models/service-plans";
+import { buildServicePlanRows } from "@pcobooster/planning-center-models/service-plans";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
@@ -18,16 +15,20 @@ import {
   createPlanOverviewQueryOptions,
   usePagePrefetch,
 } from "@/hooks/use-page-prefetch";
+import { usePastPlans } from "@/hooks/use-past-plans";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import {
   readSavedAgendaWindow,
   writeSavedAgendaWindow,
 } from "@/lib/agenda-cache";
+import { matchesPlanSearch } from "@/lib/past-plans";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import type { ServicePlanTableSelectorProps } from "@/lib/service-plan-selection";
 import {
+  lastDayOfWindows,
   readStoredServiceTypeIds,
+  SEARCH_WINDOWS_AHEAD,
   SERVICE_TYPE_FILTER_STORAGE_KEY,
   servicePlanWindows,
 } from "@/lib/service-plan-selection";
@@ -46,9 +47,22 @@ export const useServicePlanSelection = ({
   const myScheduledPlansQuery = useMyScheduledServices();
   const { rows: scheduledRows, isLoading: myScheduledPlansLoading } =
     myScheduledPlansQuery;
-  const [searchValue, setSearchValue] = useKeptState(
+  const [searchValue, setKeptSearch] = useKeptState(
     "services.search",
     () => ""
+  );
+  const [searchesPast, setSearchesPast] = useKeptState(
+    "services.past",
+    () => false
+  );
+  const setSearchValue = useCallback(
+    (value: string) => {
+      setKeptSearch(value);
+      if (value.trim() === "") {
+        setSearchesPast(false);
+      }
+    },
+    [setKeptSearch, setSearchesPast]
   );
   const deferredSearchValue = useDeferredValue(searchValue);
   const [storedIds, setStoredIds] = useBrowserStorage(
@@ -110,8 +124,18 @@ export const useServicePlanSelection = ({
     [effectiveSelectedServiceTypeIds]
   );
 
-  const selectedTypes = (serviceTypes ?? []).filter((type) =>
-    selectedServiceTypeIdSet.has(type.id)
+  const selectedTypes = useMemo(
+    () =>
+      (serviceTypes ?? []).filter((type) =>
+        selectedServiceTypeIdSet.has(type.id)
+      ),
+    [selectedServiceTypeIdSet, serviceTypes]
+  );
+  const { past, query: pastQuery } = usePastPlans(
+    selectedTypes,
+    startDays[0] ?? todayKey,
+    orgTimeZone,
+    searchesPast
   );
   const planQueryOptions = requestedWindows.flatMap(({ startDay, days }) =>
     selectedTypes.map((serviceType) => {
@@ -164,7 +188,8 @@ export const useServicePlanSelection = ({
   );
   const lastWindowQueries = planQueries.slice(-selectedTypes.length);
   const canAutoLoadMore =
-    deferredSearchValue.trim() === "" &&
+    (deferredSearchValue.trim() === "" ||
+      futureWindows < SEARCH_WINDOWS_AHEAD) &&
     selectedTypes.length > 0 &&
     lastWindowQueries.every(
       (query) => query.data !== undefined && !query.isError
@@ -216,20 +241,10 @@ export const useServicePlanSelection = ({
       : []
   );
   const normalizedSearch = deferredSearchValue.trim().toLowerCase();
-  const visibleRows = rows.filter((row) => {
-    if (!normalizedSearch) {
-      return true;
-    }
-    const haystack = [
-      row.serviceTypeName,
-      row.planTitle,
-      row.seriesTitle ?? "",
-      formatPlanDate(row.sortDate, orgTimeZone),
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(normalizedSearch);
-  });
+  const matchesSearch = (row: ServicePlanRow) =>
+    normalizedSearch === "" ||
+    matchesPlanSearch(row, normalizedSearch, orgTimeZone);
+  const visibleRows = rows.filter(matchesSearch);
 
   const { getIntentProps, cancelIntent } = usePagePrefetch();
   const getPlanIntentProps = useCallback(
@@ -286,6 +301,14 @@ export const useServicePlanSelection = ({
     loadEarlierWeeks,
     canAutoLoadMore,
     latestStartDay: startDays.at(-1),
+    searchedThrough:
+      selectedTypes.length === 0
+        ? null
+        : lastDayOfWindows(
+            requestedWindows.filter(({ startDay }) =>
+              completeWindows.has(startDay)
+            )
+          ),
     isInitialLoading,
     isRefreshing,
     error,
@@ -293,6 +316,23 @@ export const useServicePlanSelection = ({
     isRetrying,
     retryFailed,
     visibleRows,
+    /** Past services are read only when a search asks for them. */
+    pastSearch: {
+      offered: normalizedSearch !== "" && selectedTypes.length > 0,
+      active: searchesPast,
+      rows: past?.rows.filter(matchesSearch) ?? null,
+      since: past?.since ?? null,
+      isFetching: pastQuery.isFetching,
+      isError: pastQuery.isError,
+      canGoFurther: pastQuery.hasNextPage,
+      search: () => {
+        if (searchesPast) {
+          void pastQuery.fetchNextPage();
+        } else {
+          setSearchesPast(true);
+        }
+      },
+    },
     myScheduledRows,
     myPendingRequestCount: myScheduledPlansQuery.entries.filter(
       ({ status }) => status === "pending"

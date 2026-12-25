@@ -21,7 +21,6 @@ import {
   onAppear,
   onTapGesture,
   padding,
-  textCase,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
@@ -37,7 +36,12 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { Linking } from "react-native";
 
-import { resolvedTokenColor, useColorVariant } from "../../../design/colors";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
+import {
+  resolvedTokenColor,
+  tintedTokenColor,
+  useColorVariant,
+} from "../../../design/colors";
 import { useToasts } from "../../../lib/toasts";
 import { NativeLabel } from "../native-label";
 import {
@@ -113,24 +117,20 @@ const RowContent = (props: RowProps) => {
       <HStack
         spacing={8}
         modifiers={[
-          padding({ top: 16, bottom: 2 }),
           onTapGesture(() => {
             actions.open(item);
           }),
         ]}
       >
         <VStack
-          modifiers={[
-            frame({ maxWidth: Infinity, alignment: "leading" }),
-            textCase("uppercase"),
-          ]}
+          modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
         >
-          <NativeLabel font="footnote" weight="semibold" color="inkSecondary">
+          <NativeLabel font="subheadline" weight="semibold">
             {itemTitle(item)}
           </NativeLabel>
         </VStack>
         {props.sectionLength === null ? null : (
-          <NativeLabel font="meta" color="inkTertiary" tabular>
+          <NativeLabel font="meta" color="inkSecondary" tabular>
             {lengthLabel(props.sectionLength)}
           </NativeLabel>
         )}
@@ -176,12 +176,12 @@ const RowContent = (props: RowProps) => {
           {lengthLabel(item.length)}
         </NativeLabel>
         {item.servicePosition === "during" ? null : (
-          <NativeLabel font="caption2" color="inkTertiary">
+          <NativeLabel font="caption2" color="inkSecondary">
             {item.servicePosition === "pre" ? "before" : "after"}
           </NativeLabel>
         )}
         {ran === null ? null : (
-          <NativeLabel font="caption2" color="inkTertiary" tabular>
+          <NativeLabel font="caption2" color="inkSecondary" tabular>
             {`ran ${lengthLabel(ran)}`}
           </NativeLabel>
         )}
@@ -192,6 +192,7 @@ const RowContent = (props: RowProps) => {
         modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
       >
         <HStack spacing={4}>
+          <NativeLabel>{itemTitle(item)}</NativeLabel>
           {item.itemType === "media" ? (
             <Image
               systemName="play.rectangle"
@@ -201,12 +202,11 @@ const RowContent = (props: RowProps) => {
               ]}
             />
           ) : null}
-          <NativeLabel>{itemTitle(item)}</NativeLabel>
         </HStack>
         {facts === "" && recent === null ? null : (
           <HStack spacing={8}>
             {facts === "" ? null : (
-              <NativeLabel font="meta" color="inkTertiary">
+              <NativeLabel font="meta" color="inkSecondary">
                 {facts}
               </NativeLabel>
             )}
@@ -229,7 +229,7 @@ const RowContent = (props: RowProps) => {
         ))}
       </VStack>
       {item.song === null ? null : (
-        <NativeLabel font="meta" color="inkSecondary">
+        <NativeLabel font="rowDetail" weight="medium">
           {item.key?.startingKey ?? item.key?.name ?? "No key"}
         </NativeLabel>
       )}
@@ -374,10 +374,20 @@ const RowMenu = ({
 export const RunSheetRow = (props: RowProps) => {
   const variant = useColorVariant();
   const header = props.item.itemType === "header";
+  const previewFacts = rowFacts(props.item, props.options, false);
   return (
     <SwipeActions
       modifiers={[
-        listRowBackground(resolvedTokenColor("surfaceCanvas", variant)),
+        listRowBackground(
+          header
+            ? tintedTokenColor(
+                "surfaceMuted",
+                "surfaceCard",
+                variant,
+                CARD_HEADER_TINT
+              )
+            : resolvedTokenColor("surfaceCard", variant)
+        ),
         listRowInsets({
           top: header ? 4 : 8,
           leading: 16,
@@ -387,10 +397,12 @@ export const RunSheetRow = (props: RowProps) => {
         }),
         listRowSeparator(header ? "hidden" : "visible", "top"),
         listRowSeparator(
-          header || props.nextIsHeader ? "hidden" : "visible",
+          header || props.nextIsHeader || props.index === props.count - 1
+            ? "hidden"
+            : "visible",
           "bottom"
         ),
-        listRowSeparatorTint(resolvedTokenColor("hairline", variant)),
+        listRowSeparatorTint(resolvedTokenColor("hairlineSubtle", variant)),
         moveDisabled(!props.canMove),
       ]}
     >
@@ -404,17 +416,19 @@ export const RunSheetRow = (props: RowProps) => {
             spacing={12}
             modifiers={[
               padding({ all: 20 }),
-              frame({ width: 340 }),
+              frame({ width: 340, alignment: "leading" }),
               onAppear(() => {
                 props.actions.prefetch(props.item);
               }),
             ]}
           >
             <NativeLabel font="pageTitle">{itemTitle(props.item)}</NativeLabel>
-            <NativeLabel color="inkSecondary">
-              {rowFacts(props.item, props.options, false)}
-            </NativeLabel>
-            <NativeLabel>{props.item.description}</NativeLabel>
+            {previewFacts === "" ? null : (
+              <NativeLabel color="inkSecondary">{previewFacts}</NativeLabel>
+            )}
+            {props.item.description === "" ? null : (
+              <NativeLabel>{props.item.description}</NativeLabel>
+            )}
           </VStack>
         </ContextMenu.Preview>
         <ContextMenu.Items>

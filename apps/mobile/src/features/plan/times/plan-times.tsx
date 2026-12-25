@@ -8,9 +8,16 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
+  accessibilityElement,
   background,
-  listStyle,
+  frame,
   listRowBackground,
+  listRowSeparator,
+  listRowSeparatorTint,
+  listSectionMargins,
+  listSectionSpacing,
+  listStyle,
   refreshable,
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
@@ -21,6 +28,7 @@ import { ScrollView, View } from "react-native";
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
+import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { EmptyState } from "../../../components/empty-state";
 import { FloatingGlassBar } from "../../../components/floating-glass-bar";
 import { SurfaceCard } from "../../../components/surface-card";
@@ -28,6 +36,7 @@ import { AppText } from "../../../design/app-text";
 import {
   colors,
   resolvedTokenColor,
+  tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
@@ -43,6 +52,10 @@ import { timeDays } from "./logic";
 import { TimeEditor } from "./time-editor";
 import { TimeRow } from "./time-row";
 import { TimelineTrack } from "./timeline-track";
+
+/** The space between day cards, as between cards on the other tabs. */
+const SECTION_GAP = 16;
+const ADD_BUTTON_CLEARANCE = 44;
 
 type EditorRequest =
   | { kind: "edit"; time: PlanTime }
@@ -87,6 +100,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
         <List
           modifiers={[
             listStyle("insetGrouped"),
+            listSectionSpacing(SECTION_GAP),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             refreshable(async () => {
@@ -100,26 +114,46 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
           {access.notice === null ? null : (
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
-          {days.map((day) => (
+          {days.map((day, index) => (
             <Section
               key={day.key}
-              header={
-                <HStack>
-                  <NativeLabel font="sectionLabel" color="inkSecondary">
-                    {day.label}
-                  </NativeLabel>
-                  <Spacer />
-                  <NativeLabel font="meta" color="inkSecondary">
-                    {day.relative}
-                  </NativeLabel>
-                </HStack>
+              modifiers={
+                index === 0
+                  ? [listSectionMargins({ edges: "top", length: 16 })]
+                  : []
               }
             >
+              <HStack
+                modifiers={[
+                  listRowBackground(
+                    tintedTokenColor(
+                      "surfaceMuted",
+                      "surfaceCard",
+                      variant,
+                      CARD_HEADER_TINT
+                    )
+                  ),
+                  listRowSeparator("hidden"),
+                  accessibilityElement("combine"),
+                  accessibilityAddTraits(["isHeader"]),
+                ]}
+              >
+                <NativeLabel font="subheadline" weight="semibold">
+                  {day.label}
+                </NativeLabel>
+                <Spacer />
+                <NativeLabel font="subheadline" color="inkSecondary">
+                  {day.relative}
+                </NativeLabel>
+              </HStack>
               {day.times.length < 2 ? null : (
                 <VStack
                   modifiers={[
                     listRowBackground(
                       resolvedTokenColor("surfaceCard", variant)
+                    ),
+                    listRowSeparatorTint(
+                      resolvedTokenColor("hairlineSubtle", variant)
                     ),
                   ]}
                 >
@@ -156,6 +190,18 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
               ))}
             </Section>
           ))}
+          {access.canAddTime ? (
+            // Lets the last card scroll clear of the floating "Add time" button.
+            <Section>
+              <Spacer
+                modifiers={[
+                  frame({ height: ADD_BUTTON_CLEARANCE }),
+                  listRowBackground("#00000000"),
+                  listRowSeparator("hidden"),
+                ]}
+              />
+            </Section>
+          ) : null}
         </List>
       </Host>
       {times.data.length === 0 ? (

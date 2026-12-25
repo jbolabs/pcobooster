@@ -1,7 +1,9 @@
+import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { Glyph } from "../../components/glyph";
@@ -15,23 +17,19 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { ScheduleStatus } from "../../design/status";
 import { ReadStatus } from "../plan/read-status";
-import { filled, openSlots } from "../plan/roster";
+import { filled } from "../plan/roster";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { CandidateMenu } from "./candidate-menu";
 import { CandidatePreview } from "./candidate-preview";
 import { CandidateRow } from "./candidate-row";
 import { CandidateSwipe } from "./candidate-swipe";
+import { DayDates } from "./day-bars";
 import {
   candidatePresentation,
   emptyCandidatesMessage,
   someoneElseDisabledReason,
 } from "./presentation";
-import {
-  OffRosterRow,
-  OpenSlotsRow,
-  SlotStepper,
-  SomeoneElseRow,
-} from "./slot-rows";
+import { OffRosterRow, SlotStepper, SomeoneElseRow } from "./slot-rows";
 import type { AssignModel } from "./use-assign-model";
 
 const styles = StyleSheet.create({
@@ -55,6 +53,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  dates: { paddingHorizontal: 16, marginTop: -6, marginBottom: 6 },
+  selected: { backgroundColor: colors.surfaceHighlight },
   error: {
     flexDirection: "row",
     gap: 6,
@@ -68,9 +68,11 @@ const styles = StyleSheet.create({
 const CandidateListRow = ({
   model,
   person,
+  selected,
 }: {
   model: AssignModel;
   person: PersonWithAvailability;
+  selected: boolean;
 }) => {
   const { slot, date, zone, canSchedule } = model;
   const router = useRouter();
@@ -128,26 +130,29 @@ const CandidateListRow = ({
             />
           }
         >
-          <CandidateRow
-            person={person}
-            presentation={presentation}
-            date={date}
-            zone={zone}
-            history={model.history}
-            notNotified={model.notNotified(person.id)}
-            canSchedule={canSchedule}
-            busy={model.scheduling.has(person.id)}
-            onDetails={details}
-            onAdd={add}
-            onStatus={() => {
-              const scheduled = model.rosterPerson(person);
-              if (scheduled === undefined) {
-                details();
-              } else {
-                model.showStatus(scheduled);
-              }
-            }}
-          />
+          <View style={selected ? styles.selected : null}>
+            <CandidateRow
+              selected={selected}
+              person={person}
+              presentation={presentation}
+              date={date}
+              zone={zone}
+              history={model.history}
+              notNotified={model.notNotified(person.id)}
+              canSchedule={canSchedule}
+              busy={model.scheduling.has(person.id)}
+              onDetails={details}
+              onAdd={add}
+              onStatus={() => {
+                const scheduled = model.rosterPerson(person);
+                if (scheduled === undefined) {
+                  details();
+                } else {
+                  model.showStatus(scheduled);
+                }
+              }}
+            />
+          </View>
         </CandidateMenu>
       </CandidateSwipe>
       {error === undefined ? null : (
@@ -158,26 +163,47 @@ const CandidateListRow = ({
           </AppText>
         </View>
       )}
-      <Hairline inset={24} trailing={16} />
+      <Hairline inset={16} trailing={16} />
     </>
   );
 };
 
 /**
  * The candidate list for the open position (Swift `AssignCandidateList`): Scheduled (on the
- * slot, off-roster people, then the open slots), Add someone (ending with Someone else), and
+ * slot, then off-roster people; left out while empty), Add someone (ending with Someone else), and
  * Unavailable.
  */
-export const AssignList = ({ model }: { model: AssignModel }) => {
+export const AssignList = ({
+  model,
+  beside,
+}: {
+  model: AssignModel;
+  /** Whether the person picked shows beside the list, with their row highlighted. */
+  beside: boolean;
+}) => {
   const { slot, candidates, canSchedule, refresh } = model;
-  const open = openSlots(slot.position);
+  const filledCount = filled(slot.position);
+  const stepper = (
+    <SlotStepper slot={slot} writer={model.writer} canSchedule={canSchedule} />
+  );
+  // Each section names the dates once; the rows' bars line up under them.
+  const dates = model.history ? (
+    <View style={styles.dates}>
+      <DayDates days={buildScheduleDays([], model.date, model.zone)} />
+    </View>
+  ) : null;
   const row = (person: PersonWithAvailability) => (
-    <CandidateListRow key={person.id} model={model} person={person} />
+    <CandidateListRow
+      key={person.id}
+      model={model}
+      person={person}
+      selected={beside && model.detail?.id === person.id}
+    />
   );
   return (
     <ScrollView
       testID="assign-screen"
-      style={{ backgroundColor: colors.surfaceCanvas }}
+      style={listPaneStyle(beside)}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       refreshControl={
@@ -219,39 +245,35 @@ export const AssignList = ({ model }: { model: AssignModel }) => {
       ) : null}
       {candidates.candidatesError === null ? (
         <>
+          {filledCount === 0 ? null : (
+            <View>
+              <View style={styles.header}>
+                <SectionHeader title="Scheduled" />
+                {stepper}
+              </View>
+              {model.partition.onSlot.length === 0 ? null : dates}
+              <SurfaceColorProvider value="surfaceCard">
+                <View style={styles.section}>
+                  {model.partition.onSlot.map(row)}
+                  {model.offRoster.map((person) => (
+                    <OffRosterRow
+                      key={person.planPersonId}
+                      person={person}
+                      notNotified={model.notNotified(
+                        person.personId ?? person.id
+                      )}
+                      onStatus={() => {
+                        model.showStatus(model.assignmentFor(person));
+                      }}
+                    />
+                  ))}
+                </View>
+              </SurfaceColorProvider>
+            </View>
+          )}
           <View>
             <View style={styles.header}>
-              <SectionHeader title="Scheduled" />
-              <SlotStepper
-                slot={slot}
-                writer={model.writer}
-                canSchedule={canSchedule}
-              />
-            </View>
-            <SurfaceColorProvider value="surfaceCard">
-              <View style={styles.section}>
-                {model.partition.onSlot.map(row)}
-                {model.offRoster.map((person) => (
-                  <OffRosterRow
-                    key={person.planPersonId}
-                    person={person}
-                    notNotified={model.notNotified(
-                      person.personId ?? person.id
-                    )}
-                    onStatus={() => {
-                      model.showStatus(model.assignmentFor(person));
-                    }}
-                  />
-                ))}
-                {open > 0 || filled(slot.position) === 0 ? (
-                  <OpenSlotsRow open={open} />
-                ) : null}
-              </View>
-            </SurfaceColorProvider>
-          </View>
-          <View>
-            <View style={[styles.header, { alignItems: "flex-end" }]}>
-              <SectionHeader title="Add someone" count={model.addable.length} />
+              <SectionHeader title="Add someone" />
               {model.tiredness.tired === 0 ? null : (
                 <AppText
                   font="meta"
@@ -265,7 +287,9 @@ export const AssignList = ({ model }: { model: AssignModel }) => {
                   {`${model.tiredness.tired} of ${model.tiredness.measured} tired`}
                 </AppText>
               )}
+              {filledCount === 0 ? stepper : null}
             </View>
+            {dates}
             <SurfaceColorProvider value="surfaceCard">
               <View style={styles.section}>
                 {candidates.loading ? (
@@ -304,6 +328,7 @@ export const AssignList = ({ model }: { model: AssignModel }) => {
                   count={model.unavailable.length}
                 />
               </View>
+              {dates}
               <SurfaceColorProvider value="surfaceCard">
                 <View style={styles.section}>{model.unavailable.map(row)}</View>
               </SurfaceColorProvider>
