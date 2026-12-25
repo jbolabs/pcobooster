@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrangementWithChart,
   chartView,
+  instrumentKeyLabel,
   practiceFiles,
   readSongChart,
 } from "@/lib/practice";
@@ -231,6 +232,29 @@ describe(arrangementWithChart, () => {
         (id) => arrangementWithChart(song, planned(id))?.chordChart ?? null
       )
     ).toStrictEqual(["[D]Morning", null, null]);
+  });
+});
+
+const planKey = (startingKey: string, endingKey: string) =>
+  item("1", "song", { key: { id: "k", name: "", startingKey, endingKey } });
+
+describe(instrumentKeyLabel, () => {
+  it("names the key a horn reads, through a key change", () => {
+    const labels = [
+      instrumentKeyLabel(planKey("F", "F"), null, "Bb"),
+      instrumentKeyLabel(planKey("F", "G"), { chordChartKey: "D" }, "Bb"),
+      instrumentKeyLabel(item("2", "song"), { chordChartKey: "C" }, "Eb"),
+    ];
+    expect(labels).toStrictEqual(["G", "G to A", "A"]);
+  });
+
+  it("names none for a chart that stays in concert pitch, or a song without a key", () => {
+    const labels = [
+      instrumentKeyLabel(planKey("F", "F"), { chordChartKey: null }, "Bb"),
+      instrumentKeyLabel(item("2", "song"), null, "Bb"),
+      instrumentKeyLabel(planKey("Bb", "Bb"), null, "Eb"),
+    ];
+    expect(labels).toStrictEqual([null, null, "G"]);
   });
 });
 

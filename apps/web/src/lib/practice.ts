@@ -142,6 +142,34 @@ export interface SongChartReading {
   readonly note: string | null;
 }
 
+export const INSTRUMENT_NAMES: Record<TransposingInstrument, string> = {
+  Bb: "B♭ instrument",
+  Eb: "E♭ instrument",
+};
+
+/**
+ * The key a B♭ or E♭ instrument reads the song in, such as `G` for a song in F, or `G to A` when
+ * the plan changes key. Null when no key is known, or the chart has none and stays in concert.
+ */
+export const instrumentKeyLabel = (
+  item: PlanItem,
+  arrangement: Pick<ChordChartArrangement, "chordChartKey"> | null,
+  instrument: TransposingInstrument
+): string | null => {
+  const chartKey = parseKey(arrangement?.chordChartKey);
+  if (arrangement !== null && chartKey === null) {
+    return null;
+  }
+  const start = parseKey(item.key?.startingKey) ?? chartKey;
+  if (start === null) {
+    return null;
+  }
+  const end = parseKey(item.key?.endingKey) ?? start;
+  const from = instrumentKey(start, instrument).name;
+  const to = instrumentKey(end, instrument).name;
+  return from === to ? from : `${from} to ${to}`;
+};
+
 const CONCERT_KEY_NOTE =
   "Planning Center has no key for this chart, so its chords show as written, in concert pitch.";
 

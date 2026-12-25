@@ -39,16 +39,12 @@ import {
 import { HoverLabel } from "@/components/ui/hover-card";
 import type { ClickControls } from "@/hooks/use-practice-click";
 import { practiceBinding } from "@/lib/app-hotkeys";
+import { INSTRUMENT_NAMES } from "@/lib/practice";
 import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;
 const PLAN_KEY = "plan";
 const CONCERT = "concert";
-
-const instrumentNames: Record<TransposingInstrument, string> = {
-  Bb: "B♭ instrument",
-  Eb: "E♭ instrument",
-};
 
 const sameKey = (left: MusicalKey | null, right: MusicalKey | null) =>
   left !== null &&
@@ -94,7 +90,7 @@ const InstrumentChoice = ({
       </DropdownMenuRadioItem>
       {TRANSPOSING_INSTRUMENTS.map((name) => (
         <DropdownMenuRadioItem key={name} value={name}>
-          {instrumentNames[name]}
+          {INSTRUMENT_NAMES[name]}
           <span className="text-muted-foreground ml-auto text-xs">
             {instrumentKey(sounding, name).name}
           </span>
