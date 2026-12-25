@@ -2,6 +2,11 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
+  planClockOf,
+  secondsOf,
+  startsOf,
+} from "@pcobooster/planning-center-models/plan-clock";
+import {
   formatTimeOfDay,
   keyLabelOf,
   summarizeTimes,
@@ -16,7 +21,6 @@ import {
  */
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
-import { spareIdsOf } from "@pcobooster/planning-center-models/spare-items";
 import type {
   PlanItem,
   PlanItemNote,
@@ -24,7 +28,6 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 export interface BriefTime {
   id: string;
@@ -76,6 +79,12 @@ export interface BriefTeam {
   positions: BriefPosition[];
 }
 
+interface BriefStart {
+  readonly at: Date;
+  /** A length before it had to be guessed. */
+  readonly isAbout: boolean;
+}
+
 const SECOND_MS = 1000;
 
 const timeTypeNames: Record<PlanTime["timeType"], string> = {
@@ -84,126 +93,33 @@ const timeTypeNames: Record<PlanTime["timeType"], string> = {
   other: "Other",
 };
 
-const secondsOf = (item: PlanItem): number =>
-  item.itemType === "header" ? 0 : Math.max(0, item.length ?? 0);
-
-interface Start {
-  readonly at: Date;
-  /** A length before it had to be guessed. */
-  readonly isAbout: boolean;
-}
-
-/** Seconds a song without a length will take, by item id; null when too few songs have one to go by. */
-const guessLengths = (
-  ordered: readonly PlanItem[]
-): ReadonlyMap<string, number> | null => {
-  const warmUpId = warmUpIdOf(ordered);
-  const songs = ordered.filter(
-    ({ id, itemType }) => itemType === "song" && id !== warmUpId
-  );
-  const known = songs.flatMap((song) => secondsOf(song) || []);
-  if (known.length * 2 < songs.length) {
-    return null;
-  }
-  const average =
-    known.reduce((sum, seconds) => sum + seconds, 0) / known.length;
-  const guesses = new Map<string, number>();
-  for (const song of songs) {
-    if (secondsOf(song) === 0) {
-      const usual = song.arrangement?.length ?? 0;
-      guesses.set(song.id, usual > 0 ? usual : average);
-    }
-  }
-  return guesses;
-};
-
-/** Whether so few of the items between the songs have a length that a missing one means unplanned. */
-const areItemsUnplanned = (ordered: readonly PlanItem[]): boolean => {
-  const between = ordered.filter(
-    ({ itemType }) => itemType !== "header" && itemType !== "song"
-  );
-  return (
-    between.filter((item) => secondsOf(item) > 0).length * 2 < between.length
-  );
-};
-
-/**
- * When each item starts, counting on from the service's start and, for items before the service,
- * back from it. Headers and a warm-up have no time of their own. A song without a
- * length takes a guessed one. Without a guess the clock stops there, because a song always takes
- * time; it also stops at any item without a length when most of them have none.
- */
-const startTimes = (
-  ordered: readonly PlanItem[],
-  serviceStart: Date,
-  guesses: ReadonlyMap<string, number> | null,
-  warmUpId: string | null,
-  itemsUnplanned: boolean
-): [string, Start][] => {
-  const starts: [string, Start][] = [];
-  const stopsClock = (item: PlanItem): boolean => {
-    if (
-      item.itemType === "header" ||
-      item.id === warmUpId ||
-      secondsOf(item) > 0
-    ) {
-      return false;
-    }
-    return item.itemType === "song" ? guesses === null : itemsUnplanned;
-  };
-  const before = ordered.filter((item) => item.servicePosition === "pre");
-  let clock = serviceStart.getTime();
-  let isAbout = false;
-  for (const item of before.toReversed()) {
-    if (stopsClock(item)) {
-      break;
-    }
-    isAbout ||= guesses?.has(item.id) ?? false;
-    clock -= (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
-    if (item.itemType !== "header" && item.id !== warmUpId) {
-      starts.push([item.id, { at: new Date(clock), isAbout }]);
-    }
-  }
-  clock = serviceStart.getTime();
-  isAbout = false;
-  const during = ordered.filter((item) => item.servicePosition === "during");
-  const after = ordered.filter((item) => item.servicePosition === "post");
-  for (const item of [...during, ...after]) {
-    if (item.itemType !== "header" && item.id !== warmUpId) {
-      starts.push([item.id, { at: new Date(clock), isAbout }]);
-    }
-    if (stopsClock(item)) {
-      break;
-    }
-    isAbout ||= guesses?.has(item.id) ?? false;
-    clock += (guesses?.get(item.id) ?? secondsOf(item)) * SECOND_MS;
-  }
-  return starts;
-};
-
 /** The clock runs from the first service, or afresh in each one the order holds. */
 const clockOf = (
-  order: readonly PlanItem[],
+  ordered: readonly PlanItem[],
   times: readonly PlanTime[]
-): ReadonlyMap<string, Start> => {
+): ReadonlyMap<string, BriefStart> => {
   const firstService = summarizeTimes(times).times.find(
     ({ timeType }) => timeType === "service"
   );
   if (firstService === undefined) {
     return new Map();
   }
-  const spareIds = spareIdsOf(order);
-  const ordered = order.filter(({ id }) => !spareIds.has(id));
-  const guesses = guessLengths(ordered);
-  const itemsUnplanned = areItemsUnplanned(ordered);
-  const warmUpId = warmUpIdOf(ordered);
+  const clock = planClockOf(ordered);
   const parts = servicePartsOf(ordered, times) ?? [
     { time: firstService, items: ordered },
   ];
   return new Map(
-    parts.flatMap(({ time, items }) =>
-      startTimes(items, time.startsAt, guesses, warmUpId, itemsUnplanned)
-    )
+    parts.flatMap(({ time, items }) => {
+      const starts = startsOf(items, clock);
+      return items.flatMap((item): [string, BriefStart][] => {
+        const start = starts.get(item.id);
+        if (start === undefined || !clock.hasTime(item)) {
+          return [];
+        }
+        const at = time.startsAt.getTime() + start.offset * SECOND_MS;
+        return [[item.id, { at: new Date(at), isAbout: start.isAbout }]];
+      });
+    })
   );
 };
 

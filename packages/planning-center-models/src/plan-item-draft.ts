@@ -3,6 +3,7 @@ import type {
   PlanItem,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 
 /** Planning Center Item lengths are integer seconds, limited to 24 hours. */
 export const clampPlanItemLength = (length: number): number =>
@@ -127,6 +128,8 @@ export const formatLength = (length: number | null) => {
 export interface RunSheetEntry {
   /** For headers, the total length of the items under them. */
   sectionLength: number | null;
+  /** A warm-up kept as a song, which needs no key. */
+  isWarmUp: boolean;
 }
 
 const positiveLength = (length: number | null) =>
@@ -138,6 +141,7 @@ export const buildRunSheet = (
 ): Map<string, RunSheetEntry> => {
   const entries = new Map<string, RunSheetEntry>();
   const sectionLengths = new Map<string, number>();
+  const warmUpId = warmUpIdOf(items);
   let currentHeaderId: string | null = null;
 
   for (const item of items) {
@@ -147,7 +151,10 @@ export const buildRunSheet = (
       continue;
     }
     const length = positiveLength(item.length);
-    entries.set(item.id, { sectionLength: null });
+    entries.set(item.id, {
+      sectionLength: null,
+      isWarmUp: item.id === warmUpId,
+    });
     if (currentHeaderId !== null) {
       sectionLengths.set(
         currentHeaderId,
@@ -159,6 +166,7 @@ export const buildRunSheet = (
   for (const [headerId, sectionLength] of sectionLengths) {
     entries.set(headerId, {
       sectionLength: sectionLength > 0 ? sectionLength : null,
+      isWarmUp: false,
     });
   }
 

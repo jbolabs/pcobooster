@@ -6,11 +6,18 @@
 import { transposeKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 import { Schema } from "effect";
 
 /** Songs and media are what a band rehearses; Next and Previous step through them. */
-export const isPracticeStep = (item: PlanItem): boolean =>
+const isStep = (item: PlanItem): boolean =>
   item.itemType === "song" || item.itemType === "media";
+
+/** The plan's steps in order, without a warm-up kept as a song: it has nothing to rehearse. */
+export const practiceSteps = (items: readonly PlanItem[]): PlanItem[] => {
+  const warmUpId = warmUpIdOf(items);
+  return items.filter((item) => isStep(item) && item.id !== warmUpId);
+};
 
 export interface SetlistGroup {
   /** The header the items sit under; null for items before the first header. */
@@ -40,12 +47,16 @@ export const practiceSetlist = (items: readonly PlanItem[]): SetlistGroup[] => {
 export const resolvePracticeItem = (
   items: readonly PlanItem[],
   itemId?: string
-): PlanItem | null =>
-  items.find((item) => item.id === itemId && item.itemType !== "header") ??
-  items.find((item) => item.itemType === "song") ??
-  items.find(isPracticeStep) ??
-  items.find((item) => item.itemType !== "header") ??
-  null;
+): PlanItem | null => {
+  const steps = practiceSteps(items);
+  return (
+    items.find((item) => item.id === itemId && item.itemType !== "header") ??
+    steps.find((item) => item.itemType === "song") ??
+    steps[0] ??
+    items.find((item) => item.itemType !== "header") ??
+    null
+  );
+};
 
 /** The song or media before or after `current` in service order; null at either end. */
 export const adjacentStep = (
@@ -57,9 +68,13 @@ export const adjacentStep = (
   if (index === -1) {
     return null;
   }
+  const steps = new Set(practiceSteps(items));
   const after = items.slice(index + 1);
   const before = items.slice(0, index).toReversed();
-  return (direction === "next" ? after : before).find(isPracticeStep) ?? null;
+  return (
+    (direction === "next" ? after : before).find((item) => steps.has(item)) ??
+    null
+  );
 };
 
 /** Where `current` sits among the songs and media, counting from one; null for other items. */
@@ -67,7 +82,7 @@ export const stepPosition = (
   items: readonly PlanItem[],
   current: PlanItem
 ): { readonly position: number; readonly total: number } | null => {
-  const steps = items.filter(isPracticeStep);
+  const steps = practiceSteps(items);
   const index = steps.findIndex((item) => item.id === current.id);
   return index === -1 ? null : { position: index + 1, total: steps.length };
 };

@@ -30,6 +30,7 @@
     "./json": "./src/json.ts",
     "./new-plan": "./src/new-plan.ts",
     "./people-to-check": "./src/people-to-check.ts",
+    "./plan-clock": "./src/plan-clock.ts",
     "./plan-window-history": "./src/plan-window-history.ts",
     "./position-candidates": "./src/position-candidates.ts",
     "./roster-conflicts": "./src/roster-conflicts.ts",
