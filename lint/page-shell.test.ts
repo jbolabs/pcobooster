@@ -43,6 +43,10 @@ const panelScrollers = new Map([
     "a dialog body on phones",
   ],
   [
+    "apps/web/src/components/my-schedule/import-calendar.tsx",
+    "a dialog's list of events",
+  ],
+  [
     "apps/web/src/components/schedule/plan-files-browser.tsx",
     "the plan file dialog list",
   ],

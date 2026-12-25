@@ -263,13 +263,13 @@ describe(buildReadinessChecks, () => {
       {
         id: "notifications",
         state: "todo",
-        label: "1 person hasn't been notified",
+        label: "1 person hasn’t been notified",
         view: "lineup",
       },
       {
         id: "responses",
         state: "todo",
-        label: "1 person hasn't responded",
+        label: "1 person hasn’t responded",
         view: "lineup",
       },
       { id: "songs", state: "done", label: "1 song planned", view: "plan" },

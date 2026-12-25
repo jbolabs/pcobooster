@@ -31,6 +31,12 @@ export interface PreviewStore {
     signal: AbortSignal
   ) => Promise<string>;
   readonly exists: (uri: string) => boolean;
+  /** The URI of `folder/name` when the scope has it on the device, else null. */
+  readonly saved: (
+    scope: string,
+    folder: string,
+    name: string
+  ) => string | null;
   /** Removes the saved preview at `uri` and its folder; anything else (a link) is left alone. */
   readonly discard: (uri: string) => void;
   /** Removes every saved preview for every account. */
@@ -84,7 +90,12 @@ export const guardPreviewStore = (store: PreviewStore): GuardedPreviews => {
     };
   };
   return {
-    files: { begin, exists: store.exists },
+    files: {
+      begin,
+      exists: store.exists,
+      saved: store.saved,
+      discard: store.discard,
+    },
     clear: () => {
       generation += 1;
       store.clear();

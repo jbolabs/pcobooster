@@ -315,7 +315,7 @@ const pastSearchLabel = ({ isFetching, isError, active }: PastSearch) => {
     return "Searching past services…";
   }
   if (isError) {
-    return "Couldn't search past services. Try again";
+    return "Couldn’t search past services. Try again";
   }
   return active ? "Search further back" : "Search past services";
 };
@@ -651,7 +651,7 @@ export const ServicePlanTableSelector = ({
       <h1 className="sr-only">Services</h1>
       {error !== null && hasPlans ? (
         <LoadErrorAlert
-          title="Couldn't load some services"
+          title="Couldn’t load some services"
           error={error}
           retrying={isRetrying}
           onRetry={retryFailed}
@@ -716,7 +716,7 @@ export const ServicePlanTableSelector = ({
           <div className="[overflow-anchor:none]">
             {failedToOpen ? (
               <LoadErrorPage
-                title="Couldn't load services"
+                title="Couldn’t load services"
                 error={error}
                 retrying={isRetrying}
                 onRetry={retryFailed}

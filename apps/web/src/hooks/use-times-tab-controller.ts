@@ -24,6 +24,7 @@ import {
   isWorthRetrying,
   showFailedSave,
 } from "@/lib/failed-save-toast";
+import { isWaiting } from "@/lib/is-waiting";
 import {
   savedPlanDetails,
   savedPlanTimes,
@@ -165,7 +166,7 @@ export const useTimesTabController = ({
       clearEdit();
     } catch (error) {
       const failure =
-        error instanceof Error ? error : new Error("Couldn't save the time.");
+        error instanceof Error ? error : new Error("Couldn’t save the time.");
       if (!isWorthRetrying(failure)) {
         // Planning Center refused it, so the row goes back to what is saved.
         clearEdit();
@@ -222,8 +223,8 @@ export const useTimesTabController = ({
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? failureMessage(error, "Couldn't add the time.")
-          : "Couldn't add the time."
+          ? failureMessage(error, "Couldn’t add the time.")
+          : "Couldn’t add the time."
       );
       setCreating(false);
       return false;
@@ -260,8 +261,8 @@ export const useTimesTabController = ({
       showAgain(planTime.id);
       toast.error(
         error instanceof Error
-          ? failureMessage(error, "Couldn't delete the time.")
-          : "Couldn't delete the time."
+          ? failureMessage(error, "Couldn’t delete the time.")
+          : "Couldn’t delete the time."
       );
     }
   };
@@ -345,8 +346,8 @@ export const useTimesTabController = ({
     edits,
     timeZone,
     teamPositionGroups: teamPositionsQuery.data,
-    assignmentsLoading: teamPositionsQuery.isLoading,
-    isLoading: planTimesQuery.isLoading,
+    assignmentsLoading: isWaiting(teamPositionsQuery),
+    isLoading: isWaiting(planTimesQuery),
     savingId,
     creating,
     addTimeOpen,

@@ -37,18 +37,18 @@ const EXPIRED_SIGN_IN_ERROR = "That sign-in link expired. Please start again.";
 const SIGN_IN_ERROR_MESSAGES = new Map([
   [
     "access_denied",
-    "Planning Center access wasn't granted. Try again when you're ready.",
+    "Planning Center access wasn’t granted. Try again when you’re ready.",
   ],
   ["state_mismatch", EXPIRED_SIGN_IN_ERROR],
   ["state_not_found", EXPIRED_SIGN_IN_ERROR],
   ["please_restart_the_process", EXPIRED_SIGN_IN_ERROR],
   [
     "unable_to_get_user_info",
-    "We couldn't read your Planning Center profile. Please try again.",
+    "We couldn’t read your Planning Center profile. Please try again.",
   ],
   [
     "account_not_linked",
-    "We couldn't add this Planning Center organization to your account. Please try again.",
+    "We couldn’t add this Planning Center organization to your account. Please try again.",
   ],
   [
     "account_already_linked_to_different_user",

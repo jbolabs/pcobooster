@@ -23,7 +23,13 @@ import {
   decodeCollapsedTeams,
   setCollapsedTeams,
 } from "./preferences";
-import { planHref, planReads, routeSegment, segmentLabels } from "./reads";
+import {
+  briefHref,
+  planHref,
+  planReads,
+  routeSegment,
+  segmentLabels,
+} from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
 
@@ -163,6 +169,9 @@ export const usePlanShell = () => {
       }
     );
   };
+  const handleBrief = () => {
+    router.push(navigationPath(briefHref(ids)));
+  };
   const handleCollapse = () => {
     const groups =
       cache.getQueryData<TeamPositionGroup[]>(
@@ -240,6 +249,7 @@ export const usePlanShell = () => {
     handleSend,
     handleStep,
     handleTitleMenu,
+    handleBrief,
     handleCollapse,
     handleExpand: () => {
       setCollapsed(new Set());

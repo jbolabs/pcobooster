@@ -154,9 +154,9 @@ const PLANNING_CENTER_RATE_WINDOW_SECONDS = 20;
 /** Planning Center's code for a person with no access to the product they called. */
 const PLANNING_CENTER_NO_APP_ACCESS_CODE = "TRASH_PANDA";
 const PERMISSION_DENIED_MESSAGE =
-  "Your Planning Center permissions don't allow this. A Planning Center admin can give you more access.";
+  "Your Planning Center permissions don’t allow this. A Planning Center admin can give you more access.";
 const NO_APP_ACCESS_MESSAGE =
-  "Your Planning Center account doesn't have access to this Planning Center app. A Planning Center admin can add it.";
+  "Your Planning Center account doesn’t have access to this Planning Center app. A Planning Center admin can add it.";
 
 /** Only known validation phrases may cross the analytics boundary. Never copy arbitrary messages. */
 const decodeSafeValidation = Schema.decodeUnknownOption(
@@ -212,11 +212,11 @@ const safeValidation = (
 const rejectedChangeMessage = (error: PlanningCenterApiError): string => {
   const details = listedErrorDetails(error.details);
   if (safeValidation(error)?.detail === "can not be longer than 24 hours") {
-    return "We couldn't save this change. Please try again. If it keeps failing, contact support.";
+    return "We couldn’t save this change. Please try again. If it keeps failing, contact support.";
   }
   return details.length > 0
-    ? `Planning Center didn't accept that change: ${details.join("; ")}`
-    : "Planning Center didn't accept that change.";
+    ? `Planning Center didn’t accept that change: ${details.join("; ")}`
+    : "Planning Center didn’t accept that change.";
 };
 
 /**
@@ -230,7 +230,7 @@ export const planningCenterFault = (
     case "PlanningCenterReadOnlyError": {
       return new Forbidden({
         message:
-          "This Planning Center connection is read-only, so changes aren't saved.",
+          "This Planning Center connection is read-only, so changes aren’t saved.",
       });
     }
     case "PlanningCenterApiError": {
@@ -359,7 +359,7 @@ export const explainPlanningCenterMissing =
  * or schedule yet. Only for reads whose other requests recover their own 404s.
  */
 export const explainMissingServicesPerson = explainPlanningCenterMissing(
-  "This person isn't in Planning Center Services yet.",
+  "This person isn’t in Planning Center Services yet.",
   "services-person"
 );
 

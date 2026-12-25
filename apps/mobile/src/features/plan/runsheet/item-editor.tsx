@@ -24,12 +24,13 @@ import type { PlanContentWriter } from "../content-writes";
 import { EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
-import { requestItemRemove } from "./confirm-remove";
 import { editorTitle } from "./formatting";
 import { ItemDraft } from "./item-draft";
 import { songReads } from "./reads";
 import { SongFields } from "./song-fields";
 import { SongHistory, usePlanDate } from "./song-history";
+import { TeamNoteFields } from "./team-note-fields";
+import { UsualLength } from "./usual-length";
 
 /** History rows the item's details show before "Show All". */
 const DETAIL_HISTORY_ROWS = 6;
@@ -104,10 +105,8 @@ export const ItemEditor = ({
     onClose();
   };
   const remove = () => {
-    requestItemRemove(item, () => {
-      editor.current?.discard();
-      onRemove();
-    });
+    editor.current?.discard();
+    onRemove();
   };
   return (
     <EditorSheet
@@ -244,6 +243,16 @@ export const ItemEditor = ({
               {error}
             </AppText>
           )}
+          <UsualLength
+            item={item}
+            serviceTypeId={ids.serviceTypeId}
+            canEdit={canEdit}
+            onUse={(lengthText) => {
+              change({ lengthText });
+              playHaptic("selection");
+              void persist();
+            }}
+          />
           <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
             <Picker
               selection={
@@ -285,6 +294,7 @@ export const ItemEditor = ({
           }}
         />
       </EditorSection>
+      <TeamNoteFields item={item} ids={ids} writer={writer} canEdit={canEdit} />
       {item.song === null ? null : (
         <>
           <PillButton

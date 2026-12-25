@@ -30,7 +30,7 @@ export const formatScheduleClientError = (error: Error): string => {
     const { selected, created } = error.details;
     return `Created in "${created.teamPositionName}" instead of "${selected.teamName} - ${selected.positionName}".`;
   }
-  return failureMessage(error, "Couldn't schedule them.");
+  return failureMessage(error, "Couldn’t schedule them.");
 };
 
 export interface AssignPersonInput {

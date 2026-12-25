@@ -182,7 +182,7 @@ const downloadProviderFile = (
         }
       });
       if (location === null || !URL.canParse(location, current)) {
-        return yield* failure("The file's redirect is invalid.");
+        return yield* failure("The file’s redirect is invalid.");
       }
       url = new URL(location, current).href;
     }
@@ -253,7 +253,7 @@ export const openPlanFile = (
     ) {
       return yield* new Forbidden({
         message:
-          "Planning Center doesn't allow this file to be previewed or downloaded.",
+          "Planning Center doesn’t allow this file to be previewed or downloaded.",
       });
     }
     const url = yield* plans.openPlanAttachment(

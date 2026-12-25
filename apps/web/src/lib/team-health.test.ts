@@ -397,7 +397,7 @@ describe(describePersonSignal, () => {
       })
     ).toStrictEqual({
       label: "No reply",
-      detail: "Hasn't answered for Sun, Sep 27 (2 open).",
+      detail: "Hasn’t answered for Sun, Sep 27 (2 open).",
     });
     expect(describeCadence(29)).toBe("about monthly");
   });

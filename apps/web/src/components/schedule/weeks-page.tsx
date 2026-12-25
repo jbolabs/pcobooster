@@ -118,7 +118,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
       <PageShell layout="center">
         <h1 className="sr-only">Weeks</h1>{" "}
         <LoadErrorPage
-          title="Couldn't load plans"
+          title="Couldn’t load plans"
           error={plansQuery.error}
           retrying={plansQuery.isFetching}
           onRetry={() => {
@@ -174,7 +174,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
       </header>
       {error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't load some weeks"
+          title="Couldn’t load some weeks"
           error={error}
           retrying={isRetrying}
           onRetry={retryFailed}
@@ -182,7 +182,7 @@ export const WeeksPage = ({ serviceTypeId }: { serviceTypeId: string }) => {
       )}
       {review.query.error === null ? null : (
         <LoadErrorAlert
-          title="Couldn't suggest people"
+          title="Couldn’t suggest people"
           error={review.query.error}
           retrying={review.query.isFetching}
           onRetry={() => {

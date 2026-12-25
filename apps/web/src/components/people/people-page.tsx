@@ -252,7 +252,7 @@ export const PeoplePage = ({
     if (isRosterError) {
       return (
         <LoadErrorPage
-          title="Couldn't load your teams"
+          title="Couldn’t load your teams"
           error={null}
           retrying={isRetryingRoster}
           onRetry={retryRoster}

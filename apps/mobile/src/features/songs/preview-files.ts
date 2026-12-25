@@ -9,14 +9,19 @@ import { fixturePreviewStore } from "../../harness/fixture-preview-files";
 import { downloadPreview } from "./native-preview";
 import { guardPreviewStore } from "./preview-store";
 import type { PreviewStore } from "./preview-store";
-import { PreviewError, previewScopeFolder, secureUrl } from "./previews";
+import {
+  PreviewError,
+  previewScopeFolder,
+  SAVED_FOLDER_PREFIX,
+  secureUrl,
+} from "./previews";
 
 /**
  * Previews on the device: `Caches/song-previews/<scope>/<folder>/<name>`. The system may purge
  * the cache at any time; a read whose file is gone counts as stale and writes it again
  * (`preview-reads.ts`). Only the account context on screen keeps a folder: writing for one scope
- * removes every other scope's, and forgetting an account removes them all, including any
- * preview still on its way (`guardPreviewStore`).
+ * removes every other scope's (but not sets it saved for offline use), and forgetting an account
+ * removes them all, including any preview still on its way (`guardPreviewStore`).
  */
 const ROOT_FOLDER = "song-previews";
 
@@ -28,8 +33,17 @@ const removeOtherScopes = (keep: string) => {
     return;
   }
   for (const entry of folder.list()) {
-    if (entry.name !== keep) {
+    if (entry.name === keep) {
+      continue;
+    }
+    if (!(entry instanceof Directory)) {
       entry.delete();
+      continue;
+    }
+    for (const preview of entry.list()) {
+      if (!preview.name.startsWith(SAVED_FOLDER_PREFIX)) {
+        preview.delete();
+      }
     }
   }
 };
@@ -86,6 +100,14 @@ const deviceStore: PreviewStore = {
       return previewFolderOf(uri) !== null && new File(uri).exists;
     } catch {
       return false;
+    }
+  },
+  saved: (scope, folder, name) => {
+    try {
+      const file = new File(root(), previewScopeFolder(scope), folder, name);
+      return file.exists ? file.uri : null;
+    } catch {
+      return null;
     }
   },
   discard: (uri) => {

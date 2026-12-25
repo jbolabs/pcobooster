@@ -286,8 +286,8 @@ const PlanPersonEditDialogBody = ({
     } catch (error) {
       setSaveError(
         error instanceof Error
-          ? failureMessage(error, "Couldn't save the changes.")
-          : "Couldn't save the changes."
+          ? failureMessage(error, "Couldn’t save the changes.")
+          : "Couldn’t save the changes."
       );
     }
 

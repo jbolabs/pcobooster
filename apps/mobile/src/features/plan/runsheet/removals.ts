@@ -1,6 +1,8 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-/** Swift's five-second undo window; leaving or making another write sends the chosen deletes. */
+const UNDO_WINDOW_MS = 8000;
+
+/** An undo window as long as the web's; leaving or making another write sends the chosen deletes. */
 export class RunSheetRemovals {
   private readonly pending = new Map<
     string,
@@ -24,7 +26,7 @@ export class RunSheetRemovals {
     }
     const timer = setTimeout(() => {
       this.commit(item.id);
-    }, 5000);
+    }, UNDO_WINDOW_MS);
     this.pending.set(item.id, { item, timer });
     this.notify();
   }

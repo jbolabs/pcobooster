@@ -597,7 +597,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
 
   if (initialLoadFailed) {
     return (
-      <QueryDataBoundary query={planItemsQuery} title="Couldn't load the plan">
+      <QueryDataBoundary query={planItemsQuery} title="Couldn’t load the plan">
         {null}
       </QueryDataBoundary>
     );
@@ -639,7 +639,7 @@ export const PlanTab = ({ serviceTypeId, planId, planDate }: PlanTabProps) => {
           <PageScrollArea contained={isWide && pane !== null}>
             <QueryDataBoundary
               query={planItemsQuery}
-              title="Couldn't refresh the plan"
+              title="Couldn’t refresh the plan"
             >
               <PlanRunSheet
                 isLoading={isLoading}

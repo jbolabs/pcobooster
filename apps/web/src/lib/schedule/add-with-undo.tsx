@@ -1,9 +1,16 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
+import type {
+  PersonWithAvailability,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ReplayMask } from "@/lib/replay-mask";
+import {
+  cachedPositions,
+  checkOpenSpots,
+} from "@/lib/schedule/check-open-spots";
 import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
 import {
   assignPersonMutationOptions,
@@ -19,7 +26,8 @@ type AddInput = Omit<AssignPersonInput, "person"> & {
 const announceAdded = (
   queryClient: QueryClient,
   { slot, person }: AddInput,
-  planPersonId: string
+  planPersonId: string,
+  before: readonly TeamPositionGroup[] | undefined
 ) => {
   const undo = async () => {
     try {
@@ -28,7 +36,21 @@ const announceAdded = (
         .build(queryClient, removePlanPersonMutationOptions(queryClient))
         .execute({ planPersonId, context: { ...slot, personId: person.id } });
     } catch {
-      toast.error("Couldn't undo. They are still on the plan.");
+      toast.error("Couldn’t undo. They are still on the plan.");
+      return;
+    }
+    if (before !== undefined) {
+      const { serviceTypeId, planId, teamId, positionId, positionName } = slot;
+      await checkOpenSpots([
+        {
+          serviceTypeId,
+          planId,
+          before,
+          seats: [
+            { teamId, positionId, positionName: positionName ?? "Position" },
+          ],
+        },
+      ]);
     }
   };
   toast(
@@ -58,19 +80,20 @@ export const addWithUndo = async (
   input: AddInput,
   announce: boolean
 ): Promise<void> => {
+  const before = cachedPositions(queryClient, input.slot);
   try {
     const { data } = await queryClient
       .getMutationCache()
       .build(queryClient, assignPersonMutationOptions(queryClient))
       .execute(input);
     if (announce) {
-      announceAdded(queryClient, input, data.id);
+      announceAdded(queryClient, input, data.id, before);
     }
   } catch (error) {
     toast.error(
       error instanceof Error
         ? formatScheduleClientError(error)
-        : "Couldn't schedule them."
+        : "Couldn’t schedule them."
     );
   }
 };

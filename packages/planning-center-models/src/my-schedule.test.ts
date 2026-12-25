@@ -1,11 +1,17 @@
 import {
   blockoutEffects,
   formatDaySpan,
+  isFullyBlocked,
+  mergeAwayEvents,
+  listBlockouts,
   monthDays,
+  pickDay,
+  requestNote,
   shiftMonth,
   spanBetween,
   spanCoversDay,
   spanDayCount,
+  statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { describe, expect, it } from "vitest";
 
@@ -79,5 +85,151 @@ describe(blockoutEffects, () => {
     expect(
       idsOf(blockoutEffects(weekend, items, "America/Los_Angeles"))
     ).toStrictEqual({ declined: ["saturday"], kept: ["sunday"] });
+  });
+});
+
+const PACIFIC = "America/Los_Angeles";
+const entry = (
+  id: string,
+  status: "confirmed" | "pending",
+  sortDate: string,
+  serviceTypeName = "Sunday"
+) => ({
+  id,
+  status,
+  sortDate: new Date(sortDate),
+  planId: `plan-${id}`,
+  serviceTypeName,
+});
+
+describe(requestNote, () => {
+  const request = entry("ask", "pending", "2027-01-10T17:00:00Z");
+
+  it("names another service that day, and a blocked day first", () => {
+    // 6 PM Pacific on the 10th is already the 11th in UTC.
+    const evening = entry("eve", "confirmed", "2027-01-11T02:00:00Z", "Youth");
+    expect(requestNote(request, [request, evening], [], PACIFIC)).toBe(
+      "Also serving at Youth that day"
+    );
+    expect(
+      requestNote(
+        request,
+        [request, evening],
+        [{ startDay: "2027-01-09", endDay: "2027-01-10" }],
+        PACIFIC
+      )
+    ).toBe("You blocked this day");
+  });
+
+  it("says nothing about services on other days", () => {
+    const monday = entry("mon", "confirmed", "2027-01-11T17:00:00Z", "Youth");
+    expect(requestNote(request, [request, monday], [], PACIFIC)).toBeNull();
+    expect(statusByDay([request, monday], PACIFIC).get("2027-01-11")).toBe(
+      "confirmed"
+    );
+  });
+});
+
+describe(statusByDay, () => {
+  it("shows an unanswered request over a service on the same day", () => {
+    const days = statusByDay(
+      [
+        entry("a", "pending", "2027-01-10T17:00:00Z"),
+        entry("b", "confirmed", "2027-01-11T02:00:00Z"),
+        entry("c", "confirmed", "2027-01-17T17:00:00Z"),
+      ],
+      PACIFIC
+    );
+    expect([...days]).toStrictEqual([
+      ["2027-01-10", "pending"],
+      ["2027-01-17", "confirmed"],
+    ]);
+  });
+});
+
+describe(listBlockouts, () => {
+  it("lists a repeating blockout under its next dates, in date order", () => {
+    const listed = listBlockouts(
+      [
+        { id: "weekly", startDay: "2026-01-06", endDay: "2026-01-06" },
+        { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
+      ],
+      new Map([
+        [
+          "weekly",
+          [
+            { startDay: "2027-01-12", endDay: "2027-01-12" },
+            { startDay: "2027-01-05", endDay: "2027-01-05" },
+          ],
+        ],
+      ])
+    );
+    expect(listed).toStrictEqual([
+      { id: "trip", startDay: "2027-01-02", endDay: "2027-01-04" },
+      { id: "weekly", startDay: "2027-01-05", endDay: "2027-01-05" },
+    ]);
+  });
+});
+
+describe(pickDay, () => {
+  it("starts, ends, and restarts a stretch, in either order", () => {
+    const first = pickDay(null, "2027-01-12");
+    const range = pickDay(first, "2027-01-09");
+    expect(range).toStrictEqual({
+      startDay: "2027-01-09",
+      endDay: "2027-01-12",
+    });
+    expect(pickDay(range, "2027-01-10")).toStrictEqual({
+      startDay: "2027-01-10",
+      endDay: "2027-01-10",
+    });
+  });
+
+  it("clears the only picked day when it is tapped again", () => {
+    const first = pickDay(null, "2027-01-12");
+    expect(first).toStrictEqual({
+      startDay: "2027-01-12",
+      endDay: "2027-01-12",
+    });
+    expect(pickDay(first, "2027-01-12")).toBeNull();
+  });
+});
+
+const awayEvent = (title: string, startDay: string, endDay: string) => ({
+  id: `${startDay}:${title}`,
+  title,
+  startDay,
+  endDay,
+});
+
+describe("choosing what to block", () => {
+  it("knows a span is blocked when several blockouts cover it together", () => {
+    const blocked = [
+      { startDay: "2026-10-09", endDay: "2026-10-10" },
+      { startDay: "2026-10-11", endDay: "2026-10-12" },
+    ];
+    expect(
+      isFullyBlocked({ startDay: "2026-10-10", endDay: "2026-10-12" }, blocked)
+    ).toBeTruthy();
+    expect(
+      isFullyBlocked({ startDay: "2026-10-12", endDay: "2026-10-13" }, blocked)
+    ).toBeFalsy();
+  });
+
+  it("blocks shared days once and keeps back-to-back events apart", () => {
+    expect(
+      mergeAwayEvents([
+        awayEvent("Flight", "2026-10-12", "2026-10-12"),
+        awayEvent("Trip", "2026-10-10", "2026-10-12"),
+        awayEvent("Camp", "2026-10-13", "2026-10-14"),
+      ])
+    ).toStrictEqual([
+      {
+        startDay: "2026-10-10",
+        endDay: "2026-10-12",
+        titles: ["Trip", "Flight"],
+      },
+      { startDay: "2026-10-13", endDay: "2026-10-14", titles: ["Camp"] },
+    ]);
   });
 });

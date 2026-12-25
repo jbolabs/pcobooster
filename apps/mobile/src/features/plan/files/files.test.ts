@@ -156,6 +156,10 @@ describe("native plan preparation", () => {
     const saved = new Map<string, string>();
     const files: PreviewFiles = {
       exists: (uri) => saved.has(uri),
+      saved: () => null,
+      discard: (uri) => {
+        saved.delete(uri);
+      },
       begin: (scope) => ({
         writeBase64: (folder, name, bytes) => {
           const uri = `file:///${scope}/${folder}/${name}`;
@@ -204,6 +208,10 @@ describe("native plan preparation", () => {
     const saved = new Map<string, string>();
     const files: PreviewFiles = {
       exists: (uri) => saved.has(uri),
+      saved: () => null,
+      discard: (uri) => {
+        saved.delete(uri);
+      },
       begin: (scope) => ({
         writeBase64: (folder, name, bytes) => {
           const uri = `file:///${scope}/${folder}/${name}`;
@@ -230,6 +238,10 @@ describe("native plan preparation", () => {
     const downloads: string[] = [];
     const files: PreviewFiles = {
       exists: () => false,
+      saved: () => null,
+      discard: (uri) => {
+        downloads.splice(downloads.indexOf(uri), 1);
+      },
       begin: (scope) => ({
         writeBase64: () => {
           throw new Error("The API sent no bytes to write");

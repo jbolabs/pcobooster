@@ -82,6 +82,20 @@ export default defineConfig({
       },
     },
     {
+      // Everything people read on the web, and the shared wording it is built from.
+      files: [
+        "apps/web/src/**",
+        "apps/marketing/src/**",
+        "packages/ui/**",
+        "packages/client/src/**",
+        "packages/planning-center-models/src/**",
+      ],
+      excludeFiles: ["**/*.test.{ts,tsx}"],
+      rules: {
+        "local/no-straight-apostrophe": "error",
+      },
+    },
+    {
       // A test must be able to fail when the code under test does nothing (AGENTS.md "Testing
       // Guidelines"); vitest/expect-expect and anti-slop/no-module-mocking cover the rest.
       files: ["**/*.test.{ts,tsx}"],

@@ -61,6 +61,7 @@ import { SeatPicker } from "@/components/schedule/seat-picker";
 import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
 import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
+import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useIsReturn } from "@/hooks/use-is-return";
 import { useLineupColumnOrder } from "@/hooks/use-lineup-column-order";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
@@ -876,6 +878,9 @@ interface TeamRosterProps {
 
 const NO_PLAN_TIMES: PlanTime[] = [];
 
+/** More teams than any screen shows before scrolling. */
+const TEAMS_ON_SCREEN = 8;
+
 /** A plan whose teams have no positions to fill. */
 export const NoPositions = () => (
   <Empty className="min-h-[16rem]">
@@ -907,6 +912,7 @@ export const TeamRoster = ({
   onAddPosition,
   reorderable = true,
 }: TeamRosterProps) => {
+  const isReturn = useIsReturn();
   const [columnOrderByServiceType, updateColumnOrder] = useLineupColumnOrder();
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const isMobile = useIsMobile();
@@ -985,15 +991,21 @@ export const TeamRoster = ({
   if (isMobile || !reorderable) {
     return (
       <div className={cn(teamRosterLayoutClassNames[layout], revealClassName)}>
-        {orderedGroups.map((group) => (
-          <TeamPanel
-            key={group.teamId}
-            group={group}
-            context={context}
-            collapsed={collapsedTeams[group.teamId] ?? false}
-            onToggle={onToggleTeam}
-          />
-        ))}
+        <ScreenfulFirst
+          items={orderedGroups}
+          count={TEAMS_ON_SCREEN}
+          whole={isReturn}
+        >
+          {(group) => (
+            <TeamPanel
+              key={group.teamId}
+              group={group}
+              context={context}
+              collapsed={collapsedTeams[group.teamId] ?? false}
+              onToggle={onToggleTeam}
+            />
+          )}
+        </ScreenfulFirst>
       </div>
     );
   }
@@ -1021,20 +1033,29 @@ export const TeamRoster = ({
           }
         >
           <div className={teamRosterLayoutClassNames[layout]}>
-            {orderedGroups.map((group, index) => (
-              <SortableTeamPanel
-                key={group.teamId}
-                group={group}
-                context={context}
-                collapsed={collapsedTeams[group.teamId] ?? false}
-                onToggle={onToggleTeam}
-                isDragging={activeTeamId === group.teamId}
-                reorderDisabled={serviceTypeId === null}
-                onMove={(offset) => {
-                  moveTeam(group.teamId, orderedGroups[index + offset]?.teamId);
-                }}
-              />
-            ))}
+            <ScreenfulFirst
+              items={orderedGroups}
+              count={TEAMS_ON_SCREEN}
+              whole={isReturn}
+            >
+              {(group, index) => (
+                <SortableTeamPanel
+                  key={group.teamId}
+                  group={group}
+                  context={context}
+                  collapsed={collapsedTeams[group.teamId] ?? false}
+                  onToggle={onToggleTeam}
+                  isDragging={activeTeamId === group.teamId}
+                  reorderDisabled={serviceTypeId === null}
+                  onMove={(offset) => {
+                    moveTeam(
+                      group.teamId,
+                      orderedGroups[index + offset]?.teamId
+                    );
+                  }}
+                />
+              )}
+            </ScreenfulFirst>
           </div>
         </SortableContext>
         <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>

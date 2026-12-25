@@ -16,6 +16,7 @@ import { makeManualTimer } from "./manual-timer";
 import { planReads } from "./reads";
 import type { ReconcileTimer } from "./reconcile";
 import { ItemDraft } from "./runsheet/item-draft";
+import { NoteDrafts } from "./runsheet/note-drafts";
 import { RunSheetRemovals } from "./runsheet/removals";
 import { PlanWriter } from "./writes";
 
@@ -97,6 +98,8 @@ const setup = async (
   };
 };
 
+const sound = { id: "9102", name: "Sound" };
+const lights = { id: "9103", name: "Lights" };
 const PLACEHOLDER_IN_BODY = /"(?:optimistic|pending)-/u;
 
 describe("run sheet and time writes", () => {
@@ -359,6 +362,51 @@ describe("run sheet and time writes", () => {
     await settle(0, true);
     await Promise.all([blur, unmount]);
     expect(calls.filter((tag) => tag === "planItems.update")).toHaveLength(1);
+  });
+
+  it("saves each team's note once, and removes a cleared one", async () => {
+    const { writer, items, client, calls } = await setup();
+    const [, item] = items;
+    const notes = async () => {
+      const saved = await client.run((api) =>
+        api.planItems.list({ params: ids })
+      );
+      return saved
+        .find(({ id }) => id === item.id)
+        ?.notes?.map(({ category, content }) => `${category}: ${content}`);
+    };
+    const drafts = new NoteDrafts({ ...item, notes: [] });
+    drafts.change(sound, " Mute the stage ");
+    drafts.change(lights, "House up");
+    await drafts.commit(writer);
+    await drafts.commit(writer);
+    await expect(notes()).resolves.toStrictEqual([
+      "Sound: Mute the stage",
+      "Lights: House up",
+    ]);
+    drafts.change(sound, "");
+    await drafts.commit(writer);
+    await expect(notes()).resolves.toStrictEqual(["Lights: House up"]);
+    expect(calls.filter((tag) => tag === "planItems.setNote")).toHaveLength(3);
+  });
+
+  it("puts a refused note back and sends it again only once it changes", async () => {
+    const { writer, items, cache, context, calls, onError } =
+      await setup("planItems.setNote");
+    const [, item] = items;
+    const drafts = new NoteDrafts(item);
+    drafts.change(sound, "Mute the stage");
+    await drafts.commit(writer);
+    await drafts.commit(writer);
+    expect(calls.filter((tag) => tag === "planItems.setNote")).toHaveLength(1);
+    expect(
+      cache
+        .getQueryData<PlanItem[]>(planReads.items(context, ids).queryKey)
+        ?.find(({ id }) => id === item.id)?.notes
+    ).toStrictEqual(item.notes);
+    drafts.change(sound, "Mute the choir");
+    await drafts.commit(writer);
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 
   it("deletes a confirmed removal in Planning Center once its undo window is flushed", async () => {

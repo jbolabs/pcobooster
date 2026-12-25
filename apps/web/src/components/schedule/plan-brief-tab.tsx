@@ -1,5 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
+  briefClockLabel,
   briefOrder,
   briefTeams,
   briefTimes,
@@ -13,7 +14,6 @@ import type {
 import {
   formatDuration,
   formatTimeOfDay,
-  summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type {
   PlanItem,
@@ -344,7 +344,7 @@ const TeamSection = ({
   <Panel>
     <PanelHeading icon={<UsersRound />} title="Team" />
     <PanelBody>
-      <QueryDataBoundary query={query} title="Couldn't load the team">
+      <QueryDataBoundary query={query} title="Couldn’t load the team">
         {query.data === undefined ? (
           <RowsSkeleton />
         ) : (
@@ -354,19 +354,6 @@ const TeamSection = ({
     </PanelBody>
   </Panel>
 );
-
-/** Which service the order's clock follows, when the plan has more than one. */
-const clockLabel = (
-  times: readonly PlanTime[],
-  timeZone: string
-): string | null => {
-  const [first, second] = summarizeTimes(times).times.filter(
-    ({ timeType }) => timeType === "service"
-  );
-  return first === undefined || second === undefined
-    ? null
-    : `${formatTimeOfDay(first.startsAt, timeZone)} service`;
-};
 
 interface BriefData {
   items: readonly PlanItem[];
@@ -396,7 +383,7 @@ const PaperBrief = ({
         <p className="text-muted-foreground text-sm">{heading.detail}</p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-x-8">
-        <Section title="Order" detail={clockLabel(times, timeZone)}>
+        <Section title="Order" detail={briefClockLabel(times, timeZone)}>
           <Order
             items={briefOrder(items, times)}
             plan={plan}
@@ -526,7 +513,7 @@ export const PlanBriefTab = ({
               <PanelBody>
                 <QueryDataBoundary
                   query={planTimesQuery}
-                  title="Couldn't load times"
+                  title="Couldn’t load times"
                 >
                   {times === undefined ? (
                     <RowsSkeleton />
@@ -546,7 +533,7 @@ export const PlanBriefTab = ({
             <PanelHeading
               icon={<ListMusic />}
               title="Order"
-              summary={clockLabel(times ?? [], timeZone) ?? undefined}
+              summary={briefClockLabel(times ?? [], timeZone) ?? undefined}
               action={
                 heading !== null &&
                 items !== undefined &&
@@ -563,7 +550,7 @@ export const PlanBriefTab = ({
             <PanelBody>
               <QueryDataBoundary
                 query={planItemsQuery}
-                title="Couldn't load the order"
+                title="Couldn’t load the order"
               >
                 {items === undefined ? (
                   <RowsSkeleton />

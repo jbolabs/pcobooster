@@ -1,11 +1,18 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
-import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
+import type {
+  PersonWithAvailability,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import {
+  cachedPositions,
+  checkOpenSpots,
+} from "@/lib/schedule/check-open-spots";
 import {
   assignPersonMutationOptions,
   formatScheduleClientError,
@@ -23,10 +30,13 @@ export interface SeatFailure {
 }
 
 interface AddedPerson {
-  planId: string;
+  seat: OpenRosterSeat;
   personId: string;
   planPersonId: string;
 }
+
+/** Each plan's positions before anyone was added to it. */
+type PlansBefore = ReadonlyMap<string, readonly TeamPositionGroup[]>;
 
 /** How adding a reviewed lineup is going, seat by seat. */
 export interface FillProgress {
@@ -74,30 +84,52 @@ export const useFillLineup = ({
   const [progress, setProgress] = useState(NOT_STARTED);
   /** Everyone this dialog added, kept across a retry so Undo covers them all. */
   const [undoable, setUndoable] = useState<readonly AddedPerson[]>([]);
+  const [plansBefore, setPlansBefore] = useState<PlansBefore>(new Map());
 
-  const undo = async (people: readonly AddedPerson[]) => {
-    let failed = 0;
-    await inSequence(people, async ({ planId, personId, planPersonId }) => {
+  const undo = async (people: readonly AddedPerson[], before: PlansBefore) => {
+    const removed: OpenRosterSeat[] = [];
+    await inSequence(people, async ({ seat, personId, planPersonId }) => {
       try {
         await remove({
           planPersonId,
-          context: { serviceTypeId, planId, personId },
+          context: { serviceTypeId, planId: seat.planId, personId },
         });
+        removed.push(seat);
       } catch {
-        failed += 1;
+        // Counted below, once everyone else is off.
       }
     });
+    const failed = people.length - removed.length;
     if (failed > 0) {
       toast.error(
-        `Couldn't remove ${failed} ${failed === 1 ? "person" : "people"}`
+        `Couldn’t remove ${failed} ${failed === 1 ? "person" : "people"}`
       );
+      return;
     }
+    await checkOpenSpots(
+      [...before].map(([planId, groups]) => ({
+        serviceTypeId,
+        planId,
+        before: groups,
+        seats: removed.filter((seat) => seat.planId === planId),
+      }))
+    );
   };
 
   const fill = async (picks: readonly LineupPick[]) => {
     const added = new Set(progress.added);
     const failures = new Map<string, SeatFailure>();
     const people = [...undoable];
+    const before = new Map(plansBefore);
+    for (const { seat } of picks) {
+      const groups = cachedPositions(queryClient, {
+        serviceTypeId,
+        planId: seat.planId,
+      });
+      if (groups !== undefined && !before.has(seat.planId)) {
+        before.set(seat.planId, groups);
+      }
+    }
     await inSequence(picks, async ({ seat, person }) => {
       setProgress({ adding: seat.key, added: new Set(added), failures });
       try {
@@ -108,7 +140,7 @@ export const useFillLineup = ({
         added.add(seat.key);
         if (isNonEmptyString(data.id)) {
           people.push({
-            planId: seat.planId,
+            seat,
             personId: person.id,
             planPersonId: data.id,
           });
@@ -122,17 +154,18 @@ export const useFillLineup = ({
             message:
               error instanceof Error
                 ? formatScheduleClientError(error)
-                : "Couldn't schedule them.",
+                : "Couldn’t schedule them.",
           });
         }
       }
     });
     setProgress({ adding: null, added, failures });
     setUndoable(people);
+    setPlansBefore(before);
     if (failures.size > 0) {
       // The rows say why, but the dialog may be closed by now.
       toast.error(
-        `Couldn't add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
+        `Couldn’t add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
       );
       return;
     }
@@ -144,7 +177,7 @@ export const useFillLineup = ({
           : {
               label: "Undo",
               onClick: () => {
-                void undo(people);
+                void undo(people, before);
               },
             },
     });
@@ -154,6 +187,7 @@ export const useFillLineup = ({
   const reset = () => {
     setProgress(NOT_STARTED);
     setUndoable([]);
+    setPlansBefore(new Map());
   };
 
   return { ...progress, fill, reset };

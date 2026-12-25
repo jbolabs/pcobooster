@@ -149,11 +149,22 @@ export interface PreviewWriter {
   ) => Promise<string>;
 }
 
+/** Folders with this prefix hold a set saved for offline use, not a passing preview. */
+export const SAVED_FOLDER_PREFIX = "saved-";
+
 /** Saves previews to the device, scoped to one account context. */
 export interface PreviewFiles {
   readonly begin: (scope: string, signal: AbortSignal) => PreviewWriter;
   /** Whether a saved preview is still on the device; the system purges caches at any time. */
   readonly exists: (uri: string) => boolean;
+  /** The URI of `folder/name` when the scope has it on the device, else null. */
+  readonly saved: (
+    scope: string,
+    folder: string,
+    name: string
+  ) => string | null;
+  /** Removes the file at `uri` and its folder. */
+  readonly discard: (uri: string) => void;
 }
 
 /** A saved preview, ready for the document view, Share, and Print. */

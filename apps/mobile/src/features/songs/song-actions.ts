@@ -1,7 +1,8 @@
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import * as Clipboard from "expo-clipboard";
-import { ActionSheetIOS, Linking } from "react-native";
+import { Linking } from "react-native";
 
+import { showActionSheet } from "../../components/action-sheet";
 import { playHaptic } from "../../design/haptics";
 
 /** Copies a song's title (Swift "Copy Title"); success is a haptic, not a toast. */
@@ -59,7 +60,7 @@ export const showSongActions = ({
       },
     }
   );
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title,
       options: [...actions.map((action) => action.label), "Cancel"],

@@ -171,7 +171,7 @@ const TimesTabContent = ({
 
   if (planTimesQuery.data === undefined && planTimesQuery.error !== null) {
     return (
-      <QueryDataBoundary query={planTimesQuery} title="Couldn't load times">
+      <QueryDataBoundary query={planTimesQuery} title="Couldn’t load times">
         {null}
       </QueryDataBoundary>
     );
@@ -190,7 +190,7 @@ const TimesTabContent = ({
     return (
       <QueryDataBoundary
         query={planTimesQuery}
-        title="Couldn't refresh times"
+        title="Couldn’t refresh times"
         className="min-h-0 flex-1"
       >
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 pb-6">
@@ -225,7 +225,7 @@ const TimesTabContent = ({
         <div className={cn("pt-1", revealClassName)}>
           <QueryDataBoundary
             query={planTimesQuery}
-            title="Couldn't refresh times"
+            title="Couldn’t refresh times"
           >
             <TimesPanel {...panelProps} />
           </QueryDataBoundary>

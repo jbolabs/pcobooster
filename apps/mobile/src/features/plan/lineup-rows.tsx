@@ -1,4 +1,5 @@
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
@@ -438,6 +439,38 @@ const PersonRow = ({
   );
 };
 
+/** Someone who said no and hasn't been covered; opens the people who could. */
+const DeclinedRow = ({
+  person,
+  onPress,
+}: {
+  person: DeclinedPositionPerson;
+  onPress: () => void;
+}) => (
+  <RowPressable
+    onPress={onPress}
+    minHeight={Metrics.minimumTapTarget}
+    accessibilityLabel={`${person.name}, declined. Choose a replacement`}
+  >
+    <View style={styles.personRow}>
+      <PersonAvatar
+        name={person.name}
+        photoUrl={person.photoThumbnailUrl}
+        status="declined"
+      />
+      <AppText
+        font="rowTitle"
+        color={colors.inkSecondary}
+        numberOfLines={1}
+        style={{ flex: 1, textDecorationLine: "line-through" }}
+      >
+        {person.name}
+      </AppText>
+      <Glyph symbol="addPerson" size={16} color={colors.statusDeclinedText} />
+    </View>
+  </RowPressable>
+);
+
 const openLabel = (open: number): string => {
   if (open === 0) {
     return "No one yet";
@@ -502,8 +535,9 @@ export const TeamSection = ({
       {collapsed
         ? null
         : group.positions.map((position, index) => {
-            const open = openSlots(position);
             const people = position.filledPeople ?? [];
+            const declined = position.declinedPeople ?? [];
+            const open = Math.max(0, openSlots(position) - declined.length);
             return (
               <View key={position.id} style={styles.position}>
                 {/* The header's tinted edge already divides the first row. */}
@@ -534,7 +568,16 @@ export const TeamSection = ({
                     }}
                   />
                 ))}
-                {open > 0 || people.length === 0 ? (
+                {declined.map((person) => (
+                  <DeclinedRow
+                    key={person.planPersonId}
+                    person={person}
+                    onPress={() => {
+                      onOpen(position);
+                    }}
+                  />
+                ))}
+                {open > 0 || people.length + declined.length === 0 ? (
                   <OpenRow
                     open={open}
                     onPress={() => {

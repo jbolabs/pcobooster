@@ -140,10 +140,9 @@ export const PillButton = ({
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
   const metrics = sizes[size];
-  // A round icon button is smaller than a tap target; the slop makes up the difference.
-  const slop = iconOnly
-    ? Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2)
-    : 0;
+  // Most sizes are shorter than a tap target; the slop makes up the difference. A title is wide
+  // enough already, and slop beside it would reach into the next button.
+  const slop = Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2);
   const ink = foreground[kind];
   const isPressed = pressed && !disabled;
   return (
@@ -153,7 +152,7 @@ export const PillButton = ({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={slop}
+      hitSlop={iconOnly ? slop : { top: slop, bottom: slop }}
       onPress={onPress}
       onPressIn={() => {
         setPressed(true);

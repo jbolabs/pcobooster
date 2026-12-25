@@ -68,7 +68,7 @@ const PickerChoices = ({
       key
     ) ?? [];
   return (
-    <QueryDataBoundary query={query} title="Couldn't load who is free">
+    <QueryDataBoundary query={query} title="Couldn’t load who is free">
       {query.data === undefined ? (
         <SeatChoicesSkeleton />
       ) : (

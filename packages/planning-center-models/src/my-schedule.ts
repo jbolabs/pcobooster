@@ -20,6 +20,11 @@ export interface MyScheduleItem {
   readonly sortDate: Date;
 }
 
+export interface MyScheduleRequest extends MyScheduleItem {
+  readonly planId: string;
+  readonly serviceTypeName: string;
+}
+
 /** A span between two days picked in either order. */
 export const spanBetween = (first: string, second: string): DaySpan =>
   first <= second
@@ -93,4 +98,125 @@ export const blockoutEffects = <Item extends MyScheduleItem>(
     declined: inSpan.filter((item) => item.status === "pending"),
     kept: inSpan.filter((item) => item.status === "confirmed"),
   };
+};
+
+/** What else is on a request's day, when it matters to the answer. */
+export const requestNote = (
+  request: MyScheduleRequest,
+  schedule: readonly MyScheduleRequest[],
+  blocked: readonly DaySpan[],
+  orgTimeZone: string
+): string | null => {
+  const dayOf = ({ sortDate }: MyScheduleRequest) =>
+    formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+  const day = dayOf(request);
+  if (blocked.some((span) => spanCoversDay(span, day))) {
+    return "You blocked this day";
+  }
+  const other = schedule.find(
+    (candidate) =>
+      candidate.status === "confirmed" &&
+      candidate.planId !== request.planId &&
+      dayOf(candidate) === day
+  );
+  return other === undefined
+    ? null
+    : `Also serving at ${other.serviceTypeName} that day`;
+};
+
+/** What a calendar day says about the person: an unanswered request wins a shared day. */
+export const statusByDay = (
+  schedule: readonly MyScheduleItem[],
+  orgTimeZone: string
+): Map<string, MyScheduleStatus> => {
+  const days = new Map<string, MyScheduleStatus>();
+  for (const { sortDate, status } of schedule) {
+    const day = formatCalendarDayInTimeZone(sortDate, orgTimeZone);
+    if (days.get(day) !== "pending") {
+      days.set(day, status);
+    }
+  }
+  return days;
+};
+
+/** Blockouts in order, each repeating one listed under its next dates once those are read. */
+export const listBlockouts = <
+  Blockout extends DaySpan & { readonly id: string },
+  Dates extends DaySpan,
+>(
+  blockouts: readonly Blockout[],
+  datesById: ReadonlyMap<string, readonly Dates[]>
+): (Blockout & DaySpan)[] =>
+  blockouts
+    .map((blockout) => {
+      const [next] = (datesById.get(blockout.id) ?? []).toSorted(
+        (left, right) => left.startDay.localeCompare(right.startDay)
+      );
+      return next === undefined
+        ? blockout
+        : { ...blockout, ...next, id: blockout.id };
+    })
+    .toSorted((left, right) => left.startDay.localeCompare(right.startDay));
+
+/**
+ * Days picked by tapping: the first tap starts a stretch, a second ends it, and a tap on the
+ * only picked day clears it. A tap after a finished stretch starts over.
+ */
+export const pickDay = (
+  picked: DaySpan | null,
+  dayKey: string
+): DaySpan | null => {
+  if (picked === null || picked.startDay !== picked.endDay) {
+    return { startDay: dayKey, endDay: dayKey };
+  }
+  return picked.startDay === dayKey
+    ? null
+    : spanBetween(picked.startDay, dayKey);
+};
+
+/** An event from the person's own calendar that lasts a day or longer. */
+export interface AwayEvent extends DaySpan {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** Whether every day of a span is blocked, by one stretch or several. */
+export const isFullyBlocked = (
+  { startDay, endDay }: DaySpan,
+  blocked: readonly DaySpan[]
+): boolean => {
+  for (
+    let day = startDay;
+    day <= endDay;
+    day = addCalendarDaysToDayKey(day, 1)
+  ) {
+    if (!blocked.some((span) => spanCoversDay(span, day))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+/** Joins spans that share days, so no day is blocked twice. */
+export const mergeAwayEvents = (
+  events: readonly AwayEvent[]
+): (DaySpan & { titles: string[] })[] => {
+  const merged: (DaySpan & { titles: string[] })[] = [];
+  for (const { startDay, endDay, title } of events.toSorted((left, right) =>
+    left.startDay.localeCompare(right.startDay)
+  )) {
+    const last = merged.at(-1);
+    if (last === undefined || startDay > last.endDay) {
+      merged.push({ startDay, endDay, titles: [title] });
+    } else {
+      merged[merged.length - 1] = {
+        startDay: last.startDay,
+        endDay: endDay > last.endDay ? endDay : last.endDay,
+        titles: last.titles.includes(title)
+          ? last.titles
+          : [...last.titles, title],
+      };
+    }
+  }
+  return merged;
 };

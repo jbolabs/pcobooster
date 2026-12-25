@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePeopleSearch } from "@/hooks/use-people-search";
 import type { PeopleSearchResult } from "@/hooks/use-people-search";
 import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
+import { isWaiting } from "@/lib/is-waiting";
 import { ReplayMask } from "@/lib/replay-mask";
 
 interface SomeoneElseRowProps {
@@ -258,7 +259,7 @@ export const SomeoneElseRow = ({
     searchHasQuery && normalizedDebouncedQuery !== normalizedQuery;
   const showInitialSearchLoading =
     searchHasQuery &&
-    (searchInputPending || (search.isLoading && searchResults.length === 0));
+    (searchInputPending || (isWaiting(search) && searchResults.length === 0));
   const showSearchRefreshing =
     searchHasQuery &&
     !searchInputPending &&

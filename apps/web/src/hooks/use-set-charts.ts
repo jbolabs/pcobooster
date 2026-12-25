@@ -44,7 +44,7 @@ export const useSetCharts = (items: readonly PlanItem[]) => {
     try {
       setCharts(await Promise.all(songs.map(read)));
     } catch {
-      toast.error("Couldn't load every chart. Try again.");
+      toast.error("Couldn’t load every chart. Try again.");
     }
     setLoading(false);
   };
