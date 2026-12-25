@@ -39,6 +39,10 @@ const panelScrollers = new Map([
     "the full-screen live view, outside the inset",
   ],
   [
+    "apps/web/src/components/songs/song-newcomers-mark.tsx",
+    "the names in a popover",
+  ],
+  [
     "apps/web/src/components/my-schedule/block-days-dialog.tsx",
     "a dialog body on phones",
   ],

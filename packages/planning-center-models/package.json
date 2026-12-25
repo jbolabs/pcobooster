@@ -27,6 +27,8 @@
     "./chord-chart-lines": "./src/chord-chart-lines.ts",
     "./chord-chart-style": "./src/chord-chart-style.ts",
     "./item-leaders": "./src/item-leaders.ts",
+    "./musicians": "./src/musicians.ts",
+    "./song-newcomers": "./src/song-newcomers.ts",
     "./json": "./src/json.ts",
     "./nearby-plays": "./src/nearby-plays.ts",
     "./new-plan": "./src/new-plan.ts",
