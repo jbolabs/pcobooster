@@ -6,8 +6,8 @@ import {
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import {
-  songChangeNote,
-  songRefOf,
+  itemChangeNote,
+  removedSongs,
 } from "@pcobooster/planning-center-models/seen-songs";
 import { useLocalSearchParams } from "expo-router";
 
@@ -17,7 +17,7 @@ import { useVisibleQuery } from "../../../app-shell/visible-queries";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { planHeader } from "../header";
 import { planReads } from "../reads";
-import { useCompareSongs, useRememberSongs } from "../use-seen-songs";
+import { useSeenSongs } from "../use-seen-songs";
 import type { Brief } from "./brief-page";
 
 export interface ShareableBrief {
@@ -51,17 +51,10 @@ export const useBrief = () => {
     // The team read is keyed by the plan's series, so it waits for the plan.
     enabled: plan.data !== undefined && plan.data !== null,
   });
-  const compareSongs = useCompareSongs();
-  const seen = compareSongs(planIds.planId, items.data ?? []);
-  useRememberSongs(
-    items.data === undefined
-      ? []
-      : [{ planId: planIds.planId, items: items.data }]
-  );
+  const seen = useSeenSongs(planIds.planId, items.data);
   const changes = new Map(
     (items.data ?? []).flatMap((item): [string, string][] => {
-      const note =
-        item.itemType === "song" ? songChangeNote(seen[songRefOf(item)]) : null;
+      const note = itemChangeNote(item, seen);
       return note === null ? [] : [[item.id, note]];
     })
   );
@@ -117,6 +110,7 @@ export const useBrief = () => {
     items,
     groups,
     changes,
+    removed: removedSongs(seen),
     shareable,
     ...refresh,
   };

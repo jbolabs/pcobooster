@@ -10,6 +10,10 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -36,7 +40,7 @@ import type { PlanIds } from "../reads";
 import { itemTitle, sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
-import { RunSheetRow } from "./rows";
+import { RemovedSongsRow, RunSheetRow } from "./rows";
 import { SongPalette } from "./song-palette";
 import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
 import { SummaryRow } from "./summary-row";
@@ -92,6 +96,7 @@ export const PlanRunSheet = ({
     removePresses,
     removals,
     items,
+    seen,
     insert,
     actions,
     save,
@@ -197,12 +202,14 @@ export const PlanRunSheet = ({
                   sectionEnd={sectionEnd(items, item.id)}
                   sectionLength={sheet.get(item.id)?.sectionLength ?? null}
                   recent={insights.recentPlays.get(item.id) ?? null}
+                  change={itemChangeNote(item, seen)}
                   isNew={insights.newSongs.has(item.id)}
                   transition={insights.transitions.get(item.id)}
                   actions={actions}
                 />
               )}
             </List.ForEach>
+            <RemovedSongsRow songs={removedSongs(seen)} />
           </Section>
         </List>
       </Host>

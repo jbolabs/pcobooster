@@ -30,6 +30,7 @@ import { Metrics, Spacing } from "../../design/metrics";
 import { useOrgTimeZone } from "../../lib/environment";
 import { displayKey, spokenKey } from "../../lib/song-keys";
 import { eachKey } from "../plan/brief/brief-page";
+import { RemovedSongs } from "../plan/removed-songs";
 import { useRememberSongs } from "../plan/use-seen-songs";
 import { songHref, songsReads } from "../songs/reads";
 import { songPathInPlan } from "../songs/route-context";
@@ -62,6 +63,7 @@ const styles = StyleSheet.create({
   },
   loading: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm + 2 },
   pressed: { opacity: 0.6 },
+  removed: { paddingVertical: Spacing.sm + 2 },
   song: {
     alignItems: "baseline",
     flexDirection: "row",
@@ -184,11 +186,11 @@ export const SongsToLearn = ({
   const [expanded, setExpanded] = useState(false);
   const listed = expanded ? days : days.slice(0, COLLAPSED_DAYS);
   // One with a song still folded away keeps its marks until that is opened.
-  const shown = plans.flatMap(({ planId, allItems, items }) =>
+  const shown = plans.flatMap(({ planId, allItems, items, removed }) =>
     isOnScreen &&
     !isLoading &&
     allItems !== null &&
-    listsEverySong(listed, items)
+    listsEverySong(listed, items, removed)
       ? [{ planId, items: allItems }]
       : []
   );
@@ -224,7 +226,7 @@ export const SongsToLearn = ({
             </LoadingOrOffline>
           </View>
         ) : null}
-        {listed.map(({ dayKey, date, songs }, index) => (
+        {listed.map(({ dayKey, date, songs, removed }, index) => (
           <Fragment key={dayKey}>
             {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
             <View
@@ -252,6 +254,7 @@ export const SongsToLearn = ({
                     todayKey={todayKey}
                   />
                 ))}
+                <RemovedSongs songs={removed} style={styles.removed} />
               </View>
             </View>
           </Fragment>

@@ -4,6 +4,7 @@
  * a week away. A plan it doesn't know is never marked.
  */
 import {
+  knowOwnChange,
   seenSongsOf,
   seeSongs,
   withSeenSongs,
@@ -29,22 +30,51 @@ export interface ShownPlan {
   readonly items: readonly PlanItem[];
 }
 
-/** Remembers what was shown; `isOwn` marks nothing, for someone changing the plan themselves. */
+/** Remembers what was shown. */
 export const rememberSongs = (
   cache: QueryClient,
   scope: string,
   shown: readonly ShownPlan[],
-  today: string,
-  isOwn = false
+  today: string
 ): void => {
   const { queryKey } = seenSongsQuery(scope);
   const known = cache.getQueryData<SeenPlans>(queryKey) ?? [];
   let next = known;
   for (const { planId, items } of shown) {
-    const before = isOwn ? undefined : seenSongsOf(next, planId);
-    next = withSeenSongs(next, planId, seeSongs(before, items, today));
+    next = withSeenSongs(
+      next,
+      planId,
+      seeSongs(seenSongsOf(next, planId), items, today)
+    );
   }
   if (next !== known) {
+    cache.setQueryData(queryKey, next);
+  }
+};
+
+/**
+ * Remembers a change the person made themselves, so it isn't marked as news to them. A plan they
+ * haven't looked at yet has nothing to compare with, and stays that way.
+ */
+export const rememberOwnChange = (
+  cache: QueryClient,
+  scope: string,
+  planId: string,
+  before: readonly PlanItem[],
+  after: readonly PlanItem[]
+): void => {
+  const { queryKey } = seenSongsQuery(scope);
+  const plans = cache.getQueryData<SeenPlans>(queryKey) ?? [];
+  const known = seenSongsOf(plans, planId);
+  if (known === undefined) {
+    return;
+  }
+  const next = withSeenSongs(
+    plans,
+    planId,
+    knowOwnChange(known, before, after)
+  );
+  if (next !== plans) {
     cache.setQueryData(queryKey, next);
   }
 };

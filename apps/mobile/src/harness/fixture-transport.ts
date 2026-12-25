@@ -144,6 +144,8 @@ const queryInput = (url: URL) => {
 export interface FixtureFetchOptions {
   /** Delay before every reply, so loading states show (Swift `-PCOBMockLatency`, default 250). */
   readonly latencyMs: number;
+  /** When someone else edits the next Sunday's songs (`-PCOBPlanEditAfter`); never by default. */
+  readonly planEditAfterMs?: number;
   /** Outputs that replace a procedure's fixture, such as `features.status` (`-PCOBFeatures`). */
   readonly overrides?: Readonly<Record<string, Json>>;
 }
@@ -151,6 +153,7 @@ export interface FixtureFetchOptions {
 /** Answers declared HTTP endpoints without leaving the device. */
 export const makeFixtureFetch = ({
   latencyMs,
+  planEditAfterMs,
   overrides = {},
 }: FixtureFetchOptions): typeof globalThis.fetch => {
   const updateMySchedule = makeFixtureMySchedule();
@@ -162,7 +165,7 @@ export const makeFixtureFetch = ({
       throw new Error(`No fixture for ${tag}`);
     }
     return answer.value;
-  });
+  }, planEditAfterMs);
   return async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);

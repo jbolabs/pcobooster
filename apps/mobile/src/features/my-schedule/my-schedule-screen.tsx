@@ -1,5 +1,6 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  dayToBlock,
   joinPositions,
   monthKeyOf,
   pickDay,
@@ -143,11 +144,30 @@ const Entries = ({
           void model.answer(positions, "accept");
         }}
         onDecline={() => {
+          const blockDay = model.knowsBlocked
+            ? dayToBlock(entry, model.blockedDates, model.orgTimeZone)
+            : null;
           requestDecline(
             { service: entry, positions },
             {
-              onDecline: (reason) => {
-                void model.answer(positions, "decline", reason);
+              blockDay,
+              entries: model.entries,
+              orgTimeZone: model.orgTimeZone,
+              onDecline: (reason, alsoBlocks) => {
+                void (async () => {
+                  const isDeclined = await model.answer(
+                    positions,
+                    "decline",
+                    reason
+                  );
+                  // Blocking declines what is unanswered that day, so a refused answer comes first.
+                  if (isDeclined && alsoBlocks && blockDay !== null) {
+                    await model.block(
+                      { startDay: blockDay, endDay: blockDay },
+                      reason
+                    );
+                  }
+                })();
               },
               onOpenPlanningCenter: () => {
                 void openPlanningCenter(entry.planId);

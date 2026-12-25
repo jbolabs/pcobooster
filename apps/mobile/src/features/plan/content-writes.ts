@@ -34,6 +34,7 @@ import type { PlaceholderIds } from "./placeholder-ids";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import type { PlanReconciler } from "./reconcile";
+import { rememberOwnChange } from "./seen-songs";
 import {
   applyTimeAssignments,
   replaceTimeAssignments,
@@ -106,7 +107,11 @@ export class PlanContentWriter {
         { queryKey: [scope, "songs.schedule"] },
         { queryKey: [scope, "planFiles.list", ids.serviceTypeId, ids.planId] },
         { queryKey: [scope, "songs.options"] },
-      ]
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnChange(cache, scope, ids.planId, before, after);
+      }
     );
     this.times = new OptimisticList(
       cache,

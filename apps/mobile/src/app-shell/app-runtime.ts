@@ -274,6 +274,10 @@ export const makeFixtureRuntime = (
     origin: "https://fixtures.invalid",
     fetch: makeFixtureFetch({
       latencyMs: options.mockLatencyMs,
+      planEditAfterMs:
+        options.planEditAfterSeconds === null
+          ? undefined
+          : options.planEditAfterSeconds * 1000,
       overrides:
         options.features === null
           ? {}

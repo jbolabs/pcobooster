@@ -6,6 +6,7 @@ import {
   listsEverySong,
   nextPlans,
   ownSongNote,
+  removedToLearn,
   songAgainNote,
   songsToLearn,
   wasPlayedBefore,
@@ -125,6 +126,26 @@ describe("songs to learn", () => {
       songsAt(SUNDAY, SUNDAY_NIGHT),
       songsAt(),
     ]).toStrictEqual([["Song 2"], ["Song 1", "Song 2"], ["Song 1", "Song 2"]]);
+
+    // A song taken off may have been the other service's.
+    const seen = {
+      "9": {
+        key: "G",
+        title: "Song 9",
+        removedOn: "2026-01-02",
+        change: null,
+      },
+    };
+    const removedAt = (times: PlanTime[], ...serviceTimes: Date[]) =>
+      removedToLearn({ serviceTimes }, order, times, seen).map(
+        ({ title }) => title
+      );
+    const both = [service(SUNDAY), service(SUNDAY_NIGHT)];
+    expect([
+      removedAt(both, SUNDAY_NIGHT),
+      removedAt(both, SUNDAY, SUNDAY_NIGHT),
+      removedAt([service(SUNDAY)], SUNDAY),
+    ]).toStrictEqual([[], ["Song 9"], ["Song 9"]]);
   });
 
   it("keeps every service someone with two positions is at", () => {

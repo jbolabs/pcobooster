@@ -104,6 +104,7 @@ export const PlanBriefScreen = () => {
     items,
     groups,
     changes,
+    removed,
     shareable,
     refreshing,
     onRefresh,
@@ -221,6 +222,7 @@ export const PlanBriefScreen = () => {
           ) : (
             <BriefOrder
               changes={changes}
+              removed={removed}
               openChart={chordCharts ? openChart : null}
               order={briefOrder(items.data, times.data ?? [])}
             />

@@ -9,6 +9,7 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -19,6 +20,7 @@ import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
+import { RemovedSongs } from "../removed-songs";
 import { briefDays, eachKey, openLabel } from "./brief-page";
 
 const TIME_WIDTH = 72;
@@ -41,6 +43,10 @@ const styles = StyleSheet.create({
   },
   title: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
   titleText: { flex: 1 },
+  removed: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
   section: {
     backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
     paddingHorizontal: Spacing.lg,
@@ -237,46 +243,52 @@ const ItemRow = ({
 export const BriefOrder = ({
   order,
   changes,
+  removed,
   openChart,
 }: {
   order: readonly BriefItem[];
   /** What changed since the reader last looked, by item. */
   changes: ReadonlyMap<string, string>;
+  removed: readonly RemovedSong[];
   /** Null while charts are off. */
   openChart: ((itemId: string) => void) | null;
-}) =>
-  order.length === 0 ? (
-    <Nothing>Nothing in the order yet</Nothing>
-  ) : (
-    order.map((item, index) =>
-      item.kind === "header" ? (
-        <View
-          key={item.id}
-          accessibilityRole="header"
-          accessible
-          style={styles.section}
-        >
-          <AppText font="subheadline" weight="semibold">
-            {item.title}
-          </AppText>
-        </View>
-      ) : (
-        <ItemRow
-          key={item.id}
-          divided={index > 0 && order[index - 1]?.kind !== "header"}
-          change={changes.get(item.id) ?? null}
-          item={item}
-          onOpen={
-            item.kind === "song" && openChart !== null
-              ? () => {
-                  openChart(item.id);
-                }
-              : null
-          }
-        />
+}) => (
+  <>
+    {order.length === 0 ? (
+      <Nothing>Nothing in the order yet</Nothing>
+    ) : (
+      order.map((item, index) =>
+        item.kind === "header" ? (
+          <View
+            key={item.id}
+            accessibilityRole="header"
+            accessible
+            style={styles.section}
+          >
+            <AppText font="subheadline" weight="semibold">
+              {item.title}
+            </AppText>
+          </View>
+        ) : (
+          <ItemRow
+            key={item.id}
+            divided={index > 0 && order[index - 1]?.kind !== "header"}
+            change={changes.get(item.id) ?? null}
+            item={item}
+            onOpen={
+              item.kind === "song" && openChart !== null
+                ? () => {
+                    openChart(item.id);
+                  }
+                : null
+            }
+          />
+        )
       )
-    )
-  );
+    )}
+    <RemovedSongs songs={removed} style={styles.removed} />
+  </>
+);
 
 const PositionRow = ({
   position,
