@@ -1,0 +1,921 @@
+/**
+ * The list: every change pcobooster makes in Planning Center, and the questions only a real
+ * church can answer. A step makes its change through the product API, reads Planning Center
+ * itself to see that it took, and puts it back. `answered` steps cannot fail on the answer:
+ * they report what Planning Center did.
+ */
+import { Conflict } from "@pcobooster/contracts/faults/conflict";
+import {
+  addCalendarDaysToDayKey,
+  zonedWallTimeToUtcIso,
+} from "@pcobooster/planning-center-models/calendar";
+
+import { sandboxOrganization } from "../api";
+import { sandboxPeople } from "../roster";
+import {
+  assign,
+  CheckFailureError,
+  closeSpots,
+  expectSame,
+  MARK,
+  member,
+  openSpot,
+  openSpots,
+  planParams,
+  planPath,
+  required,
+  text,
+  titlesInOrder,
+  unassign,
+} from "./church";
+import type { CheckContext, WriteBody } from "./church";
+import { relatedId, relatedIds } from "./guard";
+
+export type StepResult =
+  | { readonly kind: "passed" }
+  | { readonly kind: "answered"; readonly answer: string }
+  | { readonly kind: "skipped"; readonly reason: string };
+
+export interface Step {
+  readonly name: string;
+  readonly run: (context: CheckContext) => Promise<StepResult>;
+}
+
+const passed: StepResult = { kind: "passed" };
+const answered = (answer: string): StepResult => ({ kind: "answered", answer });
+const skipped = (reason: string): StepResult => ({ kind: "skipped", reason });
+const isOk = (status: number): boolean => status >= 200 && status < 300;
+const minutes = (day: string, time: string): string =>
+  zonedWallTimeToUtcIso(day, time, sandboxOrganization.timeZone);
+const instant = (value: string): string => new Date(value).toISOString();
+
+const renamePlan: Step = {
+  name: "Rename a plan and its series",
+  run: async (context) => {
+    const { app, church } = context;
+    const rename = async (title: string, seriesTitle: string) => {
+      await app.run((api) =>
+        api.catalog.updatePlan({
+          params: planParams(context),
+          payload: { title, seriesTitle },
+        })
+      );
+      const plan = required(await church.get(planPath(context)), "plan");
+      expectSame(plan.attributes.title, title, "Title");
+      expectSame(plan.attributes.series_title ?? "", seriesTitle, "Series");
+    };
+    await rename(`${MARK}, renamed`, MARK);
+    await rename(MARK, "");
+    return passed;
+  },
+};
+
+const planTimes: Step = {
+  name: "Add, change and delete a time",
+  run: async (context) => {
+    const { app, church, place } = context;
+    const params = planParams(context);
+    const created = await app.run((api) =>
+      api.planTimes.create({
+        params,
+        payload: {
+          name: "Extra rehearsal",
+          timeType: "rehearsal",
+          startsAt: minutes(place.day, "07:00"),
+          endsAt: minutes(place.day, "07:45"),
+        },
+      })
+    );
+    const times = `${planPath(context)}/plan_times`;
+    const read = async () => {
+      const found = await church.list(times);
+      return found.find(({ id }) => id === created.id);
+    };
+    const added = required(await read(), "added time");
+    expectSame(added.attributes.time_type, "rehearsal", "Kind of time");
+    expectSame(
+      instant(text(added, "starts_at")),
+      instant(minutes(place.day, "07:00")),
+      "Start"
+    );
+    const time = { ...params, planTimeId: created.id };
+    await app.run((api) =>
+      api.planTimes.update({
+        params: time,
+        payload: { name: "Sound check", startsAt: minutes(place.day, "07:15") },
+      })
+    );
+    const changed = required(await read(), "changed time");
+    expectSame(changed.attributes.name, "Sound check", "Name");
+    expectSame(
+      instant(text(changed, "starts_at")),
+      instant(minutes(place.day, "07:15")),
+      "New start"
+    );
+    await app.run((api) => api.planTimes.delete({ params: time }));
+    const left = await read();
+    expectSame(left?.id, null, "Deleted time");
+    return passed;
+  },
+};
+
+const timeAssignments: Step = {
+  name: "Give a time to a team, one person and an open spot",
+  run: async (context) => {
+    const { app, church, place } = context;
+    const times = `${planPath(context)}/plan_times`;
+    const [time] = await church.list(times);
+    if (time === undefined) {
+      return skipped("the new plan has no times");
+    }
+    await closeSpots(context, "Vocals");
+    const opened = isOk(await openSpot(context, "Vocals"));
+    const spots = `${planPath(context)}/needed_positions`;
+    const [spot] = opened ? await church.list(spots) : [];
+    const person = await assign(context, "riley", "Guitar");
+    const update = async (
+      payload: Parameters<typeof app.api.planTimes.update>[0]["payload"]
+    ) =>
+      await app.run((api) =>
+        api.planTimes.update({
+          params: { ...planParams(context), planTimeId: time.id },
+          payload,
+        })
+      );
+    const teams = async () => {
+      const found = await church.list(times);
+      const read = found.find(({ id }) => id === time.id);
+      return relatedIds(required(read, "time"), "assigned_teams");
+    };
+    const teamsBefore = await teams();
+    await update({ assignedTeamIds: [place.bandId] });
+    expectSame(await teams(), [place.bandId], "Teams at the time");
+    await update({ assignedTeamIds: teamsBefore });
+    expectSame(await teams(), teamsBefore, "Teams put back");
+
+    const isServing = async () =>
+      relatedIds(
+        required(await member(context, person), "scheduled person"),
+        "times"
+      ).includes(time.id);
+    await update({ clearedPlanPersonIds: [person] });
+    expectSame(await isServing(), false, "Person serves the time");
+    await update({ assignedPlanPersonIds: [person] });
+    expectSame(await isServing(), true, "Person serves the time");
+    await unassign(context, "riley", person);
+
+    if (spot !== undefined) {
+      const spotTime = async () =>
+        relatedId(
+          required(await church.get(`${spots}/${spot.id}`), "open spot"),
+          "time"
+        );
+      await update({ assignedNeededPositionIds: [spot.id] });
+      expectSame(await spotTime(), time.id, "Open spot’s time");
+      await update({ clearedNeededPositionIds: [spot.id] });
+      expectSame(await spotTime(), null, "Open spot’s time");
+      await closeSpots(context, "Vocals");
+    }
+    return passed;
+  },
+};
+
+const charts: Step = {
+  name: "Save a chart, and refuse to overwrite a newer one",
+  run: async ({ app, church, scratch }) => {
+    const [song] = scratch.songs;
+    const created = await app.run((api) =>
+      api.chordCharts.create({
+        params: { songId: song.id },
+        payload: { name: "Acoustic", chordChart: "", chordChartKey: null },
+      })
+    );
+    const params = { songId: song.id, arrangementId: created.id };
+    const save = async (baseUpdatedAt: string | null) =>
+      await app.run((api) =>
+        api.chordCharts.update({
+          params,
+          payload: {
+            chordChart: "VERSE 1\n[G]Morning [C]comes",
+            chordChartKey: "G",
+            baseUpdatedAt,
+          },
+        })
+      );
+    await save(created.updatedAt);
+    const path = `songs/${song.id}/arrangements/${created.id}`;
+    const saved = required(await church.get(path), "arrangement");
+    expectSame(
+      saved.attributes.chord_chart,
+      "VERSE 1\n[G]Morning [C]comes",
+      "Chart"
+    );
+    expectSame(saved.attributes.chord_chart_key, "G", "Chart’s key");
+    try {
+      await save("2000-01-01T00:00:00Z");
+    } catch (error) {
+      if (error instanceof Conflict) {
+        return passed;
+      }
+      throw error;
+    }
+    throw new CheckFailureError(
+      "An edit of an old chart was saved over a newer one"
+    );
+  },
+};
+
+const runSheet: Step = {
+  name: "Add, edit, move, delete and bring back items",
+  run: async (context) => {
+    const { app, church, scratch } = context;
+    const params = planParams(context);
+    const header = await app.run((api) =>
+      api.planItems.create({
+        params,
+        payload: { itemType: "header", title: "Worship" },
+      })
+    );
+    const welcome = await app.run((api) =>
+      api.planItems.create({
+        params,
+        payload: { itemType: "item", title: "Welcome", length: 120 },
+      })
+    );
+    const song = await app.run((api) =>
+      api.planItems.create({
+        params,
+        payload: { songId: scratch.songs[0].id },
+      })
+    );
+    const { songs } = scratch;
+    const items = `${planPath(context)}/items`;
+    const addedSong = required(
+      await church.get(`${items}/${song.id}`),
+      "added song"
+    );
+    expectSame(addedSong.attributes.item_type, "song", "Kind of item");
+    expectSame(relatedId(addedSong, "song"), songs[0].id, "Song");
+    expectSame(
+      relatedId(addedSong, "arrangement"),
+      songs[0].arrangementId,
+      "Arrangement"
+    );
+
+    await app.run((api) =>
+      api.planItems.update({
+        params: { ...params, itemId: welcome.id },
+        payload: {
+          title: "Welcome and news",
+          length: 180,
+          description: "From the front",
+        },
+      })
+    );
+    const edited = required(
+      await church.get(`${items}/${welcome.id}`),
+      "edited item"
+    );
+    expectSame(
+      [
+        edited.attributes.title,
+        edited.attributes.length,
+        edited.attributes.description,
+      ],
+      ["Welcome and news", 180, "From the front"],
+      "Edited item"
+    );
+
+    const songTitle = `${MARK}, song A`;
+    await app.run((api) =>
+      api.planItems.reorder({
+        params,
+        payload: { sequence: [welcome.id, header.id, song.id] },
+      })
+    );
+    expectSame(
+      await titlesInOrder(context, scratch.planId),
+      ["Welcome and news", "Worship", songTitle],
+      "Order"
+    );
+
+    await app.run((api) =>
+      api.planItems.delete({ params: { ...params, itemId: header.id } })
+    );
+    expectSame(
+      await titlesInOrder(context, scratch.planId),
+      ["Welcome and news", songTitle],
+      "Order after deleting"
+    );
+    const back = await app.run((api) =>
+      api.planItems.create({
+        params,
+        payload: { itemType: "header", title: "Worship" },
+      })
+    );
+    await app.run((api) =>
+      api.planItems.reorder({
+        params,
+        payload: { sequence: [back.id, welcome.id, song.id] },
+      })
+    );
+    expectSame(
+      await titlesInOrder(context, scratch.planId),
+      ["Worship", "Welcome and news", songTitle],
+      "Order after Undo"
+    );
+    return passed;
+  },
+};
+
+const songItem = async (context: CheckContext) => {
+  const items = await context.church.list(`${planPath(context)}/items`);
+  return required(
+    items.find(({ attributes }) => attributes.item_type === "song"),
+    "song on the plan"
+  );
+};
+
+const teamNote: Step = {
+  name: "Write, change and clear a team note",
+  run: async (context) => {
+    const { app, church, place } = context;
+    const [category] = await app.run((api) =>
+      api.planItems.noteCategories({
+        params: { serviceTypeId: place.serviceTypeId },
+      })
+    );
+    if (category === undefined) {
+      return skipped("the service type has no item note categories");
+    }
+    const { id: itemId } = await songItem(context);
+    const set = async (content: string, expected: readonly string[]) => {
+      await app.run((api) =>
+        api.planItems.setNote({
+          params: {
+            ...planParams(context),
+            itemId,
+            categoryId: category.id,
+          },
+          payload: { content },
+        })
+      );
+      const notes = await church.list(
+        `${planPath(context)}/items/${itemId}/item_notes`
+      );
+      expectSame(
+        notes.map(({ attributes }) => attributes.content),
+        [...expected],
+        "Notes"
+      );
+    };
+    await set("Quiet start", ["Quiet start"]);
+    await set("Loud start", ["Loud start"]);
+    await set("", []);
+    return passed;
+  },
+};
+
+const status: Step = {
+  name: "Schedule someone, set every answer, unschedule them",
+  run: async (context) => {
+    const { app } = context;
+    const id = await assign(context, "morgan", "Keys");
+    for (const next of ["C", "D", "U"] as const) {
+      // eslint-disable-next-line no-await-in-loop -- Each answer replaces the last.
+      await app.run((api) =>
+        api.schedule.updateStatus({
+          params: { planPersonId: id },
+          payload: {
+            ...planParams(context),
+            personId: sandboxPeople.morgan,
+            status: next,
+          },
+        })
+      );
+      // eslint-disable-next-line no-await-in-loop -- Reads the answer just set.
+      const person = await member(context, id);
+      expectSame(person?.attributes.status, next, "Status");
+    }
+    await unassign(context, "morgan", id);
+    return passed;
+  },
+};
+
+const personTimes: Step = {
+  name: "Choose which times someone serves",
+  run: async (context) => {
+    const { app, church } = context;
+    const [first, second] = await church.list(
+      `${planPath(context)}/plan_times`
+    );
+    if (first === undefined || second === undefined) {
+      return skipped("the new plan has fewer than two times");
+    }
+    const id = await assign(context, "riley", "Guitar");
+    const choose = async (planTimeIds: string[]) => {
+      await app.run((api) =>
+        api.planPeople.updateTimes({
+          params: { ...planParams(context), planPersonId: id },
+          payload: { personId: sandboxPeople.riley, planTimeIds },
+        })
+      );
+      const person = required(await member(context, id), "scheduled person");
+      expectSame(relatedIds(person, "times"), planTimeIds.toSorted(), "Times");
+    };
+    await choose([first.id]);
+    await choose([first.id, second.id]);
+    await unassign(context, "riley", id);
+    return passed;
+  },
+};
+
+const adjustSpots: Step = {
+  name: "Add and remove open spots",
+  run: async (context) => {
+    const { app, place } = context;
+    await closeSpots(context, "Vocals");
+    if (!isOk(await openSpot(context, "Vocals"))) {
+      return skipped("the API could not open a first spot to change");
+    }
+    const adjust = async (change: "add" | "remove", expected: number) => {
+      const { openCount } = await app.run((api) =>
+        api.neededPositions.adjust({
+          params: planParams(context),
+          payload: { teamId: place.bandId, positionName: "Vocals", change },
+        })
+      );
+      expectSame(openCount, expected, "Open spots pcobooster reports");
+      expectSame(await openSpots(context, "Vocals"), expected, "Open spots");
+    };
+    await adjust("add", 2);
+    await adjust("remove", 1);
+    await adjust("remove", 0);
+    return passed;
+  },
+};
+
+const answerRequests: Step = {
+  name: "Accept a request, and decline one with a reason",
+  run: async (context) => {
+    const { app } = context;
+    for (const [answer, expected] of [
+      ["accept", "C"],
+      ["decline", "D"],
+    ] as const) {
+      const reason = answer === "decline" ? "Away that day" : undefined;
+      // eslint-disable-next-line no-await-in-loop -- One person cannot hold both at once.
+      const id = await assign(context, "jake", "Keys");
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      await app.run((api) =>
+        api.mySchedule.answer({
+          params: { scheduleId: id },
+          payload: { ...planParams(context), answer, reason },
+        })
+      );
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      const plan = required(await member(context, id), "answered request");
+      expectSame(plan.attributes.status, expected, "Answer");
+      if (reason !== undefined) {
+        expectSame(plan.attributes.decline_reason, reason, "Reason");
+      }
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      await unassign(context, "jake", id);
+    }
+    return passed;
+  },
+};
+
+const blockDays: Step = {
+  name: "Block a day, which declines that day’s request, and unblock it",
+  run: async (context) => {
+    const { app, church, place } = context;
+    const request = await assign(context, "jake", "Keys");
+    const blockout = await app.run((api) =>
+      api.mySchedule.addBlockout({
+        payload: {
+          startDay: place.day,
+          endDay: place.day,
+          reason: `${MARK}, away`,
+        },
+      })
+    );
+    const path = `people/${sandboxPeople.jake}/blockouts`;
+    const saved = required(
+      await church.get(`${path}/${blockout.id}`),
+      "blockout"
+    );
+    expectSame(
+      [
+        instant(text(saved, "starts_at")),
+        instant(text(saved, "ends_at")),
+        saved.attributes.share ?? null,
+      ],
+      [
+        instant(minutes(place.day, "00:00")),
+        new Date(
+          Date.parse(minutes(place.day, "23:59")) + 59_000
+        ).toISOString(),
+        false,
+      ],
+      "Blocked day"
+    );
+    const declined = await member(context, request);
+    expectSame(declined?.attributes.status, "D", "That day’s request");
+    await app.run((api) =>
+      api.mySchedule.removeBlockout({ params: { blockoutId: blockout.id } })
+    );
+    const left = await church.list(path);
+    expectSame(
+      left.some(({ id }) => id === blockout.id),
+      false,
+      "Blockout still there"
+    );
+    await unassign(context, "jake", request);
+    return passed;
+  },
+};
+
+const copyPlan: Step = {
+  name: "Copy a plan’s order into a new one, with nobody scheduled",
+  run: async (context) => {
+    const { app, church, place, scratch } = context;
+    const person = await assign(context, "morgan", "Keys");
+    const copy = await app.run((api) =>
+      api.catalog.createPlan({
+        params: { serviceTypeId: place.serviceTypeId },
+        payload: {
+          date: place.copyDay,
+          source: { kind: "plan", id: scratch.planId },
+        },
+      })
+    );
+    expectSame(
+      await titlesInOrder(context, copy.id),
+      await titlesInOrder(context, scratch.planId),
+      "Copied order"
+    );
+    const people = await church.list(
+      `service_types/${place.serviceTypeId}/plans/${copy.id}/team_members`
+    );
+    expectSame(people.length, 0, "People on the copy");
+    await unassign(context, "morgan", person);
+    return passed;
+  },
+};
+
+const templatePlan: Step = {
+  name: "Make a plan from a template",
+  run: async ({ app, church, place }) => {
+    const params = { serviceTypeId: place.serviceTypeId };
+    const [template] = await app.run((api) =>
+      api.catalog.planTemplates({ params })
+    );
+    if (template === undefined) {
+      return skipped("the service type has no templates");
+    }
+    const source = await church.list(
+      `service_types/${place.serviceTypeId}/plan_templates/${template.id}/items`
+    );
+    const plan = await app.run((api) =>
+      api.catalog.createPlan({
+        params,
+        payload: {
+          date: place.templateDay,
+          source: { kind: "template", id: template.id },
+        },
+      })
+    );
+    const path = `service_types/${place.serviceTypeId}/plans/${plan.id}`;
+    // Named at once, so an interrupted run’s leftovers can be recognized.
+    await church.write("PATCH", path, {
+      type: "Plan",
+      attributes: { title: MARK, reminders_disabled: true },
+    });
+    const items = await church.list(`${path}/items`);
+    expectSame(items.length, source.length, "Items copied");
+    return passed;
+  },
+};
+
+const spotsAfterRemoval: Step = {
+  name: "Does unscheduling someone reopen their spot?",
+  run: async (context) => {
+    await closeSpots(context, "Keys");
+    const opened = await openSpot(context, "Keys");
+    if (!isOk(opened)) {
+      return answered(
+        `Not known. The API would not open a named spot (${opened}); add one Keys spot by hand and try again.`
+      );
+    }
+    const before = await openSpots(context, "Keys");
+    const id = await assign(context, "morgan", "Keys");
+    const filled = await openSpots(context, "Keys");
+    await unassign(context, "morgan", id);
+    const after = await openSpots(context, "Keys");
+    let verdict = after === before ? "Yes" : "No";
+    if (filled === before) {
+      verdict = "It never closes";
+    }
+    let restored = "";
+    if (after < before) {
+      const reopened = await openSpot(context, "Keys");
+      restored =
+        (await openSpots(context, "Keys")) === before
+          ? " The API can put it back by name, so Undo could."
+          : ` The API could not put it back (${reopened}).`;
+    }
+    await closeSpots(context, "Keys");
+    return answered(
+      `${verdict}. Open Keys spots: ${before}, ${filled} once scheduled, ${after} once removed.${restored}`
+    );
+  },
+};
+
+const movePosition: Step = {
+  name: "Can someone move to another position on the same plan?",
+  run: async (context) => {
+    await closeSpots(context, "Guitar");
+    await openSpot(context, "Guitar");
+    const id = await assign(context, "avery", "Vocals");
+    const before = await openSpots(context, "Guitar");
+    const { status: code } = await context.church.write(
+      "PATCH",
+      `${planPath(context)}/team_members/${id}`,
+      { type: "PlanPerson", attributes: { team_position_name: "Guitar" } }
+    );
+    const moved = required(await member(context, id), "moved person");
+    const after = await openSpots(context, "Guitar");
+    await unassign(context, "avery", id);
+    await closeSpots(context, "Guitar");
+    return moved.attributes.team_position_name === "Guitar"
+      ? answered(
+          `Yes, keeping their answer (${text(moved, "status")}). Open Guitar spots went from ${before} to ${after}.`
+        )
+      : answered(`No. Planning Center answered ${code} and changed nothing.`);
+  },
+};
+
+const swapPeople: Step = {
+  name: "Can one request put a different person in a spot?",
+  run: async (context) => {
+    const id = await assign(context, "morgan", "Keys");
+    const { status: code } = await context.church.write(
+      "PATCH",
+      `${planPath(context)}/team_members/${id}`,
+      { type: "PlanPerson", attributes: { person_id: sandboxPeople.jake } }
+    );
+    const now = required(await member(context, id), "scheduled person");
+    await context.app.run((api) =>
+      api.schedule.remove({
+        params: { planPersonId: id },
+        query: planParams(context),
+      })
+    );
+    return relatedId(now, "person") === sandboxPeople.jake
+      ? answered("Yes, so a swap is two requests with nobody taken off.")
+      : answered(
+          `No (${code}). A swap has to take both people off and add them again, which loses their answers.`
+        );
+  },
+};
+
+const swapSong: Step = {
+  name: "Can a song be swapped in place?",
+  run: async (context) => {
+    const { app, church, scratch } = context;
+    const before = await songItem(context);
+    const [from, to] = scratch.songs;
+    const change = async ({ id, arrangementId }: typeof from) => {
+      await app.run((api) =>
+        api.planItems.update({
+          params: { ...planParams(context), itemId: before.id },
+          payload: { songId: id, arrangementId },
+        })
+      );
+      return required(
+        await church.get(`${planPath(context)}/items/${before.id}`),
+        "swapped item"
+      );
+    };
+    const after = await change(to);
+    if (relatedId(after, "song") !== to.id) {
+      return answered("No. The item kept its first song.");
+    }
+    const details = [
+      ["title", after.attributes.title === `${MARK}, song B`],
+      ["arrangement", relatedId(after, "arrangement") === to.arrangementId],
+      [
+        "place in the order",
+        after.attributes.sequence === before.attributes.sequence,
+      ],
+    ] as const;
+    const wrong = details.flatMap(([name, right]) => (right ? [] : [name]));
+    await change(from);
+    return answered(
+      wrong.length === 0
+        ? "Yes. Title and arrangement follow, and it keeps its place."
+        : `Partly. The song changes, but not its ${wrong.join(" or ")}.`
+    );
+  },
+};
+
+/** The write is not in Planning Center’s API reference, so the likely bodies are tried in turn. */
+const leaderBodies: readonly Omit<WriteBody, "type">[] = [
+  { attributes: { person_id: sandboxPeople.morgan } },
+  {
+    attributes: {
+      assignable_type: "Person",
+      assignable_id: sandboxPeople.morgan,
+    },
+  },
+  {
+    relationships: {
+      assignable: { data: { type: "Person", id: sandboxPeople.morgan } },
+    },
+  },
+  {
+    relationships: {
+      person: { data: { type: "Person", id: sandboxPeople.morgan } },
+    },
+  },
+];
+
+const songLeader: Step = {
+  name: "Can a song’s leader be set?",
+  run: async (context) => {
+    const { church } = context;
+    const item = await songItem(context);
+    const person = await assign(context, "morgan", "Keys");
+    const path = `${planPath(context)}/items/${item.id}/item_assignments`;
+    const tried: number[] = [];
+    let result: StepResult | undefined;
+    for (const body of leaderBodies) {
+      // eslint-disable-next-line no-await-in-loop -- Stops at the first body that works.
+      const { status: code, data } = await church.write("POST", path, {
+        type: "ItemAssignment",
+        ...body,
+      });
+      tried.push(code);
+      if (isOk(code) && data !== null) {
+        // eslint-disable-next-line no-await-in-loop -- As above.
+        const removed = await church.write("DELETE", `${path}/${data.id}`);
+        result = answered(
+          `Yes, with ${JSON.stringify(body)}. Taking the leader off again ${isOk(removed.status) ? "works" : `answered ${removed.status}`}.`
+        );
+        break;
+      }
+    }
+    await unassign(context, "morgan", person);
+    return (
+      result ??
+      answered(`Not with the bodies tried (answers ${tried.join(", ")}).`)
+    );
+  },
+};
+
+const blockSomeoneElse: Step = {
+  name: "Can a leader block a day for someone else?",
+  run: async ({ church, place }) => {
+    const path = `people/${sandboxPeople.casey}/blockouts`;
+    const { status: code, data } = await church.write("POST", path, {
+      type: "Blockout",
+      attributes: {
+        reason: `${MARK}, away`,
+        starts_at: minutes(place.day, "00:00"),
+        ends_at: minutes(addCalendarDaysToDayKey(place.day, 1), "00:00"),
+        share: false,
+      },
+    });
+    if (data === null) {
+      return answered(`No. Planning Center answered ${code}.`);
+    }
+    const removed = await church.write("DELETE", `${path}/${data.id}`);
+    return answered(
+      `Yes for an administrator${isOk(removed.status) ? ", who can also remove it" : `, but removing it answered ${removed.status}`}. A team leader with less access needs their own login to try.`
+    );
+  },
+};
+
+const reminders: Step = {
+  name: "Can a plan’s reminders be switched on and off?",
+  run: async (context) => {
+    const { church } = context;
+    const path = planPath(context);
+    const seen: boolean[] = [];
+    // Ends switched off, so the check’s own plan never reminds anyone.
+    for (const disabled of [false, true]) {
+      // eslint-disable-next-line no-await-in-loop -- Each setting replaces the last.
+      await church.write("PATCH", path, {
+        type: "Plan",
+        attributes: { reminders_disabled: disabled },
+      });
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      const plan = await church.get(path);
+      seen.push(plan?.attributes.reminders_disabled === disabled);
+    }
+    return answered(
+      seen.every(Boolean)
+        ? "Yes, both ways."
+        : `No. On ${seen[0] ? "took" : "was ignored"}, off ${seen[1] ? "took" : "was ignored"}.`
+    );
+  },
+};
+
+const lastSung: Step = {
+  name: "Does a song’s last date count a plan still ahead?",
+  run: async ({ church, scratch, place }) => {
+    const song = required(
+      await church.get(`songs/${scratch.songs[0].id}`),
+      "song"
+    );
+    const { last_scheduled_at: last } = song.attributes;
+    if (last === null || last === undefined) {
+      return answered("No. A song only on a coming plan has no last date.");
+    }
+    return answered(
+      `Yes. It reads ${JSON.stringify(last)} for a song only on the ${place.day} plan.`
+    );
+  },
+};
+
+const signUp: Step = {
+  name: "Can a volunteer take an open spot? (PR 541)",
+  run: async (context) => {
+    const { church, pause, scratch } = context;
+    if (pause === null) {
+      return skipped("run with --signups to turn on the signup sheet by hand");
+    }
+    await openSpot(context, "Keys");
+    const plan = required(await church.get(planPath(context)), "plan");
+    await pause(
+      `Open ${text(plan, "planning_center_url")}, and on Teams turn on signup sheets for the band on this plan only. Send no email.`
+    );
+    const me = `people/${sandboxPeople.jake}/available_signups`;
+    const found = [];
+    for (const signup of await church.list(me)) {
+      // eslint-disable-next-line no-await-in-loop -- The guard sends one request at a time.
+      const sheets = await church.list(
+        `${me}/${signup.id}/signup_sheets?include=signup_sheet_metadata`
+      );
+      found.push(
+        ...sheets
+          .filter((sheet) => relatedId(sheet, "plan") === scratch.planId)
+          .map((sheet) => ({ signup, sheet }))
+      );
+    }
+    const [spot] = found;
+    if (spot === undefined) {
+      await closeSpots(context, "Keys");
+      return answered("Not listed. No signup sheet for this plan came back.");
+    }
+    const { signup, sheet } = spot;
+    const facts = [
+      `organization ${relatedId(signup, "organization") ?? "missing"}`,
+      `times ${sheet.relationships?.signup_sheet_metadata === undefined ? "missing" : "listed"}`,
+      `sort_date ${text(sheet, "sort_date")}`,
+    ].join(", ");
+    const { status: code } = await church.write(
+      "POST",
+      `${me}/${signup.id}/signup_sheets/${sheet.id}/accept`,
+      { type: "SignupSheet", attributes: {} }
+    );
+    const people = await church.list(`${planPath(context)}/team_members`);
+    const added = people.find(
+      (person) => relatedId(person, "person") === sandboxPeople.jake
+    );
+    if (added !== undefined) {
+      await unassign(context, "jake", added.id);
+    }
+    await closeSpots(context, "Keys");
+    return answered(
+      `${added === undefined ? "No" : `Yes, as ${text(added, "status")}`} (${code}; ${facts}).`
+    );
+  },
+};
+
+/** In order: later steps use the items the run sheet step leaves on the scratch plan. */
+export const steps: readonly Step[] = [
+  renamePlan,
+  planTimes,
+  timeAssignments,
+  charts,
+  runSheet,
+  teamNote,
+  status,
+  personTimes,
+  adjustSpots,
+  answerRequests,
+  blockDays,
+  copyPlan,
+  templatePlan,
+  spotsAfterRemoval,
+  movePosition,
+  swapPeople,
+  swapSong,
+  songLeader,
+  blockSomeoneElse,
+  reminders,
+  lastSung,
+  signUp,
+];

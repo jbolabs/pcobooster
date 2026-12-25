@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { seeSongs, songChangeNote } from "./seen-songs";
 import {
   itemsToLearn,
+  listsEverySong,
   nextPlans,
   songAgainNote,
   songsToLearn,
@@ -160,6 +162,65 @@ describe("songs to learn", () => {
     ).toStrictEqual([
       { dayKey: "2026-01-04", songs: ["Song 1 | G | Also 01-11 in A"] },
     ]);
+  });
+
+  it("says which later day’s key changed since the last look, even to the same key", () => {
+    const before = { "1": { key: "G", change: null } };
+    const later = [song("1", "A")];
+    expect(
+      summary([
+        { sortDate: SUNDAY, items: [song("1", "A")] },
+        {
+          sortDate: NEXT_SUNDAY,
+          items: later,
+          seen: seeSongs(before, later, "2026-01-02"),
+        },
+      ])
+    ).toStrictEqual([
+      { dayKey: "2026-01-04", songs: ["Song 1 | A | Also 01-11 in A (was G)"] },
+    ]);
+  });
+
+  it("tells about the service that changed when a day has two", () => {
+    const evening = [song("1", "A")];
+    const [day] = songsToLearn(
+      [
+        {
+          sortDate: SUNDAY,
+          items: [song("1", "G")],
+          seen: seeSongs(undefined, [song("1", "G")], "2026-01-02"),
+        },
+        {
+          sortDate: SUNDAY_NIGHT,
+          items: evening,
+          seen: seeSongs(
+            { "1": { key: "G", change: null } },
+            evening,
+            "2026-01-02"
+          ),
+        },
+      ],
+      ZONE
+    );
+
+    expect(songChangeNote(day?.songs[0]?.seen)).toBe("Now in A, was G");
+  });
+
+  it("knows whether the days in view hold all of a plan’s songs", () => {
+    const first = [song("1", "G")];
+    const second = [song("1", "G"), song("2", "D")];
+    const [sunday] = songsToLearn(
+      [
+        { sortDate: SUNDAY, items: first },
+        { sortDate: NEXT_SUNDAY, items: second },
+      ],
+      ZONE
+    );
+    const inView = sunday === undefined ? [] : [sunday];
+    expect([
+      listsEverySong(inView, first),
+      listsEverySong(inView, second),
+    ]).toStrictEqual([true, false]);
   });
 
   it("opens a song in the key of the first day it is needed", () => {
