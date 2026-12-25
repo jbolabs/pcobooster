@@ -97,9 +97,9 @@ const ScheduleSheet = ({
     onClose();
   };
   return (
-    <EditorSheet onClose={onClose} title={`Schedule ${name}`}>
+    <EditorSheet onClose={onClose} title="Schedule">
       {openings.length > 0 || isLoading || error !== null ? (
-        <EditorSection title="Open positions">
+        <EditorSection title={name}>
           {openings.map((opening) => (
             <OpeningRow
               key={opening.key}
@@ -149,7 +149,7 @@ export const SchedulePersonButton = ({
         onPress={() => {
           setOpen(true);
         }}
-        symbol="addToSchedule"
+        symbol="add"
         testID={peopleTestIds.schedule}
         title="Schedule"
       />

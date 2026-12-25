@@ -1,8 +1,13 @@
-import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
+import {
+  planControls,
+  serviceTypeAbilities,
+} from "@pcobooster/planning-center-models/access";
 import type { PlanningCenterAccessSnapshot } from "@pcobooster/planning-center-models/access";
 
 export interface RosterAccess {
+  /** Can schedule at least one team. */
   readonly canSchedule: boolean;
+  readonly canScheduleTeam: (teamId: string) => boolean;
   readonly notice: { readonly title: string; readonly message: string } | null;
 }
 
@@ -14,6 +19,7 @@ export const rosterAccess = (
   if (demo) {
     return {
       canSchedule: false,
+      canScheduleTeam: () => false,
       notice: {
         title: "Read-only demo",
         message:
@@ -22,15 +28,19 @@ export const rosterAccess = (
     };
   }
   if (snapshot === undefined) {
-    return { canSchedule: true, notice: null };
+    return { canSchedule: true, canScheduleTeam: () => true, notice: null };
   }
   const abilities = serviceTypeAbilities(snapshot, serviceTypeId);
-  const canSchedule = abilities.scheduleAllTeams || abilities.scheduleLedTeams;
+  const { schedule: canSchedule, canScheduleTeam } = planControls(
+    snapshot,
+    serviceTypeId
+  );
   if (abilities.scheduleAllTeams) {
-    return { canSchedule, notice: null };
+    return { canSchedule, canScheduleTeam, notice: null };
   }
   return {
     canSchedule,
+    canScheduleTeam,
     notice: abilities.scheduleLedTeams
       ? {
           title: "You can schedule only the teams you lead",
