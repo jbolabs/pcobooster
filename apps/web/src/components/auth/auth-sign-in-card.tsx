@@ -237,12 +237,15 @@ const LegalLinks = () => (
 
 export const AuthSignInCard = ({
   returnPath,
+  sessionEnding,
   initialError,
   errorCode,
   deviceAccounts,
   renderedAt,
 }: {
   returnPath: string;
+  /** Said in place of the introduction to someone whose session ended under them. */
+  sessionEnding: string | null;
   initialError: string | null;
   /** The provider callback's `?error=` code, reported so failures show up in analytics. */
   errorCode: string | null;
@@ -434,9 +437,10 @@ export const AuthSignInCard = ({
                   {heading}
                 </h1>
                 <p className="text-muted-foreground text-pretty">
-                  {hasRemembered
-                    ? "Choose an account to keep planning."
-                    : "Plan services and schedule your team with your Planning Center account."}
+                  {sessionEnding ??
+                    (hasRemembered
+                      ? "Choose an account to keep planning."
+                      : "Plan services and schedule your team with your Planning Center account.")}
                 </p>
               </div>
 

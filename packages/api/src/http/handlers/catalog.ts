@@ -9,6 +9,7 @@ import {
   getCatalogPlanTemplates,
   getCatalogServiceTypes,
   getCatalogTeamPositions,
+  updateCatalogPlan,
 } from "@pcobooster/api/application/catalog";
 import { ProductApi } from "@pcobooster/contracts/http/api";
 import { Layer } from "effect";
@@ -36,6 +37,9 @@ export const CatalogHandlers = Layer.mergeAll(
         createCatalogPlan({ ...params, ...payload })
       )
       .handle("plan", ({ params }) => getCatalogPlan(params))
+      .handle("updatePlan", ({ params, payload }) =>
+        updateCatalogPlan({ ...params, ...payload })
+      )
       .handle("adjacentPlans", ({ params, query }) =>
         getCatalogAdjacentPlans({ ...params, ...query })
       )

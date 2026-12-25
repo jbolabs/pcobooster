@@ -61,11 +61,11 @@ const decodeErrorCode = Schema.decodeUnknownOption(
  */
 export const createReadErrorCache = (
   capture: typeof captureAnalyticsException,
-  onFailure?: (error: Error) => void
+  onFailure?: (error: Error, request: "read") => void
 ): QueryCache =>
   new QueryCache({
     onError: (error, query) => {
-      onFailure?.(error);
+      onFailure?.(error, "read");
       const operationName = Option.getOrElse(
         decodeReadOperation(query.queryKey[0]),
         () => "unknown-read"

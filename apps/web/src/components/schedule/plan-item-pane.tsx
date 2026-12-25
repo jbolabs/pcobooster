@@ -36,6 +36,7 @@ import { ChevronRight, ExternalLink, Music, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
+import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { SongHistory } from "@/components/schedule/song-history";
 import { TeamNoteFields } from "@/components/schedule/team-note-fields";
@@ -67,14 +68,15 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import type { RefusedText } from "@/hooks/use-refused-text";
+import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
+import { runQuietly } from "@/lib/run-quietly";
 import { cn } from "@/lib/utils";
 
 /** History rows shown before "Show all" once the section is open. */
 const HISTORY_PREVIEW_ROWS = 6;
-
-type Persist = (patch: Partial<DraftState>) => void;
 
 const optimisticArrangementOf = (
   arrangement: ArrangementOption | undefined
@@ -92,7 +94,11 @@ interface PlanItemPaneProps {
   transition: KeyTransition | null;
   /** A row just added: its title is selected so typing names it. */
   focusTitle: boolean;
-  onSave: (input: PlanItemEdit) => void;
+  /** Rejects when Planning Center refuses the change. */
+  onSave: (input: PlanItemEdit) => Promise<void>;
+  /** Text a save was refused for, which outlives this pane. */
+  refused: RefusedText;
+  onSetNote: (input: SetNoteInput) => Promise<void>;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -111,12 +117,14 @@ interface PlanItemPaneProps {
 const PaneHeader = ({
   item,
   focusTitle,
-  persist,
+  refusedTitle,
+  onSaveTitle,
   onRemove,
   onClose,
   inSheet,
 }: Pick<PlanItemPaneProps, "item" | "focusTitle" | "onRemove" | "onClose"> & {
-  persist: Persist;
+  refusedTitle: string | undefined;
+  onSaveTitle: (title: string) => void;
   inSheet: boolean;
 }) => {
   const titleRef = useRef<HTMLInputElement>(null);
@@ -150,9 +158,12 @@ const PaneHeader = ({
             ref={titleRef}
             aria-label="Title"
             enterKeyHint="done"
-            defaultValue={item.title}
+            // Remounts when the title changes elsewhere, as undo does, so the field shows it.
+            key={refusedTitle ?? item.title}
+            defaultValue={refusedTitle ?? item.title}
+            aria-invalid={refusedTitle === undefined ? undefined : true}
             onBlur={(event) => {
-              persist({ title: event.currentTarget.value });
+              onSaveTitle(event.currentTarget.value);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -160,6 +171,7 @@ const PaneHeader = ({
               }
             }}
           />
+          <NotSaved text={refusedTitle} onRetry={onSaveTitle} />
         </CardTitle>
       )}
       {inSheet ? null : (
@@ -284,13 +296,9 @@ const SongFields = ({
   onChangeKey,
 }: Pick<
   PlanItemPaneProps,
-  | "item"
-  | "serviceTypeId"
-  | "previousSong"
-  | "transition"
-  | "onSave"
-  | "onChangeKey"
+  "item" | "serviceTypeId" | "previousSong" | "transition" | "onChangeKey"
 > & {
+  onSave: (input: PlanItemEdit) => void;
   songOptions: SongOptionSet | undefined;
   isLoading: boolean;
 }) => {
@@ -595,6 +603,8 @@ export const PlanItemPane = ({
   transition,
   focusTitle,
   onSave,
+  refused,
+  onSetNote,
   onChangeKey,
   onRemove,
   onOpenFile,
@@ -616,8 +626,8 @@ export const PlanItemPane = ({
     { target: paneRef, ignoreInputs: false }
   );
 
-  const persist = (patch: Partial<DraftState>, length?: number | null) => {
-    onSave({
+  const write = async (patch: Partial<DraftState>, length?: number | null) => {
+    await onSave({
       item,
       draft: { ...buildDraft(item), ...patch },
       length: length === undefined ? item.length : length,
@@ -625,6 +635,16 @@ export const PlanItemPane = ({
       optimisticKey: item.key,
     });
   };
+  const saveText = (field: "title" | "description", text: string) => {
+    void refused.save(item.id, field, text, async () => {
+      await write({ [field]: text });
+    });
+  };
+  const saveNotes = (text: string) => {
+    saveText("description", text);
+  };
+  const refusedNotes = refused.textOf(item.id, "description", item.description);
+  const notes = refusedNotes ?? item.description;
 
   return (
     <Card
@@ -637,7 +657,10 @@ export const PlanItemPane = ({
       <PaneHeader
         item={item}
         focusTitle={focusTitle}
-        persist={persist}
+        refusedTitle={refused.textOf(item.id, "title", item.title)}
+        onSaveTitle={(title) => {
+          saveText("title", title);
+        }}
         onRemove={onRemove}
         onClose={onClose}
         inSheet={inSheet}
@@ -652,7 +675,11 @@ export const PlanItemPane = ({
               serviceTypeId={serviceTypeId}
               previousSong={previousSong}
               transition={transition}
-              onSave={onSave}
+              onSave={(input) => {
+                runQuietly(async () => {
+                  await onSave(input);
+                });
+              }}
               onChangeKey={onChangeKey}
             />
           ) : null}
@@ -660,28 +687,35 @@ export const PlanItemPane = ({
             <TimingFields
               item={item}
               serviceTypeId={serviceTypeId}
-              persist={persist}
+              persist={(patch, length) => {
+                runQuietly(async () => {
+                  await write(patch, length);
+                });
+              }}
             />
           )}
-          <Field>
+          <Field data-invalid={refusedNotes === undefined ? undefined : true}>
             <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
             <Textarea
               id={`pane-notes-${item.id}`}
               placeholder="Who leads, how it starts, where it goes"
               className="min-h-20"
               // Remounts when notes change elsewhere (an added idea), so the field shows them.
-              key={item.description}
-              defaultValue={item.description}
+              key={notes}
+              defaultValue={notes}
+              aria-invalid={refusedNotes === undefined ? undefined : true}
               onBlur={(event) => {
-                persist({ description: event.currentTarget.value });
+                saveNotes(event.currentTarget.value);
               }}
             />
+            <NotSaved text={refusedNotes} onRetry={saveNotes} />
           </Field>
-          {serviceTypeId === null || planId === null ? null : (
+          {serviceTypeId === null ? null : (
             <TeamNoteFields
               item={item}
               serviceTypeId={serviceTypeId}
-              planId={planId}
+              refused={refused}
+              onSetNote={onSetNote}
             />
           )}
           {serviceTypeId === null ||

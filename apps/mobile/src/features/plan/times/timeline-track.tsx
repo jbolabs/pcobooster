@@ -106,7 +106,7 @@ export const TimelineTrack = ({
             <AppText
               font="caption2"
               tabular
-              color={colors.inkTertiary}
+              color={colors.inkSecondary}
               style={{
                 textAlign: tickAlignment(tick.fraction),
               }}
