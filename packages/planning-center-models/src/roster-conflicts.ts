@@ -1,9 +1,16 @@
 /**
- * People on a plan who may not make it: they blocked the day out, or another plan has them at
- * the same time. A blockout declines only unanswered requests, so someone who had already
+ * People on a plan who may not make it: they blocked out one of their times, or another plan has
+ * them at the same time. A blockout declines only unanswered requests, so someone who had already
  * accepted stays on the plan.
  */
-import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import {
+  meetingTimes,
+  timeAway,
+} from "@pcobooster/planning-center-models/blocked-times";
+import type {
+  BlockedTime,
+  TimeAway,
+} from "@pcobooster/planning-center-models/blocked-times";
 import { isDeclinedAssignmentStatus } from "@pcobooster/planning-center-models/candidate-frequency";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
@@ -28,27 +35,14 @@ export interface SameTimePlan {
 }
 
 export interface RosterConflict {
-  readonly blockedOut: boolean;
+  /** The hours they blocked out around their times here; null when none touch them. */
+  readonly away: TimeAway | null;
   /** Other plans that have the person at a service starting when one of theirs here does. */
   readonly sameTime: readonly SameTimePlan[];
 }
 
 const serviceTimesOf = (times: readonly PlanTime[]): PlanTime[] =>
   times.filter(({ timeType }) => timeType === "service");
-
-/** Every calendar day the plan has a service on; its own date when it has no service times. */
-export const serviceDays = (
-  times: readonly PlanTime[],
-  planDate: Date,
-  orgTimeZone: string
-): ReadonlySet<string> => {
-  const starts = serviceTimesOf(times).map(({ startsAt }) => startsAt);
-  return new Set(
-    (starts.length === 0 ? [planDate] : starts).map((start) =>
-      formatCalendarDayInTimeZone(start, orgTimeZone)
-    )
-  );
-};
 
 export const sharesServiceStart = (
   times: readonly PlanTime[],
@@ -62,24 +56,23 @@ export const sharesServiceStart = (
   );
 };
 
-/** The starts of the services a person is on; every service when Planning Center lists no times. */
-const personServiceStarts = (
+/** The times a person is on; every one of them when Planning Center lists none. */
+const assignedTimes = (
   { assignedTimeIds = [], serviceTimeIds = [] }: FilledPositionPerson,
   times: readonly PlanTime[]
-): number[] => {
-  const listsTimes = assignedTimeIds.length > 0 || serviceTimeIds.length > 0;
+): readonly PlanTime[] => {
   const assigned = new Set([...assignedTimeIds, ...serviceTimeIds]);
-  return serviceTimesOf(times).flatMap(({ id, startsAt }) =>
-    !listsTimes || assigned.has(id) ? [startsAt.getTime()] : []
-  );
+  return assigned.size === 0
+    ? times
+    : times.filter(({ id }) => assigned.has(id));
 };
 
-/** Service starts by person, across all their positions on the plan. Declined rows don't count. */
-const startsByPerson = ({
+/** Each person's times across all their positions on the plan. Declined rows don't count. */
+const timesByPerson = ({
   groups,
   times,
-}: PlanRoster): Map<string, Set<number>> => {
-  const byPerson = new Map<string, Set<number>>();
+}: PlanRoster): Map<string, Set<PlanTime>> => {
+  const byPerson = new Map<string, Set<PlanTime>>();
   for (const { positions } of groups) {
     for (const person of positions.flatMap(
       ({ filledPeople }) => filledPeople ?? []
@@ -89,40 +82,69 @@ const startsByPerson = ({
         isNonEmptyString(personId) &&
         !isDeclinedAssignmentStatus(rawStatus)
       ) {
-        const starts = byPerson.get(personId) ?? new Set<number>();
-        for (const start of personServiceStarts(person, times)) {
-          starts.add(start);
+        const personTimes = byPerson.get(personId) ?? new Set<PlanTime>();
+        for (const time of assignedTimes(person, times)) {
+          personTimes.add(time);
         }
-        byPerson.set(personId, starts);
+        byPerson.set(personId, personTimes);
       }
     }
   }
   return byPerson;
 };
 
+/** Service starts by person. */
+const startsByPerson = (roster: PlanRoster): Map<string, Set<number>> =>
+  new Map(
+    [...timesByPerson(roster)].map(([personId, times]) => [
+      personId,
+      new Set(
+        serviceTimesOf([...times]).map(({ startsAt }) => startsAt.getTime())
+      ),
+    ])
+  );
+
 /** Everyone on the plan who hasn't declined, once each, in a stable order. */
 export const scheduledPersonIds = (
   groups: readonly TeamPositionGroup[]
-): string[] => [...startsByPerson({ groups, times: [] }).keys()].toSorted();
+): string[] => [...timesByPerson({ groups, times: [] }).keys()].toSorted();
 
 /** Conflicts by person id. People without one are left out. */
 export const findRosterConflicts = (
-  plan: PlanRoster,
+  plan: PlanRoster & {
+    readonly planDate: Date;
+    readonly orgTimeZone: string;
+  },
   {
-    blockedPersonIds,
+    blockedByPersonId,
     otherPlans,
   }: {
-    readonly blockedPersonIds: ReadonlySet<string>;
+    readonly blockedByPersonId: ReadonlyMap<string, readonly BlockedTime[]>;
     readonly otherPlans: readonly OtherPlanRoster[];
   }
 ): Map<string, RosterConflict> => {
+  const { planDate, orgTimeZone } = plan;
+  const meetings = meetingTimes(plan.times, planDate, orgTimeZone);
   const others = otherPlans.map((other) => ({
     serviceTypeName: other.serviceTypeName,
     starts: startsByPerson(other),
   }));
   const conflicts = new Map<string, RosterConflict>();
-  for (const [personId, starts] of startsByPerson(plan)) {
-    const blockedOut = blockedPersonIds.has(personId);
+  const startsHere = startsByPerson(plan);
+  for (const [personId, times] of timesByPerson({
+    groups: plan.groups,
+    times: meetings,
+  })) {
+    const starts = startsHere.get(personId) ?? new Set<number>();
+    // Someone here only for a rehearsal on another day isn't needed on the day itself.
+    const away =
+      meetings.length > 0 && times.size === 0
+        ? null
+        : timeAway(blockedByPersonId.get(personId) ?? [], {
+            meetings: [...times],
+            planDate,
+            orgTimeZone,
+          });
     const sameTime = others.flatMap((other): SameTimePlan[] => {
       const shared = [...(other.starts.get(personId) ?? [])].filter((start) =>
         starts.has(start)
@@ -136,32 +158,35 @@ export const findRosterConflicts = (
             },
           ];
     });
-    if (blockedOut || sameTime.length > 0) {
-      conflicts.set(personId, { blockedOut, sameTime });
+    if (away !== null || sameTime.length > 0) {
+      conflicts.set(personId, { away, sameTime });
     }
   }
   return conflicts;
 };
 
-const BLOCKED_OUT_LABEL = "Blocked out that day";
+const blockedOutLabel = ({ hours }: TimeAway): string =>
+  `Blocked out ${hours ?? "that day"}`;
 
 /** The few words that fit under a name: a blockout first. */
 export const rosterConflictLabel = ({
-  blockedOut,
+  away,
   sameTime: [first],
 }: RosterConflict): string | null => {
-  if (blockedOut) {
-    return BLOCKED_OUT_LABEL;
+  if (away !== null) {
+    return away.hours === null
+      ? blockedOutLabel(away)
+      : `Away ${away.hours.replaceAll(":00", "")}`;
   }
   return first === undefined ? null : `Also on ${first.serviceTypeName}`;
 };
 
 /** Every reason in full, one line each. */
 export const describeRosterConflict = (
-  { blockedOut, sameTime }: RosterConflict,
+  { away, sameTime }: RosterConflict,
   orgTimeZone: string
 ): string[] => [
-  ...(blockedOut ? [BLOCKED_OUT_LABEL] : []),
+  ...(away === null ? [] : [blockedOutLabel(away)]),
   ...sameTime.map(
     ({ serviceTypeName, startsAt }) =>
       `Also on ${serviceTypeName} at ${formatTimeOfDay(startsAt, orgTimeZone)}`

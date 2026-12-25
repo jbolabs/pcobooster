@@ -99,7 +99,7 @@ const CommitmentList = ({
       {monthDays.map((entry) => (
         <li
           key={`${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`}
-          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 max-sm:items-start max-sm:py-2.5"
+          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 py-2.5"
         >
           <span className="text-muted-foreground w-12 shrink-0 text-xs tabular-nums">
             {formatWeekday(month, entry.day)}{" "}
@@ -107,25 +107,25 @@ const CommitmentList = ({
               {entry.day}
             </span>
           </span>
-          {/* Phones wrap the position and service type instead of cutting them off. */}
-          <span className="min-w-0 flex-1 text-sm sm:truncate">
-            {entry.kind === "rehearsal" ? (
-              <span className="text-muted-foreground">Rehearsal · </span>
-            ) : null}
-            <CommitmentEntryText entry={entry} rowLink />
-          </span>
-          <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:mt-1.5">
+          {/* Wraps, so the service type is never cut off. */}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm">
+              {entry.kind === "rehearsal" ? (
+                <span className="text-muted-foreground">Rehearsal · </span>
+              ) : null}
+              <CommitmentEntryText entry={entry} rowLink />
+            </span>
             {blockoutsByDay.has(entry.day) ? (
-              <span className="text-status-declined font-medium">
+              <span className="text-status-declined text-xs font-medium">
                 Blocked out
               </span>
             ) : null}
-            <CommitmentStatus
-              entry={entry}
-              person={person}
-              isPast={dayKeyInMonth(month, entry.day) < todayKey}
-            />
           </span>
+          <CommitmentStatus
+            entry={entry}
+            person={person}
+            isPast={dayKeyInMonth(month, entry.day) < todayKey}
+          />
         </li>
       ))}
     </ol>

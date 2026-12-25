@@ -186,16 +186,16 @@ const fetchCandidateDetails = async (
 export const createCandidateDetailsQueryOptions = (
   request: CandidateDetailsRequest
 ) => ({
-  // Blockouts depend only on the date; schedule history also on the plan it is matched to.
   queryKey: queryKeys.candidateDetails(
     request.dateKey,
-    request.scheduleHistory ? request.planId : null,
+    request.planId,
+    request.scheduleHistory,
     request.personIds
   ),
   queryFn: async (context: QueryFunctionContext) => {
     const details = await fetchCandidateDetails(request, context);
     if (!request.scheduleHistory) {
-      writeCachedCandidateAvailability(request.dateKey, details);
+      writeCachedCandidateAvailability(request, details);
     }
     return details;
   },
@@ -487,7 +487,7 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
       const options = detailsOptions[index];
       if (options !== undefined) {
         hydrateQueryFromCache(queryClient, options.queryKey, () =>
-          readCachedCandidateAvailability(slot.dateKey, personIds)
+          readCachedCandidateAvailability(slot, personIds)
         );
       }
     }

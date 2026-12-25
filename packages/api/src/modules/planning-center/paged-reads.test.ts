@@ -383,6 +383,17 @@ const byPerson = (details: readonly CandidateDetail[]) =>
 const datesPath = (personId: string, blockoutId: string) =>
   `/services/v2/people/${personId}/blockouts/${blockoutId}/blockout_dates`;
 
+/**
+ * Requests sent, without the selected plan's own times: every call reads those first, from
+ * cache where it can.
+ */
+const personReads = (sent: readonly SentRequest[], planId: string): string[] =>
+  sent.flatMap(({ path, offset }) =>
+    path === `/services/v2/plans/${planId}/plan_times`
+      ? []
+      : [`${path}?offset=${offset}`]
+  );
+
 const pagesRead = (sent: readonly SentRequest[], path: string) =>
   sent.filter((request) => request.path === path).map(({ offset }) => offset);
 
@@ -440,9 +451,7 @@ describe("candidate details over paged collections", () => {
 
     await continueCandidateDetails(input, () => peopleService(server.fetch));
 
-    const sentKeys = server.sent.map(
-      ({ path, offset }) => `${path}?offset=${offset}`
-    );
+    const sentKeys = personReads(server.sent, input.planId);
     expect({
       readOnce: new Set(sentKeys).size === sentKeys.length,
       // The plan day is on the second page; later pages cannot change the answer.
@@ -1127,9 +1136,9 @@ describe("candidate schedule history with more rehearsal times than one call rea
 
     expect({
       exit,
-      planTimePages: server.sent.filter(({ path }) =>
-        path.endsWith("/plan_times")
-      ).length,
+      planTimeReads: server.sent.flatMap(({ path }) =>
+        path.endsWith("/plan_times") ? [path] : []
+      ),
     }).toStrictEqual({
       exit: Exit.fail(
         new PlanningCenterPaginationError({
@@ -1138,7 +1147,7 @@ describe("candidate schedule history with more rehearsal times than one call rea
           pages: 1,
         })
       ),
-      planTimePages: 0,
+      planTimeReads: [`/services/v2/plans/${input.planId}/plan_times`],
     });
   });
 });
@@ -1175,9 +1184,7 @@ describe("candidate availability over thousands of repeating blockouts", () => {
       80
     );
     const exhaustive = await exhaustiveCandidateDetails(input, org);
-    const sentKeys = server.sent.map(
-      ({ path, offset }) => `${path}?offset=${offset}`
-    );
+    const sentKeys = personReads(server.sent, input.planId);
 
     expect({
       details: continued.details,

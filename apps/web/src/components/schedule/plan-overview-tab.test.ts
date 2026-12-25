@@ -248,7 +248,7 @@ describe("plan Overview when everything else is ready", () => {
 
   it("counts the people found so far", async () => {
     const markup = await render({
-      byPersonId: new Map([["ben", { blockedOut: true, sameTime: [] }]]),
+      byPersonId: new Map([["ben", { away: { hours: null }, sameTime: [] }]]),
       status: "checking",
     });
     expect(markup).toContain("1 person may not make it");

@@ -49,11 +49,11 @@ export const PLAN_ROSTER_MAX_PAGES = 25;
 const TEAM_PAGES_MAX = 10;
 /** Pages of 100 positions or assignments one team lists, at most. */
 const TEAM_ASSIGNMENT_MAX_PAGES = 10;
-/** 100 blockouts per page; nobody lists more than 1,000. */
-const BLOCKOUT_LIST_MAX_PAGES = 10;
+/** 100 blockouts or plan times per page; nothing lists more than 1,000. */
+const COLLECTION_MAX_PAGES = 10;
 
-/** Reads a paged collection to its end, failing past `BLOCKOUT_LIST_MAX_PAGES`. */
-const readEveryPage = (
+/** Reads a paged collection to its end, failing past `COLLECTION_MAX_PAGES`. */
+export const readEveryPage = (
   readPage: (
     offset: number
   ) => Effect.Effect<PlanningCenterPage, PlanningCenterError>,
@@ -63,7 +63,7 @@ const readEveryPage = (
     const data: PCResource[] = [];
     let offset: number | null = 0;
     for (let pages = 0; offset !== null; pages += 1) {
-      if (pages === BLOCKOUT_LIST_MAX_PAGES) {
+      if (pages === COLLECTION_MAX_PAGES) {
         return yield* Effect.fail(
           new PlanningCenterPaginationError({
             reason: "page-limit",
