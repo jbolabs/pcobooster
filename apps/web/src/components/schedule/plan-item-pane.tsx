@@ -90,6 +90,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { RefusedText } from "@/hooks/use-refused-text";
+import { useSavedField } from "@/hooks/use-saved-field";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
@@ -161,6 +162,10 @@ const TitleField = ({
   onSaveTitle: (title: string) => void;
 }) => {
   const titleRef = useRef<HTMLInputElement>(null);
+  const field = useSavedField<HTMLInputElement>(
+    refusedTitle ?? item.title,
+    onSaveTitle
+  );
   useEffect(() => {
     if (focusTitle) {
       titleRef.current?.focus();
@@ -173,13 +178,9 @@ const TitleField = ({
         ref={titleRef}
         aria-label="Title"
         enterKeyHint="done"
-        // Remounts when the title changes elsewhere, as undo does, so the field shows it.
-        key={refusedTitle ?? item.title}
-        defaultValue={refusedTitle ?? item.title}
+        key={field.key}
+        {...field.props}
         aria-invalid={refusedTitle === undefined ? undefined : true}
-        onBlur={(event) => {
-          onSaveTitle(event.currentTarget.value);
-        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.currentTarget.blur();
@@ -802,6 +803,16 @@ const TimingFields = ({
   persist: (patch: Partial<DraftState>, length?: number | null) => void;
 }) => {
   const [lengthError, setLengthError] = useState<string | null>(null);
+  const lengthField = useSavedField<HTMLInputElement>(
+    buildDraft(item).lengthText,
+    (text) => {
+      const parsed = parseLengthText(text);
+      setLengthError(parsed.error);
+      if (parsed.error === null) {
+        persist({}, parsed.length);
+      }
+    }
+  );
   const ran = ranLabel(item);
   return (
     <div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1">
@@ -814,16 +825,8 @@ const TimingFields = ({
           autoComplete="off"
           enterKeyHint="done"
           aria-invalid={lengthError === null ? undefined : true}
-          // Remounts when the length changes elsewhere, so the field shows it.
-          key={item.length}
-          defaultValue={buildDraft(item).lengthText}
-          onBlur={(event) => {
-            const parsed = parseLengthText(event.currentTarget.value);
-            setLengthError(parsed.error);
-            if (parsed.error === null) {
-              persist({}, parsed.length);
-            }
-          }}
+          key={lengthField.key}
+          {...lengthField.props}
         />
         {lengthError === null ? null : <FieldError>{lengthError}</FieldError>}
       </Field>
@@ -938,7 +941,10 @@ const EditFields = ({
 }) => {
   const songOptions = useSongOptions(item.song?.id ?? null, serviceTypeId);
   const refusedNotes = refused.textOf(item.id, "description", item.description);
-  const notes = refusedNotes ?? item.description;
+  const notesField = useSavedField<HTMLTextAreaElement>(
+    refusedNotes ?? item.description,
+    saveNotes
+  );
   return (
     <>
       {item.song ? (
@@ -975,13 +981,9 @@ const EditFields = ({
           id={`pane-notes-${item.id}`}
           placeholder="How it starts, where it goes"
           className="min-h-20"
-          // Remounts when notes change elsewhere (an added idea), so the field shows them.
-          key={notes}
-          defaultValue={notes}
+          key={notesField.key}
+          {...notesField.props}
           aria-invalid={refusedNotes === undefined ? undefined : true}
-          onBlur={(event) => {
-            saveNotes(event.currentTarget.value);
-          }}
         />
         <NotSaved text={refusedNotes} onRetry={saveNotes} />
       </Field>
