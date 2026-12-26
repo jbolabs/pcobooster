@@ -57,7 +57,7 @@ Nothing is used for tracking. Everything below is linked to the person's account
 >
 > The demo account belongs to a test organization with fictional people. Every feature works, and changes are safe to make.
 >
-> To try it: sign in, open a plan under Services, choose Teams, press the open Keys position, and choose a person. Songs has a chord chart. Account (top corner) has Delete account.
+> To try it: sign in, open one of the coming Sunday plans under Services, choose Teams, press the open Keys position, and choose a person. In Songs, open "Open the Eyes" to see a chord chart. Account (top corner) has Delete account.
 >
 > Planning Center permits third-party apps through its public API: https://www.planningcenter.com/developer-terms. Its brand guidelines permit "PCO" in product names: https://www.planningcenter.com/brand-guidelines
 >
@@ -69,7 +69,7 @@ Put the demo login only in App Store Connect's sign-in fields. It must be a Plan
 
 Fictional data only. iPhone at 1206 × 2622 and iPad 13-inch at 2064 × 2752 ([Apple's sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
 
-Take them from the exact commit being submitted, in light mode at normal text size, with the launch arguments `-PCOBMock YES -PCOBFixedNow YES -PCOBMockLatency 0 -PCOBRoute <route>`. Leave out `-PCOBFeatures`, so nothing that is off in production shows. Use the same order on iPhone and iPad.
+Take them from the exact commit being submitted, in light mode at normal text size, with the launch arguments `-PCOBMock YES -PCOBFixedNow YES -PCOBMockLatency 0 -PCOBRoute <route>`. Leave out `-PCOBFeatures`, so nothing that is off in production shows. Use the same order on iPhone and iPad, but leave the chart out on iPad, where a short song leaves most of the page empty, and open a person beside the list in Assign. App Store Connect wants PNGs without a transparency channel, and the simulator saves them with one.
 
 | # | Screen | Route |
 | --- | --- | --- |
