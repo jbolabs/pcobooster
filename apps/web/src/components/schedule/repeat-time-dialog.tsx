@@ -24,11 +24,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { DatedPlan } from "@/hooks/use-plans-after";
 import {
   useRepeatPlanTime,
   useRepeatedTimes,
 } from "@/hooks/use-repeat-plan-time";
-import type { DatedPlan, TimeToRepeat } from "@/hooks/use-repeat-plan-time";
+import type { TimeToRepeat } from "@/hooks/use-repeat-plan-time";
 
 const isToRepeat = (entry: {
   readonly plan: DatedPlan;

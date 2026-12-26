@@ -1,7 +1,7 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { repeatPlanTime } from "@pcobooster/planning-center-models/repeat-plan-time";
 import type { RepeatedTime } from "@pcobooster/planning-center-models/repeat-plan-time";
-import type { Plan, PlanTime } from "@pcobooster/planning-center-models/types";
+import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import {
   mutationOptions,
   useMutation,
@@ -13,8 +13,9 @@ import { toast } from "sonner";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
-import { usePlans } from "@/hooks/use-plans";
+import type { DatedPlan } from "@/hooks/use-plans-after";
 import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
+import { inTurn } from "@/lib/in-turn";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import {
@@ -26,32 +27,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { rememberOwnTime, rememberOwnTimeRemoval } from "@/lib/seen-times";
 import { productClient } from "@/product-client";
 
-/** About a quarter; each costs a read when the list opens. */
-const PLANS_OFFERED = 12;
 /** Long enough to read how many plans changed and take it back. */
 const UNDO_MS = 8000;
-
-export interface DatedPlan extends Plan {
-  readonly sortDate: Date;
-}
-
-const isDated = (plan: Plan): plan is DatedPlan => plan.sortDate !== undefined;
-
-/** The open plan with its date, and the coming ones after it. */
-export const usePlansAfter = (
-  serviceTypeId: string | null,
-  planId: string | null
-) => {
-  const plans = (usePlans(serviceTypeId).data ?? [])
-    .filter(isDated)
-    .toSorted((a, b) => a.sortDate.getTime() - b.sortDate.getTime());
-  const index = plans.findIndex(({ id }) => id === planId);
-  return {
-    plan: plans[index] ?? null,
-    later:
-      index === -1 ? [] : plans.slice(index + 1, index + 1 + PLANS_OFFERED),
-  };
-};
 
 /** What the time would do on each of the later plans. */
 export const useRepeatedTimes = (
@@ -179,24 +156,6 @@ const takeBackOne = async (
       })
     )
   );
-};
-
-/** Does each in turn, which stays inside Planning Center's rate limit, and answers which failed. */
-const inTurn = async <Entry extends TimeToRepeat, Done>(
-  entries: readonly Entry[],
-  run: (entry: Entry) => Promise<Done>
-) => {
-  const done: { readonly entry: Entry; readonly result: Done }[] = [];
-  const failed: Entry[] = [];
-  for (const entry of entries) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
-      done.push({ entry, result: await run(entry) });
-    } catch {
-      failed.push(entry);
-    }
-  }
-  return { done, failed };
 };
 
 const days = new Intl.ListFormat("en-US", { type: "conjunction" });
