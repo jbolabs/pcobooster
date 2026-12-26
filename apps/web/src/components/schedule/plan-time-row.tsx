@@ -44,7 +44,6 @@ export const PlanTimeReadRow = ({
       : timeAssignmentLabel(assignmentGroups, {
           teamIds: edit.assignedTeamIds,
           positionIds: edit.assignedPositionIds,
-          neededPositionIds: edit.assignedNeededPositionIds,
           planPersonIds: edit.assignedPlanPersonIds,
         });
   return (

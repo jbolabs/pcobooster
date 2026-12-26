@@ -20,11 +20,11 @@ export class TimeEditSession {
   private current: EditablePlanTime;
   private initialAssignments: Pick<
     EditablePlanTime,
-    "assignedNeededPositionIds" | "assignedPlanPersonIds"
+    "assignedPlanPersonIds"
   > | null;
   private readonly assignmentEdits = new WeakMap<
     EditablePlanTime,
-    { people: boolean; needed: boolean }
+    { people: boolean }
   >();
   private groups: TeamPositionGroup[] | undefined;
   private readonly initial: EditablePlanTime;
@@ -61,8 +61,8 @@ export class TimeEditSession {
     const assignments =
       time === undefined ? draft : writer.assignmentFacts(time, zone);
     this.current = groups === undefined ? draft : { ...draft, ...assignments };
-    this.assignmentEdits.set(draft, { people: false, needed: false });
-    this.assignmentEdits.set(this.current, { people: false, needed: false });
+    this.assignmentEdits.set(draft, { people: false });
+    this.assignmentEdits.set(this.current, { people: false });
     this.initialAssignments = groups === undefined ? null : assignments;
     this.initial = draft;
     this.acknowledged = this.current;
@@ -79,10 +79,6 @@ export class TimeEditSession {
       people:
         previous?.people === true ||
         draft.assignedPlanPersonIds !== this.current.assignedPlanPersonIds,
-      needed:
-        previous?.needed === true ||
-        draft.assignedNeededPositionIds !==
-          this.current.assignedNeededPositionIds,
     });
     this.current = draft;
   }
@@ -114,24 +110,16 @@ export class TimeEditSession {
       return draft;
     }
     const edits = this.assignmentEdits.get(draft);
-    const assignedNeededPositionIds =
-      edits?.needed === true
-        ? draft.assignedNeededPositionIds
-        : assignments.assignedNeededPositionIds;
     const assignedPlanPersonIds =
       edits?.people === true
         ? draft.assignedPlanPersonIds
         : assignments.assignedPlanPersonIds;
-    if (
-      assignedNeededPositionIds === draft.assignedNeededPositionIds &&
-      assignedPlanPersonIds === draft.assignedPlanPersonIds
-    ) {
+    if (assignedPlanPersonIds === draft.assignedPlanPersonIds) {
       return draft;
     }
-    const next = { ...draft, assignedNeededPositionIds, assignedPlanPersonIds };
+    const next = { ...draft, assignedPlanPersonIds };
     this.assignmentEdits.set(next, {
       people: edits?.people === true,
-      needed: edits?.needed === true,
     });
     return next;
   }
@@ -182,7 +170,6 @@ export class TimeEditSession {
     const edits = this.assignmentEdits.get(current);
     this.assignmentEdits.set(draft, {
       people: edits?.people === true,
-      needed: edits?.needed === true,
     });
     const { time } = this;
     if (
@@ -241,8 +228,6 @@ export class TimeEditSession {
             endsAt: prepared.ends_at,
             assignedTeamIds: prepared.assigned_team_ids,
             assignedPositionIds: prepared.assigned_position_ids,
-            assignedNeededPositionIds: prepared.assigned_needed_position_ids,
-            clearedNeededPositionIds: prepared.cleared_needed_position_ids,
             assignedPlanPersonIds: prepared.assigned_plan_person_ids,
             clearedPlanPersonIds: prepared.cleared_plan_person_ids,
           };
@@ -251,7 +236,6 @@ export class TimeEditSession {
           this.acknowledged = { ...preparedDraft };
           this.assignmentEdits.set(this.acknowledged, {
             people: false,
-            needed: false,
           });
           // A landed field is no longer a draft unless the user changed it during the save.
           const currentEdits = this.assignmentEdits.get(this.current);
@@ -260,10 +244,6 @@ export class TimeEditSession {
               currentEdits?.people === true &&
               this.current.assignedPlanPersonIds !==
                 preparedDraft.assignedPlanPersonIds,
-            needed:
-              currentEdits?.needed === true &&
-              this.current.assignedNeededPositionIds !==
-                preparedDraft.assignedNeededPositionIds,
           });
         },
       },
@@ -301,7 +281,6 @@ export class TimeEditSession {
         assignedPositionIds: request.assigned_position_ids,
       },
       {
-        assignedNeededPositionIds: this.draft.assignedNeededPositionIds,
         assignedPlanPersonIds: this.draft.assignedPlanPersonIds,
       }
     );

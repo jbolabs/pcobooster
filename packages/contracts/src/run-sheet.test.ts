@@ -193,8 +193,6 @@ describe("run-sheet contracts", () => {
       endsAt: null,
       assignedTeamIds: [],
       assignedPositionIds: [],
-      assignedNeededPositionIds: [],
-      clearedNeededPositionIds: [],
       assignedPlanPersonIds: [],
       clearedPlanPersonIds: [],
     };
