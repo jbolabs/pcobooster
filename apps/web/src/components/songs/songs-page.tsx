@@ -4,6 +4,7 @@ import {
   compactDate,
   planningCenterSongUrl,
 } from "@pcobooster/planning-center-models/song-detail";
+import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -13,6 +14,7 @@ import { LoadErrorPage } from "@/components/load-error";
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
+import { AddSongFromList } from "@/components/songs/add-song-from-list";
 import { SongsHeader } from "@/components/songs/songs-header";
 import { SongRowsSkeleton } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,8 @@ import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch } from "@/hooks/use-page-prefetch";
+import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
+import { useServiceTypes } from "@/hooks/use-service-types";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
@@ -65,6 +69,8 @@ import { cn } from "@/lib/utils";
 /** Rows the list renders before "Show more"; libraries run to well over a thousand songs. */
 const PAGE_SIZE = 100;
 const RECENT_SHOWN = 4;
+
+const NO_SERVICE_TYPES: ServiceType[] = [];
 
 const countFormat = new Intl.NumberFormat("en-US");
 
@@ -116,17 +122,22 @@ const joinDetail = (parts: readonly (string | null)[]) =>
 const SongRow = ({
   row,
   showPlanningCenterLink,
+  addTo,
+  now,
   getIntentProps,
 }: {
   row: SongRowData;
   /** For tidying up: hiding or deleting a song happens in Planning Center. */
   showPlanningCenterLink: boolean;
+  /** The service types whose plans the person can add songs to. */
+  addTo: readonly ServiceType[];
+  now: Date;
   getIntentProps: GetIntentPrefetchProps<string>;
 }) => {
   const never = row.dated && row.lastScheduled === null;
   const dateLabel = never ? "Never scheduled" : row.lastScheduled;
   return (
-    <li className="flex items-center">
+    <li className="group/song flex items-center">
       <Link
         {...listRowProps}
         to="/songs/$songId"
@@ -157,6 +168,16 @@ const SongRow = ({
           </span>
         )}
       </Link>
+      {addTo.length > 0 ? (
+        <div
+          className={cn(
+            "can-hover:opacity-0 can-hover:group-focus-within/song:opacity-100 can-hover:group-hover/song:opacity-100 can-hover:has-aria-expanded:opacity-100",
+            !showPlanningCenterLink && "mr-1.5"
+          )}
+        >
+          <AddSongFromList song={row} serviceTypes={addTo} now={now} />
+        </div>
+      ) : null}
       {showPlanningCenterLink ? (
         <HoverLabel
           label="Open in Planning Center"
@@ -181,9 +202,18 @@ const SongRow = ({
   );
 };
 
+const buttonsWidth = (canAdd: boolean, showsLink: boolean) => {
+  if (canAdd && showsLink) {
+    return "mr-17.5";
+  }
+  return canAdd || showsLink ? "mr-9.5" : undefined;
+};
+
 const SongRows = ({
   rows,
   showPlanningCenterLink,
+  addTo,
+  now,
   getIntentProps,
   label,
   heading,
@@ -192,6 +222,8 @@ const SongRows = ({
 }: {
   rows: readonly SongRowData[];
   showPlanningCenterLink: boolean;
+  addTo: readonly ServiceType[];
+  now: Date;
   getIntentProps: GetIntentPrefetchProps<string>;
   label: string;
   /** What the list holds, in its header; "Last scheduled" names the date column. */
@@ -215,8 +247,8 @@ const SongRows = ({
               aria-hidden
               className={cn(
                 "text-muted-foreground shrink-0 max-sm:hidden",
-                // Clears the Planning Center link column.
-                showPlanningCenterLink && "mr-9.5"
+                // Clears the buttons at the end of each row.
+                buttonsWidth(addTo.length > 0, showPlanningCenterLink)
               )}
             >
               Last scheduled
@@ -230,6 +262,8 @@ const SongRows = ({
             key={row.id}
             row={row}
             showPlanningCenterLink={showPlanningCenterLink}
+            addTo={addTo}
+            now={now}
             getIntentProps={getIntentProps}
           />
         ))}
@@ -375,6 +409,12 @@ const SongsToolbar = ({
   </div>
 );
 
+/** The service types whose plans the person can add songs to, none until they are known. */
+const usePlansToAddTo = () => {
+  const { data: serviceTypes } = useServiceTypes();
+  return useEditableServiceTypes(serviceTypes ?? NO_SERVICE_TYPES);
+};
+
 /** Songs opened in this browser that the cached library may not have yet, such as new ones. */
 const useRecentSongs = () => {
   const [stored] = useBrowserStorage(RECENT_SONGS_STORAGE_KEY);
@@ -421,6 +461,7 @@ export const SongsPage = ({
   const getIntentProps = (songId: string) =>
     getPageIntentProps({ page: "song", songId });
   const recentSongs = useRecentSongs();
+  const addTo = usePlansToAddTo();
   // One "now" per visit keeps the list from reshuffling as the clock moves.
   const now = useMemo(() => currentDate(), []);
 
@@ -543,6 +584,8 @@ export const SongsPage = ({
           <SongRows
             rows={recentShown.map(recentRow)}
             showPlanningCenterLink={false}
+            addTo={addTo}
+            now={now}
             getIntentProps={getIntentProps}
             label="Recently opened"
           />
@@ -582,6 +625,8 @@ export const SongsPage = ({
           remaining={rows.length - shownCount}
           onShowMore={showMore}
           showPlanningCenterLink={tidying}
+          addTo={addTo}
+          now={now}
           getIntentProps={getIntentProps}
           label={deferredQuery === "" ? "Songs" : "Matching songs"}
           heading={summary ?? songs(rows.length)}
