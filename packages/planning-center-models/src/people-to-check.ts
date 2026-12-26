@@ -37,6 +37,71 @@ export const unansweredAssignments = (
     .filter(({ person }) => person.status === "pending")
     .toSorted((a, b) => (askedAt(a) ?? NEVER) - (askedAt(b) ?? NEVER));
 
+/** One plan's request to someone who hasn't answered it. */
+export interface UnansweredRequest extends Assignment {
+  readonly planId: string;
+}
+
+/** Someone with requests to answer, so they can be asked about all of them at once. */
+export interface UnansweredPerson {
+  readonly key: string;
+  readonly person: FilledPositionPerson;
+  /** In the order the plans were given. */
+  readonly requests: readonly UnansweredRequest[];
+}
+
+export interface UnansweredPeople {
+  readonly asked: readonly UnansweredPerson[];
+  /** Not told by Planning Center yet, so there is no answer to wait for. */
+  readonly unsent: readonly UnansweredPerson[];
+}
+
+/** Planning Center hasn't told them yet, so they can't see the request. */
+const isUnsent = ({ person }: Assignment): boolean =>
+  getSchedulingNotificationState(person.notification) === "unsent";
+
+const requestsByPerson = (
+  requests: readonly UnansweredRequest[]
+): UnansweredPerson[] => {
+  const byKey = new Map<string, UnansweredRequest[]>();
+  for (const request of requests) {
+    const key = request.person.personId ?? request.person.planPersonId;
+    byKey.set(key, [...(byKey.get(key) ?? []), request]);
+  }
+  const firstAsked = (asked: readonly UnansweredRequest[]) =>
+    Math.min(...asked.map((request) => askedAt(request) ?? NEVER));
+  return [...byKey]
+    .toSorted(([, a], [, b]) => firstAsked(a) - firstAsked(b))
+    .flatMap(([key, theirs]) => {
+      const [first] = theirs;
+      return first === undefined
+        ? []
+        : [{ key, person: first.person, requests: theirs }];
+    });
+};
+
+/**
+ * Everyone who hasn't answered on any of these plans, once each, whoever has waited longest
+ * first. Whoever Planning Center hasn't told yet can't answer, so they come apart.
+ */
+export const unansweredPeople = (
+  plans: readonly {
+    readonly planId: string;
+    readonly groups: readonly TeamPositionGroup[];
+  }[]
+): UnansweredPeople => {
+  const requests = plans.flatMap(({ planId, groups }) =>
+    unansweredAssignments(groups).map((assignment) => ({
+      ...assignment,
+      planId,
+    }))
+  );
+  return {
+    asked: requestsByPerson(requests.filter((request) => !isUnsent(request))),
+    unsent: requestsByPerson(requests.filter(isUnsent)),
+  };
+};
+
 /** Every position held by one of these people, in lineup order. */
 export const assignmentsOfPeople = (
   groups: readonly TeamPositionGroup[],
@@ -61,8 +126,5 @@ export const askedLabel = (
   if (asked !== null) {
     return `asked ${formatCalendarDateLabel(new Date(asked), orgTimeZone, "monthDay")}`;
   }
-  return getSchedulingNotificationState(assignment.person.notification) ===
-    "unsent"
-    ? "not notified yet"
-    : null;
+  return isUnsent(assignment) ? "not notified yet" : null;
 };

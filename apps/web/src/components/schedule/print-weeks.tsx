@@ -17,7 +17,7 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { weekDateLabels } from "@/lib/schedule/week-date-labels";
 import { buildWeeksPaper } from "@/lib/schedule/weeks-paper";
 import type { PaperCell, PaperTeam } from "@/lib/schedule/weeks-paper";
-import type { WeeksView } from "@/lib/weeks-view";
+import type { WeeksGridView } from "@/lib/weeks-view";
 
 const Cell = ({ cell: { entries, open } }: { cell: PaperCell }) => (
   <>
@@ -44,7 +44,7 @@ const PaperWeeks = ({
   teams,
 }: {
   title: string;
-  view: WeeksView;
+  view: WeeksGridView;
   weeks: readonly WeekPlan[];
   teams: readonly PaperTeam[];
 }) => {
@@ -123,7 +123,7 @@ export const PrintWeeksButton = ({
   weeks,
 }: {
   serviceTypeId: string;
-  view: WeeksView;
+  view: WeeksGridView;
   weeks: readonly WeekPlan[];
 }) => {
   const { data: serviceTypes } = useServiceTypes();

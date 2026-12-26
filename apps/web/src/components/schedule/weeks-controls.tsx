@@ -31,6 +31,7 @@ export const WeeksViewTabs = ({ view }: { view: WeeksView }) => {
       <TabsList>
         <TabsTrigger value="positions">Positions</TabsTrigger>
         <TabsTrigger value="people">People</TabsTrigger>
+        <TabsTrigger value="unanswered">Unanswered</TabsTrigger>
       </TabsList>
     </Tabs>
   );

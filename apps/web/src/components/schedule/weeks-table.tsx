@@ -13,6 +13,7 @@ import {
   WeeksGridSkeleton,
 } from "@/components/schedule/weeks-skeletons";
 import { WeeksTeam } from "@/components/schedule/weeks-team";
+import { WeeksUnanswered } from "@/components/schedule/weeks-unanswered";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
@@ -53,7 +54,7 @@ const WeekDates = ({
   </div>
 );
 
-/** One service type's coming weeks side by side, with all its teams or only some. */
+/** One service type's coming weeks, with all its teams or only some. */
 export const WeeksTable = ({
   serviceTypeId,
   view,
@@ -83,6 +84,16 @@ export const WeeksTable = ({
         ? week.groups
         : week.groups?.filter(({ teamId }) => teamIds.has(teamId)),
   }));
+  if (view === "unanswered") {
+    return (
+      <WeeksUnanswered
+        serviceTypeId={serviceTypeId}
+        weeks={shown}
+        dateLabels={dateLabels}
+        isPending={isPending}
+      />
+    );
+  }
   return (
     <PhoneSideScroll
       headings={<WeekDates weeks={weeks} dateLabels={dateLabels} />}
