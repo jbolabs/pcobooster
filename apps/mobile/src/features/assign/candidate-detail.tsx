@@ -228,7 +228,11 @@ export const CandidatePane = ({
         {ledSongs === null ? (
           <SongsCard slot={slot} songs={songsDone} zone={zone} />
         ) : (
-          <LedSongsCard form={ledSongs} positionName={slot.position.name} />
+          <LedSongsCard
+            form={ledSongs}
+            positionName={slot.position.name}
+            songsDone={songsDone}
+          />
         )}
         {frequency === undefined ? null : (
           <SurfaceCard padding="none">

@@ -1,4 +1,8 @@
-import { positionForAnyService } from "@pcobooster/planning-center-models/plan-leaders";
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import {
+  keyChangeLabel,
+  positionForAnyService,
+} from "@pcobooster/planning-center-models/plan-leaders";
 import type { LedSong } from "@pcobooster/planning-center-models/plan-leaders";
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -9,8 +13,10 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useOrgTimeZone } from "../../lib/environment";
 import { displayKey, spokenKey } from "../../lib/song-keys";
 import type { LedSongs } from "./use-led-songs";
+import type { SongsDone } from "./use-songs-done";
 
 const CHECK = 20;
 
@@ -46,14 +52,14 @@ const songKeyLabel = (
     const key = keyLabelOf(item.key);
     return key === null ? "No key" : write(key);
   }
-  return change.from === null
-    ? write(change.to)
-    : `${write(change.from)} to ${write(change.to)}`;
+  return keyChangeLabel(item, change, write);
 };
 
 const songNote = (
   { led, change, missingKey }: LedSong,
-  changes: boolean
+  changes: boolean,
+  /** "Aug 16", when they last played or sang it; null when they didn't, or it isn't known. */
+  lastService: string | null
 ): string | null => {
   if (missingKey !== null) {
     return `Last led in ${displayKey(missingKey)}, not one of its keys`;
@@ -61,15 +67,28 @@ const songNote = (
   if (change !== null && !changes) {
     return `Theirs is ${displayKey(change.to)}`;
   }
-  return led ? null : "Not led";
+  if (led) {
+    return null;
+  }
+  return lastService === null
+    ? "Not led"
+    : `Not led, last service ${lastService}`;
 };
 
-const SongRow = ({ song, form }: { song: LedSong; form: LedSongs }) => {
+const SongRow = ({
+  song,
+  form,
+  lastService,
+}: {
+  song: LedSong;
+  form: LedSongs;
+  lastService: string | null;
+}) => {
   const { fontScale } = useWindowDimensions();
   const { id, title } = song.item;
   const changes = form.canChangeKeys && song.change !== null;
   const ticked = changes && form.isTicked(id);
-  const note = songNote(song, changes);
+  const note = songNote(song, changes, lastService);
   const words = (
     <View style={styles.words}>
       <View style={styles.title}>
@@ -123,42 +142,59 @@ const SongRow = ({ song, form }: { song: LedSong; form: LedSongs }) => {
 /** The songs someone led in this position, and the keys to change with adding them. */
 export const LedSongsCard = ({
   form,
+  songsDone,
   positionName,
 }: {
   form: LedSongs;
+  songsDone: SongsDone;
   positionName: string;
-}) => (
-  <SurfaceCard padding="none">
-    <CardHeader
-      summary={`Led ${form.led} of ${form.songCount}`}
-      title="Songs"
-    />
-    <View>
-      {form.songs.map((song, index) => {
-        const service = form.serviceOf.get(song.item.id);
-        const before = form.songs[index - 1];
-        const startsService =
-          service !== undefined &&
-          (before === undefined ||
-            form.serviceOf.get(before.item.id) !== service);
-        return (
-          <View key={song.item.id}>
-            {startsService ? (
-              <AppText
-                color={colors.inkSecondary}
-                font="meta"
-                style={styles.service}
-              >
-                {service}
-              </AppText>
-            ) : null}
-            <SongRow form={form} song={song} />
-          </View>
-        );
-      })}
-    </View>
-    <AppText color={colors.inkSecondary} font="meta" style={styles.meaning}>
-      {`“Led” is a song sung while they were ${positionForAnyService(positionName)}, in the past year.`}
-    </AppText>
-  </SurfaceCard>
-);
+}) => {
+  const zone = useOrgTimeZone();
+  const lastServices = new Map(
+    (songsDone === null || songsDone === "unread" ? [] : songsDone).flatMap(
+      ({ songId, last }) =>
+        last === null
+          ? []
+          : [[songId, formatCalendarDateLabel(last, zone, "monthDay")] as const]
+    )
+  );
+  return (
+    <SurfaceCard padding="none">
+      <CardHeader
+        summary={`Led ${form.led} of ${form.songCount}`}
+        title="Songs"
+      />
+      <View>
+        {form.songs.map((song, index) => {
+          const service = form.serviceOf.get(song.item.id);
+          const before = form.songs[index - 1];
+          const startsService =
+            service !== undefined &&
+            (before === undefined ||
+              form.serviceOf.get(before.item.id) !== service);
+          return (
+            <View key={song.item.id}>
+              {startsService ? (
+                <AppText
+                  color={colors.inkSecondary}
+                  font="meta"
+                  style={styles.service}
+                >
+                  {service}
+                </AppText>
+              ) : null}
+              <SongRow
+                form={form}
+                lastService={lastServices.get(song.item.song?.id ?? "") ?? null}
+                song={song}
+              />
+            </View>
+          );
+        })}
+      </View>
+      <AppText color={colors.inkSecondary} font="meta" style={styles.meaning}>
+        {`“Led” is a song sung while they were ${positionForAnyService(positionName)}, in the past year.`}
+      </AppText>
+    </SurfaceCard>
+  );
+};
