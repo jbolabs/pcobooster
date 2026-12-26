@@ -13,9 +13,10 @@ import {
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
-import { sandboxPeople, sandboxViewer } from "../roster";
+import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
 import {
   assign,
+  awaitRequest,
   CheckFailureError,
   closeSpots,
   expectSame,
@@ -122,7 +123,7 @@ const planTimes: Step = {
 };
 
 const timeAssignments: Step = {
-  name: "Give a time to a team, one person and an open spot",
+  name: "Give a time to a team and one person",
   run: async (context) => {
     const { app, church, place } = context;
     const times = `${planPath(context)}/plan_times`;
@@ -130,10 +131,6 @@ const timeAssignments: Step = {
     if (time === undefined) {
       return skipped("the new plan has no times");
     }
-    await closeSpots(context, "Vocals");
-    const opened = isOk(await openSpot(context, "Vocals"));
-    const spots = `${planPath(context)}/needed_positions`;
-    const [spot] = opened ? await church.list(spots) : [];
     const person = await assign(context, "riley", "Guitar");
     const update = async (
       payload: Parameters<typeof app.api.planTimes.update>[0]["payload"]
@@ -165,19 +162,6 @@ const timeAssignments: Step = {
     await update({ assignedPlanPersonIds: [person] });
     expectSame(await isServing(), true, "Person serves the time");
     await unassign(context, "riley", person);
-
-    if (spot !== undefined) {
-      const spotTime = async () =>
-        relatedId(
-          required(await church.get(`${spots}/${spot.id}`), "open spot"),
-          "time"
-        );
-      await update({ assignedNeededPositionIds: [spot.id] });
-      expectSame(await spotTime(), time.id, "Open spot’s time");
-      await update({ clearedNeededPositionIds: [spot.id] });
-      expectSame(await spotTime(), null, "Open spot’s time");
-      await closeSpots(context, "Vocals");
-    }
     return passed;
   },
 };
@@ -469,6 +453,8 @@ const answerRequests: Step = {
       // eslint-disable-next-line no-await-in-loop -- One person cannot hold both at once.
       const id = await assign(context, "jake", "Keys");
       // eslint-disable-next-line no-await-in-loop -- As above.
+      await awaitRequest(context, "jake", id);
+      // eslint-disable-next-line no-await-in-loop -- As above.
       await app.run((api) =>
         api.mySchedule.answer({
           params: { scheduleId: id },
@@ -597,6 +583,67 @@ const templatePlan: Step = {
     const items = await church.list(`${path}/items`);
     expectSame(items.length, source.length, "Items copied");
     return passed;
+  },
+};
+
+const requestDelay: Step = {
+  name: "How soon can someone answer a new request?",
+  run: async (context) => {
+    const { church } = context;
+    const id = await assign(context, "jake", "Keys");
+    const path = `people/${sandboxPeople.jake}/schedules/${id}/accept`;
+    const body = { type: "Schedule", attributes: {} };
+    const { status: early } = await church.write("POST", path, body);
+    if (isOk(early)) {
+      await unassign(context, "jake", id);
+      return answered("At once.");
+    }
+    const seconds = await awaitRequest(context, "jake", id);
+    const { status: later } = await church.write("POST", path, body);
+    await unassign(context, "jake", id);
+    return answered(
+      `Answering at once: ${early}. In their schedule after ${seconds} s, answering then: ${later}.`
+    );
+  },
+};
+
+const spotTime: Step = {
+  name: "Can an open spot be for one time only?",
+  run: async (context) => {
+    const { church, place } = context;
+    const [time] = await church.list(`${planPath(context)}/plan_times`);
+    const link = {
+      time: { data: { type: "PlanTime", id: required(time, "time").id } },
+    };
+    const spots = `${planPath(context)}/needed_positions`;
+    await closeSpots(context, "Vocals");
+    await openSpot(context, "Vocals");
+    const [spot] = await church.list(spots);
+    const moved = await church.write(
+      "PATCH",
+      `${spots}/${required(spot, "open spot").id}`,
+      { type: "NeededPosition", relationships: link }
+    );
+    await closeSpots(context, "Vocals");
+    const added = await church.write("POST", spots, {
+      type: "NeededPosition",
+      attributes: { quantity: 1 },
+      relationships: {
+        ...link,
+        team: { data: { type: "Team", id: place.bandId } },
+        team_position: {
+          data: { type: "TeamPosition", id: sandboxPositions.vocals },
+        },
+      },
+    });
+    const got =
+      added.data === null
+        ? "none"
+        : `for ${text(added.data, "scheduled_to") || "nothing"}, time ${relatedId(added.data, "time") === undefined ? "missing" : "set"}`;
+    await closeSpots(context, "Vocals");
+    return answered(
+      `On a team that serves the whole plan: giving a spot a time answered ${moved.status}; adding a spot with a time answered ${added.status} (${got}).`
+    );
   },
 };
 
@@ -976,6 +1023,8 @@ export const steps: readonly Step[] = [
   blockDays,
   copyPlan,
   templatePlan,
+  requestDelay,
+  spotTime,
   spotsAfterRemoval,
   movePosition,
   swapPeople,
