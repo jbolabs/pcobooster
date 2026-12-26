@@ -11,7 +11,7 @@ import {
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { startTransition, useMemo, useState } from "react";
+import { startTransition, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
@@ -30,6 +30,7 @@ import {
   savedPlanTimes,
   savedTeamPositions,
 } from "@/lib/plan-cache";
+import { newerPlanTimeEdit } from "@/lib/plan-time-newer-edit";
 import { queryKeys } from "@/lib/query-keys";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { putBack } from "@/lib/schedule/put-back";
@@ -65,6 +66,8 @@ export const useTimesTabController = ({
   );
   const [edits, setEdits] = useState<Record<string, EditablePlanTime>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  /** Read as a change is made, before the page has drawn that an earlier one is saving. */
+  const savesInFlight = useRef<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [addTimeOpen, setAddTimeOpen] = useState(false);
 
@@ -118,27 +121,34 @@ export const useTimesTabController = ({
     }
     const field = `plan-time:${planTime.id}`;
     dismissFailedSave(field);
-    if (
-      !planTimeEditHasChanges(
-        planTime,
-        edit,
-        timeZone,
-        teamPositionsQuery.data
-      ) ||
-      !isValidPlanTimeEdit(edit)
-    ) {
-      return;
-    }
-
-    const clearEdit = () => {
+    /** Lets go of what was sent, and keeps what was typed since. */
+    const settleEdit = (answered: EditablePlanTime) => {
       setEdits((current) =>
         Object.fromEntries(
-          Object.entries(current).filter(([id]) => id !== planTime.id)
+          Object.entries(current).flatMap(([id, latest]) => {
+            const newer =
+              id === planTime.id
+                ? newerPlanTimeEdit(latest, edit, answered)
+                : latest;
+            return newer === null ? [] : [[id, newer]];
+          })
         )
       );
     };
+    // A change taken back while it is saving has to be sent again.
+    if (
+      !savesInFlight.current.includes(planTime.id) &&
+      !planTimeEditHasChanges(planTime, edit, timeZone, teamPositionsQuery.data)
+    ) {
+      settleEdit(edit);
+      return;
+    }
+    if (!isValidPlanTimeEdit(edit)) {
+      return;
+    }
 
     setSavingId(planTime.id);
+    savesInFlight.current.push(planTime.id);
     try {
       const patch = buildPlanTimePatch(
         planTime,
@@ -163,13 +173,15 @@ export const useTimesTabController = ({
       );
       rememberOwnTime(planId, saved);
       await invalidatePlanTimeQueries();
-      clearEdit();
+      settleEdit(edit);
     } catch (error) {
       const failure =
         error instanceof Error ? error : new Error("Couldn’t save the time.");
       if (!isWorthRetrying(failure)) {
         // Planning Center refused it, so the row goes back to what is saved.
-        clearEdit();
+        settleEdit(
+          buildEditablePlanTime(planTime, timeZone, teamPositionsQuery.data)
+        );
       }
       showFailedSave({
         field,
@@ -180,6 +192,7 @@ export const useTimesTabController = ({
         },
       });
     }
+    savesInFlight.current.splice(savesInFlight.current.indexOf(planTime.id), 1);
     setSavingId(null);
   };
 
