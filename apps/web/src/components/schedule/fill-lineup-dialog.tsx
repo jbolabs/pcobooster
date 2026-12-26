@@ -11,6 +11,7 @@ import type {
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import {
   alsoOn,
   choosePlanSeat,
@@ -30,6 +31,7 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import {
   PersonAvatar,
   PersonFact,
+  PreferenceConflict,
   SeatChoices,
 } from "@/components/schedule/seat-choices";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
@@ -68,7 +70,7 @@ export interface PlanRef {
 const NO_LINEUP: SuggestedLineup = new Map();
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
-/** Who they stand in for, or the other positions they have, or else their own fact. */
+/** A preference it goes against, who they stand in for, or the other positions they have, or else their own fact. */
 const SeatFact = ({
   person,
   earlierPerson,
@@ -80,6 +82,10 @@ const SeatFact = ({
   otherPositions: readonly string[];
   dateKey: string;
 }) => {
+  const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
+  if (conflict !== undefined) {
+    return <PreferenceConflict>{conflict}</PreferenceConflict>;
+  }
   if (earlierPerson !== undefined && earlierPerson.id !== person.id) {
     return (
       <>
