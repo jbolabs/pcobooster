@@ -20,7 +20,7 @@ interface TeamHealthSummaryProps {
   onLoadMore: () => void;
 }
 
-/** Overall team health:how many are tired, serving, and scheduled. */
+/** Overall team health: how many are tired, serving, and scheduled. */
 export const TeamHealthSummary = ({
   health,
   scopeLabel,
