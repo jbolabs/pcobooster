@@ -40,6 +40,7 @@
     "./plan-window-history": "./src/plan-window-history.ts",
     "./position-candidates": "./src/position-candidates.ts",
     "./roster-conflicts": "./src/roster-conflicts.ts",
+    "./rotation": "./src/rotation.ts",
     "./schedule-constants": "./src/schedule-constants.ts",
     "./second-seats": "./src/second-seats.ts",
     "./scheduling-preferences": "./src/scheduling-preferences.ts",

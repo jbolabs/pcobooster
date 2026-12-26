@@ -1,7 +1,8 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
-import { ListMusic, Sparkles } from "lucide-react";
+import { ListMusic, Repeat, Sparkles } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { BackToServices } from "@/components/back-to-services";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
@@ -13,10 +14,13 @@ import {
   WeeksScopeSelect,
   WeeksViewTabs,
 } from "@/components/schedule/weeks-controls";
+import {
+  RepeatChoices,
+  ReviewActions,
+} from "@/components/schedule/weeks-review-actions";
 import { WeeksTable } from "@/components/schedule/weeks-table";
 import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
@@ -24,6 +28,13 @@ import { useServiceTypes } from "@/hooks/use-service-types";
 import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
+import {
+  readRotation,
+  rememberRotation,
+  useWeeksRepeat,
+  withReviewedSeats,
+} from "@/hooks/use-weeks-repeat";
+import type { WeeksRepeat } from "@/hooks/use-weeks-repeat";
 import type { WeeksView } from "@/lib/weeks-view";
 
 const NOTHING_TO_REVIEW: ReviewWeek[] = [];
@@ -85,31 +96,26 @@ const openWeeks = (weeks: readonly WeekPlan[]): ReviewWeek[] =>
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
 
-/** The service type and view, or what the open review can do. */
+/** The service type and view, or the open review. */
 const WeeksHeader = ({
   serviceTypeId,
   view,
   weeks,
   openCount,
+  canRepeat,
   review,
   onFill,
-  onCancel,
-  onAdd,
+  onRepeat,
 }: {
   serviceTypeId: string;
   view: WeeksView;
   weeks: readonly WeekPlan[];
   /** Open seats that can be filled together; none hides the button. */
   openCount: number;
-  review: {
-    readonly adding: boolean;
-    readonly added: number;
-    readonly picked: number;
-    readonly remaining: number;
-  } | null;
+  canRepeat: boolean;
+  review: ReactNode;
   onFill: () => void;
-  onCancel: () => void;
-  onAdd: () => void;
+  onRepeat: () => void;
 }) => (
   <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
     <h1 className="sr-only">Weeks</h1>
@@ -122,12 +128,19 @@ const WeeksHeader = ({
         </SetsLink>
       ) : null}
     </div>
-    {review === null ? (
+    {review ?? (
       <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
+        {canRepeat ? (
+          <Button type="button" variant="secondary" onClick={onRepeat}>
+            <Repeat aria-hidden />
+            <span className="max-md:sr-only">Repeat</span>
+          </Button>
+        ) : null}
         {openCount === 0 ? null : (
           <Button type="button" variant="secondary" onClick={onFill}>
             <Sparkles aria-hidden />
-            Fill {openCount} open
+            Fill {openCount}
+            <span className="max-md:sr-only"> open</span>
           </Button>
         )}
         <PrintWeeksButton
@@ -136,27 +149,6 @@ const WeeksHeader = ({
           weeks={weeks}
         />
         <WeeksViewTabs view={view} />
-      </div>
-    ) : (
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={review.adding}
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          disabled={review.adding || review.remaining === 0}
-          onClick={onAdd}
-        >
-          {review.adding ? <Spinner /> : null}
-          {review.adding
-            ? `Adding ${review.added + 1} of ${review.picked}`
-            : `Add ${review.remaining || ""}`.trim()}
-        </Button>
       </div>
     )}
   </header>
@@ -177,10 +169,19 @@ export const WeeksPage = ({
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
   /** The open seats as they were when suggestions were asked for, so cells stay put. */
-  const [reviewWeeks, setReviewWeeks] = useState(NOTHING_TO_REVIEW);
-  const review = useWeeksReview(serviceTypeId, reviewWeeks);
+  const [fillWeeks, setFillWeeks] = useState(NOTHING_TO_REVIEW);
+  const [repeat, setRepeat] = useState<WeeksRepeat | null>(null);
+  const repeated = useWeeksRepeat(serviceTypeId, repeat);
+  const reviewWeeks = repeat === null ? fillWeeks : repeated.reviewWeeks;
+  const reviewing = repeat !== null || fillWeeks.length > 0;
+  const review = useWeeksReview(
+    serviceTypeId,
+    reviewWeeks,
+    repeat === null ? null : repeated.earlierTeam
+  );
   const closeReview = () => {
-    setReviewWeeks(NOTHING_TO_REVIEW);
+    setFillWeeks(NOTHING_TO_REVIEW);
+    setRepeat(null);
     review.reset();
   };
   const { adding, added, failures, fill, reset } = useFillLineup({
@@ -191,11 +192,10 @@ export const WeeksPage = ({
     ({ seat }) => !added.has(seat.key)
   );
   const fillable = openWeeks(weeks);
-  const canFill =
+  const canSchedule =
     view === "positions" &&
-    fillable.length > 0 &&
+    weeks.length > 0 &&
     weeks.every(({ current }) => current) &&
-    !isCounting &&
     // Someone who schedules only the teams they lead can't fill a whole plan.
     abilities?.scheduleAllTeams !== false;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
@@ -205,6 +205,11 @@ export const WeeksPage = ({
         ({ teamId, positionId }) =>
           teamId === position?.teamId && positionId === position.id
       ) ?? [];
+  const startRepeat = (choice: Pick<WeeksRepeat, "rotation" | "teamId">) => {
+    reset();
+    review.reset();
+    setRepeat({ ...choice, weeks });
+  };
 
   if (weeks.length === 0 && (serviceTypeMissing || plansQuery.isError)) {
     return (
@@ -218,26 +223,57 @@ export const WeeksPage = ({
         serviceTypeId={serviceTypeId}
         view={view}
         weeks={weeks}
-        openCount={canFill ? countSeats(fillable) : 0}
+        openCount={canSchedule && !isCounting ? countSeats(fillable) : 0}
+        canRepeat={canSchedule}
         review={
-          reviewWeeks.length > 0
-            ? {
-                adding: adding !== null,
-                added: added.size,
-                picked: review.picks.size,
-                remaining: remaining.length,
-              }
-            : null
+          reviewing ? (
+            <ReviewActions
+              adding={adding !== null}
+              added={added.size}
+              picked={review.picks.size}
+              remaining={remaining.length}
+              onCancel={closeReview}
+              onAdd={() => {
+                void fill(remaining);
+              }}
+            >
+              {repeat === null ? null : (
+                <RepeatChoices
+                  repeat={repeat}
+                  teams={repeated.teams}
+                  isEmpty={repeated.isEmpty}
+                  disabled={adding !== null}
+                  onChange={(change) => {
+                    const { rotation, teamId } = { ...repeat, ...change };
+                    rememberRotation(serviceTypeId, rotation);
+                    startRepeat({ rotation, teamId });
+                  }}
+                />
+              )}
+            </ReviewActions>
+          ) : null
         }
         onFill={() => {
           reset();
-          setReviewWeeks(fillable);
+          setFillWeeks(fillable);
         }}
-        onCancel={closeReview}
-        onAdd={() => {
-          void fill(remaining);
+        onRepeat={() => {
+          startRepeat({
+            rotation: readRotation(serviceTypeId),
+            teamId: null,
+          });
         }}
       />
+      {repeated.error === null ? null : (
+        <LoadErrorAlert
+          title="Couldn’t load earlier teams"
+          error={repeated.error}
+          retrying={repeated.isRetrying}
+          onRetry={() => {
+            repeated.retry();
+          }}
+        />
+      )}
       {error === null ? null : (
         <LoadErrorAlert
           title="Couldn’t load some weeks"
@@ -261,10 +297,12 @@ export const WeeksPage = ({
           <WeeksTable
             serviceTypeId={serviceTypeId}
             view={view}
-            weeks={weeks}
+            weeks={
+              repeat === null ? weeks : withReviewedSeats(weeks, reviewWeeks)
+            }
             isPending={plansQuery.isPending}
             fill={{
-              reviewing: reviewWeeks.length > 0,
+              reviewing,
               seatsFor,
               review,
               added,

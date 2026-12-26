@@ -1,5 +1,6 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import type { EarlierPerson } from "@pcobooster/planning-center-models/lineup-suggestions";
 import {
   openBeyondDeclines,
   usesRoster,
@@ -215,6 +216,7 @@ const SuggestedSeat = ({
   seat,
   dateKey,
   person,
+  earlierPerson,
   choices,
   failure,
   locked,
@@ -223,6 +225,8 @@ const SuggestedSeat = ({
   seat: OpenRosterSeat;
   dateKey: string;
   person: PersonWithAvailability | null;
+  /** Whose turn it was, when an earlier team is coming back. */
+  earlierPerson: EarlierPerson | undefined;
   choices: readonly PersonWithAvailability[];
   failure: string | null;
   locked: boolean;
@@ -260,8 +264,16 @@ const SuggestedSeat = ({
           ) : (
             <>
               <PersonAvatar person={person} size="sm" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                <ReplayMask>{person.fullName}</ReplayMask>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">
+                  <ReplayMask>{person.fullName}</ReplayMask>
+                </span>
+                {earlierPerson === undefined ||
+                earlierPerson.id === person.id ? null : (
+                  <span className="text-muted-foreground truncate text-xs">
+                    instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
+                  </span>
+                )}
               </span>
               {failure === null ? null : (
                 <CircleAlert
@@ -389,6 +401,7 @@ const ReviewedSeat = ({
       seat={seat}
       dateKey={dateKey}
       person={person}
+      earlierPerson={review.earlierTeam?.get(seat.key)}
       choices={review.choices.get(seat.key) ?? []}
       failure={
         failure !== undefined && failure.personId === person?.id

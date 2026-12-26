@@ -1,4 +1,7 @@
-import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import type {
+  EarlierTeam,
+  SuggestedLineup,
+} from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import { choosePlanSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
@@ -6,6 +9,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import {
+  repeatWeeks,
   suggestWeeks,
   weeksChoices,
 } from "@pcobooster/planning-center-models/weeks-lineup";
@@ -160,10 +164,14 @@ const loadWeeksSeats = async (
 const NO_LINEUP: SuggestedLineup = new Map();
 const NO_PLANS: PlanSeats[] = [];
 
-/** Suggests people for open seats across weeks, and keeps changes made to them. */
+/**
+ * Suggests people for open seats across weeks, and keeps changes made to them. With an earlier
+ * team, everyone on it comes back to their own seat where they can.
+ */
 export const useWeeksReview = (
   serviceTypeId: string,
-  weeks: readonly ReviewWeek[]
+  weeks: readonly ReviewWeek[],
+  earlierTeam: EarlierTeam | null
 ) => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
@@ -180,8 +188,11 @@ export const useWeeksReview = (
   });
   const plans = query.data ?? NO_PLANS;
   const suggested = useMemo(
-    () => suggestWeeks(plans, orgTimeZone),
-    [orgTimeZone, plans]
+    () =>
+      earlierTeam === null
+        ? suggestWeeks(plans, orgTimeZone)
+        : repeatWeeks(plans, earlierTeam, orgTimeZone),
+    [earlierTeam, orgTimeZone, plans]
   );
   const [edited, setEdited] = useState<SuggestedLineup>(NO_LINEUP);
   const lineup = edited.size === 0 ? suggested : edited;
@@ -203,6 +214,7 @@ export const useWeeksReview = (
     query,
     choices,
     picks,
+    earlierTeam,
     /** Drops the changes, for starting another review. */
     reset: () => {
       setEdited(NO_LINEUP);
