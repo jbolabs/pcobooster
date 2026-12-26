@@ -29,6 +29,25 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
+/** Where Planning Center keeps who can fill a position. */
+export interface PositionLocation {
+  readonly serviceTypeId: string;
+  readonly positionId: string;
+}
+
+/** How often someone serves in a position, in Planning Center's words. */
+export interface PositionPreference {
+  readonly schedulePreference: string;
+  /** Weeks of the month (1 to 5), with "Choose Weeks". */
+  readonly preferredWeeks: readonly number[];
+}
+
+const positionAssignmentsPath = ({
+  serviceTypeId,
+  positionId,
+}: PositionLocation) =>
+  `/services/v2/service_types/${serviceTypeId}/team_positions/${positionId}/person_team_position_assignments`;
+
 const ASSIGNMENTS_CACHE_TTL_MS = 5 * 60 * 1000;
 const PERSON_READ_CACHE_TTL_MS = 60 * 1000;
 /** The selected plan's roster, whose statuses a scheduler acts on. */
@@ -771,10 +790,96 @@ export class PlanningCenterPeopleService {
       () =>
         this.core
           .fetchCollection(
-            `/services/v2/people/${personId}/person_team_position_assignments?include=team_position,team_position.team`
+            `/services/v2/people/${personId}/person_team_position_assignments?include=team_position,team_position.team&per_page=100`
           )
           .pipe(Effect.map(toResourceCollection))
     ).pipe(Effect.map(cloneResourceCollectionResponse));
+  }
+
+  /** Lets someone be scheduled in a position from now on; their requests don't change. */
+  addPersonPosition(
+    personId: string,
+    position: PositionLocation
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(positionAssignmentsPath(position), {
+        method: "POST",
+        body: {
+          data: {
+            type: "PersonTeamPositionAssignment",
+            attributes: { person_id: personId },
+          },
+        },
+      })
+      .pipe(
+        Effect.map((response) => {
+          this.invalidatePositionReads();
+          return response.data;
+        })
+      );
+  }
+
+  updatePersonPosition(
+    assignmentId: string,
+    position: PositionLocation,
+    { schedulePreference, preferredWeeks }: PositionPreference
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .fetch(`${positionAssignmentsPath(position)}/${assignmentId}`, {
+        method: "PATCH",
+        body: {
+          data: {
+            type: "PersonTeamPositionAssignment",
+            id: assignmentId,
+            attributes: {
+              schedule_preference: schedulePreference,
+              // Planning Center lists the weeks as text: ["1", "3"].
+              preferred_weeks: preferredWeeks.map(String),
+            },
+          },
+        },
+      })
+      .pipe(
+        Effect.asVoid,
+        Effect.tap(() =>
+          Effect.sync(() => {
+            this.invalidatePositionReads();
+          })
+        )
+      );
+  }
+
+  /** Requests they already have in the position stay. */
+  removePersonPosition(
+    assignmentId: string,
+    position: PositionLocation
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(`${positionAssignmentsPath(position)}/${assignmentId}`, {
+        method: "DELETE",
+      })
+      .pipe(
+        Effect.asVoid,
+        Effect.tap(() =>
+          Effect.sync(() => {
+            this.invalidatePositionReads();
+          })
+        )
+      );
+  }
+
+  /** A position gained or lost also changes who is on its team. */
+  private invalidatePositionReads(): void {
+    const scope = this.core.getCacheScope();
+    const prefixes = [
+      "all-team-people",
+      "team-position-assignments",
+      "team-assignments",
+      "person-team-position-assignments",
+    ].map((namespace) => `${scope}:${namespace}`);
+    this.caches.collections.deleteWhere((key) =>
+      prefixes.some((prefix) => key.startsWith(prefix))
+    );
   }
 
   /**

@@ -213,6 +213,30 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.positions",
+    kind: "read",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.addPosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.updatePosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.removePosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
     tag: "people.mySchedule",
     kind: "read",
     feature: null,
