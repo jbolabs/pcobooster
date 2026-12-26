@@ -222,7 +222,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
     // resume inside it; see `cachedAcrossRequests`.
     const refreshedEnvironment = yield* cachedAcrossRequests(
       resolveEnvironment,
-      { ttlMs: SECRET_REFRESH_MS }
+      { ttlMs: SECRET_REFRESH_MS, keepAlive: waitUntilAfterDisconnect }
     );
     const isolate = yield* cachedAcrossRequestsBy(
       refreshedEnvironment,
@@ -288,7 +288,8 @@ export default class Api extends Cloudflare.Worker<Api>()(
           return { server, report, allowAuthWrite, updates };
         }),
       // Values remain in memory only; equality never emits them into logs or state.
-      (left, right) => JSON.stringify(left) === JSON.stringify(right)
+      (left, right) => JSON.stringify(left) === JSON.stringify(right),
+      { keepAlive: waitUntilAfterDisconnect }
     );
     return {
       fetch: Effect.gen(function* fetch() {

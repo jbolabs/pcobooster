@@ -14,6 +14,10 @@ import {
   getSongDetailsForAssistant,
   MAX_DETAILED_SONGS,
 } from "@pcobooster/api/modules/assistant/song-details";
+import {
+  listSongFiles,
+  readSongFile,
+} from "@pcobooster/api/modules/assistant/song-files";
 import { searchSongsForAssistant } from "@pcobooster/api/modules/assistant/song-search";
 import { getSongHistory } from "@pcobooster/api/modules/planning-center/song-history";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
@@ -112,6 +116,28 @@ export const songDetailsInput = Schema.Struct({
   ),
 });
 
+export const songFilesInput = Schema.Struct({
+  songId: planningCenterId("A song id from search_songs."),
+});
+
+export const readSongFileInput = Schema.Struct({
+  songId: planningCenterId("The song the file was listed for."),
+  fileId: requiredId.annotate({
+    description: "The file's id from song_files.",
+  }),
+  arrangementId: Schema.optionalKey(
+    planningCenterId("The file's arrangementId, when song_files gave one.")
+  ),
+  keyId: Schema.optionalKey(
+    planningCenterId("The file's keyId, when song_files gave one.")
+  ),
+  fromPage: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+      description: "The previous answer's nextPage, to continue a long PDF.",
+    })
+  ),
+});
+
 export const findPlansInput = Schema.Struct({
   serviceTypeId: Schema.optionalKey(
     planningCenterId("Only this service type's plans.")
@@ -180,6 +206,20 @@ export const readSongDetails = (input: typeof songDetailsInput.Type) =>
       }
     );
     return { songs };
+  }).pipe(withPlanningCenterFaults);
+
+export const findSongFiles = (input: typeof songFilesInput.Type) =>
+  Effect.gen(function* findFiles() {
+    return yield* listSongFiles(input.songId, yield* PlanningCenterSongs);
+  }).pipe(withPlanningCenterFaults);
+
+export const openSongFile = (input: typeof readSongFileInput.Type) =>
+  Effect.gen(function* openFile() {
+    return yield* readSongFile(
+      input,
+      yield* PlanningCenterSongs,
+      async (request, init) => await globalThis.fetch(request, init)
+    );
   }).pipe(withPlanningCenterFaults);
 
 const toFoundPlan =

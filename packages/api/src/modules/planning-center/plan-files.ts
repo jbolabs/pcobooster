@@ -191,6 +191,17 @@ const downloadProviderFile = (
 
 const PDF_SIGNATURE = "%PDF-";
 
+export const isPdf = (bytes: Uint8Array): boolean =>
+  new TextDecoder().decode(bytes.subarray(0, PDF_SIGNATURE.length)) ===
+  PDF_SIGNATURE;
+
+/** The file's bytes, from Planning Center's storage only. Null when it is too large to read here. */
+export const readProviderFile = (
+  url: string,
+  fetch: typeof globalThis.fetch
+): Effect.Effect<Uint8Array | null, ExternalServiceFailure> =>
+  Effect.flatMap(downloadProviderFile(url, fetch), readPdfBytes);
+
 /**
  * The file's PDF, base64 encoded. Null when the file is too large to preview here, or isn't a
  * PDF and Planning Center doesn't call it one; either opens as its link instead.
@@ -201,15 +212,11 @@ export const readProviderPdf = (
   fetch: typeof globalThis.fetch
 ) =>
   Effect.gen(function* readPdf() {
-    const response = yield* downloadProviderFile(url, fetch);
-    const bytes = yield* readPdfBytes(response);
+    const bytes = yield* readProviderFile(url, fetch);
     if (bytes === null) {
       return null;
     }
-    if (
-      new TextDecoder().decode(bytes.subarray(0, PDF_SIGNATURE.length)) ===
-      PDF_SIGNATURE
-    ) {
+    if (isPdf(bytes)) {
       return bytesToBase64(bytes);
     }
     if (!declaredPdf) {
