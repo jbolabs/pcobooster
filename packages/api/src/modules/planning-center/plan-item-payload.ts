@@ -115,9 +115,6 @@ export const buildPlanItemAttributes = (
     arrangement_id: input.arrangementId ?? undefined,
     key_id: input.keyId ?? undefined,
     selected_layout_id: input.selectedLayoutId ?? undefined,
-    custom_arrangement_sequence:
-      input.customArrangementSequence &&
-      input.customArrangementSequence.length > 0
-        ? input.customArrangementSequence
-        : undefined,
+    // Empty takes the plan's own order off, so a song swapped in doesn't keep the last one's.
+    custom_arrangement_sequence: input.customArrangementSequence,
   });
