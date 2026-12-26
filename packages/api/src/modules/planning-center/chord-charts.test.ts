@@ -332,6 +332,24 @@ describe(updateArrangementDetails, () => {
     });
   });
 
+  it("puts the sections in a new order, or clears it", async () => {
+    const songs = createSongs();
+    const ordered = await Effect.runPromise(
+      updateArrangementDetails(
+        { ...target, sequence: ["Intro", "Verse 1", "Chorus"] },
+        songs
+      )
+    );
+    const cleared = await Effect.runPromise(
+      updateArrangementDetails({ ...target, sequence: [] }, songs)
+    );
+
+    expect([ordered.sequence, cleared.sequence]).toStrictEqual([
+      ["Intro", "Verse 1", "Chorus"],
+      [],
+    ]);
+  });
+
   it("reads a length of 0 as cleared", async () => {
     const saved = await Effect.runPromise(
       updateArrangementDetails(

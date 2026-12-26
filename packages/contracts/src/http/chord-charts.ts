@@ -130,6 +130,12 @@ export const arrangementDetailsInputSchema = Schema.Struct({
   ),
   /** Empty clears them. */
   notes: Schema.optional(Schema.String),
+  /** The sections in the order they are played; every plan without its own order shows it. */
+  sequence: Schema.optional(
+    mutableArray(
+      Schema.Trim.check(Schema.isNonEmpty(), Schema.isMaxLength(100))
+    ).check(Schema.isMaxLength(100))
+  ),
 });
 
 /** Services' own limits. */

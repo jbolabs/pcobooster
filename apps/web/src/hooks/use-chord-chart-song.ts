@@ -162,7 +162,7 @@ export const useSaveChordChart = (songId: string) => {
 
 type ArrangementDetails = Pick<
   ArrangementDetailsInput,
-  "bpm" | "length" | "meter" | "notes"
+  "bpm" | "length" | "meter" | "notes" | "sequence"
 >;
 
 const DETAIL_NAMES = {
@@ -170,6 +170,7 @@ const DETAIL_NAMES = {
   meter: "meter",
   length: "length",
   notes: "notes",
+  sequence: "sequence",
 };
 
 const detailName = (change: ArrangementDetails): string =>
