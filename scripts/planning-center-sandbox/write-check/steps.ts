@@ -850,57 +850,30 @@ const swapKeeps: Step = {
   },
 };
 
-/** The write is not in Planning Center’s API reference, so the likely bodies are tried in turn. */
-const leaderBodies: readonly Omit<WriteBody, "type">[] = [
-  { attributes: { person_id: sandboxPeople.morgan } },
-  {
-    attributes: {
-      assignable_type: "Person",
-      assignable_id: sandboxPeople.morgan,
-    },
-  },
-  {
-    relationships: {
-      assignable: { data: { type: "Person", id: sandboxPeople.morgan } },
-    },
-  },
-  {
-    relationships: {
-      person: { data: { type: "Person", id: sandboxPeople.morgan } },
-    },
-  },
-];
-
 const songLeader: Step = {
-  name: "Can a song’s leader be set?",
+  name: "Choose a song’s leader and take them off",
   run: async (context) => {
-    const { church } = context;
-    const item = await songItem(context);
+    const { id: itemId } = await songItem(context);
     const person = await assign(context, "morgan", "Keys");
-    const path = `${planPath(context)}/items/${item.id}/item_assignments`;
-    const tried: number[] = [];
-    let result: StepResult | undefined;
-    for (const body of leaderBodies) {
-      // eslint-disable-next-line no-await-in-loop -- Stops at the first body that works.
-      const { status: code, data } = await church.write("POST", path, {
-        type: "ItemAssignment",
-        ...body,
-      });
-      tried.push(code);
-      if (isOk(code) && data !== null) {
-        // eslint-disable-next-line no-await-in-loop -- As above.
-        const removed = await church.write("DELETE", `${path}/${data.id}`);
-        result = answered(
-          `Yes, with ${JSON.stringify(body)}. Taking the leader off again ${isOk(removed.status) ? "works" : `answered ${removed.status}`}.`
-        );
-        break;
-      }
-    }
+    const leader = { kind: "person", id: sandboxPeople.morgan } as const;
+    const set = async (leads: boolean) => {
+      await context.app.run((api) =>
+        api.planItems.setLeader({
+          params: { ...planParams(context), itemId },
+          payload: { leader, leads },
+        })
+      );
+      const items = await context.app.run((api) =>
+        api.planItems.list({ params: planParams(context) })
+      );
+      return items.find(({ id }) => id === itemId)?.leaders ?? [];
+    };
+    const chosen = await set(true);
+    const after = await set(false);
     await unassign(context, "morgan", person);
-    return (
-      result ??
-      answered(`Not with the bodies tried (answers ${tried.join(", ")}).`)
-    );
+    expectSame(chosen, [leader], "Leaders once chosen");
+    expectSame(after, [], "Leaders once taken off");
+    return passed;
   },
 };
 

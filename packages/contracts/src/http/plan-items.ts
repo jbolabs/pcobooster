@@ -2,6 +2,7 @@
 import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
+  planItemLeaderSchema,
   planItemNoteSchema,
   planItemSchema,
   planItemServicePositionSchema,
@@ -107,6 +108,15 @@ export const planItemsSetNoteInputSchema = Schema.Struct({
   content: Schema.Trim,
 });
 
+export const planItemsSetLeaderInputSchema = Schema.Struct({
+  ...planItemsDeleteInputSchema.fields,
+  leader: Schema.Struct({
+    kind: planItemLeaderSchema.fields.kind,
+    id: requiredId,
+  }),
+  leads: Schema.Boolean,
+});
+
 const ITEMS = "/service-types/:serviceTypeId/plans/:planId/items";
 const PLAN = ["serviceTypeId", "planId"] as const;
 const ITEM = ["serviceTypeId", "planId", "itemId"] as const;
@@ -155,6 +165,12 @@ export const planItems = planningCenterGroup(
     params: Struct.pick(planItemsSetNoteInputSchema.fields, NOTE),
     payload: Struct.omit(planItemsSetNoteInputSchema.fields, NOTE),
     success: Schema.NullOr(planItemNoteSchema),
+  }),
+  /** Puts one leader on an item or takes them off, and answers with everyone who leads it. */
+  write.put("setLeader", `${ITEMS}/:itemId/leader`, {
+    params: Struct.pick(planItemsSetLeaderInputSchema.fields, ITEM),
+    payload: Struct.omit(planItemsSetLeaderInputSchema.fields, ITEM),
+    success: mutableArray(planItemLeaderSchema),
   })
 );
 
@@ -166,4 +182,5 @@ export type PlanItemsUpdateInput = typeof planItemsUpdateInputSchema.Type;
 export type PlanItemsDeleteInput = typeof planItemsDeleteInputSchema.Type;
 export type NoteCategory = typeof noteCategorySchema.Type;
 export type PlanItemsSetNoteInput = typeof planItemsSetNoteInputSchema.Type;
+export type PlanItemsSetLeaderInput = typeof planItemsSetLeaderInputSchema.Type;
 export type PlanItemsReorderInput = typeof planItemsReorderInputSchema.Type;

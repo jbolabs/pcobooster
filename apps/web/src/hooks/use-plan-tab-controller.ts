@@ -47,6 +47,8 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useSeenSongs } from "@/hooks/use-seen-songs";
+import { useSetItemLeader } from "@/hooks/use-set-item-leader";
+import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
@@ -136,6 +138,7 @@ export const usePlanTabController = ({
     history.canUndo
   );
   const { mutateAsync: writeNote } = useSetItemNote(serviceTypeId, planId);
+  const { mutateAsync: writeLeader } = useSetItemLeader(serviceTypeId, planId);
   const pendingDeletes = useRef(new Map<string, PendingDelete>());
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -811,6 +814,11 @@ export const usePlanTabController = ({
     await writeNote(input);
   };
 
+  const setLeader = async (input: SetLeaderInput) => {
+    await commitPendingDeletes();
+    await writeLeader(input);
+  };
+
   /** Saves a change that `inverse` takes back; a refused change leaves nothing to undo. */
   const writeUndoable = async (
     inverse: PlanChange,
@@ -861,6 +869,10 @@ export const usePlanTabController = ({
       }
       case "song": {
         await writeSong(change.itemId, change.to);
+        return;
+      }
+      case "leader": {
+        await setLeader(change);
         return;
       }
       case "restore": {
@@ -954,6 +966,14 @@ export const usePlanTabController = ({
         { kind: "note", note: { ...input, content: noteContent(item, input) } },
         async () => {
           await setNote(input);
+        }
+      );
+    },
+    handleSetLeader: async ({ itemId, leader, leads }: SetLeaderInput) => {
+      await writeUndoable(
+        { kind: "leader", itemId, leader, leads: !leads },
+        async () => {
+          await setLeader({ itemId, leader, leads });
         }
       );
     },

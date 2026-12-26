@@ -130,6 +130,29 @@ describe("the run sheet's undo history", () => {
     ).toBe("move");
   });
 
+  it("puts a leader back, and does nothing once they lead again", () => {
+    const history = createPlanHistory();
+    const leader = { kind: "person", id: "sam" } as const;
+    const back = {
+      kind: "leader",
+      itemId: "first",
+      leader,
+      leads: true,
+    } as const;
+    history.record(back);
+
+    const song = songItem("Mercy Road");
+    expect(stepOf([song], NOTHING_REMOVED, back)).toStrictEqual({
+      itemId: "first",
+      change: back,
+      inverse: { ...back, leads: false },
+    });
+    expect([
+      stepOf([{ ...song, leaders: [leader] }], NOTHING_REMOVED, back),
+      take(history, "undo", [song])?.itemId,
+    ]).toStrictEqual([null, "first"]);
+  });
+
   it("skips a change to an item that has since gone", () => {
     const history = createPlanHistory();
     history.record({

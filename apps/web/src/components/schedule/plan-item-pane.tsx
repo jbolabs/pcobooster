@@ -47,6 +47,7 @@ import type { ComponentProps } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import { ItemLeaderField } from "@/components/schedule/item-leader-field";
 import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { ItemMissingSections } from "@/components/schedule/missing-sections";
@@ -84,6 +85,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import type { RefusedText } from "@/hooks/use-refused-text";
+import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
@@ -121,6 +123,7 @@ interface PlanItemPaneProps {
   /** Text a save was refused for, which outlives this pane. */
   refused: RefusedText;
   onSetNote: (input: SetNoteInput) => Promise<void>;
+  onSetLeader: (input: SetLeaderInput) => Promise<void>;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -315,19 +318,40 @@ const SheetActions = ({
   return item.song === null && !canEdit ? null : (
     <CardFooter>
       <div className="flex w-full flex-col gap-2">
-        {item.song && songsEnabled ? (
-          <Link
-            to="/songs/$songId"
-            params={{ songId: item.song.id }}
-            search={{ arrangement: item.arrangement?.id, key: item.key?.id }}
-            className={buttonVariants({
-              variant: "outline",
-              className: "h-11 w-full",
-            })}
-          >
-            <Music />
-            Open song
-          </Link>
+        {item.song ? (
+          <div className="grid auto-cols-fr grid-flow-col gap-2">
+            {" "}
+            {songsEnabled ? (
+              <Link
+                to="/songs/$songId"
+                params={{ songId: item.song.id }}
+                search={{
+                  arrangement: item.arrangement?.id,
+                  key: item.key?.id,
+                }}
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "h-11 w-full",
+                })}
+              >
+                <Music />
+                Open song
+              </Link>
+            ) : null}
+            {canEdit ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full"
+                onClick={() => {
+                  onSwapSong(item.id);
+                }}
+              >
+                <ArrowLeftRight />
+                Swap song
+              </Button>
+            ) : null}
+          </div>
         ) : null}
         {item.song ? (
           <a
@@ -342,19 +366,6 @@ const SheetActions = ({
             <ExternalLink />
             Open in Planning Center
           </a>
-        ) : null}
-        {canEdit && item.song ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full"
-            onClick={() => {
-              onSwapSong(item.id);
-            }}
-          >
-            <ArrowLeftRight />
-            Swap song
-          </Button>
         ) : null}
         {canEdit ? (
           <Button
@@ -581,13 +592,41 @@ const SongFields = ({
   );
 };
 
-/** Who leads the item, as Planning Center has it. Nothing to show when nobody was chosen. */
+/** Who leads the item: to pick, or for someone who can't edit the plan, to read. */
 const Leader = ({
   item,
   teamPositionsQuery,
-}: Pick<PlanItemPaneProps, "item" | "teamPositionsQuery">) => {
+  canEdit,
+  onSetLeader,
+}: Pick<
+  PlanItemPaneProps,
+  "item" | "teamPositionsQuery" | "canEdit" | "onSetLeader"
+>) => {
   const failure = loadFailureOf([teamPositionsQuery]);
-  const leaders = itemLeaders(item, teamPositionsQuery.data ?? null);
+  const { data: groups = null } = teamPositionsQuery;
+  const canChoose = canEdit && item.itemType !== "header";
+  if (canChoose && groups === null && failure === null) {
+    return (
+      <Field>
+        <FieldLabel>Leader</FieldLabel>
+        <Skeleton variant="control" className="h-9 w-full" />
+      </Field>
+    );
+  }
+  if (canChoose && groups !== null) {
+    return (
+      <ItemLeaderField
+        item={item}
+        groups={groups}
+        onSet={(leader, leads) => {
+          runQuietly(async () => {
+            await onSetLeader({ itemId: item.id, leader, leads });
+          });
+        }}
+      />
+    );
+  }
+  const leaders = itemLeaders(item, groups);
   if ((item.leaders ?? []).length === 0) {
     return null;
   }
@@ -818,7 +857,7 @@ const EditFields = ({
         <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
         <Textarea
           id={`pane-notes-${item.id}`}
-          placeholder="Who leads, how it starts, where it goes"
+          placeholder="How it starts, where it goes"
           className="min-h-20"
           // Remounts when notes change elsewhere (an added idea), so the field shows them.
           key={notes}
@@ -862,6 +901,7 @@ export const PlanItemPane = ({
   onSave,
   refused,
   onSetNote,
+  onSetLeader,
   onChangeKey,
   onSwapSong,
   onRemove,
@@ -921,7 +961,12 @@ export const PlanItemPane = ({
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-4 pointer-coarse:pt-2">
-          <Leader item={item} teamPositionsQuery={teamPositionsQuery} />
+          <Leader
+            item={item}
+            teamPositionsQuery={teamPositionsQuery}
+            canEdit={canEdit}
+            onSetLeader={onSetLeader}
+          />
           {canEdit ? (
             <EditFields
               item={item}

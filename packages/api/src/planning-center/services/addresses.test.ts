@@ -153,6 +153,10 @@ const planItems: Calls<Services["planItems"]> = {
   createItemNote: (service) => [service.createItemNote(item, "4", "Quietly")],
   updateItemNote: (service) => [service.updateItemNote(item, "4", "Loudly")],
   deleteItemNote: (service) => [service.deleteItemNote(item, "4")],
+  createItemAssignment: (service) => [
+    service.createItemAssignment(item, { kind: "person", id: "4" }),
+  ],
+  deleteItemAssignment: (service) => [service.deleteItemAssignment(item, "4")],
 };
 
 const plans: Calls<Services["plans"]> = {

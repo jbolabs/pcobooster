@@ -86,6 +86,12 @@ const seenLive = new Map([
   ["item", new Set(["include=item_assignments"])],
 ]);
 
+/** Children the reference leaves out, with where each was seen working. */
+const childrenSeenLive = new Map([
+  // POST and DELETE both saved on the sandbox church, December 26, 2026.
+  ["item", new Set(["item_assignments"])],
+]);
+
 /** What the reference does not say about an address, or an empty list. */
 const undocumented = (address: PlanningCenterAddress): string[] => {
   const [, app, , ...segments] = address.path.split("/");
@@ -99,6 +105,7 @@ const undocumented = (address: PlanningCenterAddress): string[] => {
       name = vertex.children.get(segment) ?? "";
     } else if (
       !segment.startsWith("{") &&
+      childrenSeenLive.get(name)?.has(segment) !== true &&
       vertex?.actions.has(segment) !== true
     ) {
       return [`${name} has no ${segment}`];
