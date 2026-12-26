@@ -138,7 +138,7 @@ export const WeeksDrag = ({
       </WeeksDragContext>
       <DragOverlay zIndex={60} dropAnimation={null}>
         {dragged === null ? null : (
-          <div className="bg-popover flex min-h-10 w-fit cursor-grabbing items-center gap-2 rounded-lg px-1.5 py-1 shadow-lg">
+          <div className="bg-popover flex min-h-10 w-max max-w-64 cursor-grabbing items-center gap-2 rounded-lg px-1.5 py-1 shadow-lg">
             <Avatar size="sm">
               <AvatarImage
                 src={dragged.person.photoThumbnailUrl ?? undefined}
@@ -148,8 +148,8 @@ export const WeeksDrag = ({
                 {getInitials(dragged.person.name)}
               </AvatarFallback>
             </Avatar>
-            <span className="flex flex-col pr-1">
-              <span className="text-sm font-medium">
+            <span className="flex min-w-0 flex-col pr-1">
+              <span className="truncate text-sm font-medium">
                 <ReplayMask>{dragged.person.name}</ReplayMask>
               </span>
               <span className="text-muted-foreground text-xs">

@@ -161,6 +161,7 @@ export const WeeksTable = ({
                       position,
                       conflicts,
                       awayIds,
+                      cover,
                       usuallyOpen,
                     }) => (
                       <WeekCell
@@ -170,6 +171,7 @@ export const WeeksTable = ({
                         canSchedule={canScheduleTeam(team.teamId)}
                         conflicts={conflicts}
                         awayIds={awayIds}
+                        cover={cover}
                         fill={usuallyOpen ? undefined : fill}
                       />
                     )}
