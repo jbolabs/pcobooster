@@ -13,6 +13,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { CopySetListButton } from "@/components/schedule/copy-set-list";
 import { SongKeyMenu } from "@/components/schedule/plan-item-inline-editors";
 import { AddSongToSet } from "@/components/songs/add-song-to-set";
 import { NewSongMark } from "@/components/songs/new-song-mark";
@@ -107,7 +108,7 @@ const SetSongs = ({
 
 const SetBody = ({
   serviceTypeId,
-  planId,
+  plan: { id: planId, sortDate },
   newSongs,
   pointed,
   canEdit,
@@ -115,7 +116,7 @@ const SetBody = ({
   renderAction,
 }: {
   serviceTypeId: string;
-  planId: string;
+  plan: DatedPlan;
   newSongs: ReadonlySet<string>;
   pointed: PointedSong;
   /** Whether a song's key can be changed and the song taken off. */
@@ -174,7 +175,14 @@ const SetBody = ({
           <SetSongs songs={group.songs} {...rows} />
         </Fragment>
       ))}
-      {renderAction(data)}
+      <div className="flex items-center">
+        {renderAction(data)}
+        <CopySetListButton
+          lengths={[{ time: null, items: data.filter(isShown) }]}
+          planDate={sortDate}
+          className="ml-auto"
+        />
+      </div>
     </>
   );
 };
@@ -247,7 +255,7 @@ const SetsSection = ({
               />
               <SetBody
                 serviceTypeId={serviceTypeId}
-                planId={plan.id}
+                plan={plan}
                 newSongs={newSongs}
                 pointed={pointed}
                 canEdit={canEdit}
@@ -283,7 +291,7 @@ const SetAction = ({
     type="button"
     variant="ghost"
     size="sm"
-    className="-ml-3 self-start pointer-coarse:ml-0"
+    className="-ml-3 pointer-coarse:ml-0"
     aria-label={`${label}, ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
     onClick={onPress}
   >
