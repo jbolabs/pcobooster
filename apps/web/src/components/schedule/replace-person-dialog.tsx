@@ -1,5 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import type { DateTrade } from "@pcobooster/planning-center-models/date-trades";
+import type { DateChange } from "@pcobooster/planning-center-models/date-changes";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type {
   FilledPositionPerson,
@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
-import { DateTrades } from "@/components/schedule/date-trades";
+import { DateChanges } from "@/components/schedule/date-changes";
 import { PickerChoices } from "@/components/schedule/seat-picker";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +25,12 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
 import {
+  changeDateWithUndo,
   replaceWithUndo,
   tradeWithUndo,
 } from "@/lib/schedule/unschedule-with-undo";
 
-/** The people who could take someone's place, best first, or trade dates; one tap does it. */
+/** The people who could take someone's place, best first, or another date for them; one tap does it. */
 export const ReplacePersonDialog = ({
   open,
   onOpenChange,
@@ -44,12 +45,12 @@ export const ReplacePersonDialog = ({
     planPersonId: string | null;
   };
   seat: PickerSeat;
-  /** Hears who takes the spot, traded or not. */
+  /** Hears who takes the spot, if anyone does. */
   onReplace?: (replacement: OptimisticSchedulePerson) => void;
 }) => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
-  const [trading, setTrading] = useState(false);
+  const [changing, setChanging] = useState(false);
   const { serviceTypeId, planId, dateKey, position } = seat;
   const { personId } = person;
   const dateLabel = (key: string) =>
@@ -65,7 +66,7 @@ export const ReplacePersonDialog = ({
   const close = (next: boolean) => {
     onOpenChange(next);
     if (!next) {
-      setTrading(false);
+      setChanging(false);
     }
   };
   const replaced =
@@ -90,7 +91,30 @@ export const ReplacePersonDialog = ({
     replaced !== null && isNonEmptyString(personId)
       ? { personId, replaced }
       : null;
-  const trade = (own: NonNullable<typeof ownDate>, other: DateTrade) => {
+  const changeDate = (own: NonNullable<typeof ownDate>, other: DateChange) => {
+    const otherSlot = {
+      ...slot,
+      planId: other.planId,
+      positionId: other.position.id,
+    };
+    const themselves = { id: own.personId, fullName: person.name };
+    const dates = {
+      first: dateLabel(dateKey),
+      second: dateLabel(other.dateKey),
+    };
+    if (other.person === null) {
+      close(false);
+      void changeDateWithUndo(
+        queryClient,
+        {
+          slot: otherSlot,
+          person: themselves,
+          left: { planId, planPersonId: own.replaced.planPersonId },
+        },
+        dates
+      );
+      return;
+    }
     const replacement = {
       id: other.person.personId,
       fullName: other.person.name,
@@ -103,19 +127,15 @@ export const ReplacePersonDialog = ({
       {
         first: { slot, person: replacement, replaced: own.replaced },
         second: {
-          slot: {
-            ...slot,
-            planId: other.planId,
-            positionId: other.position.id,
-          },
-          person: { id: own.personId, fullName: person.name },
+          slot: otherSlot,
+          person: themselves,
           replaced: {
             planPersonId: other.person.planPersonId,
             personId: other.person.personId,
           },
         },
       },
-      { first: dateLabel(dateKey), second: dateLabel(other.dateKey) }
+      dates
     );
   };
   const name = <ReplayMask>{person.name}</ReplayMask>;
@@ -124,27 +144,29 @@ export const ReplacePersonDialog = ({
       <ResponsiveDialogContent desktopClassName="sm:max-w-sm">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
-            {trading ? (
+            {changing ? (
               <>
-                Trade {name}’s {dateLabel(dateKey)}
+                Change {name}’s {dateLabel(dateKey)}
               </>
             ) : (
               <>Replace {name}</>
             )}
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            {trading ? "Both people get a new request." : position.name}
+            {changing
+              ? "Everyone who moves gets a new request."
+              : position.name}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <div className="max-md:px-1 md:-mx-3 md:-mt-3 md:-mb-3">
           {/* The list fills its parent, so this one is only as tall as the list. */}
           <div>
-            {trading && ownDate !== null ? (
-              <DateTrades
+            {changing && ownDate !== null ? (
+              <DateChanges
                 seat={seat}
                 personId={ownDate.personId}
                 onChoose={(other) => {
-                  trade(ownDate, other);
+                  changeDate(ownDate, other);
                 }}
               />
             ) : (
@@ -158,20 +180,20 @@ export const ReplacePersonDialog = ({
                 variant="ghost"
                 size="sm"
                 className={
-                  trading ? "w-full justify-start" : "w-full justify-between"
+                  changing ? "w-full justify-start" : "w-full justify-between"
                 }
                 onClick={() => {
-                  setTrading(!trading);
+                  setChanging(!changing);
                 }}
               >
-                {trading ? (
+                {changing ? (
                   <>
                     <ChevronLeft aria-hidden data-icon="inline-start" />
                     Replace instead
                   </>
                 ) : (
                   <>
-                    Trade dates
+                    Change date
                     <ChevronRight aria-hidden data-icon="inline-end" />
                   </>
                 )}

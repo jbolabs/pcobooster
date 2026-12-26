@@ -1,19 +1,23 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
+import {
+  openSlotCount,
+  usesRoster,
+} from "@pcobooster/planning-center-models/open-seats";
 import type {
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 
-/** Someone who could take another person's date and give them theirs. */
-export interface DateTrade {
+/** A date someone could have instead of theirs. */
+export interface DateChange {
   planId: string;
   /** That plan's sort instant as an ISO string. */
   dateKey: string;
   /** The position on that plan, whose id can differ from plan to plan. */
   position: TeamPosition;
-  person: FilledPositionPerson & { personId: string };
+  /** Who would take their date in return; null for an open spot. */
+  person: (FilledPositionPerson & { personId: string }) | null;
 }
 
 interface TradePlan {
@@ -33,11 +37,11 @@ const isOnPlan = (
   );
 
 /**
- * Everyone on the same position of the other plans who is free on this one, soonest first. Nobody
- * is traded onto a plan they already serve on. Whether the first person is free on the other date
- * is for the caller to check.
+ * The same position on the other plans, soonest first: everyone on it who is free on this one, then
+ * its open spot. Nobody is put on a plan they already serve on. Whether the first person is free on
+ * the other date is for the caller to check.
  */
-export const findDateTrades = ({
+export const findDateChanges = ({
   planId,
   position,
   personId,
@@ -51,10 +55,10 @@ export const findDateTrades = ({
   /** Who could serve on this date. */
   freeIds: ReadonlySet<string>;
   plans: readonly TradePlan[];
-}): DateTrade[] => {
+}): DateChange[] => {
   const name = position.name.trim().toLowerCase();
   const thisPlan = plans.find((plan) => plan.planId === planId)?.groups ?? [];
-  const trades: DateTrade[] = [];
+  const changes: DateChange[] = [];
   for (const { planId: otherId, dateKey, groups } of plans) {
     if (otherId === planId || isOnPlan(groups, personId)) {
       continue;
@@ -73,7 +77,7 @@ export const findDateTrades = ({
           freeIds.has(otherPersonId) &&
           !isOnPlan(thisPlan, otherPersonId)
         ) {
-          trades.push({
+          changes.push({
             planId: otherId,
             dateKey,
             position: other,
@@ -81,7 +85,15 @@ export const findDateTrades = ({
           });
         }
       }
+      if (openSlotCount(other) > 0) {
+        changes.push({
+          planId: otherId,
+          dateKey,
+          position: other,
+          person: null,
+        });
+      }
     }
   }
-  return trades.toSorted((a, b) => a.dateKey.localeCompare(b.dateKey));
+  return changes.toSorted((a, b) => a.dateKey.localeCompare(b.dateKey));
 };
