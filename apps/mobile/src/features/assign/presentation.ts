@@ -127,6 +127,16 @@ export const openLabel = (position: TeamPosition): string => {
   return `${open} open`;
 };
 
+/** Spots still open, then the ones usually left open, each left out when there are none. */
+export const openFacts = (position: TeamPosition): string[] => {
+  const open = openSlots(position);
+  const usuallyOpen = position.usuallyOpenCount ?? 0;
+  return [
+    ...(open === 0 ? [] : [`${open} open`]),
+    ...(usuallyOpen === 0 ? [] : [`${usuallyOpen} usually left open`]),
+  ];
+};
+
 export const someoneElseDisabledReason = (
   canSchedule: boolean,
   canSearch: boolean

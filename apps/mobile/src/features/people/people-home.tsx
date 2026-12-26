@@ -268,7 +268,7 @@ const emptyCopy = (model: PeopleDashboardModel) => {
       title: "Nothing needs attention",
       description: model.isLoadingSample
         ? "No one so far. Schedules are still loading."
-        : "No one loaded has a reply waiting, a check-in, or an open slot.",
+        : "No one loaded has a reply waiting, a check-in, or an open spot.",
     };
   }
   return { title: "No one here", description: "No one is on these teams." };

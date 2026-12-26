@@ -3,10 +3,10 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Avery Woods"
     timeout: 30000
-- tapOn: "Add open slot"
-- assertVisible: "1/3"
-- tapOn: "Remove open slot"
-- assertVisible: "1/2"
+- tapOn: "Add open spot"
+- assertVisible: "3 spots"
+- tapOn: "Remove open spot"
+- assertVisible: "2 spots"
 # History is on by default: the day bars hide, then come back.
 - assertVisible:
     text: "Schedule around this plan"
