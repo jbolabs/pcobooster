@@ -44,6 +44,11 @@ const input: ScheduleAssignInput = {
   oneOff: false,
 };
 
+/** Has person-1 take person-9's place. */
+const replacement = {
+  replaces: { planPersonId: "plan-person-9", personId: "person-9" },
+};
+
 const removalInput = {
   planPersonId: "plan-person-1",
   personId: "person-1",
@@ -437,6 +442,74 @@ describe("schedule writes", () => {
         success: true,
         metadata: { ...removalInput, status: "D" },
       })
+    );
+  });
+
+  it("takes the replaced person off before adding the new one, and audits both", async () => {
+    const { client, recordActivity, create, remove } = setup();
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).resolves.toStrictEqual({ success: true, data: { id: "plan-person-1" } });
+
+    expect(remove).toHaveBeenCalledExactlyOnceWith("plan-person-9", {
+      ...LOCATION,
+      personId: "person-9",
+    });
+    expect(remove).toHaveBeenCalledBefore(create);
+    expect(recordActivity).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        eventType: "schedule_attempt",
+        metadata: {
+          planPersonId: "plan-person-1",
+          oneOff: false,
+          replacedPlanPersonId: "plan-person-9",
+        },
+      })
+    );
+  });
+
+  it("adds nobody when the replaced person can't be taken off", async () => {
+    const { client, create, remove } = setup();
+    remove.mockReturnValueOnce(missingPlanPerson());
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).rejects.toMatchObject({
+      _tag: "NotFound",
+      message:
+        "This person is no longer on the plan in Planning Center. Refresh to see the current lineup.",
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("says who is off the plan when only the new person was refused", async () => {
+    const { client, create } = setup();
+    create.mockReturnValueOnce(
+      Effect.fail(
+        new PlanningCenterApiError({ status: 422, message: "Not allowed" })
+      )
+    );
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).rejects.toThrow(
+      "They were taken off, but the new person couldn’t be added."
     );
   });
 

@@ -16,7 +16,7 @@ import type { PeopleToCheck } from "@/lib/route-search";
 
 const render = async (show: PeopleToCheck, conflicts: RosterConflicts) => {
   const list: ComponentProps<typeof LineupPeople> = {
-    plan: { serviceTypeId: "service-1", planId: "plan-1" },
+    plan: { serviceTypeId: "service-1", planId: "plan-1", dateKey: null },
     groups: [],
     isLoading: false,
     conflicts,

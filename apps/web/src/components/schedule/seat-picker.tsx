@@ -41,7 +41,8 @@ export interface PickerSeat {
   position: TeamPosition;
 }
 
-const PickerChoices = ({
+/** Everyone who could take a seat, best first. */
+export const PickerChoices = ({
   seat: { serviceTypeId, planId, dateKey, position },
   onChoose,
 }: {
