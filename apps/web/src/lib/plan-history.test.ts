@@ -257,6 +257,22 @@ describe("the run sheet's undo history", () => {
     });
   });
 
+  it("restores a removed section whole, and removes it whole again", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "restore",
+      itemId: "welcome",
+      removedWith: ["prayer", "sermon"],
+    });
+
+    take(history, "undo", [], new Set(["welcome", "prayer", "sermon"]));
+    expect(take(history, "redo", plan)?.change).toStrictEqual({
+      kind: "remove",
+      itemId: "welcome",
+      removedWith: ["prayer", "sermon"],
+    });
+  });
+
   it("can try a refused undo again", () => {
     const history = createPlanHistory();
     history.record({

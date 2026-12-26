@@ -126,6 +126,20 @@ interface PendingDelete {
 export const isOptimisticItemId = (itemId: string) =>
   itemId.startsWith("optimistic-");
 
+const removalMessage = (
+  { title }: PlanItem,
+  along: number,
+  to: SongMove | undefined
+): string => {
+  const name = `“${title || "Untitled item"}”`;
+  if (to !== undefined) {
+    return `Moved ${name} to ${to.dateLabel}`;
+  }
+  return along === 0
+    ? `Removed ${name}`
+    : `Removed ${name} and ${along} ${along === 1 ? "row" : "rows"}`;
+};
+
 export const usePlanTabController = ({
   serviceTypeId,
   planId,
@@ -554,55 +568,69 @@ export const usePlanTabController = ({
   };
 
   /**
-   * Hides the item now and deletes it once the undo window passes. With `to`, its song is put
-   * on that plan first, and stays here if it can't be.
+   * Hides the item, and any rows it takes along, now and deletes them once the undo window
+   * passes. With `to`, its song is put on that plan first, and stays here if it can't be.
    */
-  const hideItem = (item: PlanItem, to?: SongMove) => {
-    const itemId = item.id;
+  const hideItem = (
+    item: PlanItem,
+    { to, along = [] }: { to?: SongMove; along?: readonly PlanItem[] } = {}
+  ) => {
     const { song } = item;
+    const rows = [item, ...along];
     const move =
       to === undefined || song === null
         ? null
         : moveSongToSet(queryClient, to, { ...item, song });
-    setPendingDeleteIds((current) => new Set(current).add(itemId));
-    const name = `“${item.title || "Untitled item"}”`;
-    const message =
-      to === undefined ? `Removed ${name}` : `Moved ${name} to ${to.dateLabel}`;
-    const toastId = toast(message, {
+    const bringBack = () => {
+      history.forgetRestore(item.id);
+      for (const { id } of rows) {
+        restoreItem(id);
+      }
+    };
+    setPendingDeleteIds(
+      (current) => new Set([...current, ...rows.map(({ id }) => id)])
+    );
+    const toastId = toast(removalMessage(item, along.length, to), {
       duration: DELETE_UNDO_WINDOW_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          history.forgetRestore(itemId);
-          restoreItem(itemId);
-        },
-      },
+      action: { label: "Undo", onClick: bringBack },
     });
-    pendingDeletes.current.set(itemId, {
-      item,
-      toastId,
-      move,
-      timer: setTimeout(() => {
-        void commitDelete(itemId);
-      }, DELETE_UNDO_WINDOW_MS),
-    });
+    for (const row of rows) {
+      pendingDeletes.current.set(row.id, {
+        item: row,
+        toastId,
+        move,
+        timer: setTimeout(() => {
+          void commitDelete(row.id);
+        }, DELETE_UNDO_WINDOW_MS),
+      });
+    }
     if (move !== null) {
       void (async () => {
         if (!(await move.saved)) {
-          history.forgetRestore(itemId);
-          restoreItem(itemId);
+          bringBack();
         }
       })();
     }
   };
 
-  const removeItem = (itemId: string) => {
-    const item = items.find((candidate) => candidate.id === itemId);
-    if (item === undefined || isOptimisticItemId(itemId)) {
+  /** The rows still on the plan, without any whose save hasn't answered. */
+  const savedRows = (itemIds: readonly string[]) => {
+    const wanted = new Set(itemIds);
+    return items.filter(({ id }) => wanted.has(id) && !isOptimisticItemId(id));
+  };
+
+  /** Takes an item off, and with a header the rows named, as one change. */
+  const removeItem = (itemId: string, removedWith: readonly string[] = []) => {
+    const [item] = savedRows([itemId]);
+    if (item === undefined) {
       return;
     }
-    hideItem(item);
-    history.record({ kind: "restore", itemId });
+    hideItem(item, { along: savedRows(removedWith) });
+    history.record({
+      kind: "restore",
+      itemId,
+      ...(removedWith.length === 0 ? undefined : { removedWith }),
+    });
   };
 
   /** Takes a song to another plan, with its key, arrangement, details and team notes. */
@@ -611,7 +639,7 @@ export const usePlanTabController = ({
     if (item === undefined || isOptimisticItemId(itemId)) {
       return;
     }
-    hideItem(item, to);
+    hideItem(item, { to });
     history.record({ kind: "restore", itemId, to });
   };
 
@@ -935,13 +963,18 @@ export const usePlanTabController = ({
         return;
       }
       case "restore": {
-        restoreItem(change.itemId);
+        for (const id of [change.itemId, ...(change.removedWith ?? [])]) {
+          restoreItem(id);
+        }
         return;
       }
       case "remove": {
         const item = items.find((candidate) => candidate.id === change.itemId);
         if (item !== undefined) {
-          hideItem(item, change.to);
+          hideItem(item, {
+            to: change.to,
+            along: savedRows(change.removedWith ?? []),
+          });
         }
         return;
       }
