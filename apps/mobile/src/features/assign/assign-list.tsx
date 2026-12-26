@@ -21,6 +21,7 @@ import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { ScheduleStatus } from "../../design/status";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { ReadStatus } from "../plan/read-status";
 import { filled } from "../plan/roster";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
@@ -63,6 +64,8 @@ const styles = StyleSheet.create({
     rowGap: 4,
     alignItems: "center",
   },
+  /** At the largest text sizes, so what follows wraps under it. */
+  ownRow: { width: "100%" },
   dates: { paddingHorizontal: 16, marginTop: -6, marginBottom: 6 },
   selected: { backgroundColor: colors.surfaceHighlight },
   error: {
@@ -226,6 +229,7 @@ export const AssignList = ({
 }) => {
   const { slot, candidates, canSchedule, refresh } = model;
   const filledCount = filled(slot.position);
+  const isAccessibilitySize = useIsAccessibilitySize();
   const stepper = (
     <SlotStepper slot={slot} writer={model.writer} canSchedule={canSchedule} />
   );
@@ -329,7 +333,7 @@ export const AssignList = ({
           )}
           <View>
             <View style={styles.header}>
-              <View style={{ flexGrow: 1, flexShrink: 1 }}>
+              <View style={isAccessibilitySize ? styles.ownRow : { flex: 1 }}>
                 <SectionHeader title="Add someone" />
                 <SlotFacts
                   position={slot.position}
