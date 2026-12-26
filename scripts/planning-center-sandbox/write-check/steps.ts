@@ -769,6 +769,87 @@ const swapSong: Step = {
   },
 };
 
+const swapKeeps: Step = {
+  name: "What does an item keep when its song is swapped?",
+  run: async (context) => {
+    const { church, scratch, place } = context;
+    const [from, to] = scratch.songs;
+    const { id } = await songItem(context);
+    const path = `${planPath(context)}/items/${id}`;
+    const change = async (attributes: WriteBody["attributes"]) => {
+      const { status: code } = await church.write("PATCH", path, {
+        type: "Item",
+        attributes,
+      });
+      return {
+        code,
+        item: required(await church.get(path), "changed item"),
+      };
+    };
+    const key = await church.write(
+      "POST",
+      `songs/${from.id}/arrangements/${from.arrangementId}/keys`,
+      { type: "Key", attributes: { name: "Check", starting_key: "G" } }
+    );
+    const person = await assign(context, "morgan", "Keys");
+    const leader = await church.write("POST", `${path}/item_assignments`, {
+      type: "ItemAssignment",
+      attributes: {
+        assignable_type: "Person",
+        assignable_id: sandboxPeople.morgan,
+      },
+    });
+    const [category] = await church.list(
+      `service_types/${place.serviceTypeId}/item_note_categories`
+    );
+    const note = await church.write("POST", `${path}/item_notes`, {
+      type: "ItemNote",
+      attributes: {
+        content: "Quiet start",
+        item_note_category_id: category?.id ?? null,
+      },
+    });
+    const facts = async (item: Awaited<ReturnType<typeof change>>["item"]) => {
+      const notes = await church.list(`${path}/item_notes`);
+      const read = await church.peek(`${path}?include=item_assignments`);
+      return [
+        `key ${relatedId(item, "key") === undefined ? "none" : "set"}`,
+        `own sequence ${JSON.stringify(item.attributes.custom_arrangement_sequence ?? null)}`,
+        `leaders ${read.rows.filter(({ type }) => type === "ItemAssignment").length}`,
+        `notes ${notes.length}`,
+      ].join(", ");
+    };
+    const start = await change({
+      key_id: key.data?.id ?? null,
+      custom_arrangement_sequence: ["Verse 1", "Chorus 1"],
+    });
+    const before = await facts(start.item);
+    const swapped = await change({
+      song_id: to.id,
+      arrangement_id: to.arrangementId,
+    });
+    const after = await facts(swapped.item);
+    const cleared = await change({ custom_arrangement_sequence: [] });
+    const sequence = JSON.stringify(
+      cleared.item.attributes.custom_arrangement_sequence ?? null
+    );
+    if (note.data !== null) {
+      await church.write("DELETE", `${path}/item_notes/${note.data.id}`);
+    }
+    if (leader.data !== null) {
+      await church.write(
+        "DELETE",
+        `${path}/item_assignments/${leader.data.id}`
+      );
+    }
+    await unassign(context, "morgan", person);
+    await change({ song_id: from.id, arrangement_id: from.arrangementId });
+    return answered(
+      `Before: ${before}. After sending only the song and arrangement (${swapped.code}): ${after}. Sending an empty sequence (${cleared.code}) leaves ${sequence}. Setting up answered ${[key, leader, note].map(({ status: code }) => code).join(", ")}.`
+    );
+  },
+};
+
 /** The write is not in Planning Center’s API reference, so the likely bodies are tried in turn. */
 const leaderBodies: readonly Omit<WriteBody, "type">[] = [
   { attributes: { person_id: sandboxPeople.morgan } },
@@ -1029,6 +1110,7 @@ export const steps: readonly Step[] = [
   movePosition,
   swapPeople,
   swapSong,
+  swapKeeps,
   songLeader,
   blockSomeoneElse,
   reminders,
