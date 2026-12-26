@@ -37,6 +37,7 @@ const saveLabel = (verb: "Add" | "Save", plans: number): string => {
 export const LaterPlansForm = ({
   title = "Use on other plans",
   source,
+  children,
   rows,
   verb = "Save",
   save,
@@ -48,6 +49,8 @@ export const LaterPlansForm = ({
 }: {
   title?: string;
   source: ReactNode;
+  /** A choice to make before the plans. */
+  children?: ReactNode;
   rows: readonly LaterPlanRow[];
   verb?: "Add" | "Save";
   /** The button, when ticked plans aren’t what it counts. */
@@ -78,6 +81,7 @@ export const LaterPlansForm = ({
         <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
         <ResponsiveDialogDescription>{source}</ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
+      {children}
       <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain max-md:px-4">
         {failure === null ? null : (
           <InlineRetry label="Couldn’t load every plan." failure={failure} />
