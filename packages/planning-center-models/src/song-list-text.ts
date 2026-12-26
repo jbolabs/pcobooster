@@ -28,7 +28,7 @@ const BRACKETED_KEY = new RegExp(
   "gu"
 );
 const KEY_AT_END = new RegExp(
-  `(?:\\s*[-\\u2013\\u2014|,:]\\s*|\\s+)(?:(?:[Kk]ey(?: of)?:?|[Ii]n)\\s+)?${KEY}$`,
+  `(?:\\s*[-\\u2013\\u2014|,:]\\s*|\\s+)(?:(?:(?:[Ii]n (?:the )?)?[Kk]ey(?: of)?:?|[Ii]n)\\s+)?${KEY}$`,
   "u"
 );
 /** Who it is by or who leads it often follows one of these. */

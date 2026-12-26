@@ -62,7 +62,7 @@ describe(parseSongList, () => {
           "Sunday set:",
           "",
           "1. Way Maker (Leeland) - E",
-          "2) Goodness of God in Ab",
+          "2) Goodness of God in the key of Ab",
           "• 10,000 Reasons (G)",
           "- Who I Am",
           "Holy Spirit - Sarah https://youtu.be/abc",
@@ -75,7 +75,7 @@ describe(parseSongList, () => {
         key: "E",
       },
       {
-        text: "Goodness of God in Ab",
+        text: "Goodness of God in the key of Ab",
         titles: ["Goodness of God"],
         key: "Ab",
       },
