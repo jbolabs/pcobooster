@@ -1,6 +1,9 @@
 import { weekConflicts } from "@pcobooster/client/team-away";
 import type { AwayMember } from "@pcobooster/client/team-away";
-import type { TeamPositions } from "@pcobooster/contracts/http/people-schemas";
+import type {
+  PeopleDashboardActivity,
+  TeamPositions,
+} from "@pcobooster/contracts/http/people-schemas";
 import type { PlanControls } from "@pcobooster/planning-center-models/access";
 import { passedPreferences } from "@pcobooster/planning-center-models/passed-preferences";
 import type { ServingWeek } from "@pcobooster/planning-center-models/passed-preferences";
@@ -24,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
+import { TirednessScore } from "@/components/people/tiredness-score";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
@@ -41,6 +45,7 @@ import {
 import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
@@ -49,7 +54,9 @@ import {
 } from "@/hooks/use-planning-center-access";
 import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
+import { useTeamTiredness } from "@/hooks/use-team-tiredness";
 import type { WeekPlan } from "@/hooks/use-weeks";
+import { isWaiting } from "@/lib/is-waiting";
 import { ReplayMask } from "@/lib/replay-mask";
 
 const NO_MEMBERS: readonly WeekPerson[] = [];
@@ -59,12 +66,15 @@ const PersonName = ({
   served,
   weekCount,
   passed,
+  tirednessDays,
 }: {
   person: WeekPerson;
   served: number;
   weekCount: number;
   /** What they asked for that these weeks go against. */
   passed: readonly string[];
+  /** The days behind how tired they are: null while read, undefined when they can't be. */
+  tirednessDays: PeopleDashboardActivity["tirednessDays"] | null | undefined;
 }) => {
   const { people: canSeePeople } = useSectionAccess();
   return (
@@ -83,8 +93,16 @@ const PersonName = ({
             <ReplayMask>{person.name}</ReplayMask>
           )}
         </span>
-        <span className="text-muted-foreground text-xs font-normal tabular-nums">
-          {served} of {weekCount}
+        <span className="flex flex-wrap items-baseline gap-x-2 text-xs font-normal whitespace-nowrap">
+          <span className="text-muted-foreground tabular-nums">
+            {served} of {weekCount}
+          </span>
+          {tirednessDays === null ? (
+            <Skeleton variant="text" className="h-3 w-12" />
+          ) : null}
+          {tirednessDays === null || tirednessDays === undefined ? null : (
+            <TirednessScore days={tirednessDays} />
+          )}
         </span>
         {passed.map((preference) => (
           <span
@@ -314,6 +332,13 @@ export const WeeksPeopleTeam = ({
       query.data !== undefined &&
       query.data !== null,
   });
+  const tiredness = useTeamTiredness(
+    query.data?.members ?? NO_MEMBERS,
+    positions.data !== undefined
+  );
+  // Its place is held, so rows don't move under a finger as scores arrive.
+  const tirednessWaits =
+    isWaiting(query) || isWaiting(positions) || tiredness.isPending;
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
@@ -378,6 +403,10 @@ export const WeeksPeopleTeam = ({
                   servingWeeks(person.id, weeks, cells, positions.data),
                   orgTimeZone
                 )}
+                tirednessDays={
+                  tiredness.daysById.get(person.id) ??
+                  (tirednessWaits ? null : undefined)
+                }
               />
             </th>
             {weeks.map((week, index) => {
