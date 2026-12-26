@@ -18,6 +18,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -48,6 +49,7 @@ import {
 } from "@/components/ui/drawer";
 import { Item, ItemList } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { toPlanDateKey } from "@/hooks/use-position-candidates";
@@ -56,6 +58,7 @@ import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
 import { useSongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
+import { addWithUndo } from "@/lib/schedule/add-with-undo";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +83,6 @@ interface ScheduleViewTabProps {
   onClearSlot: () => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   onAddPosition?: AddPosition;
-  onScheduleSuccess?: () => void;
   onScheduleError: (message: string) => void;
 }
 
@@ -120,7 +122,6 @@ const TemporaryFilledPersonRow = ({
   planId,
   teamId,
   positionId,
-  onSuccess,
   onError,
 }: {
   person: FilledPositionPerson;
@@ -128,7 +129,6 @@ const TemporaryFilledPersonRow = ({
   planId?: string | null;
   teamId?: string | null;
   positionId?: string | null;
-  onSuccess?: () => void;
   onError?: (message: string) => void;
 }) => {
   const currentStatus: PlanPersonStatusValue =
@@ -160,7 +160,6 @@ const TemporaryFilledPersonRow = ({
           teamId={teamId}
           positionId={positionId}
           currentStatus={currentStatus}
-          onSuccess={onSuccess}
           onError={onError}
         />
       </div>
@@ -232,7 +231,6 @@ interface SchedulePeopleListProps {
   selectedPosition: string | null;
   teamName?: string;
   positionName?: string;
-  onScheduleSuccess?: () => void;
   onScheduleError: (message: string) => void;
 }
 
@@ -326,10 +324,28 @@ const SchedulePeopleList = ({
   selectedPosition,
   teamName,
   positionName,
-  onScheduleSuccess,
   onScheduleError,
   showHistory,
 }: SchedulePeopleListProps) => {
+  const queryClient = useQueryClient();
+  const isNewPress = useDoubleClickGuard();
+  const slot = slotOf({
+    serviceTypeId: selectedServiceTypeId,
+    planId: selectedPlanId,
+    teamId: selectedTeam,
+    positionId: selectedPosition,
+    teamName,
+    positionName,
+  });
+  const handleSchedule = (person: PersonWithAvailability) => {
+    if (slot !== null && isNewPress()) {
+      void addWithUndo(
+        queryClient,
+        { slot, person, oneOff: selectedSlotUsesCustomPosition },
+        false
+      );
+    }
+  };
   const peopleLoading = candidateList?.isLoading ?? false;
   const missingParts = missingPartsOf(candidateList);
   const revealClassName = useRevealOnLoad(peopleLoading);
@@ -379,11 +395,10 @@ const SchedulePeopleList = ({
       positionId={selectedPosition}
       teamName={teamName}
       positionName={positionName}
-      oneOff={selectedSlotUsesCustomPosition}
       {...missingParts}
       songsDone={songsDone}
       showHistory={showHistory}
-      onScheduleSuccess={onScheduleSuccess}
+      onSchedule={handleSchedule}
       onScheduleError={onScheduleError}
     />
   );
@@ -414,7 +429,6 @@ const SchedulePeopleList = ({
                 planId={selectedPlanId}
                 teamId={selectedTeam}
                 positionId={selectedPosition}
-                onSuccess={onScheduleSuccess}
                 onError={onScheduleError}
               />
             ))}
@@ -461,14 +475,7 @@ const SchedulePeopleList = ({
                 ...offRosterFilled.map((person) => person.name),
               ]
             )}
-            slot={slotOf({
-              serviceTypeId: selectedServiceTypeId,
-              planId: selectedPlanId,
-              teamId: selectedTeam,
-              positionId: selectedPosition,
-              teamName,
-              positionName,
-            })}
+            slot={slot}
             memberIds={memberIdsOf(candidateList)}
           />
         </ItemList>
@@ -515,7 +522,6 @@ const ScheduleViewContent = ({
   onClearSlot,
   getSlotIntentProps,
   onAddPosition,
-  onScheduleSuccess,
   onScheduleError,
 }: ScheduleViewTabProps) => {
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -647,7 +653,6 @@ const ScheduleViewContent = ({
             selectedPosition={selectedPosition}
             teamName={selectedSlotInfo?.teamName}
             positionName={selectedSlotInfo?.positionName}
-            onScheduleSuccess={onScheduleSuccess}
             onScheduleError={onScheduleError}
           />
         </PageScrollArea>

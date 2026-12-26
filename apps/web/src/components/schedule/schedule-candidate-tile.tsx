@@ -29,9 +29,7 @@ import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
 import type { SongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
@@ -121,12 +119,10 @@ const ScheduleCandidateAction = ({
   isScheduled,
   isConfirmed,
   isDeclined,
-  isScheduling,
   canSchedule,
   disableReason,
   notNotified,
   onSchedule,
-  onScheduleSuccess,
   onScheduleError,
 }: {
   person: PersonWithAvailability;
@@ -140,12 +136,10 @@ const ScheduleCandidateAction = ({
   isScheduled: boolean;
   isConfirmed: boolean;
   isDeclined: boolean;
-  isScheduling: boolean;
   canSchedule: boolean;
   disableReason?: string;
   notNotified: boolean;
   onSchedule: () => void;
-  onScheduleSuccess?: () => void;
   onScheduleError?: (message: string) => void;
 }) => {
   // Someone who declined while on the slot has "Declined" in their status menu.
@@ -177,7 +171,6 @@ const ScheduleCandidateAction = ({
           teamId={teamId}
           positionId={positionId}
           currentStatus={getCurrentStatus(isConfirmed, isDeclined)}
-          onSuccess={onScheduleSuccess}
           onError={onScheduleError}
         />
       ) : (
@@ -185,26 +178,13 @@ const ScheduleCandidateAction = ({
           variant="secondary"
           size="sm"
           className="shrink-0 max-sm:h-10"
-          aria-label={
-            isScheduling
-              ? "Adding person to position"
-              : "Add person to position"
-          }
-          disabled={!canSchedule || isScheduling}
+          aria-label="Add person to position"
+          disabled={!canSchedule}
           onClick={onSchedule}
           title={disableReason}
         >
-          {isScheduling ? (
-            <>
-              <Spinner className="size-3.5" />
-              Adding
-            </>
-          ) : (
-            <>
-              <Plus aria-hidden />
-              Add
-            </>
-          )}
+          <Plus aria-hidden />
+          Add
         </Button>
       )}
     </div>
@@ -222,7 +202,6 @@ export interface ScheduleCandidateTileProps {
   positionId?: string | null;
   teamName?: string | null;
   positionName?: string | null;
-  oneOff?: boolean;
   /** History or availability is still loading. */
   scorePending?: boolean;
   /** History didn't load. */
@@ -231,7 +210,7 @@ export interface ScheduleCandidateTileProps {
   songsDone: SongsDone | null;
   /** Show the day bars of their schedule around the plan. */
   showHistory?: boolean;
-  onScheduleSuccess?: () => void;
+  onSchedule: (person: PersonWithAvailability) => void;
   onScheduleError?: (message: string) => void;
 }
 
@@ -421,11 +400,6 @@ const CandidateHistory = ({
   </div>
 );
 
-const ScheduleErrorLine = ({ error }: { error: string | null }) =>
-  error === null || error === "" ? null : (
-    <p className="text-destructive basis-full pb-2 text-xs">{error}</p>
-  );
-
 const ScheduleCandidateIdentity = ({
   fullName,
   isUnavailableForSlot,
@@ -460,41 +434,22 @@ export const ScheduleCandidateTile = ({
   positionId,
   teamName,
   positionName,
-  oneOff = false,
   scorePending = false,
   historyUnknown = false,
   songsDone,
   showHistory = true,
-  onScheduleSuccess,
+  onSchedule,
   onScheduleError,
 }: ScheduleCandidateTileProps) => {
   const isConfirmed = person.isConfirmedForSelectedPlanPosition === true;
   const isDeclined = person.isDeclinedForSelectedPlanPosition === true;
   const isBlocked = person.isBlockedForDate === true;
-  const fromServerScheduled =
+  const isScheduled =
     person.isScheduledForSelectedPlanPosition === true || isConfirmed;
 
   const missingSelection = [serviceTypeId, planId, teamId, positionId].some(
     (id) => !isNonEmptyString(id)
   );
-  const canScheduleForHook =
-    !missingSelection && !isBlocked && !isDeclined && !fromServerScheduled;
-
-  const { isScheduling, scheduleSuccess, scheduleError, handleSchedule } =
-    useSchedulePlanPerson({
-      serviceTypeId,
-      planId,
-      teamId,
-      positionId,
-      teamName,
-      positionName,
-      canSchedule: canScheduleForHook,
-      onScheduleSuccess,
-      onScheduleError,
-      oneOff,
-    });
-
-  const isScheduled = fromServerScheduled || scheduleSuccess;
 
   const selectedPlanAssignments = otherPlanAssignments(
     person.selectedPlanAssignmentLabels ?? [],
@@ -578,14 +533,12 @@ export const ScheduleCandidateTile = ({
           isScheduled={isScheduled}
           isConfirmed={isConfirmed}
           isDeclined={isDeclined}
-          isScheduling={isScheduling}
           canSchedule={canSchedule}
           disableReason={disableReason}
           notNotified={notNotified}
           onSchedule={() => {
-            handleSchedule(person);
+            onSchedule(person);
           }}
-          onScheduleSuccess={onScheduleSuccess}
           onScheduleError={onScheduleError}
         />
       </div>
@@ -597,8 +550,6 @@ export const ScheduleCandidateTile = ({
         pending={scorePending}
         unknown={historyUnknown}
       />
-
-      <ScheduleErrorLine error={scheduleError} />
     </article>
   );
 };
