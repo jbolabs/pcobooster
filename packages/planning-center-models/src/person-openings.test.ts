@@ -5,6 +5,7 @@ import type {
 import {
   canTakeOver,
   openingsFor,
+  standingOn,
   teamsToSchedule,
 } from "@pcobooster/planning-center-models/person-openings";
 import type {
@@ -137,5 +138,46 @@ describe("whose teams can be scheduled from their page", () => {
 
   it("is only the teams a scheduler leads", () => {
     expect(teamsFor("Scheduler")).toStrictEqual(["band"]);
+  });
+});
+
+const standing = (...positions: TeamPosition[]) =>
+  standingOn(band(...positions), "dakota", plays);
+
+describe("where someone stands on a plan", () => {
+  it("says what they are on, or said no to, before what is open", () => {
+    const open = position("keys", { neededCount: 1 });
+    expect(
+      standing(open, position("drums", { filledPeople: [dakota] }))
+    ).toMatchObject({ kind: "on", position: { name: "drums" } });
+    expect(
+      standing(
+        open,
+        position("bass", {
+          declinedPeople: [
+            {
+              planPersonId: "pp-1",
+              personId: "dakota",
+              name: "Dakota Bennett",
+              photoThumbnailUrl: null,
+              reason: null,
+            },
+          ],
+        })
+      )
+    ).toMatchObject({ kind: "declined", position: { name: "bass" } });
+  });
+
+  it("offers their open positions, or all of theirs when none is open", () => {
+    const bass = position("bass", { neededCount: 0 });
+    const drums = position("drums", { neededCount: 1 });
+    expect(
+      standing(position("keys", { neededCount: 1 }), bass, drums)
+    ).toMatchObject({ kind: "off", open: true, positions: [{ name: "keys" }] });
+    expect(standing(bass, drums)).toMatchObject({
+      kind: "off",
+      open: false,
+      positions: [{ name: "bass" }],
+    });
   });
 });
