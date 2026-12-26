@@ -123,8 +123,8 @@ export const WeeksTeamHeading = ({
         scope="rowgroup"
         className={`${headingClassName} ${positionColumnWidth} sticky left-0 z-10 px-3.5 py-2 text-left text-sm font-semibold`}
       >
-        <span className="flex items-center justify-between gap-1">
-          <span className="min-w-0 truncate">{teamName}</span>
+        <span className="flex flex-wrap items-center justify-between gap-x-1">
+          {teamName}
           <TradeWeeks
             serviceTypeId={serviceTypeId}
             teamId={teamId}
