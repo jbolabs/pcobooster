@@ -515,6 +515,7 @@ const OpenSlotsRow = ({
       seat={seat}
       title={title}
       label={label}
+      canClose
       className={rosterRowClassName}
     >
       {content}

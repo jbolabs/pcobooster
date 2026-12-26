@@ -387,6 +387,7 @@ const OpenPositionRow = ({
         label={label}
         size="flush"
         announce
+        canClose
         triggerProps={getSlotIntentProps(slot)}
       >
         {content}

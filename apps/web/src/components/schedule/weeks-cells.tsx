@@ -189,6 +189,7 @@ const OpenSlots = ({
       }}
       title={position.name}
       label={label}
+      canClose
     >
       {content}
     </SeatPicker>

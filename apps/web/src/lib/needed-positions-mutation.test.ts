@@ -2,7 +2,10 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { neededPositionsMutationOptions } from "@/lib/needed-positions-mutation";
+import {
+  closeSpotsMutationOptions,
+  neededPositionsMutationOptions,
+} from "@/lib/needed-positions-mutation";
 import { queryKeys } from "@/lib/query-keys";
 
 const position = { id: "alto", teamId: "vocals", name: "Alto" };
@@ -166,5 +169,56 @@ describe(neededPositionsMutationOptions, () => {
     await remove();
     await remove();
     expect(closed).toStrictEqual(["Alto after 2"]);
+  });
+});
+
+describe(closeSpotsMutationOptions, () => {
+  const plan = { serviceTypeId: "youth", planId: "small-groups" };
+  const closeTwo = async (
+    client: QueryClient,
+    undone: boolean,
+    close: (input: { count: number }) => Promise<{ openCount: number }>
+  ) =>
+    await captureFailure(
+      client
+        .getMutationCache()
+        .build(
+          client,
+          closeSpotsMutationOptions(
+            client,
+            plan,
+            Promise.resolve(undone),
+            close
+          )
+        )
+        .execute({ ...plan, position, count: 2 })
+    );
+
+  it("shows the spots closed while they are being closed", async () => {
+    const client = setup(3);
+    const seen: unknown[] = [];
+    await closeTwo(client, false, async ({ count }) => {
+      seen.push([count, read(client)?.neededCount]);
+      return await Promise.resolve({ openCount: 1 });
+    });
+    expect(seen).toStrictEqual([[2, 1]]);
+    expect(read(client)).toMatchObject({ neededCount: 1 });
+  });
+
+  it("opens them again on screen when undone, without writing", async () => {
+    const client = setup(3);
+    const failure = await closeTwo(client, true, () => {
+      throw new Error("Wrote after Undo");
+    });
+    expect(failure).toBeNull();
+    expect(read(client)).toMatchObject({ neededCount: 3 });
+  });
+
+  it("opens them again on screen when Planning Center refuses", async () => {
+    const client = setup(3);
+    await closeTwo(client, false, () => {
+      throw new Error("Refused");
+    });
+    expect(read(client)).toMatchObject({ neededCount: 3 });
   });
 });

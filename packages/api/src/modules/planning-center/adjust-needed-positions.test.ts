@@ -131,6 +131,43 @@ describe(adjustNeededPositions, () => {
     ).not.toHaveBeenCalled();
   });
 
+  it("removes several open slots, from the last record back", async () => {
+    const { dependencies, catalogService } = createFixture([
+      needed("np-1", "team-av", "Camera 1", 3),
+      needed("np-2", "team-av", "Camera 1", 2),
+    ]);
+
+    const result = await Effect.runPromise(
+      adjustNeededPositions(
+        { ...camera, change: "remove", count: 4 },
+        dependencies
+      )
+    );
+
+    expect(result).toStrictEqual({ openCount: 1 });
+    expect(
+      catalogService.deleteServiceTypePlanNeededPosition
+    ).toHaveBeenCalledWith("st-1", "plan-1", "np-2");
+    expect(
+      catalogService.updateServiceTypePlanNeededPositionQuantity
+    ).toHaveBeenCalledWith("st-1", "plan-1", "np-1", 1);
+  });
+
+  it("removes only the slots still open when asked for more", async () => {
+    const { dependencies } = createFixture([
+      needed("np-1", "team-av", "Camera 1", 2),
+    ]);
+
+    const result = await Effect.runPromise(
+      adjustNeededPositions(
+        { ...camera, change: "remove", count: 5 },
+        dependencies
+      )
+    );
+
+    expect(result).toStrictEqual({ openCount: 0 });
+  });
+
   it("opens the first slot of a position that has none", async () => {
     const { dependencies, catalogService } = createFixture([
       needed("np-1", "team-av", "Camera 2", 1),
