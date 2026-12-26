@@ -24,6 +24,7 @@ const planItem = (id: string, changes: Partial<PlanItem> = {}): PlanItem => ({
 });
 
 const plan = [planItem("welcome"), planItem("prayer"), planItem("sermon")];
+const planOf = (...ids: string[]) => ids.map((id) => planItem(id));
 const NOTHING_REMOVED: ReadonlySet<string> = new Set();
 
 const take = (
@@ -201,6 +202,34 @@ describe("the run sheet's undo history", () => {
     ]);
     expect(step?.change).toMatchObject({ note: { content: "Pad under" } });
     expect(step?.inverse).toMatchObject({ note: { content: "Pads out" } });
+  });
+
+  it("puts a whole section back, and moves it again on redo", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "message",
+      order: ["worship", "song", "message", "sermon"],
+      movedWith: ["sermon"],
+    });
+
+    const undone = take(
+      history,
+      "undo",
+      planOf("message", "sermon", "worship", "song")
+    );
+    expect(undone?.itemId).toBe("message");
+    const redone = take(
+      history,
+      "redo",
+      planOf("worship", "song", "message", "sermon")
+    );
+    expect(redone?.change).toStrictEqual({
+      kind: "move",
+      itemId: "message",
+      order: ["message", "sermon", "worship", "song"],
+      movedWith: ["sermon"],
+    });
   });
 
   it("sends a moved song to the same plan again on redo", () => {
