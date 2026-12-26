@@ -3,13 +3,25 @@ import {
   askedLabel,
   unansweredPeople,
 } from "@pcobooster/planning-center-models/people-to-check";
-import type { UnansweredPerson } from "@pcobooster/planning-center-models/people-to-check";
+import type {
+  UnansweredPerson,
+  UnansweredRequest,
+} from "@pcobooster/planning-center-models/people-to-check";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { getPlanPersonStatusMeta } from "@/components/schedule/plan-person-status";
+import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,12 +30,57 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
+import { answerAllWithUndo } from "@/lib/schedule/answer-all";
 import { unansweredText } from "@/lib/schedule/unanswered-text";
 
 interface Week {
   readonly dateKey: string;
   readonly label: string;
 }
+
+/** Records one answer to everything someone was asked, as when they said yes in person. */
+const AnswerAll = ({
+  serviceTypeId,
+  requests,
+  name,
+}: {
+  serviceTypeId: string;
+  requests: readonly UnansweredRequest[];
+  name: string;
+}) => {
+  const queryClient = useQueryClient();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button type="button" variant="ghost" size="sm" />}
+      >
+        Answer all
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        {(["confirmed", "declined"] as const).map((answer) => {
+          const { label, status } = getPlanPersonStatusMeta(answer);
+          return (
+            <DropdownMenuItem
+              key={answer}
+              onSelect={() => {
+                void answerAllWithUndo(
+                  queryClient,
+                  { serviceTypeId, requests, name },
+                  answer
+                );
+              }}
+            >
+              <span className="flex size-3.5 shrink-0 items-center justify-center">
+                <ScheduleStatusDot status={status} aria-hidden />
+              </span>
+              {label}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 const PersonRow = ({
   serviceTypeId,
@@ -38,6 +95,9 @@ const PersonRow = ({
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   const { canScheduleTeam } = usePlanControls(serviceTypeId);
+  const answerable = requests.filter(({ position }) =>
+    canScheduleTeam(position.teamId)
+  );
   return (
     <li className="flex gap-3 py-2.5 pr-1.5 pl-3.5">
       <Avatar className="max-[19rem]:hidden">
@@ -45,9 +105,16 @@ const PersonRow = ({
         <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-h-8 items-center text-sm font-medium">
+        <div className="flex min-h-8 items-center justify-between gap-3 text-sm font-medium">
           <ReplayMask>{person.name}</ReplayMask>
-        </span>
+          {answerable.length < 2 ? null : (
+            <AnswerAll
+              serviceTypeId={serviceTypeId}
+              requests={answerable}
+              name={person.name}
+            />
+          )}
+        </div>
         <ul>
           {requests.map((request) => {
             const week = weekOf.get(request.planId);
