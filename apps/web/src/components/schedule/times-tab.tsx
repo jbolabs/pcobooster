@@ -5,6 +5,7 @@ import {
 } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { Clock3, Plus } from "lucide-react";
+import { useState } from "react";
 
 import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
@@ -14,6 +15,7 @@ import {
   PlanTimeReadRow,
   PlanTimeRow,
 } from "@/components/schedule/plan-time-row";
+import { RepeatTimeDialog } from "@/components/schedule/repeat-time-dialog";
 import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/empty";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
+import { usePlansAfter } from "@/hooks/use-repeat-plan-time";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
 import { cn } from "@/lib/utils";
@@ -50,6 +53,7 @@ interface TimesPanelProps {
   onCommitEdit: ReturnType<typeof useTimesTabController>["commitEdit"];
   onPersist: ReturnType<typeof useTimesTabController>["persistIfChanged"];
   onDelete: ReturnType<typeof useTimesTabController>["removePlanTime"];
+  onRepeat: ((planTime: PlanTime) => void) | null;
 }
 
 const TimesPanel = ({
@@ -66,6 +70,7 @@ const TimesPanel = ({
   onCommitEdit,
   onPersist,
   onDelete,
+  onRepeat,
 }: TimesPanelProps) => (
   <Panel>
     <PanelHeading
@@ -121,6 +126,13 @@ const TimesPanel = ({
             onDelete={() => {
               onDelete(planTime);
             }}
+            onRepeat={
+              onRepeat === null
+                ? null
+                : () => {
+                    onRepeat(planTime);
+                  }
+            }
           />
         );
       })}
@@ -156,6 +168,8 @@ const TimesTabContent = ({
   } = useTimesTabController({ serviceTypeId, planId, seriesId });
   const { canChangeTime } = usePlanControls(serviceTypeId);
   const revealClassName = useRevealOnLoad(isLoading);
+  const { plan, later } = usePlansAfter(serviceTypeId, planId);
+  const [repeating, setRepeating] = useState<PlanTime | null>(null);
 
   const panelProps = {
     planTimes,
@@ -171,6 +185,7 @@ const TimesTabContent = ({
     onCommitEdit: commitEdit,
     onPersist: persistIfChanged,
     onDelete: removePlanTime,
+    onRepeat: later.length === 0 ? null : setRepeating,
   };
 
   const addTimeDialog = (
@@ -257,6 +272,18 @@ const TimesTabContent = ({
         </div>
       </PageScrollArea>
       {addTimeDialog}
+      {plan === null || serviceTypeId === null ? null : (
+        <RepeatTimeDialog
+          source={repeating}
+          plan={plan}
+          times={planTimes}
+          later={later}
+          serviceTypeId={serviceTypeId}
+          onClose={() => {
+            setRepeating(null);
+          }}
+        />
+      )}
     </>
   );
 };
