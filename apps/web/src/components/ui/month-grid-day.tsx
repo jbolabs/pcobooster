@@ -4,24 +4,22 @@ import { cn } from "cn";
 import type * as React from "react";
 
 const monthGridDayVariants = cva(
-  "hover:bg-muted/60 focus-visible:ring-ring/50 data-[selected=true]:ring-ring/40 flex aspect-square w-full flex-col items-start justify-between border text-left text-xs tabular-nums outline-none focus-visible:ring-2 data-[selected=true]:ring-2",
+  "hover:bg-muted/60 focus-visible:ring-ring/50 data-[selected=true]:ring-ring/40 flex aspect-square w-full flex-col items-start justify-between text-left text-xs tabular-nums outline-none focus-visible:ring-2 data-[selected=true]:ring-2",
   {
     variants: {
       size: {
-        sm: "min-h-7 rounded-sm p-1",
-        default: "rounded-md p-1.5",
-        lg: "min-h-10 rounded-md p-1 sm:min-h-16 sm:p-2",
+        sm: "max-h-12 min-h-7 items-center justify-center rounded-xl text-sm",
+        default: "rounded-xl p-1.5",
+        lg: "min-h-10 rounded-xl p-1 sm:min-h-16 sm:p-2",
       },
       tone: {
-        empty: "border-hairline text-muted-foreground",
-        light: "border-hairline bg-muted text-foreground",
-        busy: "border-hairline bg-status-confirmed-bright/10 text-foreground",
-        peak: "border-hairline bg-status-confirmed-bright/20 text-foreground",
-        confirmed:
-          "border-status-confirmed/30 bg-status-confirmed/15 text-status-confirmed",
-        scheduled:
-          "border-status-scheduled/35 bg-status-scheduled/15 text-status-scheduled",
-        rehearsal: "border-muted-foreground/20 bg-muted text-foreground",
+        empty: "text-foreground",
+        light: "bg-muted/60 text-foreground",
+        busy: "bg-status-confirmed-bright/15 text-foreground",
+        peak: "bg-status-confirmed-bright/30 text-foreground",
+        confirmed: "bg-status-confirmed/15 text-foreground font-semibold",
+        scheduled: "bg-status-scheduled/15 text-foreground font-semibold",
+        rehearsal: "bg-muted text-foreground font-semibold",
       },
       /** Diagonal stripes over the tone: they can't serve that day. */
       blocked: {

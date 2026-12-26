@@ -1,5 +1,4 @@
 import type { PersonPosition } from "@pcobooster/contracts/http/people-schemas";
-import { Users } from "lucide-react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { AddPersonPosition } from "@/components/people/add-person-position";
@@ -159,7 +158,6 @@ export const PersonPositions = ({ personId }: { personId: string }) => {
   return (
     <Panel>
       <PanelHeading
-        icon={<Users />}
         title="Positions"
         action={
           canSchedule &&

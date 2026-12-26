@@ -7,7 +7,6 @@ import {
 } from "../../harness/launch-options";
 import {
   initialServiceTypeSelection,
-  myRows,
   serviceTypeSummary,
   visibleRows,
   windowFooter,
@@ -111,21 +110,6 @@ describe(visibleRows, () => {
     expect(
       visibleRows({ ...base, recent, window: "recent" }).map((r) => r.planId)
     ).toStrictEqual(["newer", "older"]);
-  });
-});
-
-describe(myRows, () => {
-  it("keeps the person's plans inside the window, and none for recent plans", () => {
-    const input = {
-      upcoming,
-      myPlanIds: new Set(["soon", "later"]),
-      timeZone: TIME_ZONE,
-      now: NOW,
-    };
-    expect(
-      myRows({ ...input, window: "next60Days" }).map((r) => r.planId)
-    ).toStrictEqual(["soon"]);
-    expect(myRows({ ...input, window: "recent" })).toStrictEqual([]);
   });
 });
 

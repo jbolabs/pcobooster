@@ -1,4 +1,3 @@
-import type { TeamAway } from "@pcobooster/client/team-away";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import type { FilledPositionPerson } from "@pcobooster/planning-center-models/types";
@@ -9,15 +8,11 @@ import type {
   TradedWeek,
 } from "@pcobooster/planning-center-models/week-trades";
 import { useQueryClient } from "@tanstack/react-query";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowLeftRight } from "lucide-react";
-import { use, useState } from "react";
+import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
-import { ShownWeeksContext } from "@/components/schedule/shown-weeks";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { HoverLabel } from "@/components/ui/hover-card";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -31,13 +26,15 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
+import { useTeamAway } from "@/hooks/use-team-away";
+import type { WeekPlan } from "@/hooks/use-weeks";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 import { tradeTeamWithUndo } from "@/lib/schedule/trade-team";
-import { isUpcoming } from "@/lib/schedule/upcoming";
+import { NO_ONE_AWAY, weeksToTrade } from "@/lib/schedule/weeks-to-trade";
+import type { TradableWeeks } from "@/lib/schedule/weeks-to-trade";
 
 /** Someone on one of the weeks once they are traded. */
 interface TradedPerson {
@@ -121,28 +118,34 @@ const PeopleAfter = ({
     </ul>
   );
 
-interface TradeWeeksProps {
-  serviceTypeId: string;
-  teamId: string;
-  teamName: string;
-  awayQuery: UseQueryResult<TeamAway | null>;
+/** The team whose people trade. */
+export interface TradingTeam {
+  readonly teamId: string;
+  readonly teamName: string;
 }
-
-const NO_ONE: ReadonlySet<string> = new Set();
 
 const TradeWeeksForm = ({
   serviceTypeId,
-  teamId,
-  teamName,
-  awayQuery,
+  team: { teamId, teamName },
+  shownWeeks,
   weeks,
   onClose,
-}: TradeWeeksProps & {
-  weeks: readonly [TradedWeek, TradedWeek, ...TradedWeek[]];
+}: {
+  serviceTypeId: string;
+  team: TradingTeam;
+  /** Every week on screen, which who is away was already read for. */
+  shownWeeks: readonly WeekPlan[];
+  weeks: TradableWeeks;
   onClose: () => void;
 }) => {
   const queryClient = useQueryClient();
   const timeZone = useOrganizationTimeZone();
+  const awayQuery = useTeamAway({
+    serviceTypeId,
+    teamId,
+    weeks: shownWeeks,
+    onScreen: true,
+  });
   const [chosen, setChosen] = useState({
     first: weeks[0].planId,
     second: weeks[1].planId,
@@ -154,7 +157,7 @@ const TradeWeeksForm = ({
       ...week,
       awayIds:
         away === undefined
-          ? NO_ONE
+          ? NO_ONE_AWAY
           : new Set(away.map(({ person }) => person.id)),
     };
   };
@@ -247,54 +250,39 @@ const TradeWeeksForm = ({
 };
 
 /** Has a team’s people on two of the weeks shown take each other’s dates. */
-export const TradeWeeks = (props: TradeWeeksProps) => {
-  const [open, setOpen] = useState(false);
-  const { canScheduleTeam } = usePlanControls(props.serviceTypeId);
-  const weeks = use(ShownWeeksContext).flatMap(
-    ({ plan, dateKey, groups }): TradedWeek[] =>
-      groups !== undefined && isUpcoming(dateKey)
-        ? [{ planId: plan.id, dateKey, groups, awayIds: NO_ONE }]
-        : []
-  );
-  const [first, second, ...rest] = weeks;
-  if (
-    !canScheduleTeam(props.teamId) ||
-    first === undefined ||
-    second === undefined
-  ) {
-    return null;
-  }
+export const TradeWeeksDialog = ({
+  serviceTypeId,
+  team,
+  weeks,
+  onClose,
+}: {
+  serviceTypeId: string;
+  /** Whose weeks to trade; closed when null. */
+  team: TradingTeam | null;
+  weeks: readonly WeekPlan[];
+  onClose: () => void;
+}) => {
+  const tradable = weeksToTrade(weeks);
   return (
-    <>
-      <HoverLabel
-        label="Trade weeks"
-        trigger={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Trade weeks, ${props.teamName}`}
-            onClick={() => {
-              setOpen(true);
-            }}
-          />
+    <ResponsiveDialog
+      open={team !== null && tradable !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
         }
-      >
-        <ArrowLeftRight />
-      </HoverLabel>
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent desktopClassName="sm:max-w-lg">
-          {open ? (
-            <TradeWeeksForm
-              {...props}
-              weeks={[first, second, ...rest]}
-              onClose={() => {
-                setOpen(false);
-              }}
-            />
-          ) : null}
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    </>
+      }}
+    >
+      <ResponsiveDialogContent desktopClassName="sm:max-w-lg">
+        {team === null || tradable === null ? null : (
+          <TradeWeeksForm
+            serviceTypeId={serviceTypeId}
+            team={team}
+            shownWeeks={weeks}
+            weeks={tradable}
+            onClose={onClose}
+          />
+        )}
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 };

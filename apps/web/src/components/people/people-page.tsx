@@ -18,10 +18,8 @@ import {
 import { PeopleHealthView } from "@/components/people/health-view";
 import { MonthView } from "@/components/people/month-view";
 import { NoPeopleFound } from "@/components/people/no-people-found";
-import {
-  MonthViewSkeleton,
-  PeopleTitle,
-} from "@/components/people/people-skeletons";
+import { MonthViewSkeleton } from "@/components/people/people-skeletons";
+import { SectionHeader, Toolbar } from "@/components/section-header";
 import {
   InputGroup,
   InputGroupAddon,
@@ -357,11 +355,10 @@ export const PeoplePage = ({
 
   return (
     <PageShell>
-      <header className="flex shrink-0 flex-col gap-3">
-        <PeopleTitle />
-        <div className="grid shrink-0 grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_16rem_auto]">
+      <SectionHeader
+        title="People"
+        views={
           <Tabs
-            className="md:order-last"
             value={view}
             onValueChange={(value) => {
               showView(parsePeopleDashboardView(String(value)));
@@ -373,7 +370,11 @@ export const PeoplePage = ({
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>
           </Tabs>
-          <InputGroup className="md:max-lg:col-span-2">
+        }
+      />
+      <Toolbar
+        search={
+          <InputGroup>
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -391,14 +392,15 @@ export const PeoplePage = ({
               aria-label="Search people"
             />
           </InputGroup>
-          <ScopeSelect
-            scope={scope}
-            teams={teams}
-            ledTeamIds={ledTeamIds}
-            onChange={showScope}
-          />
-        </div>
-      </header>
+        }
+      >
+        <ScopeSelect
+          scope={scope}
+          teams={teams}
+          ledTeamIds={ledTeamIds}
+          onChange={showScope}
+        />
+      </Toolbar>
 
       <LoadingBar
         active={isFetching && rosterError === null}

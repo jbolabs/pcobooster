@@ -13,7 +13,6 @@ import type {
   SongsToLearnDay,
 } from "@pcobooster/planning-center-models/songs-to-learn";
 import { useQueries } from "@tanstack/react-query";
-import { Music } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
@@ -61,7 +60,7 @@ const SongRow = ({
 }) => {
   const { songId, arrangementId, keyId, title, keys } = song;
   const formatDay = (day: Date) =>
-    formatCalendarDateLabel(day, orgTimeZone, "monthDay");
+    formatCalendarDateLabel(day, orgTimeZone, "weekdayMonthDay");
   const notes = [
     { text: song.isBackup ? "Backup" : null, changed: false },
     { text: songChangeNote(song.seen), changed: true },
@@ -180,8 +179,8 @@ const SongDays = ({
           key={dayKey}
           className="flex items-start gap-4 px-3.5 py-2 text-sm"
         >
-          <h3 className="w-14 shrink-0 py-1.5 font-medium tabular-nums pointer-coarse:py-2.5">
-            {formatCalendarDateLabel(date, orgTimeZone, "monthDay")}
+          <h3 className="text-muted-foreground w-24 shrink-0 py-1.5 tabular-nums pointer-coarse:py-2.5">
+            {formatCalendarDateLabel(date, orgTimeZone, "weekdayMonthDay")}
           </h3>
           <div className="min-w-0 flex-1">
             <SongRows
@@ -225,7 +224,6 @@ export const SongsToLearn = ({
   return (
     <Panel aria-busy={loading}>
       <PanelHeading
-        icon={<Music />}
         title="Songs to learn"
         summary={total === 0 ? undefined : total}
       />

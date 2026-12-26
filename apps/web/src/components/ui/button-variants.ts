@@ -35,6 +35,9 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground border-transparent hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
         ghost:
           "hover:bg-muted hover:text-foreground active:bg-muted active:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:active:bg-muted/50 pointer-coarse:bg-muted/50 dark:pointer-coarse:bg-muted/30 border-transparent",
+        /** A value inside a row that opens an editor: plain text until pointed at or pressed. */
+        value:
+          "hover:bg-muted active:bg-muted aria-expanded:bg-muted border-transparent",
         "ghost-destructive":
           "text-destructive hover:bg-destructive/10 hover:text-destructive active:bg-destructive/10 aria-expanded:bg-destructive/10 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:hover:bg-destructive/20 dark:active:bg-destructive/20 pointer-coarse:bg-destructive/5 dark:pointer-coarse:bg-destructive/10 border-transparent",
         destructive:

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Trash2 } from "lucide-react";
+import { Check, Ellipsis, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -16,6 +16,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -38,6 +41,8 @@ export interface PlanPersonStatusMenuProps {
   trigger?: ReactElement;
   /** More menu items, above Unschedule. */
   children?: ReactNode;
+  /** Items used now and then, in a menu of their own at the end. */
+  more?: ReactNode;
   /** Declines them in place of a plain status change, for a page they then leave. */
   onDecline?: () => void;
   onSuccess?: () => void;
@@ -55,6 +60,7 @@ export const PlanPersonStatusMenu = ({
   personName,
   trigger,
   children,
+  more,
   onDecline,
   onSuccess,
   onError,
@@ -169,6 +175,17 @@ export const PlanPersonStatusMenu = ({
           <Trash2 className="size-3.5" aria-hidden />
           <span className="flex-1">Unschedule</span>
         </DropdownMenuItem>
+        {more === undefined ? null : (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Ellipsis className="size-3.5" aria-hidden />
+              More
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-44">
+              {more}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -73,17 +73,17 @@ const KeyTrigger = ({
 }) => {
   const label =
     item.key === null ? null : (keyLabelOf(item.key) ?? item.key.name);
+  const loudVariant = label === null ? "ghost" : "outline";
+  const variant = isQuiet ? "value" : loudVariant;
   return (
     <ResponsivePopoverTrigger
       render={
         <Button
           type="button"
-          variant={label === null || isQuiet ? "ghost" : "outline"}
+          variant={variant}
           size={isQuiet ? "sm" : "xs"}
           className={
-            isQuiet
-              ? "relative -my-2 -mr-3 pointer-coarse:my-0 pointer-coarse:mr-0 pointer-coarse:h-8"
-              : undefined
+            isQuiet ? "relative -my-2 -mr-3 pointer-coarse:-mr-3.5" : undefined
           }
           aria-label={
             label === null
@@ -225,6 +225,7 @@ export const SongKeyPicker = ({
       />
     ) : null}
     <SongKeyMenu
+      isQuiet
       item={item}
       isNeeded={isNeeded}
       serviceTypeId={serviceTypeId}
@@ -274,7 +275,7 @@ export const ItemLengthEditor = ({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="value"
             size="xs"
             aria-label={
               current === ""
@@ -285,7 +286,7 @@ export const ItemLengthEditor = ({
         }
       >
         <span className="text-muted-foreground tabular-nums">
-          {current === "" ? "-:--" : current}
+          {current === "" ? "\u2013" : current}
         </span>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent

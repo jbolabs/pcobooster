@@ -1,5 +1,4 @@
 import { ExternalLink } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -10,24 +9,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** One of the page's cards (Files, Schedule, a note), titled as a person's are. */
 export const SectionCard = ({
   label,
-  icon: Icon,
   summary,
   action,
   children,
 }: {
   label: string;
-  icon: LucideIcon;
   summary?: string;
   action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel aria-label={label}>
-    <PanelHeading
-      icon={<Icon />}
-      title={label}
-      summary={summary}
-      action={action}
-    />
+    <PanelHeading title={label} summary={summary} action={action} />
     <PanelBody>{children}</PanelBody>
   </Panel>
 );

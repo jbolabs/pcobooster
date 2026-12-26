@@ -21,7 +21,7 @@ import type {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, FileMusic } from "lucide-react";
+import { FileMusic } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -39,7 +39,7 @@ import {
   RowsSkeleton,
   SectionCard,
 } from "@/components/songs/song-card";
-import { SongDetailsEditor } from "@/components/songs/song-details-editor";
+import { SongEditMenu } from "@/components/songs/song-edit-menu";
 import { FilesCard } from "@/components/songs/song-files-card";
 import { SongLoadError } from "@/components/songs/song-load-error";
 import { NoteCards } from "@/components/songs/song-notes";
@@ -240,12 +240,7 @@ const ScheduleCard = ({
       );
   }
   return (
-    <SectionCard
-      label="Schedule"
-      icon={CalendarDays}
-      summary={summary}
-      action={action}
-    >
+    <SectionCard label="Schedule" summary={summary} action={action}>
       {body}
     </SectionCard>
   );
@@ -285,9 +280,7 @@ const SongBody = ({
   }
   const canEdit = onCreate !== undefined && !arrangement.archived;
   const hasRail =
-    canEdit ||
-    arrangement.sequence.length > 0 ||
-    songNotes(arrangement, song).length > 0;
+    arrangement.sequence.length > 0 || songNotes(arrangement, song).length > 0;
   // Beside the pickers where they have room, and beside the chart on phones.
   const clickButton = <ClickButton arrangement={arrangement} size="default" />;
   return (
@@ -435,7 +428,12 @@ export const SongPage = ({
               />
             )}
             {song !== null && canCreate ? (
-              <SongDetailsEditor song={song} onSave={handleSaveDetails} />
+              <SongEditMenu
+                song={song}
+                selection={selection}
+                onSaveDetails={handleSaveDetails}
+                onShow={show}
+              />
             ) : null}
           </>
         }

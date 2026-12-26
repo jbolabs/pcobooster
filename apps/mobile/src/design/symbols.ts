@@ -19,6 +19,7 @@ export const AppSymbol = {
   // Navigation and plan views
   services: sf("calendar"),
   people: sf("person.2"),
+  mySchedule: sf("person"),
   songs: sf("music.note.list"),
   search: sf("magnifyingglass"),
   overview: sf("square.grid.2x2"),

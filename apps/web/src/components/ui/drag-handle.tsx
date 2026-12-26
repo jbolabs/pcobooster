@@ -12,9 +12,16 @@ const dragHandleVariants = cva(
         default: "w-9 pointer-coarse:w-11",
         sm: "w-8 pointer-coarse:w-10",
       },
+      place: {
+        beside: "",
+        // With a mouse, it takes the place of the icon that starts a `group/sortable` row.
+        "over-icon":
+          "can-hover:absolute can-hover:z-10 can-hover:inset-y-1.5 can-hover:left-1 can-hover:opacity-0 can-hover:group-hover/sortable:opacity-100 can-hover:focus-visible:opacity-100",
+      },
     },
     defaultVariants: {
       size: "default",
+      place: "beside",
     },
   }
 );
@@ -42,6 +49,7 @@ const offsetOf = (key: string): -1 | 1 | null => {
 const DragHandle = ({
   className,
   size,
+  place,
   onMove,
   ...props
 }: Omit<React.ComponentProps<"button">, "onKeyDown"> &
@@ -71,7 +79,7 @@ const DragHandle = ({
         grip.focus({ preventScroll: true });
       });
     }}
-    className={cn(dragHandleVariants({ size }), className)}
+    className={cn(dragHandleVariants({ size, place }), className)}
     {...props}
   >
     <GripVertical className="size-4" aria-hidden />

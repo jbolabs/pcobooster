@@ -9,17 +9,14 @@ import { HoverLabel } from "@/components/ui/hover-card";
 import { useCopyText } from "@/hooks/use-copy-text";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 
-/** Copies the plan's songs and keys as a message for the band. */
-export const CopySetListButton = ({
-  lengths,
-  planDate,
-  className,
-}: {
+interface SetListCopy {
   /** The plan's services, with what each holds. */
   lengths: readonly Pick<ServiceLength, "time" | "items">[];
   planDate: Date | null;
-  className?: string;
-}) => {
+}
+
+/** The plan's songs and keys as a message for the band; `copy` is null without any songs. */
+export const useCopySetList = ({ lengths, planDate }: SetListCopy) => {
   const timeZone = useOrganizationTimeZone();
   const { copied, copy } = useCopyText("Your browser blocked copying.");
   const date =
@@ -33,7 +30,25 @@ export const CopySetListButton = ({
       items,
     }))
   );
-  if (text === "") {
+  return {
+    copied,
+    date,
+    copy:
+      text === ""
+        ? null
+        : () => {
+            void copy(text);
+          },
+  };
+};
+
+/** Copies a set from a list of them. */
+export const CopySetListButton = ({
+  className,
+  ...set
+}: SetListCopy & { className?: string }) => {
+  const { copied, date, copy } = useCopySetList(set);
+  if (copy === null) {
     return null;
   }
   const label = copied ? "Copied" : "Copy set list";
@@ -47,9 +62,7 @@ export const CopySetListButton = ({
           size="icon-sm"
           className={className}
           aria-label={date === null ? label : `${label}, ${date}`}
-          onClick={() => {
-            void copy(text);
-          }}
+          onClick={copy}
         />
       }
     >

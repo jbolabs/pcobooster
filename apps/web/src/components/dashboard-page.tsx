@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
 import { useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PlanAccessNotice } from "@/components/access/access-notices";
@@ -21,9 +21,8 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { CopyLineupButton } from "@/components/schedule/copy-lineup";
-import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
+import { LineupMoreMenu } from "@/components/schedule/lineup-more-menu";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import { LineupPeople } from "@/components/schedule/people-to-check-list";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
@@ -433,11 +432,13 @@ const DashboardPlanHeader = ({
     plan.title,
     plan.seriesTitle
   );
-  // Letters average over 0.4em, so a short title is never given more room than it fills.
-  const titleRoom: CSSProperties & { "--title-room": string } = {
-    "--title-room": `min(${(planSubtitle ?? "").length * 0.4}em, 9em)`,
-  };
   const planDate = formatHeaderPlanDate(sortDate, orgTimeZone);
+  const planName =
+    buildPlanSubtitle(serviceTypeName, plan.title) ?? planSubtitle;
+  const series =
+    planName === planSubtitle
+      ? null
+      : buildPlanSubtitle(serviceTypeName, undefined, plan.seriesTitle);
   return (
     <>
       <MobileHeader className="-mx-4" subbar={<MobilePlanViewTabs />}>
@@ -464,33 +465,31 @@ const DashboardPlanHeader = ({
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            {/*
-             * The plan's title gives way first, down to a few words, then the service type.
-             * The date always shows, below them when narrow, where the title follows it.
-             */}
-            <h1 className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline text-xl leading-tight font-semibold tracking-tight @4xl:flex @4xl:text-2xl">
-              <Link
-                to="/services/$serviceTypeId"
-                params={{ serviceTypeId: neighbors.serviceTypeId }}
-                activeOptions={{ exact: true }}
-                className="truncate underline-offset-4 hover:underline @max-4xl:col-span-2"
-              >
-                {serviceTypeName}
-              </Link>
-              {isNonEmptyString(planSubtitle) ? (
-                <span
-                  className="text-muted-foreground truncate font-normal @max-4xl:order-last @max-4xl:text-sm @max-4xl:tracking-normal @4xl:min-w-(--title-room) @4xl:shrink-[100000]"
-                  style={titleRoom}
-                >
-                  {"\u00A0/ "}
-                  {planSubtitle}
-                </span>
-              ) : null}
-              <span className="text-muted-foreground shrink-0 text-sm font-normal tracking-normal whitespace-pre tabular-nums @4xl:text-2xl @4xl:font-light @4xl:tracking-tight">
-                <span aria-hidden className="hidden @4xl:inline">
-                  {" / "}
-                </span>
-                {planDate}
+            <h1 className="grid min-w-0 grid-cols-1">
+              <span className="truncate text-2xl leading-tight font-semibold tracking-tight">
+                {planName ?? serviceTypeName}
+              </span>
+              <span className="text-muted-foreground flex min-w-0 gap-1.5 text-sm font-normal tabular-nums">
+                <span className="shrink-0">{planDate}</span>
+                {isNonEmptyString(planSubtitle) ? (
+                  <>
+                    <span aria-hidden>·</span>
+                    <Link
+                      to="/services/$serviceTypeId"
+                      params={{ serviceTypeId: neighbors.serviceTypeId }}
+                      activeOptions={{ exact: true }}
+                      className="truncate underline-offset-4 hover:underline"
+                    >
+                      {serviceTypeName}
+                    </Link>
+                  </>
+                ) : null}
+                {series === null ? null : (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="truncate">{series}</span>
+                  </>
+                )}
               </span>
             </h1>
             {canEditTitle ? (
@@ -656,11 +655,7 @@ export const DashboardPage = ({
     <div key={routePlanId} className="flex flex-wrap gap-2 empty:hidden">
       <FillLineupButton {...lineupPlan} />
       <UsualSpotsButton {...lineupPlan} />
-      <EarlierTeamButton {...lineupPlan} />
-      <CopyLineupButton
-        groups={teamPositionGroups}
-        planDate={planReferenceDate}
-      />
+      <LineupMoreMenu {...lineupPlan} />
     </div>
   );
 

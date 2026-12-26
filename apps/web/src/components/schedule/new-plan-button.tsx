@@ -30,7 +30,7 @@ export const NewPlanButton = ({
         }}
       >
         <Plus />
-        New plan
+        <span className="max-sm:sr-only">New plan</span>
       </Button>
       <NewPlanDialog
         open={open}

@@ -360,6 +360,11 @@ const Content = ({ model }: { model: PeopleDashboardModel }) => {
       {showsNew ? <NewVolunteers entries={model.newVolunteers} /> : null}
       <RowStack>
         <CardHeader
+          accessory={
+            <AppText color={colors.inkSecondary} font="subheadline">
+              Tiredness
+            </AppText>
+          }
           summary={
             model.isSearching
               ? String(rows.length)

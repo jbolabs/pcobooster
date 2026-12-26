@@ -5,7 +5,6 @@ import {
   Host,
   Image,
   Menu,
-  Text,
   Toggle,
 } from "@expo/ui/swift-ui";
 import {
@@ -14,7 +13,6 @@ import {
   font,
   foregroundStyle,
   frame,
-  lineLimit,
 } from "@expo/ui/swift-ui/modifiers";
 
 import { resolvedTokenColor, useColorVariant } from "../../design/colors";
@@ -30,7 +28,7 @@ const answers = [
   { change: "D", symbol: "xmark.circle" },
 ] as const;
 
-/** Someone's answer, and the ways to change it. */
+/** Someone's answer as a dot, and the ways to change it, which name it. */
 export const AnswerMenu = ({
   status,
   label,
@@ -67,15 +65,6 @@ export const AnswerMenu = ({
               size={DOT_SIZE}
               systemName="circle.fill"
             />
-            <Text
-              modifiers={[
-                font({ textStyle: "subheadline" }),
-                foregroundStyle(resolvedTokenColor("ink", variant)),
-                lineLimit(1),
-              ]}
-            >
-              {current}
-            </Text>
             <Image
               modifiers={[
                 font({ textStyle: "caption2", weight: "medium" }),

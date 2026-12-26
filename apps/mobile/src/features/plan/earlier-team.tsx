@@ -108,7 +108,7 @@ const useEarlierTeam = (plan: PlanBefore, source: DatedPlan | undefined) => {
   };
 };
 
-const EarlierTeamSheet = ({
+export const EarlierTeamSheet = ({
   plan,
   onClose,
 }: {

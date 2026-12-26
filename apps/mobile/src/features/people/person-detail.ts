@@ -231,6 +231,27 @@ export const describeCommitment = (entry: MonthDay): string =>
     ? describeAssignment(entry)
     : [describeAssignment(entry), statusLabel(entry.status)].join(SEPARATOR);
 
+export interface CommitmentLines {
+  readonly title: string;
+  readonly detail: string;
+}
+
+/** A day in someone's month: the service or "Rehearsal", then what they do there. */
+export const commitmentLines = (
+  entry: MonthDay,
+  isBlocked: boolean
+): CommitmentLines => {
+  const service = entry.serviceTypeName ?? "";
+  const position = entry.positionName ?? "";
+  const serviceTitle = service === "" ? "Scheduled" : service;
+  return {
+    title: entry.kind === "rehearsal" ? "Rehearsal" : serviceTitle,
+    detail: [position, isBlocked ? "Blocked out" : ""]
+      .filter((part) => part !== "")
+      .join(SEPARATOR),
+  };
+};
+
 /** The plan of their next service when the month on screen holds it. */
 export const nextServingPlan = (
   nextServingOn: string | null,

@@ -31,19 +31,20 @@ import { useCommandPalette } from "@/components/command-palette/command-palette-
 import { CommandPaletteProvider } from "@/components/command-palette/command-palette-provider";
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { MobileHeader } from "@/components/mobile-menu";
-import {
-  OfflineStatus,
-  WaitingChangesGuard,
-} from "@/components/offline-status";
+import { WaitingChangesGuard } from "@/components/offline-status";
 import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
 import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
-import { planViewIcons } from "@/components/plan-view-icons";
 import { SavesFieldOnLeave } from "@/components/saves-field-on-leave";
 import { LeaderSearchProvider } from "@/components/schedule/leader-search-provider";
+import {
+  DemoBadge,
+  PresentationModeBadge,
+  ShellStatus,
+} from "@/components/shell-status";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
@@ -51,7 +52,6 @@ import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { SidebarToggleHotkey } from "@/components/sidebar-toggle-hotkey";
 import { useTheme } from "@/components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -76,7 +76,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { HoverLabel } from "@/components/ui/hover-card";
 import {
   Sidebar,
   SidebarContent,
@@ -130,8 +129,22 @@ const themeOptions = [
   { value: "system", label: "System", icon: LaptopIcon },
 ] as const;
 
+const usePathname = (): string =>
+  useLocation({ select: (location) => location.pathname });
+
+/** A section's own page is named here, so nothing divides its name from the page. */
+const useIsSectionPage = (): boolean => {
+  const pathname = usePathname();
+  return usePlanRoute() === null && parseDetailRoute(pathname) === null;
+};
+
 const AppInsetChromeHeader = ({ children }: { children: ReactNode }) => {
+  const titled = useIsSectionPage();
   const { open, isMobile } = useSidebar();
+  // A section's own page names itself and holds what is here.
+  if (titled) {
+    return null;
+  }
   const alignWithPageContent = open && !isMobile;
 
   return (
@@ -146,9 +159,6 @@ const AppInsetChromeHeader = ({ children }: { children: ReactNode }) => {
     </header>
   );
 };
-
-const usePathname = (): string =>
-  useLocation({ select: (location) => location.pathname });
 
 const headerTabClass = (active: boolean) =>
   cn(
@@ -181,11 +191,6 @@ const PlanViewTabs = () => {
             aria-current={active ? "page" : undefined}
             className={headerTabClass(active)}
           >
-            {/* Beside the sidebar on a tablet, the tabs only fit without their icons. */}
-            <SidebarNavIcon
-              icon={planViewIcons[view]}
-              className="size-4 @max-3xl:hidden"
-            />
             {/* The hidden bold copy reserves the active width so tabs don't shift. */}
             <span className="grid grid-cols-[max-content]">
               <span
@@ -641,32 +646,6 @@ const AppSidebar = ({
   );
 };
 
-/** Visitors on a demo link need to know why nothing they change sticks. */
-const DemoBadge = () => {
-  const { data } = useAccountsQuery();
-  if (data?.demo !== true) {
-    return null;
-  }
-  return (
-    <HoverLabel
-      label="Explore freely. Changes aren’t saved."
-      side="bottom"
-      align="end"
-      sideOffset={8}
-      trigger={<Badge variant="secondary" className="ml-auto" />}
-    >
-      Read-only demo
-    </HoverLabel>
-  );
-};
-
-const PresentationModeBadge = () => (
-  <span className="bg-status-scheduled/10 text-status-scheduled ml-auto shrink-0 rounded-md px-2 py-1 text-xs font-medium">
-    <span className="md:hidden">Presenting</span>
-    <span className="max-md:hidden">Presentation mode</span>
-  </span>
-);
-
 // A song's title can be longer than the header, and Search keeps its place beside it.
 const mobileBackLinkClassName = cn(
   buttonVariants({ variant: "ghost", size: "lg" }),
@@ -774,9 +753,7 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
                 <AppInsetChromeHeader>
                   <SidebarChromeTrigger when="inset" />
                   <AppTopBar />
-                  <OfflineStatus className="ml-auto shrink-0" />
-                  <DemoBadge />
-                  {presentationMode ? <PresentationModeBadge /> : null}
+                  <ShellStatus />
                 </AppInsetChromeHeader>
                 <MobileChromeHeader />
                 <div className="page-gutters flex flex-1 flex-col md:min-h-0">

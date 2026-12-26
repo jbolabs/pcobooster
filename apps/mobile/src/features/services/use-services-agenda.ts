@@ -156,7 +156,7 @@ const toggledSelection = (
 /**
  * The Services agenda's reads and filters (Swift `ServicesHomeModel`, the web's
  * `useServicePlanSelection`): `catalog.serviceTypes`, then `catalog.plans` for each selected
- * service type, `people.myScheduledPlans` for "Your services", and, for recent plans, one
+ * service type, `people.myScheduledPlans` for the dots on the person's own plans, and, for recent plans, one
  * `catalog.adjacentPlans` lookup back from each selected service type's first upcoming plan.
  * Nothing fans out per plan.
  */
@@ -227,7 +227,7 @@ export const useServicesAgenda = () => {
     [allServiceTypes, recentQueries, selectedIds]
   );
 
-  // The list waits for every selected service type and "Your services", so rows never reshuffle
+  // The list waits for every selected service type and the person's own plans, so rows never reshuffle
   // under a finger; later loads keep the rows on screen.
   const plansLoading = selectedLoading(
     allServiceTypes,

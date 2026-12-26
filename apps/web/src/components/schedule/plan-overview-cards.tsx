@@ -26,11 +26,8 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  Clock3,
   ExternalLink,
-  ListMusic,
   UserPlus,
-  Users,
 } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -200,7 +197,7 @@ type LateCheck = RosterConflicts["status"];
 const NO_LATE_CHECKS: readonly LateCheck[] = [];
 
 /** The checks a plan usually shows, so loading fills whole rows of cells. */
-const READINESS_CHECK_COUNT = 6;
+const READINESS_CHECK_COUNT = 3;
 
 const renderReadinessDescription = (
   checks: readonly ReadinessCheck[],
@@ -244,43 +241,47 @@ export const ReadinessCard = ({
   lateChecks?: readonly LateCheck[];
   planningCenterUrl: string | null;
   onOpenPlanningCenter: () => void;
-}) => (
-  <Panel>
-    <PanelHeading
-      icon={<CircleCheck />}
-      title="Readiness"
-      summary={renderReadinessDescription(
-        checks,
-        isLoading,
-        incomplete,
-        lateChecks
+}) => {
+  const todo = checks.filter(({ state }) => state === "todo");
+  return (
+    <Panel>
+      <PanelHeading
+        title="Readiness"
+        summary={renderReadinessDescription(
+          checks,
+          isLoading,
+          incomplete,
+          lateChecks
+        )}
+      />
+      {todo.length === 0 && !isLoading ? null : (
+        <PanelBody>
+          <PanelCells className="sm:grid-cols-2 xl:grid-cols-3">
+            {todo.map((check) => (
+              // A check left alone on the last row takes the whole row.
+              <li
+                key={check.id}
+                className="flex min-w-0 sm:max-xl:last:odd:col-span-full xl:last:nth-[3n+1]:col-span-full"
+              >
+                <ReadinessCheckItem
+                  plan={plan}
+                  check={check}
+                  planningCenterUrl={planningCenterUrl}
+                  onOpenPlanningCenter={onOpenPlanningCenter}
+                />
+              </li>
+            ))}
+            {isLoading ? (
+              <RowsSkeleton
+                rows={Math.max(1, READINESS_CHECK_COUNT - todo.length)}
+              />
+            ) : null}
+          </PanelCells>
+        </PanelBody>
       )}
-    />
-    <PanelBody>
-      <PanelCells className="sm:grid-cols-2 xl:grid-cols-3">
-        {checks.map((check) => (
-          // A check left alone on the last row takes the whole row.
-          <li
-            key={check.id}
-            className="flex min-w-0 sm:max-xl:last:odd:col-span-full xl:last:nth-[3n+1]:col-span-full"
-          >
-            <ReadinessCheckItem
-              plan={plan}
-              check={check}
-              planningCenterUrl={planningCenterUrl}
-              onOpenPlanningCenter={onOpenPlanningCenter}
-            />
-          </li>
-        ))}
-        {isLoading ? (
-          <RowsSkeleton
-            rows={Math.max(1, READINESS_CHECK_COUNT - checks.length)}
-          />
-        ) : null}
-      </PanelCells>
-    </PanelBody>
-  </Panel>
-);
+    </Panel>
+  );
+};
 
 const share = (count: number, total: number) =>
   total === 0 ? "0%" : `${(count / total) * 100}%`;
@@ -356,7 +357,7 @@ const OpenPositionRow = ({
     <>
       <span
         aria-hidden
-        className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
+        className="border-input text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
         {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
@@ -367,7 +368,7 @@ const OpenPositionRow = ({
           · {position.teamName}
         </span>
       </span>
-      <span className="text-status-declined font-medium tabular-nums">
+      <span className="text-muted-foreground tabular-nums">
         {position.openCount > 1 ? `${position.openCount} open` : "Open"}
       </span>
     </>
@@ -451,7 +452,7 @@ const TeamRow = ({
           "w-9 text-right text-sm tabular-nums",
           team.open === 0
             ? "text-muted-foreground"
-            : "text-status-declined font-medium"
+            : "text-foreground font-medium"
         )}
       >
         {filled}/{total}
@@ -514,7 +515,6 @@ export const PeopleCard = ({
   return (
     <Panel>
       <PanelHeading
-        icon={<Users />}
         title="People"
         summary={
           staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
@@ -672,7 +672,7 @@ export const SongsCard = ({
   newSongs?: ReadonlySet<string>;
   /** Who the songs are new to. */
   newcomers?: PlanNewcomers;
-  /** How many changed since the person last looked at them; the Plan tab says how. */
+  /** How many changed since the person last looked at them; the Order tab says how. */
   changedSongs?: number;
 }) => {
   const serviceOf = new Map(
@@ -683,7 +683,6 @@ export const SongsCard = ({
   return (
     <Panel>
       <PanelHeading
-        icon={<ListMusic />}
         title="Songs"
         summary={
           order === null ? (
@@ -704,7 +703,7 @@ export const SongsCard = ({
         }
         action={
           <div className="flex pointer-coarse:gap-1.5">
-            <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
+            <SetsLink serviceTypeId={plan.serviceTypeId}>
               Sets
               <ChevronRight
                 className="size-4"
@@ -783,7 +782,6 @@ export const TimesCard = ({
   return (
     <Panel>
       <PanelHeading
-        icon={<Clock3 />}
         title="Times"
         action={<OpenViewLink plan={plan} view="times" />}
       />

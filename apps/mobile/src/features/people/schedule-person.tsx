@@ -145,13 +145,13 @@ export const SchedulePersonButton = ({
   return canSchedule ? (
     <>
       <PillButton
-        kind="secondary"
         onPress={() => {
           setOpen(true);
         }}
-        symbol="add"
+        size="large"
         testID={peopleTestIds.schedule}
         title="Schedule"
+        wide
       />
       {open ? (
         <ScheduleSheet

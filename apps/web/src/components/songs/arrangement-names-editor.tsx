@@ -7,18 +7,17 @@ import {
   withoutEmoji,
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
-import { Pencil } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
-  ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
+import { useOpenedFromMenu } from "@/hooks/use-opened-from-menu";
+import type { OpenedFromMenu } from "@/hooks/use-opened-from-menu";
 import { usePersistOnClosePopover } from "@/hooks/use-persist-on-close-popover";
 
 /** Names the arrangement and the key picked, saved as it closes. */
@@ -27,7 +26,9 @@ export const ArrangementNamesEditor = ({
   chartKey,
   onRenameArrangement,
   onRenameKey,
-}: {
+  opener,
+  anchor,
+}: OpenedFromMenu & {
   arrangementName: string;
   /** Null when the arrangement has no other key to tell it from. */
   chartKey: KeyOption | null;
@@ -60,17 +61,15 @@ export const ArrangementNamesEditor = ({
     onClose: handleClose,
     enterToClose: true,
   });
+  useOpenedFromMenu(opener, handleOpenChange);
   return (
     <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
-      <ResponsivePopoverTrigger
-        render={<Button variant="ghost" size="icon" aria-label="Rename" />}
-      >
-        <Pencil aria-hidden />
-      </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         ref={contentRef}
         title="Names"
-        align="start"
+        anchor={anchor}
+        finalFocus={anchor}
+        align="end"
         className="w-72"
       >
         <div className="flex flex-col gap-3 p-4 max-md:px-3 max-md:pt-0 max-md:pb-3">

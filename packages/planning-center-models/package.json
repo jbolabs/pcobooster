@@ -34,6 +34,7 @@
     "./chord-chart-style": "./src/chord-chart-style.ts",
     "./item-leaders": "./src/item-leaders.ts",
     "./musicians": "./src/musicians.ts",
+    "./soon": "./src/soon.ts",
     "./song-newcomers": "./src/song-newcomers.ts",
     "./past-songs": "./src/past-songs.ts",
     "./json": "./src/json.ts",

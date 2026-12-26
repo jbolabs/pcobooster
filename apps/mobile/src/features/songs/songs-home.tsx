@@ -1,8 +1,6 @@
 import type { NativeStackHeaderItem } from "expo-router";
-import { Stack, useRouter } from "expo-router";
-import { Fragment } from "react";
+import { Stack } from "expo-router";
 import {
-  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -16,8 +14,6 @@ import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
-import { Glyph } from "../../components/glyph";
-import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
@@ -34,16 +30,16 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
-import { SETS_HREF, ROTATION_HREF } from "./reads";
 import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
+import { SongsSwitch } from "./songs-switch";
 import { useSongLibrary } from "./use-song-library";
 import type { SongLibraryModel } from "./use-song-library";
 
 const styles = StyleSheet.create({
   banner: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   content: { paddingBottom: Spacing.xxxl },
-  empty: { flexGrow: 1, justifyContent: "center", paddingTop: Spacing.huge },
+  empty: { flexGrow: 1 },
   footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
   header: {
     backgroundColor: colors.surfaceCanvas,
@@ -51,19 +47,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xxxl,
     paddingTop: Spacing.lg,
   },
-  setsCard: {
-    marginBottom: Spacing.md,
-    marginHorizontal: Spacing.lg,
-    marginTop: Spacing.sm,
-  },
-  setsRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
+  placeholder: { flexGrow: 1, justifyContent: "center" },
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
     gap: Spacing.xs,
@@ -312,39 +296,6 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
     </View>
   );
 
-const PLAYED_LINKS = [
-  { href: SETS_HREF, testID: "songs-sets", title: "Sets" },
-  { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
-] as const;
-
-/** The ways to what was played lately, above the songs themselves. */
-const PlayedLinks = () => {
-  const router = useRouter();
-  return (
-    <SurfaceCard padding="none" style={styles.setsCard}>
-      {PLAYED_LINKS.map(({ href, testID, title }, index) => (
-        <Fragment key={href}>
-          {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              router.push(href);
-            }}
-            style={({ pressed }) => [
-              styles.setsRow,
-              pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-            ]}
-            testID={testID}
-          >
-            <AppText font="rowTitle">{title}</AppText>
-            <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
-          </Pressable>
-        </Fragment>
-      ))}
-    </SurfaceCard>
-  );
-};
-
 /** A failed refresh keeps the saved list on screen and says so. */
 const RefreshFailure = ({ model }: { model: SongLibraryModel }) => {
   const { library } = model;
@@ -403,10 +354,10 @@ export const SongsHome = () => {
         ListFooterComponent={<TruncatedNote model={model} />}
         ListHeaderComponent={
           <>
+            {model.isSearching ? null : <SongsSwitch view="library" />}
             <OfflineNotice savedAt={model.library.dataUpdatedAt} />
             <RefreshFailure model={model} />
             <Summary model={model} />
-            {model.isSearching || model.isTidying ? null : <PlayedLinks />}
           </>
         }
         contentContainerStyle={styles.content}
@@ -458,7 +409,11 @@ export const SongsHome = () => {
         style={listPaneStyle(model.beside)}
         testID="songs-library-placeholder"
       >
-        {placeholder}
+        {/* An empty library still leads to the sets. */}
+        {showsControls && !model.isSearching ? (
+          <SongsSwitch view="library" />
+        ) : null}
+        <View style={styles.placeholder}>{placeholder}</View>
       </ScrollView>
     );
   return (

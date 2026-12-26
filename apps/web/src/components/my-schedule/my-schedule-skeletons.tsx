@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/page-shell";
+import { SectionHeader } from "@/components/section-header";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -8,8 +9,8 @@ export const PAGE_GRID =
 export const ScheduleRowsSkeleton = ({ rows }: { rows: number }) => (
   <PanelBody>
     {Array.from({ length: rows }, (_, index) => (
-      <div key={index} className="flex items-center gap-4 px-3.5 py-2.5">
-        <Skeleton variant="text" className="h-9 w-14 shrink-0" />
+      <div key={index} className="flex items-center gap-4 px-3.5 py-3">
+        <Skeleton variant="text" className="h-3.5 w-20 shrink-0 self-start" />
         <div className="flex flex-1 flex-col gap-2">
           <Skeleton variant="text" className="h-3.5 w-40 max-w-full" />
           <Skeleton variant="text" className="h-3.5 w-64 max-w-full" />
@@ -21,6 +22,7 @@ export const ScheduleRowsSkeleton = ({ rows }: { rows: number }) => (
 
 export const MySchedulePageSkeleton = () => (
   <PageShell label="Loading my schedule" busy>
+    <SectionHeader title="My schedule" />
     <div className={PAGE_GRID}>
       <Panel>
         <PanelHeader>

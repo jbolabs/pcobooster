@@ -158,7 +158,7 @@ export const PlanRunSheet = ({
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
           <Section
-            modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
+            modifiers={[listSectionMargins({ edges: "top", length: 8 })]}
           >
             <SummaryRow
               items={items}
@@ -166,6 +166,10 @@ export const PlanRunSheet = ({
               plan={plan.data}
               savedSet={savedSet}
             />
+          </Section>
+          <Section
+            modifiers={[listSectionMargins({ edges: "top", length: 8 })]}
+          >
             <List.ForEach
               data={items}
               keyExtractor={(item) => item.id}

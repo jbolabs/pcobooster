@@ -55,9 +55,6 @@ export const isCurrentKey = (
   key: KeyOption
 ): boolean =>
   item.arrangement?.id === arrangement.id && item.key?.id === key.id;
-/** "4 songs, 10 items" (Swift's run sheet summary). */
-export const summaryCounts = (songs: number, items: number): string =>
-  `${songs === 1 ? "1 song" : `${songs} songs`}, ${items} items`;
 /** What a length leaves of the time the service has. Null when it fills it or no end is set. */
 export const fitLabel = (
   length: number,
@@ -72,25 +69,49 @@ export const fitLabel = (
 };
 export const recentLabel = (days: number): string =>
   days < 7 ? `${days}d ago` : `${Math.round(days / 7)}w ago`;
+/** A song's arrangement name and tempo: "Acoustic · 120 bpm · 4/4". */
+export const rowFacts = (item: PlanItem, options?: SongOptionSet): string =>
+  [
+    arrangementLabelOf(item),
+    tempoLabel(
+      options?.arrangements.find(
+        (candidate) => candidate.id === item.arrangement?.id
+      )
+    ),
+  ]
+    .filter((part) => part !== "")
+    .join(" · ");
 /**
- * A song's arrangement name and tempo ("Acoustic · 120 bpm · 4/4"; tempo once its options load).
- * Beside a recent-play hint the line has room for less, so the arrangement name gives way first
- * and tempo stays whole (Swift's ViewThatFits).
+ * The one line under a row's title, the most telling part first, as it is cut to fit: "2w ago"
+ * for a song sung shortly before this plan or "New", "New to 4 of 11", which opening the song
+ * explains, then the arrangement and the description.
  */
-export const rowFacts = (
+export const rowLine = (
   item: PlanItem,
-  options: SongOptionSet | undefined,
-  besideHint: boolean
+  {
+    recent,
+    isNew,
+    newcomers,
+  }: {
+    recent: number | null;
+    isNew: boolean;
+    newcomers:
+      | { readonly people: readonly unknown[]; readonly total: number }
+      | undefined;
+  }
 ): string => {
-  const name = arrangementLabelOf(item);
-  const tempo = tempoLabel(
-    options?.arrangements.find(
-      (candidate) => candidate.id === item.arrangement?.id
-    )
-  );
-  const parts = [name, tempo].filter((part) => part !== "");
-  // The first alone, so opening a song, which reads its tempo, doesn't change its row.
-  return (besideHint ? parts.slice(0, 1) : parts).join(" · ");
+  const [firstLine = ""] = item.description.trim().split("\n");
+  return [
+    recent === null ? "" : recentLabel(recent),
+    recent === null && isNew ? "New" : "",
+    newcomers === undefined
+      ? ""
+      : `New to ${newcomers.people.length} of ${newcomers.total}`,
+    arrangementLabelOf(item),
+    firstLine,
+  ]
+    .filter((part) => part !== "")
+    .join(" · ");
 };
 /** Where "Add to section" inserts: after the section's last created item, else after its header. */
 export const sectionEnd = (items: PlanItem[], headerId: string): string => {

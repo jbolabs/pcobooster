@@ -17,6 +17,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { CircleAlert, Plus, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -56,7 +57,7 @@ import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
-import { canReplaceOn } from "@/lib/schedule/upcoming";
+import { canReplaceOn, isSoon } from "@/lib/schedule/upcoming";
 
 const FilledPerson = ({
   serviceTypeId,
@@ -139,16 +140,27 @@ const OpenSlots = ({
   canSchedule: boolean;
 }) => {
   const label = `${position.name}, ${open} open${cover === null ? "" : `, ${cover}`}. Choose someone`;
+  const soon = isSoon(week.dateKey);
   const content = (
     <>
       <span
         aria-hidden
-        className="border-status-declined/50 text-status-declined flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed",
+          soon
+            ? "border-status-declined/50 text-status-declined"
+            : "border-muted-foreground/50 text-muted-foreground"
+        )}
       >
         {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="text-status-declined text-sm">
+        <span
+          className={cn(
+            "text-sm",
+            soon ? "text-status-declined" : "text-muted-foreground"
+          )}
+        >
           {open === 1 ? "Open" : `${open} open`}
         </span>
         <ScarceCoverLine cover={cover} />
@@ -397,7 +409,9 @@ export const WeekHeading = ({
         </span>
         <span className="text-muted-foreground min-h-4 text-xs font-normal tabular-nums">
           {week.failed ? "Didn’t load" : null}
-          {counts === null ? null : <WeekCountsLine counts={counts} />}
+          {counts === null ? null : (
+            <WeekCountsLine counts={counts} soon={isSoon(week.dateKey)} />
+          )}
         </span>
       </span>
     </Item>

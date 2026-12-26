@@ -5,6 +5,7 @@ export const MY_SCHEDULE_PATH = "/services/my-schedule";
 export const myScheduleTestIds = {
   link: "my-schedule-link",
   screen: "my-schedule",
+  acceptAll: "my-schedule-accept-all",
   accept: (entryId: string) => `my-schedule-accept-${entryId}`,
   decline: (entryId: string) => `my-schedule-decline-${entryId}`,
   more: (entryId: string) => `my-schedule-more-${entryId}`,

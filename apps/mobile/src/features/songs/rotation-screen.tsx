@@ -14,11 +14,11 @@ import {
   View,
 } from "react-native";
 
+import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
-import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -27,6 +27,7 @@ import { ReadStatus } from "../plan/read-status";
 import { songHref } from "./reads";
 import { RowLine } from "./row-line";
 import { serviceTypeMenu } from "./service-type-menu";
+import { SongsSwitch } from "./songs-switch";
 import { useSongRotation } from "./use-song-rotation";
 import type { SongRotationModel } from "./use-song-rotation";
 
@@ -38,7 +39,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxxl,
     width: "100%",
   },
-  empty: { flexGrow: 1, justifyContent: "center" },
+  empty: { flexGrow: 1 },
+  placeholder: { flexGrow: 1, justifyContent: "center" },
   // Rows draw the card themselves, so the list can recycle them.
   first: {
     borderTopLeftRadius: Radius.card,
@@ -129,9 +131,12 @@ const RotationSong = ({
 /** Names both ends of the row: how far back the count goes, and what it counts. */
 const RotationHeader = ({
   rotation: { services, upcomingCount },
+  serviceName,
   timeZone,
 }: {
   rotation: SongRotation;
+  /** Which service this is, when there is more than one to choose from. */
+  serviceName: string | undefined;
   timeZone: string;
 }) => {
   const earliest = services.slice(upcomingCount).at(-1);
@@ -148,7 +153,9 @@ const RotationHeader = ({
       testID="rotation-heading"
     >
       <AppText color={colors.inkSecondary} font="sectionLabel">
-        {since}
+        {serviceName === undefined
+          ? since
+          : `${serviceName}, ${since.toLowerCase()}`}
       </AppText>
       <AppText color={colors.inkSecondary} font="sectionLabel">
         Played
@@ -233,8 +240,10 @@ export const RotationScreen = () => {
     <>
       <Stack.Screen
         options={{
-          ...pageTitleOptions("Rotation", current?.name),
-          unstable_headerRightItems: () => serviceTypeMenu(model),
+          unstable_headerRightItems: () => [
+            accountHeaderItem(),
+            ...serviceTypeMenu(model),
+          ],
         }}
       />
       {rotation === null || rotation.rows.length === 0 ? (
@@ -243,15 +252,25 @@ export const RotationScreen = () => {
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={refreshControl}
         >
-          <RotationPlaceholder model={model} />
+          <SongsSwitch view="rotation" />
+          <View style={model.isPending ? null : styles.placeholder}>
+            <RotationPlaceholder model={model} />
+          </View>
         </ScrollView>
       ) : (
         <FlatList
           ListFooterComponent={<EarlierServices model={model} />}
           ListHeaderComponent={
             <>
+              <SongsSwitch view="rotation" />
               <OfflineNotice />
-              <RotationHeader rotation={rotation} timeZone={timeZone} />
+              <RotationHeader
+                rotation={rotation}
+                serviceName={
+                  serviceTypes.length > 1 ? current?.name : undefined
+                }
+                timeZone={timeZone}
+              />
             </>
           }
           contentContainerStyle={styles.content}

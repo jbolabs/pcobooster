@@ -14,33 +14,26 @@ import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { PinnedHeader } from "../../components/pinned-header";
 import { ProgressCapsule } from "../../components/progress-capsule";
-import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
-import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
-import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
+import { useRequestsToAnswer } from "../my-schedule/use-my-schedule";
 import { newPlanHref } from "../new-plan/reads";
 import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
-import { WeeksLink } from "../weeks/weeks-link";
-import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
+import { DEFAULT_WINDOW, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
   AgendaWindowFooter,
 } from "./agenda-filter-summary";
 import { AgendaMonthCard, AgendaMonthHeading } from "./agenda-month-section";
-import { MyServicesSection } from "./my-services-section";
 import { ServicesAgendaSkeleton } from "./services-agenda-skeleton";
 import { servicesFilterItem } from "./services-filter-menu";
+import { ShortcutsCard } from "./shortcuts-card";
 import { useServicesAgenda } from "./use-services-agenda";
 import type { ServicesAgenda } from "./use-services-agenda";
 import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
-  allPlans: {
-    paddingHorizontal: Spacing.xxxl,
-    paddingVertical: Spacing.sm,
-  },
   banners: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -54,7 +47,7 @@ const styles = StyleSheet.create({
     right: Spacing.lg,
     top: 0,
   },
-  myServices: { paddingTop: Spacing.sm },
+  shortcuts: { paddingTop: Spacing.sm },
   scroll: { backgroundColor: colors.surfaceCanvas },
 });
 
@@ -161,16 +154,16 @@ const agendaPlaceholder = (
 };
 
 /**
- * The Services tab root (Swift `ServicesHomeView`, the web's `/services`): "Your services" leads
- * with the plans the person is scheduled on; below, plans grouped by organization month and day
- * under pinned month headings. Search matches service types, titles, series, and dates; the
- * filter picks the window and the service types. Pull to refresh.
+ * The Services tab root (the web's `/services`): what waits for the person and the way to Weeks,
+ * then plans grouped by organization month and day under pinned month headings, with a dot on
+ * the ones they serve in. Search matches service types, titles, series, and dates; the filter
+ * picks the window and the service types. Pull to refresh.
  */
 export const ServicesHome = () => {
   const agenda = useServicesAgenda();
   const router = useRouter();
   const { isDemo } = useSession();
-  const pendingCount = usePendingRequestCount(!isDemo);
+  const toAnswer = useRequestsToAnswer(!isDemo);
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
   const editable = useEditableServiceTypes(agenda.serviceTypes.all);
@@ -192,7 +185,7 @@ export const ServicesHome = () => {
     router.push(`/services/${row.serviceTypeId}/plans/${row.planId}`);
   };
 
-  const showsMyServices =
+  const showsShortcuts =
     agenda.window !== "recent" &&
     agenda.searchText.trim() === "" &&
     agenda.serviceTypes.isLoaded &&
@@ -232,45 +225,20 @@ export const ServicesHome = () => {
   if (agenda.hasActiveFilters && agenda.serviceTypes.isLoaded) {
     children.push(<AgendaFilterSummary agenda={agenda} key="summary" />);
   }
-  if (showsMyServices) {
+  if (showsShortcuts) {
     children.push(
-      <View key="mine" style={styles.myServices}>
-        <MyServicesSection
-          isLoading={!agenda.isLoaded}
-          onOpen={open}
-          onOpenMySchedule={
-            isDemo
-              ? null
-              : () => {
-                  router.push(MY_SCHEDULE_PATH);
-                }
+      <View key="shortcuts" style={styles.shortcuts}>
+        <ShortcutsCard
+          mySchedule={isDemo ? null : { toAnswer: toAnswer.count }}
+          weeksServiceTypeId={
+            agenda.serviceTypes.all.find(({ id }) => agenda.selectedIds.has(id))
+              ?.id
           }
-          pendingCount={pendingCount}
-          rows={myRows({
-            upcoming: agenda.upcomingRows,
-            window: agenda.window,
-            myPlanIds: agenda.myPlanIds,
-            timeZone,
-            now,
-          })}
         />
       </View>
     );
   }
   if (placeholder === null) {
-    children.push(
-      // A null here would shift the pinned headings, which count only what is rendered.
-      ...(showsMyServices ? [<WeeksLink agenda={agenda} key="weeks" />] : []),
-      <View key="all-plans" style={styles.allPlans}>
-        <SectionHeader
-          title={
-            agenda.hasActiveFilters || agenda.searchText.trim() !== ""
-              ? "Matching plans"
-              : "All plans"
-          }
-        />
-      </View>
-    );
     const todayKey = formatCalendarDayInTimeZone(now, timeZone);
     for (const month of groupPlansByMonthAndDay(rows, timeZone)) {
       stickyIndices.push(children.length);
@@ -283,6 +251,7 @@ export const ServicesHome = () => {
           key={`month-${month.heading}`}
           month={month}
           myPlanIds={agenda.myPlanIds}
+          plansToAnswer={toAnswer.planIds}
           onOpen={open}
           todayKey={todayKey}
           weekPlanIds={weekPlanIds}

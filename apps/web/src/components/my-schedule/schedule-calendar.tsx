@@ -11,7 +11,7 @@ import type {
   DaySpan,
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -110,7 +110,6 @@ export const ScheduleCalendar = ({
   return (
     <Panel aria-label="Calendar">
       <PanelHeading
-        icon={<CalendarDays />}
         title={<span aria-live="polite">{formatMonthKey(month)}</span>}
         action={
           <div className="flex items-center gap-1">

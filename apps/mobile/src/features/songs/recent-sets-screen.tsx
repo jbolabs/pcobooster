@@ -9,10 +9,10 @@ import {
   View,
 } from "react-native";
 
+import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
-import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { AppText } from "../../design/app-text";
@@ -21,12 +21,14 @@ import { Spacing } from "../../design/metrics";
 import { ReadStatus } from "../plan/read-status";
 import { serviceTypeMenu } from "./service-type-menu";
 import { SetCard } from "./set-card";
+import { SongsSwitch } from "./songs-switch";
 import { useRecentSets } from "./use-recent-sets";
 import type { RecentSetsModel } from "./use-recent-sets";
 
 const styles = StyleSheet.create({
   content: { paddingBottom: Spacing.xxxl },
-  empty: { flexGrow: 1, justifyContent: "center" },
+  empty: { flexGrow: 1 },
+  placeholder: { flexGrow: 1, justifyContent: "center" },
   footer: { alignItems: "center", gap: Spacing.md, padding: Spacing.lg },
   header: {
     paddingBottom: Spacing.sm,
@@ -118,8 +120,10 @@ export const RecentSetsScreen = () => {
     <>
       <Stack.Screen
         options={{
-          ...pageTitleOptions("Sets", current?.name),
-          unstable_headerRightItems: () => serviceTypeMenu(model),
+          unstable_headerRightItems: () => [
+            accountHeaderItem(),
+            ...serviceTypeMenu(model),
+          ],
         }}
       />
       {placeholder !== null || serviceTypeId === null ? (
@@ -128,10 +132,14 @@ export const RecentSetsScreen = () => {
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={refreshControl}
         >
-          {placeholder}
+          <SongsSwitch view="sets" />
+          <View style={model.isPending ? null : styles.placeholder}>
+            {placeholder}
+          </View>
         </ScrollView>
       ) : (
         <SectionList
+          ListHeaderComponent={<SongsSwitch view="sets" />}
           ListFooterComponent={<EarlierSets model={model} />}
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
@@ -148,7 +156,17 @@ export const RecentSetsScreen = () => {
           )}
           renderSectionHeader={({ section }) => (
             <View style={styles.header}>
-              <SectionHeader title={section.title} />
+              <SectionHeader
+                accessory={
+                  // Which service this is, once, when there is more than one to choose from.
+                  serviceTypes.length > 1 && section === sections[0] ? (
+                    <AppText color={colors.inkSecondary} font="sectionLabel">
+                      {current?.name}
+                    </AppText>
+                  ) : undefined
+                }
+                title={section.title}
+              />
             </View>
           )}
           sections={sections}

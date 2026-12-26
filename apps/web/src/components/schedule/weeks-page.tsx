@@ -1,7 +1,7 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
-import { ListMusic, Repeat, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,6 @@ import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { NotFoundMessage } from "@/components/not-found-message";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
-import { ShareWeeksButton } from "@/components/schedule/share-weeks";
 import { OpenUsualSpots } from "@/components/schedule/usual-spots-dialog";
 import type { EmptyPlan } from "@/components/schedule/usual-spots-dialog";
 import {
@@ -18,6 +17,7 @@ import {
   WeeksSteps,
   WeeksViewTabs,
 } from "@/components/schedule/weeks-controls";
+import { WeeksMoreMenu } from "@/components/schedule/weeks-more-menu";
 import {
   RepeatChoices,
   ReviewActions,
@@ -25,7 +25,7 @@ import {
 } from "@/components/schedule/weeks-review-actions";
 import { WeeksTable } from "@/components/schedule/weeks-table";
 import type { FillPosition } from "@/components/schedule/weeks-team";
-import { SetsLink } from "@/components/songs/sets-link";
+import { SectionHeader } from "@/components/section-header";
 import { Button } from "@/components/ui/button";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -195,63 +195,49 @@ const WeeksHeader = ({
   onFill: () => void;
   onRepeat: () => void;
 }) => (
-  // On a phone, two rows: whose weeks and what to do with them, then the views.
-  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-md:gap-2">
-    <h1 className="sr-only">Weeks</h1>
-    <div
-      className={
-        review === null
-          ? "flex min-w-0 items-center gap-2 max-md:contents"
-          : "flex min-w-0 items-center max-md:w-full"
-      }
-    >
-      <WeeksScopeSelect scope={serviceTypeId} />
-      {review === null ? (
-        <div className="max-md:order-2">
-          <SetsLink serviceTypeId={serviceTypeId}>
-            <ListMusic aria-hidden />
-            <span className="max-md:sr-only">Sets</span>
-          </SetsLink>
-        </div>
-      ) : null}
-    </div>
-    {review ?? (
-      <div className="flex flex-wrap items-center gap-2 max-md:contents">
-        {canRepeat ? (
-          <Button type="button" variant="secondary" onClick={onRepeat}>
-            <Repeat aria-hidden />
-            <span className="max-md:sr-only">Repeat</span>
-          </Button>
-        ) : null}
-        <div className="empty:hidden max-md:order-3">
-          <OpenUsualSpots
-            serviceTypeId={serviceTypeId}
-            plans={emptyPlans}
-            place="weeks"
-          />
-        </div>
-        {openCount === 0 ? null : (
-          <Button type="button" variant="secondary" onClick={onFill}>
-            <Sparkles aria-hidden className="max-md:hidden" />
-            Fill {openCount}
-            <span className="max-md:sr-only"> open</span>
-          </Button>
-        )}
-        {view === "unanswered" ? null : (
-          <div className="empty:hidden max-[22rem]:order-2">
-            <ShareWeeksButton
+  <>
+    <SectionHeader
+      title="Weeks"
+      views={review === null ? <WeeksViewTabs view={view} /> : undefined}
+    />
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-md:gap-2">
+      <div
+        className={
+          review === null
+            ? "flex min-w-0 items-center max-md:contents"
+            : "flex min-w-0 items-center max-md:w-full"
+        }
+      >
+        <WeeksScopeSelect scope={serviceTypeId} />
+      </div>
+      {review ?? (
+        <div className="flex flex-wrap items-center gap-2 max-md:contents">
+          <div className="empty:hidden max-md:order-2">
+            <OpenUsualSpots
+              serviceTypeId={serviceTypeId}
+              plans={emptyPlans}
+              place="weeks"
+            />
+          </div>
+          {openCount === 0 ? null : (
+            <Button type="button" variant="secondary" onClick={onFill}>
+              <Sparkles aria-hidden className="max-md:hidden" />
+              Fill {openCount}
+              <span className="max-md:sr-only"> open</span>
+            </Button>
+          )}
+          {view === "unanswered" ? null : (
+            <WeeksMoreMenu
               serviceTypeId={serviceTypeId}
               view={view}
               weeks={weeks}
+              onRepeat={canRepeat ? onRepeat : undefined}
             />
-          </div>
-        )}
-        <div className="max-md:order-1">
-          <WeeksViewTabs view={view} />
+          )}
         </div>
-      </div>
-    )}
-  </header>
+      )}
+    </header>
+  </>
 );
 
 /** A service type's coming weeks side by side, filled together so no one carries every week. */

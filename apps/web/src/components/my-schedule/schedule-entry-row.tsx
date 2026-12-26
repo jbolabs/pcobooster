@@ -253,8 +253,6 @@ export const ScheduleEntryRow = ({
     ? [...assignments, services]
     : [[...assignments, services].filter((part) => part !== "").join(" · ")];
   const label = [entry.serviceTypeName, ...assignments].join(", ");
-  const date = (style: "weekday" | "monthDay") =>
-    formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
   return (
     <li
       ref={ref}
@@ -268,11 +266,14 @@ export const ScheduleEntryRow = ({
     >
       <Link
         {...planWorkspaceLink(entry.serviceTypeId, entry.planId, "brief")}
-        className="focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 max-sm:basis-full max-sm:flex-col max-sm:gap-0.5"
       >
-        <span className="w-14 shrink-0 text-sm tabular-nums">
-          <span className="block font-medium">{date("monthDay")}</span>
-          <span className="text-muted-foreground block">{date("weekday")}</span>
+        <span className="text-muted-foreground shrink-0 text-sm tabular-nums sm:w-24">
+          {formatCalendarDateLabel(
+            entry.sortDate,
+            orgTimeZone,
+            "weekdayMonthDay"
+          )}
         </span>
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-medium">{entry.serviceTypeName}</span>
@@ -292,7 +293,7 @@ export const ScheduleEntryRow = ({
           )}
         </span>
       </Link>
-      <div className="flex flex-wrap items-center gap-2 max-sm:ml-18 sm:shrink-0">
+      <div className="flex flex-wrap items-center gap-2 max-sm:-ml-3 sm:shrink-0">
         {isJoined ? (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -320,7 +321,7 @@ export const ScheduleEntryRow = ({
           canAnswerByTime={positions.some(
             (position) => position.canAnswerByTime
           )}
-          variant={pending ? "outline" : "ghost"}
+          variant="ghost"
           blockDay={blockDay}
           others={entries.filter(({ id }) => !positionIds.has(id))}
           orgTimeZone={orgTimeZone}
@@ -336,6 +337,7 @@ export const ScheduleEntryRow = ({
         {pending ? (
           <Button
             size="sm"
+            variant="secondary"
             aria-label={`Accept ${label}`}
             onClick={() => {
               answerRequest.mutate({ positions, answer: "accept" });

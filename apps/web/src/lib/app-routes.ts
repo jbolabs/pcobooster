@@ -40,7 +40,7 @@ const planViewLabels: Record<PlanView, string> = {
   overview: "Overview",
   assign: "Lineup",
   lineup: "Lineup",
-  plan: "Plan",
+  plan: "Order",
   times: "Times",
   practice: "Practice",
   brief: "Brief",

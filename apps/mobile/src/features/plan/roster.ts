@@ -188,36 +188,3 @@ export const adjustOpenSlots = (
         }
       : group
   );
-
-/** What the lineup can narrow to: one of the counts at its top. */
-export type LineupFocus = PersonStatus | "open";
-
-/**
- * The teams and positions behind one of the lineup's counts: positions with open spots, or the
- * people with that status. Focusing on something that is all taken care of shows everyone again.
- */
-export const focusLineup = (
-  groups: readonly TeamPositionGroup[],
-  focus: LineupFocus | null
-): readonly TeamPositionGroup[] => {
-  if (focus === null || staffing(groups)[focus] === 0) {
-    return groups;
-  }
-  const focused = (position: TeamPosition): TeamPosition[] => {
-    if (focus === "open") {
-      return openSlots(position) > 0 ? [position] : [];
-    }
-    const filledPeople = (position.filledPeople ?? []).filter(
-      (person) => personStatus(person) === focus
-    );
-    const declinedPeople =
-      focus === "declined" ? position.declinedPeople : undefined;
-    return filledPeople.length > 0 || (declinedPeople?.length ?? 0) > 0
-      ? [{ ...position, filledPeople, declinedPeople }]
-      : [];
-  };
-  return groups.flatMap((group) => {
-    const positions = group.positions.flatMap(focused);
-    return positions.length > 0 ? [{ ...group, positions }] : [];
-  });
-};

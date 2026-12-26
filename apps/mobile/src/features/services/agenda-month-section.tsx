@@ -37,10 +37,23 @@ export const AgendaMonthHeading = ({ title }: { title: string }) => (
   </View>
 );
 
+const partIn = (
+  planId: string,
+  plansToAnswer: ReadonlySet<string>,
+  myPlanIds: ReadonlySet<string>
+): "confirmed" | "pending" | null => {
+  if (plansToAnswer.has(planId)) {
+    return "pending";
+  }
+  return myPlanIds.has(planId) ? "confirmed" : null;
+};
+
 interface AgendaMonthCardProps {
   readonly month: PlanMonthGroup;
   readonly todayKey: string;
   readonly myPlanIds: ReadonlySet<string>;
+  /** Plans waiting for the person's answer. */
+  readonly plansToAnswer: ReadonlySet<string>;
   readonly weekPlanIds: ReadonlySet<string>;
   readonly onOpen: (row: ServicePlanRow) => void;
 }
@@ -50,6 +63,7 @@ export const AgendaMonthCard = ({
   month,
   todayKey,
   myPlanIds,
+  plansToAnswer,
   weekPlanIds,
   onOpen,
 }: AgendaMonthCardProps) => {
@@ -68,7 +82,7 @@ export const AgendaMonthCard = ({
                 />
               ) : null}
               <AgendaPlanRow
-                isScheduled={myPlanIds.has(row.planId)}
+                mine={partIn(row.planId, plansToAnswer, myPlanIds)}
                 isToday={day.dayKey === todayKey}
                 onOpen={() => {
                   onOpen(row);

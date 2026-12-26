@@ -9,14 +9,7 @@ import type {
 import { blockoutsByDay as groupBlockoutsByDay } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
 import { Link } from "@tanstack/react-router";
-import {
-  CalendarDays,
-  CalendarOff,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  HeartHandshake,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
@@ -287,7 +280,6 @@ export const PersonDetailBody = ({
         <ServingNumbers rhythm={person.rhythm} />
         <Panel>
           <PanelHeading
-            icon={<CalendarDays />}
             title={month.label}
             summary={describeMonth(person.monthDays)}
             action={
@@ -341,7 +333,7 @@ export const PersonDetailBody = ({
       <aside className="flex flex-col gap-3">
         {signals.length === 0 ? null : (
           <Panel>
-            <PanelHeading icon={<HeartHandshake />} title="Signals" />
+            <PanelHeading title="Signals" />
             <PanelBody>
               <PanelSection>
                 <PersonSignalList signals={signals} />
@@ -351,7 +343,6 @@ export const PersonDetailBody = ({
         )}
         <Panel>
           <PanelHeading
-            icon={<CalendarOff />}
             title="Blockouts"
             action={
               canSchedule ? (
@@ -376,7 +367,7 @@ export const PersonDetailBody = ({
           </PanelBody>
         </Panel>
         <Panel>
-          <PanelHeading icon={<Clock3 />} title="Rotation" />
+          <PanelHeading title="Rotation" />
           <PanelBody>
             <Rotation
               rhythm={person.rhythm}

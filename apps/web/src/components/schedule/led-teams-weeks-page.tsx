@@ -10,6 +10,7 @@ import {
   WeeksSteps,
   WeeksViewTabs,
 } from "@/components/schedule/weeks-controls";
+import { WeeksMoreMenu } from "@/components/schedule/weeks-more-menu";
 import { WeeksGridSkeleton } from "@/components/schedule/weeks-skeletons";
 import { WeeksTable } from "@/components/schedule/weeks-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -29,14 +30,20 @@ import type { WeeksView } from "@/lib/weeks-view";
 const SectionFrame = ({
   name,
   ref,
+  more,
   children,
 }: {
   name: string;
   ref?: Ref<HTMLElement>;
+  /** What else can be done with these weeks. */
+  more?: ReactNode;
   children: ReactNode;
 }) => (
   <section ref={ref} aria-label={name} className="flex flex-col gap-2">
-    <h2 className="sticky left-0 w-fit px-1 text-base font-semibold">{name}</h2>
+    <div className="sticky left-0 flex w-fit items-center gap-1 px-1">
+      <h2 className="text-base font-semibold">{name}</h2>
+      {more}
+    </div>
     {children}
   </section>
 );
@@ -83,7 +90,19 @@ const ServiceTypeWeeks = ({
     return null;
   }
   return (
-    <SectionFrame name={name}>
+    <SectionFrame
+      name={name}
+      more={
+        view === "unanswered" ? undefined : (
+          <WeeksMoreMenu
+            serviceTypeId={id}
+            view={view}
+            weeks={weeks}
+            teamIds={teamIds}
+          />
+        )
+      }
+    >
       {failure === null ? null : (
         <LoadErrorAlert
           title={

@@ -9,10 +9,10 @@ import {
   isCurrentKey,
   keyedArrangements,
   rowFacts,
+  rowLine,
   lengthLabel,
   recentLabel,
   sectionEnd,
-  summaryCounts,
   timeFacts,
 } from "./formatting";
 import { ItemDraft } from "./item-draft";
@@ -49,13 +49,6 @@ describe("run sheet rules", () => {
     expect(
       timeFacts({ ...item, length: 60, servicePosition: "post" })
     ).toStrictEqual(["1:00", "after"]);
-  });
-
-  it("counts songs and items as Swift's summary does", () => {
-    expect([summaryCounts(1, 3), summaryCounts(4, 10)]).toStrictEqual([
-      "1 song, 3 items",
-      "4 songs, 10 items",
-    ]);
   });
 
   it("says what a length leaves of the service's time", () => {
@@ -179,15 +172,29 @@ describe("run sheet rules", () => {
       arrangement: { ...tempo, name: "Default Arrangement", archivedAt: null },
     };
     expect([
-      rowFacts(named, options, false),
-      rowFacts(named, options, true),
-      rowFacts(unnamed, options, true),
-      rowFacts(named, undefined, true),
+      rowFacts(named, options),
+      rowFacts(unnamed, options),
+      rowFacts(named),
+    ]).toStrictEqual(["Acoustic · 120 bpm · 4/4", "120 bpm · 4/4", "Acoustic"]);
+  });
+
+  it("puts the most telling part of a row's line first, and only the description's first line", () => {
+    const quiet = { recent: null, isNew: false, newcomers: undefined };
+    const described = { ...item, description: "Keys only\nWatch the ending" };
+    expect([
+      rowLine({ ...item, description: "" }, quiet),
+      rowLine(described, quiet),
+      rowLine(described, { ...quiet, recent: 14, isNew: true }),
+      rowLine(described, {
+        ...quiet,
+        isNew: true,
+        newcomers: { people: ["Ari", "Bo"], total: 6 },
+      }),
     ]).toStrictEqual([
-      "Acoustic · 120 bpm · 4/4",
-      "Acoustic",
-      "120 bpm · 4/4",
-      "Acoustic",
+      "",
+      "Keys only",
+      "2w ago · Keys only",
+      "New · New to 2 of 6 · Keys only",
     ]);
   });
 

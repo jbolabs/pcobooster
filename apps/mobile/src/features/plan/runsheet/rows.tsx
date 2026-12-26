@@ -55,8 +55,8 @@ import {
   isCurrentKey,
   keyedArrangements,
   lengthLabel,
-  recentLabel,
   rowFacts,
+  rowLine,
   songUrl,
   timeFacts,
 } from "./formatting";
@@ -125,35 +125,6 @@ const InsertMenu = ({
     />
   ));
 
-const hint = (text: string, color: "inkSecondary" | "statusPendingText") => (
-  <NativeLabel key={text} font="meta" color={color} lines={1} tabular>
-    {text}
-  </NativeLabel>
-);
-
-/**
- * "3w ago" for a song sung shortly before this plan, or "New"; and "New to 4 of 11", which opening
- * the song explains.
- */
-const hintsOf = ({
-  recent,
-  isNew,
-  newcomers,
-}: Pick<RowProps, "recent" | "isNew" | "newcomers">) => [
-  ...(recent === null
-    ? []
-    : [hint(`◷ ${recentLabel(recent)}`, "statusPendingText")]),
-  ...(recent === null && isNew ? [hint("New", "inkSecondary")] : []),
-  ...(newcomers === undefined
-    ? []
-    : [
-        hint(
-          `New to ${newcomers.people.length} of ${newcomers.total}`,
-          "inkSecondary"
-        ),
-      ]),
-];
-
 /** What someone else changed on the plan since the reader last looked. */
 const ChangeNote = ({ note }: { note: string | null }) =>
   note === null ? null : (
@@ -163,7 +134,7 @@ const ChangeNote = ({ note }: { note: string | null }) =>
   );
 
 const RowContent = (props: RowProps) => {
-  const { item, actions, canEdit, options } = props;
+  const { item, actions, canEdit } = props;
   const variant = useColorVariant();
   const { fontScale } = useWindowDimensions();
   const largeText = useIsAccessibilitySize();
@@ -209,21 +180,8 @@ const RowContent = (props: RowProps) => {
       </HStack>
     );
   }
-  const hints = hintsOf(props);
-  const hasHint = hints.length > 0;
-  const facts = rowFacts(item, options, hasHint);
+  const line = rowLine(item, props);
   const [length, ...lengthNotes] = timeFacts(item);
-  const factsLine =
-    facts === "" ? null : (
-      // Beside a hint it stays on its line, so a hint that arrives late moves nothing.
-      <NativeLabel
-        font="meta"
-        color="inkSecondary"
-        lines={hasHint && !largeText ? 1 : undefined}
-      >
-        {facts}
-      </NativeLabel>
-    );
   return (
     <HStack
       alignment="firstTextBaseline"
@@ -284,32 +242,25 @@ const RowContent = (props: RowProps) => {
             />
           ) : null}
         </HStack>
-        {largeText ? (
-          <>
-            {factsLine}
-            {hints}
-          </>
-        ) : null}
-        {largeText || (factsLine === null && !hasHint) ? null : (
-          <HStack spacing={8}>
-            {factsLine}
-            {hints}
-          </HStack>
-        )}
-        <ChangeNote note={props.change} />
-        {item.description === "" ? null : (
-          <NativeLabel font="meta" color="inkSecondary" lines={2}>
-            {item.description}
+        {line === "" ? null : (
+          <NativeLabel
+            font="meta"
+            color="inkSecondary"
+            lines={largeText ? undefined : 1}
+            tabular
+          >
+            {line}
           </NativeLabel>
         )}
+        <ChangeNote note={props.change} />
         {notesFor(item, null).map((note) => (
-          <NativeLabel key={note.id} font="meta" color="inkSecondary" lines={2}>
+          <NativeLabel key={note.id} font="meta" color="inkSecondary" lines={1}>
             {`${note.category}: ${note.content}`}
           </NativeLabel>
         ))}
       </VStack>
       {item.song === null ? null : (
-        <NativeLabel font="rowDetail" weight="medium">
+        <NativeLabel font="rowTitle" weight="semibold">
           {item.key?.startingKey ?? item.key?.name ?? "No key"}
         </NativeLabel>
       )}
@@ -524,7 +475,7 @@ const RowMenu = ({
 export const RunSheetRow = (props: RowProps) => {
   const variant = useColorVariant();
   const header = props.item.itemType === "header";
-  const previewFacts = rowFacts(props.item, props.options, false);
+  const previewFacts = rowFacts(props.item, props.options);
   return (
     <SwipeActions
       modifiers={[
