@@ -393,6 +393,20 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
     return true;
   };
 
+  /** Takes a spot on a signup sheet, or answers a request. */
+  const respondToPerson = (
+    path: readonly string[],
+    answer: string,
+    body: Body
+  ): Response => {
+    const id = path.at(-2) ?? "";
+    const done =
+      path.at(-3) === "signup_sheets"
+        ? takeSpot(path[1] ?? "", id)
+        : answerRequest(id, answer, body);
+    return new Response(null, { status: done ? 204 : 404 });
+  };
+
   /** Unlike notes, assignments are found through their item's own list. */
   const assign = (row: Row): void => {
     const { assignable_type: type, assignable_id: id } = row.attributes;
@@ -541,12 +555,7 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       return new Response(null, { status: 204 });
     }
     if (action === "accept" || action === "decline") {
-      const id = path.at(-2) ?? "";
-      const done =
-        path.at(-3) === "signup_sheets"
-          ? takeSpot(path[1] ?? "", id)
-          : answerRequest(id, action, body);
-      return new Response(null, { status: done ? 204 : 404 });
+      return respondToPerson(path, action, body);
     }
     if (action === "open") {
       return openAttachment(path.at(-2) ?? "", url);
