@@ -42,6 +42,7 @@ const panelScrollers = new Map([
     "apps/web/src/components/songs/song-newcomers-mark.tsx",
     "the names in a popover",
   ],
+  ["apps/web/src/components/people/fill-in-dialog.tsx", "scrolls its list"],
   [
     "apps/web/src/components/my-schedule/block-days-dialog.tsx",
     "a dialog body on phones",

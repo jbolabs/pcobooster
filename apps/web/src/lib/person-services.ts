@@ -11,6 +11,10 @@ import type {
   DaySpan,
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
+import type {
+  TeamPosition,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 
 import { isConfirmedStatus } from "@/components/people/calendar";
 import { parsePlanRoute } from "@/lib/app-routes";
@@ -30,10 +34,40 @@ export const monthsOfSpan = ({ startDay, endDay }: DaySpan): string[] => {
   return months;
 };
 
+/** A spot someone leaves empty by being away. */
+export interface LeftSpot {
+  readonly position: TeamPosition;
+  /** Their place in it, or null once they declined and are off it. */
+  readonly planPersonId: string | null;
+}
+
+/** The spots on one plan that someone holds, or declined with nobody in their place yet. */
+export const spotsOf = (
+  groups: readonly TeamPositionGroup[],
+  personId: string
+): LeftSpot[] =>
+  groups.flatMap(({ positions }) =>
+    positions.flatMap((position): LeftSpot[] => {
+      const held = (position.filledPeople ?? []).filter(
+        (person) => person.personId === personId
+      );
+      if (held.length > 0) {
+        return held.map(({ planPersonId }) => ({ position, planPersonId }));
+      }
+      return (position.declinedPeople ?? []).some(
+        (person) => person.personId === personId
+      )
+        ? [{ position, planPersonId: null }]
+        : [];
+    })
+  );
+
 /** One service someone is on, as far as blocking its day goes. */
 export interface PersonService {
   readonly id: string;
   readonly planId: string;
+  /** Null when Planning Center didn’t say, so its plan can’t be opened. */
+  readonly serviceTypeId: string | null;
   readonly serviceTypeName: string;
   readonly status: MyScheduleStatus;
   readonly sortDate: Date;
@@ -58,6 +92,7 @@ export const servicesInMonth = (
       {
         id,
         planId: plan?.planId ?? id,
+        serviceTypeId: plan?.serviceTypeId ?? null,
         serviceTypeName: entry.serviceTypeName ?? "Service",
         status: isConfirmedStatus(entry.status) ? "confirmed" : "pending",
         sortDate: new Date(
