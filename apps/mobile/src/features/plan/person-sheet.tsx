@@ -18,7 +18,7 @@ import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
-import { useOrgTimeZone } from "../../lib/environment";
+import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "./access";
 import { rosterAssignment } from "./assignment";
@@ -27,6 +27,9 @@ import { PersonDraft } from "./person-draft";
 import { ReadStatus } from "./read-status";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
+import { ReplacementChoices } from "./replace-person";
+import { replaceableSpot } from "./replaceable-spot";
+import type { FilledSpot } from "./replaceable-spot";
 import { personStatus } from "./roster";
 import type { PersonStatus } from "./roster";
 import { useOpenPlanningCenterPerson } from "./roster-links";
@@ -39,18 +42,22 @@ const PersonEditor = ({
   caption,
   conflict,
   canSchedule,
+  spot,
 }: {
   ids: PlanIds;
   assignment: RosterAssignment;
   caption: string;
   conflict: RosterConflict | undefined;
   canSchedule: boolean;
+  /** Undefined when nobody else can be put here, such as on a past plan. */
+  spot: FilledSpot | undefined;
 }) => {
   const { person } = assignment;
   const draft = useRef<PersonDraft | null>(null);
   const initialPerson = useRef(assignment);
 
   const [status, setStatus] = useState(() => personStatus(person));
+  const [replacing, setReplacing] = useState(false);
   const writer = usePlanWriter(ids);
   const offerUndo = useOfferUndo();
   const router = useRouter();
@@ -73,6 +80,50 @@ const PersonEditor = ({
     router.back();
     offerUndo(`Unscheduled ${person.name}`, writer.removeWithUndo(assignment));
   };
+  if (replacing && spot !== undefined) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            title: `Replace ${person.name}`,
+            unstable_headerLeftItems: () => [
+              {
+                type: "button",
+                label: "Back",
+                icon: { type: "sfSymbol", name: "chevron.backward" },
+                onPress: () => {
+                  setReplacing(false);
+                },
+              },
+            ],
+            unstable_headerRightItems: () => [],
+          }}
+        />
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        >
+          <ReplacementChoices
+            ids={ids}
+            spot={spot}
+            onChoose={(replacement) => {
+              draft.current?.discard();
+              router.back();
+              offerUndo(
+                `Replaced ${person.name} with ${replacement.fullName}`,
+                writer.replaceWithUndo(
+                  assignment,
+                  replacement,
+                  spot.position,
+                  spot.teamName
+                )
+              );
+            }}
+          />
+        </ScrollView>
+      </>
+    );
+  }
   return (
     <View
       collapsable={false}
@@ -81,6 +132,7 @@ const PersonEditor = ({
       <Stack.Screen
         options={{
           title: "",
+          unstable_headerLeftItems: () => [],
           unstable_headerRightItems: () => [
             ...(personId === null || personId === undefined
               ? []
@@ -182,6 +234,18 @@ const PersonEditor = ({
       {canSchedule ? (
         <BottomActionBar
           actions={[
+            ...(spot === undefined
+              ? []
+              : [
+                  {
+                    title: "Replace",
+                    role: "secondary" as const,
+                    systemImage: "arrow.left.arrow.right" as const,
+                    onPress: () => {
+                      setReplacing(true);
+                    },
+                  },
+                ]),
             {
               title: "Unschedule",
               role: "destructive",
@@ -205,6 +269,7 @@ export const LineupPersonSheet = () => {
       personId: string;
     }>();
   const context = useProductClient();
+  const clock = useClock();
   const plan = useQuery(planReads.plan(context, { serviceTypeId, planId }));
   const ids = {
     serviceTypeId,
@@ -226,6 +291,12 @@ export const LineupPersonSheet = () => {
   const group = query.data?.find((candidate) => candidate.teamId === teamId);
   const position = group?.positions.find(
     (candidate) => candidate.id === positionId
+  );
+  const spot = replaceableSpot(
+    group,
+    position,
+    plan.data?.sortDate,
+    clock.now()
   );
   const person = position?.filledPeople?.find(
     (candidate) => (candidate.personId ?? candidate.id) === personId
@@ -257,6 +328,7 @@ export const LineupPersonSheet = () => {
       ids={ids}
       assignment={rosterAssignment(ids, { teamId, id: positionId }, person)}
       canSchedule={canScheduleTeam(teamId)}
+      spot={spot}
       conflict={conflicts.get(personId)}
       caption={`${group?.teamName ?? ""} · ${position?.name ?? ""}`}
     />

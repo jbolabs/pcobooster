@@ -1,4 +1,7 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
+import { Conflict } from "@pcobooster/contracts/faults/conflict";
+import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
+import type { ScheduleAssignInput } from "@pcobooster/contracts/http/schedule";
 import {
   addPosition,
   emptyPosition,
@@ -541,7 +544,9 @@ export class PlanWriter {
     position: TeamPosition,
     teamName: string,
     oneOff: boolean,
-    held?: HeldWrite
+    held?: HeldWrite,
+    /** Who they replace, taken off in the same request. */
+    replaced?: AssignmentState
   ): Promise<AssignResult> {
     const current = this.cache
       .getQueryData<TeamPositionGroup[]>(this.key)
@@ -581,7 +586,13 @@ export class PlanWriter {
         roster: (groups) =>
           addRosterPerson(
             // A position nobody was on yet may have left with a refetch.
-            withPosition(groups, emptyPosition(position), teamName),
+            withPosition(
+              replaced === undefined
+                ? groups
+                : editRosterPerson(groups, replaced.identity, "remove"),
+              emptyPosition(position),
+              teamName
+            ),
             position,
             person,
             state.location.person.planPersonId
@@ -589,17 +600,49 @@ export class PlanWriter {
         candidates: (data, key) =>
           key[3] === position.teamId && key[4] === position.id
             ? scheduleCandidate(
-                data,
+                replaced === undefined
+                  ? data
+                  : clearSlot(data, replaced.identity),
                 person,
                 state.location.person.planPersonId
               )
             : data,
+        history: (calls) =>
+          replaced === undefined
+            ? calls
+            : removeWindowRows(
+                calls,
+                replaced.identity,
+                position.name,
+                teamName
+              ),
       },
       async () => {
         if (held !== undefined && !(await held.released)) {
           state.transport = { kind: "absent" };
           return "skipped";
         }
+        let replaces: ScheduleAssignInput["replaces"];
+        if (replaced !== undefined) {
+          const planPersonId = await this.savedAssignment(
+            replaced,
+            replaced.identity
+          );
+          if (planPersonId === undefined) {
+            state.transport = { kind: "absent" };
+            return "skipped";
+          }
+          replaces = {
+            planPersonId,
+            ...personContext(replaced.location.person),
+          };
+        }
+        const replacedIsOff = () => {
+          if (replaced !== undefined && replaces !== undefined) {
+            this.removedAssignmentIds.add(replaces.planPersonId);
+            replaced.transport = { kind: "absent" };
+          }
+        };
         try {
           const targetClientNative3 = this.client;
           const inputNative3 = {
@@ -613,8 +656,15 @@ export class PlanWriter {
           };
           requireSavedRequestIds(inputNative3);
           const result = await targetClientNative3.run((api) =>
-            api.schedule.assign({ params: inputNative3, payload: inputNative3 })
+            api.schedule.assign({
+              params: inputNative3,
+              payload:
+                replaces === undefined
+                  ? inputNative3
+                  : { ...inputNative3, replaces },
+            })
           );
+          replacedIsOff();
           state.transport = { kind: "saved", id: result.data.id };
           this.placeholders.land(optimisticId, result.data.id);
 
@@ -624,6 +674,14 @@ export class PlanWriter {
           };
         } catch (error) {
           state.transport = { kind: "absent" };
+          // These come after the removal, so the person replaced is off the plan either way.
+          if (
+            error instanceof AlreadyScheduled ||
+            error instanceof Conflict ||
+            error instanceof PositionMismatch
+          ) {
+            replacedIsOff();
+          }
           if (!(error instanceof AlreadyScheduled)) {
             throw error;
           }
@@ -745,6 +803,31 @@ export class PlanWriter {
         (await this.assign(person, position, teamName, false, held)) ===
         "scheduled"
     );
+  }
+
+  /** Puts someone else in a filled spot. */
+  replaceWithUndo(
+    assignment: RosterAssignment,
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string
+  ): HeldWrite {
+    return this.hold(async (held) => {
+      const replaced = this.assignment(assignment);
+      if (replaced === undefined || replaced.transport.kind === "absent") {
+        return false;
+      }
+      return (
+        (await this.assign(
+          person,
+          position,
+          teamName,
+          false,
+          held,
+          replaced
+        )) === "scheduled"
+      );
+    });
   }
 
   deleteTimeWithUndo(planTimeId: string): HeldWrite {

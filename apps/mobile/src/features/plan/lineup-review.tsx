@@ -87,7 +87,7 @@ const PersonContent = ({
 };
 
 /** One person who could take the seat, with a preference it goes against or when they last served. */
-const ChoiceRow = ({
+export const ChoiceRow = ({
   person,
   date,
   chosen,
@@ -95,7 +95,8 @@ const ChoiceRow = ({
 }: {
   person: PersonWithAvailability;
   date: Date;
-  chosen: boolean;
+  /** Left out where a press chooses at once, so there is nothing to tick. */
+  chosen?: boolean;
   onPress: () => void;
 }) => {
   const zone = useOrgTimeZone();
@@ -112,7 +113,7 @@ const ChoiceRow = ({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        styles.choice,
+        chosen === undefined ? null : styles.choice,
         pressed ? { backgroundColor: colors.surfaceHighlight } : null,
       ]}
     >
@@ -125,16 +126,18 @@ const ChoiceRow = ({
             : colors.statusPendingText
         }
       />
-      <View style={styles.check}>
-        {chosen ? (
-          <Glyph
-            symbol="checkmark"
-            size={14}
-            color={colors.ink}
-            weight="semibold"
-          />
-        ) : null}
-      </View>
+      {chosen === undefined ? null : (
+        <View style={styles.check}>
+          {chosen ? (
+            <Glyph
+              symbol="checkmark"
+              size={14}
+              color={colors.ink}
+              weight="semibold"
+            />
+          ) : null}
+        </View>
+      )}
     </Pressable>
   );
 };

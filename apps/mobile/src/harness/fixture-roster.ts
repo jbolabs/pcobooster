@@ -440,6 +440,14 @@ export const makeFixtureRoster = () => {
       return encodeGroups(groups);
     }
     if (tag === "schedule.assign") {
+      const { replaces, serviceTypeId, planId } = Schema.decodeUnknownSync(
+        scheduleAssignInputSchema
+      )(payload);
+      if (replaces !== undefined) {
+        const removal = { serviceTypeId, planId, ...replaces };
+        mutateStatus("schedule.remove", removal);
+        recordAnswer("schedule.remove", removal);
+      }
       return assignFixture(payload);
     }
     if (tag === "people.positionCandidates") {
