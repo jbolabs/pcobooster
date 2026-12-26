@@ -10,9 +10,8 @@ import type { Musician } from "@pcobooster/planning-center-models/song-newcomers
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { likelyServiceLength } from "@pcobooster/planning-center-models/usual-length";
 
-import { CopySetListButton } from "@/components/schedule/copy-set-list";
 import { NotesMenu } from "@/components/schedule/notes-menu";
-import { PrintSetButton } from "@/components/schedule/print-set";
+import { SetListMenu } from "@/components/schedule/set-list-menu";
 import { NewToEverySongMark } from "@/components/songs/song-newcomers-mark";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanTimes } from "@/hooks/use-plan-times";
@@ -178,10 +177,7 @@ export const RunSheetSummary = ({
         <div className="mr-3 empty:hidden max-sm:hidden">
           <NewToEverySongMark people={newToEverySong} />
         </div>
-        <CopySetListButton lengths={lengths} planDate={planDate} />
-        <div className="max-sm:hidden">
-          <PrintSetButton items={items} planDate={planDate} />
-        </div>
+        <SetListMenu items={items} lengths={lengths} planDate={planDate} />
         {categories.length < 2 ? null : (
           <NotesMenu
             categories={categories}

@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { LaterPlansForm } from "@/components/schedule/later-plans-form";
 import { Button } from "@/components/ui/button";
-import { HoverLabel } from "@/components/ui/hover-card";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -98,86 +97,76 @@ const RepeatItemForm = ({
 };
 
 /** Puts a header or item, such as an announcement, or the selected rows on the plans that follow. */
-export const RepeatItem = ({
-  item,
+export const RepeatItemDialog = ({
+  source,
+  serviceTypeId,
+  planId,
+  later,
+  open,
+  onOpenChange,
+}: {
+  source: RepeatSource;
+  serviceTypeId: string;
+  planId: string;
+  later: readonly DatedPlan[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) => (
+  <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialogContent desktopClassName="sm:max-w-md">
+      {open ? (
+        <RepeatItemForm
+          source={source}
+          planId={planId}
+          later={later}
+          serviceTypeId={serviceTypeId}
+          onClose={() => {
+            onOpenChange(false);
+          }}
+        />
+      ) : null}
+    </ResponsiveDialogContent>
+  </ResponsiveDialog>
+);
+
+/** The same for every selected row, from the selection's bar. */
+export const RepeatRowsButton = ({
+  firstRow,
   rowIds,
   serviceTypeId,
   planId,
-  isSection = false,
-  shownIn,
 }: {
-  item: PlanItem;
-  /** Every selected row, `item` being the first; without them the item goes alone. */
-  rowIds?: readonly string[];
+  firstRow: PlanItem;
+  rowIds: readonly string[];
   serviceTypeId: string | null;
   planId: string | null;
-  /** A header with rows under it, which go along. */
-  isSection?: boolean;
-  /** An icon in the details, or a named button in a phone's sheet or the selection's bar. */
-  shownIn: "pane" | "sheet" | "bar";
 }) => {
   const [open, setOpen] = useState(false);
   const { later } = usePlansAfter(serviceTypeId, planId);
-  if (
-    (item.song !== null && rowIds === undefined) ||
-    serviceTypeId === null ||
-    planId === null ||
-    later.length === 0
-  ) {
+  if (serviceTypeId === null || planId === null || later.length === 0) {
     return null;
   }
-  const label = isSection ? "Use section on other plans" : "Use on other plans";
-  const handleOpen = () => {
-    setOpen(true);
-  };
   return (
     <>
-      {shownIn === "pane" ? (
-        <HoverLabel
-          label={label}
-          trigger={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              onClick={handleOpen}
-            />
-          }
-        >
-          <CalendarSync />
-        </HoverLabel>
-      ) : (
-        <Button
-          type="button"
-          {...(shownIn === "sheet"
-            ? { variant: "outline", className: "h-11 w-full" }
-            : { variant: "ghost", size: "sm" })}
-          onClick={handleOpen}
-        >
-          <CalendarSync />
-          <span
-            className={shownIn === "bar" ? "@max-[32rem]:sr-only" : undefined}
-          >
-            {label}
-          </span>
-        </Button>
-      )}
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent desktopClassName="sm:max-w-md">
-          {open ? (
-            <RepeatItemForm
-              source={{ item, rowIds }}
-              planId={planId}
-              later={later}
-              serviceTypeId={serviceTypeId}
-              onClose={() => {
-                setOpen(false);
-              }}
-            />
-          ) : null}
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <CalendarSync />
+        <span className="@max-[32rem]:sr-only">Use on other plans</span>
+      </Button>
+      <RepeatItemDialog
+        source={{ item: firstRow, rowIds }}
+        serviceTypeId={serviceTypeId}
+        planId={planId}
+        later={later}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 };

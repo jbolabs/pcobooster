@@ -126,19 +126,61 @@ interface HideAction {
   readonly onPress: ReturnType<typeof useHideSong>;
 }
 
+const HideButton = ({
+  row,
+  hide: { hidden, onPress },
+}: {
+  row: SongRowData;
+  hide: HideAction;
+}) => (
+  <HoverLabel
+    label={hidden ? "Show in the library" : "Hide"}
+    trigger={
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`${hidden ? "Show" : "Hide"} ${row.title}`}
+        onClick={() => {
+          onPress({ songId: row.id, title: row.title, hidden: !hidden });
+        }}
+      />
+    }
+  >
+    {hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+  </HoverLabel>
+);
+
+/** One button per row: tidying up hides songs, and the library adds them to plans. */
+const rowAction = (
+  row: SongRowData,
+  {
+    hide,
+    addTo,
+    now,
+  }: {
+    /** Hides the song, or shows a hidden one again; absent outside tidying up. */
+    hide: HideAction | undefined;
+    /** The service types whose plans the person can add songs to. */
+    addTo: readonly ServiceType[];
+    now: Date;
+  }
+): ReactNode => {
+  if (hide !== undefined) {
+    return <HideButton row={row} hide={hide} />;
+  }
+  return addTo.length === 0 ? null : (
+    <AddSongFromList song={row} serviceTypes={addTo} now={now} />
+  );
+};
+
 const SongRow = ({
   row,
-  hide,
-  addTo,
-  now,
+  action,
   getIntentProps,
 }: {
   row: SongRowData;
-  /** Hides the song, or shows a hidden one again; absent outside tidying up. */
-  hide?: HideAction;
-  /** The service types whose plans the person can add songs to. */
-  addTo: readonly ServiceType[];
-  now: Date;
+  /** The row's one button. */
+  action: ReactNode;
   getIntentProps: GetIntentPrefetchProps<string>;
 }) => {
   const never = row.dated && row.lastScheduled === null;
@@ -175,47 +217,13 @@ const SongRow = ({
           </span>
         )}
       </Link>
-      {addTo.length > 0 ? (
-        <div
-          className={cn(
-            "can-hover:opacity-0 can-hover:group-focus-within/song:opacity-100 can-hover:group-hover/song:opacity-100 can-hover:has-aria-expanded:opacity-100",
-            hide === undefined && "mr-1.5"
-          )}
-        >
-          <AddSongFromList song={row} serviceTypes={addTo} now={now} />
+      {action === null ? null : (
+        <div className="can-hover:opacity-0 can-hover:group-focus-within/song:opacity-100 can-hover:group-hover/song:opacity-100 can-hover:has-aria-expanded:opacity-100 mr-1.5 shrink-0">
+          {action}
         </div>
-      ) : null}
-      {hide === undefined ? null : (
-        <HoverLabel
-          label={hide.hidden ? "Show in the library" : "Hide"}
-          trigger={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="mr-1.5 shrink-0"
-              aria-label={`${hide.hidden ? "Show" : "Hide"} ${row.title}`}
-              onClick={() => {
-                hide.onPress({
-                  songId: row.id,
-                  title: row.title,
-                  hidden: !hide.hidden,
-                });
-              }}
-            />
-          }
-        >
-          {hide.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-        </HoverLabel>
       )}
     </li>
   );
-};
-
-const buttonsWidth = (canAdd: boolean, canHide: boolean) => {
-  if (canAdd && canHide) {
-    return "mr-17.5";
-  }
-  return canAdd || canHide ? "mr-9.5" : undefined;
 };
 
 const SongRows = ({
@@ -257,7 +265,7 @@ const SongRows = ({
               className={cn(
                 "text-muted-foreground shrink-0 max-sm:hidden",
                 // Clears the buttons at the end of each row.
-                buttonsWidth(addTo.length > 0, hide !== undefined)
+                (addTo.length > 0 || hide !== undefined) && "mr-9.5"
               )}
             >
               Last scheduled
@@ -270,9 +278,7 @@ const SongRows = ({
           <SongRow
             key={row.id}
             row={row}
-            hide={hide}
-            addTo={addTo}
-            now={now}
+            action={rowAction(row, { hide, addTo, now })}
             getIntentProps={getIntentProps}
           />
         ))}

@@ -2,7 +2,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { CalendarSync } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 
 import {
   planTimeRangeParts,
@@ -14,7 +14,12 @@ import {
   PlanTimeRangePopoverEditor,
 } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
-import { HoverLabel } from "@/components/ui/hover-card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -69,6 +74,54 @@ export const PlanTimeReadRow = ({
   );
 };
 
+/** Delete, and with plans to come after this one, a menu that puts the time on those too. */
+const TimeActions = ({
+  name,
+  saving,
+  canRepeat,
+  onDelete,
+  onRepeat,
+}: Pick<PlanTimeRowProps, "saving" | "onDelete" | "onRepeat"> & {
+  name: string;
+  canRepeat: boolean;
+}) =>
+  onRepeat === null ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={`Delete ${name}`}
+      disabled={saving}
+      onClick={onDelete}
+    >
+      <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+    </Button>
+  ) : (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`More for ${name}`}
+            disabled={saving}
+          />
+        }
+      >
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem disabled={!canRepeat} onClick={onRepeat}>
+          Use on other plans
+        </DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" onClick={onDelete}>
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
 /** One time in the plan, edited in place: when, its name, its type, and who it's for. */
 export const PlanTimeRow = ({
   planTimeId,
@@ -99,33 +152,13 @@ export const PlanTimeRow = ({
         onPersist={onPersist}
       />
       <div className="flex @3xl:order-last">
-        {onRepeat === null ? null : (
-          <HoverLabel
-            label="Use on other plans"
-            trigger={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Use ${name} on other plans`}
-                disabled={saving || !valid}
-                onClick={onRepeat}
-              />
-            }
-          >
-            <CalendarSync />
-          </HoverLabel>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Delete ${name}`}
-          disabled={saving}
-          onClick={onDelete}
-        >
-          <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
-        </Button>
+        <TimeActions
+          name={name}
+          saving={saving}
+          canRepeat={valid}
+          onDelete={onDelete}
+          onRepeat={onRepeat}
+        />
       </div>
       <div className="@max-3xl:col-span-full">
         <PlanTimeNameField

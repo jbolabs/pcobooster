@@ -1,41 +1,40 @@
 import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
 import { addableKeys } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
-  ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { useAddArrangementKey } from "@/hooks/use-chord-chart-song";
+import { useOpenedFromMenu } from "@/hooks/use-opened-from-menu";
+import type { OpenedFromMenu } from "@/hooks/use-opened-from-menu";
 
 /** Adds a key to the arrangement and shows it. */
-export const AddKeyButton = ({
+export const AddKeyPopover = ({
   songId,
   arrangement,
   onAdded,
-}: {
+  opener,
+  anchor,
+}: OpenedFromMenu & {
   songId: string;
   arrangement: ChordChartArrangement;
   onAdded: (key: KeyOption) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  useOpenedFromMenu(opener, setOpen);
   const { mutate, isPending } = useAddArrangementKey(songId, arrangement.id);
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
-      <ResponsivePopoverTrigger
-        render={<Button variant="ghost" disabled={isPending} />}
-      >
-        <Plus aria-hidden />
-        Key
-      </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title="Add key"
         showTitle
-        align="start"
+        anchor={anchor}
+        finalFocus={anchor}
+        align="end"
         className="w-64"
       >
         <div className="flex flex-col gap-3 p-2 max-md:px-3 max-md:pb-4">
@@ -45,7 +44,7 @@ export const AddKeyButton = ({
                 <Button
                   key={name}
                   variant="ghost"
-                  disabled={taken}
+                  disabled={taken || isPending}
                   onClick={() => {
                     setOpen(false);
                     mutate(name, { onSuccess: onAdded });

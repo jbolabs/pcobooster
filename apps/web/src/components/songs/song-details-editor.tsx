@@ -7,17 +7,16 @@ import type {
   SongDetailsInput,
 } from "@pcobooster/contracts/http/chord-charts";
 import { songDetailsEdit } from "@pcobooster/planning-center-models/song-detail";
-import { Pencil } from "lucide-react";
 import { useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
-  ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
+import { useOpenedFromMenu } from "@/hooks/use-opened-from-menu";
+import type { OpenedFromMenu } from "@/hooks/use-opened-from-menu";
 import { usePersistOnClosePopover } from "@/hooks/use-persist-on-close-popover";
 
 const FIELDS = [
@@ -30,7 +29,9 @@ const FIELDS = [
 export const SongDetailsEditor = ({
   song,
   onSave,
-}: {
+  opener,
+  anchor,
+}: OpenedFromMenu & {
   song: ChordChartSong;
   onSave: (change: Omit<SongDetailsInput, "songId">) => void;
 }) => {
@@ -53,18 +54,14 @@ export const SongDetailsEditor = ({
     },
     enterToClose: true,
   });
+  useOpenedFromMenu(opener, handleOpenChange);
   return (
     <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
-      <ResponsivePopoverTrigger
-        render={
-          <Button variant="outline" size="icon-sm" aria-label="Edit song" />
-        }
-      >
-        <Pencil aria-hidden />
-      </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         ref={contentRef}
-        title="Song"
+        title="Title and credits"
+        anchor={anchor}
+        finalFocus={anchor}
         align="end"
         className="w-80"
       >
