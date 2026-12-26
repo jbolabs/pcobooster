@@ -46,6 +46,7 @@
     "./second-seats": "./src/second-seats.ts",
     "./scheduling-preferences": "./src/scheduling-preferences.ts",
     "./service-plans": "./src/service-plans.ts",
+    "./set-list-text": "./src/set-list-text.ts",
     "./song-detail": "./src/song-detail.ts",
     "./song-library": "./src/song-library.ts",
     "./seen-songs": "./src/seen-songs.ts",
