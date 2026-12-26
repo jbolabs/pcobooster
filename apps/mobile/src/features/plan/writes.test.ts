@@ -178,9 +178,12 @@ describe("plan writes through the product client", () => {
     ).toStrictEqual(groups);
   });
 
-  it.each(["decline", "remove"])(
-    "removes the person on %s without changing requested open slots",
-    async (action) => {
+  it.each([
+    { action: "decline", open: 1 },
+    { action: "remove", open: 2 },
+  ])(
+    "takes the person off on $action, leaving $open open",
+    async ({ action, open }) => {
       const { client, writer, person, position } = await setup();
       await (action === "decline"
         ? writer.setStatus(rosterAssignment(ids, position, person), "declined")
@@ -194,7 +197,7 @@ describe("plan writes through the product client", () => {
         })
       );
       expect(groups[0].positions[0].filledPeople).toStrictEqual([]);
-      expect(groups[0].positions[0].neededCount).toBe(1);
+      expect(groups[0].positions[0].neededCount).toBe(open);
       expect(groups[0].positions[0].filledConfirmedCount).toBe(0);
     }
   );
@@ -911,12 +914,17 @@ describe("writes on a person whose assignment is still saving", () => {
   );
 
   it.each([
-    { actions: ["confirm"], rows: [["confirmed", false]], confirmed: 1 },
-    { actions: ["confirm", "remove"], rows: [], confirmed: 0 },
-    { actions: ["remove"], rows: [], confirmed: 0 },
+    {
+      actions: ["confirm"],
+      rows: [["confirmed", false]],
+      confirmed: 1,
+      reopened: 0,
+    },
+    { actions: ["confirm", "remove"], rows: [], confirmed: 0, reopened: 1 },
+    { actions: ["remove"], rows: [], confirmed: 0, reopened: 1 },
   ])(
     "keeps one saved row in the cached lineup for $actions before the queue settles",
-    async ({ actions, rows, confirmed }) => {
+    async ({ actions, rows, confirmed, reopened }) => {
       const { transport, writer, position, cache, context } = await setup();
       const call = transport.handle.bind(transport);
       const gate = Promise.withResolvers<boolean>();
@@ -964,7 +972,7 @@ describe("writes on a person whose assignment is still saving", () => {
         rows: rows.map(([status]) => [status, true]),
         confirmed: confirmed + (position.filledConfirmedCount ?? 0),
         pending: position.filledPendingCount ?? 0,
-        open: Math.max(0, (position.neededCount ?? 0) - 1),
+        open: Math.max(0, (position.neededCount ?? 0) - 1) + reopened,
       });
       assignGate.resolve(true);
       await assigning;
@@ -1483,7 +1491,8 @@ describe("queued actions after provider AlreadyScheduled", () => {
             (action === "confirmed" ? 1 : 0),
           filledPendingCount:
             (position.filledPendingCount ?? 0) + (action === "pending" ? 1 : 0),
-          neededCount: position.neededCount,
+          neededCount:
+            (position.neededCount ?? 0) + (action === "remove" ? 1 : 0),
         });
         expect({
           resolutionCalls: spy.mock.calls.filter(

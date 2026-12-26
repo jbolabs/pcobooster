@@ -11,34 +11,6 @@ import type {
 export const openSlotCount = (position: TeamPosition): number =>
   position.neededCount ?? 0;
 
-const openSlotsOn = (
-  groups: readonly TeamPositionGroup[],
-  { teamId, positionId }: Pick<OpenRosterSeat, "teamId" | "positionId">
-): number => {
-  const position = groups
-    .find((group) => group.teamId === teamId)
-    ?.positions.find(({ id }) => id === positionId);
-  return position === undefined ? 0 : openSlotCount(position);
-};
-
-/** The positions among `seats` with fewer open slots than before, each named once. */
-export const positionsWithFewerOpen = (
-  before: readonly TeamPositionGroup[],
-  after: readonly TeamPositionGroup[],
-  seats: readonly Pick<
-    OpenRosterSeat,
-    "teamId" | "positionId" | "positionName"
-  >[]
-): string[] => [
-  ...new Set(
-    seats.flatMap((seat) =>
-      openSlotsOn(after, seat) < openSlotsOn(before, seat)
-        ? [seat.positionName]
-        : []
-    )
-  ),
-];
-
 /** Open slots left to show once each decline still to cover shows its own. */
 export const openBeyondDeclines = (position: TeamPosition): number =>
   Math.max(0, openSlotCount(position) - (position.declinedPeople?.length ?? 0));
