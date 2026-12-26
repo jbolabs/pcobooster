@@ -21,7 +21,11 @@ const assignment = (
 ): PCResource => ({
   type: "PersonTeamPositionAssignment",
   id,
-  attributes: { created_at: createdAt },
+  attributes: {
+    created_at: createdAt,
+    schedule_preference: "Choose Weeks",
+    preferred_weeks: ["1", "3"],
+  },
   relationships: {
     person: { data: { type: "Person", id: personId } },
     team_position: { data: { type: "TeamPosition", id: positionId } },
@@ -60,7 +64,14 @@ describe(getTeamPositionPeople, () => {
         id: "1",
         name: "Bass",
         filledByTags: false,
-        people: [{ personId: "ana", assignedOn: "2026-10-03" }],
+        people: [
+          {
+            personId: "ana",
+            assignedOn: "2026-10-03",
+            schedulePreference: "Choose Weeks",
+            preferredWeeks: [1, 3],
+          },
+        ],
       },
       { id: "2", name: "Drums", filledByTags: false, people: [] },
       { id: "3", name: "Choir", filledByTags: true, people: [] },
