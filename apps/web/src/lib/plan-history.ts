@@ -9,6 +9,8 @@ import {
   planItemsHaveSameOrder,
   returnPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
+import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
+import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 /** Older changes than this many are forgotten. */
@@ -26,6 +28,8 @@ export type PlanChange =
   | { kind: "move"; itemId: string; order: readonly string[] }
   | { kind: "edit"; edit: PlanItemEdit }
   | { kind: "note"; note: NoteChange }
+  /** Put a song in the item in place of the one it has. */
+  | { kind: "song"; itemId: string; to: PlannedSong }
   | { kind: "remove"; itemId: string }
   /** Possible only until the removal reaches Planning Center. */
   | { kind: "restore"; itemId: string };
@@ -50,7 +54,8 @@ const editStep = (
   item: PlanItem | undefined,
   recorded: PlanItemEdit
 ): HistoryStep | null => {
-  if (item === undefined) {
+  // Another song's arrangement and key can't go on this one.
+  if (item === undefined || item.song?.id !== recorded.item.song?.id) {
     return null;
   }
   const edit = reapplyPlanItemEdit(recorded, item);
@@ -79,6 +84,20 @@ const noteStep = (
       };
 };
 
+const songStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "song" }>
+): HistoryStep | null => {
+  const from = item === undefined ? null : plannedSongOf(item);
+  return from === null || from.song.id === change.to.song.id
+    ? null
+    : {
+        itemId: change.itemId,
+        change,
+        inverse: { kind: "song", itemId: change.itemId, to: from },
+      };
+};
+
 /** What a recorded change does to the plan as it is now, or null when it would do nothing. */
 export const stepOf = (
   items: PlanItem[],
@@ -102,6 +121,9 @@ export const stepOf = (
     }
     case "note": {
       return noteStep(find(change.note.itemId), change.note);
+    }
+    case "song": {
+      return songStep(find(change.itemId), change);
     }
     case "restore": {
       const { itemId } = change;
