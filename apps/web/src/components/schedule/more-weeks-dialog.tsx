@@ -1,21 +1,30 @@
 import { personWeek } from "@pcobooster/planning-center-models/more-weeks";
 import type { PersonWeek } from "@pcobooster/planning-center-models/more-weeks";
+import { passedPreferences } from "@pcobooster/planning-center-models/passed-preferences";
+import { describeSchedulePreference } from "@pcobooster/planning-center-models/scheduling-preferences";
 import type {
   FilledPositionPerson,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 
+import { TirednessScore } from "@/components/people/tiredness-score";
 import { LaterPlansForm } from "@/components/schedule/later-plans-form";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
 } from "@/components/ui/responsive-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { useScheduleWeeks } from "@/hooks/use-schedule-weeks";
 import type { OpenWeek, TakenWeek } from "@/hooks/use-schedule-weeks";
 import { useTeamAway } from "@/hooks/use-team-away";
+import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
+import { useTeamTiredness } from "@/hooks/use-team-tiredness";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { isWaiting } from "@/lib/is-waiting";
 import { listNames } from "@/lib/list-names";
@@ -46,6 +55,59 @@ const saveLabel = (on: number, off: number): string => {
   return off > 0 && on === 0 ? `Take off ${plansLabel(off)}` : "Save";
 };
 
+interface ChosenWeek {
+  readonly planId: string;
+  readonly date: Date;
+}
+
+/** How tired they are, and how often they asked to serve, which turns amber once these weeks pass it. */
+const PersonPace = ({
+  personId,
+  position,
+  weeks,
+}: {
+  personId: string;
+  position: TeamPosition;
+  /** The weeks they would serve. */
+  weeks: readonly ChosenWeek[];
+}) => {
+  const orgTimeZone = useOrganizationTimeZone();
+  const members = useMemo(() => [{ id: personId }], [personId]);
+  const tiredness = useTeamTiredness(members, true);
+  const days = tiredness.daysById.get(personId);
+  const { data } = useQuery(teamPositionPeopleQueryOptions(position.teamId));
+  const member = data?.positions
+    .find(({ id }) => id === position.id)
+    ?.people.find((person) => person.personId === personId);
+  const schedulePreference = member?.schedulePreference ?? null;
+  const preferredWeeks = member?.preferredWeeks ?? [];
+  const asked = describeSchedulePreference(schedulePreference, preferredWeeks);
+  const isPassed =
+    passedPreferences(
+      weeks.map((week) => ({
+        ...week,
+        preferences: [{ schedulePreference, preferredWeeks }],
+      })),
+      orgTimeZone
+    ).length > 0;
+  return (
+    <span className="flex min-h-5 flex-wrap items-baseline gap-x-3">
+      {days === undefined && tiredness.isPending ? (
+        <Skeleton variant="text" className="h-3.5 w-16" />
+      ) : null}
+      {days === undefined ? null : <TirednessScore days={days} />}
+      {asked === null ? null : (
+        <span className={isPassed ? "text-status-scheduled" : undefined}>
+          {asked}
+          {isPassed ? (
+            <span className="sr-only">, which these weeks go against</span>
+          ) : null}
+        </span>
+      )}
+    </span>
+  );
+};
+
 interface MoreWeeksProps {
   serviceTypeId: string;
   position: TeamPosition;
@@ -65,6 +127,7 @@ const MoreWeeksForm = ({
   const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(
     () => new Map()
   );
+  const { people: canSeePeople } = useSectionAccess();
   const schedule = useScheduleWeeks(serviceTypeId);
   const scheduleOnce = useMutateOnce(schedule);
   const awayQuery = useTeamAway({
@@ -122,6 +185,15 @@ const MoreWeeksForm = ({
       source={
         <>
           <ReplayMask>{name}</ReplayMask>, {position.name}
+          {canSeePeople ? (
+            <PersonPace
+              personId={personId}
+              position={position}
+              weeks={entries.flatMap(({ plan, checked }) =>
+                checked ? [{ planId: plan.id, date: plan.sortDate }] : []
+              )}
+            />
+          ) : null}
         </>
       }
       save={{
