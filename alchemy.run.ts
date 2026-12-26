@@ -15,6 +15,7 @@ import { Config, Effect, Layer } from "effect";
 import { parseTeamEmails } from "./apps/server/src/access";
 import { Database } from "./apps/server/src/database";
 import { workerObservability } from "./apps/server/src/observability";
+import SiteWatch from "./apps/server/src/site-watch.worker";
 import { currentStageSettings } from "./apps/server/src/stage";
 import Api from "./apps/server/src/worker";
 import { verifyDevelopmentOrganization } from "./scripts/cloudflare/dev-organization";
@@ -185,6 +186,9 @@ export default Alchemy.Stack(
           : "",
       },
     });
+    if (production) {
+      yield* SiteWatch;
+    }
     return {
       web: web.url,
       databaseId: database.databaseId,
