@@ -197,12 +197,29 @@ describe("run-sheet mutation cancellation", () => {
           return await completion.promise;
         })
       );
-    const updateNeededPosition = vi
-      .spyOn(services.catalog, "updateServiceTypePlanNeededPositionTime")
+    vi.spyOn(services.people, "getPlanTeamMembers").mockReturnValue(
+      Effect.succeed<SuccessOf<typeof services.people.getPlanTeamMembers>>({
+        data: [
+          {
+            id: "plan-person-1",
+            type: "PlanPerson",
+            attributes: { status: "U", team_position_name: "Keys" },
+            relationships: {
+              person: { data: { type: "Person", id: "person-1" } },
+              team: { data: { type: "Team", id: "team-1" } },
+              times: { data: [] },
+            },
+          },
+        ],
+        included: [],
+      })
+    );
+    const updatePersonTimes = vi
+      .spyOn(services.people, "updatePlanPersonTimes")
       .mockReturnValue(
         Effect.succeed({
-          id: "needed-position-1",
-          type: "ServiceTypePlanNeededPosition",
+          id: "plan-person-1",
+          type: "PlanPerson",
           attributes: {},
         })
       );
@@ -214,7 +231,7 @@ describe("run-sheet mutation cancellation", () => {
           planId: "plan-1",
           planTimeId: "time-1",
           name: "Service",
-          assignedNeededPositionIds: ["needed-position-1"],
+          assignedPlanPersonIds: ["plan-person-1"],
         }),
         access
       ),
@@ -224,7 +241,7 @@ describe("run-sheet mutation cancellation", () => {
     await vi.waitFor(() => {
       expect(updateTime).toHaveBeenCalledOnce();
     });
-    expect(updateNeededPosition).not.toHaveBeenCalled();
+    expect(updatePersonTimes).not.toHaveBeenCalled();
 
     completion.resolve({
       id: "time-1",
@@ -240,11 +257,12 @@ describe("run-sheet mutation cancellation", () => {
       _tag: "Success",
       value: { id: "time-1", name: "Service" },
     });
-    expect(updateNeededPosition).toHaveBeenCalledExactlyOnceWith(
-      "service-1",
-      "plan-1",
-      "needed-position-1",
-      "time-1"
-    );
+    expect(updatePersonTimes).toHaveBeenCalledExactlyOnceWith({
+      personId: "person-1",
+      planPersonId: "plan-person-1",
+      serviceTypeId: "service-1",
+      planId: "plan-1",
+      planTimeIds: ["time-1"],
+    });
   });
 });

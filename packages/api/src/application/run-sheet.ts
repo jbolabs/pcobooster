@@ -3,7 +3,6 @@ import type { RequestContext } from "@pcobooster/api/application/context";
 import type { ApplicationFault } from "@pcobooster/api/application/errors";
 import type { PlanningCenterAccess } from "@pcobooster/api/application/planning-center-access";
 import { withPlanningCenterFaults } from "@pcobooster/api/application/planning-center-access";
-import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { OrganizationTimeZone } from "@pcobooster/api/application/planning-center/organization-time-zone";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
 import { PlanningCenterPlanItems } from "@pcobooster/api/application/planning-center/plan-items";
@@ -90,12 +89,11 @@ import { Effect } from "effect";
 const planTimeDependencies: Effect.Effect<
   PlanTimeDependencies,
   never,
-  PlanningCenterPlans | PlanningCenterPeople | PlanningCenterCatalog
+  PlanningCenterPlans | PlanningCenterPeople
 > = Effect.gen(function* readPlanTimeDependencies() {
   return {
     plansService: yield* PlanningCenterPlans,
     peopleService: yield* PlanningCenterPeople,
-    catalogService: yield* PlanningCenterCatalog,
   };
 });
 
@@ -282,10 +280,7 @@ export const listPlanTimes = (
 ): Effect.Effect<
   PlanTime[],
   ApplicationFault,
-  | PlanningCenterAccess
-  | PlanningCenterCatalog
-  | PlanningCenterPeople
-  | PlanningCenterPlans
+  PlanningCenterAccess | PlanningCenterPeople | PlanningCenterPlans
 > =>
   Effect.gen(function* listTimes() {
     return yield* getPlanTimes(
@@ -301,7 +296,6 @@ export const createRunSheetTime = (
   PlanTime,
   ApplicationFault,
   | PlanningCenterAccess
-  | PlanningCenterCatalog
   | PlanningCenterPeople
   | PlanningCenterPlans
   | RequestContext
@@ -317,7 +311,6 @@ export const updateRunSheetTime = (
   PlanTime,
   ApplicationFault,
   | PlanningCenterAccess
-  | PlanningCenterCatalog
   | PlanningCenterPeople
   | PlanningCenterPlans
   | RequestContext
@@ -333,7 +326,6 @@ export const deleteRunSheetTime = (
   void,
   ApplicationFault,
   | PlanningCenterAccess
-  | PlanningCenterCatalog
   | PlanningCenterPeople
   | PlanningCenterPlans
   | RequestContext

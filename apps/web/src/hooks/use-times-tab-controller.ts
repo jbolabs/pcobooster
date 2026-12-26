@@ -156,8 +156,6 @@ export const useTimesTabController = ({
             endsAt: patch.ends_at,
             assignedTeamIds: patch.assigned_team_ids,
             assignedPositionIds: patch.assigned_position_ids,
-            assignedNeededPositionIds: patch.assigned_needed_position_ids,
-            clearedNeededPositionIds: patch.cleared_needed_position_ids,
             assignedPlanPersonIds: patch.assigned_plan_person_ids,
             clearedPlanPersonIds: patch.cleared_plan_person_ids,
           },

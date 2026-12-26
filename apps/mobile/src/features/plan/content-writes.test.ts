@@ -433,7 +433,7 @@ describe("run sheet and time writes", () => {
     expect(saved.map((value) => value.id)).not.toContain(item.id);
   });
 
-  it("persists and clears plan-person and needed-slot assignments in fixture rosters", async () => {
+  it("persists and clears plan-person assignments in fixture rosters", async () => {
     const { client, writer, times } = await setup();
     const targetClientNative9 = client;
     const inputNative9 = ids;
@@ -446,21 +446,12 @@ describe("run sheet and time writes", () => {
     const people = groups.flatMap((group) =>
       group.positions.flatMap((position) => position.filledPeople ?? [])
     );
-    const slots = groups.flatMap((group) =>
-      group.positions.flatMap((position) =>
-        position.neededPositionId === undefined
-          ? []
-          : [position.neededPositionId]
-      )
-    );
     const [person] = people;
-    const [slot] = slots;
     const [target] = times;
     await writer.updateTime(
       {
         planTimeId: target.id,
         assignedPlanPersonIds: [person.planPersonId],
-        assignedNeededPositionIds: [slot],
       },
       target
     );
@@ -474,11 +465,6 @@ describe("run sheet and time writes", () => {
     );
     expect(
       assigned
-        .flatMap((group) => group.positions)
-        .find((position) => position.neededPositionId === slot)?.timeId
-    ).toBe(target.id);
-    expect(
-      assigned
         .flatMap((group) =>
           group.positions.flatMap((position) => position.filledPeople ?? [])
         )
@@ -489,7 +475,6 @@ describe("run sheet and time writes", () => {
       {
         planTimeId: target.id,
         clearedPlanPersonIds: [person.planPersonId],
-        clearedNeededPositionIds: [slot],
       },
       target
     );
@@ -501,11 +486,6 @@ describe("run sheet and time writes", () => {
         query: {},
       })
     );
-    expect(
-      cleared
-        .flatMap((group) => group.positions)
-        .find((position) => position.neededPositionId === slot)?.timeId
-    ).toBeNull();
     expect(
       cleared
         .flatMap((group) =>
