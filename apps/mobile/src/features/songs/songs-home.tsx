@@ -48,6 +48,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
   },
   placeholder: { flexGrow: 1, justifyContent: "center" },
+  // Above the keyboard.
+  searching: { justifyContent: "flex-start", paddingTop: Spacing.xxxl },
   skeleton: { marginHorizontal: Spacing.lg },
   summary: {
     gap: Spacing.xs,
@@ -413,7 +415,14 @@ export const SongsHome = () => {
         {showsControls && !model.isSearching ? (
           <SongsSwitch view="library" />
         ) : null}
-        <View style={styles.placeholder}>{placeholder}</View>
+        <View
+          style={[
+            styles.placeholder,
+            model.isSearching ? styles.searching : null,
+          ]}
+        >
+          {placeholder}
+        </View>
       </ScrollView>
     );
   return (

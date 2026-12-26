@@ -43,6 +43,8 @@ const styles = StyleSheet.create({
   },
   empty: { flexGrow: 1 },
   placeholder: { flexGrow: 1, justifyContent: "center" },
+  // Above the keyboard.
+  searching: { justifyContent: "flex-start", paddingTop: Spacing.xxxl },
   // Rows draw the card themselves, so the list can recycle them.
   first: {
     borderTopLeftRadius: Radius.card,
@@ -268,7 +270,12 @@ export const RotationScreen = () => {
           refreshControl={refreshControl}
         >
           {search === "" ? <SongsSwitch view="rotation" /> : null}
-          <View style={model.isPending ? null : styles.placeholder}>
+          <View
+            style={[
+              model.isPending ? null : styles.placeholder,
+              search === "" ? null : styles.searching,
+            ]}
+          >
             {rotation !== null && rotation.rows.length > 0 ? (
               <EmptyState
                 artwork="search"

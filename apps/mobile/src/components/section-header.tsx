@@ -7,7 +7,12 @@ import { Spacing } from "../design/metrics";
 
 const styles = StyleSheet.create({
   accessory: { flexShrink: 1, marginLeft: "auto" },
-  row: { alignItems: "baseline", flexDirection: "row", gap: Spacing.sm },
+  row: {
+    alignItems: "baseline",
+    columnGap: Spacing.sm,
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
   title: { flexShrink: 1 },
 });
 

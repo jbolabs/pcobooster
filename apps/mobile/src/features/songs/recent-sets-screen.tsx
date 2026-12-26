@@ -31,6 +31,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: Spacing.xxxl },
   empty: { flexGrow: 1 },
   placeholder: { flexGrow: 1, justifyContent: "center" },
+  // Above the keyboard.
+  searching: { justifyContent: "flex-start", paddingTop: Spacing.xxxl },
   footer: { alignItems: "center", gap: Spacing.md, padding: Spacing.lg },
   header: {
     paddingBottom: Spacing.sm,
@@ -160,7 +162,12 @@ export const RecentSetsScreen = () => {
           refreshControl={refreshControl}
         >
           {search === "" ? <SongsSwitch view="sets" /> : null}
-          <View style={model.isPending ? null : styles.placeholder}>
+          <View
+            style={[
+              model.isPending ? null : styles.placeholder,
+              search === "" ? null : styles.searching,
+            ]}
+          >
             {placeholder}
           </View>
         </ScrollView>
