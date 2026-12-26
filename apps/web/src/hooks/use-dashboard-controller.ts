@@ -1,11 +1,10 @@
 import { speculativeQuery } from "@pcobooster/client/query";
-import { buildPlanMemberPositionId } from "@pcobooster/planning-center-models/custom-position";
+import { addPosition } from "@pcobooster/planning-center-models/add-position";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   Plan,
   ServiceType,
-  TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,12 +12,12 @@ import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { useCollapsedTeams } from "@/hooks/use-collapsed-teams";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanTimes } from "@/hooks/use-plan-times";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import {
   ADJACENT_PLANS_LIMIT,
   usePlanDetails,
@@ -34,6 +33,8 @@ import {
 import type { CandidateSlot } from "@/hooks/use-position-candidates";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useTeamPositions } from "@/hooks/use-team-positions";
+import { useUsualGroups } from "@/hooks/use-usual-staffing";
+import { isWaiting } from "@/lib/is-waiting";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
 import type {
@@ -41,10 +42,6 @@ import type {
   PlanSlotSelection,
 } from "@/lib/schedule-navigation";
 import { planSlotLink } from "@/lib/schedule-navigation";
-import {
-  findFirstPosition,
-  findNextOpenPosition,
-} from "@/lib/schedule/open-positions";
 
 interface RouteSelectionIds {
   teamId: string | null;
@@ -52,32 +49,11 @@ interface RouteSelectionIds {
   view: DashboardView;
 }
 
-const withFirstPositionDefault = (
-  teamPositionGroups: readonly TeamPositionGroup[],
-  routeIds: RouteSelectionIds
-): Pick<RouteSelectionIds, "teamId" | "positionId"> => {
-  if (isNonEmptyString(routeIds.positionId)) {
-    return routeIds;
-  }
-  const first =
-    findNextOpenPosition(teamPositionGroups, null) ??
-    findFirstPosition(teamPositionGroups);
-  return first ?? routeIds;
-};
-
-/**
- * The slot the URL names. With `openFirstPosition`, a URL without one opens the first
- * position that still needs someone (or the first position), so wide layouts never show
- * an empty pane beside the position list.
- */
+/** The slot the URL names, when this plan has it. */
 const resolveSelectedSlot = (
   teamPositionGroups: TeamPositionGroup[] | undefined,
-  routeIds: RouteSelectionIds,
-  openFirstPosition: boolean
+  { teamId, positionId }: RouteSelectionIds
 ) => {
-  const { teamId, positionId } = openFirstPosition
-    ? withFirstPositionDefault(teamPositionGroups ?? [], routeIds)
-    : routeIds;
   const selectedTeamGroup =
     teamPositionGroups?.find((group) => group.teamId === teamId) ?? null;
   const selectedPositionObj =
@@ -125,12 +101,6 @@ const listedNeighbors = (
   };
 };
 
-/** Assign on wide layouts keeps its position list in a sidebar (Tailwind `lg`). */
-const useOpensFirstPosition = (view: DashboardView): boolean => {
-  const isWideLayout = useMediaQuery("(min-width: 1024px)");
-  return view === "assign" && isWideLayout;
-};
-
 interface FailedWorkspaceRead {
   error: Error;
   isRetrying: boolean;
@@ -171,10 +141,9 @@ const usePlanWorkspaceData = (
   planId: string,
   routeIds: RouteSelectionIds
 ) => {
-  const opensFirstPosition = useOpensFirstPosition(routeIds.view);
   const serviceTypesQuery = useServiceTypes();
-  const { data: serviceTypes, isLoading: serviceTypesLoading } =
-    serviceTypesQuery;
+  const { data: serviceTypes } = serviceTypesQuery;
+  const serviceTypesLoading = isWaiting(serviceTypesQuery);
   const routeServiceTypeId = serviceTypeId;
   const routePlanId = planId;
   const selectedServiceType =
@@ -183,7 +152,8 @@ const usePlanWorkspaceData = (
     ) ?? null;
 
   const plansQuery = usePlans(routeServiceTypeId);
-  const { data: plans, isLoading: plansLoading } = plansQuery;
+  const { data: plans } = plansQuery;
+  const plansLoading = isWaiting(plansQuery);
   const selectedPlanIndex =
     plans?.findIndex((plan) => plan.id === routePlanId) ?? -1;
   const listedPlan = plans?.[selectedPlanIndex] ?? null;
@@ -204,8 +174,13 @@ const usePlanWorkspaceData = (
     routePlanId,
     selectedPlan?.seriesId ?? null
   );
-  const { data: teamPositionGroups, isLoading: teamPositionsLoading } =
-    teamPositionsQuery;
+  const planDateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  const teamPositionGroups = useUsualGroups(
+    routeServiceTypeId,
+    planDateKey,
+    teamPositionsQuery.data
+  );
+  const teamPositionsLoading = isWaiting(teamPositionsQuery);
   const planTimesQuery = usePlanTimes(routeServiceTypeId, routePlanId);
   const { data: planTimes } = planTimesQuery;
 
@@ -214,8 +189,7 @@ const usePlanWorkspaceData = (
     selectedPosition,
     selectedPositionUsesRoster,
     selectedTimePreferenceOptionId,
-  } = resolveSelectedSlot(teamPositionGroups, routeIds, opensFirstPosition);
-  const planDateKey = toPlanDateKey(selectedPlan?.sortDate ?? null);
+  } = resolveSelectedSlot(teamPositionGroups, routeIds);
   const candidateSlot = useMemo<CandidateSlot | null>(
     () =>
       routeIds.view === "assign" &&
@@ -291,9 +265,13 @@ export const useDashboardController = ({
     from: "/_app/services/$serviceTypeId/plans/$planId/$view",
   });
   const queryClient = useQueryClient();
-  const isPhone = useIsMobile();
-  /** True once a slot was opened from the phone position list, so Back can pop history. */
-  const openedSlotFromListRef = useRef(false);
+  /** The plan whose Lineup the open slot was pressed on, so closing it can pop history. */
+  const openedFromLineupRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (openedFromLineupRef.current !== planId) {
+      openedFromLineupRef.current = null;
+    }
+  }, [planId]);
 
   const [collapsedTeamsByPlan, setCollapsedTeamsByPlan] = useCollapsedTeams();
 
@@ -380,11 +358,11 @@ export const useDashboardController = ({
     view,
   ]);
 
-  // Phones have no Assign tab: without a position, Assign is Lineup's position list.
-  const phoneAssignWithoutPosition =
-    isPhone && view === "assign" && !isNonEmptyString(routeIds.positionId);
+  // Someone who can’t schedule anyone has no use for a position’s people.
+  const { schedule: canSchedule } = usePlanControls(serviceTypeId);
+  const assignIsLineup = view === "assign" && !canSchedule;
   useEffect(() => {
-    if (phoneAssignWithoutPosition) {
+    if (assignIsLineup) {
       void navigate({
         ...planSlotLink({
           serviceTypeId,
@@ -396,7 +374,7 @@ export const useDashboardController = ({
         replace: true,
       });
     }
-  }, [navigate, phoneAssignWithoutPosition, planId, serviceTypeId]);
+  }, [assignIsLineup, navigate, planId, serviceTypeId]);
 
   // What the other tabs need waits in the speculative lane, behind the view on screen: the
   // Plan tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view
@@ -496,12 +474,9 @@ export const useDashboardController = ({
       prefetch: prefetchSlotPeople,
     });
 
-  const handleSlotSelect = (
-    slot: SlotRef,
-    { replace = false }: { replace?: boolean } = {}
-  ) => {
-    if (!isNonEmptyString(routeIds.positionId)) {
-      openedSlotFromListRef.current = true;
+  const handleSlotSelect = (slot: SlotRef) => {
+    if (activeView !== "assign") {
+      openedFromLineupRef.current = planId;
     }
     // The selected slot's queries load its list as interactive work.
     cancelSlotIntent();
@@ -531,14 +506,15 @@ export const useDashboardController = ({
         positionId: slot.positionId,
         view: "assign",
       },
-      replace ? "replace" : "push"
+      // Moving between open positions keeps Back returning to Lineup.
+      activeView === "assign" ? "replace" : "push"
     );
   };
 
-  /** Returns a phone from a position's candidates to Lineup, or Assign to its position list. */
+  /** Closes the open position, back to the whole lineup. */
   const handleSlotClear = () => {
-    if (openedSlotFromListRef.current) {
-      openedSlotFromListRef.current = false;
+    if (openedFromLineupRef.current !== null) {
+      openedFromLineupRef.current = null;
       router.history.back();
       return;
     }
@@ -548,87 +524,33 @@ export const useDashboardController = ({
         planId: routePlanId,
         teamId: null,
         positionId: null,
-        view: isPhone ? "lineup" : "assign",
+        view: "lineup",
       },
       "replace"
     );
   };
 
-  const handleAddCustomPosition = (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ): SlotRef | null => {
-    if (!routeServiceTypeId || !routePlanId) {
+  const handleAddPosition: AddPosition = (added) => {
+    if (
+      !routeServiceTypeId ||
+      !routePlanId ||
+      !added.name.trim() ||
+      teamPositionsQuery.data === undefined
+    ) {
       return null;
     }
-    const trimmedName = positionName.trim();
-    if (!trimmedName) {
-      return null;
-    }
-
-    const existingPosition = teamPositionGroups
-      ?.find((group) => group.teamId === team.teamId)
-      ?.positions.find(
-        (position) =>
-          position.name.trim().toLowerCase() === trimmedName.toLowerCase()
-      );
-    if (existingPosition) {
-      return {
-        teamId: team.teamId,
-        teamName: team.teamName,
-        positionId: existingPosition.id,
-        positionName: existingPosition.name,
-        source: existingPosition.source,
-      };
-    }
-
-    const positionId = buildPlanMemberPositionId(team.teamId, trimmedName);
-    const slot: SlotRef = {
-      teamId: team.teamId,
-      teamName: team.teamName,
-      positionId,
-      positionName: trimmedName,
-      source: "custom",
-    };
-
+    const { groups, position } = addPosition(teamPositionsQuery.data, added);
     queryClient.setQueryData<TeamPositionGroup[]>(
       queryKeys.teamPositions(routeServiceTypeId, routePlanId, null),
-      (groups) => {
-        if (!groups) {
-          return groups;
-        }
-        return groups.map((group) => {
-          if (group.teamId !== team.teamId) {
-            return group;
-          }
-          const duplicate = group.positions.some(
-            (position) =>
-              position.name.trim().toLowerCase() === trimmedName.toLowerCase()
-          );
-          if (duplicate) {
-            return group;
-          }
-
-          const position: TeamPosition = {
-            id: positionId,
-            name: trimmedName,
-            teamId: team.teamId,
-            teamName: team.teamName,
-            source: "custom",
-            neededCount: 0,
-          };
-
-          return {
-            ...group,
-            positions: [...group.positions, position].toSorted((a, b) =>
-              a.name.localeCompare(b.name)
-            ),
-          };
-        });
-      }
+      groups
     );
-
-    return slot;
+    return {
+      teamId: added.teamId,
+      teamName: added.teamName,
+      positionId: position.id,
+      positionName: position.name,
+      source: position.source,
+    };
   };
 
   const toggleTeamCollapsed = (teamId: string) => {
@@ -672,7 +594,7 @@ export const useDashboardController = ({
     handleSlotSelect,
     handleSlotClear,
     getSlotIntentProps,
-    handleAddCustomPosition,
+    handleAddPosition,
     planTimes,
   };
 };

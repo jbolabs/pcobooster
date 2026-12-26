@@ -1,4 +1,19 @@
 import {
+  byKey,
+  byOwnPart,
+  counterpartOf,
+  fileBelongsToItem,
+  NO_OTHER_KEYS,
+  NO_OWN_PART,
+  NO_VOICE_PARTS,
+} from "@pcobooster/client/song-files";
+import type {
+  FileOrder,
+  OtherKeys,
+  OwnPart,
+  VoiceParts,
+} from "@pcobooster/client/song-files";
+import {
   PLAN_FILE_LINK_TYPES,
   planFileDeclaresPdf,
   planFileIsUntyped,
@@ -49,11 +64,22 @@ export const planFileKind = (file: PlanFile): FileKind => {
 /** The viewer asks the server for PDF bytes: declared PDFs, and files whose bytes may be one. */
 export const opensAsPdf = (file: PlanFile): boolean =>
   ["pdf", "unknown"].includes(planFileKind(file));
-export const fileBelongsToItem = (file: PlanFile, item: PlanItem): boolean =>
-  (file.ownerType === "Item" && file.ownerId === item.id) ||
-  (file.ownerType === "Song" && file.ownerId === item.song?.id) ||
-  (file.ownerType === "Arrangement" && file.ownerId === item.arrangement?.id) ||
-  (file.ownerType === "Key" && file.ownerId === item.key?.id);
+/**
+ * The song items with nothing to practice from: no chart, recording or other file. None when
+ * no song has any, because that church keeps its files somewhere else.
+ */
+export const songsWithoutFiles = (
+  items: readonly PlanItem[],
+  files: readonly PlanFile[]
+): ReadonlySet<string> => {
+  const songs = items.filter((item) => item.itemType === "song");
+  const without = songs.filter(
+    (item) => !files.some((file) => fileBelongsToItem(file, item))
+  );
+  return new Set(
+    without.length === songs.length ? [] : without.map(({ id }) => id)
+  );
+};
 export const PLAN_LEVEL_GROUP = "Plan files";
 export const fileGroupLabel = (file: PlanFile, items: PlanItem[]): string =>
   items.find((item) => fileBelongsToItem(file, item))?.title ??
@@ -65,7 +91,7 @@ export interface PlanFileGroup {
 }
 /** Plan-wide files first, then each item's files in order-of-service order. */
 export const groupPlanFiles = (
-  files: PlanFile[],
+  files: readonly PlanFile[],
   items: PlanItem[]
 ): PlanFileGroup[] => {
   const groups = new Map<string, PlanFile[]>([[PLAN_LEVEL_GROUP, []]]);
@@ -124,24 +150,26 @@ export const planFileSection = (file: PlanFile): FileSection => {
 
 /**
  * The file to open among `files`, given the one open before: the file itself, else (on
- * another song) the same part or chart by name ("Bass: Bass", "Lyrics"), else the same
- * generated chart in another key. Stepping through a set so keeps your place. Null when
+ * another song) the same part or chart by name ("Bass: Bass", "Lyrics"), else the same voice
+ * ("Closer-alt" after "Opener-alt"), else the same generated chart in another key. Stepping through a set so keeps your place. Null when
  * nothing corresponds, and the first file opens instead.
  */
 export const continuingFile = (
-  files: PlanFile[],
-  previous: PlanFile | undefined
+  files: readonly PlanFile[],
+  previous: PlanFile | undefined,
+  voiceParts: VoiceParts = NO_VOICE_PARTS
 ): PlanFile | null => {
   if (previous === undefined) {
     return null;
   }
-  const same = files.find((file) => file.id === previous.id);
-  if (same !== undefined) {
-    return same;
-  }
-  const byName = files.find((file) => file.name === previous.name);
-  if (byName !== undefined) {
-    return byName;
+  const counterpart = counterpartOf(
+    files,
+    previous,
+    voiceParts,
+    (file) => planFileSection(file) === planFileSection(previous)
+  );
+  if (counterpart !== null) {
+    return counterpart;
   }
   if (!previous.providerType.startsWith("AttachmentChart")) {
     return null;
@@ -163,15 +191,28 @@ const chartRank = (file: PlanFile): number => {
 };
 const byName = (left: PlanFile, right: PlanFile): number =>
   left.name.localeCompare(right.name, undefined, { numeric: true });
-const sectionSort: Partial<
-  Record<FileSection, (left: PlanFile, right: PlanFile) => number>
-> = {
-  charts: (left, right) =>
-    chartRank(left) - chartRank(right) || byName(left, right),
-  // Full mixes first; parts are named "Instrument: Part", so name order groups them.
-  mix: (left, right) =>
-    Number(left.name.includes(": ")) - Number(right.name.includes(": ")) ||
-    byName(left, right),
+const sectionOrderOf = (
+  section: FileSection,
+  otherKeys: OtherKeys,
+  ownPart: OwnPart
+): FileOrder => {
+  const inKey = byKey(otherKeys);
+  const ownFirst = byOwnPart(ownPart);
+  if (section === "charts") {
+    return (left, right) =>
+      inKey(left, right) ||
+      chartRank(left) - chartRank(right) ||
+      byName(left, right);
+  }
+  if (section === "mix") {
+    // Full mixes first; parts are named "Instrument: Part", so name order groups them.
+    return (left, right) =>
+      ownFirst(left, right) ||
+      Number(left.name.includes(": ")) - Number(right.name.includes(": ")) ||
+      inKey(left, right) ||
+      byName(left, right);
+  }
+  return (left, right) => ownFirst(left, right) || inKey(left, right);
 };
 
 export interface PlanFileSection {
@@ -179,23 +220,36 @@ export interface PlanFileSection {
   files: PlanFile[];
 }
 /** A song's files by section, in reading order, leaving out empty sections. */
-export const sectionPlanFiles = (files: PlanFile[]): PlanFileSection[] =>
+export const sectionPlanFiles = (
+  files: readonly PlanFile[],
+  otherKeys: OtherKeys = NO_OTHER_KEYS,
+  ownPart: OwnPart = NO_OWN_PART
+): PlanFileSection[] =>
   sectionOrder.flatMap((section) => {
     const matching = files.filter((file) => planFileSection(file) === section);
-    const sort = sectionSort[section];
-    if (matching.length === 0) {
-      return [];
-    }
-    return [{ section, files: sort ? matching.toSorted(sort) : matching }];
+    return matching.length === 0
+      ? []
+      : [
+          {
+            section,
+            files: matching.toSorted(
+              sectionOrderOf(section, otherKeys, ownPart)
+            ),
+          },
+        ];
   });
 
 /** Files in the order the browser lists them: by song, then by section. */
 export const orderedPlanFiles = (
-  files: PlanFile[],
-  items: PlanItem[]
+  files: readonly PlanFile[],
+  items: PlanItem[],
+  otherKeys: OtherKeys,
+  ownPart: OwnPart
 ): PlanFile[] =>
   groupPlanFiles(files, items).flatMap((group) =>
-    sectionPlanFiles(group.files).flatMap((section) => section.files)
+    sectionPlanFiles(group.files, otherKeys, ownPart).flatMap(
+      (section) => section.files
+    )
   );
 
 /** Embed only recognized YouTube video IDs, never an arbitrary attachment URL. */

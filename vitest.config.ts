@@ -34,6 +34,10 @@ export default defineConfig({
         replacement: `${rootDir}/scripts/testing/cloudflare-workers.ts`,
       },
       {
+        find: "@hyzyla/pdfium/pdfium.wasm",
+        replacement: `${rootDir}/scripts/testing/pdfium-wasm.ts`,
+      },
+      {
         find: "@",
         replacement: `${rootDir}/apps/web/src`,
       },

@@ -1,13 +1,18 @@
 import { formatWallTimeInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { positionsToMoveTo } from "@pcobooster/planning-center-models/move-position";
+import type { MoveTarget } from "@pcobooster/planning-center-models/move-position";
+import { describeRosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   FilledPositionPerson,
   PlanTime,
+  TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
-import { startTransition, useState } from "react";
-import { toast } from "sonner";
+import { ArrowLeftRight, CircleAlert, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
 
 import {
   getPlanPersonStatusValue,
@@ -16,12 +21,16 @@ import {
 } from "@/components/schedule/plan-person-status";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { formatPlanTimeRangeLabel } from "@/components/schedule/plan-time-display";
+import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
 import { SchedulingNotificationNote } from "@/components/schedule/scheduling-notification-mark";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { MiddleTruncate } from "@/components/ui/middle-truncate";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -36,19 +45,19 @@ import {
   SelectionPickerShell,
 } from "@/components/ui/selection-picker";
 import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
-import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
-import { invalidateCandidateHistoryQueries } from "@/hooks/use-schedule-cache-optimism";
-import type { ScheduleMutationInvalidateContext } from "@/hooks/use-schedule-cache-optimism";
-import { useUnschedulePlanPerson } from "@/hooks/use-unschedule-plan-person";
-import { useUpdatePlanPersonStatus } from "@/hooks/use-update-plan-person-status";
-import { savedPlanTimes, savedTeamPositions } from "@/lib/plan-cache";
-import { queryKeys } from "@/lib/query-keys";
+import { useServiceTypePositions } from "@/hooks/use-service-type-positions";
 import { ReplayMask } from "@/lib/replay-mask";
-import { productClient } from "@/product-client";
+import { moveOnPlan } from "@/lib/schedule/move-on-plan";
+import { saveAssignment } from "@/lib/schedule/save-assignment";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
+import { unscheduleWithUndo } from "@/lib/schedule/unschedule-with-undo";
+import { canReplaceOn } from "@/lib/schedule/upcoming";
 
 interface PlanPersonEditDialogProps {
   person: FilledPositionPerson;
+  /** Why the person may not make it, when something says so. */
+  conflict?: RosterConflict;
   teamName: string;
   positionName: string;
   planTimes: PlanTime[];
@@ -56,9 +65,12 @@ interface PlanPersonEditDialogProps {
   onOpenChange: (open: boolean) => void;
   serviceTypeId: string | null;
   planId: string | null;
-  seriesId: string | null;
   teamId: string;
   positionId: string;
+  /** Their team as the plan has it, for moving them to another of its positions. */
+  group?: TeamPositionGroup;
+  /** Their spot, to choose someone else for; null where nobody can be chosen in place. */
+  seat: PickerSeat | null;
 }
 
 const formatPlanTimeScheduleLabel = (
@@ -91,15 +103,13 @@ const toggleId = (ids: string[], id: string): string[] =>
 
 const PlanPersonStatusPicker = ({
   value,
-  disabled,
   onChange,
 }: {
   value: PlanPersonStatusValue;
-  disabled: boolean;
   onChange: (value: PlanPersonStatusValue) => void;
 }) => (
   <section className="flex flex-col gap-2.5">
-    <h3 className={selectionPickerSectionTitleClass}>Confirmation status</h3>
+    <h3 className={selectionPickerSectionTitleClass}>Status</h3>
     <SelectionPickerShell layout="segment">
       {STATUS_ITEMS.map(({ value: itemValue, label, status }) => {
         const selected = value === itemValue;
@@ -109,7 +119,6 @@ const PlanPersonStatusPicker = ({
             key={itemValue}
             selected={selected}
             layout="segment"
-            disabled={disabled}
             onClick={() => {
               onChange(itemValue);
             }}
@@ -127,14 +136,12 @@ const PlanPersonTimesPicker = ({
   planTimes,
   selectedTimeIds,
   canEdit,
-  disabled,
   timeZone,
   onToggle,
 }: {
   planTimes: PlanTime[];
   selectedTimeIds: string[];
   canEdit: boolean;
-  disabled: boolean;
   timeZone: string;
   onToggle: (planTimeId: string) => void;
 }) => {
@@ -142,7 +149,7 @@ const PlanPersonTimesPicker = ({
 
   return (
     <section className="flex flex-col gap-2.5">
-      <h3 className={selectionPickerSectionTitleClass}>Plan times</h3>
+      <h3 className={selectionPickerSectionTitleClass}>Times</h3>
       <SelectionPickerShell>
         {planTimes.map((planTime) => {
           const selected = selectedTimeIdSet.has(planTime.id);
@@ -151,7 +158,7 @@ const PlanPersonTimesPicker = ({
             <SelectionPickerOption
               key={planTime.id}
               selected={selected}
-              disabled={!canEdit || disabled}
+              disabled={!canEdit}
               onClick={() => {
                 onToggle(planTime.id);
               }}
@@ -178,131 +185,127 @@ const PlanPersonTimesPicker = ({
   );
 };
 
+const RosterConflictNote = ({
+  conflict,
+  timeZone,
+}: {
+  conflict: RosterConflict;
+  timeZone: string;
+}) => (
+  <div className="text-status-scheduled flex items-start gap-2 text-xs">
+    <span aria-hidden className="flex h-lh shrink-0 items-center">
+      <CircleAlert className="size-3.5" />
+    </span>
+    <div>
+      {describeRosterConflict(conflict, timeZone).map((reason) => (
+        <p key={reason}>{reason}</p>
+      ))}
+    </div>
+  </div>
+);
+
+/** Where on their team someone could be: every position but those they are on already. */
+const PlanPersonPositionPicker = ({
+  personId,
+  team,
+  positionId,
+  positionName,
+  value,
+  onChange,
+}: {
+  personId: string;
+  team: PlanPersonTeam;
+  positionId: string;
+  positionName: string;
+  /** The position picked, or null for the one they are on. */
+  value: MoveTarget | null;
+  onChange: (value: MoveTarget | null) => void;
+}) => {
+  const { data: allTeams = [] } = useServiceTypePositions(
+    team.serviceTypeId,
+    true
+  );
+  const choices = positionsToMoveTo(
+    team.group,
+    allTeams.find(({ teamId }) => teamId === team.group.teamId),
+    { personId, positionId }
+  );
+  const id = useId();
+  if (choices.length === 0) {
+    return null;
+  }
+  return (
+    <section className="flex flex-col gap-2.5">
+      <label htmlFor={id} className={selectionPickerSectionTitleClass}>
+        Position
+      </label>
+      <NativeSelect
+        id={id}
+        className="w-full"
+        value={value?.id ?? positionId}
+        onChange={(event) => {
+          onChange(
+            choices.find((choice) => choice.id === event.target.value) ?? null
+          );
+        }}
+      >
+        <NativeSelectOption value={positionId}>
+          {positionName}
+        </NativeSelectOption>
+        {choices.map(({ id: choiceId, name, openCount }) => (
+          <NativeSelectOption key={choiceId} value={choiceId}>
+            {openCount > 0 ? `${name} (${openCount} open)` : name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </section>
+  );
+};
+
+/** The team someone is on, for moving them to another of its positions. */
+interface PlanPersonTeam {
+  serviceTypeId: string;
+  group: TeamPositionGroup;
+}
+
+interface AssignmentDraft {
+  status: PlanPersonStatusValue;
+  timeIds: string[];
+  /** Another position to move them to. */
+  moveTo: MoveTarget | null;
+}
+
 const PlanPersonEditDialogBody = ({
   person,
+  conflict,
   teamName,
   positionName,
   planTimes,
-  onOpenChange,
-  serviceTypeId,
-  planId,
-  seriesId,
-  teamId,
+  draft,
+  team,
   positionId,
-}: Omit<PlanPersonEditDialogProps, "open">) => {
-  const queryClient = useQueryClient();
+  canEditTimes,
+  onChange,
+  onReplace,
+  onUnschedule,
+}: Pick<
+  PlanPersonEditDialogProps,
+  | "person"
+  | "conflict"
+  | "teamName"
+  | "positionName"
+  | "planTimes"
+  | "positionId"
+> & {
+  team: PlanPersonTeam | null;
+  draft: AssignmentDraft;
+  canEditTimes: boolean;
+  onChange: (draft: AssignmentDraft) => void;
+  /** Absent where nobody can be chosen in place. */
+  onReplace?: () => void;
+  onUnschedule: () => void;
+}) => {
   const timeZone = useOrganizationTimeZone();
-  const initialStatus = getPlanPersonStatusValue(person);
-  const initialTimeIds = person.assignedTimeIds ?? [];
-  const [draftStatus, setDraftStatus] =
-    useState<PlanPersonStatusValue>(initialStatus);
-  const [draftTimeIds, setDraftTimeIds] = useState(initialTimeIds);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [confirmUnscheduleOpen, setConfirmUnscheduleOpen] = useState(false);
-
-  const mutationContext: ScheduleMutationInvalidateContext & {
-    personId?: string | null;
-    teamId?: string | null;
-    positionId?: string | null;
-  } = {
-    serviceTypeId,
-    personId: person.id,
-    planId,
-    teamId,
-    positionId,
-  };
-
-  const canEditTimes =
-    serviceTypeId !== null &&
-    serviceTypeId !== "" &&
-    planId !== null &&
-    planId !== "" &&
-    person.personId !== null &&
-    person.personId !== undefined &&
-    person.personId !== "" &&
-    planTimes.length > 0;
-
-  const { updateStatusAsync, isUpdating } = useUpdatePlanPersonStatus({
-    onError: (message) => {
-      setSaveError(message);
-    },
-  });
-
-  const { handleUnschedule, isUnscheduling } = useUnschedulePlanPerson({
-    onSuccess: () => {
-      onOpenChange(false);
-    },
-    onError: (message) => {
-      toast.error(message);
-    },
-  });
-
-  const isBusy = isSaving || isUpdating || isUnscheduling;
-  const statusChanged = draftStatus !== initialStatus;
-  const timesChanged = !haveSameIds(draftTimeIds, initialTimeIds);
-  const hasChanges = statusChanged || timesChanged;
-
-  const persistTimes = async (timeIds: string[]) => {
-    const { personId } = person;
-    if (!canEditTimes || personId === null || personId === undefined) {
-      return;
-    }
-
-    await productClient.run((api) =>
-      api.planPeople.updateTimes({
-        params: { planPersonId: person.planPersonId, serviceTypeId, planId },
-        payload: { personId, planTimeIds: timeIds },
-      })
-    );
-
-    savedPlanTimes.clear();
-    savedTeamPositions.clear();
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.teamPositions(serviceTypeId, planId, seriesId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.planTimes(serviceTypeId, planId),
-      }),
-      queryClient.invalidateQueries({
-        predicate: (query) =>
-          query.queryKey[0] === "people" && query.queryKey.includes(planId),
-      }),
-      invalidateCandidateHistoryQueries(queryClient),
-    ]);
-  };
-
-  const handleSave = async () => {
-    if (!hasChanges || isBusy) {
-      onOpenChange(false);
-      return;
-    }
-
-    setIsSaving(true);
-    setSaveError(null);
-
-    try {
-      if (statusChanged) {
-        await updateStatusAsync(
-          person.planPersonId,
-          STATUS_TO_CODE[draftStatus],
-          mutationContext
-        );
-      }
-      if (timesChanged) {
-        await persistTimes(draftTimeIds);
-      }
-      onOpenChange(false);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Unable to save changes";
-      setSaveError(message);
-    }
-
-    setIsSaving(false);
-  };
-
   return (
     <ResponsiveDialogContent className="sm:max-w-md">
       <ResponsiveDialogHeader>
@@ -321,107 +324,205 @@ const PlanPersonEditDialogBody = ({
           </div>
         </div>
       </ResponsiveDialogHeader>
-      <div className="flex min-h-0 flex-col gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:pt-4">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <PlanPersonStatusPicker
-              value={draftStatus}
-              disabled={isBusy}
-              onChange={setDraftStatus}
-            />
-            <SchedulingNotificationNote notification={person.notification} />
-          </div>
-          {planTimes.length > 0 ? (
-            <div className="border-border border-t pt-4">
-              <PlanPersonTimesPicker
-                planTimes={planTimes}
-                selectedTimeIds={draftTimeIds}
-                canEdit={canEditTimes}
-                disabled={isBusy}
-                timeZone={timeZone}
-                onToggle={(planTimeId) => {
-                  setDraftTimeIds((current) => toggleId(current, planTimeId));
-                }}
-              />
-            </div>
-          ) : null}
+      <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
+        <div className="flex flex-col gap-2">
+          <PlanPersonStatusPicker
+            value={draft.status}
+            onChange={(status) => {
+              onChange({ ...draft, status });
+            }}
+          />
+          <SchedulingNotificationNote notification={person.notification} />
+          {conflict === undefined ? null : (
+            <RosterConflictNote conflict={conflict} timeZone={timeZone} />
+          )}
         </div>
-
-        {saveError !== null && saveError !== "" ? (
-          <p className="text-destructive text-sm">{saveError}</p>
+        {team === null ? null : (
+          <PlanPersonPositionPicker
+            personId={person.personId ?? person.id}
+            team={team}
+            positionId={positionId}
+            positionName={positionName}
+            value={draft.moveTo}
+            onChange={(moveTo) => {
+              onChange({ ...draft, moveTo });
+            }}
+          />
+        )}
+        {planTimes.length > 0 ? (
+          <PlanPersonTimesPicker
+            planTimes={planTimes}
+            selectedTimeIds={draft.timeIds}
+            canEdit={canEditTimes}
+            timeZone={timeZone}
+            onToggle={(planTimeId) => {
+              onChange({
+                ...draft,
+                timeIds: toggleId(draft.timeIds, planTimeId),
+              });
+            }}
+          />
         ) : null}
       </div>
-      {/* Phones stack Save, Unschedule, Cancel; wider screens put Unschedule on the left. */}
-      <ResponsiveDialogFooter className="max-md:mt-4">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isBusy}
-          onClick={() => {
-            onOpenChange(false);
-          }}
-        >
-          Cancel
-        </Button>
+      <ResponsiveDialogFooter>
         <Button
           type="button"
           variant="destructive"
           size="sm"
-          className="sm:order-first sm:mr-auto"
-          disabled={isBusy}
-          onClick={() => {
-            setConfirmUnscheduleOpen(true);
-          }}
+          className="sm:mr-auto"
+          onClick={onUnschedule}
         >
-          {isUnscheduling ? (
-            <Spinner />
-          ) : (
-            <Trash2 className="size-4" aria-hidden />
-          )}
+          <Trash2 className="size-4" aria-hidden />
           Unschedule
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={isBusy || !hasChanges}
-          onClick={() => {
-            startTransition(handleSave);
-          }}
-        >
-          {isSaving || isUpdating ? <Spinner /> : null}
-          Save
-        </Button>
+        {onReplace === undefined ? null : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onReplace}
+          >
+            <ArrowLeftRight className="size-4" aria-hidden />
+            Replace
+          </Button>
+        )}
       </ResponsiveDialogFooter>
-      <DeleteConfirmationDialog
-        open={confirmUnscheduleOpen}
-        onOpenChange={setConfirmUnscheduleOpen}
-        onConfirm={() => {
-          setConfirmUnscheduleOpen(false);
-          handleUnschedule(person.planPersonId, mutationContext);
-        }}
-        title="Unschedule this person?"
-        description="They come off this position in Planning Center."
-        confirmLabel="Unschedule"
-      />
     </ResponsiveDialogContent>
   );
 };
 
+/** Someone's status and times on a plan. Closing it saves what changed. */
 export const PlanPersonEditDialog = ({
   open,
   onOpenChange,
   person,
-  ...rest
-}: PlanPersonEditDialogProps) => (
-  <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-    {open ? (
-      <PlanPersonEditDialogBody
-        key={person.planPersonId}
-        person={person}
-        onOpenChange={onOpenChange}
-        {...rest}
-      />
-    ) : null}
-  </ResponsiveDialog>
-);
+  planTimes,
+  serviceTypeId,
+  planId,
+  teamId,
+  positionId,
+  group,
+  seat,
+  ...details
+}: PlanPersonEditDialogProps) => {
+  const queryClient = useQueryClient();
+  const saved: AssignmentDraft = {
+    status: getPlanPersonStatusValue(person),
+    timeIds: person.assignedTimeIds ?? [],
+    moveTo: null,
+  };
+  /** Null until something is changed. */
+  const [draft, setDraft] = useState<AssignmentDraft | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const replaceable = seat !== null && canReplaceOn(seat);
+  const { personId, planPersonId } = person;
+  const context = {
+    serviceTypeId,
+    personId: person.id,
+    planId,
+    teamId,
+    positionId,
+  };
+  const timesOwner =
+    isNonEmptyString(serviceTypeId) &&
+    isNonEmptyString(planId) &&
+    isNonEmptyString(personId)
+      ? { serviceTypeId, planId, personId, planPersonId }
+      : null;
+
+  const closeAndSave = () => {
+    onOpenChange(false);
+    setDraft(null);
+    if (draft === null) {
+      return;
+    }
+    saveAssignment(queryClient, {
+      status:
+        draft.status === saved.status
+          ? null
+          : { planPersonId, status: STATUS_TO_CODE[draft.status], context },
+      times:
+        timesOwner === null || haveSameIds(draft.timeIds, saved.timeIds)
+          ? null
+          : {
+              ...timesOwner,
+              timeIds: draft.timeIds,
+              previousTimeIds: saved.timeIds,
+            },
+    });
+    if (draft.moveTo !== null && timesOwner !== null) {
+      void moveOnPlan(
+        queryClient,
+        {
+          serviceTypeId: timesOwner.serviceTypeId,
+          planId: timesOwner.planId,
+          from: { teamId, teamName: details.teamName },
+          person: {
+            planPersonId,
+            personId: timesOwner.personId,
+            name: person.name,
+          },
+        },
+        draft.moveTo
+      );
+    }
+  };
+
+  return (
+    <>
+      <ResponsiveDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            onOpenChange(true);
+          } else {
+            closeAndSave();
+          }
+        }}
+      >
+        {open ? (
+          <PlanPersonEditDialogBody
+            {...details}
+            person={person}
+            planTimes={planTimes}
+            draft={draft ?? saved}
+            positionId={positionId}
+            team={
+              timesOwner === null || group === undefined
+                ? null
+                : { serviceTypeId: timesOwner.serviceTypeId, group }
+            }
+            canEditTimes={timesOwner !== null}
+            onChange={setDraft}
+            onReplace={
+              // Someone about to move leaves this spot anyway.
+              replaceable && (draft?.moveTo ?? null) === null
+                ? () => {
+                    closeAndSave();
+                    setReplacing(true);
+                  }
+                : undefined
+            }
+            onUnschedule={() => {
+              onOpenChange(false);
+              setDraft(null);
+              unscheduleWithUndo(
+                queryClient,
+                { planPersonId, context },
+                person.name
+              );
+            }}
+          />
+        ) : null}
+      </ResponsiveDialog>
+      {replaceable ? (
+        <ReplacePersonDialog
+          open={replacing}
+          onOpenChange={setReplacing}
+          person={person}
+          seat={seat}
+        />
+      ) : null}
+    </>
+  );
+};

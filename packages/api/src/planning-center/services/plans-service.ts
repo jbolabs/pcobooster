@@ -22,6 +22,7 @@ import { Effect } from "effect";
 const log = moduleLog("planning-center/plans");
 const PLANS_RANGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_PLAN_TEMPLATE_PAGES = 5;
+const MAX_PLAN_NOTE_PAGES = 2;
 /** Pages of 100 plans `getPlansWithIncludedInDateRange` reads, at most. */
 export const PLAN_RANGE_MAX_PAGES = 3;
 
@@ -132,20 +133,6 @@ export class PlanningCenterPlansService {
     this.core = core;
     this.resolveTimeZone = resolveTimeZone;
     this.caches = caches;
-  }
-
-  getPlans(
-    serviceTypeId: string,
-    params: Record<string, string> = {}
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return Effect.map(
-      this.core.fetchFirstPages(
-        `/services/v2/service_types/${serviceTypeId}/plans`,
-        { ...params, order: "-sort_date" },
-        3
-      ),
-      ({ data }) => data
-    );
   }
 
   /**
@@ -379,10 +366,36 @@ export class PlanningCenterPlansService {
       );
   }
 
-  getPlan(planId: string): Effect.Effect<PCResource, PlanningCenterError> {
-    return Effect.map(
-      this.core.fetch(`/services/v2/plans/${planId}`),
-      (response) => response.data
+  updatePlan(
+    serviceTypeId: string,
+    planId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(`/services/v2/service_types/${serviceTypeId}/plans/${planId}`, {
+        method: "PATCH",
+        body: { data: { type: "Plan", id: planId, attributes } },
+      })
+      .pipe(
+        Effect.map((response) => response.data),
+        // A failed answer can still have saved, so the ranges are read again either way.
+        Effect.ensuring(
+          Effect.sync(() => {
+            this.invalidatePlanRanges(serviceTypeId);
+          })
+        )
+      );
+  }
+
+  /** The notes on the plan itself, oldest first, with the categories they are filed under. */
+  getPlanNotes(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<ResourceCollection, PlanningCenterError> {
+    return this.core.fetchAllWithIncluded(
+      `/services/v2/service_types/${serviceTypeId}/plans/${planId}/notes`,
+      { include: "plan_note_category", order: "created_at", per_page: "100" },
+      MAX_PLAN_NOTE_PAGES
     );
   }
 

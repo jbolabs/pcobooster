@@ -29,6 +29,27 @@ export const kindLabel = (kind: PlanTimeType): string => {
   }
   return kind === "rehearsal" ? "Rehearsal" : "Other";
 };
+const counted = (count: number, one: string, many: string): string | null =>
+  count === 0 ? null : `${count} ${count === 1 ? one : many}`;
+/** "2 teams, 6 people": who a time is for, leaving out what it has none of. */
+export const assignmentSummary = (
+  draft: Pick<
+    EditablePlanTime,
+    "assignedPlanPersonIds" | "assignedPositionIds" | "assignedTeamIds"
+  >
+): string => {
+  const parts = [
+    counted(draft.assignedTeamIds.length, "team", "teams"),
+    counted(draft.assignedPositionIds.length, "position", "positions"),
+    counted(draft.assignedPlanPersonIds.length, "person", "people"),
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? "No one yet" : parts.join(", ");
+};
+/** "Los Angeles time" for "America/Los_Angeles". */
+export const zoneLabel = (zone: string): string =>
+  zone.includes("/")
+    ? `${zone.slice(zone.lastIndexOf("/") + 1).replaceAll("_", " ")} time`
+    : zone;
 export const timeTitle = (time: PlanTime): string =>
   time.name.trim() === "" ? kindLabel(time.timeType) : time.name.trim();
 export const durationLabel = (seconds: number): string => {
@@ -332,7 +353,6 @@ export const timeDraftChanged = (
   return [
     [left.assignedTeamIds, right.assignedTeamIds],
     [left.assignedPositionIds, right.assignedPositionIds],
-    [left.assignedNeededPositionIds, right.assignedNeededPositionIds],
     [left.assignedPlanPersonIds, right.assignedPlanPersonIds],
   ].some(([before, after]) => {
     const values = new Set(before);

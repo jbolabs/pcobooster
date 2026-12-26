@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { productClient } from "@/product-client";
 
-const SEND_FAILED_MESSAGE = "Couldn't send feedback. Try again.";
+const SEND_FAILED_MESSAGE = "Couldn’t send feedback. Try again.";
 
 /**
  * A feedback draft and its sending, shared by the sidebar popover and the phone dialog.

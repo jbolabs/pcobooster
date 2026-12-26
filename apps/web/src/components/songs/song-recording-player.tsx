@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import {
   RecordingAudio,
   RecordingPlayer,
 } from "@/components/practice/practice-player";
 import type { RecordingAudioProps } from "@/components/practice/practice-player";
-import { Button } from "@/components/ui/button";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -16,6 +16,7 @@ import {
   useSongAttachments,
 } from "@/hooks/use-song-attachments";
 import type { SongAttachment } from "@/hooks/use-song-attachments";
+import { readFailureOf } from "@/lib/load-failure";
 import { RECORDING_FAILURE } from "@/lib/practice";
 import { songRecordings } from "@/lib/song-recordings";
 
@@ -73,21 +74,11 @@ export const SongRecordingPlayer = ({
     recordings.find(
       (entry) => selected?.scope === scope && entry.id === selected.id
     ) ?? recordings[0];
-  if (files.isError) {
+  const failure = readFailureOf([files]);
+  if (failure !== null) {
     return children(
       null,
-      <p className="text-muted-foreground text-sm">
-        Couldn’t load recordings.
-        <Button
-          variant="link"
-          size="sm"
-          onClick={() => {
-            void files.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </p>
+      <InlineRetry label="Couldn’t load recordings." failure={failure} />
     );
   }
   if (current === undefined) {

@@ -64,18 +64,30 @@ export const AppearanceSection = () => {
   );
 };
 
+const ORGANIZATION_GLYPH = 32;
+/** Lines the row's icon and text up with the church rows above it. */
+const organizationIconStyle = {
+  alignItems: "center",
+  width: ORGANIZATION_GLYPH,
+} as const;
+
 const OrganizationGlyph = ({ name }: { name: string }) => (
   <View
     style={{
-      width: 32,
-      height: 32,
+      width: ORGANIZATION_GLYPH,
+      height: ORGANIZATION_GLYPH,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.surfaceMuted,
     }}
   >
-    <AppText font="meta" weight="semibold" color={colors.inkSecondary}>
+    <AppText
+      allowFontScaling={false}
+      font="meta"
+      weight="semibold"
+      color={colors.inkSecondary}
+    >
       {initials(name)}
     </AppText>
   </View>
@@ -108,7 +120,7 @@ export const PlanningCenterSection = () => {
       title="Planning Center"
       footer={
         organizations.length > 1
-          ? `You're linked to ${organizations.length} Planning Center organizations. Switching reloads everything for the one you pick.`
+          ? `You’re linked to ${organizations.length} Planning Center organizations. Switching reloads everything for the one you pick.`
           : null
       }
     >
@@ -156,7 +168,11 @@ export const PlanningCenterSection = () => {
         }}
         testID="your-access-row"
       >
-        <Glyph symbol="access" size={20} color={colors.ink} />
+        <View
+          style={organizations.length > 1 ? organizationIconStyle : undefined}
+        >
+          <Glyph symbol="access" size={20} color={colors.ink} />
+        </View>
         <AppText font="rowTitle" style={textStyle}>
           Your access
         </AppText>
@@ -203,7 +219,7 @@ export const AboutSection = () => {
     try {
       await Linking.openURL(`https://pcobooster.com${path}`);
     } catch {
-      toasts.showError("Couldn't open the page.");
+      toasts.showError("Couldn’t open the page.");
     }
   };
   return (
@@ -247,6 +263,7 @@ export const AboutSection = () => {
             </AppText>
             <Switch
               accessibilityLabel="Share usage analytics and error reports"
+              style={{ alignSelf: "center" }}
               value={preferences.analyticsOptedOut === false}
               disabled={preferences.analyticsOptedOut === null}
               onValueChange={(enabled) => {

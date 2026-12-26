@@ -1,4 +1,5 @@
 import type {
+  NoteCategory,
   planItemsCreateInputSchema,
   planItemsUpdateInputSchema,
 } from "@pcobooster/contracts/http/plan-items";
@@ -6,6 +7,7 @@ import type {
   planTimesCreateInputSchema,
   planTimesUpdateInputSchema,
 } from "@pcobooster/contracts/http/plan-times";
+import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   createOptimisticBasicPlanItem,
   insertPlanItem,
@@ -18,25 +20,29 @@ import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item
 import { buildEditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type {
   PlanItem,
+  PlanItemNote,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { AppClient } from "../../app-shell/app-client";
+import type { HeldWrite } from "./held-write";
 import { OptimisticList } from "./optimistic-list";
 import { requireSavedRequestIds } from "./placeholder-ids";
 import type { PlaceholderIds } from "./placeholder-ids";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
 import type { PlanReconciler } from "./reconcile";
+import { rememberOwnChange } from "./seen-songs";
+import { rememberOwnTimeChange } from "./seen-times";
 import {
   applyTimeAssignments,
   replaceTimeAssignments,
 } from "./time-assignments";
 import type { TimeAssignments } from "./time-assignments";
 
-type ItemCreate = Omit<
+export type ItemCreate = Omit<
   typeof planItemsCreateInputSchema.Type,
   "serviceTypeId" | "planId"
 >;
@@ -53,7 +59,7 @@ const replace = (times: PlanTime[], time: PlanTime): PlanTime[] =>
 
 /** Prepared inside the shared FIFO, against the editor's last acknowledged value. */
 interface DeferredUpdate<T> {
-  prepare: () => T | null;
+  prepare: () => T | null | Promise<T | null>;
   acknowledge: () => void;
 }
 
@@ -102,7 +108,11 @@ export class PlanContentWriter {
         { queryKey: [scope, "songs.schedule"] },
         { queryKey: [scope, "planFiles.list", ids.serviceTypeId, ids.planId] },
         { queryKey: [scope, "songs.options"] },
-      ]
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnChange(cache, scope, ids.planId, before, after);
+      }
     );
     this.times = new OptimisticList(
       cache,
@@ -111,7 +121,16 @@ export class PlanContentWriter {
       onError,
       onSuccess,
       reconciler,
-      [{ queryKey: planReads.groups(context, ids).queryKey, exact: true }]
+      [
+        { queryKey: planReads.groups(context, ids).queryKey, exact: true },
+        // Blockouts are judged against the plan's times.
+        { queryKey: [scope, "people.candidateDetails"] },
+        { queryKey: [scope, "people.mySchedule"] },
+      ],
+      undefined,
+      (before, after) => {
+        rememberOwnTimeChange(cache, scope, ids.planId, before, after);
+      }
     );
   }
 
@@ -164,13 +183,12 @@ export class PlanContentWriter {
     zone: string,
     acknowledged = false
   ): TimeAssignments {
-    const { assignedNeededPositionIds, assignedPlanPersonIds } =
-      buildEditablePlanTime(
-        time,
-        zone,
-        acknowledged ? this.roster.acknowledged : this.roster.current
-      );
-    return { assignedNeededPositionIds, assignedPlanPersonIds };
+    const { assignedPlanPersonIds } = buildEditablePlanTime(
+      time,
+      zone,
+      acknowledged ? this.roster.acknowledged : this.roster.current
+    );
+    return { assignedPlanPersonIds };
   }
 
   observeRoster(groups: TeamPositionGroup[]): void {
@@ -181,7 +199,8 @@ export class PlanContentWriter {
   async createItem(
     input: ItemCreate,
     optimistic?: PlanItem,
-    insertion?: PlanInsertion
+    insertion?: PlanInsertion,
+    held?: HeldWrite
   ): Promise<PlanItem | null> {
     this.serial += 1;
     const pending =
@@ -199,6 +218,9 @@ export class PlanContentWriter {
     const succeeded = await this.items.write(
       (items) => insertPlanItem(items, pending, placement()),
       async (items, followUpFailed) => {
+        if (held !== undefined && !(await held.released)) {
+          return null;
+        }
         const target = placement();
         if (target?.afterItemId !== undefined && target.afterItemId !== null) {
           this.placeholders.require(target.afterItemId);
@@ -240,18 +262,22 @@ export class PlanContentWriter {
           followUpFailed(
             error instanceof Error
               ? error
-              : new Error("Couldn't save this change.")
+              : new Error("Couldn’t save this change.")
           );
           return insertPlanItem(items, saved);
         }
-      }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
     );
     return succeeded ? created : null;
   }
 
   async updateItem(
     input: ItemUpdate | DeferredUpdate<ItemUpdate>,
-    optimistic: PlanItem
+    optimistic: PlanItem,
+    /** Null when the press was answered long before this is saved. */
+    onSaved?: null
   ): Promise<boolean> {
     return await this.items.write(
       (items) =>
@@ -260,7 +286,7 @@ export class PlanContentWriter {
           id: this.placeholders.resolve(optimistic.id),
         }),
       async (items) => {
-        const patch = "prepare" in input ? input.prepare() : input;
+        const patch = "prepare" in input ? await input.prepare() : input;
         if (patch === null) {
           return null;
         }
@@ -281,8 +307,42 @@ export class PlanContentWriter {
           input.acknowledge();
         }
         return replacePlanItem(items, saved);
-      }
+      },
+      onSaved
     );
+  }
+
+  /** Sets one team's note on an item; empty text removes it. */
+  async setNote(
+    itemId: string,
+    category: NoteCategory,
+    content: string
+  ): Promise<boolean> {
+    const change =
+      (note: PlanItemNote) =>
+      (items: PlanItem[]): PlanItem[] => {
+        const id = this.placeholders.resolve(itemId);
+        return items.map((item) =>
+          item.id === id ? withNote(item, note) : item
+        );
+      };
+    const pending = {
+      id: `pending-note-${category.id}`,
+      category: category.name,
+      content,
+    };
+    return await this.items.write(change(pending), async (items) => {
+      const params = {
+        ...this.ids,
+        itemId: this.placeholders.require(itemId),
+        categoryId: category.id,
+      };
+      requireSavedRequestIds(params);
+      const saved = await this.client.run((api) =>
+        api.planItems.setNote({ params, payload: { content } })
+      );
+      return change(saved ?? { ...pending, content: "" })(items);
+    });
   }
 
   async deleteItem(itemId: string): Promise<boolean> {
@@ -355,10 +415,7 @@ export class PlanContentWriter {
 
   async createTime(
     input: TimeCreate,
-    assignments?: Pick<
-      TimeUpdate,
-      "assignedNeededPositionIds" | "assignedPlanPersonIds"
-    >
+    assignments?: Pick<TimeUpdate, "assignedPlanPersonIds">
   ): Promise<boolean> {
     this.serial += 1;
     const pending: PlanTime = {
@@ -401,10 +458,7 @@ export class PlanContentWriter {
             })
           );
           this.placeholders.land(pending.id, saved.id);
-          if (
-            (assignments?.assignedNeededPositionIds?.length ?? 0) === 0 &&
-            (assignments?.assignedPlanPersonIds?.length ?? 0) === 0
-          ) {
+          if ((assignments?.assignedPlanPersonIds?.length ?? 0) === 0) {
             return [...times, saved];
           }
           try {
@@ -435,7 +489,7 @@ export class PlanContentWriter {
             followUpFailed(
               error instanceof Error
                 ? error
-                : new Error("Couldn't save this change.")
+                : new Error("Couldn’t save this change.")
             );
             return [...times, saved];
           }
@@ -482,7 +536,7 @@ export class PlanContentWriter {
         let landed: TimeUpdate | null = null;
         try {
           await roster.ready;
-          const prepared = "prepare" in input ? input.prepare() : input;
+          const prepared = "prepare" in input ? await input.prepare() : input;
           const patch =
             prepared === null ? null : await this.savedAssignments(prepared);
           if (patch === null) {
@@ -521,33 +575,40 @@ export class PlanContentWriter {
     );
   }
 
-  async deleteTime(planTimeId: string): Promise<boolean> {
+  async deleteTime(planTimeId: string, held?: HeldWrite): Promise<boolean> {
     const remove = (times: PlanTime[]) =>
       times.filter((time) => time.id !== this.placeholders.resolve(planTimeId));
     const clear = (groups: TeamPositionGroup[]) =>
       replaceTimeAssignments(groups, this.placeholders.resolve(planTimeId), {
-        assignedNeededPositionIds: [],
         assignedPlanPersonIds: [],
       });
     const roster = this.roster.stage(clear);
-    return await this.times.write(remove, async (times) => {
-      let landed = false;
-      try {
-        await roster.ready;
-        const targetClientNative10 = this.client;
-        const requestInputNative10 = {
-          ...this.ids,
-          planTimeId: this.placeholders.require(planTimeId),
-        };
-        requireSavedRequestIds(requestInputNative10);
-        await targetClientNative10.run((api) =>
-          api.planTimes.delete({ params: requestInputNative10 })
-        );
-        landed = true;
-        return remove(times);
-      } finally {
-        roster.finish(landed ? clear : null);
-      }
-    });
+    return await this.times.write(
+      remove,
+      async (times) => {
+        let landed = false;
+        try {
+          if (held !== undefined && !(await held.released)) {
+            return null;
+          }
+          await roster.ready;
+          const targetClientNative10 = this.client;
+          const requestInputNative10 = {
+            ...this.ids,
+            planTimeId: this.placeholders.require(planTimeId),
+          };
+          requireSavedRequestIds(requestInputNative10);
+          await targetClientNative10.run((api) =>
+            api.planTimes.delete({ params: requestInputNative10 })
+          );
+          landed = true;
+          return remove(times);
+        } finally {
+          roster.finish(landed ? clear : null);
+        }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
+    );
   }
 }

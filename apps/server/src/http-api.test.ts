@@ -438,7 +438,7 @@ describe("schedule.updateStatus (an audited write)", () => {
     [403, Forbidden, "FORBIDDEN"],
     [422, InvalidInput, "BAD_REQUEST"],
   ] as const)(
-    "answers Planning Center's %i as its fault, audited",
+    "answers Planning Center’s %i as its fault, audited",
     async (providerStatus, Fault, code) => {
       const { client, updateStatus, recordActivity } = setup();
       updateStatus.mockReturnValue(
@@ -552,6 +552,27 @@ describe("chordCharts.song (a flagged read with a path param)", () => {
     });
   });
 
+  it("answers NotFound for a song deleted in Planning Center, not an outage", async () => {
+    const { client, getSong } = setup({ chordCharts: true });
+    getSong.mockReturnValueOnce(
+      Effect.fail(
+        new PlanningCenterApiError({ message: "Not found", status: 404 })
+      )
+    );
+
+    const failure = await rejection(
+      client.run((api) =>
+        api.chordCharts.song({ params: { songId: "song-1" } })
+      )
+    );
+
+    expect(failure).toMatchObject({
+      _tag: "NotFound",
+      resource: "song",
+      message: "Planning Center has no song at this link.",
+    });
+  });
+
   it("rejects a blank song id with 400 and never reads the song", async () => {
     const { app, getSong } = setup({ chordCharts: true });
 
@@ -615,7 +636,7 @@ describe("demo sessions", () => {
     await expect(answer).rejects.toBeInstanceOf(Forbidden);
     await expect(answer).rejects.toMatchObject({
       message:
-        "This Planning Center connection is read-only, so changes aren't saved.",
+        "This Planning Center connection is read-only, so changes aren’t saved.",
     });
   });
 });

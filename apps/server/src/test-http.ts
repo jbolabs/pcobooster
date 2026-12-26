@@ -19,6 +19,7 @@ import type { Tracer } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpEffect from "effect/http/HttpEffect";
 
+import { reportEscapedFailures } from "./escaped-failures";
 import { AuthWriteLimit, makeHttpApp } from "./http-app";
 import type { AuthWriteLimiter } from "./http-app";
 
@@ -81,23 +82,25 @@ export const serveHttpForTest = (options: HttpAppTestOptions): HttpAppTest => {
       Effect.map((http) =>
         HttpEffect.toWebHandler(
           capture(
-            http.pipe(
-              withAuthLimit,
-              Effect.provideService(IsolateServer, {
-                server: options.server,
-                report: options.report ?? null,
-              }),
-              Effect.provideService(
-                MobileUpdates,
-                options.updates ?? emptyUpdateStore
-              ),
-              Effect.provideService(
-                HttpClient.HttpClient,
-                options.httpClient ?? unreachableHttpClient
-              ),
-              options.tracer === undefined
-                ? (effect) => effect
-                : Effect.withTracer(options.tracer)
+            reportEscapedFailures(options.report ?? null, (report) =>
+              http.pipe(
+                withAuthLimit,
+                Effect.provideService(IsolateServer, {
+                  server: options.server,
+                  report,
+                }),
+                Effect.provideService(
+                  MobileUpdates,
+                  options.updates ?? emptyUpdateStore
+                ),
+                Effect.provideService(
+                  HttpClient.HttpClient,
+                  options.httpClient ?? unreachableHttpClient
+                ),
+                options.tracer === undefined
+                  ? (effect) => effect
+                  : Effect.withTracer(options.tracer)
+              )
             )
           )
         )

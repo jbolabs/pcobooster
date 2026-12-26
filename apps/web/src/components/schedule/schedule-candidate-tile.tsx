@@ -21,6 +21,10 @@ import { ScheduleCandidateAvatar } from "@/components/schedule/schedule-candidat
 import type { CandidateStatus } from "@/components/schedule/schedule-candidate-details";
 import { ScheduleDayBars } from "@/components/schedule/schedule-day-bars";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
+import {
+  SongsDoneMark,
+  SongsDoneSlot,
+} from "@/components/schedule/songs-done-count";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
@@ -28,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
+import type { SongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
 
@@ -220,11 +225,49 @@ export interface ScheduleCandidateTileProps {
   oneOff?: boolean;
   /** History or availability is still loading. */
   scorePending?: boolean;
+  /** History didn't load. */
+  historyUnknown?: boolean;
+  /** What each has done of the plan's songs, where that matters. */
+  songsDone: SongsDone | null;
   /** Show the day bars of their schedule around the plan. */
   showHistory?: boolean;
   onScheduleSuccess?: () => void;
   onScheduleError?: (message: string) => void;
 }
+
+/** When they last serve, the songs they have done, then the rest where it fits whole. */
+const ServedAndSongs = ({
+  served: [first, ...rest],
+  personId,
+  songsDone,
+}: {
+  served: readonly string[];
+  personId: string;
+  songsDone: SongsDone;
+}) => (
+  <div className="flex">
+    {first === undefined ? null : (
+      <span className="min-w-0 truncate">{first}</span>
+    )}
+    <SongsDoneSlot personId={personId} songsDone={songsDone}>
+      {(songs) => (
+        <>
+          {first === undefined ? null : (
+            <span className="whitespace-pre"> · </span>
+          )}
+          <SongsDoneMark songs={songs} />
+        </>
+      )}
+    </SongsDoneSlot>
+    {rest.length === 0 ? null : (
+      // The strut lets text that is too wide wrap out of sight instead of being cut.
+      <span className="flex h-lh min-w-0 flex-1 flex-wrap overflow-hidden">
+        <span className="h-lh w-px" aria-hidden />
+        <span className="whitespace-pre"> · {rest.join(" · ")}</span>
+      </span>
+    )}
+  </div>
+);
 
 /**
  * Under a name: other positions on this plan and Planning Center preferences this plan goes
@@ -236,12 +279,14 @@ const CandidateFacts = ({
   alsoOn,
   onThisPlan,
   pending,
+  songsDone,
 }: {
   person: PersonWithAvailability;
   planReferenceDate: Date | null;
   alsoOn: string[];
   onThisPlan: boolean;
   pending: boolean;
+  songsDone: SongsDone | null;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   if (pending && person.frequency === undefined) {
@@ -275,8 +320,14 @@ const CandidateFacts = ({
           ))}
         </p>
       )}
-      {served.length === 0 ? null : (
+      {songsDone === null ? (
         <p className="truncate">{served.join(" · ")}</p>
+      ) : (
+        <ServedAndSongs
+          served={served}
+          personId={person.id}
+          songsDone={songsDone}
+        />
       )}
     </div>
   );
@@ -343,11 +394,13 @@ const CandidateHistory = ({
   person,
   planReferenceDate,
   pending,
+  unknown,
 }: {
   show: boolean;
   person: PersonWithAvailability;
   planReferenceDate: Date | null;
   pending: boolean;
+  unknown: boolean;
 }) => (
   <div
     className="history-collapse basis-full @2xl/people:order-2 @2xl/people:w-2/5 @2xl/people:shrink-0 @2xl/people:basis-auto @2xl/people:self-stretch @2xl/people:data-[open=false]:hidden"
@@ -360,6 +413,7 @@ const CandidateHistory = ({
           history={person.serviceHistory ?? []}
           planReferenceDate={planReferenceDate}
           pending={pending}
+          unknown={unknown}
           reveal={show}
         />
       </div>
@@ -408,6 +462,8 @@ export const ScheduleCandidateTile = ({
   positionName,
   oneOff = false,
   scorePending = false,
+  historyUnknown = false,
+  songsDone,
   showHistory = true,
   onScheduleSuccess,
   onScheduleError,
@@ -475,7 +531,7 @@ export const ScheduleCandidateTile = ({
 
   return (
     <article className="group/row hover:bg-muted/30 relative flex flex-wrap items-center px-4 py-2.5 @2xl/people:min-h-15 @2xl/people:flex-nowrap @2xl/people:gap-4 @2xl/people:py-0">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 @2xl/people:order-1 @2xl/people:gap-3 @2xl/people:py-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 max-[19rem]:basis-full @2xl/people:order-1 @2xl/people:gap-3 @2xl/people:py-2">
         <ScheduleCandidateAvatar
           person={person}
           statusLabel={statusMeta.label}
@@ -496,11 +552,12 @@ export const ScheduleCandidateTile = ({
               alsoOn={alsoOn}
               onThisPlan={isScheduled || isScheduledElsewhereOnPlan}
               pending={scorePending}
+              songsDone={isUnavailableForSlot ? null : songsDone}
             />
           }
         />
       </div>
-      <div className="flex shrink-0 items-center gap-1 pl-2 @2xl/people:order-3 @2xl/people:w-54 @2xl/people:justify-end @2xl/people:pl-0">
+      <div className="flex shrink-0 items-center gap-1 pl-2 max-[19rem]:w-full max-[19rem]:justify-between max-[19rem]:pt-1 max-[19rem]:pl-0 @2xl/people:order-3 @2xl/people:w-54 @2xl/people:justify-end @2xl/people:pl-0">
         {isBlocked ? null : (
           <CandidateTiredness
             tiredness={person.tiredness}
@@ -538,6 +595,7 @@ export const ScheduleCandidateTile = ({
         person={person}
         planReferenceDate={planReferenceDate}
         pending={scorePending}
+        unknown={historyUnknown}
       />
 
       <ScheduleErrorLine error={scheduleError} />

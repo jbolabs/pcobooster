@@ -7,15 +7,22 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
+import { useSession } from "../../app-shell/session";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
+import { PinnedHeader } from "../../components/pinned-header";
 import { ProgressCapsule } from "../../components/progress-capsule";
 import { SectionHeader } from "../../components/section-header";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { MY_SCHEDULE_PATH } from "../my-schedule/routes";
+import { usePendingRequestCount } from "../my-schedule/use-my-schedule";
+import { newPlanHref } from "../new-plan/reads";
+import { useEditableServiceTypes } from "../new-plan/use-editable-service-types";
+import { WeeksLink } from "../weeks/weeks-link";
 import { DEFAULT_WINDOW, myRows, visibleRows } from "./agenda";
 import {
   AgendaFilterSummary,
@@ -31,7 +38,7 @@ import { useWeekStaffing } from "./use-week-staffing";
 
 const styles = StyleSheet.create({
   allPlans: {
-    paddingHorizontal: Spacing.lg + Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
     paddingVertical: Spacing.sm,
   },
   banners: {
@@ -112,7 +119,7 @@ const agendaPlaceholder = (
         }
         artwork="alert"
         description={serviceTypes.errorMessage}
-        title="Couldn't load service types"
+        title="Couldn’t load service types"
       />
     );
   }
@@ -162,8 +169,13 @@ const agendaPlaceholder = (
 export const ServicesHome = () => {
   const agenda = useServicesAgenda();
   const router = useRouter();
+  const { isDemo } = useSession();
+  const pendingCount = usePendingRequestCount(!isDemo);
   const timeZone = useOrgTimeZone();
   const now = useClock().now();
+  const editable = useEditableServiceTypes(agenda.serviceTypes.all);
+  const newPlanType =
+    editable.find(({ id }) => agenda.selectedIds.has(id)) ?? editable[0];
   const weekPlanIds = useWeekStaffing(agenda.upcomingRows);
   const pull = usePullToRefresh(agenda.refresh);
   const online = useIsOnline();
@@ -226,6 +238,14 @@ export const ServicesHome = () => {
         <MyServicesSection
           isLoading={!agenda.isLoaded}
           onOpen={open}
+          onOpenMySchedule={
+            isDemo
+              ? null
+              : () => {
+                  router.push(MY_SCHEDULE_PATH);
+                }
+          }
+          pendingCount={pendingCount}
           rows={myRows({
             upcoming: agenda.upcomingRows,
             window: agenda.window,
@@ -239,6 +259,8 @@ export const ServicesHome = () => {
   }
   if (placeholder === null) {
     children.push(
+      // A null here would shift the pinned headings, which count only what is rendered.
+      ...(showsMyServices ? [<WeeksLink agenda={agenda} key="weeks" />] : []),
       <View key="all-plans" style={styles.allPlans}>
         <SectionHeader
           title={
@@ -292,11 +314,25 @@ export const ServicesHome = () => {
           },
           unstable_headerRightItems: () => [
             accountHeaderItem(),
+            ...(newPlanType === undefined
+              ? []
+              : [
+                  {
+                    type: "button" as const,
+                    label: "New plan",
+                    accessibilityLabel: "New plan",
+                    icon: { type: "sfSymbol" as const, name: "plus" as const },
+                    onPress: () => {
+                      router.push(newPlanHref(newPlanType.id));
+                    },
+                  },
+                ]),
             servicesFilterItem(agenda),
           ],
         }}
       />
       <ScrollView
+        StickyHeaderComponent={PinnedHeader}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl {...pull} />}

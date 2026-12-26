@@ -15,6 +15,7 @@ import {
   noAnimateSpinRule,
   preferSharedControlsRule,
   noSmallFieldTextRule,
+  noStraightApostropheRule,
   scrollContainerOverscrollRule,
   fieldKeyboardHintsRule,
   gridTracksShrinkRule,
@@ -853,6 +854,47 @@ ruleTester.run(
         name: "MenuPrimitive.GroupLabel outside a group",
         code: `<MenuPrimitive.GroupLabel>Section</MenuPrimitive.GroupLabel>`,
         errors: [{ messageId: "outsideGroup" }],
+      },
+    ],
+  }
+);
+
+ruleTester.run(
+  "no-straight-apostrophe",
+  noStraightApostropheRule as Parameters<typeof ruleTester.run>[1],
+  {
+    valid: [
+      {
+        name: "a curly apostrophe",
+        code: `toast("Couldn\u2019t add the song.")`,
+      },
+      { name: "a quoted word", code: `const css = "content: 'sale'"` },
+      { name: "a comment", code: `// Doesn't show on screen` },
+    ],
+    invalid: [
+      {
+        name: "a contraction in a string",
+        code: `toast("Couldn't add the song.")`,
+        output: `toast("Couldn\u2019t add the song.")`,
+        errors: [{ messageId: "straight" }],
+      },
+      {
+        name: "a possessive after a filled-in value",
+        code: "const label = `${name}'s teams`",
+        output: "const label = `${name}\u2019s teams`",
+        errors: [{ messageId: "straight" }],
+      },
+      {
+        name: "text on the page",
+        code: `<p>It isn't here</p>`,
+        output: `<p>It isn\u2019t here</p>`,
+        errors: [{ messageId: "straight" }],
+      },
+      {
+        name: "text on the page, written as an entity",
+        code: `<p>It isn&apos;t here</p>`,
+        output: `<p>It isn\u2019t here</p>`,
+        errors: [{ messageId: "straight" }],
       },
     ],
   }

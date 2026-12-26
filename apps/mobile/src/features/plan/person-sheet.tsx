@@ -1,22 +1,28 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { disabled, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import { describeRosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { describeSchedulingNotification } from "@pcobooster/planning-center-models/scheduling-notifications";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { sharedReads, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
+import { GlassButtonStack } from "../../components/glass-button";
+import type { GlassAction } from "../../components/glass-button";
 import { PersonAvatar } from "../../components/person-avatar";
-import { PillButton } from "../../components/pill-button";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
+import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
-import { useOrgTimeZone } from "../../lib/environment";
+import { useAccessibilityTextSize } from "../../design/text-size";
+import { useClock, useOrgTimeZone } from "../../lib/environment";
+import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "./access";
 import { rosterAssignment } from "./assignment";
 import type { RosterAssignment } from "./assignment";
@@ -24,28 +30,41 @@ import { PersonDraft } from "./person-draft";
 import { ReadStatus } from "./read-status";
 import { planReads } from "./reads";
 import type { PlanIds } from "./reads";
+import { ReplacementChoices } from "./replace-person";
+import { replaceableSpot } from "./replaceable-spot";
+import type { FilledSpot } from "./replaceable-spot";
 import { personStatus } from "./roster";
 import type { PersonStatus } from "./roster";
 import { useOpenPlanningCenterPerson } from "./roster-links";
 import { usePlanWriter } from "./use-plan-writer";
+import { useRosterConflicts } from "./use-roster-conflicts";
 
 const PersonEditor = ({
   ids,
   assignment,
   caption,
+  conflict,
   canSchedule,
+  spot,
 }: {
   ids: PlanIds;
   assignment: RosterAssignment;
   caption: string;
+  conflict: RosterConflict | undefined;
   canSchedule: boolean;
+  /** Undefined when nobody else can be put here, such as on a past plan. */
+  spot: FilledSpot | undefined;
 }) => {
   const { person } = assignment;
   const draft = useRef<PersonDraft | null>(null);
   const initialPerson = useRef(assignment);
 
   const [status, setStatus] = useState(() => personStatus(person));
+  const [replacing, setReplacing] = useState(false);
+  // Pinned buttons would cover the window at the largest sizes, so there they scroll with it.
+  const isStacked = useAccessibilityTextSize();
   const writer = usePlanWriter(ids);
+  const offerUndo = useOfferUndo();
   const router = useRouter();
   const zone = useOrgTimeZone();
   const openPlanningCenterPerson = useOpenPlanningCenterPerson();
@@ -62,23 +81,74 @@ const PersonEditor = ({
     };
   }, [writer]);
   const remove = () => {
-    Alert.alert(
-      `Unschedule ${person.name}?`,
-      "They come off this position in Planning Center.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Unschedule",
-          style: "destructive",
-          onPress: () => {
-            draft.current?.discard();
-            router.back();
-            void writer.remove(assignment);
-          },
-        },
-      ]
-    );
+    draft.current?.discard();
+    router.back();
+    offerUndo(`Unscheduled ${person.name}`, writer.removeWithUndo(assignment));
   };
+  if (replacing && spot !== undefined) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            title: `Replace ${person.name}`,
+            unstable_headerLeftItems: () => [
+              {
+                type: "button",
+                label: "Back",
+                icon: { type: "sfSymbol", name: "chevron.backward" },
+                onPress: () => {
+                  setReplacing(false);
+                },
+              },
+            ],
+            unstable_headerRightItems: () => [],
+          }}
+        />
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        >
+          <ReplacementChoices
+            ids={ids}
+            spot={spot}
+            onChoose={(replacement) => {
+              draft.current?.discard();
+              router.back();
+              offerUndo(
+                `Replaced ${person.name} with ${replacement.fullName}`,
+                writer.replaceWithUndo(
+                  assignment,
+                  replacement,
+                  spot.position,
+                  spot.teamName
+                )
+              );
+            }}
+          />
+        </ScrollView>
+      </>
+    );
+  }
+  const actions: GlassAction[] = [
+    ...(spot === undefined
+      ? []
+      : [
+          {
+            title: "Replace",
+            role: "secondary" as const,
+            systemImage: "arrow.left.arrow.right" as const,
+            onPress: () => {
+              setReplacing(true);
+            },
+          },
+        ]),
+    {
+      title: "Unschedule",
+      role: "destructive",
+      systemImage: "trash",
+      onPress: remove,
+    },
+  ];
   return (
     <View
       collapsable={false}
@@ -87,7 +157,24 @@ const PersonEditor = ({
       <Stack.Screen
         options={{
           title: "",
+          unstable_headerLeftItems: () => [],
           unstable_headerRightItems: () => [
+            ...(personId === null || personId === undefined
+              ? []
+              : [
+                  {
+                    type: "button" as const,
+                    label: "Open in Planning Center",
+                    accessibilityLabel: `Open ${person.name} in Planning Center`,
+                    icon: {
+                      type: "sfSymbol" as const,
+                      name: "arrow.up.right.square" as const,
+                    },
+                    onPress: () => {
+                      openPlanningCenterPerson(personId);
+                    },
+                  },
+                ]),
             {
               type: "button",
               label: "Close",
@@ -122,9 +209,24 @@ const PersonEditor = ({
             <AppText font="rowDetail" color={colors.inkSecondary}>
               {caption}
             </AppText>
+            {conflict === undefined
+              ? null
+              : describeRosterConflict(conflict, zone).map((reason) => (
+                  <AppText
+                    key={reason}
+                    font="rowDetail"
+                    color={colors.statusPendingText}
+                  >
+                    {reason}
+                  </AppText>
+                ))}
           </View>
         </View>
-        <AppText font="sectionLabel" color={colors.inkSecondary}>
+        <AppText
+          color={colors.inkSecondary}
+          font="sectionLabel"
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
           Status
         </AppText>
         <SurfaceCard contentStyle={{ gap: 12 }}>
@@ -147,40 +249,17 @@ const PersonEditor = ({
               ))}
             </Picker>
           </Host>
-          {status === "declined" ? (
-            <AppText font="meta" color={colors.inkSecondary}>
-              Declining takes them off this position. They stay in Assign as
-              declined.
-            </AppText>
-          ) : null}
           {notification === null ? null : (
             <AppText font="meta" color={colors.inkSecondary}>
               {notification}
             </AppText>
           )}
         </SurfaceCard>
-        {personId === null || personId === undefined ? null : (
-          <PillButton
-            title="Open in Planning Center"
-            kind="outline"
-            onPress={() => {
-              openPlanningCenterPerson(personId);
-            }}
-          />
-        )}
+        {canSchedule && isStacked ? (
+          <GlassButtonStack actions={actions} />
+        ) : null}
       </ScrollView>
-      {canSchedule ? (
-        <BottomActionBar
-          actions={[
-            {
-              title: "Unschedule",
-              role: "destructive",
-              systemImage: "trash",
-              onPress: remove,
-            },
-          ]}
-        />
-      ) : null}
+      {canSchedule && !isStacked ? <BottomActionBar actions={actions} /> : null}
     </View>
   );
 };
@@ -195,6 +274,7 @@ export const LineupPersonSheet = () => {
       personId: string;
     }>();
   const context = useProductClient();
+  const clock = useClock();
   const plan = useQuery(planReads.plan(context, { serviceTypeId, planId }));
   const ids = {
     serviceTypeId,
@@ -205,9 +285,10 @@ export const LineupPersonSheet = () => {
     ...planReads.groups(context, ids),
     enabled: plan.data !== undefined,
   });
+  const conflicts = useRosterConflicts(ids, query.data);
   const access = useQuery(planReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
-  const { canSchedule } = rosterAccess(
+  const { canScheduleTeam } = rosterAccess(
     access.data,
     serviceTypeId,
     accounts.data?.demo ?? false
@@ -215,6 +296,12 @@ export const LineupPersonSheet = () => {
   const group = query.data?.find((candidate) => candidate.teamId === teamId);
   const position = group?.positions.find(
     (candidate) => candidate.id === positionId
+  );
+  const spot = replaceableSpot(
+    group,
+    position,
+    plan.data?.sortDate,
+    clock.now()
   );
   const person = position?.filledPeople?.find(
     (candidate) => (candidate.personId ?? candidate.id) === personId
@@ -245,7 +332,9 @@ export const LineupPersonSheet = () => {
       key={`${planId}:${teamId}:${positionId}:${personId}`}
       ids={ids}
       assignment={rosterAssignment(ids, { teamId, id: positionId }, person)}
-      canSchedule={canSchedule}
+      canSchedule={canScheduleTeam(teamId)}
+      spot={spot}
+      conflict={conflicts.get(personId)}
       caption={`${group?.teamName ?? ""} · ${position?.name ?? ""}`}
     />
   );

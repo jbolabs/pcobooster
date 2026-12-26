@@ -3,7 +3,6 @@ import {
   isDeclinedRosterStatus,
 } from "@pcobooster/api/modules/planning-center/plan-scheduling-context";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
-import type { PlanningCenterCatalogService } from "@pcobooster/api/planning-center/services/catalog-service";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import type { PlanningCenterPlansService } from "@pcobooster/api/planning-center/services/plans-service";
 import {
@@ -32,8 +31,6 @@ interface UpdatePlanTimeInput {
   timeType?: PlanTimeType;
   assignedTeamIds?: string[];
   assignedPositionIds?: string[];
-  assignedNeededPositionIds?: string[];
-  clearedNeededPositionIds?: string[];
   assignedPlanPersonIds?: string[];
   clearedPlanPersonIds?: string[];
 }
@@ -66,10 +63,6 @@ export interface PlanTimeDependencies {
     | "updatePlanPersonTimes"
     | "invalidatePlanTimeSensitiveReadCaches"
     | "invalidatePlanWindowRosters"
-  >;
-  catalogService: Pick<
-    PlanningCenterCatalogService,
-    "updateServiceTypePlanNeededPositionTime"
   >;
 }
 
@@ -157,40 +150,6 @@ const updateIndividualTimeAssignments = (
     yield* awaitAllWrites(updates);
   });
 
-const updateNeededPositionAssignments = (
-  input: UpdatePlanTimeInput,
-  dependencies: PlanTimeDependencies
-): Effect.Effect<void, PlanningCenterError> => {
-  const assignIds = input.assignedNeededPositionIds ?? [];
-  const clearIds = input.clearedNeededPositionIds ?? [];
-  if (assignIds.length === 0 && clearIds.length === 0) {
-    return Effect.void;
-  }
-
-  const writes: Effect.Effect<PCResource, PlanningCenterError>[] = [];
-  for (const id of assignIds) {
-    writes.push(
-      dependencies.catalogService.updateServiceTypePlanNeededPositionTime(
-        input.serviceTypeId,
-        input.planId,
-        id,
-        input.planTimeId
-      )
-    );
-  }
-  for (const id of clearIds) {
-    writes.push(
-      dependencies.catalogService.updateServiceTypePlanNeededPositionTime(
-        input.serviceTypeId,
-        input.planId,
-        id,
-        null
-      )
-    );
-  }
-  return awaitAllWrites(writes);
-};
-
 const getRelationshipIds = (data: PCRelationship["data"]): string[] => {
   if (data === undefined || data === null) {
     return [];
@@ -228,7 +187,7 @@ const parseOptionalDate = (value: JsonValue | undefined): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const normalizePlanTime = (raw: PCResource): PlanTime | null => {
+export const normalizePlanTime = (raw: PCResource): PlanTime | null => {
   const startsAt = parseRequiredDate(raw.attributes.starts_at);
   if (!startsAt) {
     return null;
@@ -297,8 +256,7 @@ export const updatePlanTime = (
       input.assignedTeamIds,
       input.assignedPositionIds
     );
-    yield* updateNeededPositionAssignments(input, dependencies).pipe(
-      Effect.andThen(updateIndividualTimeAssignments(input, dependencies)),
+    yield* updateIndividualTimeAssignments(input, dependencies).pipe(
       Effect.ensuring(
         Effect.sync(() => {
           dependencies.peopleService.invalidatePlanTimeSensitiveReadCaches(

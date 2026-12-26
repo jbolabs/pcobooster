@@ -19,13 +19,11 @@ appId: com.pcobooster.ios
       id: "assign-status-4100104-declined"
     direction: DOWN
     centerElement: true
-- assertVisible: "DECLINED"
+- assertVisible: "Declined"
 - tapOn: "Frankie Turner"
 - tapOn:
     id: "assign-detail-unschedule"
-- assertVisible: "Unschedule Frankie Turner?"
-- tapOn:
-    id: "confirm-destructive"
+- assertVisible: "Unscheduled Frankie Turner. Undo"
 - scrollUntilVisible:
     element: "Add Frankie Turner"
     direction: DOWN

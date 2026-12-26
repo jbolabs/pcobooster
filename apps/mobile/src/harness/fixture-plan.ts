@@ -5,6 +5,8 @@ import {
   planItemsDeleteInputSchema,
   planItemsReorderInputSchema,
   planItemsListInputSchema,
+  noteCategorySchema,
+  planItemsSetNoteInputSchema,
 } from "@pcobooster/contracts/http/plan-items";
 import { planTimeSchema } from "@pcobooster/contracts/http/plan-time-schemas";
 import {
@@ -13,6 +15,7 @@ import {
   planTimesDeleteInputSchema,
 } from "@pcobooster/contracts/http/plan-times";
 import { songOptionSetSchema } from "@pcobooster/contracts/http/song-schemas";
+import { withNote } from "@pcobooster/planning-center-models/plan-item-cues";
 import {
   createOptimisticBasicPlanItem,
   insertPlanItem,
@@ -35,6 +38,11 @@ const timesCodec = Schema.toCodecJson(
 const itemCodec = Schema.toCodecJson(planItemSchema);
 const timeCodec = Schema.toCodecJson(planTimeSchema);
 const optionsCodec = Schema.toCodecJson(songOptionSetSchema);
+/** Plan item procedures that edits to a plan don't change. */
+const SAME_FOR_EVERY_PLAN: ReadonlySet<string> = new Set([
+  "planItems.noteCategories",
+  "planItems.pastSongs",
+]);
 const toJson = Schema.decodeUnknownSync(Schema.Json);
 
 interface FixtureContext {
@@ -211,8 +219,56 @@ const updateTime = (context: FixtureContext): Json => {
   );
   return toJson(Schema.encodeSync(timeCodec)(updated));
 };
+/**
+ * What another leader does to the next Sunday: a song added, one removed and one in a new key, the
+ * rehearsal half an hour earlier, and the second service half an hour later.
+ */
+const SOMEONE_ELSES_EDITS = {
+  planId: "881261004",
+  writes: [
+    { tag: "planItems.create", input: { songId: "5507" } },
+    { tag: "planItems.delete", input: { itemId: "88126100405" } },
+    {
+      tag: "planItems.update",
+      input: { itemId: "88126100404", arrangementId: "55011", keyId: "550112" },
+    },
+    {
+      tag: "planTimes.update",
+      input: {
+        planTimeId: "8812610041",
+        startsAt: "2026-10-02T01:30:00.000Z",
+        endsAt: "2026-10-02T03:00:00.000Z",
+      },
+    },
+    {
+      tag: "planTimes.update",
+      input: {
+        planTimeId: "8812610043",
+        name: "Late Gathering",
+        startsAt: "2026-10-04T18:30:00.000Z",
+        endsAt: "2026-10-04T19:45:00.000Z",
+      },
+    },
+  ],
+} as const;
+
 /** Every fixture client owns its plan state; no write makes a network request. */
-export const makeFixturePlan = (seed: (tag: string, payload: Json) => Json) => {
+export const makeFixturePlan = (
+  seed: (tag: string, payload: Json) => Json,
+  /** When someone else edits the next Sunday; never by default. */
+  editAfterMs = Number.POSITIVE_INFINITY
+) => {
+  const startedAt = Date.now();
+  let isEdited = false;
+  /** Whether this call is the first about that plan since the other leader's edits. */
+  const isFirstSinceEdits = (planId: string): boolean => {
+    const isFirst =
+      !isEdited &&
+      planId === SOMEONE_ELSES_EDITS.planId &&
+      Date.now() - startedAt >= editAfterMs;
+    isEdited ||= isFirst;
+    return isFirst;
+  };
   const plans = new Map<string, PlanItem[]>();
   const times = new Map<string, PlanTime[]>();
   let serial = 0;
@@ -222,12 +278,20 @@ export const makeFixturePlan = (seed: (tag: string, payload: Json) => Json) => {
     fallback: Json,
     account: string
   ): Json => {
-    if (!tag.startsWith("planItems.") && !tag.startsWith("planTimes.")) {
+    if (
+      SAME_FOR_EVERY_PLAN.has(tag) ||
+      (!tag.startsWith("planItems.") && !tag.startsWith("planTimes."))
+    ) {
       return fallback;
     }
     const ids = Schema.decodeUnknownSync(
       Schema.toCodecJson(planItemsListInputSchema)
     )(payload);
+    if (isFirstSinceEdits(ids.planId)) {
+      for (const { tag: write, input } of SOMEONE_ELSES_EDITS.writes) {
+        update(write, { ...ids, ...input }, null, account);
+      }
+    }
     const scope = `${account}:${ids.serviceTypeId}:${ids.planId}`;
     const items =
       plans.get(scope) ??
@@ -269,6 +333,26 @@ export const makeFixturePlan = (seed: (tag: string, payload: Json) => Json) => {
         serial,
         seed,
       });
+    }
+    if (tag === "planItems.setNote") {
+      const { itemId, categoryId, content } = Schema.decodeUnknownSync(
+        Schema.toCodecJson(planItemsSetNoteInputSchema)
+      )(payload);
+      const category = Schema.decodeUnknownSync(
+        Schema.Array(noteCategorySchema)
+      )(seed("planItems.noteCategories", payload)).find(
+        ({ id }) => id === categoryId
+      );
+      const note = {
+        id: `fixture-note-${serial}`,
+        category: category?.name ?? "",
+        content,
+      };
+      plans.set(
+        scope,
+        items.map((item) => (item.id === itemId ? withNote(item, note) : item))
+      );
+      return content === "" ? null : note;
     }
     if (tag === "planItems.delete") {
       const input = Schema.decodeUnknownSync(

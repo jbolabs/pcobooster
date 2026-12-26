@@ -39,6 +39,7 @@ const AssignmentToggle = ({
     </View>
     <Switch
       accessibilityLabel={name}
+      style={{ alignSelf: "center" }}
       value={selected}
       disabled={disabled}
       onValueChange={onToggle}
@@ -60,7 +61,15 @@ export const TimeAssignmentPicker = ({
   onClose: () => void;
 }) => {
   const teamIds = new Set(draft.assignedTeamIds);
+  const positionIds = new Set(draft.assignedPositionIds);
   const personIds = new Set(draft.assignedPlanPersonIds);
+  // Planning Center can't give an open spot a time once it exists, so only team positions show.
+  const positionGroups = groups.flatMap((group) => {
+    const positions = group.positions.filter(
+      ({ source = "team_position" }) => source === "team_position"
+    );
+    return positions.length === 0 ? [] : [{ ...group, positions }];
+  });
   const seen = new Set<string>();
   const people = groups.flatMap((group) =>
     group.positions.flatMap((position) =>
@@ -106,37 +115,25 @@ export const TimeAssignmentPicker = ({
           />
         ))}
       </EditorSection>
-      {groups.map((group) => (
+      {positionGroups.map((group) => (
         <EditorSection key={group.teamId} title={group.teamName}>
-          {group.positions.map((position) => {
-            const needed =
-              position.source === "needed_position" &&
-              position.neededPositionId !== undefined &&
-              position.neededPositionId !== "";
-            const id = needed
-              ? (position.neededPositionId ?? position.id)
-              : position.id;
-            const field = needed
-              ? "assignedNeededPositionIds"
-              : "assignedPositionIds";
-            return (
-              <AssignmentToggle
-                key={`${position.source}:${position.id}`}
-                name={position.name}
-                detail={needed ? "Plan slot" : undefined}
-                selected={draft[field].includes(id)}
-                disabled={
-                  !editable ||
-                  (!needed &&
-                    position.source !== undefined &&
-                    position.source !== "team_position")
-                }
-                onToggle={() => {
-                  onChange({ ...draft, [field]: toggleId(draft[field], id) });
-                }}
-              />
-            );
-          })}
+          {group.positions.map((position) => (
+            <AssignmentToggle
+              key={position.id}
+              name={position.name}
+              selected={positionIds.has(position.id)}
+              disabled={!editable}
+              onToggle={() => {
+                onChange({
+                  ...draft,
+                  assignedPositionIds: toggleId(
+                    draft.assignedPositionIds,
+                    position.id
+                  ),
+                });
+              }}
+            />
+          ))}
         </EditorSection>
       ))}
       <EditorSection title="People">

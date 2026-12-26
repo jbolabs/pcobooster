@@ -3,9 +3,9 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Morning Light"
     timeout: 60000
-# Details: history with this plan, later plans, and Show All.
+# Details: history with this plan, later plans, and Show all.
 - tapOn: "Morning Light"
-- assertVisible: "Arrangement and key"
+- assertVisible: "Arrangement and key.*"
 - scrollUntilVisible:
     element:
       id: "plan-item-history"
@@ -25,46 +25,60 @@ appId: com.pcobooster.ios
     element:
       id: "song-history-toggle"
     centerElement: true
-- assertVisible: "Show All 14"
+- assertVisible: "Show all 14"
 - tapOn:
     id: "song-history-toggle"
 - scrollUntilVisible:
     element:
       id: "song-history-row-881251005"
     centerElement: true
-- assertVisible: "Show Less"
+- assertVisible: "Show less"
 - tapOn:
     id: "plan-editor-close"
 # Transition facts between two songs.
-- tapOn:
-    id: "run-sheet-transition-88126100405"
+- longPressOn: "Steady Ground"
+- tapOn: "Key transition"
 - assertVisible: "G to D"
 - takeScreenshot: transition-ideas
 - tapOn:
     id: "plan-editor-close"
-# The key popover loads keys on open; picking one changes the badge.
-- assertVisible: "Key G"
+# Picking a key in the song's editor changes the badge.
+- assertVisible:
+    id: "run-sheet-row-88126100404"
+    text: "G"
+- tapOn: "Morning Light"
 - tapOn:
-    id: "run-sheet-key-88126100404"
-- assertVisible: "Default Arrangement"
+    id: "plan-item-key"
 - tapOn: "A"
-- assertVisible: "Key A"
-- assertNotVisible: "Key G"
+- tapOn:
+    id: "plan-editor-close"
+- assertVisible:
+    id: "run-sheet-row-88126100404"
+    text: "A"
+- assertNotVisible:
+    id: "run-sheet-row-88126100404"
+    text: "G"
 # Add a song below Morning Light: the preview shows facts against it, and the song lands.
 - assertNotVisible: "A New Morning"
 - longPressOn: "Morning Light"
-- tapOn: "Add Below"
+- tapOn: "Add below"
 - tapOn: "Song"
+# Before a search: songs rested long enough, then those in use.
+- assertVisible: "Ready to sing again"
+- assertVisible: "Hallelujah Road.*7w"
+- assertVisible: "Recent and coming up"
+- takeScreenshot: add-song-offer
 - tapOn:
     id: "song-search-field"
 - inputText: "new morning"
 - tapOn:
     id: "song-palette-row-5534"
+- assertVisible: "Goes after"
 - assertVisible: "Keys"
 - assertVisible: "After A"
 - assertVisible: "G, down a whole step"
 - assertVisible: "Not sung in the past year"
-- tapOn: "Add to Plan"
+- tapOn: "Add to plan"
 - extendedWaitUntil:
     visible: "A New Morning"
     timeout: 10000
@@ -74,3 +88,13 @@ appId: com.pcobooster.ios
       text: "Morning Light"
     above:
       text: "Steady Ground"
+# Replacing a song compares keys with the song before it, not the one it replaces.
+- longPressOn: "Steady Ground"
+- tapOn: "Replace.*"
+- tapOn:
+    id: "song-search-field"
+- inputText: "new morning"
+- tapOn:
+    id: "song-palette-row-5534"
+- assertNotVisible: "Goes after"
+- assertVisible: "G, same key"

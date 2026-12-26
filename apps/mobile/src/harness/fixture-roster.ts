@@ -4,6 +4,7 @@ import {
 } from "@pcobooster/contracts/http/catalog";
 import { neededPositionsAdjustInputSchema } from "@pcobooster/contracts/http/needed-positions";
 import {
+  peopleDashboardPersonDetailSchema,
   planWindowHistoryBatchSchema,
   positionCandidatesSchema,
 } from "@pcobooster/contracts/http/people-schemas";
@@ -13,11 +14,13 @@ import {
   scheduleRemoveInputSchema,
   scheduleUpdateStatusInputSchema,
 } from "@pcobooster/contracts/http/schedule";
-import { insertCustomPosition } from "@pcobooster/planning-center-models/custom-position";
+import { addPosition } from "@pcobooster/planning-center-models/add-position";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { Schema } from "effect";
 import type { Json } from "effect/Schema";
 
+import { withAnswers } from "../features/people/commitment-answers";
+import type { CommitmentChange } from "../features/people/commitment-answers";
 import type {
   AssignPerson,
   RosterPersonLocation,
@@ -73,20 +76,13 @@ const editTimeAssignments = (
   input: typeof planTimesUpdateInputSchema.Type,
   removed: boolean
 ): TeamPositionGroup[] => {
-  const assignedSlots = new Set(input.assignedNeededPositionIds);
-  const clearedSlots = new Set(input.clearedNeededPositionIds);
   const assignedPeople = new Set(input.assignedPlanPersonIds);
   const clearedPeople = new Set(input.clearedPlanPersonIds);
   return groups.map((group) => ({
     ...group,
     positions: group.positions.map((position) => {
       let { timeId } = position;
-      if (assignedSlots.has(position.neededPositionId ?? "")) {
-        timeId = input.planTimeId;
-      } else if (
-        clearedSlots.has(position.neededPositionId ?? "") ||
-        (removed && timeId === input.planTimeId)
-      ) {
+      if (removed && timeId === input.planTimeId) {
         timeId = null;
       }
       return {
@@ -256,15 +252,20 @@ export const makeFixtureRoster = () => {
   const assignFixture = (payload: Json): Json => {
     const input = Schema.decodeUnknownSync(scheduleAssignInputSchema)(payload);
     const key = keyFor(input.serviceTypeId, input.planId, account);
-    let groups = rosters.get(key) ?? [];
-    if (
-      input.positionId.startsWith("plan-member-position:") &&
-      input.positionName !== undefined
-    ) {
-      groups =
-        insertCustomPosition(groups, input.teamId, input.positionName)
-          ?.groups ?? groups;
-    }
+    const saved = rosters.get(key) ?? [];
+    const { teamId, teamName, positionId, positionName } = input;
+    // Scheduling someone brings a position the plan didn't have, and its team.
+    const { groups } =
+      positionName === undefined || teamName === undefined
+        ? { groups: saved }
+        : addPosition(saved, {
+            teamId,
+            teamName,
+            name: positionName,
+            id: positionId.startsWith("plan-member-position:")
+              ? undefined
+              : positionId,
+          });
     const position = groups
       .find((group) => group.teamId === input.teamId)
       ?.positions.find((slot) => slot.id === input.positionId);
@@ -389,6 +390,39 @@ export const makeFixtureRoster = () => {
       }
     }
   };
+  /** Answers by account and plan person, for people's own pages. */
+  const answers = new Map<string, Map<string, CommitmentChange>>();
+  const recordAnswer = (tag: string, payload: Json) => {
+    const { planPersonId } = Schema.decodeUnknownSync(
+      scheduleRemoveInputSchema
+    )(payload);
+    const changed = answers.get(account) ?? new Map<string, CommitmentChange>();
+    changed.set(
+      planPersonId,
+      tag === "schedule.remove"
+        ? "remove"
+        : Schema.decodeUnknownSync(scheduleUpdateStatusInputSchema)(payload)
+            .status
+    );
+    answers.set(account, changed);
+  };
+  const replayPerson = (fixture: Json): Json => {
+    const detail = Schema.decodeUnknownSync(peopleDashboardPersonDetailSchema)(
+      fixture
+    );
+    return Schema.encodeSync(
+      Schema.toCodecJson(peopleDashboardPersonDetailSchema)
+    )({
+      ...detail,
+      person: {
+        ...detail.person,
+        monthDays: withAnswers(
+          detail.person.monthDays,
+          answers.get(account) ?? new Map<string, CommitmentChange>()
+        ),
+      },
+    });
+  };
   return (
     tag: string,
     payload: Json,
@@ -406,10 +440,21 @@ export const makeFixtureRoster = () => {
       return encodeGroups(groups);
     }
     if (tag === "schedule.assign") {
+      const { replaces, serviceTypeId, planId } = Schema.decodeUnknownSync(
+        scheduleAssignInputSchema
+      )(payload);
+      if (replaces !== undefined) {
+        const removal = { serviceTypeId, planId, ...replaces };
+        mutateStatus("schedule.remove", removal);
+        recordAnswer("schedule.remove", removal);
+      }
       return assignFixture(payload);
     }
     if (tag === "people.positionCandidates") {
       return replayCandidates(payload, fixture);
+    }
+    if (tag === "people.dashboardPerson") {
+      return replayPerson(fixture);
     }
     if (tag === "people.planWindowHistory") {
       return replayHistory(payload, fixture);
@@ -448,6 +493,7 @@ export const makeFixtureRoster = () => {
     }
     if (tag === "schedule.updateStatus" || tag === "schedule.remove") {
       mutateStatus(tag, payload);
+      recordAnswer(tag, payload);
     }
 
     return fixture;

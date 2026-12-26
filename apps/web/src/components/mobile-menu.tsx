@@ -1,6 +1,5 @@
 import { useRender } from "@base-ui/react/use-render";
 import {
-  AiChat02Icon,
   BubbleChatEditIcon,
   HelpCircleIcon,
   LaptopIcon,
@@ -18,13 +17,19 @@ import {
   MobileMenuOverlay,
   useMobileMenu,
 } from "@pcobooster/ui/mobile-menu";
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import {
+  Link,
+  useHydrated,
+  useLocation,
+  useRouter,
+} from "@tanstack/react-router";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
 import { useAccessReview } from "@/components/access/access-review";
 import { useCommandPalette } from "@/components/command-palette/command-palette-context";
 import { MobileFeedbackDialog } from "@/components/mobile-feedback-dialog";
+import { OfflineStatus } from "@/components/offline-status";
 import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { useTheme } from "@/components/theme-provider";
@@ -41,7 +46,7 @@ import {
   useAccountPanel,
   useAccountsQuery,
 } from "@/hooks/use-account-panel";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { getAppSection } from "@/lib/app-routes";
 import { ReplayMask } from "@/lib/replay-mask";
 import { cn } from "@/lib/utils";
@@ -92,8 +97,7 @@ interface MenuEntry {
 const useMenuEntries = (): MenuEntry[] => {
   const pathname = useLocation({ select: (location) => location.pathname });
   const section = getAppSection(pathname);
-  const peopleEnabled = useFeatureEnabled("people");
-  const songsEnabled = useFeatureEnabled("chordCharts");
+  const { people: peopleEnabled, songs: songsEnabled } = useSectionAccess();
   const demo = useAccountsQuery().data?.demo === true;
   const entries: MenuEntry[] = [
     {
@@ -181,15 +185,10 @@ const AccountRow = ({
   });
 
 /**
- * Theme, getting started, sign out, and the profile row; feedback, access, switch account, and
- * assistants (behind their flag) unless demo.
+ * Theme, getting started, sign out, and the profile row; feedback, access, and switch account
+ * unless demo.
  */
-const accountItemCount = (demo: boolean, assistants: boolean): number => {
-  if (demo) {
-    return 4;
-  }
-  return assistants ? 8 : 7;
-};
+const accountItemCount = (demo: boolean): number => (demo ? 4 : 7);
 
 const MenuAccount = ({
   panel,
@@ -216,7 +215,7 @@ const MenuAccount = ({
     switchAccount,
   } = panel;
   const { openReview, restricted } = useAccessReview();
-  const { openWelcome } = useOnboarding();
+  const { startWelcome } = useOnboarding();
   const themeOption =
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
   const themeSelectId = useId();
@@ -224,8 +223,7 @@ const MenuAccount = ({
   const guideIndex = startIndex + 1;
   const feedbackIndex = startIndex + 2;
   const accessIndex = startIndex + 3;
-  const assistantsShown = useFeatureEnabled("assistant") && !demo;
-  const switchIndex = accessIndex + (assistantsShown ? 2 : 1);
+  const switchIndex = accessIndex + 1;
   const signOutIndex = demo ? startIndex + 2 : switchIndex + 1;
   const row = (index: number, children: ReactNode) => (
     <MobileMenuItem as="div" index={index} count={itemCount}>
@@ -268,7 +266,7 @@ const MenuAccount = ({
           render={<button type="button" aria-label="Getting started" />}
           onClick={() => {
             onClose();
-            openWelcome();
+            startWelcome();
           }}
         >
           <SidebarNavIcon icon={HelpCircleIcon} />
@@ -308,15 +306,6 @@ const MenuAccount = ({
               ) : null}
             </AccountRow>
           )}
-      {assistantsShown
-        ? row(
-            accessIndex + 1,
-            <AccountRow render={<Link to="/connect" />}>
-              <SidebarNavIcon icon={AiChat02Icon} />
-              AI assistants
-            </AccountRow>
-          )
-        : null}
       {demo
         ? null
         : row(
@@ -383,7 +372,7 @@ const MenuAccount = ({
                 )}
               </Avatar>
               <div className="min-w-0">
-                <ReplayMask className="truncate text-sm font-medium">
+                <ReplayMask className="block truncate text-sm font-medium">
                   {data?.session.name ?? summary.avatarName}
                 </ReplayMask>
                 <p className="text-muted-foreground truncate text-xs">
@@ -420,12 +409,13 @@ export const MobileHeader = ({
   const menu = useMobileMenu();
   const entries = useMenuEntries();
   const accountPanel = useAccountPanel();
-  const assistantEnabled = useFeatureEnabled("assistant");
   const { openPalette } = useCommandPalette();
   const navCount = entries.length + 1;
-  const itemCount =
-    navCount + accountItemCount(accountPanel.demo, assistantEnabled);
+  const itemCount = navCount + accountItemCount(accountPanel.demo);
   const router = useRouter();
+  // The server may send the closed menu before it has the account. A page that hydrates later
+  // would then disagree with it, and React would draw that whole page again.
+  const hydrated = useHydrated();
   const { handleClose } = menu;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
@@ -473,7 +463,7 @@ export const MobileHeader = ({
             aria-label={menu.open ? "Close menu" : "Open menu"}
             aria-expanded={menu.open}
             aria-controls={MOBILE_MENU_ID}
-            data-tour="mobile-menu"
+            data-tour="menu"
             className="pointer-events-auto -mr-2 shrink-0"
             onClick={menu.handleToggle}
           >
@@ -488,29 +478,35 @@ export const MobileHeader = ({
             {subbar}
           </div>
         )}
+        <OfflineStatus className="relative z-10 block group-data-open/menu:hidden" />
       </header>
       <MobileMenuOverlay id={MOBILE_MENU_ID} open={menu.open} className="z-29">
         <nav
           aria-label="Mobile navigation"
           className="pb-safe-4 flex h-full flex-col justify-between gap-8 overflow-y-auto overscroll-contain px-4 pt-18"
         >
-          <MenuNav
-            entries={entries}
-            itemCount={itemCount}
-            onSearch={() => {
-              menu.handleClose();
-              openPalette();
-            }}
-          />
-          <MenuAccount
-            panel={accountPanel}
-            startIndex={navCount}
-            itemCount={itemCount}
-            onClose={menu.handleClose}
-            onOpenFeedback={() => {
-              setFeedbackOpen(true);
-            }}
-          />
+          {hydrated ? (
+            <>
+              {" "}
+              <MenuNav
+                entries={entries}
+                itemCount={itemCount}
+                onSearch={() => {
+                  menu.handleClose();
+                  openPalette();
+                }}
+              />
+              <MenuAccount
+                panel={accountPanel}
+                startIndex={navCount}
+                itemCount={itemCount}
+                onClose={menu.handleClose}
+                onOpenFeedback={() => {
+                  setFeedbackOpen(true);
+                }}
+              />
+            </>
+          ) : null}
         </nav>
       </MobileMenuOverlay>
       <MobileFeedbackDialog

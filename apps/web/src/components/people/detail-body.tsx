@@ -20,12 +20,9 @@ import {
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
-import {
-  commitmentDot,
-  commitmentDotClassName,
-  commitmentStatusLabel,
-  formatWeekday,
-} from "@/components/people/calendar";
+import { BlockPersonDays } from "@/components/people/block-person-days";
+import { formatWeekday } from "@/components/people/calendar";
+import { CommitmentStatus } from "@/components/people/commitment-status";
 import { PersonBlockouts } from "@/components/people/person-blockouts";
 import { PersonMonthCalendar } from "@/components/people/person-month-calendar";
 import { PersonSignalList } from "@/components/people/person-signal";
@@ -34,7 +31,7 @@ import {
   CommitmentLegend,
 } from "@/components/people/shared-components";
 import { TirednessScore } from "@/components/people/tiredness-score";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Metric } from "@/components/ui/metric";
 import {
   Panel,
@@ -45,13 +42,13 @@ import {
 } from "@/components/ui/panel";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
+import { useCanSchedule } from "@/hooks/use-person-openings";
 import {
   describeCadence,
   describeDaysAgo,
   formatWeekdayDayKey,
 } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
-import { cn } from "@/lib/utils";
 
 const countLabel = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
@@ -75,12 +72,19 @@ const describeMonth = (monthDays: readonly PeopleDashboardMonthDay[]) => {
   return parts.join(" · ");
 };
 
+const dayKeyInMonth = (month: PeopleDashboardMonth, day: number): string =>
+  `${month.year}-${String(month.monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
 /** Every service and rehearsal in the month, in date order. */
 const CommitmentList = ({
+  person,
+  todayKey,
   month,
   monthDays,
   blockoutsByDay,
 }: {
+  person: PeopleDashboardPerson;
+  todayKey: string;
   month: PeopleDashboardMonth;
   monthDays: readonly PeopleDashboardMonthDay[];
   blockoutsByDay: ReadonlyMap<number, readonly Blockout[]>;
@@ -97,7 +101,7 @@ const CommitmentList = ({
       {monthDays.map((entry) => (
         <li
           key={`${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`}
-          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 max-sm:items-start max-sm:py-2.5"
+          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 py-2.5"
         >
           <span className="text-muted-foreground w-12 shrink-0 text-xs tabular-nums">
             {formatWeekday(month, entry.day)}{" "}
@@ -105,31 +109,25 @@ const CommitmentList = ({
               {entry.day}
             </span>
           </span>
-          {/* Phones wrap the position and service type instead of cutting them off. */}
-          <span className="min-w-0 flex-1 text-sm sm:truncate">
-            {entry.kind === "rehearsal" ? (
-              <span className="text-muted-foreground">Rehearsal · </span>
-            ) : null}
-            <CommitmentEntryText entry={entry} rowLink />
-          </span>
-          <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:mt-1.5">
+          {/* Wraps, so the service type is never cut off. */}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm">
+              {entry.kind === "rehearsal" ? (
+                <span className="text-muted-foreground">Rehearsal · </span>
+              ) : null}
+              <CommitmentEntryText entry={entry} rowLink />
+            </span>
             {blockoutsByDay.has(entry.day) ? (
-              <span className="text-status-declined font-medium">
+              <span className="text-status-declined text-xs font-medium">
                 Blocked out
               </span>
             ) : null}
-            <span
-              aria-hidden
-              className={cn(
-                "size-2 rounded-full",
-                commitmentDotClassName[commitmentDot(entry.kind, entry.status)]
-              )}
-            />
-            {/* The legend names each dot, so phones keep only the dot. */}
-            <span className="max-sm:sr-only">
-              {commitmentStatusLabel(entry.status)}
-            </span>
           </span>
+          <CommitmentStatus
+            entry={entry}
+            person={person}
+            isPast={dayKeyInMonth(month, entry.day) < todayKey}
+          />
         </li>
       ))}
     </ol>
@@ -146,36 +144,26 @@ const MonthNavigation = ({
   nextMonth: string;
 }) => (
   <div className="flex items-center gap-1">
-    <Button
-      nativeButton={false}
-      render={
-        <Link
-          to="/people/$personId"
-          params={{ personId }}
-          search={{ month: previousMonth }}
-          aria-label="Previous month"
-        />
-      }
-      variant="ghost"
-      size="icon-sm"
+    <Link
+      to="/people/$personId"
+      params={{ personId }}
+      search={{ month: previousMonth }}
+      resetScroll={false}
+      aria-label="Previous month"
+      className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
     >
       <ChevronLeft />
-    </Button>
-    <Button
-      nativeButton={false}
-      render={
-        <Link
-          to="/people/$personId"
-          params={{ personId }}
-          search={{ month: nextMonth }}
-          aria-label="Next month"
-        />
-      }
-      variant="ghost"
-      size="icon-sm"
+    </Link>
+    <Link
+      to="/people/$personId"
+      params={{ personId }}
+      search={{ month: nextMonth }}
+      resetScroll={false}
+      aria-label="Next month"
+      className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
     >
       <ChevronRight />
-    </Button>
+    </Link>
   </div>
 );
 
@@ -283,6 +271,8 @@ export const PersonDetailBody = ({
 }) => {
   const { person, month } = data;
   const orgTimeZone = useOrganizationTimeZone();
+  // Planning Center lets Schedulers and up block days for their people.
+  const canSchedule = useCanSchedule();
   const blockoutsByDay = useMemo(
     () => groupBlockoutsByDay(month, blockouts.data ?? [], orgTimeZone),
     [blockouts.data, month, orgTimeZone]
@@ -329,14 +319,16 @@ export const PersonDetailBody = ({
               </div>
               <div className="flex min-w-0 flex-col">
                 <CommitmentList
+                  person={person}
+                  todayKey={todayKey}
                   month={month}
                   monthDays={person.monthDays}
                   blockoutsByDay={blockoutsByDay}
                 />
                 {data.requestBudget.unresolvedRehearsalTimes > 0 ? (
                   <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
-                    Planning Center doesn&apos;t list some rehearsal times, so
-                    those show on the service date.
+                    Planning Center doesn’t list some rehearsal times, so those
+                    show on the service date.
                   </p>
                 ) : null}
               </div>
@@ -361,10 +353,24 @@ export const PersonDetailBody = ({
           </PanelBody>
         </Panel>
         <Panel>
-          <PanelHeading icon={<CalendarOff />} title="Blockouts" />
+          <PanelHeading
+            icon={<CalendarOff />}
+            title="Blockouts"
+            action={
+              canSchedule ? (
+                <BlockPersonDays
+                  person={person}
+                  todayKey={todayKey}
+                  orgTimeZone={orgTimeZone}
+                />
+              ) : undefined
+            }
+          />
           <PanelBody>
             <PanelSection>
               <PersonBlockouts
+                personId={person.id}
+                canUnblock={canSchedule}
                 query={blockouts}
                 orgTimeZone={orgTimeZone}
                 todayKey={todayKey}

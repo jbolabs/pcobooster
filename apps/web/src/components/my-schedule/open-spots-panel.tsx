@@ -13,8 +13,8 @@ import {
   PanelRows,
 } from "@/components/ui/panel";
 import { Spinner } from "@/components/ui/spinner";
-import { useOpenSpots } from "@/hooks/use-open-spots";
-import type { SignupSpot } from "@/hooks/use-open-spots";
+import { useMyOpenSpots } from "@/hooks/use-my-open-spots";
+import type { SignupSpot } from "@/hooks/use-my-open-spots";
 import { useSignUp } from "@/hooks/use-sign-up";
 
 /** A busy church can have dozens; the soonest few keep the rest of the page in reach. */
@@ -95,7 +95,7 @@ export const OpenSpotsPanel = ({
   noteFor: (spot: OpenSpot) => string | null;
   onPoint: (spot: OpenSpot | null) => void;
 }) => {
-  const { spots, query } = useOpenSpots();
+  const { spots, query } = useMyOpenSpots();
   const [expanded, setExpanded] = useState(false);
   const noted = spots.map((spot) => ({
     spot,
@@ -109,7 +109,7 @@ export const OpenSpotsPanel = ({
     ? noted
     : (free.length > 0 ? free : noted).slice(0, COLLAPSED_COUNT);
   return (
-    <QueryDataBoundary title="Couldn't load open spots" query={query}>
+    <QueryDataBoundary title="Couldn’t load open spots" query={query}>
       {spots.length === 0 ? null : (
         <Panel>
           <PanelHeading

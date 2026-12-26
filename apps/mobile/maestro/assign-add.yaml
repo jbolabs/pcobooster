@@ -9,9 +9,9 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "assign-add-4100111"
 - assertVisible: "Next: Electric Guitar"
-- assertNotVisible: "1 open slot"
+- assertVisible: "2/2"
 - tapOn: "Avery Woods"
 - assertVisible: "Unschedule"
 - takeScreenshot: assign-added
 - tapOn:
-    id: "assign-detail-close"
+    id: "plan-editor-close"

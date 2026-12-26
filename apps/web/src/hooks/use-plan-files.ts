@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { createPlanFileQueryOptions } from "@/lib/plan-file-query";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { requestScheduler } from "@/lib/request-priority";
 import { productClient } from "@/product-client";
 
@@ -47,8 +48,18 @@ export const createPlanFilesQueryOptions = (
     staleTime: 60_000,
   });
 
-export const usePlanFiles = (serviceTypeId: string, planId: string) =>
-  useInfiniteQuery(createPlanFilesQueryOptions(serviceTypeId, planId));
+export const usePlanFiles = (
+  serviceTypeId: string,
+  planId: string,
+  enabled = true
+) => {
+  const queryClient = useQueryClient();
+  return useInfiniteQuery({
+    ...createPlanFilesQueryOptions(serviceTypeId, planId),
+    enabled,
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
+  });
+};
 
 /** Plans past this many pages of files finish loading once their list is open. */
 const PREFETCHED_PLAN_FILE_PAGES = 5;
@@ -82,23 +93,6 @@ export const usePrefetchPlanFiles = (
       leave.abort();
     };
   }, [queryClient, serviceTypeId, planId]);
-};
-
-/** Every page of the plan's files, loaded one after another: the list is only useful whole. */
-export const useAllPlanFiles = (serviceTypeId: string, planId: string) => {
-  const query = usePlanFiles(serviceTypeId, planId);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = query;
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) {
-      void fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
-  return {
-    query,
-    files: query.data?.pages.flatMap((page) => page.files) ?? [],
-    /** Still loading pages, so counts would be short. */
-    complete: query.isSuccess && !hasNextPage,
-  };
 };
 
 /** Reuse PDF bytes between visits; other media still gets a fresh signed link. */

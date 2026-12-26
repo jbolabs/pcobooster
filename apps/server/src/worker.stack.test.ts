@@ -10,17 +10,13 @@
  * cancellation, write completion, request rejection, defect isolation, outcome lines, bearer and
  * demo sessions, and every fault status the endpoints answer).
  */
-import { once } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
-import path from "node:path";
-
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
 import * as Test from "@alchemy.run/test/Vitest";
 import { assert } from "@effect/vitest";
 import { demoSessionToken } from "@pcobooster/api/auth/demo-access";
 import { resolveReleaseVersion } from "@pcobooster/api/config/release";
+import { pdfWithPages } from "@pcobooster/api/testing/pdf";
 import { testServerConfig } from "@pcobooster/api/testing/server";
 import {
   failureStatus,
@@ -40,12 +36,18 @@ import type { Cause } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
+import {
+  availablePort,
+  applyStackTestSettings,
+  withIsolatedState,
+} from "./stack-test";
 import TransportStackFixture, {
   FIXTURE_ABORT_AFTER_HEADER,
   FIXTURE_DEMO_SETTINGS,
   FIXTURE_RELEASE_VERSION,
   FIXTURE_RETRY_AFTER_SECONDS,
   FIXTURE_SESSION_PATH,
+  FIXTURE_SONG_FILE_PATH,
   FIXTURE_STATE_PATH,
   fixtureSessionSchema,
   fixtureStateSchema,
@@ -53,37 +55,11 @@ import TransportStackFixture, {
 import type { FixtureState } from "./transport-stack.fixture";
 import Api from "./worker";
 
-// Ask the OS for distinct available ports rather than sharing 3010/3011 across worktrees.
-const availablePort = async (): Promise<number> => {
-  await using server = createServer();
-  const listening = once(server, "listening");
-  server.listen(0, "127.0.0.1");
-  await listening;
-  return Schema.decodeUnknownSync(Schema.Struct({ port: Schema.Int }))(
-    server.address()
-  ).port;
-};
-const [testApiPort, testFixturePort] = await Promise.all([
-  availablePort(),
-  availablePort(),
-]);
-
-/** Settings the API reads in a local stage; fictional, since nothing here reaches Planning Center. */
-const testSettings = {
+const testApiPort = await availablePort();
+applyStackTestSettings({
   TEST_API_PORT: String(testApiPort),
-  TEST_FIXTURE_PORT: String(testFixturePort),
-  BETTER_AUTH_SECRET: "stack-test-secret-that-is-long-enough-000",
-  PLANNING_CENTER_OAUTH_CLIENT_ID: "stack-test-client",
-  PLANNING_CENTER_OAUTH_CLIENT_SECRET: "stack-test-client-secret",
-  // Alchemy resolves Cloudflare credentials even for local providers. Fictional values keep the
-  // test secretless in CI and guarantee it can never reach a real account.
-  CLOUDFLARE_ACCOUNT_ID: "00000000000000000000000000000000",
-  CLOUDFLARE_API_TOKEN: "stack-test-never-reaches-cloudflare",
-};
-Object.assign(process.env, testSettings);
-// `Drizzle.Schema` resolves the schema and migrations from the working directory, as it does
-// under `alchemy dev` at the repository root; Turborepo runs this package's tests from here.
-process.chdir(path.resolve(import.meta.dirname, "../../.."));
+  TEST_FIXTURE_PORT: String(await availablePort()),
+});
 
 const providers = Layer.mergeAll(Cloudflare.providers(), Drizzle.providers());
 
@@ -106,30 +82,9 @@ const { test, beforeAll, deploy } = Test.make({
 
 // State is in memory and the resources are local, so there is nothing to destroy: the harness
 // stops workerd when the file finishes.
-const stack = beforeAll(
-  Effect.gen(function* isolatedStack() {
-    const directory = yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const parent = path.resolve(".alchemy/tests");
-        mkdirSync(parent, { recursive: true });
-        return mkdtempSync(path.join(parent, "api-stack-"));
-      }),
-      (root) =>
-        Effect.sync(() => {
-          rmSync(root, { recursive: true, force: true });
-        })
-    );
-    // The sidecar reads this context too. Its D1/KV/workflow SQLite files cannot share the
-    // main checkout's local state or the independently running read-cache fixture's state.
-    return yield* deploy(ApiStack).pipe(
-      Effect.updateService(Alchemy.AlchemyContext, (context) => ({
-        ...context,
-        dotAlchemy: directory,
-      }))
-    );
-  }),
-  { timeout: 180_000 }
-);
+const stack = beforeAll(withIsolatedState(deploy(ApiStack)), {
+  timeout: 180_000,
+});
 
 const deploymentInputSchema = Schema.Struct({
   env: Schema.Struct({
@@ -316,7 +271,7 @@ test(
 );
 
 test(
-  "answers iOS update checks and asset downloads from the stage's update bucket",
+  "answers iOS update checks and asset downloads from the stage’s update bucket",
   Effect.gen(function* updateBucket() {
     const url = yield* apiUrl;
     const [check, asset] = yield* Effect.promise(
@@ -373,7 +328,7 @@ test(
 );
 
 test(
-  "sets a procedure's cookie on the API Worker's response as its own Set-Cookie line",
+  "sets a procedure’s cookie on the API Worker’s response as its own Set-Cookie line",
   Effect.gen(function* setCookieFromProcedure() {
     const url = yield* apiUrl;
     const response = yield* Effect.promise(
@@ -680,6 +635,30 @@ test(
   requestTimeout
 );
 
+test(
+  "reads a PDF's text and draws a page without any",
+  Effect.gen(function* songFile() {
+    const url = yield* fixtureUrl;
+    const reading = yield* Effect.promise(async () => {
+      const response = await fetch(`${url}${FIXTURE_SONG_FILE_PATH}`, {
+        method: "POST",
+        body: pdfWithPages([["Lead me by still waters"], { draw: "" }]),
+      });
+      return await response.text();
+    });
+
+    assert.deepStrictEqual(JSON.parse(reading), {
+      pages: [
+        { page: 1, text: "Lead me by still waters" },
+        { page: 2, text: "" },
+      ],
+      // A PNG's first bytes.
+      picture: [137, 80, 78, 71],
+    });
+  }),
+  requestTimeout
+);
+
 /**
  * Calls `tag` and walks away after `abortAfterMs`: the client aborts its fetch, and the fixture
  * aborts the request's signal at the same moment (local workerd never reports the disconnect
@@ -869,7 +848,7 @@ test(
 );
 
 test(
-  "answers unknown endpoints 400, a known path's other methods 405 with Allow, and logs both",
+  "answers unknown endpoints 400, a known path’s other methods 405 with Allow, and logs both",
   Effect.gen(function* unmatchedRequests() {
     const url = yield* fixtureUrl;
     const unknownId = uniqueId("unknown-endpoint");
@@ -973,7 +952,7 @@ test(
 );
 
 test(
-  "joins a native app's 5xx to exactly one outcome line by request ID, with its release",
+  "joins a native app’s 5xx to exactly one outcome line by request ID, with its release",
   Effect.gen(function* nativeFailureCorrelation() {
     const url = yield* fixtureUrl;
     const headers = yield* flagOffSession(url);
@@ -1017,7 +996,7 @@ test(
 );
 
 test(
-  "keeps a sibling call alive when another call's handler dies",
+  "keeps a sibling call alive when another call’s handler dies",
   Effect.gen(function* defectIsolation() {
     const url = yield* fixtureUrl;
     const client = nativeClient(url, yield* flagOffSession(url));
@@ -1360,7 +1339,7 @@ test(
 );
 
 test(
-  "PATCHes a plan person's status through the typed client and audits the real path",
+  "PATCHes a plan person’s status through the typed client and audits the real path",
   Effect.gen(function* httpWrite() {
     const url = yield* fixtureUrl;
     const requestId = uniqueId("http-write");
@@ -1407,7 +1386,7 @@ test(
 );
 
 test(
-  "answers Planning Center's failures on a write with each fault's status, CORS, and no-store",
+  "answers Planning Center’s failures on a write with each fault’s status, CORS, and no-store",
   Effect.gen(function* httpWriteFaults() {
     const url = yield* fixtureUrl;
     const answers = yield* Effect.all(
@@ -1629,7 +1608,7 @@ test(
       Result.isFailure(write) &&
         write.failure.cause instanceof Forbidden &&
         write.failure.cause.message ===
-          "This Planning Center connection is read-only, so changes aren't saved."
+          "This Planning Center connection is read-only, so changes aren’t saved."
     );
     assert.deepStrictEqual(
       [unknownDemo.status, unknownDemo.tag],

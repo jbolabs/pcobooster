@@ -1,0 +1,21 @@
+appId: com.pcobooster.ios
+---
+# A song opened from a set shows the chart in that plan's key, not the arrangement's first.
+- tapOn: "Songs"
+- tapOn:
+    id: "songs-sets"
+- scrollUntilVisible:
+    element:
+      id: "set-song-88126091304"
+    centerElement: true
+- tapOn:
+    id: "set-song-88126091304"
+- assertVisible: "Default Arrangement · Jordan's key \\(C\\)"
+- scrollUntilVisible:
+    element:
+      id: "song-view-chart"
+    centerElement: true
+- takeScreenshot: songs-open-in-plan-key
+- tapOn:
+    id: "song-view-chart"
+- takeScreenshot: songs-open-in-plan-key-chart

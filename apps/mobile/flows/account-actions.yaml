@@ -4,12 +4,11 @@ appId: com.pcobooster.ios
     id: "account-button"
 - longPressOn:
     id: "device-account-usr_4b81d0c2aa"
-- assertVisible: "Switch to This Account"
-- assertVisible: "Remove from This Device"
+- assertVisible: "Switch to this account"
+- assertVisible: "Remove from this device"
 - takeScreenshot: account-context-menu
-- tapOn: "Remove from This Device"
+- tapOn: "Remove from this device"
 - assertVisible: "Remove Riley Brooks from this device?"
-- tapOn:
-    id: "cancel-destructive"
+- tapOn: "Cancel"
 - assertVisible:
     id: "device-account-usr_4b81d0c2aa"

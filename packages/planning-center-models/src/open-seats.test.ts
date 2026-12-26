@@ -1,5 +1,5 @@
 import {
-  filledRosterSeats,
+  earlierTeamSeats,
   openRosterSeats,
 } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
@@ -63,28 +63,72 @@ const filled = (personId: string | null, name: string) => ({
   notification: null,
 });
 
-describe(filledRosterSeats, () => {
-  it("lists a seat for each person on the team, with who had it", () => {
-    const seats = filledRosterSeats("plan-2", [
-      {
-        teamId: "band",
-        teamName: "Band",
-        positions: [
-          {
-            id: "vocals",
-            name: "Vocals",
-            teamId: "band",
-            neededCount: 3,
-            filledPeople: [filled("1", "Ana"), filled(null, "Guest")],
-          },
-          { id: "drums", name: "Drums", teamId: "band" },
-        ],
-      },
-    ]);
+const team = (
+  positions: Record<string, ReturnType<typeof filled>[]>
+): TeamPositionGroup[] => [
+  {
+    teamId: "band",
+    teamName: "Band",
+    positions: Object.entries(positions).map(([id, filledPeople]) => ({
+      id,
+      name: id,
+      teamId: "band",
+      neededCount: 3,
+      filledPeople,
+    })),
+  },
+];
 
-    expect(seats.map(({ seat, person }) => [seat.key, person])).toStrictEqual([
+const ana = filled("1", "Ana");
+const ben = filled("2", "Ben");
+const cy = filled("3", "Cy");
+
+const seatsLeft = (
+  earlier: TeamPositionGroup[],
+  current: TeamPositionGroup[]
+) =>
+  earlierTeamSeats("plan-2", earlier, current).map(({ seat, person }) => [
+    seat.key,
+    person,
+  ]);
+
+describe(earlierTeamSeats, () => {
+  it("lists a seat for each person the team had, not for every open spot", () => {
+    expect(
+      seatsLeft(team({ vocals: [ana, filled(null, "Guest")], drums: [] }), [])
+    ).toStrictEqual([
       ["plan-2:band:vocals:0", { id: "1", name: "Ana" }],
       ["plan-2:band:vocals:1", null],
+    ]);
+  });
+
+  it("skips the seats people on the plan fill, whoever they are", () => {
+    expect(
+      seatsLeft(
+        team({ vocals: [ana, ben], drums: [cy] }),
+        team({ vocals: [ben], drums: [filled("4", "Dee")] })
+      )
+    ).toStrictEqual([["plan-2:band:vocals:0", { id: "1", name: "Ana" }]]);
+  });
+
+  it("says when someone is already on a position they had together with this one", () => {
+    expect(
+      seatsLeft(team({ lead: [ana], guitar: [ana] }), team({ lead: [ana] }))
+    ).toStrictEqual([
+      ["plan-2:band:guitar:0", { id: "1", name: "Ana", alsoOn: ["lead"] }],
+    ]);
+  });
+
+  it("does not offer a second seat to someone who has moved to a new position", () => {
+    expect(
+      seatsLeft(team({ guitar: [ana] }), team({ guitar: [], sound: [ana] }))
+    ).toStrictEqual([["plan-2:band:guitar:0", { id: "1", name: "Ana" }]]);
+  });
+
+  it("counts someone listed once per service on a split team once", () => {
+    expect(seatsLeft(team({ vocals: [ana, ana, ben] }), [])).toStrictEqual([
+      ["plan-2:band:vocals:0", { id: "1", name: "Ana" }],
+      ["plan-2:band:vocals:1", { id: "2", name: "Ben" }],
     ]);
   });
 });

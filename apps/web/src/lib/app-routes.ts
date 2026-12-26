@@ -5,25 +5,18 @@ import type {
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import { notFound } from "@tanstack/react-router";
 
+/** The views with a tab, in tab order. */
 export const planViews: readonly PlanView[] = [
   "overview",
-  "assign",
   "lineup",
   "plan",
   "times",
   "practice",
+  "brief",
 ];
 
-/**
- * Phones fold Assign into Lineup, as the iOS app does: Lineup is the position list there,
- * and Assign only opens for one position's candidates.
- */
-export const phonePlanViews: readonly PlanView[] = planViews.filter(
-  (view) => view !== "assign"
-);
-
-/** Opens from a button in the plan's header, so it has no tab among the views. */
-const untabbedPlanViews: readonly PlanView[] = ["brief"];
+/** Views without a tab: `assign` is Lineup with one position open. */
+const untabbedPlanViews: readonly PlanView[] = ["assign"];
 
 /** Views still behind a feature flag: they're listed and open only where it's on. */
 export const planViewFeatures: Partial<Record<PlanView, FeatureFlagName>> = {
@@ -39,13 +32,13 @@ export const planViewEnabled = (
   return flag === undefined || features?.[flag] === true;
 };
 
-/** The phone tab a view lives under. */
-export const phonePlanViewTab = (view: PlanView): PlanView =>
+/** The tab a view lives under. */
+export const planViewTab = (view: PlanView): PlanView =>
   view === "assign" ? "lineup" : view;
 
 const planViewLabels: Record<PlanView, string> = {
   overview: "Overview",
-  assign: "Assign",
+  assign: "Lineup",
   lineup: "Lineup",
   plan: "Plan",
   times: "Times",
@@ -102,7 +95,8 @@ export const parsePlanRoute = (pathname: string): PlanRoute | null => {
 
 export type AppSection = "services" | "my-schedule" | "people" | "songs";
 
-export const getAppSection = (pathname: string): AppSection => {
+/** The section a path belongs to, or null for a path no section owns (a page not found). */
+export const getAppSection = (pathname: string): AppSection | null => {
   if (pathname.startsWith("/my-schedule")) {
     return "my-schedule";
   }
@@ -112,7 +106,7 @@ export const getAppSection = (pathname: string): AppSection => {
   if (pathname.startsWith("/songs")) {
     return "songs";
   }
-  return "services";
+  return pathname.startsWith("/services") ? "services" : null;
 };
 
 const appSectionLabels: Record<AppSection, string> = {
@@ -122,8 +116,8 @@ const appSectionLabels: Record<AppSection, string> = {
   songs: "Songs",
 };
 
-export const getAppSectionLabel = (section: AppSection): string =>
-  appSectionLabels[section];
+export const getAppSectionLabel = (section: AppSection | null): string =>
+  section === null ? "" : appSectionLabels[section];
 
 export interface SongSubpage {
   readonly songId: string;

@@ -62,10 +62,11 @@ const setup = async (timer?: ReconcileTimer) => {
 describe("plan writes through the product client", () => {
   it("creates a plan-only position locally and persists its first one-off assignment", async () => {
     const { writer, position, cache, context, client } = await setup();
-    const custom = writer.addPosition(position.teamId, "Banjo");
-    if (custom === undefined) {
-      throw new Error("Expected custom position");
-    }
+    const custom = writer.addPosition({
+      teamId: position.teamId,
+      teamName: "Band",
+      name: "Banjo",
+    });
     expect(
       cache
         .getQueryData<TeamPositionGroup[]>(
@@ -93,6 +94,48 @@ describe("plan writes through the product client", () => {
       groups[0].positions.find((slot) => slot.id === custom.id)
         ?.filledPeople?.[0].personId
     ).toBe("4100111");
+  });
+
+  it("brings a team onto a plan that has none, and keeps it once someone is on it", async () => {
+    const { client, cache, context } = await setup();
+    const empty = { serviceTypeId: "1101", planId: "881261206" };
+    const { queryKey } = planReads.groups(context, empty);
+    await expect(
+      cache.query(planReads.groups(context, empty))
+    ).resolves.toStrictEqual([]);
+    const writer = new PlanWriter(
+      client,
+      cache,
+      context.scope,
+      empty,
+      vi.fn<(error: Error) => void>(),
+      vi.fn<() => void>()
+    );
+    const drums = writer.addPosition({
+      teamId: "2201",
+      teamName: "Band",
+      name: "Drums",
+      id: "3303",
+    });
+    // A refetch drops a position nobody is on.
+    await cache.refetchQueries({ queryKey });
+    await writer.assign(
+      { id: "4100111", fullName: "Avery Woods", photoThumbnailUrl: null },
+      drums,
+      "Band",
+      false
+    );
+    await cache.refetchQueries({ queryKey });
+    const groups = cache.getQueryData<TeamPositionGroup[]>(queryKey) ?? [];
+    expect(
+      groups.map(({ teamName, positions }) => [
+        teamName,
+        ...positions.map(({ id, filledPeople }) => [
+          id,
+          ...(filledPeople ?? []).map(({ name }) => name),
+        ]),
+      ])
+    ).toStrictEqual([["Band", ["3303", "Avery Woods"]]]);
   });
 
   it("serializes rapid adjustments and preserves their result on refetch", async () => {
@@ -135,9 +178,12 @@ describe("plan writes through the product client", () => {
     ).toStrictEqual(groups);
   });
 
-  it.each(["decline", "remove"])(
-    "removes the person on %s without changing requested open slots",
-    async (action) => {
+  it.each([
+    { action: "decline", open: 1 },
+    { action: "remove", open: 2 },
+  ])(
+    "takes the person off on $action, leaving $open open",
+    async ({ action, open }) => {
       const { client, writer, person, position } = await setup();
       await (action === "decline"
         ? writer.setStatus(rosterAssignment(ids, position, person), "declined")
@@ -151,7 +197,7 @@ describe("plan writes through the product client", () => {
         })
       );
       expect(groups[0].positions[0].filledPeople).toStrictEqual([]);
-      expect(groups[0].positions[0].neededCount).toBe(1);
+      expect(groups[0].positions[0].neededCount).toBe(open);
       expect(groups[0].positions[0].filledConfirmedCount).toBe(0);
     }
   );
@@ -345,9 +391,9 @@ describe("plan writes through the product client", () => {
     };
     reconcile.fire();
     expect({ ...waiting, fired: invalidate.mock.calls.length }).toStrictEqual({
-      delays: [2500, 2500, 2500, 2500, 2500],
+      delays: [2500, 2500, 2500, 2500, 2500, 2500],
       calls: 0,
-      fired: 5,
+      fired: 6,
     });
   });
 
@@ -868,12 +914,17 @@ describe("writes on a person whose assignment is still saving", () => {
   );
 
   it.each([
-    { actions: ["confirm"], rows: [["confirmed", false]], confirmed: 1 },
-    { actions: ["confirm", "remove"], rows: [], confirmed: 0 },
-    { actions: ["remove"], rows: [], confirmed: 0 },
+    {
+      actions: ["confirm"],
+      rows: [["confirmed", false]],
+      confirmed: 1,
+      reopened: 0,
+    },
+    { actions: ["confirm", "remove"], rows: [], confirmed: 0, reopened: 1 },
+    { actions: ["remove"], rows: [], confirmed: 0, reopened: 1 },
   ])(
     "keeps one saved row in the cached lineup for $actions before the queue settles",
-    async ({ actions, rows, confirmed }) => {
+    async ({ actions, rows, confirmed, reopened }) => {
       const { transport, writer, position, cache, context } = await setup();
       const call = transport.handle.bind(transport);
       const gate = Promise.withResolvers<boolean>();
@@ -921,7 +972,7 @@ describe("writes on a person whose assignment is still saving", () => {
         rows: rows.map(([status]) => [status, true]),
         confirmed: confirmed + (position.filledConfirmedCount ?? 0),
         pending: position.filledPendingCount ?? 0,
-        open: Math.max(0, (position.neededCount ?? 0) - 1),
+        open: Math.max(0, (position.neededCount ?? 0) - 1) + reopened,
       });
       assignGate.resolve(true);
       await assigning;
@@ -1440,7 +1491,8 @@ describe("queued actions after provider AlreadyScheduled", () => {
             (action === "confirmed" ? 1 : 0),
           filledPendingCount:
             (position.filledPendingCount ?? 0) + (action === "pending" ? 1 : 0),
-          neededCount: position.neededCount,
+          neededCount:
+            (position.neededCount ?? 0) + (action === "remove" ? 1 : 0),
         });
         expect({
           resolutionCalls: spy.mock.calls.filter(

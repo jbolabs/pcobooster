@@ -23,35 +23,29 @@ interface PlanTimeCreateDialogProps {
   onOpenChange: (open: boolean) => void;
   defaultEdit: EditablePlanTime;
   creating: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onSave: (edit: EditablePlanTime) => Promise<boolean>;
 }
 
 interface PlanTimeCreateDialogFormProps {
-  defaultEdit: EditablePlanTime;
+  draft: EditablePlanTime;
+  onDraftChange: (patch: Partial<EditablePlanTime>) => void;
   creating: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onCancel: () => void;
   onSave: (edit: EditablePlanTime) => Promise<boolean>;
 }
 
 const PlanTimeCreateDialogForm = ({
-  defaultEdit,
+  draft,
+  onDraftChange,
   creating,
   assignmentGroups,
-  assignmentsLoading,
   onCancel,
   onSave,
 }: PlanTimeCreateDialogFormProps) => {
-  const [draft, setDraft] = useState(defaultEdit);
   const [saveError, setSaveError] = useState<string | null>(null);
   const valid = isValidPlanTimeEdit(draft);
-
-  const updateDraft = (patch: Partial<EditablePlanTime>) => {
-    setDraft((current) => ({ ...current, ...patch }));
-  };
 
   const handleSave = async () => {
     if (creating) {
@@ -75,14 +69,13 @@ const PlanTimeCreateDialogForm = ({
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
 
-      <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:py-4">
+      <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
         <PlanTimeFormFields
           idPrefix="plan-time-create"
           edit={draft}
           valid={valid}
           assignmentGroups={assignmentGroups}
-          assignmentsLoading={assignmentsLoading}
-          onEditChange={updateDraft}
+          onEditChange={onDraftChange}
         />
 
         {saveError !== null && saveError !== "" ? (
@@ -122,24 +115,38 @@ export const PlanTimeCreateDialog = ({
   defaultEdit,
   creating,
   assignmentGroups,
-  assignmentsLoading,
   onSave,
-}: PlanTimeCreateDialogProps) => (
-  <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-    <ResponsiveDialogContent className="sm:max-w-md">
-      {open ? (
-        <PlanTimeCreateDialogForm
-          key={JSON.stringify(defaultEdit)}
-          defaultEdit={defaultEdit}
-          creating={creating}
-          assignmentGroups={assignmentGroups}
-          assignmentsLoading={assignmentsLoading}
-          onCancel={() => {
-            onOpenChange(false);
-          }}
-          onSave={onSave}
-        />
-      ) : null}
-    </ResponsiveDialogContent>
-  </ResponsiveDialog>
-);
+}: PlanTimeCreateDialogProps) => {
+  // Kept when a press outside closes the dialog; Cancel and a finished save start over.
+  const [keptDraft, setKeptDraft] = useState<EditablePlanTime | null>(null);
+  return (
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        {open ? (
+          <PlanTimeCreateDialogForm
+            draft={keptDraft ?? defaultEdit}
+            onDraftChange={(patch) => {
+              setKeptDraft((current) => ({
+                ...(current ?? defaultEdit),
+                ...patch,
+              }));
+            }}
+            creating={creating}
+            assignmentGroups={assignmentGroups}
+            onCancel={() => {
+              setKeptDraft(null);
+              onOpenChange(false);
+            }}
+            onSave={async (edit) => {
+              const saved = await onSave(edit);
+              if (saved) {
+                setKeptDraft(null);
+              }
+              return saved;
+            }}
+          />
+        ) : null}
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+};

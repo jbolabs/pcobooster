@@ -6,6 +6,7 @@ import type { ProductReadApi } from "@pcobooster/client/product-client";
 import {
   batchHasAnswered,
   callForQuery,
+  isQueryFresh,
   queryCallPriority,
   readRetryDelay,
   retryTransientReadFailure,
@@ -82,12 +83,15 @@ describe(callForQuery, () => {
       | "candidateDetails"
       | "search"
       | "teamPositions"
+      | "blockedTimes"
+      | "pastPlans"
       | "blockouts"
       | "dashboardRoster"
       | "dashboardActivity"
       | "dashboardPerson"
       | "myScheduledPlans"
       | "mySchedule"
+      | "myPastYear"
     >();
   });
 
@@ -312,5 +316,56 @@ describe(batchHasAnswered, () => {
         freshSince
       )
     ).toBeFalsy();
+  });
+});
+
+const createQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+describe(isQueryFresh, () => {
+  const personKey = ["people-dashboard-person", "1", null];
+  const staleTime = 60_000;
+
+  it("is false for a query that was never loaded", () => {
+    expect(isQueryFresh(createQueryClient(), personKey, staleTime)).toBeFalsy();
+  });
+
+  it("is true for data newer than the stale time and false after it", () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(personKey, { id: "1" }, { updatedAt: 1000 });
+
+    expect(
+      isQueryFresh(queryClient, personKey, staleTime, 1000 + 59_999)
+    ).toBeTruthy();
+    expect(
+      isQueryFresh(queryClient, personKey, staleTime, 1000 + 60_000)
+    ).toBeFalsy();
+  });
+
+  it("is false once the query is invalidated", async () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(personKey, { id: "1" }, { updatedAt: 1000 });
+    await queryClient.invalidateQueries({
+      queryKey: personKey,
+      refetchType: "none",
+    });
+
+    expect(isQueryFresh(queryClient, personKey, staleTime, 1001)).toBeFalsy();
+  });
+
+  it("is true while the query is already fetching", async () => {
+    const queryClient = createQueryClient();
+    const answer = Promise.withResolvers<null>();
+    const fetching = queryClient.query({
+      queryKey: personKey,
+      queryFn: async () => {
+        await answer.promise;
+        return { id: "1" };
+      },
+    });
+
+    expect(isQueryFresh(queryClient, personKey, staleTime)).toBeTruthy();
+    answer.resolve(null);
+    await fetching;
   });
 });

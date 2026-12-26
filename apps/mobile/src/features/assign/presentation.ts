@@ -1,8 +1,11 @@
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
+import {
+  emptyPosition,
+  samePositionName,
+} from "@pcobooster/planning-center-models/add-position";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { summarizeCandidateSchedule } from "@pcobooster/planning-center-models/candidate-summary";
-import { customPositionFromId } from "@pcobooster/planning-center-models/custom-position";
 import {
   otherPlanAssignments,
   positionFromLabel,
@@ -75,28 +78,24 @@ export const resolveSlot = (
   allSlots(groups)[0];
 
 /**
- * The open position for a selection key. A custom position a refetch dropped before anyone
- * filled it is rebuilt from its id, as Swift's `AssignModel.lookup` does.
+ * The opened position as the plan has it now. Filling an open spot can change its id, so the name
+ * finds it too. One nobody is on can leave with a refetch, such as a position just added; it
+ * stays open, empty.
  */
-export const selectedSlot = (
+export const currentSlot = (
   groups: readonly TeamPositionGroup[],
-  selection: string
-): ResolvedSlot | undefined => {
-  const found = allSlots(groups).find((slot) => slotKey(slot) === selection);
-  if (found !== undefined) {
-    return found;
-  }
-  const separator = selection.indexOf("|");
-  const group = groups.find(
-    (entry) => entry.teamId === selection.slice(0, separator)
-  );
+  opened: ResolvedSlot
+): ResolvedSlot => {
+  const group = groups.find(({ teamId }) => teamId === opened.group.teamId);
   const position =
-    group === undefined
-      ? undefined
-      : customPositionFromId(selection.slice(separator + 1), group.teamName);
-  return group === undefined || position === undefined
-    ? undefined
-    : { group, position };
+    group?.positions.find(({ id }) => id === opened.position.id) ??
+    group?.positions.find(({ name }) =>
+      samePositionName(name, opened.position.name)
+    );
+  return {
+    group: group ?? { ...opened.group, positions: [] },
+    position: position ?? emptyPosition(opened.position),
+  };
 };
 
 /**
@@ -128,14 +127,6 @@ export const openLabel = (position: TeamPosition): string => {
   return `${open} open`;
 };
 
-/** The quiet row under the people on the slot (`AssignOpenSlotsRow`). */
-export const openSlotsLabel = (open: number): string => {
-  if (open === 0) {
-    return "No open slots";
-  }
-  return open === 1 ? "1 open slot" : `${open} open slots`;
-};
-
 export const someoneElseDisabledReason = (
   canSchedule: boolean,
   canSearch: boolean
@@ -145,7 +136,7 @@ export const someoneElseDisabledReason = (
   }
   return canSearch
     ? undefined
-    : "You can schedule team members, but can't search the rest of your church.";
+    : "You can schedule team members, but can’t search the rest of your church.";
 };
 
 export const emptyCandidatesMessage = (
@@ -182,15 +173,16 @@ export interface TirednessPresentation {
   tone: StatusTone;
 }
 
-const tirednessPresentation = (
-  value: number | undefined
-): TirednessPresentation | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
+/** A tiredness score with the word and color that go with it. */
+export const scorePresentation = (value: number): TirednessPresentation => {
   const level = tirednessLevel(value);
   return { value, label: TIREDNESS_LABELS[level], tone: tirednessTone[level] };
 };
+
+export const tirednessPresentation = (
+  value: number | undefined
+): TirednessPresentation | undefined =>
+  value === undefined ? undefined : scorePresentation(value);
 
 export const candidatePresentation = (
   person: PersonWithAvailability,
@@ -229,13 +221,10 @@ export const candidatePresentation = (
     return scheduled ? "Already scheduled for this position" : undefined;
   })();
   const conflicts = preferenceConflicts(person.recommendationReasoning ?? []);
-  const facts = [
-    ...others.map((label) => `Also on ${positionFromLabel(label)}`),
-    ...conflicts,
-    ...summarizeCandidateSchedule(person.frequency, date, zone, {
-      onThisPlan: scheduled || others.length > 0,
-    }),
-  ];
+  const alsoOn = others.map((label) => `Also on ${positionFromLabel(label)}`);
+  const served = summarizeCandidateSchedule(person.frequency, date, zone, {
+    onThisPlan: scheduled || others.length > 0,
+  });
   return {
     scheduled,
     blocked,
@@ -244,8 +233,9 @@ export const candidatePresentation = (
     status,
     disabledReason,
     showsTiredness: !blocked,
-    facts,
+    alsoOn,
     conflicts,
+    served,
     tiredness: tirednessPresentation(person.tiredness),
   };
 };
@@ -375,3 +365,6 @@ export const dayEntries = (day: ScheduleDay) => {
         Number(a.timeType === "rehearsal") - Number(b.timeType === "rehearsal")
     );
 };
+
+export const keysLabel = (count: number): string =>
+  `${count} ${count === 1 ? "key" : "keys"}`;

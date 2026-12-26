@@ -4,6 +4,7 @@ import {
   chartSections,
   chordsOverWords,
   lyricsOnly,
+  missingSectionsNote,
   parseChartLines,
   readChart,
   readNumberChart,
@@ -203,13 +204,66 @@ describe(sequenceSections, () => {
     ).toStrictEqual([0, 1, 2, 1, 3, 1, 1]);
     expect(
       sequenceSections(sections, ["Verse 2", "Verse 1", "Verse 3", "Chorus 2"])
-    ).toStrictEqual([2, 0, 0, 1]);
+    ).toStrictEqual([2, 0, -1, 1]);
   });
 
   it("finds nothing the chart lacks", () => {
     expect(sequenceSections(sections, ["Tag", "Welcome"])).toStrictEqual([
       -1, -1,
     ]);
+  });
+});
+
+describe(missingSectionsNote, () => {
+  const chart = "VERSE 1\na\nCHORUS\nb\nVERSE 2\nc";
+
+  it("names each section the chart lacks once", () => {
+    expect(
+      missingSectionsNote(chart, ["V1", "C", "V3", "B", "Chorus 2", "Bridge"])
+    ).toBe("Verse 3 and Bridge aren’t in the chart");
+    expect(missingSectionsNote(chart, ["Verse 1", "Bridge", "C"])).toBe(
+      "Bridge isn’t in the chart"
+    );
+  });
+
+  it("only asks for the parts people sing", () => {
+    // Services fills these in by itself, and bands play them without writing them down.
+    const played =
+      "Intro,V1,Pre-Chorus,C,Vamp,Instrumental,Breakdown,V3,Tag,Ending";
+    expect(missingSectionsNote(chart, played.split(","))).toBe(
+      "Verse 3 isn’t in the chart"
+    );
+  });
+
+  it("lets a repeated verse hold the next one’s words", () => {
+    const verses = ["Verse 1", "Verse 2", "Verse 3"];
+    expect([
+      missingSectionsNote("VERSE 1\na\nVERSE 2: x2\nb", verses),
+      missingSectionsNote("VERSE 1: (2x)\na\nCHORUS\nb", verses),
+    ]).toStrictEqual([null, "Verse 3 isn’t in the chart"]);
+  });
+
+  it("stays quiet about parts the chart names another way", () => {
+    const notes = [
+      missingSectionsNote("CHORUS\na\nBridge - softly\nb", ["C", "Bridge"]),
+      missingSectionsNote("CHORUS\na\nVerses 1 and 2\nb", ["V1", "C"]),
+      missingSectionsNote("CHORUS\na\nOUTRO\nIn joy I sing", [
+        "Intro",
+        "C",
+        "Outro",
+        "Bridge",
+      ]),
+    ];
+    expect(notes).toStrictEqual([null, null, "Bridge isn’t in the chart"]);
+  });
+
+  it("stays quiet when the chart has no headings, or the label is the church's own", () => {
+    const notes = [
+      missingSectionsNote("[G]Amazing grace", ["V1", "C"]),
+      missingSectionsNote(chart, ["Welcome", "V1"]),
+      missingSectionsNote(chart, ["Welcome", "Bridge"]),
+    ];
+    expect(notes).toStrictEqual([null, null, "Bridge isn’t in the chart"]);
   });
 });
 
@@ -305,6 +359,19 @@ describe(readNumberChart, () => {
       { kind: "lyric", segments: [{ chord: "4", text: "How sweet" }] },
     ]);
     expect(reading.keys.sounding?.name).toBe("A");
+  });
+
+  it("names a heading's key where the band plays it", () => {
+    const reading = readNumberChart({
+      chordChart: "CHORUS (KEY OF A)\n[A]Amazing",
+      writtenKey: "G",
+      soundingKey: "A",
+    });
+
+    expect(reading.lines[0]).toStrictEqual({
+      kind: "heading",
+      text: "CHORUS (KEY OF B)",
+    });
   });
 
   it("says which key a minor song counts from", () => {

@@ -1,28 +1,37 @@
 import {
   chooseForSeat,
   keepEarlierTeam,
+  secondSeatsOf,
   suggestablePeople,
-  suggestLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import type {
   EarlierPerson,
+  EarlierTeam,
   SuggestedLineup,
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
+import {
+  alsoOn,
+  choosePlanSeat,
+  seatChoices,
+  suggestPlanLineup,
+} from "@pcobooster/planning-center-models/second-seats";
+import type { PositionSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { varyPairings } from "@pcobooster/planning-center-models/varied-pairings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import {
   PersonAvatar,
   PersonFact,
+  PreferenceConflict,
   SeatChoices,
 } from "@/components/schedule/seat-choices";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
@@ -44,15 +53,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
+import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
-
-/** Who had each seat on an earlier plan, by seat key. */
-export type EarlierTeam = ReadonlyMap<string, EarlierPerson>;
 
 export interface PlanRef {
   serviceTypeId: string;
@@ -60,25 +67,38 @@ export interface PlanRef {
   dateKey: string;
 }
 
+const NO_LINEUP: SuggestedLineup = new Map();
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
-/** Who they stand in for when the seat was someone else's, or else their own fact. */
+/** A preference it goes against, who they stand in for, or the other positions they have, or else their own fact. */
 const SeatFact = ({
   person,
   earlierPerson,
+  otherPositions,
   dateKey,
 }: {
   person: PersonWithAvailability;
   earlierPerson: EarlierPerson | undefined;
+  otherPositions: readonly string[];
   dateKey: string;
-}) =>
-  earlierPerson === undefined || earlierPerson.id === person.id ? (
-    <PersonFact person={person} dateKey={dateKey} />
+}) => {
+  const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
+  if (conflict !== undefined) {
+    return <PreferenceConflict>{conflict}</PreferenceConflict>;
+  }
+  if (earlierPerson !== undefined && earlierPerson.id !== person.id) {
+    return (
+      <>
+        instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
+      </>
+    );
+  }
+  return otherPositions.length > 0 ? (
+    `also on ${otherPositions.join(", ")}`
   ) : (
-    <>
-      instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
-    </>
+    <PersonFact person={person} dateKey={dateKey} />
   );
+};
 
 const seatCaption = (hasChoices: boolean): string =>
   hasChoices ? "Left open" : "No one free";
@@ -89,20 +109,26 @@ const SeatRowContent = ({
   seat,
   person,
   earlierPerson,
+  otherPositions,
   hasChoices,
   dateKey,
   state,
   failure,
+  labelId,
 }: {
+  /** Names the button around the row. */
+  labelId?: string;
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
+  /** Their other positions on this plan. */
+  otherPositions: readonly string[];
   hasChoices: boolean;
   dateKey: string;
   state: SeatState;
   failure: string | null;
 }) => (
-  <span className="flex min-w-0 flex-1 items-center gap-3">
+  <span id={labelId} className="flex min-w-0 flex-1 items-center gap-3">
     {person === null ? (
       <span
         aria-hidden
@@ -117,7 +143,7 @@ const SeatRowContent = ({
           {seat.positionName}
         </span>
       ) : (
-        <span className="truncate text-sm font-medium">
+        <span className="text-sm font-medium max-[19rem]:text-wrap min-[19rem]:truncate">
           <ReplayMask>{person.fullName}</ReplayMask>
         </span>
       )}
@@ -136,6 +162,7 @@ const SeatRowContent = ({
           <SeatFact
             person={person}
             earlierPerson={earlierPerson}
+            otherPositions={otherPositions}
             dateKey={dateKey}
           />
         ) : null}
@@ -165,6 +192,7 @@ const SeatRow = ({
   seat: OpenRosterSeat;
   person: PersonWithAvailability | null;
   earlierPerson: EarlierPerson | undefined;
+  otherPositions: readonly string[];
   choices: readonly PersonWithAvailability[];
   dateKey: string;
   state: SeatState;
@@ -174,6 +202,7 @@ const SeatRow = ({
   onChoose: (personId: string | null) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const labelId = useId();
   const hasChoices = choices.length > 0;
   const { seat, person, dateKey, state } = content;
   if (locked || state === "added" || !hasChoices) {
@@ -189,16 +218,11 @@ const SeatRow = ({
         render={
           <Item
             size="row"
-            render={
-              <button
-                type="button"
-                aria-label={`${seat.positionName}, ${person === null ? "left open" : "change person"}`}
-              />
-            }
+            render={<button type="button" aria-labelledby={labelId} />}
           />
         }
       >
-        <SeatRowContent {...content} hasChoices />
+        <SeatRowContent {...content} labelId={labelId} hasChoices />
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={seat.positionName}
@@ -234,6 +258,21 @@ const SeatRowSkeleton = ({ seat }: { seat: OpenRosterSeat }) => (
       </span>
     </span>
     <Skeleton variant="text" className="h-4 w-14" />
+  </div>
+);
+
+/** Rows while the number of open spots is still being worked out. */
+const CountingSkeleton = () => (
+  <div className="flex flex-col max-md:px-2.5 md:-mx-1.5" aria-busy>
+    {["first", "second", "third", "fourth"].map((row) => (
+      <div key={row} className="flex min-h-12 items-center gap-3 px-1.5">
+        <Skeleton variant="round" className="size-8 shrink-0" />
+        <span className="flex flex-1 flex-col gap-1.5">
+          <Skeleton variant="text" className="h-3.5 w-32" />
+          <Skeleton variant="text" className="h-3 w-20" />
+        </span>
+      </div>
+    ))}
   </div>
 );
 
@@ -279,27 +318,23 @@ const useLineupReview = (
     staleTime: Number.POSITIVE_INFINITY,
   });
   const { data } = query;
-  const choices = useMemo(
-    () =>
-      data === undefined
-        ? NO_CHOICES
-        : suggestablePeople(
-            seats.map(({ key }, index) => ({ key, people: data[index] ?? [] })),
-            planId
-          ),
-    [data, planId, seats]
-  );
-  const suggested = useMemo(
-    () =>
-      earlierTeam === undefined
-        ? varyPairings(
-            suggestLineup(choices),
-            choices,
-            new Map(seats.map(({ key, teamId }) => [key, teamId]))
-          )
-        : keepEarlierTeam(choices, earlierTeam),
-    [choices, earlierTeam, seats]
-  );
+  const { choices, suggested } = useMemo(() => {
+    if (data === undefined) {
+      return { choices: NO_CHOICES, suggested: NO_LINEUP };
+    }
+    const filled = seats.map((seat, index): PositionSeat => ({
+      ...seat,
+      people: data[index] ?? [],
+    }));
+    if (earlierTeam === undefined) {
+      return {
+        choices: seatChoices(filled, planId),
+        suggested: suggestPlanLineup(filled, planId),
+      };
+    }
+    const free = suggestablePeople(filled, planId, secondSeatsOf(earlierTeam));
+    return { choices: free, suggested: keepEarlierTeam(free, earlierTeam) };
+  }, [data, earlierTeam, planId, seats]);
   const [edited, setEdited] = useState<SuggestedLineup | null>(null);
   const lineup = edited ?? suggested;
   const picks = new Map<string, LineupPick>();
@@ -311,9 +346,13 @@ const useLineupReview = (
     }
   }
   const choose = (seatKey: string, personId: string | null) => {
-    setEdited(chooseForSeat(lineup, choices, seatKey, personId));
+    setEdited(
+      earlierTeam === undefined
+        ? choosePlanSeat(lineup, choices, seats, seatKey, personId)
+        : chooseForSeat(lineup, choices, seatKey, personId, earlierTeam)
+    );
   };
-  return { query, choices, picks, choose };
+  return { query, choices, lineup, picks, choose };
 };
 
 export const LineupReview = ({
@@ -328,7 +367,7 @@ export const LineupReview = ({
   earlierTeam?: EarlierTeam;
   onClose: () => void;
 }) => {
-  const { query, choices, picks, choose } = useLineupReview(
+  const { query, choices, lineup, picks, choose } = useLineupReview(
     seats,
     plan,
     earlierTeam
@@ -356,8 +395,8 @@ export const LineupReview = ({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pt-3 max-md:pb-3 md:-mx-1.5 md:max-h-[60dvh] md:px-0 md:pt-0">
-        <QueryDataBoundary query={query} title="Couldn't suggest a lineup">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:px-2.5 md:-mx-1.5 md:max-h-[60dvh]">
+        <QueryDataBoundary query={query} title="Couldn’t suggest a lineup">
           <div className="flex flex-col gap-4">
             {groupSeatsByTeam(seats).map((team) => (
               <section key={team.teamId} aria-label={team.teamName}>
@@ -376,9 +415,17 @@ export const LineupReview = ({
                       seat={seat}
                       person={person}
                       choices={(choices.get(seat.key) ?? []).filter(
-                        ({ id }) => !takenIds.has(id)
+                        ({ id }) =>
+                          !takenIds.has(id) ||
+                          lineup.get(seat.key) === id ||
+                          earlierTeam?.get(seat.key)?.id === id
                       )}
                       earlierPerson={earlierTeam?.get(seat.key)}
+                      otherPositions={
+                        person === null
+                          ? []
+                          : alsoOn(person, seat.key, seats, lineup)
+                      }
                       dateKey={plan.dateKey}
                       state={seatState(seat.key)}
                       failure={
@@ -426,20 +473,26 @@ export const FillLineupButton = ({
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
+  const isCounting = useIsCountingOpen(serviceTypeId);
   const openSeats = useMemo(
-    () => openRosterSeats(planId, groups ?? []),
-    [groups, planId]
+    () =>
+      openRosterSeats(planId, groups ?? []).filter(({ teamId }) =>
+        canScheduleTeam(teamId)
+      ),
+    [canScheduleTeam, groups, planId]
   );
   const [open, setOpen] = useState(false);
-  /** The seats as they were on opening, so rows stay put while people are added. */
-  const [seats, setSeats] = useState<readonly OpenRosterSeat[]>([]);
+  /**
+   * The seats as they were on opening, so rows stay put while people are added; null until the
+   * open spots are counted.
+   */
+  const [seats, setSeats] = useState<readonly OpenRosterSeat[] | null>(null);
+  if (open && seats === null && !isCounting) {
+    setSeats(openSeats);
+  }
   const canSuggest =
-    dateKey !== null &&
-    isUpcoming(dateKey) &&
-    openSeats.length > 0 &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    dateKey !== null && isUpcoming(dateKey) && openSeats.length > 0;
 
   return (
     <>
@@ -447,15 +500,14 @@ export const FillLineupButton = ({
         <Button
           type="button"
           variant="secondary"
-          className="w-full md:w-fit"
+          className="flex-1 md:flex-none"
           onClick={() => {
-            setSeats(openSeats);
+            setSeats(null);
             setOpen(true);
           }}
         >
           <Sparkles aria-hidden />
-          Fill {openSeats.length} open{" "}
-          {openSeats.length === 1 ? "position" : "positions"}
+          {isCounting ? "Fill open" : `Fill ${openSeats.length} open`}
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
@@ -463,7 +515,13 @@ export const FillLineupButton = ({
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Suggested lineup</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
-          {dateKey === null ? null : (
+          {seats === null ? <CountingSkeleton /> : null}
+          {seats?.length === 0 ? (
+            <p className="text-muted-foreground py-10 text-center text-sm">
+              Nothing left to fill
+            </p>
+          ) : null}
+          {dateKey === null || seats === null || seats.length === 0 ? null : (
             <LineupReview
               seats={seats}
               plan={{ serviceTypeId, planId, dateKey }}

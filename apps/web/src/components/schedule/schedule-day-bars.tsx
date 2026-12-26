@@ -251,9 +251,9 @@ const WeekDateLabel = ({
         index === count - 1 && "-translate-x-full",
         // There is only room for a date every other week.
         day.offset % (DAYS_PER_WEEK * 2) !== 0 && "hidden",
-        // Narrow columns keep the plan's day and the two ends.
+        // Narrow columns, and phones with large text, keep the plan's day and the two ends.
         Math.abs(day.offset) === DAYS_PER_WEEK * 2 &&
-          "@2xl/people:@max-3xl/people:hidden"
+          "max-[19rem]:hidden @2xl/people:@max-3xl/people:hidden"
       )}
       style={position}
     >
@@ -299,18 +299,24 @@ export const ScheduleDayBars = ({
   history,
   planReferenceDate,
   pending = false,
+  unknown = false,
   reveal = true,
 }: {
   history: readonly ServiceHistoryItem[];
   planReferenceDate: Date | null;
   /** History is still loading. */
   pending?: boolean;
+  /** History didn't load, so a person without any isn't drawn as free. */
+  unknown?: boolean;
   /** Play the bars' entrance wave when they appear. */
   reveal?: boolean;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   if (planReferenceDate === null || (pending && history.length === 0)) {
     return <Skeleton variant="text" className="h-7 w-full" />;
+  }
+  if (unknown && history.length === 0) {
+    return <div className="min-h-8" />;
   }
   const days = buildScheduleDays(history, planReferenceDate, orgTimeZone);
   const busy = days.filter((day) => day.kind !== "free");

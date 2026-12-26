@@ -11,12 +11,14 @@ mkdir -p .captures/tap-assign
 trap 'xcrun simctl terminate "$udid" com.pcobooster.ios >/dev/null 2>&1 || true' EXIT
 flows=("$@")
 if [ ${#flows[@]} -eq 0 ]; then
-  flows=(assign-preview assign-add assign-offer assign-status assign-search assign-navigation assign-filter assign-slots assign-custom assign-day assign-lineup assign-lineup-status assign-swipe assign-menu)
+  flows=(assign-preview assign-add assign-offer assign-status assign-search assign-navigation assign-filter assign-slots assign-custom assign-day assign-lineup assign-lineup-status assign-lineup-add-team assign-lineup-earlier assign-swipe assign-menu)
 fi
 for flow in "${flows[@]}"; do
   xcrun simctl terminate "$udid" com.pcobooster.ios >/dev/null 2>&1 || true
   route=/services/1101/plans/881261004/assign
   if [[ "$flow" = assign-lineup* ]]; then route=/services/1101/plans/881261004/lineup; fi
+  if [ "$flow" = assign-lineup-add-team ]; then route=/services/1101/plans/881261206/lineup; fi
+  if [ "$flow" = assign-lineup-earlier ]; then route=/services/1101/plans/881261025/lineup; fi
   xcrun simctl launch "$udid" com.pcobooster.ios -PCOBMock YES -PCOBFixedNow YES -PCOBFeatures all -PCOBMockLatency 0 -PCOBRoute "$route" >/dev/null
   "$maestro" --device "$udid" test --test-output-dir ".captures/tap-assign/$flow" "maestro/$flow.yaml"
 done

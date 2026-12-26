@@ -24,7 +24,7 @@ export const Radius = {
   medium: 8,
   /** Controls and skeleton controls. */
   control: 10,
-  /** Plan date tile. */
+  /** Artwork tiles, such as an empty state's icon. */
   tile: 14,
   /** Panels nested inside cards; skeleton blocks. */
   inner: 18,
@@ -50,6 +50,8 @@ export const Metrics = {
   bottomActionHeight: 50,
   /** One device pixel. */
   hairline: StyleSheet.hairlineWidth,
-  /** The plan date tile's width at the default text size. */
-  dateTileWidth: 48,
+  /** The agenda's day column ("Thu 24") at the default text size. */
+  dayColumnWidth: 60,
+  /** The widest a page of rows grows on iPad. */
+  readableWidth: 680,
 } as const;

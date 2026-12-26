@@ -85,12 +85,6 @@
   display: grid;
   gap: 2px;
 }
-.sidebar-sub {
-  display: grid;
-  gap: 2px;
-  margin-top: 2px;
-  padding-left: 14px;
-}
 .sidebar-footer {
   display: grid;
   gap: 2px;
@@ -953,6 +947,7 @@
 .overview-card,
 .health-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
   min-width: 0;
@@ -1077,6 +1072,35 @@
 }
 .line-number {
   width: 14px;
+}
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+.brief-aside {
+  display: grid;
+  gap: 12px;
+}
+.brief-clock,
+.brief-position {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.brief-clock {
+  width: 36px;
+}
+.brief-position {
+  align-self: baseline;
+  width: 92px;
+}
+.brief-people {
+  display: grid;
+  min-width: 0;
 }
 .muted-inline {
   color: var(--muted-foreground);
@@ -1940,6 +1964,9 @@
   .topbar,
   .plan-heading {
     display: none;
+  }
+  .brief {
+    grid-template-columns: minmax(0, 1fr);
   }
   .phone-tabs {
     display: flex;

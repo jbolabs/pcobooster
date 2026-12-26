@@ -1,6 +1,13 @@
 import {
+  addPersonBlockout,
+  removePersonBlockout,
+} from "@pcobooster/api/application/my-schedule";
+import {
+  getMyPastYear,
+  getPeoplePastPlans,
   getMyScheduledPlans,
   getMySchedule,
+  getPeopleBlockedTimes,
   getPeopleBlockouts,
   getPeopleCandidateDetails,
   getPeopleDashboardActivity,
@@ -28,8 +35,16 @@ export const PeopleHandlers = HttpApiBuilder.group(
       .handle("candidateDetails", ({ params, payload }) =>
         getPeopleCandidateDetails({ ...params, ...payload })
       )
+      .handle("pastPlans", ({ query }) => getPeoplePastPlans(query))
+      .handle("blockedTimes", ({ query }) => getPeopleBlockedTimes(query))
       .handle("search", ({ query }) => getPeopleSearch(query))
       .handle("blockouts", ({ params }) => getPeopleBlockouts(params))
+      .handle("addBlockout", ({ params, payload }) =>
+        addPersonBlockout(params.personId, payload)
+      )
+      .handle("removeBlockout", ({ params }) =>
+        removePersonBlockout(params.personId, params.blockoutId)
+      )
       .handle("dashboardRoster", () => getPeopleDashboardRoster())
       .handle("dashboardActivity", ({ query }) =>
         getPeopleDashboardActivity(query)
@@ -39,5 +54,6 @@ export const PeopleHandlers = HttpApiBuilder.group(
       )
       .handle("teamPositions", ({ params }) => getPeopleTeamPositions(params))
       .handle("mySchedule", ({ query }) => getMySchedule(query.offset ?? 0))
+      .handle("myPastYear", ({ query }) => getMyPastYear(query.offset ?? 0))
       .handle("myScheduledPlans", () => getMyScheduledPlans())
 );

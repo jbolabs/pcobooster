@@ -35,6 +35,8 @@ export interface ServingRhythm {
   /** Upcoming schedules still unconfirmed. */
   pendingUpcoming: number;
   nextPendingOn: string | null;
+  /** Upcoming org days they said no to, soonest first. */
+  declinedAhead: string[];
 }
 
 /** A service or rehearsal day in a person's month, one per position, service type, and status. */
@@ -45,6 +47,7 @@ export interface PeopleDashboardMonthDay {
   serviceTypeName?: string;
   status?: string;
   planUrl?: string;
+  planPersonId?: string;
 }
 
 /** A team position someone served in the last 180 days. */
@@ -83,6 +86,8 @@ export interface PeopleDashboardRoster {
   teams: PeopleDashboardTeam[];
   /** Teams the signed-in person leads; empty when they lead none or are unknown. */
   ledTeamIds: string[];
+  /** Every active team they lead, also those with no members, which `teams` leaves out. */
+  ledTeams: { id: string; serviceTypeId: string | null }[];
 }
 
 export interface PeopleDashboardActivityBatch {

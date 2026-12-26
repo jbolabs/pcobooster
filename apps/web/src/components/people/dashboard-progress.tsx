@@ -1,9 +1,8 @@
+import { InlineRetry } from "@/components/inline-retry";
+import { LoadErrorAlert } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
-import { describeCoverage } from "@/lib/people-dashboard";
+import { describeCoverage, noSchedulesLoaded } from "@/lib/people-dashboard";
 import type { PeopleDashboardCoverage } from "@/lib/people-dashboard";
-
-const peopleCount = (count: number) =>
-  `${count} ${count === 1 ? "person" : "people"}`;
 
 /** "Based on the first 48 of 230 people · Load more", or nothing once everyone is in. */
 export const CoverageNote = ({
@@ -39,45 +38,41 @@ export const CoverageNote = ({
 interface PeopleDashboardProgressProps {
   coverage: PeopleDashboardCoverage | undefined;
   isLoadingActivity: boolean;
-  failedBatchCount: number;
+  /** Why some schedules are missing; null when none failed. */
+  error: Error | null;
+  retrying: boolean;
   onRetry: () => void;
 }
 
-/** Schedules still loading, or a retry when some failed. */
+/** A retry when some schedules failed; screen readers also hear that they are loading. */
 export const PeopleDashboardProgress = ({
   coverage,
   isLoadingActivity,
-  failedBatchCount,
+  error,
+  retrying,
   onRetry,
 }: PeopleDashboardProgressProps) => {
-  if (
-    coverage === undefined ||
-    (!isLoadingActivity && failedBatchCount === 0)
-  ) {
+  if (coverage === undefined || (!isLoadingActivity && error === null)) {
     return null;
   }
-  const sampleLoading = coverage.loadedPeopleCount < coverage.samplePeopleCount;
+  if (error === null) {
+    // The loading bar and the summary's "16 of 40 people" already show this.
+    return <output className="sr-only">Loading schedules</output>;
+  }
+  if (noSchedulesLoaded(coverage) && !isLoadingActivity) {
+    return (
+      <LoadErrorAlert
+        title="Couldn’t load schedules"
+        error={error}
+        retrying={retrying}
+        onRetry={onRetry}
+      />
+    );
+  }
   return (
-    <div
-      className="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-      aria-live="polite"
-    >
-      {failedBatchCount > 0 ? (
-        <>
-          <span className="text-destructive">
-            Couldn’t load some schedules.
-          </span>
-          <Button variant="outline" size="xs" onClick={onRetry}>
-            Try again
-          </Button>
-        </>
-      ) : (
-        <span className="tabular-nums">
-          {sampleLoading
-            ? `Loading schedules · ${coverage.loadedPeopleCount} of ${peopleCount(coverage.samplePeopleCount)}`
-            : "Loading schedules"}
-        </span>
-      )}
-    </div>
+    <InlineRetry
+      label="Couldn’t load some schedules."
+      failure={{ error, retrying, handleRetry: onRetry }}
+    />
   );
 };

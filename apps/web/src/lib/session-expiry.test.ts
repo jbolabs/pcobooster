@@ -43,14 +43,24 @@ describe(createSessionExpiryHandler, () => {
       "https://pcobooster.com/services/st-1/plans/p-9?tab=people"
     );
 
-    handle(expired());
-    handle(expired());
+    handle(expired(), "read");
+    handle(expired(), "read");
     await settle();
 
     expect(steps).toStrictEqual([
       "sign out",
-      "open /auth?next=%2Fservices%2Fst-1%2Fplans%2Fp-9%3Ftab%3Dpeople",
+      "open /auth?next=%2Fservices%2Fst-1%2Fplans%2Fp-9%3Ftab%3Dpeople&ended=signed-out",
     ]);
+  });
+
+  it("tells sign-in a change was lost, even when a read noticed first", async () => {
+    const { handle, steps } = fakeBrowser("https://pcobooster.com/services");
+
+    handle(expired(), "read");
+    handle(expired(), "write");
+    await settle();
+
+    expect(steps).toStrictEqual(["sign out", "open /auth?ended=unsaved"]);
   });
 
   it("still opens sign-in when signing out fails", async () => {
@@ -61,21 +71,25 @@ describe(createSessionExpiryHandler, () => {
       }
     );
 
-    handle(expired());
+    handle(expired(), "read");
     await settle();
 
-    expect(steps).toStrictEqual(["sign out", "open /auth?next=%2Fpeople"]);
+    expect(steps).toStrictEqual([
+      "sign out",
+      "open /auth?next=%2Fpeople&ended=signed-out",
+    ]);
   });
 
   it("leaves server errors and rate limits with the screen that asked", async () => {
     const { handle, steps } = fakeBrowser("https://pcobooster.com/people");
 
-    handle(new InternalError({}));
+    handle(new InternalError({}), "read");
     handle(
       new RateLimited({
         message: "Planning Center rate limit exceeded.",
         service: "planning-center",
-      })
+      }),
+      "write"
     );
     await settle();
 
@@ -85,7 +99,7 @@ describe(createSessionExpiryHandler, () => {
   it("does nothing on the sign-in page itself", async () => {
     const { handle, steps } = fakeBrowser("https://pcobooster.com/auth");
 
-    handle(expired());
+    handle(expired(), "read");
     await settle();
 
     expect(steps).toStrictEqual([]);

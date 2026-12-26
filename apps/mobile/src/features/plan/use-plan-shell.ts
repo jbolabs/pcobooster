@@ -2,7 +2,7 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, AppState, Linking, Settings } from "react-native";
+import { AppState, Linking, Settings } from "react-native";
 
 import { refreshWhileOnline } from "../../app-shell/connection";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { playHaptic } from "../../design/haptics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { useToasts } from "../../lib/toasts";
@@ -23,9 +24,17 @@ import {
   decodeCollapsedTeams,
   setCollapsedTeams,
 } from "./preferences";
-import { planHref, planReads, routeSegment, segmentLabels } from "./reads";
+import {
+  briefHref,
+  planHref,
+  planReads,
+  routeSegment,
+  segmentLabels,
+} from "./reads";
 import type { PlanSegment } from "./reads";
 import { refreshPlanReads } from "./refresh";
+import { blockedTimesKeys } from "./roster-conflicts";
+import { usePlanWriter } from "./use-plan-writer";
 
 export const usePlanShell = () => {
   const params = useLocalSearchParams<{
@@ -81,7 +90,8 @@ export const usePlanShell = () => {
     serviceTypeId,
     accounts.data?.demo ?? false
   );
-  const { canSchedule, notice } = scheduling;
+  const { canSchedule, canScheduleTeam, notice } = scheduling;
+  const writer = usePlanWriter(ids);
 
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
@@ -106,7 +116,7 @@ export const usePlanShell = () => {
             try {
               await Linking.openURL(plan.data?.planningCenterUrl ?? "");
             } catch {
-              toasts.showError("Couldn't open Planning Center.");
+              toasts.showError("Couldn’t open Planning Center.");
             }
           })();
         };
@@ -133,7 +143,7 @@ export const usePlanShell = () => {
           navigationPath(planHref({ ...ids, planId: neighbor.id }, segment))
         );
       } catch (error) {
-        toasts.showError("Couldn't load that plan.", {
+        toasts.showError("Couldn’t load that plan.", {
           detail:
             error instanceof Error
               ? failureMessage(error)
@@ -143,7 +153,7 @@ export const usePlanShell = () => {
     })();
   };
   const handleTitleMenu = () => {
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: header.title,
         message: header.subtitle,
@@ -163,6 +173,9 @@ export const usePlanShell = () => {
       }
     );
   };
+  const handleBrief = () => {
+    router.push(navigationPath(briefHref(ids)));
+  };
   const handleCollapse = () => {
     const groups =
       cache.getQueryData<TeamPositionGroup[]>(
@@ -180,9 +193,17 @@ export const usePlanShell = () => {
     setCollapsed(next);
   };
   const handleRefresh = () => {
+    writer.sendHeld();
     setRefreshing(true);
     void (async () => {
       try {
+        // The lineup's marks read again behind the refresh, which doesn't wait for them.
+        await cache.invalidateQueries({
+          queryKey: blockedTimesKeys.batches(context.scope),
+        });
+        void cache.invalidateQueries({
+          queryKey: blockedTimesKeys.rosters(context.scope),
+        });
         await refreshWhileOnline(async () => {
           await refreshPlanReads([
             async () => await plan.refetch(),
@@ -213,7 +234,7 @@ export const usePlanShell = () => {
           ]);
         });
       } catch (error) {
-        toasts.showError("Couldn't refresh this plan.", {
+        toasts.showError("Couldn’t refresh this plan.", {
           detail:
             error instanceof Error
               ? failureMessage(error)
@@ -234,12 +255,14 @@ export const usePlanShell = () => {
     segment,
     collapsed,
     canSchedule,
+    canScheduleTeam,
     notice,
     refreshing,
     handleRefresh,
     handleSend,
     handleStep,
     handleTitleMenu,
+    handleBrief,
     handleCollapse,
     handleExpand: () => {
       setCollapsed(new Set());

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import type { ColorValue } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
@@ -9,6 +9,7 @@ import { Metrics, Radius, Spacing } from "../design/metrics";
 import { CssCurves } from "../design/motion";
 import { Motion } from "../design/motion-tokens";
 import type { AppSymbolName } from "../design/symbols";
+import { useAccessibilityTextSize } from "../design/text-size";
 import { fontSize } from "../design/typography";
 import type { FontName, FontWeight, TextStyleName } from "../design/typography";
 import { Glyph } from "./glyph";
@@ -99,7 +100,47 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   wide: { alignSelf: "stretch" },
+  wrapping: {
+    flexShrink: 1,
+    paddingVertical: Spacing.sm,
+    textAlign: "center",
+  },
 });
+
+/** Grows with the title beside it. A round button keeps its size, so its symbol does too. */
+const useSymbolSize = (
+  font: FontName | TextStyleName,
+  isFixed: boolean
+): number => {
+  const { fontScale } = useWindowDimensions();
+  return fontSize(font) * ICON_SCALE * (isFixed ? 1 : Math.max(1, fontScale));
+};
+
+/** One line, except across a full width at the largest text sizes, where a second line fits. */
+const PillTitle = ({
+  children,
+  color,
+  size,
+  wide,
+}: {
+  children: string;
+  color: ColorValue;
+  size: PillSize;
+  wide: boolean;
+}) => {
+  const wraps = useAccessibilityTextSize() && wide;
+  return (
+    <AppText
+      color={color}
+      font={sizes[size].font}
+      numberOfLines={wraps ? 2 : 1}
+      style={wraps ? styles.wrapping : null}
+      weight={sizes[size].weight}
+    >
+      {children}
+    </AppText>
+  );
+};
 
 interface PillButtonProps {
   readonly title: string;
@@ -140,10 +181,10 @@ export const PillButton = ({
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
   const metrics = sizes[size];
-  // A round icon button is smaller than a tap target; the slop makes up the difference.
-  const slop = iconOnly
-    ? Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2)
-    : 0;
+  const symbolSize = useSymbolSize(metrics.font, iconOnly);
+  // Most sizes are shorter than a tap target; the slop makes up the difference. A title is wide
+  // enough already, and slop beside it would reach into the next button.
+  const slop = Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2);
   const ink = foreground[kind];
   const isPressed = pressed && !disabled;
   return (
@@ -153,7 +194,7 @@ export const PillButton = ({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={slop}
+      hitSlop={iconOnly ? slop : { top: slop, bottom: slop }}
       onPress={onPress}
       onPressIn={() => {
         setPressed(true);
@@ -189,20 +230,15 @@ export const PillButton = ({
         {symbol === undefined ? null : (
           <Glyph
             color={ink}
-            size={fontSize(metrics.font) * ICON_SCALE}
+            size={symbolSize}
             symbol={symbol}
             weight="medium"
           />
         )}
         {iconOnly ? null : (
-          <AppText
-            color={ink}
-            font={metrics.font}
-            numberOfLines={1}
-            weight={metrics.weight}
-          >
+          <PillTitle color={ink} size={size} wide={wide}>
             {title}
-          </AppText>
+          </PillTitle>
         )}
       </Animated.View>
     </Pressable>

@@ -8,8 +8,6 @@ import {
 import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 
 import { HoverLabel } from "@/components/ui/hover-card";
-import { Meter } from "@/components/ui/metric";
-import type { MeterTone } from "@/components/ui/metric";
 import { cn } from "@/lib/utils";
 
 type TirednessDays = PeopleDashboardPerson["tirednessDays"];
@@ -20,21 +18,8 @@ const levelText: Record<TirednessLevel, string> = {
   tired: "text-status-declined",
 };
 
-const levelTone: Record<TirednessLevel, MeterTone> = {
-  rested: "positive",
-  busy: "attention",
-  tired: "negative",
-};
-
 /** How tired someone is today, 0 to 100, with the days behind it on hover. */
-export const TirednessScore = ({
-  days,
-  meter = false,
-}: {
-  days: TirednessDays;
-  /** Draws the score as a bar under it. */
-  meter?: boolean;
-}) => {
+export const TirednessScore = ({ days }: { days: TirednessDays }) => {
   const score = measureTiredness(days);
   const level = tirednessLevel(score);
   return (
@@ -46,7 +31,7 @@ export const TirednessScore = ({
           ))}
         </span>
       }
-      trigger={<span className="flex flex-col gap-1" />}
+      trigger={<span />}
     >
       <span className="tabular-nums">
         <span className={cn("font-medium", levelText[level])}>{score}</span>{" "}
@@ -54,7 +39,6 @@ export const TirednessScore = ({
           {TIREDNESS_LABELS[level]}
         </span>
       </span>
-      {meter ? <Meter value={score / 100} tone={levelTone[level]} /> : null}
     </HoverLabel>
   );
 };

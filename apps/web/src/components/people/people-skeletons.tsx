@@ -1,6 +1,5 @@
 import { useSearch } from "@tanstack/react-router";
 
-import { PackedColumns } from "@/components/packed-columns";
 import { PageShell } from "@/components/page-shell";
 import {
   Panel,
@@ -110,9 +109,7 @@ export const MonthViewSkeleton = () => (
   </output>
 );
 
-const attentionLists = ["waiting", "check-in", "due"];
-
-/** Team health's shape: the summary and its numbers, then three short lists of people. */
+/** Team health's shape: the summary and its numbers, then two short lists of people. */
 const HealthViewSkeleton = () => (
   <div className="flex shrink-0 flex-col gap-3">
     <Panel>
@@ -125,30 +122,24 @@ const HealthViewSkeleton = () => (
         <PanelCells className="grid-cols-2 @3xl:grid-cols-5">
           {Array.from({ length: 5 }, (_, index) => (
             <li key={index} className="px-3.5 py-3">
-              <Skeleton variant="control" className="h-12" />
+              <Skeleton variant="control" className="h-10" />
             </li>
           ))}
         </PanelCells>
       </PanelBody>
     </Panel>
-    <PackedColumns
-      cards={attentionLists.map((list) => ({
-        key: list,
-        rows: 3,
-        card: (
-          <Panel>
-            <PanelHeader>
-              <div className="pl-2">
-                <Skeleton variant="text" className="h-4 w-32" />
-              </div>
-            </PanelHeader>
-            <PanelBody>
-              <PersonLineSkeletonList rows={3} />
-            </PanelBody>
-          </Panel>
-        ),
-      }))}
-    />
+    {["waiting", "check-in"].map((list) => (
+      <Panel key={list}>
+        <PanelHeader>
+          <div className="pl-2">
+            <Skeleton variant="text" className="h-4 w-32" />
+          </div>
+        </PanelHeader>
+        <PanelBody>
+          <PersonLineSkeletonList rows={3} />
+        </PanelBody>
+      </Panel>
+    ))}
   </div>
 );
 

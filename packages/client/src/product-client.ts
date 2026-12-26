@@ -74,9 +74,16 @@ export interface RunOptions {
   readonly onProcedure?: (procedure: string) => void;
 }
 
-/** What a person sees when a call never reached the API or its answer was unreadable. */
+/**
+ * What a person reads for a 500. Its wire message ("Internal server error") is for logs; the
+ * failure itself is usually brief (an overloaded database), so it invites a retry.
+ */
+export const SERVER_FAILURE_MESSAGE =
+  "Something went wrong on our side. Try again in a moment.";
+
+/** What a person sees when a call never reached the API. */
 export const TRANSPORT_FAILURE_MESSAGE =
-  "Couldn't reach pcobooster. Check your connection and try again.";
+  "Couldn’t reach pcobooster. Check your connection and try again.";
 
 /**
  * The call never produced a product answer: the network failed, or the response was not one the
@@ -90,7 +97,11 @@ export class TransportFailure extends Data.TaggedError("TransportFailure")<{
   readonly reason: "network" | "undecodable";
   readonly cause: unknown;
 }> {
-  override readonly message = TRANSPORT_FAILURE_MESSAGE;
+  // An unreadable answer still came back, so their connection works.
+  override readonly message =
+    this.reason === "network"
+      ? TRANSPORT_FAILURE_MESSAGE
+      : SERVER_FAILURE_MESSAGE;
 }
 
 /**
@@ -127,13 +138,6 @@ export const failureCode = (error: Error): string | undefined =>
   callFailureOutcome(error)?.code;
 
 const SERVER_ERROR_STATUS = 500;
-
-/**
- * What a person reads for a 500. Its wire message ("Internal server error") is for logs; the
- * failure itself is usually brief (an overloaded database), so it invites a retry.
- */
-export const SERVER_FAILURE_MESSAGE =
-  "Something went wrong on our side. Try again in a moment.";
 
 /** Whether a failed call is the API's own 500 (`InternalError`, `PersistenceFailure`). */
 export const isServerFailure = (error: Error): boolean =>

@@ -2,22 +2,28 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import type { PlanTemplate } from "@pcobooster/contracts/http/catalog";
 import {
   churchOccasion,
+  datedPlanLabel,
+  defaultPlanSource,
   matchesPlanSearch,
   repeatPlanDays,
   suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
-import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { countSpots } from "@pcobooster/planning-center-models/usual-staffing";
+import type { UsualSpots } from "@pcobooster/planning-center-models/usual-staffing";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { NoResultsNotice } from "@/components/no-results-notice";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { DatePickerField } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -41,7 +47,10 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreatePlans } from "@/hooks/use-create-plans";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useEarlierPlans, usePlanTemplates } from "@/hooks/use-plan-sources";
+import { useUsualSpots } from "@/hooks/use-usual-spots";
+import { listNames } from "@/lib/list-names";
 import { planDayLabel, planDaysLabel } from "@/lib/plan-day-label";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
 
@@ -58,15 +67,6 @@ const sameSource = (left: PlanSource, right: PlanSource): boolean =>
     ? left.kind === right.kind
     : left.kind === right.kind && left.id === right.id;
 
-/** What the plan was called, or the occasion it fell on. */
-const planLabel = ({ plan, day }: DatedPlan): string | undefined =>
-  formatPlanDetail({
-    planTitle: plan.title,
-    seriesTitle: plan.seriesTitle ?? null,
-  }) ??
-  churchOccasion(day) ??
-  undefined;
-
 const SourceRow = ({
   title,
   subtitle,
@@ -75,7 +75,7 @@ const SourceRow = ({
   onSelect,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: string | null;
   detail?: string;
   selected: boolean;
   onSelect: () => void;
@@ -88,7 +88,7 @@ const SourceRow = ({
         <button
           type="button"
           aria-label={[title, subtitle, detail]
-            .filter((part) => part !== undefined)
+            .filter((part) => part !== undefined && part !== null)
             .join(", ")}
           aria-pressed={selected}
         />
@@ -97,7 +97,7 @@ const SourceRow = ({
     >
       <span className="min-w-0 flex-1 truncate">
         {title}
-        {subtitle === undefined ? null : (
+        {subtitle === undefined || subtitle === null ? null : (
           <span className="text-muted-foreground ml-2 font-normal">
             {subtitle}
           </span>
@@ -158,7 +158,7 @@ const SourceList = ({
   const suggestions = searching ? [] : suggestPlanSources(pastPlans, day);
   const suggestedIds = new Set(suggestions.map(({ plan }) => plan.id));
   const shownTemplates = templates.filter(({ name }) =>
-    name.toLowerCase().includes(search.toLowerCase())
+    matchesSearchText(search, name)
   );
   const shownPlans = plans.filter(
     (dated) =>
@@ -180,7 +180,7 @@ const SourceList = ({
             <SourceRow
               key={dated.plan.id}
               title={reason}
-              subtitle={planLabel(dated)}
+              subtitle={datedPlanLabel(dated)}
               detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
@@ -204,7 +204,7 @@ const SourceList = ({
           {shownPlans.map((dated) => (
             <SourceRow
               key={dated.plan.id}
-              title={planLabel(dated) ?? "Untitled"}
+              title={datedPlanLabel(dated) ?? "Untitled"}
               detail={planDayLabel(dated.day)}
               {...rowProps({ kind: "plan", id: dated.plan.id })}
             />
@@ -214,6 +214,7 @@ const SourceList = ({
       {searching && shownTemplates.length + shownPlans.length === 0 ? (
         <p className="text-muted-foreground px-3 py-6 text-center">
           No matches
+          <NoResultsNotice />
         </p>
       ) : null}
     </>
@@ -252,6 +253,70 @@ const SourceSearch = ({
   </InputGroup>
 );
 
+const spotsOf = (usual: UsualSpots | null) =>
+  usual?.teams.flatMap(({ spots }) => spots) ?? [];
+
+/** Whether the new plans get the spots recent plans filled. */
+const UsualSpotsField = ({
+  id,
+  usual,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  usual: UsualSpots | null;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) => {
+  const count = countSpots(spotsOf(usual));
+  if (usual === null || count === 0) {
+    return null;
+  }
+  return (
+    <label
+      htmlFor={id}
+      className="flex items-center gap-3 text-sm max-md:px-4 pointer-coarse:min-h-11"
+    >
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
+      <span>
+        Open {count} usual {count === 1 ? "spot" : "spots"}
+        {usual.splitTeamNames.length === 0 ? null : (
+          <span className="text-muted-foreground">
+            , not {listNames(usual.splitTeamNames)}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+};
+
+/** The plans are made either way, so what is missing is said once and left to Lineup. */
+const sayUnfinished = (unfinishedDays: readonly string[], total: number) => {
+  if (unfinishedDays.length > 0) {
+    toast.error(
+      total === 1
+        ? "Couldn’t open every spot. Add the rest from Lineup."
+        : `Created ${total} plans. Couldn’t open every spot on ${planDaysLabel(unfinishedDays)}. Add the rest from Lineup.`
+    );
+  }
+};
+
+const createLabel = (count: number, openingOn: number | null): string => {
+  if (openingOn !== null) {
+    return count > 1
+      ? `Opening spots, ${openingOn} of ${count}`
+      : "Opening spots";
+  }
+  return count > 1 ? `Create ${count} plans` : "Create plan";
+};
+
 /** What the person chose; what they leave alone follows the service type and date. */
 interface Choices {
   readonly day?: string;
@@ -280,12 +345,14 @@ const NewPlanForm = ({
     useEarlierPlans(serviceTypeId, choices.day);
   const templates = usePlanTemplates(serviceTypeId);
   const createPlans = useCreatePlans();
+  const usual = useUsualSpots(serviceTypeId, true);
+  const [opensSpots, setOpensSpots] = useState(false);
+  const createPlansOnce = useMutateOnce(createPlans);
   const count = choices.count ?? 1;
   const days = repeatPlanDays(plannedDays, day, count);
   const dayTaken = plannedDays.includes(day);
 
-  // The occasion fits only the first of several dates, so those start from the most recent plan.
-  const suggested = suggestPlanSources(pastPlans, day).at(count > 1 ? -1 : 0);
+  const suggested = defaultPlanSource(pastPlans, day, count);
   const suggestedSource: PlanSource =
     suggested === undefined ? BLANK : { kind: "plan", id: suggested.plan.id };
   // A search hides the suggestions, so nothing is chosen until the person picks a match.
@@ -299,17 +366,25 @@ const NewPlanForm = ({
     source !== null;
 
   const submit = () => {
-    if (!ready || createPlans.isPending) {
+    if (!ready) {
       return;
     }
-    createPlans.mutate(
+    createPlansOnce(
       {
         serviceTypeId,
         dates: days,
         source: source.kind === "blank" ? undefined : source,
+        spots: opensSpots ? spotsOf(usual) : [],
       },
       {
-        onSuccess: ({ created, error }) => {
+        onSuccess: ({ created, error, unfinished }) => {
+          const unfinishedIds = new Set(unfinished);
+          sayUnfinished(
+            days.filter((_, index) =>
+              unfinishedIds.has(created[index]?.id ?? "")
+            ),
+            created.length
+          );
           if (error !== null) {
             const failedDay = days[created.length] ?? day;
             // What is left to create, so trying again doesn't repeat what was made.
@@ -332,15 +407,22 @@ const NewPlanForm = ({
             return;
           }
           if (created.length > 1) {
-            toast(`Created ${created.length} plans`);
+            // Said on its own, so it doesn't cover what is missing.
+            if (unfinished.length === 0) {
+              toast(`Created ${created.length} plans`);
+            }
             return;
           }
           if (first.hasTimes) {
-            void navigate(planWorkspaceLink(serviceTypeId, first.id));
+            void navigate(planWorkspaceLink(serviceTypeId, first.id, "plan"));
             return;
           }
           // Without earlier times to repeat, Planning Center leaves the plan undated.
-          toast.info("Add a time to put this plan on the calendar.");
+          toast.info(
+            days.length > 1
+              ? "Only the first plan was made. Give it a time, then create the rest."
+              : "Add a time to put this plan on the calendar."
+          );
           void navigate(
             planSlotLink({
               serviceTypeId,
@@ -369,8 +451,8 @@ const NewPlanForm = ({
           Copies the order and notes. No one is scheduled.
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
-      <div className="flex min-h-0 flex-col gap-4 max-md:px-4">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+      <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
+        <div className="grid grid-cols-2 gap-3 max-[19rem]:*:col-span-2 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
           <Field className="max-md:col-span-2">
             <FieldLabel htmlFor={`${id}-service`}>Service</FieldLabel>
             <NativeSelect
@@ -438,16 +520,16 @@ const NewPlanForm = ({
             }
           }}
         />
-        <div className="-mx-3 flex h-72 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
+        <div className="-mx-3 flex h-72 min-h-40 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
           <QueryDataBoundary
-            title="Couldn't load earlier plans"
+            title="Couldn’t load earlier plans"
             query={history}
             className="px-3"
           >
             {null}
           </QueryDataBoundary>
           <QueryDataBoundary
-            title="Couldn't load templates"
+            title="Couldn’t load templates"
             query={templates}
             className="px-3"
           >
@@ -486,10 +568,17 @@ const NewPlanForm = ({
           ) : null}
         </div>
       </div>
+      <UsualSpotsField
+        id={`${id}-spots`}
+        usual={usual}
+        checked={opensSpots}
+        disabled={createPlans.isPending}
+        onChange={setOpensSpots}
+      />
       <ResponsiveDialogFooter>
         <Button type="submit" disabled={!ready || createPlans.isPending}>
           {createPlans.isPending ? <Spinner /> : null}
-          {count > 1 ? `Create ${count} plans` : "Create plan"}
+          {createLabel(count, createPlans.openingOn)}
         </Button>
       </ResponsiveDialogFooter>
     </form>

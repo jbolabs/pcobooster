@@ -87,10 +87,13 @@ describe(preferenceConflicts, () => {
         "At most 2 plans a month; this plan fits",
         "Marked Unavailable for this position in Planning Center",
         "Ranked lower: asked not to be scheduled here",
+        "At most 1 plan a day",
+        "Ranked lower: already on 1 other plan that day",
       ])
     ).toStrictEqual([
       "Prefers every other week",
       "Marked Unavailable for this position",
+      "At most 1 a day",
     ]);
   });
 });

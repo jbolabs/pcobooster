@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   assertPlanView,
   getAppSection,
+  getAppSectionLabel,
   parseDetailRoute,
   parsePlanRoute,
-  phonePlanViews,
-  phonePlanViewTab,
+  planViews,
+  planViewTab,
   planViewEnabled,
 } from "@/lib/app-routes";
 
@@ -56,17 +57,18 @@ describe(assertPlanView, () => {
   });
 });
 
-describe("phone plan tabs", () => {
-  it("fold Assign into Lineup, as the iOS app does", () => {
-    expect(phonePlanViews).toStrictEqual([
+describe("plan tabs", () => {
+  it("keep a position’s people under Lineup", () => {
+    expect(planViews).toStrictEqual([
       "overview",
       "lineup",
       "plan",
       "times",
       "practice",
+      "brief",
     ]);
-    expect(phonePlanViewTab("assign")).toBe("lineup");
-    expect(phonePlanViewTab("times")).toBe("times");
+    expect(planViewTab("assign")).toBe("lineup");
+    expect(planViewTab("times")).toBe("times");
   });
 });
 
@@ -97,6 +99,11 @@ describe("app sections", () => {
     expect(getAppSection("/songs/12")).toBe("songs");
     expect(getAppSection("/my-schedule")).toBe("my-schedule");
     expect(getAppSection("/services/1/plans/2/assign")).toBe("services");
+  });
+
+  it("highlights no section for a page that does not exist", () => {
+    expect(getAppSection("/nope")).toBeNull();
+    expect(getAppSectionLabel(getAppSection("/services"))).toBe("Services");
   });
 
   it("describes detail routes with their parent", () => {

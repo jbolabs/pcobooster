@@ -126,9 +126,10 @@ const Upcoming = ({
   if (next === undefined) {
     return null;
   }
-  const timeOf = ({ startsAt }: UpcomingItem) =>
+  const timeOf = ({ startsAt, isAbout }: UpcomingItem) =>
     startsAt === null ? null : (
       <span className="text-muted-foreground shrink-0 font-normal tabular-nums">
+        {isAbout ? "~" : ""}
         {formatTimeOfDay(startsAt, timeZone)}
       </span>
     );
@@ -140,7 +141,7 @@ const Upcoming = ({
         <div className="flex flex-col gap-1">
           <h2 className="flex items-baseline justify-between gap-4 text-2xl font-semibold tracking-tight sm:text-3xl">
             <span className="min-w-0 text-balance">{next.item.title}</span>
-            <span className="text-lg sm:text-xl">{timeOf(next)}</span>
+            <span className="shrink-0 text-lg sm:text-xl">{timeOf(next)}</span>
           </h2>
           {detail === "" ? null : (
             <p className="text-muted-foreground text-lg">{detail}</p>
@@ -234,11 +235,12 @@ const Pace = ({
           service.behind >= LATE_AFTER_SECONDS && "text-status-scheduled"
         )}
       >
-        {paceLabel(service.behind)}
+        {paceLabel(service.behind, service.isBehindAbout)}
       </span>
       {service.endsAt === null ? null : (
         <span className="text-muted-foreground">
-          Ends {formatTimeOfDay(service.endsAt, timeZone)}
+          Ends {service.isEndAbout ? "~" : ""}
+          {formatTimeOfDay(service.endsAt, timeZone)}
         </span>
       )}
     </p>
@@ -259,7 +261,7 @@ const LiveBody = ({
     return (
       <Centered>
         <LoadErrorPage
-          title="Couldn't load the service"
+          title="Couldn’t load the service"
           error={live.error}
           retrying={live.isRetrying}
           onRetry={live.handleRetry}

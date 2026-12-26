@@ -9,7 +9,7 @@ import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import { fontSize } from "../../design/typography";
 import { displayKey } from "../../lib/song-keys";
-import { chartWords, joinChordLines } from "./chart-layout";
+import { chartColumns, chartWords, joinChordLines } from "./chart-layout";
 
 /** A chord line with no lyric under it keeps its spacing in a fixed-width face. */
 const MONOSPACE = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -19,6 +19,8 @@ const styles = StyleSheet.create({
   comment: { fontStyle: "italic" },
   gap: { height: Spacing.md },
   heading: { paddingTop: Spacing.xs },
+  columns: { alignItems: "flex-start", flexDirection: "row", gap: Spacing.xxl },
+  half: { flex: 1 },
   lines: { gap: Spacing.xxs },
   lyric: { alignItems: "flex-end", flexDirection: "row", flexWrap: "wrap" },
   word: { alignItems: "flex-end", flexDirection: "row" },
@@ -174,16 +176,27 @@ const Line = ({ line, scale }: { line: ChartLine; scale: number }) => {
 export const ChartLines = ({
   lines,
   scale = 1,
+  twoColumns = false,
   testID,
 }: {
   lines: readonly ChartLine[];
   /** A multiple of the system text size (`chart-text-size.ts`). */
   scale?: number;
+  /** Uses the width of an iPad, so more of the song shows without scrolling. */
+  twoColumns?: boolean;
   testID?: string;
-}) => (
-  <View style={styles.lines} testID={testID}>
-    {positioned(joinChordLines(lines)).map(({ item, key }) => (
-      <Line key={key} line={item} scale={scale} />
-    ))}
-  </View>
-);
+}) => {
+  const joined = joinChordLines(lines);
+  const columns = twoColumns ? chartColumns(joined) : [joined];
+  return (
+    <View style={styles.columns} testID={testID}>
+      {positioned(columns).map((column) => (
+        <View key={column.key} style={[styles.lines, styles.half]}>
+          {positioned(column.item).map(({ item, key }) => (
+            <Line key={key} line={item} scale={scale} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+};

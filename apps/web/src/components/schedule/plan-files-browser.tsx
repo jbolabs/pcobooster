@@ -1,4 +1,10 @@
+import {
+  fileBelongsToItem,
+  filesInOtherKeys,
+} from "@pcobooster/client/song-files";
+import type { OtherKeys, OwnPart } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
   ChevronRight,
@@ -10,6 +16,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
+import { NoResultsNotice } from "@/components/no-results-notice";
+import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { paneBarClassName } from "@/components/schedule/plan-file-pane-bar";
 import {
@@ -40,10 +49,11 @@ import {
 import { Item } from "@/components/ui/item";
 import { Panel, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAllPlanFiles } from "@/hooks/use-plan-files";
+import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
+import { useVoiceParts } from "@/hooks/use-voice-parts";
+import type { LoadFailure } from "@/lib/load-failure";
 import {
   continuingFile,
-  fileBelongsToItem,
   fileGroupLabel,
   fileSectionLabel,
   groupPlanFiles,
@@ -121,10 +131,12 @@ const ListToggle = ({
 
 const FileRow = ({
   file,
+  otherKey,
   current,
   onSelect,
 }: {
   file: PlanFile;
+  otherKey: string | undefined;
   current: boolean;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -132,7 +144,14 @@ const FileRow = ({
     <Item
       size="row"
       variant={current ? "muted" : "default"}
-      render={<button type="button" aria-label={file.name} />}
+      render={
+        <button
+          type="button"
+          aria-label={
+            otherKey === undefined ? file.name : `${file.name}, in ${otherKey}`
+          }
+        />
+      }
       aria-current={current ? "true" : undefined}
       onClick={() => {
         onSelect(file);
@@ -145,16 +164,19 @@ const FileRow = ({
       <span className={cn("truncate", current && "font-medium")}>
         {file.name}
       </span>
+      <FileKeyNote otherKey={otherKey} />
     </Item>
   </li>
 );
 
 const FileRows = ({
   files,
+  otherKeys,
   shown,
   onSelect,
 }: {
   files: PlanFile[];
+  otherKeys: OtherKeys;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -163,6 +185,7 @@ const FileRows = ({
       <FileRow
         key={file.id}
         file={file}
+        otherKey={otherKeys.get(file.id)}
         current={shown?.id === file.id}
         onSelect={onSelect}
       />
@@ -173,10 +196,12 @@ const FileRows = ({
 /** Mix parts can run to dozens per song, so they fold away until wanted. */
 const MixParts = ({
   files,
+  otherKeys,
   shown,
   onSelect,
 }: {
   files: PlanFile[];
+  otherKeys: OtherKeys;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -207,7 +232,12 @@ const MixParts = ({
       </span>
     </CollapsibleTrigger>
     <CollapsibleContent className="ml-3">
-      <FileRows files={files} shown={shown} onSelect={onSelect} />
+      <FileRows
+        files={files}
+        otherKeys={otherKeys}
+        shown={shown}
+        onSelect={onSelect}
+      />
     </CollapsibleContent>
   </Collapsible>
 );
@@ -215,11 +245,13 @@ const MixParts = ({
 /** One song's files. Headings only when they separate more than one section. */
 const FileSections = ({
   sections,
+  otherKeys,
   labeled,
   shown,
   onSelect,
 }: {
   sections: PlanFileSection[];
+  otherKeys: OtherKeys;
   labeled: boolean;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
@@ -230,6 +262,7 @@ const FileSections = ({
         <MixParts
           key={section}
           files={files}
+          otherKeys={otherKeys}
           shown={shown}
           onSelect={onSelect}
         />
@@ -240,7 +273,12 @@ const FileSections = ({
               {fileSectionLabel[section]}
             </h3>
           ) : null}
-          <FileRows files={files} shown={shown} onSelect={onSelect} />
+          <FileRows
+            files={files}
+            otherKeys={otherKeys}
+            shown={shown}
+            onSelect={onSelect}
+          />
         </section>
       )
     )}
@@ -260,6 +298,8 @@ const FileList = ({
   embedded,
   heading,
   files,
+  otherKeys,
+  ownPart,
   items,
   item,
   pending,
@@ -270,6 +310,8 @@ const FileList = ({
   embedded: boolean;
   heading: ViewerHeading | undefined;
   files: PlanFile[];
+  otherKeys: OtherKeys;
+  ownPart: OwnPart;
   items: PlanItem[];
   item: PlanItem | undefined;
   pending: boolean;
@@ -277,15 +319,9 @@ const FileList = ({
   onSelect: (file: PlanFile) => void;
 }) => {
   const [search, setSearch] = useState("");
-  const needle = search.trim().toLowerCase();
-  const visible =
-    needle === ""
-      ? files
-      : files.filter((file) =>
-          `${file.name} ${fileGroupLabel(file, items)}`
-            .toLowerCase()
-            .includes(needle)
-        );
+  const visible = files.filter((file) =>
+    matchesSearchText(search, file.name, fileGroupLabel(file, items))
+  );
   return (
     <>
       {embedded ? null : (
@@ -323,7 +359,8 @@ const FileList = ({
         {pending ? <ListSkeleton /> : null}
         {item ? (
           <FileSections
-            sections={sectionPlanFiles(visible)}
+            sections={sectionPlanFiles(visible, otherKeys, ownPart)}
+            otherKeys={otherKeys}
             labeled
             shown={shown}
             onSelect={onSelect}
@@ -335,7 +372,8 @@ const FileList = ({
                 {group.label}
               </h3>
               <FileSections
-                sections={sectionPlanFiles(group.files)}
+                sections={sectionPlanFiles(group.files, otherKeys, ownPart)}
+                otherKeys={otherKeys}
                 labeled={false}
                 shown={shown}
                 onSelect={onSelect}
@@ -343,8 +381,11 @@ const FileList = ({
             </section>
           ))
         )}
-        {needle !== "" && visible.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-4 text-sm">No matches</p>
+        {search.trim() !== "" && visible.length === 0 ? (
+          <p className="text-muted-foreground px-2 py-4 text-sm">
+            No matches
+            <NoResultsNotice />
+          </p>
         ) : null}
       </div>
     </>
@@ -352,17 +393,15 @@ const FileList = ({
 };
 
 const NoFile = ({
-  failed,
-  empty,
+  failure,
+  loading,
   closable,
   heading,
-  onRetry,
 }: {
-  failed: boolean;
-  empty: boolean;
+  failure: LoadFailure | null;
+  loading: boolean;
   closable: boolean;
   heading: ViewerHeading | undefined;
-  onRetry: () => void;
 }) => (
   <div className="flex flex-1 flex-col">
     {closable ? (
@@ -377,15 +416,10 @@ const NoFile = ({
       </div>
     ) : null}
     <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-3 text-sm">
-      {failed ? (
-        <>
-          Couldn’t load files.
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Try again
-          </Button>
-        </>
-      ) : null}
-      {empty ? "No files" : null}
+      {failure === null ? null : (
+        <InlineRetry label="Couldn’t load files." failure={failure} />
+      )}
+      {!loading && failure === null ? "No files" : null}
     </div>
   </div>
 );
@@ -401,16 +435,25 @@ export const PlanFilesWorkspace = ({
   continueFrom,
   onChoose,
 }: WorkspaceProps) => {
-  const { query, files: loaded } = useAllPlanFiles(serviceTypeId, planId);
+  const {
+    files: loaded,
+    loading,
+    failure,
+  } = useAllPlanFiles(serviceTypeId, planId);
+  const pending = loading && loaded.length === 0;
+  const otherKeys = filesInOtherKeys(loaded, items);
+  const { voiceParts, ownPart } = useVoiceParts(planId, loaded);
   const files = orderedPlanFiles(
     item === undefined
       ? loaded
       : loaded.filter((file) => fileBelongsToItem(file, item)),
-    items
+    items,
+    otherKeys,
+    ownPart
   );
   // Stepping to the next song reopens the same part or chart, on phones too.
   const [chosen, setChosen] = useState<PlanFile | null>(() =>
-    continuingFile(files, continueFrom)
+    continuingFile(files, continueFrom, voiceParts)
   );
   const [listOpen, setListOpen] = useState(true);
   // Desktop opens on the first file; phones start on the list until one is chosen.
@@ -419,7 +462,7 @@ export const PlanFilesWorkspace = ({
     setChosen(file);
     onChoose?.(file);
   };
-  const showList = files.length > 1 || query.isPending;
+  const showList = files.length > 1 || pending;
   const title = item ? item.title : "Files";
   const back = () => {
     setChosen(null);
@@ -452,9 +495,11 @@ export const PlanFilesWorkspace = ({
             embedded={embedded}
             heading={heading}
             files={files}
+            otherKeys={otherKeys}
+            ownPart={ownPart}
             items={items}
             item={item}
-            pending={query.isPending}
+            pending={pending}
             shown={shown}
             onSelect={choose}
           />
@@ -468,13 +513,10 @@ export const PlanFilesWorkspace = ({
       >
         {shown === null ? (
           <NoFile
-            failed={query.isError}
-            empty={query.isSuccess}
+            failure={failure}
+            loading={loading}
             closable={!embedded}
             heading={heading}
-            onRetry={() => {
-              void query.refetch();
-            }}
           />
         ) : (
           <PlanFileViewer
@@ -510,9 +552,10 @@ export const PlanItemFiles = ({
   item: PlanItem;
   onOpen: (file: PlanFile) => void;
 }) => {
-  const { query, files, complete } = useAllPlanFiles(serviceTypeId, planId);
+  const { files, loading, failure } = useAllPlanFiles(serviceTypeId, planId);
+  const { ownPart } = useVoiceParts(planId, files);
   const own = files.filter((file) => fileBelongsToItem(file, item));
-  if (own.length === 0 && !complete && !query.isError && item.song) {
+  if (own.length === 0 && loading && failure === null && item.song) {
     return (
       <Field>
         <FieldTitle>Files</FieldTitle>
@@ -524,35 +567,26 @@ export const PlanItemFiles = ({
       </Field>
     );
   }
-  if (query.isError) {
+  if (failure !== null) {
     return (
       <Field>
         <FieldTitle>Files</FieldTitle>
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          Couldn’t load files.
-          <Button
-            variant="link"
-            size="xs"
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
+        <InlineRetry label="Couldn’t load files." failure={failure} />
       </Field>
     );
   }
   if (own.length === 0) {
     return null;
   }
+  const otherKeys = filesInOtherKeys(own, [item]);
   return (
     <Field>
       <FieldTitle>Files</FieldTitle>
       {/* Rows inset their text, so the list sits out to align it with the title. */}
       <div className="-mx-2 -mt-2">
         <FileSections
-          sections={sectionPlanFiles(own)}
+          sections={sectionPlanFiles(own, otherKeys, ownPart)}
+          otherKeys={otherKeys}
           labeled
           shown={null}
           onSelect={onOpen}

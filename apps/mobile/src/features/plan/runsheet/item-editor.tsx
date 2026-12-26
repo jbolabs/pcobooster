@@ -1,5 +1,6 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
 import type {
   PlanItem,
   PlanItemServicePosition,
@@ -18,25 +19,28 @@ import { colors } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
 import { useToasts } from "../../../lib/toasts";
 import { songFilesHref } from "../../songs/preview-reads";
-import { songChartHref, songHref } from "../../songs/reads";
+import { planSongHref, songChartHref } from "../../songs/reads";
 import { useSongPath } from "../../songs/use-song-path";
 import type { PlanContentWriter } from "../content-writes";
-import { EditorSection, EditorSheet } from "../editor-sheet";
+import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
-import { requestItemRemove } from "./confirm-remove";
 import { editorTitle } from "./formatting";
 import { ItemDraft } from "./item-draft";
+import { NewcomersSection } from "./newcomers-section";
 import { songReads } from "./reads";
 import { SongFields } from "./song-fields";
 import { SongHistory, usePlanDate } from "./song-history";
+import { TeamNoteFields } from "./team-note-fields";
+import { UsualLength } from "./usual-length";
 
-/** History rows the item's details show before "Show All". */
+/** History rows the item's details show before "Show all". */
 const DETAIL_HISTORY_ROWS = 6;
 const inputStyle = { color: colors.ink, fontSize: 17, minHeight: 32 } as const;
 
 export const ItemEditor = ({
   item,
+  newcomers,
   ids,
   writer,
   canEdit,
@@ -45,6 +49,8 @@ export const ItemEditor = ({
   onReplace,
 }: {
   item: PlanItem;
+  /** Who of its players is new to it. */
+  newcomers: SongNewcomers | undefined;
   ids: PlanIds;
   writer: PlanContentWriter;
   canEdit: boolean;
@@ -104,10 +110,8 @@ export const ItemEditor = ({
     onClose();
   };
   const remove = () => {
-    requestItemRemove(item, () => {
-      editor.current?.discard();
-      onRemove();
-    });
+    editor.current?.discard();
+    onRemove();
   };
   return (
     <EditorSheet
@@ -120,7 +124,7 @@ export const ItemEditor = ({
                 ? []
                 : [
                     {
-                      title: "Replace Song",
+                      title: "Replace song",
                       onPress: onReplace,
                       testID: "plan-item-replace",
                     },
@@ -159,9 +163,7 @@ export const ItemEditor = ({
         </EditorSection>
       ) : (
         <>
-          <AppText font="rowDetail" color={colors.inkSecondary}>
-            {item.song.author}
-          </AppText>
+          <EditorNote>{item.song.author}</EditorNote>
           {features.chordCharts ? (
             <EditorSection title="Prepare">
               <PillButton
@@ -222,6 +224,7 @@ export const ItemEditor = ({
           </EditorSection>
         </>
       )}
+      <NewcomersSection newcomers={newcomers} />
       {item.itemType === "header" ? null : (
         <EditorSection title="Timing">
           <TextInput
@@ -244,6 +247,16 @@ export const ItemEditor = ({
               {error}
             </AppText>
           )}
+          <UsualLength
+            item={item}
+            serviceTypeId={ids.serviceTypeId}
+            canEdit={canEdit}
+            onUse={(lengthText) => {
+              change({ lengthText });
+              playHaptic("selection");
+              void persist();
+            }}
+          />
           <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
             <Picker
               selection={
@@ -285,6 +298,13 @@ export const ItemEditor = ({
           }}
         />
       </EditorSection>
+      <TeamNoteFields
+        item={item}
+        ids={ids}
+        planDate={planDate}
+        writer={writer}
+        canEdit={canEdit}
+      />
       {item.song === null ? null : (
         <>
           <PillButton
@@ -292,7 +312,7 @@ export const ItemEditor = ({
             kind="outline"
             onPress={() => {
               close();
-              router.push(songPath(songHref(item.song?.id ?? "")));
+              router.push(songPath(planSongHref(item.song?.id ?? "", item)));
             }}
           />
           <PillButton

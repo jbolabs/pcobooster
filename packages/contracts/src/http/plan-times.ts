@@ -38,8 +38,6 @@ export const planTimesUpdateInputSchema = Schema.Struct({
   timeType: Schema.optional(planTimeTypeSchema),
   assignedTeamIds: optionalIds,
   assignedPositionIds: optionalIds,
-  assignedNeededPositionIds: optionalIds,
-  clearedNeededPositionIds: optionalIds,
   assignedPlanPersonIds: optionalIds,
   clearedPlanPersonIds: optionalIds,
 });

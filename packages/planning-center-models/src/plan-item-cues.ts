@@ -42,6 +42,26 @@ export const withNote = (
   };
 };
 
+/** The song's team notes on another plan, for the teams that still have a category. */
+export const songNotesOn = (
+  items: readonly PlanItem[],
+  songId: string,
+  categories: ReadonlySet<string>
+): readonly PlanItemNote[] => {
+  for (const item of items) {
+    if (item.song?.id === songId) {
+      const notes = (item.notes ?? []).filter(
+        ({ category, content }) =>
+          content.trim() !== "" && categories.has(category)
+      );
+      if (notes.length > 0) {
+        return notes;
+      }
+    }
+  }
+  return [];
+};
+
 /** How long the item ran, averaged over the plan's services; null when LIVE didn't record it. */
 export const ranLength = (item: PlanItem): number | null => {
   const lengths = item.liveLengths ?? [];
@@ -50,42 +70,6 @@ export const ranLength = (item: PlanItem): number | null => {
     : Math.round(
         lengths.reduce((sum, length) => sum + length, 0) / lengths.length
       );
-};
-
-/** The same song, whatever it's called this week; anything else goes by its title. */
-const isSameItem = (a: PlanItem, b: PlanItem): boolean => {
-  if (a.song !== null || b.song !== null) {
-    return a.song?.id === b.song?.id;
-  }
-  const title = a.title.trim().toLowerCase();
-  return (
-    title !== "" &&
-    a.itemType === b.itemType &&
-    title === b.title.trim().toLowerCase()
-  );
-};
-
-const LENGTH_STEP_SECONDS = 5;
-
-/**
- * How long an item usually runs, from the plans it was in before, to the nearest five seconds.
- * Null when LIVE never recorded it there.
- */
-export const usualLength = (
-  item: PlanItem,
-  pastPlans: readonly (readonly PlanItem[])[]
-): number | null => {
-  const lengths = pastPlans.flatMap((items) =>
-    items.flatMap((past) =>
-      isSameItem(past, item) ? (past.liveLengths ?? []) : []
-    )
-  );
-  if (lengths.length === 0) {
-    return null;
-  }
-  const average =
-    lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
-  return Math.round(average / LENGTH_STEP_SECONDS) * LENGTH_STEP_SECONDS;
 };
 
 /** Each time the item ran: "4:10 and 4:32"; null when LIVE didn't record it. */

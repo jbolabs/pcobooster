@@ -79,6 +79,7 @@ export const teamPositionSchema = Schema.Struct({
 export const teamPositionGroupSchema = Schema.Struct({
   teamId: Schema.String,
   teamName: Schema.String,
+  splitByTime: Schema.optional(Schema.Boolean),
   positions: mutableArray(teamPositionSchema),
 });
 
@@ -134,6 +135,41 @@ export const createdPlanSchema = Schema.Struct({
   hasTimes: Schema.Boolean,
 });
 
+/** Planning Center refuses longer ones. */
+export const PLAN_TITLE_MAX_LENGTH = 100;
+export const SERIES_TITLE_MAX_LENGTH = 255;
+
+/** What is left out stays as it is; an empty string clears. */
+export const updatePlanInputSchema = Schema.Struct({
+  ...planInputSchema.fields,
+  title: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(PLAN_TITLE_MAX_LENGTH))
+  ),
+  seriesTitle: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(SERIES_TITLE_MAX_LENGTH))
+  ),
+});
+
+/** The titles as Planning Center saved them; empty when there is none. */
+export const planTitlesSchema = Schema.Struct({
+  title: Schema.String,
+  seriesTitle: Schema.String,
+});
+
+/** What leaders wrote on the plan itself under one of the church's categories, such as Parking. */
+export const planNoteCategorySchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  notes: mutableArray(
+    Schema.Struct({
+      id: Schema.String,
+      content: Schema.String,
+      /** The names of the teams the note is for; empty when it names none. */
+      teams: mutableArray(Schema.String),
+    })
+  ),
+});
+
 const PLAN = ["serviceTypeId", "planId"] as const;
 const SERVICE_TYPE = ["serviceTypeId"] as const;
 
@@ -181,6 +217,16 @@ export const catalog = planningCenterGroup(
     params: planInputSchema.fields,
     success: Schema.NullOr(planSchema),
   }),
+  write.patch("updatePlan", "/service-types/:serviceTypeId/plans/:planId", {
+    params: Struct.pick(updatePlanInputSchema.fields, PLAN),
+    payload: Struct.omit(updatePlanInputSchema.fields, PLAN),
+    success: planTitlesSchema,
+  }),
+  /** In the church's own order; empty when the plan has no notes. */
+  read("planNotes", "/service-types/:serviceTypeId/plans/:planId/notes", {
+    params: planInputSchema.fields,
+    success: mutableArray(planNoteCategorySchema),
+  }),
   /** Nearest first; empty when the plan doesn't exist or nothing is on that side. */
   read(
     "adjacentPlans",
@@ -199,7 +245,12 @@ export const catalog = planningCenterGroup(
       query: Struct.omit(teamPositionsInputSchema.fields, PLAN),
       success: mutableArray(teamPositionGroupSchema),
     }
-  )
+  ),
+  /** Every team's positions, whether or not a plan uses them. */
+  read("positions", "/service-types/:serviceTypeId/positions", {
+    params: Struct.pick(plansInputSchema.fields, SERVICE_TYPE),
+    success: mutableArray(teamPositionGroupSchema),
+  })
 );
 
 export type ServiceType = typeof serviceTypeSchema.Type;
@@ -210,8 +261,11 @@ export type TeamPosition = typeof teamPositionSchema.Type;
 export type TeamPositionGroup = typeof teamPositionGroupSchema.Type;
 export type PlanHistoryPage = typeof planHistoryPageSchema.Type;
 export type PlanTemplate = typeof planTemplateSchema.Type;
+export type PlanNoteCategory = typeof planNoteCategorySchema.Type;
 export type CreatedPlan = typeof createdPlanSchema.Type;
 export type CreatePlanInput = typeof createPlanInputSchema.Type;
+export type UpdatePlanInput = typeof updatePlanInputSchema.Type;
+export type PlanTitles = typeof planTitlesSchema.Type;
 export type PlansInput = typeof plansInputSchema.Type;
 export type PlanInput = typeof planInputSchema.Type;
 export type AdjacentPlansInput = typeof adjacentPlansInputSchema.Type;

@@ -1,4 +1,4 @@
-import { speculativeQuery } from "@pcobooster/client/query";
+import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { linkOptions, useRouter } from "@tanstack/react-router";
@@ -10,7 +10,6 @@ import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dash
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { pageKey } from "@/lib/page-target";
 import type { PageTarget, PlanTarget } from "@/lib/page-target";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";

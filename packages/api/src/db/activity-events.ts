@@ -13,6 +13,8 @@ export type ActivityEventType =
   | "schedule_attempt"
   | "schedule_status_change"
   | "schedule_remove"
+  | "schedule_move"
+  | "schedule_trade"
   | "schedule_answer"
   | "schedule_signup"
   | "auth_session_created"

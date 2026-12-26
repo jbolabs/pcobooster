@@ -1,8 +1,9 @@
 /**
  * The update signing key and the certificate builds embed (`certs/updates-certificate.pem`,
  * `codeSigningMetadata` in `app.config.ts`): RSASSA-PKCS1-v1_5 with SHA-256 over a body's UTF-8
- * bytes, base64, as the Expo Updates protocol's `rsa-v1_5-sha256`. The private key lives only in
- * the operator's Keychain (`mobile-updates` scope) and reaches no other process.
+ * bytes, base64, as the Expo Updates protocol's `rsa-v1_5-sha256`. The private key lives in the
+ * operator's Keychain (`mobile-updates` scope) and in GitHub's iOS release environments, and
+ * reaches no other process.
  */
 import {
   createPrivateKey,
@@ -53,7 +54,7 @@ export const signerFromEnvironment = (
   const encoded = env[SIGNING_KEY_VARIABLE] ?? "";
   if (encoded === "") {
     throw new Error(
-      `Load the Keychain mobile-updates scope (${SIGNING_KEY_VARIABLE}): every update is signed on this Mac.`
+      `Load the Keychain mobile-updates scope (${SIGNING_KEY_VARIABLE}), or run this in a GitHub job whose environment holds it: every update is signed.`
     );
   }
   const sign = signerFromPem(Buffer.from(encoded, "base64").toString("utf-8"));

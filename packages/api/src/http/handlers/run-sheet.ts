@@ -1,4 +1,8 @@
-import { adjustPlanNeededPositions } from "@pcobooster/api/application/needed-positions";
+import {
+  adjustPlanNeededPositions,
+  closePlanSpots,
+  openPlanSpots,
+} from "@pcobooster/api/application/needed-positions";
 import {
   readPlanFileLink,
   readPlanFiles,
@@ -10,12 +14,14 @@ import {
   deleteRunSheetItem,
   deleteRunSheetTime,
   listNoteCategories,
+  listPastSongs,
   listPlanItems,
   listPlanTimes,
   prepareRunSheetItemCreate,
   prepareRunSheetItemUpdate,
   readPlanLive,
   reorderRunSheetItems,
+  setRunSheetItemLeader,
   setRunSheetItemNote,
   updateRunSheetPersonTimes,
   updateRunSheetTime,
@@ -30,6 +36,7 @@ export const RunSheetHandlers = Layer.mergeAll(
   HttpApiBuilder.group(ProductApi, "planItems", (handlers) =>
     handlers
       .handle("list", ({ params }) => listPlanItems(params))
+      .handle("pastSongs", ({ payload }) => listPastSongs(payload))
       .handle("create", ({ params, payload }) =>
         preparedWrite(
           prepareRunSheetItemCreate({ ...params, ...payload }),
@@ -49,6 +56,9 @@ export const RunSheetHandlers = Layer.mergeAll(
       .handle("noteCategories", ({ params }) => listNoteCategories(params))
       .handle("setNote", ({ params, payload }) =>
         setRunSheetItemNote({ ...params, ...payload })
+      )
+      .handle("setLeader", ({ params, payload }) =>
+        setRunSheetItemLeader({ ...params, ...payload })
       )
   ),
   HttpApiBuilder.group(ProductApi, "planFiles", (handlers) =>
@@ -80,8 +90,15 @@ export const RunSheetHandlers = Layer.mergeAll(
     )
   ),
   HttpApiBuilder.group(ProductApi, "neededPositions", (handlers) =>
-    handlers.handle("adjust", ({ params, payload }) =>
-      adjustPlanNeededPositions({ ...params, ...payload })
-    )
+    handlers
+      .handle("adjust", ({ params, payload }) =>
+        adjustPlanNeededPositions({ ...params, ...payload })
+      )
+      .handle("open", ({ params, payload }) =>
+        openPlanSpots({ ...params, ...payload })
+      )
+      .handle("close", ({ params, payload }) =>
+        closePlanSpots({ ...params, ...payload })
+      )
   )
 );

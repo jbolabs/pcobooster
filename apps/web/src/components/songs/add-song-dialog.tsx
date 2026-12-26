@@ -1,8 +1,10 @@
 import { failureMessage } from "@pcobooster/client/product-client";
+import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,8 +23,10 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useCreateSong } from "@/hooks/use-chord-chart-song";
+import { newLibrarySong, useCreateSong } from "@/hooks/use-chord-chart-song";
+import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useSongSearch } from "@/hooks/use-song-search";
+import { loadFailureOf } from "@/lib/load-failure";
 import { rememberRecentSong } from "@/lib/recent-songs";
 
 const CCLI_NUMBER_PATTERN = /^\d{1,9}$/u;
@@ -72,13 +76,25 @@ const TextField = ({
 };
 
 /** Songs already in Planning Center with a similar title, so nobody adds a duplicate. */
-const SimilarSongs = ({ title }: { title: string }) => {
-  const navigate = useNavigate();
+const SimilarSongs = ({
+  title,
+  onPick,
+}: {
+  title: string;
+  onPick: (song: SongCatalogEntry) => void;
+}) => {
   const query = useDeferredValue(title.trim());
   // A CCLI number is looked up by Services, not matched against titles.
   const searchable = query !== "" && parseCcliNumber(query) === undefined;
-  const { data: songs = [] } = useSongSearch(searchable ? query : "");
+  const search = useSongSearch(searchable ? query : "");
+  const { data: songs = [] } = search;
+  const failure = loadFailureOf([search]);
   const similar = songs.slice(0, MAX_SIMILAR_SONGS);
+  if (searchable && failure !== null) {
+    return (
+      <InlineRetry label="Couldn’t check for duplicates." failure={failure} />
+    );
+  }
   if (!searchable || similar.length === 0) {
     return null;
   }
@@ -93,13 +109,10 @@ const SimilarSongs = ({ title }: { title: string }) => {
           size="xs"
           variant="outline"
           render={
-            <button type="button" aria-label={`Open ${song.title} instead`} />
+            <button type="button" aria-label={`Use ${song.title} instead`} />
           }
           onClick={() => {
-            void navigate({
-              to: "/songs/$songId",
-              params: { songId: song.id },
-            });
+            onPick(song);
           }}
         >
           <ItemContent>
@@ -119,21 +132,33 @@ export interface AddSongDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Usually the search that found nothing. */
   initialTitle: string;
+  /** Puts the new song, or a similar one picked instead, on a plan rather than opening it. */
+  onChoose?: (song: SongCatalogEntry) => void;
 }
 
-/** Adds a song to Planning Center with a Default arrangement, then opens its chart. */
+const EMPTY_FIELDS: SongFields = {
+  title: "",
+  author: "",
+  copyright: "",
+  ccliNumber: "",
+};
+
+/**
+ * Adds a song to Planning Center with a Default arrangement, then opens its chart or hands
+ * it to `onChoose`.
+ */
 export const AddSongDialog = ({
   open,
   onOpenChange,
   initialTitle,
+  onChoose,
 }: AddSongDialogProps) => {
   const navigate = useNavigate();
   const createSong = useCreateSong();
+  const createSongOnce = useMutateOnce(createSong);
   const [fields, setFields] = useState<SongFields>({
+    ...EMPTY_FIELDS,
     title: initialTitle,
-    author: "",
-    copyright: "",
-    ccliNumber: "",
   });
   const [prefilledFrom, setPrefilledFrom] = useState(initialTitle);
   if (prefilledFrom !== initialTitle) {
@@ -150,10 +175,10 @@ export const AddSongDialog = ({
     fields.ccliNumber.trim() !== "" && ccliNumber === undefined;
 
   const submit = () => {
-    if (title === "" || ccliInvalid || createSong.isPending) {
+    if (title === "" || ccliInvalid) {
       return;
     }
-    createSong.mutate(
+    createSongOnce(
       {
         title,
         author: fields.author.trim(),
@@ -164,6 +189,11 @@ export const AddSongDialog = ({
         onSuccess: ({ song, arrangements }) => {
           rememberRecentSong(song);
           onOpenChange(false);
+          setFields(EMPTY_FIELDS);
+          if (onChoose !== undefined) {
+            onChoose(newLibrarySong(song));
+            return;
+          }
           void navigate({
             to: "/songs/$songId/chart",
             params: { songId: song.id },
@@ -193,10 +223,11 @@ export const AddSongDialog = ({
           }}
         >
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Add song</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>New song</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Adds the song to your Planning Center library with a Default
-              arrangement, then opens its chord chart.
+              {onChoose === undefined
+                ? "Adds the song to your Planning Center library with a Default arrangement, then opens its chord chart."
+                : "Adds the song to your Planning Center library and this plan."}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="flex flex-col gap-3 max-md:px-4">
@@ -214,7 +245,20 @@ export const AddSongDialog = ({
                 {`Planning Center looks up CCLI song ${String(lookupNumber)} and fills in its title, writers, and copyright.`}
               </p>
             )}
-            <SimilarSongs title={fields.title} />
+            <SimilarSongs
+              title={fields.title}
+              onPick={(song) => {
+                if (onChoose !== undefined) {
+                  onOpenChange(false);
+                  onChoose(song);
+                  return;
+                }
+                void navigate({
+                  to: "/songs/$songId",
+                  params: { songId: song.id },
+                });
+              }}
+            />
             {lookupNumber === undefined ? (
               <>
                 <TextField

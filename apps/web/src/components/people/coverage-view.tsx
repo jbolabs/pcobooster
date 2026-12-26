@@ -2,28 +2,35 @@ import type {
   PeopleDashboardRosterPerson,
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
+import {
+  computeTeamCoverage,
+  describePositionDepth,
+  describePositionPerson,
+  describeTeamCoverage,
+} from "@pcobooster/planning-center-models/team-coverage";
+import type { PositionCoverage } from "@pcobooster/planning-center-models/team-coverage";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import type { ReactElement } from "react";
 
+import { InlineRetry } from "@/components/inline-retry";
 import { CoverageNote } from "@/components/people/dashboard-progress";
 import {
   CoverageViewSkeleton,
   PositionRowsSkeleton,
 } from "@/components/people/people-skeletons";
-import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Item, ItemList } from "@/components/ui/item";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useTeamPositionPeople } from "@/hooks/use-team-position-people";
+import { readFailureOf } from "@/lib/load-failure";
 import type {
   PeopleDashboardData,
   PeopleDashboardRow,
 } from "@/lib/people-dashboard";
 import { ReplayMask } from "@/lib/replay-mask";
-import { computeTeamCoverage, describeTeamCoverage } from "@/lib/team-coverage";
-import type { PositionCoverage, PositionPerson } from "@/lib/team-coverage";
-import { formatDayKey } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
 
 type GetPersonIntentProps = GetIntentPrefetchProps<PeopleDashboardRosterPerson>;
@@ -33,38 +40,11 @@ const teamName = (team: PeopleDashboardTeam) =>
     ? team.name
     : `${team.name} · ${team.serviceTypeName}`;
 
-const describeDepth = ({
-  depth,
-  activeCount,
-  filledByTags,
-  people,
-}: PositionCoverage) => {
-  if (depth === "loading") {
-    return "Loading";
-  }
-  if (depth === "idle") {
-    if (people.length > 0) {
-      return "Not served lately";
-    }
-    return filledByTags ? "Filled by tags" : "No one assigned";
-  }
-  return activeCount === 1 ? "One person" : `${activeCount} people`;
-};
-
-const describePerson = ({ lastServedOn, assignedOn }: PositionPerson) => {
-  if (lastServedOn !== null) {
-    return `Last served this ${formatDayKey(lastServedOn)}`;
-  }
-  return assignedOn === null
-    ? "Not in the last 6 months"
-    : `Not in the last 6 months. Assigned ${formatDayKey(assignedOn)}.`;
-};
-
 const PositionRow = ({
   position,
   getPersonIntentProps,
 }: {
-  position: PositionCoverage;
+  position: PositionCoverage<PeopleDashboardRosterPerson>;
   getPersonIntentProps: GetPersonIntentProps;
 }) => (
   <li className="flex flex-col gap-x-6 gap-y-1 px-3.5 py-2.5 text-sm @2xl:flex-row">
@@ -85,7 +65,7 @@ const PositionRow = ({
             : "text-muted-foreground"
         )}
       >
-        {describeDepth(position)}
+        {describePositionDepth(position)}
       </span>
     </div>
     <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
@@ -95,7 +75,7 @@ const PositionRow = ({
             label={
               position.depth === "loading"
                 ? "Loading schedule"
-                : describePerson(entry)
+                : describePositionPerson(entry)
             }
             trigger={
               <Link
@@ -117,11 +97,13 @@ const PositionRow = ({
   </li>
 );
 
-const matchesPosition = (position: PositionCoverage, query: string) =>
-  [position.name, ...position.people.map(({ person }) => person.name)]
-    .join(" ")
-    .toLowerCase()
-    .includes(query);
+const matchesPosition = (
+  position: PositionCoverage<PeopleDashboardRosterPerson>,
+  query: string
+) =>
+  [position.name, ...position.people.map(({ person }) => person.name)].some(
+    (name) => matchesSearchText(query, name)
+  );
 
 const TeamCoverage = ({
   team,
@@ -137,7 +119,9 @@ const TeamCoverage = ({
   todayKey: string;
   getPersonIntentProps: GetPersonIntentProps;
 }) => {
-  const { data, isError, isFetching, refetch } = useTeamPositionPeople(team.id);
+  const positions = useTeamPositionPeople(team.id);
+  const { data } = positions;
+  const failure = readFailureOf([positions]);
   const coverage = useMemo(() => {
     const personIds = new Set(team.personIds);
     return data === undefined
@@ -167,27 +151,14 @@ const TeamCoverage = ({
         summary={settled ? describeTeamCoverage(coverage) : undefined}
       />
       <PanelBody>
-        {shown === undefined && !isError ? <PositionRowsSkeleton /> : null}
-        {shown === undefined && isError ? (
-          <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 text-sm"
-            aria-live="polite"
-          >
-            <span className="text-destructive">
-              Couldn&apos;t load positions.
-            </span>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              {isFetching ? "Trying again…" : "Try again"}
-            </Button>
-          </div>
+        {shown === undefined && failure === null ? (
+          <PositionRowsSkeleton />
         ) : null}
+        {failure === null ? null : (
+          <div className="px-3.5 py-3">
+            <InlineRetry label="Couldn’t load positions." failure={failure} />
+          </div>
+        )}
         {coverage?.length === 0 ? (
           <p className="text-muted-foreground px-3.5 py-3 text-sm">
             This team has no positions.
@@ -212,6 +183,7 @@ export const PeopleCoverageView = ({
   dashboard,
   teamIds,
   query,
+  noMatches,
   todayKey,
   isLoadingSample,
   canLoadMore,
@@ -223,6 +195,8 @@ export const PeopleCoverageView = ({
   /** The scope's teams; null for every team, where the viewer picks one first. */
   teamIds: readonly string[] | null;
   query: string;
+  /** Shown when the search leaves nothing. */
+  noMatches: ReactElement;
   todayKey: string;
   isLoadingSample: boolean;
   canLoadMore: boolean;
@@ -235,10 +209,19 @@ export const PeopleCoverageView = ({
   }
   if (teamIds === null) {
     const normalizedQuery = query.trim().toLowerCase();
-    const matches = dashboard.teams.filter((team) =>
-      teamName(team).toLowerCase().includes(normalizedQuery)
+    const namedIds = new Set(
+      dashboard.scopeRows.flatMap(({ person }) =>
+        matchesSearchText(normalizedQuery, person.name) ? [person.id] : []
+      )
     );
-    return (
+    const matches = dashboard.teams.filter(
+      (team) =>
+        matchesSearchText(normalizedQuery, teamName(team)) ||
+        team.personIds.some((id) => namedIds.has(id))
+    );
+    return normalizedQuery !== "" && matches.length === 0 ? (
+      noMatches
+    ) : (
       <div className="flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">Choose a team.</p>
         <ItemList>
@@ -279,16 +262,22 @@ export const PeopleCoverageView = ({
           />
         </p>
       ) : null}
-      {teams.map((team) => (
-        <TeamCoverage
-          key={team.id}
-          team={team}
-          rows={dashboard.scopeRows}
-          query={query}
-          todayKey={todayKey}
-          getPersonIntentProps={getPersonIntentProps}
-        />
-      ))}
+      <div className="flex flex-col gap-3">
+        {teams.map((team) => (
+          <TeamCoverage
+            key={team.id}
+            team={team}
+            rows={dashboard.scopeRows}
+            query={query}
+            todayKey={todayKey}
+            getPersonIntentProps={getPersonIntentProps}
+          />
+        ))}
+        {/* A team with no matching position shows nothing, so this is alone when none has one. */}
+        {query === "" ? null : (
+          <div className="hidden only:block">{noMatches}</div>
+        )}
+      </div>
     </div>
   );
 };

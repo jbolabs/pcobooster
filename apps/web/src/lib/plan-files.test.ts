@@ -9,6 +9,7 @@ import {
   opensAsPdf,
   planFileKind,
   sectionPlanFiles,
+  songsWithoutFiles,
   youtubeEmbedUrl,
 } from "@/lib/plan-files";
 
@@ -158,6 +159,30 @@ describe("Plan file groups", () => {
   });
 });
 
+describe("Songs without files", () => {
+  const items: PlanItem[] = [
+    { ...planItem("a", "Kindle", "s1"), itemType: "song" },
+    { ...planItem("b", "Quiet Harbor", "s2"), itemType: "song" },
+    { ...planItem("c", "Welcome", "s3"), itemType: "item" },
+  ];
+  const kindleChart: PlanFile = { ...file, ownerType: "Song", ownerId: "s1" };
+
+  it("finds the songs with no file of their own", () => {
+    expect([...songsWithoutFiles(items, [kindleChart])]).toStrictEqual(["b"]);
+    expect([
+      ...songsWithoutFiles(items, [
+        kindleChart,
+        { ...file, id: "2", ownerType: "Item", ownerId: "b" },
+      ]),
+    ]).toStrictEqual([]);
+  });
+
+  it("points at none when no song has a file, as where files are kept elsewhere", () => {
+    expect([...songsWithoutFiles(items, [file])]).toStrictEqual([]);
+    expect(songsWithoutFiles(items, [kindleChart]).size).toBe(1);
+  });
+});
+
 describe("File sections", () => {
   it("puts charts first, then audio, mix parts by instrument, and video", () => {
     const files: PlanFile[] = [
@@ -240,6 +265,13 @@ describe("File sections", () => {
   });
 });
 
+const upload = (id: string, name: string) => ({
+  ...file,
+  id,
+  name,
+  filename: name,
+});
+
 describe("Continuing through a set", () => {
   const chordInE = {
     ...file,
@@ -303,6 +335,23 @@ describe("Continuing through a set", () => {
       },
     ];
     expect(continuingFile(next, chordInE)?.id).toBe("21");
+  });
+
+  it("keeps the same voice when each song names its files differently", () => {
+    const next = [
+      upload("51", "Closer-sop.mp3"),
+      upload("52", "Closer-alt.pdf"),
+      upload("53", "Closer-alt.mp3"),
+    ];
+    const voices = new Map([
+      ["50", ["alto"]],
+      ["51", ["soprano"]],
+      ["52", ["alto"]],
+      ["53", ["alto"]],
+    ] as const);
+    expect(
+      continuingFile(next, upload("50", "Opener ALTO.mp3"), voices)?.id
+    ).toBe("53");
   });
 
   it("falls back when a missing part has no counterpart", () => {

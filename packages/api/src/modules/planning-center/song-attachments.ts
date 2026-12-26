@@ -3,12 +3,16 @@ import { readProviderPdf } from "@pcobooster/api/modules/planning-center/plan-fi
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterSongsService } from "@pcobooster/api/planning-center/services/songs-service";
 import { ExternalServiceFailure } from "@pcobooster/contracts/faults/external-service-failure";
+import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import { PLAN_FILE_LINK_TYPES } from "@pcobooster/contracts/http/plan-files";
 import type {
   SONG_ATTACHMENT_KINDS,
+  songAttachmentAddInputSchema,
   songAttachmentLinkInputSchema,
   songAttachmentLinkSchema,
+  songAttachmentRemoveInputSchema,
+  songLinkAddInputSchema,
   songAttachmentSchema,
   songAttachmentsInputSchema,
   songAttachmentsSchema,
@@ -26,6 +30,10 @@ export type SongAttachments = typeof songAttachmentsSchema.Type;
 export type SongAttachmentsInput = typeof songAttachmentsInputSchema.Type;
 export type SongAttachmentLinkInput = typeof songAttachmentLinkInputSchema.Type;
 export type SongAttachmentLink = typeof songAttachmentLinkSchema.Type;
+export type SongAttachmentAddInput = typeof songAttachmentAddInputSchema.Type;
+export type SongLinkAddInput = typeof songLinkAddInputSchema.Type;
+export type SongAttachmentRemoveInput =
+  typeof songAttachmentRemoveInputSchema.Type;
 type SongAttachmentKind = (typeof SONG_ATTACHMENT_KINDS)[number];
 
 export type SongAttachmentsService = Pick<
@@ -130,7 +138,7 @@ export const storedFileKind = (
  * Only https addresses with a host and no embedded user name or password leave the server as
  * links: a link carries no credentials but its own signature.
  */
-const secureLink = (value: string | null): string | null => {
+export const secureLink = (value: string | null): string | null => {
   if (value === null || !URL.canParse(value)) {
     return null;
   }
@@ -202,7 +210,7 @@ export const toSongAttachment = (
   };
 };
 
-const arrangementPath = (songId: string, arrangementId: string) =>
+export const arrangementPath = (songId: string, arrangementId: string) =>
   `/services/v2/songs/${songId}/arrangements/${arrangementId}`;
 
 const belongsTo = (key: PCResource, arrangementId: string): boolean => {
@@ -274,6 +282,79 @@ export const getSongAttachments = (
     };
   });
 
+interface AttachmentOwner {
+  readonly songId: string;
+  readonly arrangementId: string;
+  readonly keyId?: string;
+}
+
+/** Where a key's files hang, or the arrangement's own; `NotFound` for an id that is not one. */
+const attachmentsPath = ({
+  songId,
+  arrangementId,
+  keyId,
+}: AttachmentOwner): Effect.Effect<string, NotFound> => {
+  if (![songId, arrangementId, keyId ?? arrangementId].every(validId)) {
+    return Effect.fail(notFound());
+  }
+  const base = arrangementPath(songId, arrangementId);
+  return Effect.succeed(
+    keyId === undefined
+      ? `${base}/attachments`
+      : `${base}/keys/${keyId}/attachments`
+  );
+};
+
+/** Adds a file for every key, or for one. */
+export const addSongAttachment = (
+  input: SongAttachmentAddInput,
+  bytes: readonly Uint8Array<ArrayBuffer>[],
+  songs: Pick<PlanningCenterSongsService, "createAttachment">
+): Effect.Effect<
+  SongAttachment,
+  PlanningCenterError | NotFound | InvalidInput
+> =>
+  Effect.gen(function* addAttachment() {
+    const path = yield* attachmentsPath(input);
+    const file = new File([...bytes], input.filename, {
+      type: input.contentType ?? "",
+    });
+    if (file.size === 0) {
+      return yield* new InvalidInput({ message: "This file is empty." });
+    }
+    const added = toSongAttachment(
+      yield* songs.createAttachment(path, file),
+      input.keyId ?? null
+    );
+    return added ?? (yield* notFound());
+  });
+
+/** Adds a link for every key, or for one. */
+export const addSongLink = (
+  input: SongLinkAddInput,
+  songs: Pick<PlanningCenterSongsService, "createLink">
+): Effect.Effect<SongAttachment, PlanningCenterError | NotFound> =>
+  Effect.gen(function* addLink() {
+    const path = yield* attachmentsPath(input);
+    const added = toSongAttachment(
+      yield* songs.createLink(path, { url: input.url, name: input.name }),
+      input.keyId ?? null
+    );
+    return added ?? (yield* notFound());
+  });
+
+/** Removes one file from the song, on every plan that has it. */
+export const removeSongAttachment = (
+  input: SongAttachmentRemoveInput,
+  songs: Pick<PlanningCenterSongsService, "deleteAttachment">
+): Effect.Effect<void, PlanningCenterError | NotFound> =>
+  Effect.gen(function* removablePath() {
+    const path = yield* attachmentsPath(input);
+    return validId(input.attachmentId)
+      ? `${path}/${input.attachmentId}`
+      : yield* notFound();
+  }).pipe(Effect.flatMap((path) => songs.deleteAttachment(path)));
+
 /**
  * Planning Center's short-lived signed link to one stored file (its `open` action). Audio and
  * video stream on the device, and documents download there without this app's credentials.
@@ -289,20 +370,12 @@ export const getSongAttachmentLink = (
   PlanningCenterError | NotFound | ExternalServiceFailure
 > =>
   Effect.gen(function* openAttachment() {
-    const ids = [input.songId, input.arrangementId, input.attachmentId];
-    if (input.keyId !== undefined) {
-      ids.push(input.keyId);
-    }
-    if (!ids.every(validId)) {
+    const path = yield* attachmentsPath(input);
+    if (!validId(input.attachmentId)) {
       return yield* notFound();
     }
-    const base = arrangementPath(input.songId, input.arrangementId);
-    const owner =
-      input.keyId === undefined ? base : `${base}/keys/${input.keyId}`;
     const url = secureLink(
-      yield* songs.openChartAttachment(
-        `${owner}/attachments/${input.attachmentId}`
-      )
+      yield* songs.openChartAttachment(`${path}/${input.attachmentId}`)
     );
     if (url === null) {
       return yield* new ExternalServiceFailure({

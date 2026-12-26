@@ -16,6 +16,8 @@ const MAX_ROSTER_REQUESTS = 100;
 export const MAX_SERVICE_TYPES = 1000;
 /** Listed plans a window cursor carries; a call lists no more than it can hand back. */
 export const MAX_WINDOW_CONTINUATION_PLANS = 1000;
+/** Plans one `people.planWindowHistory` call can be told to leave the rosters of out. */
+export const MAX_KNOWN_WINDOW_PLANS = 1000;
 /** Repeating blockouts one person's candidate-details cursor holds, at most. */
 export const MAX_PENDING_BLOCKOUTS = 1000;
 /** Plans whose times one person's history or detail page reads across calls. */
@@ -172,9 +174,12 @@ export const windowRosterRowSchema = Schema.Struct({
 
 export const planWindowHistoryBatchSchema = Schema.Struct({
   generatedAt: Schema.String,
-  /** Rosters read by this call, including plans with no one scheduled. */
+  /** Rosters read by this call, including plans with no one scheduled and `knownPlanIds`. */
   loadedPlanCount: finiteNumber,
-  /** Plans and times the rows point at; the browser expands rows into history items. */
+  /**
+   * Plans and times the rows point at, and the window's `knownPlanIds`, which come without
+   * rows; the browser expands rows into history items.
+   */
   plans: mutableArray(windowPlanSummarySchema),
   planTimes: mutableArray(windowPlanTimeSchema),
   people: mutableArray(
@@ -209,6 +214,25 @@ export const candidateDetailSchema = Schema.Struct({
   isBlockedForDate: Schema.Boolean,
   /** The person's own schedule history, only when it was asked for. */
   history: Schema.optional(candidateHistorySchema),
+});
+
+/** When people are blocked out, without why. */
+export const blockedTimesBatchSchema = Schema.Struct({
+  /** People whose every blockout in the window is listed. */
+  people: mutableArray(
+    Schema.Struct({
+      personId: Schema.String,
+      blocked: mutableArray(
+        Schema.Struct({
+          startsAt: Schema.Date,
+          endsAt: Schema.Date,
+          timeZone: Schema.NullOr(Schema.String),
+        })
+      ),
+    })
+  ),
+  /** Requested people left for a follow-up call to stay within the budget. */
+  deferredPersonIds: mutableArray(Schema.String),
 });
 
 /**
@@ -314,6 +338,8 @@ export const servingRhythmSchema = Schema.Struct({
   /** Upcoming schedules still unconfirmed. */
   pendingUpcoming: finiteNumber,
   nextPendingOn: Schema.NullOr(calendarDayKeySchema),
+  /** Upcoming org days they said no to, soonest first. */
+  declinedAhead: mutableArray(calendarDayKeySchema),
 });
 
 /** A service or rehearsal day in a person's month, one per position, service type, and status. */
@@ -324,6 +350,8 @@ export const peopleDashboardMonthDaySchema = Schema.Struct({
   serviceTypeName: Schema.optional(Schema.String),
   status: Schema.optional(Schema.String),
   planUrl: Schema.optional(Schema.String),
+  /** Their assignment on that plan; absent when the day stands for several. */
+  planPersonId: Schema.optional(Schema.String),
 });
 
 /** A team position someone served in the last 180 days; `lastServedOn` is an org `YYYY-MM-DD`. */
@@ -384,6 +412,10 @@ export const teamPositionsSchema = Schema.Struct({
           personId: Schema.String,
           /** The org `YYYY-MM-DD` they were given the position. */
           assignedOn: Schema.NullOr(calendarDayKeySchema),
+          /** How often they asked to serve in it, such as "Every other week". */
+          schedulePreference: Schema.optional(Schema.NullOr(Schema.String)),
+          /** Weeks of the month (1 to 5) they chose, when they chose weeks. */
+          preferredWeeks: Schema.optional(mutableArray(integer)),
         })
       ),
     })
@@ -398,6 +430,13 @@ export const peopleDashboardRosterSchema = Schema.Struct({
   teams: mutableArray(peopleDashboardTeamSchema),
   /** Teams the signed-in person leads; empty when they lead none or are unknown. */
   ledTeamIds: mutableArray(Schema.String),
+  /** Every active team they lead, also those with no members, which `teams` leaves out. */
+  ledTeams: mutableArray(
+    Schema.Struct({
+      id: Schema.String,
+      serviceTypeId: Schema.NullOr(Schema.String),
+    })
+  ),
 });
 
 export const peopleDashboardActivityBatchSchema = Schema.Struct({
@@ -464,6 +503,7 @@ export const myScheduledPlansDataSchema = Schema.Struct({
 export type Blockout = typeof blockoutSchema.Type;
 export type PositionCandidates = typeof positionCandidatesSchema.Type;
 export type PlanWindowHistoryBatch = typeof planWindowHistoryBatchSchema.Type;
+export type BlockedTimesBatch = typeof blockedTimesBatchSchema.Type;
 export type CandidateDetailsBatch = typeof candidateDetailsBatchSchema.Type;
 export type PeopleDashboardDayKind = typeof peopleDashboardDayKindSchema.Type;
 export type PeopleDashboardMonth = typeof peopleDashboardMonthSchema.Type;
@@ -495,6 +535,8 @@ export const mySchedulePageSchema = Schema.Struct({
       canAnswerByTime: Schema.Boolean,
       /** The service times the person is on, earliest first. */
       serviceTimes: mutableArray(Schema.Date),
+      /** The person's other times on the plan, such as rehearsals; `planTimes.list` has them. */
+      otherTimeIds: mutableArray(Schema.String),
       planId: requiredId,
       serviceTypeId: requiredId,
       serviceTypeName: Schema.String,
@@ -505,3 +547,34 @@ export const mySchedulePageSchema = Schema.Struct({
   nextOffset: Schema.NullOr(nonNegativeInteger),
 });
 export type MySchedulePage = typeof mySchedulePageSchema.Type;
+
+/** One position on a plan someone was or is on. */
+const pastPlanSchema = Schema.Struct({
+  planId: requiredId,
+  teamName: Schema.String,
+  positionName: Schema.String,
+  status: Schema.Literals(["confirmed", "pending"]),
+});
+export type PastPlan = typeof pastPlanSchema.Type;
+
+/** One provider page of the plans the person was or is on, from a year ago, newest first. */
+export const myPastYearPageSchema = Schema.Struct({
+  /** One for each position, so a plan can be listed twice. Never one they declined. */
+  entries: mutableArray(pastPlanSchema),
+  nextOffset: Schema.NullOr(nonNegativeInteger),
+});
+export type MyPastYearPage = typeof myPastYearPageSchema.Type;
+
+export const pastPlansBatchSchema = Schema.Struct({
+  /** People whose every plan of the past year is listed, with the ones ahead. */
+  people: mutableArray(
+    Schema.Struct({
+      personId: Schema.String,
+      /** One for each position, so a plan can be listed twice. Never one they declined. */
+      entries: mutableArray(pastPlanSchema),
+    })
+  ),
+  /** Requested people left for a follow-up call to stay within the budget. */
+  deferredPersonIds: mutableArray(Schema.String),
+});
+export type PastPlansBatch = typeof pastPlansBatchSchema.Type;

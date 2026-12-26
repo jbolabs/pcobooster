@@ -1,40 +1,78 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import {
+  formatDayKey,
+  otherTimeIdsOf,
+  rehearsalLines,
+} from "@pcobooster/planning-center-models/my-schedule";
+import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  currentServiceTimes,
+  removedTimeNotes,
+  serviceTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Ellipsis } from "lucide-react";
 import { useId, useState } from "react";
 
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useAnswerRequest } from "@/hooks/use-my-schedule-mutations";
+import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
+import { useSeenTimes } from "@/hooks/use-seen-times";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const DeclineButton = ({
   entry,
+  label,
+  canAnswerByTime,
   variant,
+  blockDay,
+  others,
+  orgTimeZone,
   onDecline,
 }: {
   entry: MyScheduleEntry;
+  /** Names the service and positions to a screen reader. */
+  label: string;
+  canAnswerByTime: boolean;
   variant: "outline" | "ghost";
-  onDecline: (reason: string | undefined) => void;
+  /** The service's day, null when it can't be blocked too. */
+  blockDay: string | null;
+  /** The rest of the person's schedule, to name what blocking the day does to it. */
+  others: readonly MyScheduleEntry[];
+  orgTimeZone: string;
+  onDecline: (reason: string | undefined, blockDay: string | undefined) => void;
 }) => {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [alsoBlock, setAlsoBlock] = useState(false);
   const reasonId = useId();
+  const blocking = alsoBlock ? blockDay : null;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger
         render={
-          <Button
-            variant={variant}
-            size="sm"
-            aria-label={`Decline ${entry.serviceTypeName}`}
-          />
+          <Button variant={variant} size="sm" aria-label={`Decline ${label}`} />
         }
       >
         Decline
@@ -49,7 +87,7 @@ const DeclineButton = ({
           onSubmit={(event) => {
             event.preventDefault();
             setOpen(false);
-            onDecline(reason.trim() || undefined);
+            onDecline(reason.trim() || undefined, blocking ?? undefined);
           }}
         >
           <label htmlFor={reasonId} className="text-sm font-medium">
@@ -66,10 +104,23 @@ const DeclineButton = ({
               setReason(event.target.value);
             }}
           />
+          {blockDay === null ? null : (
+            <Label className="min-h-8 pointer-coarse:min-h-11">
+              <Checkbox checked={alsoBlock} onCheckedChange={setAlsoBlock} />
+              Also block {formatDayKey(blockDay)}
+            </Label>
+          )}
+          {blocking === null ? null : (
+            <BlockoutEffects
+              spans={[{ startDay: blocking, endDay: blocking }]}
+              entries={others}
+              orgTimeZone={orgTimeZone}
+            />
+          )}
           <p className="text-muted-foreground text-sm">
             Only your leader can add you back.
           </p>
-          {entry.canAnswerByTime ? (
+          {canAnswerByTime ? (
             <a
               href={`https://services.planningcenteronline.com/plans/${entry.planId}`}
               target="_blank"
@@ -88,34 +139,125 @@ const DeclineButton = ({
   );
 };
 
-/** One service the person is on or asked to be on, answered in place. */
+const ChangedTime = ({ children }: { children: string }) => (
+  <span className="text-status-scheduled block">{children}</span>
+);
+
+/**
+ * The plan's own times, with what changed since the person last looked. Planning Center lists
+ * them per plan, so each row reads its own once it is on screen.
+ */
+const useRowTimes = (
+  { serviceTypeId, planId, serviceTimes }: MyScheduleEntry,
+  otherTimeIds: readonly string[]
+) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLLIElement>();
+  const { data: times, isError } = useQuery({
+    ...createPlanTimesQueryOptions(serviceTypeId, planId),
+    enabled: beenOnScreen,
+  });
+  const seen = useSeenTimes(planId, times, {
+    shown: beenOnScreen,
+    own: { serviceTimes, otherTimeIds },
+  });
+  return { ref, times, isError, seen };
+};
+
+/** When the person rehearses, and which of their times changed since they last looked. */
+const PlanTimes = ({
+  service,
+  timeIds,
+  orgTimeZone,
+  times,
+  isError,
+  seen,
+}: Omit<ReturnType<typeof useRowTimes>, "ref"> & {
+  service: MyScheduleEntry;
+  /** Their rehearsals and other times besides the services. */
+  timeIds: readonly string[];
+  orgTimeZone: string;
+}) => (
+  <span className="text-muted-foreground block">
+    {serviceTimeNotes(seen, orgTimeZone).map(({ id, text }) => (
+      <ChangedTime key={id}>{text}</ChangedTime>
+    ))}
+    {times === undefined
+      ? timeIds.map((id) => (
+          <span key={id} className="flex h-lh items-center">
+            {isError ? (
+              "Couldn’t load a rehearsal time"
+            ) : (
+              <Skeleton variant="text" className="h-3 w-44" />
+            )}
+          </span>
+        ))
+      : rehearsalLines(service, timeIds, times, orgTimeZone).map(
+          ({ id, text }) => {
+            const change = timeChangeNote(seen[id], orgTimeZone);
+            return (
+              <span key={id} className="block">
+                {text}
+                {change === null ? null : <ChangedTime>{change}</ChangedTime>}
+              </span>
+            );
+          }
+        )}
+    {removedTimeNotes(seen, orgTimeZone, ({ isTheirs }) => isTheirs).map(
+      ({ id, text }) => (
+        <ChangedTime key={id}>{text}</ChangedTime>
+      )
+    )}
+  </span>
+);
+
+/** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
-  entry,
+  service: entry,
+  positions,
   orgTimeZone,
   note,
+  blockDay,
+  entries,
   onPoint,
-}: {
-  entry: MyScheduleEntry;
+  onSeparate,
+}: MyScheduleService<MyScheduleEntry> & {
   orgTimeZone: string;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
+  /** The service's day, null when it is blocked already or that isn't known yet. */
+  blockDay: string | null;
+  /** The person's whole schedule. */
+  entries: readonly MyScheduleEntry[];
   onPoint: (pointed: boolean) => void;
+  /** Gives each position its own row. */
+  onSeparate: () => void;
 }) => {
-  const answer = useAnswerRequest();
+  const answerRequest = useAnswerRequest(orgTimeZone);
   const pending = entry.status === "pending";
-  const detail = [
-    entry.assignment,
-    entry.serviceTimes
-      // A narrow row wraps between times, never inside one.
-      .map((time) => formatTimeOfDay(time, orgTimeZone).replace(" ", "\u00A0"))
-      .join(", "),
-  ]
-    .filter((part) => part !== "")
-    .join(" · ");
+  const isJoined = positions.length > 1;
+  const positionIds = new Set(positions.map(({ id }) => id));
+  const assignments = [
+    ...new Set(
+      positions.flatMap(({ assignment }) =>
+        assignment === "" ? [] : [assignment]
+      )
+    ),
+  ];
+  const otherTimeIds = otherTimeIdsOf(positions);
+  const { ref, ...rowTimes } = useRowTimes(entry, otherTimeIds);
+  const services = currentServiceTimes(entry.serviceTimes, rowTimes.seen)
+    // A narrow row wraps between times, never inside one.
+    .map((time) => formatTimeOfDay(time, orgTimeZone).replace(" ", "\u00A0"))
+    .join(", ");
+  const details = isJoined
+    ? [...assignments, services]
+    : [[...assignments, services].filter((part) => part !== "").join(" · ")];
+  const label = [entry.serviceTypeName, ...assignments].join(", ");
   const date = (style: "weekday" | "monthDay") =>
     formatCalendarDateLabel(entry.sortDate, orgTimeZone, style);
   return (
     <li
+      ref={ref}
       className="group/entry flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5"
       onPointerEnter={() => {
         onPoint(true);
@@ -125,37 +267,78 @@ export const ScheduleEntryRow = ({
       }}
     >
       <Link
-        {...planWorkspaceLink(entry.serviceTypeId, entry.planId)}
-        className="focus-visible:ring-ring/50 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg outline-none focus-visible:ring-2"
+        {...planWorkspaceLink(entry.serviceTypeId, entry.planId, "brief")}
+        className="focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2"
       >
         <span className="w-14 shrink-0 text-sm tabular-nums">
           <span className="block font-medium">{date("monthDay")}</span>
           <span className="text-muted-foreground block">{date("weekday")}</span>
         </span>
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block truncate font-medium">
-            {entry.serviceTypeName}
-          </span>
-          <span className="text-muted-foreground block">{detail}</span>
+          <span className="block font-medium">{entry.serviceTypeName}</span>
+          {details.map((detail) => (
+            <span key={detail} className="text-muted-foreground block">
+              {detail}
+            </span>
+          ))}
+          <PlanTimes
+            service={entry}
+            timeIds={otherTimeIds}
+            orgTimeZone={orgTimeZone}
+            {...rowTimes}
+          />
           {note === null ? null : (
             <span className="text-status-scheduled block">{note}</span>
           )}
         </span>
       </Link>
-      <div className="flex shrink-0 items-center gap-2 max-sm:ml-18">
+      <div className="flex flex-wrap items-center gap-2 max-sm:ml-18 sm:shrink-0">
+        {isJoined ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="max-sm:order-last"
+                  aria-label={`More for ${label}`}
+                />
+              }
+            >
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={onSeparate}>
+                {pending ? "Answer separately" : "Decline separately"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
         <DeclineButton
           entry={entry}
+          label={label}
+          canAnswerByTime={positions.some(
+            (position) => position.canAnswerByTime
+          )}
           variant={pending ? "outline" : "ghost"}
-          onDecline={(reason) => {
-            answer.mutate({ entry, answer: "decline", reason });
+          blockDay={blockDay}
+          others={entries.filter(({ id }) => !positionIds.has(id))}
+          orgTimeZone={orgTimeZone}
+          onDecline={(reason, alsoBlocked) => {
+            answerRequest.mutate({
+              positions,
+              answer: "decline",
+              reason,
+              blockDay: alsoBlocked,
+            });
           }}
         />
         {pending ? (
           <Button
             size="sm"
-            aria-label={`Accept ${entry.serviceTypeName}`}
+            aria-label={`Accept ${label}`}
             onClick={() => {
-              answer.mutate({ entry, answer: "accept" });
+              answerRequest.mutate({ positions, answer: "accept" });
             }}
           >
             Accept

@@ -64,6 +64,7 @@ const dashboardPerson: PeopleDashboardPerson = {
     declined180: 0,
     pendingUpcoming: 1,
     nextPendingOn: "2026-05-31",
+    declinedAhead: [],
   },
   monthDays: [
     {
@@ -99,6 +100,7 @@ const roster = (): PeopleDashboardRoster => ({
     },
   ],
   ledTeamIds: ["team-1"],
+  ledTeams: [],
 });
 
 const activity = (id: string): PeopleDashboardActivity => {
@@ -124,6 +126,7 @@ const activity = (id: string): PeopleDashboardActivity => {
       declined180: 0,
       pendingUpcoming: 1,
       nextPendingOn: "2026-05-31",
+      declinedAhead: [],
     },
   };
 };

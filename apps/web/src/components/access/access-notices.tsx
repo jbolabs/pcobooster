@@ -1,14 +1,7 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Eye } from "lucide-react";
 
 import { useAccessReview } from "@/components/access/access-review";
 import { PageShell } from "@/components/page-shell";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -18,7 +11,7 @@ import {
 } from "@/components/ui/empty";
 import { useAccountPanel } from "@/hooks/use-account-panel";
 import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
-import { planAccessMessage } from "@/lib/planning-center-access";
+import { planAccessLabel } from "@/lib/planning-center-access";
 import type { DashboardView } from "@/lib/schedule-navigation";
 
 /** Shown instead of the product when the account can't open Services at all. */
@@ -29,7 +22,7 @@ export const NoServicesAccess = () => {
       <Empty>
         <EmptyHeader>
           <EmptyTitle>
-            Your account can’t open Planning Center Services
+            <h1>Your account can’t open Planning Center Services</h1>
           </EmptyTitle>
           <EmptyDescription>
             pcobooster.com works on top of Services, so there’s nothing to show
@@ -53,7 +46,7 @@ export const NoServicesAccess = () => {
   );
 };
 
-/** Says up front which parts of a plan view the person's permissions hold back. */
+/** Says up front, in a few words, what the person can't change on a plan view. */
 export const PlanAccessNotice = ({
   serviceTypeId,
   view,
@@ -64,23 +57,17 @@ export const PlanAccessNotice = ({
   const abilities = useServiceTypeAbilities(serviceTypeId);
   const { openReview, demo } = useAccessReview();
   // The demo is read-only anyway, and says so in its own badge.
-  if (abilities === null || demo) {
-    return null;
-  }
-  const message = planAccessMessage(view, abilities);
-  if (message === null) {
-    return null;
-  }
-  return (
-    <Alert variant="info" className="shrink-0">
-      <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={2} aria-hidden />
-      <AlertTitle>{message.title}</AlertTitle>
-      <AlertDescription>{message.description}</AlertDescription>
-      <AlertAction>
-        <Button variant="ghost" size="xs" onClick={openReview}>
-          Your access
-        </Button>
-      </AlertAction>
-    </Alert>
+  const label =
+    abilities === null || demo ? null : planAccessLabel(view, abilities);
+  return label === null ? null : (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="shrink-0 self-start pointer-fine:-ml-2"
+      onClick={openReview}
+    >
+      <Eye aria-hidden className="text-muted-foreground" />
+      <span className="text-muted-foreground">{label}</span>
+    </Button>
   );
 };

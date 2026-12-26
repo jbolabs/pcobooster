@@ -750,7 +750,7 @@
     {
       "match": {"songId": "5529"},
       "output": {
-        "song": {"lastScheduledAt": "2026-02-22T17:00:00.000Z", "id": "5529", "title": "Hallelujah Road", "author": "Iris Calder", "themes": "Journey, Praise", "hidden": false},
+        "song": {"lastScheduledAt": "2026-08-16T16:00:00.000Z", "id": "5529", "title": "Hallelujah Road", "author": "Iris Calder", "themes": "Journey, Praise", "hidden": false},
         "arrangements": [
           {
             "id": "55291",
@@ -774,7 +774,7 @@
     {
       "match": {"songId": "5530"},
       "output": {
-        "song": {"lastScheduledAt": "2025-02-16T17:00:00.000Z", "id": "5530", "title": "Mountains Move", "author": "Caleb Rhodes", "themes": "Faith, Prayer", "hidden": false},
+        "song": {"lastScheduledAt": "2026-08-16T16:00:00.000Z", "id": "5530", "title": "Mountains Move", "author": "Caleb Rhodes", "themes": "Faith, Prayer", "hidden": false},
         "arrangements": [
           {
             "id": "55301",

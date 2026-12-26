@@ -8,14 +8,17 @@ import {
 import type {
   PlanTimesProgress,
   PlanTimesWanted,
+  WantedOnPlan,
 } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
 import { decodeScheduleResource } from "@pcobooster/api/modules/planning-center/people/resource-schemas";
 import { selectedPlanAssignmentsFor } from "@pcobooster/api/modules/planning-center/people/selected-plan-assignments";
 import {
-  blockoutDateCoversPlanDate,
+  blockoutDateTouchesPlan,
   isRepeatingBlockout,
   repeatingBlockoutMayCover,
 } from "@pcobooster/api/modules/planning-center/people/transforms";
+import type { PlanMeetings } from "@pcobooster/api/modules/planning-center/people/transforms";
+import { normalizePlanTime } from "@pcobooster/api/modules/planning-center/plan-times";
 import { PLANNING_CENTER_PAGE_SIZE } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { readPagesWithinBudget } from "@pcobooster/api/planning-center/page-budget";
@@ -26,8 +29,10 @@ import {
   PROGRESSIVE_REQUEST_BUDGET,
   withPlanningCenterRequestCount,
 } from "@pcobooster/api/planning-center/request-budget";
+import { readEveryPage } from "@pcobooster/api/planning-center/services/people-service";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import { MAX_PENDING_BLOCKOUTS } from "@pcobooster/contracts/http/people-schemas";
+import { meetingTimes } from "@pcobooster/planning-center-models/blocked-times";
 import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
@@ -84,11 +89,11 @@ export interface PendingBlockout {
 /** What earlier calls learned about a person they left unfinished. */
 export interface CandidatePersonProgress {
   personId: string;
-  /** A blockout covers the plan day; no more blockout pages are needed. */
+  /** A blockout touches the plan; no more blockout pages are needed. */
   blocked: boolean;
   /** The next page of the person's blockout list, or `null` once it is all read. */
   blockoutsOffset: number | null;
-  /** Repeating blockouts from the list read so far whose dates may still cover the day. */
+  /** Repeating blockouts from the list read so far whose dates may still touch the plan. */
   pendingBlockouts: PendingBlockout[];
   /** For schedule history: the rehearsal plans whose times were read, and the times found. */
   rehearsalTimes: PlanTimesProgress;
@@ -117,6 +122,8 @@ export interface CandidateDetailsBatch {
 export interface CandidateDetailsInput {
   readonly personIds: readonly string[];
   readonly planId: string;
+  /** Without it the plan's times are not read, and blockouts go by its whole day. */
+  readonly serviceTypeId?: string;
   /** The selected plan's sort instant. */
   readonly date: string;
   /**
@@ -165,7 +172,7 @@ interface PersonState {
   /** `null` when history was not asked for. */
   readonly schedules: ScheduleRead | null;
   /** The rehearsal plans whose times history reads, with the times it looks for. */
-  rehearsalPlans: ReadonlyMap<string, readonly string[]>;
+  rehearsalPlans: ReadonlyMap<string, WantedOnPlan>;
   readonly rehearsalTimes: PlanTimeProgress;
   /** The times `rehearsalTimes` keeps: those the person's rehearsal plans list. */
   readonly wantedTimeIds: Set<string>;
@@ -178,7 +185,7 @@ const relationshipIds = (data: PCRelationship["data"]): string[] => {
   return Array.isArray(data) ? data.map(({ id }) => id) : [data.id];
 };
 
-/** Every blockout page is read, or a blockout covers the plan day. */
+/** Every blockout page is read, or a blockout touches the plan. */
 const availabilityDone = (state: PersonState): boolean =>
   state.blocked ||
   (state.blockoutsOffset === null && state.pendingBlockouts.size === 0);
@@ -188,13 +195,13 @@ const historyDone = (state: PersonState): boolean =>
   state.schedules === null ||
   (state.schedules.offset === null &&
     [...state.rehearsalPlans].every(
-      ([id, timeIds]) => state.rehearsalTimes.nextPage(id, timeIds) === null
+      ([id, { timeIds }]) => state.rehearsalTimes.nextPage(id, timeIds) === null
     ));
 
 const done = (state: PersonState): boolean =>
   availabilityDone(state) && historyDone(state);
 
-/** A covering blockout settles availability: no other blockout page can change it. */
+/** A blockout that touches the plan settles availability: no other blockout page can change it. */
 const markBlocked = (state: PersonState): void => {
   state.blocked = true;
   state.blockoutsOffset = null;
@@ -210,13 +217,16 @@ const plansMissingRehearsalTimes = (
   { data, included }: PersonSchedules,
   lastDayKey: string,
   orgTimeZone: string
-): Map<string, string[]> => {
+): Map<string, WantedOnPlan> => {
   const sideloaded = new Set(
     included.flatMap(({ type, id }) => (type === "PlanTime" ? [id] : []))
   );
-  const byPlan = new Map<string, string[]>();
+  const byPlan = new Map<string, WantedOnPlan>();
   for (const schedule of data) {
     const [planId] = relationshipIds(schedule.relationships?.plan?.data);
+    const [serviceTypeId] = relationshipIds(
+      schedule.relationships?.service_type?.data
+    );
     const sortDate = schedule.attributes.sort_date;
     const missing = relationshipIds(schedule.relationships?.times?.data).filter(
       (id) => !sideloaded.has(id)
@@ -224,11 +234,15 @@ const plansMissingRehearsalTimes = (
     if (
       missing.length > 0 &&
       isNonEmptyString(planId) &&
+      isNonEmptyString(serviceTypeId) &&
       isNonEmptyString(sortDate) &&
       !Number.isNaN(Date.parse(sortDate)) &&
       formatCalendarDayInTimeZone(new Date(sortDate), orgTimeZone) <= lastDayKey
     ) {
-      byPlan.set(planId, [...(byPlan.get(planId) ?? []), ...missing]);
+      byPlan.set(planId, {
+        serviceTypeId,
+        timeIds: [...(byPlan.get(planId)?.timeIds ?? []), ...missing],
+      });
     }
   }
   return byPlan;
@@ -265,14 +279,43 @@ const scheduleHistoryFrom = (
   };
 };
 
+/** The plan's own times, one cached request, read before anyone's blockouts. */
+const readPlanMeetings = (
+  { planId, serviceTypeId }: CandidateDetailsInput,
+  planDate: Date,
+  orgTimeZone: string,
+  people: CandidateDetailsDependencies["people"]
+): Effect.Effect<PlanMeetings, PlanningCenterError> =>
+  Effect.gen(function* readMeetings() {
+    const resources =
+      serviceTypeId === undefined
+        ? []
+        : yield* readEveryPage(
+            (offset) =>
+              people.getPlanPlanTimesPage({ serviceTypeId, planId }, offset),
+            `/services/v2/service_types/${serviceTypeId}/plans/${planId}/plan_times`
+          );
+    return {
+      meetings: meetingTimes(
+        resources.flatMap((resource) => normalizePlanTime(resource) ?? []),
+        planDate,
+        orgTimeZone
+      ),
+      planDate,
+      orgTimeZone,
+    };
+  });
+
 /**
- * Whether a blockout covers the plan date for a batch of candidates, and, when the plan window
- * has no plans, their history from their own schedules. Each call plans its page reads against
+ * Whether a blockout touches the plan for a batch of candidates, and, when the plan window has
+ * no plans, their history from their own schedules. Blockouts go by the plan's services and
+ * same-day rehearsals, so someone away for a morning is free that evening; a plan without
+ * services goes by its whole day. Each call plans its page reads against
  * `PROGRESSIVE_REQUEST_BUDGET` Planning Center requests, counting what was really sent.
  *
  * A person's blockout list, each repeating blockout's generated dates, and each rehearsal
  * plan's times are read a page at a time, so a person costs one request per page actually
- * needed: a repeating blockout stops at the first date page that covers the plan day, and a
+ * needed: a repeating blockout stops at the first date page that touches the plan, and a
  * person found blocked reads no more blockout pages. Blockout lists are read unfiltered:
  * Planning Center's `future` filter is not verified for repeating blockouts that started in the
  * past. A list page is read only while the cursor can hold the repeating blockouts it may add;
@@ -290,18 +333,25 @@ const scheduleHistoryFrom = (
  * carries, fails it typed.
  */
 export const getCandidateDetails = (
-  {
-    personIds,
-    planId,
-    date,
-    scheduleHistory,
-    continuation,
-  }: CandidateDetailsInput,
+  input: CandidateDetailsInput,
   { people, resolveTimeZone }: CandidateDetailsDependencies
 ): Effect.Effect<CandidateDetailsBatch, PlanningCenterError> =>
   Effect.gen(function* readCandidateDetails() {
+    const { personIds, planId, date, scheduleHistory, continuation } = input;
     const planSortAt = new Date(date);
     const orgTimeZone = yield* resolveTimeZone;
+    const plan = yield* readPlanMeetings(
+      input,
+      planSortAt,
+      orgTimeZone,
+      people
+    );
+    const firstMeetingAt = new Date(
+      Math.min(
+        planSortAt.getTime(),
+        ...plan.meetings.map(({ startsAt }) => startsAt.getTime())
+      )
+    );
     const planDayKey = formatCalendarDayInTimeZone(planSortAt, orgTimeZone);
     const windowStartDayKey = addCalendarDaysToDayKey(
       planDayKey,
@@ -364,11 +414,11 @@ export const getCandidateDetails = (
           }
           for (const parent of page.data) {
             if (!isRepeatingBlockout(parent)) {
-              if (blockoutDateCoversPlanDate(parent, null, planSortAt)) {
+              if (blockoutDateTouchesPlan(parent, null, plan)) {
                 markBlocked(state);
                 return;
               }
-            } else if (repeatingBlockoutMayCover(parent, planSortAt)) {
+            } else if (repeatingBlockoutMayCover(parent, firstMeetingAt)) {
               const { time_zone: timeZone } = parent.attributes;
               state.pendingBlockouts.set(parent.id, {
                 blockoutId: parent.id,
@@ -401,11 +451,7 @@ export const getCandidateDetails = (
           }
           if (
             page.data.some((blockoutDate) =>
-              blockoutDateCoversPlanDate(
-                blockoutDate,
-                pending.timeZone,
-                planSortAt
-              )
+              blockoutDateTouchesPlan(blockoutDate, pending.timeZone, plan)
             )
           ) {
             markBlocked(state);
@@ -462,7 +508,7 @@ export const getCandidateDetails = (
             rehearsalLastDayKey,
             orgTimeZone
           );
-          for (const [, timeIds] of state.rehearsalPlans) {
+          for (const [, { timeIds }] of state.rehearsalPlans) {
             for (const id of timeIds) {
               state.wantedTimeIds.add(id);
             }

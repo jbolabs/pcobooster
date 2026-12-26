@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeFixtureFetch } from "../../../harness/fixture-transport";
 import {
+  assignmentSummary,
   draftInstant,
   durationLabel,
   emptyPlanStart,
@@ -21,6 +22,7 @@ import {
   timeTitle,
   toggleId,
   validateTimeDraft,
+  zoneLabel,
 } from "./logic";
 import { dayTimeline } from "./timeline";
 
@@ -209,5 +211,32 @@ describe("plan time rules", () => {
     expect(rowAssignments(service, groups)).toBe("All teams");
     expect(peopleAtTime(service.id, [...groups, ...groups])).toHaveLength(16);
     expect(peopleAtTime("missing", groups)).toStrictEqual([]);
+  });
+});
+
+describe("the time editor's labels", () => {
+  const nobody = {
+    assignedPlanPersonIds: [],
+    assignedPositionIds: [],
+    assignedTeamIds: [],
+  };
+
+  it("leaves out what a time has none of", () => {
+    expect(
+      assignmentSummary({
+        ...nobody,
+        assignedPlanPersonIds: ["1", "2"],
+        assignedTeamIds: ["7"],
+      })
+    ).toBe("1 team, 2 people");
+  });
+
+  it("says when a time is for no one", () => {
+    expect(assignmentSummary(nobody)).toBe("No one yet");
+  });
+
+  it("names a time zone by its city", () => {
+    expect(zoneLabel("America/Los_Angeles")).toBe("Los Angeles time");
+    expect(zoneLabel("UTC")).toBe("UTC");
   });
 });

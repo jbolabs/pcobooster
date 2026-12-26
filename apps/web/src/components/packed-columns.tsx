@@ -10,6 +10,7 @@ const narrowOrderClassNames = [
   "@max-2xl:order-2",
   "@max-2xl:order-3",
   "@max-2xl:order-4",
+  "@max-2xl:order-5",
 ];
 
 /**

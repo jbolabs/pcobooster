@@ -1,3 +1,4 @@
+import { ranLength } from "@pcobooster/planning-center-models/plan-item-cues";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
@@ -14,6 +15,17 @@ export const itemTitle = (item: PlanItem): string =>
   item.title === "" ? "Untitled item" : item.title;
 export const lengthLabel = (seconds: number | null): string =>
   seconds === null ? "-:--" : (formatDuration(seconds) ?? "-:--");
+/** An item's length, then whether it is outside the service and how long it really ran. */
+export const timeFacts = (item: PlanItem): [string, ...string[]] => {
+  const ran = ranLength(item);
+  return [
+    lengthLabel(item.length),
+    ...(item.servicePosition === "during"
+      ? []
+      : [item.servicePosition === "pre" ? "before" : "after"]),
+    ...(ran === null ? [] : [`ran ${lengthLabel(ran)}`]),
+  ];
+};
 export const songUrl = (songId: string): string =>
   `https://services.planningcenteronline.com/songs/${songId}`;
 /** A song's arrangement and key after a pick: undefined keeps the current one, null clears it. */
@@ -47,6 +59,18 @@ export const isCurrentKey = (
 /** "4 songs, 10 items" (Swift's run sheet summary). */
 export const summaryCounts = (songs: number, items: number): string =>
   `${songs === 1 ? "1 song" : `${songs} songs`}, ${items} items`;
+/** What a length leaves of the time the service has. Null when it fills it or no end is set. */
+export const fitLabel = (
+  length: number,
+  slot: number | null
+): { text: string; isOver: boolean } | null => {
+  if (slot === null || length === slot) {
+    return null;
+  }
+  return length > slot
+    ? { text: `${lengthLabel(length - slot)} too long`, isOver: true }
+    : { text: `${lengthLabel(slot - length)} to spare`, isOver: false };
+};
 export const recentLabel = (days: number): string =>
   days < 7 ? `${days}d ago` : `${Math.round(days / 7)}w ago`;
 /**
@@ -57,7 +81,7 @@ export const recentLabel = (days: number): string =>
 export const rowFacts = (
   item: PlanItem,
   options: SongOptionSet | undefined,
-  besideRecentPlay: boolean
+  besideHint: boolean
 ): string => {
   const name = item.arrangement?.name ?? "";
   const tempo = tempoLabel(
@@ -66,7 +90,8 @@ export const rowFacts = (
     )
   );
   const parts = [name, tempo].filter((part) => part !== "");
-  return (besideRecentPlay && parts.length > 1 ? [tempo] : parts).join(" · ");
+  // The first alone, so opening a song, which reads its tempo, doesn't change its row.
+  return (besideHint ? parts.slice(0, 1) : parts).join(" · ");
 };
 /** Where "Add to section" inserts: after the section's last created item, else after its header. */
 export const sectionEnd = (items: PlanItem[], headerId: string): string => {

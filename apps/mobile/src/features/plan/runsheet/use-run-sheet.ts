@@ -1,6 +1,7 @@
 import { speculativeQuery } from "@pcobooster/client/query";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { songPlaceInOrder } from "@pcobooster/planning-center-models/song-place";
 import type {
   ArrangementOption,
   KeyOption,
@@ -25,7 +26,7 @@ import { isPlaceholderId } from "../placeholder-ids";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
 import { usePlanWriter } from "../use-plan-writer";
-import { requestItemRemove } from "./confirm-remove";
+import { useSeenSongs } from "../use-seen-songs";
 import { isCurrentKey, pickedSong } from "./formatting";
 import { OneAtATime } from "./one-at-a-time";
 import { songReads } from "./reads";
@@ -44,7 +45,7 @@ const settledOnly =
     }
   };
 
-export const useRunSheet = (ids: PlanIds) => {
+export const useRunSheet = (ids: PlanIds, shown: boolean) => {
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
@@ -54,8 +55,10 @@ export const useRunSheet = (ids: PlanIds) => {
 
   const query = useQuery(planReads.items(context, ids));
   const plan = useQuery(planReads.plan(context, ids));
-  const writer = usePlanWriter(ids).content;
+  const planWriter = usePlanWriter(ids);
+  const writer = planWriter.content;
   const access = useContentAccess(ids.serviceTypeId);
+  const seen = useSeenSongs(ids.planId, query.data);
   const [selected, setSelected] = useState<string | null>(null);
   const [palette, setPalette] = useState<PaletteRequest | null>(null);
   const [transition, setTransition] = useState<{
@@ -64,6 +67,7 @@ export const useRunSheet = (ids: PlanIds) => {
   } | null>(null);
   const [reordering, setReordering] = useState(false);
   const [removed, setRemoved] = useState<PlanItem[]>([]);
+  const [removePresses, setRemovePresses] = useState(0);
   const [creating, setCreating] = useState(false);
   const creates = useMemo(() => new OneAtATime(setCreating), []);
   const removals = useMemo(
@@ -85,6 +89,12 @@ export const useRunSheet = (ids: PlanIds) => {
       removals.flush();
     };
   }, [removals]);
+  // Undo goes with the tab it is on.
+  useEffect(() => {
+    if (!shown) {
+      removals.flush();
+    }
+  }, [removals, shown]);
   const hidden = new Set(removed.map((item) => item.id));
   const items = (query.data ?? []).filter((item) => !hidden.has(item.id));
   const insert = (kind: "song" | "header" | "item", afterItemId?: string) => {
@@ -94,7 +104,7 @@ export const useRunSheet = (ids: PlanIds) => {
     removals.flush();
     const insertion = afterItemId === undefined ? undefined : { afterItemId };
     if (kind === "song") {
-      setPalette({ insertion });
+      setPalette({ insertion: insertion ?? songPlaceInOrder(items) });
       return;
     }
     creates.run(async () => {
@@ -112,10 +122,11 @@ export const useRunSheet = (ids: PlanIds) => {
     });
   };
   const requestRemove = (item: PlanItem) => {
-    requestItemRemove(item, () => {
-      setSelected(null);
-      removals.request(item);
-    });
+    setSelected(null);
+    setRemovePresses((count) => count + 1);
+    // Two Undo bars would cover each other, so an offer from another tab ends here.
+    planWriter.sendHeld();
+    removals.request(item);
   };
   const save = (
     item: PlanItem,
@@ -223,8 +234,12 @@ export const useRunSheet = (ids: PlanIds) => {
     setReordering,
     creating,
     removed,
+    /** How many times Remove was pressed; each press puts up a fresh tap shield. */
+    removePresses,
     removals,
     items,
+    /** What others changed about the songs since the person last looked. */
+    seen,
     insert,
     actions: rowActions,
     save,

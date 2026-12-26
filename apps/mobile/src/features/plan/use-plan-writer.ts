@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { playHaptic } from "../../design/haptics";
@@ -8,23 +8,20 @@ import type { PlanIds } from "./reads";
 import { sharedPlanWriter } from "./writes";
 import type { PlanWriter } from "./writes";
 
-export const usePlanWriter = ({
-  serviceTypeId,
-  planId,
-  seriesId,
-}: PlanIds): PlanWriter => {
+/** The writer for any plan, for screens that change several. */
+export const usePlanWriters = (): ((ids: PlanIds) => PlanWriter) => {
   const { client, scope } = useProductClient();
   const cache = useQueryClient();
   const toasts = useToasts();
-  return useMemo(
-    () =>
+  return useCallback(
+    (ids) =>
       sharedPlanWriter(
         client,
         cache,
         scope,
-        { serviceTypeId, planId, seriesId },
+        ids,
         (error) => {
-          toasts.showError("Couldn't save this change.", {
+          toasts.showError("Couldn’t save this change.", {
             detail: failureMessage(error),
           });
         },
@@ -32,6 +29,18 @@ export const usePlanWriter = ({
           playHaptic("success");
         }
       ),
-    [cache, client, planId, scope, seriesId, serviceTypeId, toasts]
+    [cache, client, scope, toasts]
+  );
+};
+
+export const usePlanWriter = ({
+  serviceTypeId,
+  planId,
+  seriesId,
+}: PlanIds): PlanWriter => {
+  const writerFor = usePlanWriters();
+  return useMemo(
+    () => writerFor({ serviceTypeId, planId, seriesId }),
+    [planId, seriesId, serviceTypeId, writerFor]
   );
 };

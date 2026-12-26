@@ -42,7 +42,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
 const ROSTER_STALE_TIME_MS = 5 * 60 * 1000;
-const ACTIVITY_STALE_TIME_MS = 2 * 60 * 1000;
+export const ACTIVITY_STALE_TIME_MS = 2 * 60 * 1000;
 /** A search loads its unloaded matches once typing pauses this long. */
 const SEARCH_LOAD_DELAY_MS = 400;
 const NO_BATCHES: readonly string[][] = [];
@@ -66,6 +66,15 @@ export const peopleDashboardRosterQueryOptions = {
   staleTime: ROSTER_STALE_TIME_MS,
 };
 
+/** Everyone on a team, with the teams, from this browser's copy until it answers. */
+export const usePeopleDashboardRoster = () => {
+  useHydrateQueryFromCache(
+    peopleDashboardRosterQueryOptions.queryKey,
+    readCachedPeopleDashboardRoster
+  );
+  return useQuery(peopleDashboardRosterQueryOptions);
+};
+
 /**
  * Follows `deferredPersonIds` until the batch is complete. Each call is its
  * own Worker invocation, so each stays within the per-call request budget.
@@ -86,6 +95,17 @@ const fetchActivity = async (
   }
   return [...batch.people, ...(await fetchActivity(deferred, context))];
 };
+
+/** How each of these people has been serving, read and refreshed together. */
+export const peopleActivityQueryOptions = (personIds: readonly string[]) => ({
+  queryKey: queryKeys.peopleDashboardActivity(personIds),
+  queryFn: async (context: QueryFunctionContext) => {
+    const people = await fetchActivity(personIds, context);
+    writeCachedPeopleDashboardActivity(people);
+    return people;
+  },
+  staleTime: ACTIVITY_STALE_TIME_MS,
+});
 
 const activityState = (
   queryClient: QueryClient,
@@ -155,11 +175,7 @@ export const usePeopleDashboard = ({
   searchQuery: string;
 }) => {
   const queryClient = useQueryClient();
-  useHydrateQueryFromCache(
-    peopleDashboardRosterQueryOptions.queryKey,
-    readCachedPeopleDashboardRoster
-  );
-  const rosterQuery = useQuery(peopleDashboardRosterQueryOptions);
+  const rosterQuery = usePeopleDashboardRoster();
   const roster = rosterQuery.data;
   const scope =
     scopeChoice ?? (roster ? defaultPeopleDashboardScope(roster) : "all");
@@ -220,13 +236,7 @@ export const usePeopleDashboard = ({
     queries: batches.map((personIds, index) => {
       const gate = batches[index - PEOPLE_DASHBOARD_BATCH_CONCURRENCY];
       return {
-        queryKey: queryKeys.peopleDashboardActivity(personIds),
-        queryFn: async (context: QueryFunctionContext) => {
-          const people = await fetchActivity(personIds, context);
-          writeCachedPeopleDashboardActivity(people);
-          return people;
-        },
-        staleTime: ACTIVITY_STALE_TIME_MS,
+        ...peopleActivityQueryOptions(personIds),
         // Start a batch once the one `concurrency` places ahead has answered.
         enabled:
           gate === undefined ||
@@ -347,13 +357,15 @@ export const usePeopleDashboard = ({
     scope,
     dashboard,
     isRosterLoading: rosterQuery.isPending,
-    isRosterError: rosterQuery.isError && !roster,
+    /** Why there are no teams to show; null once a roster is in. */
+    rosterError: roster === undefined ? rosterQuery.error : null,
     isRetryingRoster: rosterQuery.isFetching,
     retryRoster,
     isFetching:
       rosterQuery.isFetching || batchQueries.some((query) => query.isFetching),
     isLoadingActivity,
-    failedBatchCount: failedBatches.length,
+    /** Why some schedules are missing; null when none failed. */
+    activityError: failedBatches[0]?.error ?? null,
     retryFailed,
     canLoadMore:
       roster !== undefined &&

@@ -1,4 +1,13 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
+import type { ItemLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
+  planClockOf,
+  secondsOf,
+  startsOf,
+} from "@pcobooster/planning-center-models/plan-clock";
+import {
+  formatTimeOfDay,
   keyLabelOf,
   summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
@@ -10,6 +19,7 @@ import {
  * What someone who steps in late to lead needs from a plan, on one page: when things start,
  * the order with its cues, and who is serving.
  */
+import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
 import type {
   PlanItem,
@@ -32,8 +42,16 @@ export interface BriefItem {
   id: string;
   kind: "header" | "song" | "item";
   title: string;
-  /** When it starts in the first service; null when that can't be worked out. */
+  /** The library song and the arrangement and key it is played in; null when it isn't one. */
+  song: {
+    id: string;
+    arrangementId: string | null;
+    keyId: string | null;
+  } | null;
+  /** When it starts, in the first service that has it; null when that can't be worked out. */
   startsAt: Date | null;
+  /** Whether that is a guess, because a song before it has no length. */
+  isStartAbout: boolean;
   length: number | null;
   key: string | null;
   /** Arrangement name, tempo, and meter. */
@@ -43,6 +61,8 @@ export interface BriefItem {
   /** "B to Bb: a hard jump", when the key change into this song is hard. */
   keyChange: string | null;
   description: string;
+  /** Who leads it; empty until the team has loaded. */
+  leaders: readonly ItemLeader[];
   notes: readonly PlanItemNote[];
 }
 
@@ -65,6 +85,12 @@ export interface BriefTeam {
   positions: BriefPosition[];
 }
 
+interface BriefStart {
+  readonly at: Date;
+  /** A length before it had to be guessed. */
+  readonly isAbout: boolean;
+}
+
 const SECOND_MS = 1000;
 
 const timeTypeNames: Record<PlanTime["timeType"], string> = {
@@ -73,49 +99,41 @@ const timeTypeNames: Record<PlanTime["timeType"], string> = {
   other: "Other",
 };
 
-const secondsOf = (item: PlanItem): number =>
-  item.itemType === "header" ? 0 : Math.max(0, item.length ?? 0);
+/** A time's own name, or its kind when nobody named it. */
+export const planTimeName = ({
+  name,
+  timeType,
+}: Pick<PlanTime, "name" | "timeType">): string =>
+  name.trim() || timeTypeNames[timeType];
 
-/** A song always takes time, so one without a length hides when everything after it starts. */
-const hidesClock = (item: PlanItem): boolean =>
-  item.itemType === "song" && secondsOf(item) === 0;
-
-/**
- * When each item starts, counting on from the service's start and, for items before the
- * service, back from it. Headers have no time of their own.
- */
-const startTimes = (
+/** The clock runs from the first service, or afresh in each one the order holds. */
+const clockOf = (
   ordered: readonly PlanItem[],
-  serviceStart: Date | null
-): Map<string, Date> => {
-  const starts = new Map<string, Date>();
-  if (serviceStart === null) {
-    return starts;
+  times: readonly PlanTime[]
+): ReadonlyMap<string, BriefStart> => {
+  const firstService = summarizeTimes(times).times.find(
+    ({ timeType }) => timeType === "service"
+  );
+  if (firstService === undefined) {
+    return new Map();
   }
-  const before = ordered.filter((item) => item.servicePosition === "pre");
-  let clock = serviceStart.getTime();
-  for (const item of before.toReversed()) {
-    if (hidesClock(item)) {
-      break;
-    }
-    clock -= secondsOf(item) * SECOND_MS;
-    if (item.itemType !== "header") {
-      starts.set(item.id, new Date(clock));
-    }
-  }
-  clock = serviceStart.getTime();
-  const during = ordered.filter((item) => item.servicePosition === "during");
-  const after = ordered.filter((item) => item.servicePosition === "post");
-  for (const item of [...during, ...after]) {
-    if (item.itemType !== "header") {
-      starts.set(item.id, new Date(clock));
-    }
-    if (hidesClock(item)) {
-      break;
-    }
-    clock += secondsOf(item) * SECOND_MS;
-  }
-  return starts;
+  const clock = planClockOf(ordered);
+  const parts = servicePartsOf(ordered, times) ?? [
+    { time: firstService, items: ordered },
+  ];
+  return new Map(
+    parts.flatMap(({ time, items }) => {
+      const starts = startsOf(items, clock);
+      return items.flatMap((item): [string, BriefStart][] => {
+        const start = starts.get(item.id);
+        if (start === undefined || !clock.hasTime(item)) {
+          return [];
+        }
+        const at = time.startsAt.getTime() + start.offset * SECOND_MS;
+        return [[item.id, { at: new Date(at), isAbout: start.isAbout }]];
+      });
+    })
+  );
 };
 
 const sequenceOf = (item: PlanItem): readonly string[] =>
@@ -141,13 +159,11 @@ const arrangementNameOf = (item: PlanItem): string => {
 
 export const briefOrder = (
   items: readonly PlanItem[],
-  times: readonly PlanTime[]
+  times: readonly PlanTime[],
+  groups: readonly TeamPositionGroup[] | null = null
 ): BriefItem[] => {
   const ordered = items.toSorted((a, b) => a.sequence - b.sequence);
-  const firstService =
-    summarizeTimes(times).times.find((time) => time.timeType === "service") ??
-    null;
-  const starts = startTimes(ordered, firstService?.startsAt ?? null);
+  const starts = clockOf(ordered, times);
   const keyChanges = new Map(
     keyTransitions(ordered).map((transition) => [
       transition.toItemId,
@@ -158,7 +174,16 @@ export const briefOrder = (
     id: item.id,
     kind: kindOf(item),
     title: titleOf(item),
-    startsAt: starts.get(item.id) ?? null,
+    song:
+      item.song === null
+        ? null
+        : {
+            id: item.song.id,
+            arrangementId: item.arrangement?.id ?? null,
+            keyId: item.key?.id ?? null,
+          },
+    startsAt: starts.get(item.id)?.at ?? null,
+    isStartAbout: starts.get(item.id)?.isAbout ?? false,
     length: secondsOf(item) || null,
     key: keyLabelOf(item.key),
     arrangement: [
@@ -170,6 +195,7 @@ export const briefOrder = (
     sequence: sequenceOf(item),
     keyChange: keyChanges.get(item.id) ?? null,
     description: item.description.trim(),
+    leaders: itemLeaders(item, groups),
     notes: item.notes ?? [],
   }));
 };
@@ -208,7 +234,7 @@ export const briefTimes = (
     const callsEveryone = serving.every(({ id }) => teams.has(id));
     return {
       id: time.id,
-      name: time.name.trim() || timeTypeNames[time.timeType],
+      name: planTimeName(time),
       startsAt: time.startsAt,
       called: callsEveryone
         ? []
@@ -221,4 +247,100 @@ export const briefTimes = (
           ),
     };
   });
+};
+
+/** "10:25 AM", or "~10:25 AM" when that is a guess; null when it can't be worked out. */
+export const briefStartLabel = (
+  { startsAt, isStartAbout }: BriefItem,
+  timeZone: string
+): string | null =>
+  startsAt === null
+    ? null
+    : `${isStartAbout ? "~" : ""}${formatTimeOfDay(startsAt, timeZone)}`;
+
+/**
+ * "9:00 AM service": which service the order's clock follows, when the plan has more than one.
+ * Null when the order holds them all, because the clock then follows each.
+ */
+export const briefClockLabel = (
+  items: readonly PlanItem[],
+  times: readonly PlanTime[],
+  timeZone: string
+): string | null => {
+  if (servicePartsOf(items, times) !== null) {
+    return null;
+  }
+  const [first, second] = summarizeTimes(times).times.filter(
+    ({ timeType }) => timeType === "service"
+  );
+  return first === undefined || second === undefined
+    ? null
+    : `${formatTimeOfDay(first.startsAt, timeZone)} service`;
+};
+
+const seatText = ({ name, people, openCount }: BriefPosition): string => {
+  const names = people.map((person) =>
+    person.confirmed ? person.name : `${person.name} (not confirmed)`
+  );
+  const open = openCount === 0 ? [] : [`${openCount} open`];
+  return `${name}: ${[...names, ...open].join(", ")}`;
+};
+
+/** "Way Maker (E), led by Sam Rivera"; a leader who can't lead is left for the plan itself. */
+const songText = ({ title, key, leaders }: BriefItem): string => {
+  const names = leaders.flatMap(({ name, status }) => {
+    if (name === null || status === "declined") {
+      return [];
+    }
+    return [status === "open" ? `${name} (open)` : name];
+  });
+  return [
+    key === null ? title : `${title} (${key})`,
+    ...(names.length === 0 ? [] : [`led by ${names.join(" and ")}`]),
+  ].join(", ");
+};
+
+/**
+ * The plan as a message for a group chat: when to come, the songs with their keys, and who is
+ * serving. Plain lines, since each chat app formats text its own way.
+ */
+export const briefText = (
+  heading: { title: string; detail: string },
+  items: readonly PlanItem[],
+  times: readonly PlanTime[],
+  groups: readonly TeamPositionGroup[],
+  timeZone: string,
+  /** What to rehearse first, a line for each song. */
+  rehearse: readonly string[] = []
+): string => {
+  const listedTimes = briefTimes(times, groups).map((time) => ({
+    ...time,
+    day: formatCalendarDateLabel(time.startsAt, timeZone, "weekdayMonthDay"),
+  }));
+  const manyDays = new Set(listedTimes.map(({ day }) => day)).size > 1;
+  const songs = briefOrder(items, times, groups).filter(
+    ({ kind }) => kind === "song"
+  );
+  const blocks = [
+    [heading.title, heading.detail],
+    listedTimes.map(({ day, startsAt, name, called }) =>
+      [
+        manyDays ? `${day},` : "",
+        `${formatTimeOfDay(startsAt, timeZone)}:`,
+        name,
+        called.length === 0 ? "" : `(${called.join(", ")})`,
+      ]
+        .filter((part) => part !== "")
+        .join(" ")
+    ),
+    songs.length === 0 ? [] : ["Songs", ...songs.map(songText)],
+    rehearse.length === 0 ? [] : ["Rehearse first", ...rehearse],
+    ...briefTeams(groups).map(({ name, positions }) => [
+      name,
+      ...positions.map(seatText),
+    ]),
+  ];
+  return blocks
+    .flatMap((lines) => (lines.length === 0 ? [] : [lines.join("\n")]))
+    .join("\n\n");
 };

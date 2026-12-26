@@ -4,14 +4,33 @@ import type {
   MyBlockoutDate,
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  useMutationState,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
+import { useUnblockingIds } from "@/hooks/use-unblock-with-undo";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";
 
 export type MyScheduleEntry = MySchedulePage["entries"][number];
+
+export const acceptMutationKey = ["acceptRequests"];
+
+/** Positions accepted together, whose acceptance can still be undone or isn't saved yet. */
+const useAcceptingIds = (): ReadonlySet<string> =>
+  new Set(
+    useMutationState({
+      filters: { mutationKey: acceptMutationKey, status: "pending" },
+      select: ({ state }) => String(state.variables).split(","),
+    }).flat()
+  );
 
 const STALE_MS = 60 * 1000;
 
@@ -46,13 +65,18 @@ const readBlockoutDates = async (
 
 /** The signed-in person's requests, upcoming services, and blockouts. */
 export const useMySchedule = () => {
+  const queryClient = useQueryClient();
   const scheduleQuery = useMyScheduledServices();
   const blockoutsQuery = useQuery({
     queryKey: queryKeys.myBlockouts(),
     queryFn: async (context) => await readBlockouts(context),
     staleTime: STALE_MS,
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
   });
-  const blockouts = blockoutsQuery.data ?? [];
+  const unblocking = useUnblockingIds();
+  const blockouts = (blockoutsQuery.data ?? []).filter(
+    ({ id }) => !unblocking.has(id)
+  );
   const repeating = blockouts.filter(({ repeats }) => repeats);
   const dateQueries = useQueries({
     queries: repeating.map(({ id }) => ({
@@ -62,18 +86,13 @@ export const useMySchedule = () => {
       staleTime: STALE_MS,
     })),
   });
-  const nextDates = new Map(
-    dateQueries.flatMap(({ data = [] }, index) => {
-      const blockout = repeating[index];
-      const [next] = data.toSorted((left, right) =>
-        left.startDay.localeCompare(right.startDay)
-      );
-      return blockout === undefined || next === undefined
-        ? []
-        : [[blockout.id, next] as const];
-    })
+  const datesById = new Map(
+    repeating.map(({ id }, index) => [id, dateQueries[index]?.data ?? []])
   );
-  const { entries } = scheduleQuery;
+  const accepting = useAcceptingIds();
+  const entries = scheduleQuery.entries.map((entry) =>
+    accepting.has(entry.id) ? { ...entry, status: "confirmed" as const } : entry
+  );
   return {
     scheduleQuery,
     blockoutsQuery,
@@ -81,14 +100,7 @@ export const useMySchedule = () => {
     pending: entries.filter(({ status }) => status === "pending"),
     confirmed: entries.filter(({ status }) => status === "confirmed"),
     entries,
-    /** A repeating blockout is listed under its next dates. */
-    blockouts: blockouts
-      .map((blockout) => ({
-        ...blockout,
-        ...nextDates.get(blockout.id),
-        id: blockout.id,
-      }))
-      .toSorted((left, right) => left.startDay.localeCompare(right.startDay)),
+    blockouts: listBlockouts(blockouts, datesById),
     /** Every blocked stretch, with repeating blockouts expanded to their dates. */
     blockedDates: [
       ...blockouts.filter(({ repeats }) => !repeats),

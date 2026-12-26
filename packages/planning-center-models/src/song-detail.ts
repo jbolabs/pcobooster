@@ -1,13 +1,10 @@
 import {
   formatCalendarDateLabel,
-  formatCalendarDayInTimeZone,
+  formatNearbyDateLabel,
   orgCalendarDaysBetween,
 } from "./calendar";
-import {
-  formatCompactDays,
-  songHistoryCountLabel,
-  summarizeSongHistory,
-} from "./song-library";
+import { CHORD_CHART_KEYS, parseKey } from "./chord-chart-chords";
+import { formatCompactDays } from "./song-library";
 import type { ArrangementOption, KeyOption } from "./types";
 
 /**
@@ -53,25 +50,6 @@ export const splitSongHistory = <Entry extends SongHistoryEntry>(
 
 export const serviceTypeLabel = (name: string): string =>
   name === "" ? "Unknown service" : name;
-
-export interface ServiceTypeCount {
-  readonly name: string;
-  readonly count: number;
-}
-
-/** How the past year splits across service types, most first: "10 at Sunday Gathering". */
-export const serviceTypeCounts = (
-  past: readonly SongHistoryEntry[]
-): ServiceTypeCount[] => {
-  const counts = new Map<string, number>();
-  for (const entry of past) {
-    const name = serviceTypeLabel(entry.serviceTypeName);
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return [...counts]
-    .map(([name, count]) => ({ name, count }))
-    .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-};
 
 /** More than one arrangement shows up in the history, so its rows name theirs. */
 export const historyNamesArrangements = (
@@ -121,29 +99,16 @@ export const historyRowFullLabel = (
   return detail === null ? day : `${day} · ${detail}`;
 };
 
-const sameOrgYear = (a: Date, b: Date, timeZone: string): boolean =>
-  formatCalendarDayInTimeZone(a, timeZone).slice(0, 4) ===
-  formatCalendarDayInTimeZone(b, timeZone).slice(0, 4);
-
-/** "Sep 27" this year, "Mar 10, 2024" before or after it, in the org's calendar. */
+/** "Sep 27", or "Mar 10, 2024" when it is far enough from now to need its year. */
 export const compactDate = (date: Date, now: Date, timeZone: string): string =>
-  formatCalendarDateLabel(
-    date,
-    timeZone,
-    sameOrgYear(date, now, timeZone) ? "monthDay" : "monthDayYear"
-  );
+  formatNearbyDateLabel(date, now, timeZone, "monthDay");
 
-/** "Sun, Oct 4" this year, "Nov 9, 2025" in another, for history rows. */
+/** "Sun, Oct 4", or "Nov 9, 2025" when it needs its year, for history rows. */
 export const historyDateLabel = (
   date: Date,
   now: Date,
   timeZone: string
-): string =>
-  formatCalendarDateLabel(
-    date,
-    timeZone,
-    sameOrgYear(date, now, timeZone) ? "weekdayMonthDay" : "monthDayYear"
-  );
+): string => formatNearbyDateLabel(date, now, timeZone, "weekdayMonthDay");
 
 /**
  * How long ago a service was, in the congregation's calendar days: "Today", "Yesterday", then
@@ -172,10 +137,29 @@ export interface SongFact {
   readonly accessibilityValue: string;
 }
 
+/** A truncated history read only its newest page, so its count is a floor: "100+ times". */
+const timesLabel = (count: number, truncated: boolean): string => {
+  if (truncated) {
+    return `${count}+ times`;
+  }
+  return count === 1 ? "Once" : `${count} times`;
+};
+
+/** "10 times in the past year", for the heading over a song's history. */
+export const sungInPastYearLabel = (
+  history: readonly SongHistoryEntry[],
+  now: Date,
+  truncated: boolean
+): string => {
+  const { past } = splitSongHistory(history, now);
+  return past.length === 0
+    ? "Not sung in the past year"
+    : `${timesLabel(past.length, truncated)} in the past year`;
+};
+
 /**
  * Last sung, next planned (and where), and how often in the past year (and in which keys),
- * counted from `now`. A truncated history read only its newest page, so its count is a floor:
- * "100+ times".
+ * counted from `now`.
  */
 export const songFacts = (
   history: readonly SongHistoryEntry[],
@@ -231,12 +215,7 @@ export const songFacts = (
             "weekdayMonthDayYear"
           ),
         };
-  let times = `${past.length} times`;
-  if (truncated) {
-    times = `${past.length}+ times`;
-  } else if (past.length === 1) {
-    times = "Once";
-  }
+  const times = timesLabel(past.length, truncated);
   return [
     lastSung,
     nextPlanned,
@@ -247,24 +226,6 @@ export const songFacts = (
       accessibilityValue: times,
     },
   ];
-};
-
-/** "Sung 12 times in the past year · 10 at Sunday Gathering, 2 at Youth Night". */
-export const historyCountLine = (
-  history: readonly SongHistoryEntry[],
-  now: Date,
-  truncated: boolean
-): string => {
-  const summary = summarizeSongHistory(history, now, null);
-  const label = songHistoryCountLabel(summary, null, truncated);
-  const counts = serviceTypeCounts(splitSongHistory(history, now).past);
-  if (counts.length === 0) {
-    return label;
-  }
-  if (counts.length === 1) {
-    return `${label} · ${counts[0]?.name ?? ""}`;
-  }
-  return `${label} · ${counts.map(({ name, count }) => `${count} at ${name}`).join(", ")}`;
 };
 
 const SECONDS_PER_MINUTE = 60;
@@ -381,6 +342,18 @@ export const keyLabel = (key: KeyOption): string => {
   return start === "" ? name : `${start} · ${name}`;
 };
 
+/** The name someone gave a key, or "" when its name only says which key it is. */
+export const ownKeyName = ({
+  name,
+  startingKey,
+  endingKey,
+}: KeyOption): string =>
+  name === startingKey ||
+  name === endingKey ||
+  name === `${startingKey} -> ${endingKey}`
+    ? ""
+    : name;
+
 /** "Ends in B" when the key changes by the end of the song. */
 export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === null ||
@@ -388,6 +361,39 @@ export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === key.startingKey
     ? null
     : `Ends in ${key.endingKey}`;
+
+export interface AddableKey {
+  readonly name: string;
+  /** Whether the arrangement already has it, which Planning Center allows once. */
+  readonly taken: boolean;
+}
+
+/**
+ * The keys to offer for an arrangement, majors then minors. Planning Center makes an
+ * arrangement's other keys minor when a minor one is added (and major for a major one), so an
+ * arrangement with keys is offered only its own kind.
+ */
+export const addableKeys = (
+  keys: readonly KeyOption[]
+): { readonly keys: readonly AddableKey[] }[] => {
+  const present = new Set<string>();
+  let isMinor: boolean | null = null;
+  for (const key of keys) {
+    const parsed = parseKey(key.startingKey);
+    if (parsed !== null) {
+      isMinor ??= parsed.minor;
+      if (keyEndingLabel(key) === null) {
+        present.add(parsed.name);
+      }
+    }
+  }
+  const kinds = isMinor === null ? [false, true] : [isMinor];
+  return kinds.map((minor) => ({
+    keys: CHORD_CHART_KEYS.flatMap((name) =>
+      name.endsWith("m") === minor ? [{ name, taken: present.has(name) }] : []
+    ),
+  }));
+};
 
 /** The chosen key on the chart: "G", or "G → A" when it ends somewhere else. */
 export const keyContextLabel = (key: KeyOption): string => {
@@ -614,3 +620,108 @@ export const planningCenterArrangementUrl = (
   arrangementId: string
 ): string =>
   `${planningCenterSongUrl(songId)}/arrangements/${encodeURIComponent(arrangementId)}`;
+
+/**
+ * `name`, or "name (2)" and on when Planning Center already has a file called that in the same
+ * place, which it refuses.
+ */
+export const unusedFileName = (
+  name: string,
+  taken: readonly string[]
+): string => {
+  const used = new Set(taken.map((other) => other.toLowerCase()));
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : "";
+  let candidate = name;
+  for (let copy = 2; used.has(candidate.toLowerCase()); copy += 1) {
+    candidate = `${stem} (${copy})${extension}`;
+  }
+  return candidate;
+};
+
+/** What a link to one of these is called when the person gives it no name. */
+const SITE_NAMES = new Map([
+  ["youtube.com", "YouTube"],
+  ["m.youtube.com", "YouTube"],
+  ["music.youtube.com", "YouTube Music"],
+  ["youtu.be", "YouTube"],
+  ["open.spotify.com", "Spotify"],
+  ["music.apple.com", "Apple Music"],
+  ["vimeo.com", "Vimeo"],
+  ["soundcloud.com", "SoundCloud"],
+  ["dropbox.com", "Dropbox"],
+  ["drive.google.com", "Google Drive"],
+  ["docs.google.com", "Google Docs"],
+]);
+
+const NAMED_FILE = /[^/]+\.[a-z][a-z\d]{1,4}$/iu;
+
+const linkedFileName = (pathname: string): string | null => {
+  const [name] = NAMED_FILE.exec(pathname) ?? [];
+  if (name === undefined) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/**
+ * The address someone typed or pasted, always https, and a name for it: the file it ends in, the
+ * site's, or its host. Null for text that isn't one.
+ */
+export const parseSongLink = (
+  text: string
+): { readonly url: string; readonly name: string } | null => {
+  const typed = text.trim();
+  const address = /^https?:\/\//iu.test(typed)
+    ? typed.replace(/^http:/iu, "https:")
+    : `https://${typed}`;
+  if (/\s/u.test(typed) || !URL.canParse(address)) {
+    return null;
+  }
+  const { href, hostname, pathname, username, password } = new URL(address);
+  if (
+    !/\.[a-z][a-z\d-]+$/iu.test(hostname) ||
+    username !== "" ||
+    password !== ""
+  ) {
+    return null;
+  }
+  const host = hostname.replace(/^www\./u, "");
+  return {
+    url: href,
+    name: linkedFileName(pathname) ?? SITE_NAMES.get(host) ?? host,
+  };
+};
+
+interface SongCredits {
+  readonly title: string;
+  readonly author: string;
+  readonly copyright: string;
+}
+
+/** What someone changed in a song's title and credits, or null. A blank title is left as it was. */
+export const songDetailsEdit = (
+  saved: SongCredits,
+  draft: SongCredits
+): Partial<SongCredits> | null => {
+  const title = draft.title.trim();
+  const author = draft.author.trim();
+  const copyright = draft.copyright.trim();
+  const edit = {
+    ...(title === "" || title === saved.title.trim() ? undefined : { title }),
+    ...(author === saved.author.trim() ? undefined : { author }),
+    ...(copyright === saved.copyright.trim() ? undefined : { copyright }),
+  };
+  return Object.keys(edit).length === 0 ? null : edit;
+};
+
+/** Planning Center can't store emoji (or any other 4-byte character) in an arrangement's notes. */
+const FOUR_BYTE_CHARACTERS = /[\u{10000}-\u{10FFFF}]\u{FE0F}?\u{200D}?/gu;
+
+export const withoutEmoji = (text: string): string =>
+  text.replaceAll(FOUR_BYTE_CHARACTERS, "");

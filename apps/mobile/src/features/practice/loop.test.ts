@@ -12,7 +12,7 @@ import {
 describe("looping a passage with one button", () => {
   it("marks the start, then the end, then stops", () => {
     const marking = pressLoop(NO_LOOP, 65);
-    expect(loopLabel(marking)).toBe("End Loop");
+    expect(loopLabel(marking)).toBe("End loop");
     const looping = pressLoop(marking, 80.4);
     expect(loopPassage(looping)).toBe("1:05 to 1:20");
     expect(pressLoop(looping, 70)).toStrictEqual({ kind: "off" });
@@ -25,7 +25,7 @@ describe("looping a passage with one button", () => {
       start: 12,
       end: 30,
     });
-    expect(loopLabel(pressLoop(marking, 30.2))).toBe("End Loop");
+    expect(loopLabel(pressLoop(marking, 30.2))).toBe("End loop");
   });
 
   it("takes the second press only once there is a passage to repeat", () => {

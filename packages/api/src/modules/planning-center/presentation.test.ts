@@ -225,6 +225,7 @@ const dashboardPerson: PeopleDashboardPerson = {
     declined180: 0,
     pendingUpcoming: 0,
     nextPendingOn: null,
+    declinedAhead: [],
   },
   monthDays: [],
 };
@@ -241,6 +242,7 @@ const dashboard: PeopleDashboardRoster = {
   ],
   teams: [],
   ledTeamIds: [],
+  ledTeams: [],
   month: {
     year: 2026,
     monthIndex: 8,

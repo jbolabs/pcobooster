@@ -18,6 +18,7 @@ import {
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Effect } from "effect";
 import * as Application from "expo-application";
+import * as Updates from "expo-updates";
 import {
   useCallback,
   useEffect,
@@ -30,6 +31,7 @@ import type { ReactNode } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 
 import { ErrorToastProvider } from "../components/error-toast";
+import { UndoProvider } from "../components/undo-bar";
 import { colors } from "../design/colors";
 import {
   isApiFailureOrCancellation,
@@ -89,10 +91,17 @@ import {
   queryCacheKey,
   serializeQueryCache,
 } from "./query-persistence";
+import {
+  persistSavedSets,
+  PersistSavedSetsContext,
+  restoringSavedSets,
+  savedSetsKey,
+} from "./saved-set-storage";
 import { makeScopedQueryClient } from "./scoped-query-client";
 import type { ScopedQueryReporting } from "./scoped-query-client";
 import { SessionContext } from "./session";
 import type { SessionValue, SignInActivity } from "./session";
+import { nameUpdateAudience } from "./update-audience";
 
 const fixedClock: AppClock = { now: () => FIXTURE_ANCHOR_NOW };
 const systemClock: AppClock = { now: () => new Date() };
@@ -180,6 +189,13 @@ runtime.session.subscribe(() => {
   );
 });
 
+if (Updates.isEnabled && !runtime.isFixtureMode) {
+  void nameUpdateAudience({
+    environment: Application.getAppleStoreEnvironmentAsync,
+    setParam: Updates.setExtraParamAsync,
+  });
+}
+
 /** One query cache; every key starts with the account scope, so nothing crosses accounts. */
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -235,6 +251,12 @@ const styles = StyleSheet.create({
   },
 });
 
+const cacheBuster = queryCacheBuster(
+  `${Application.nativeApplicationVersion ?? "0"}(${Application.nativeBuildVersion ?? "0"})`
+);
+
+const restoringNow = () => ({ buster: cacheBuster, now: Date.now() });
+
 const RestoredContent = ({ children }: { children: ReactNode }) => {
   const restoring = useIsRestoring();
   return (
@@ -262,17 +284,28 @@ const ScopedQueries = ({
       ),
     [scope]
   );
-  const persister = useMemo(
-    () =>
-      createAsyncStoragePersister({
-        storage: cacheStorage.forScope(queryCacheKey(runtime.origin, scope)),
-        key: queryCacheKey(runtime.origin, scope),
-        throttleTime: PERSIST_THROTTLE_MS,
-        serialize: serializeQueryCache,
-        deserialize: deserializeQueryCache,
-      }),
-    [scope]
-  );
+  const { persister, persistSaved } = useMemo(() => {
+    const key = queryCacheKey(runtime.origin, scope);
+    const savedKey = savedSetsKey(key);
+    const storage = cacheStorage.forScope(key);
+    return {
+      persister: restoringSavedSets(
+        createAsyncStoragePersister({
+          storage,
+          key,
+          throttleTime: PERSIST_THROTTLE_MS,
+          serialize: serializeQueryCache,
+          deserialize: deserializeQueryCache,
+        }),
+        storage,
+        savedKey,
+        restoringNow
+      ),
+      persistSaved: async () => {
+        await persistSavedSets(cache, scope, storage, savedKey, restoringNow());
+      },
+    };
+  }, [cache, scope]);
   if (!persisted) {
     return <QueryClientProvider client={cache}>{children}</QueryClientProvider>;
   }
@@ -281,9 +314,7 @@ const ScopedQueries = ({
       client={cache}
       persistOptions={{
         persister,
-        buster: queryCacheBuster(
-          `${Application.nativeApplicationVersion ?? "0"}(${Application.nativeBuildVersion ?? "0"})`
-        ),
+        buster: cacheBuster,
         maxAge: QUERY_CACHE_MAX_AGE_MS,
         dehydrateOptions: {
           shouldDehydrateQuery: (query) =>
@@ -292,7 +323,9 @@ const ScopedQueries = ({
         },
       }}
     >
-      <RestoredContent>{children}</RestoredContent>
+      <PersistSavedSetsContext value={persistSaved}>
+        <RestoredContent>{children}</RestoredContent>
+      </PersistSavedSetsContext>
     </PersistQueryClientProvider>
   );
 };
@@ -474,11 +507,11 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
         if (current === "signedIn" || current === "development") {
           Alert.alert(
             "Open the demo?",
-            "You'll explore a read-only demo. Your account stays signed in on this device.",
+            "You’ll explore a read-only demo. Your account stays signed in on this device.",
             [
               { text: "Cancel", style: "cancel" },
               {
-                text: "Open Demo",
+                text: "Open demo",
                 onPress: () => {
                   void open();
                 },
@@ -522,7 +555,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
           toasts.showError(
             error instanceof Error
               ? accountDeletionFailureMessage(error)
-              : "Couldn't delete your account."
+              : "Couldn’t delete your account."
           );
         }
         setIsDeletingAccount(false);
@@ -536,7 +569,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
           toasts.showError(
             error instanceof Error
               ? failureMessage(error)
-              : "Couldn't sign out."
+              : "Couldn’t sign out."
           );
         }
         setIsSigningOut(false);
@@ -625,7 +658,9 @@ export const AppProviders = ({ children }: { children: ReactNode }) => (
       <ErrorToastProvider>
         <SessionProvider>
           <FeedbackDraftProvider>
-            <OrganizationTimeZone>{children}</OrganizationTimeZone>
+            <OrganizationTimeZone>
+              <UndoProvider>{children}</UndoProvider>
+            </OrganizationTimeZone>
           </FeedbackDraftProvider>
         </SessionProvider>
       </ErrorToastProvider>

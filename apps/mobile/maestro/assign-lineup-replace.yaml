@@ -1,0 +1,36 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture: puts someone else in a filled spot, takes it back with Undo, then does it again.
+- extendedWaitUntil:
+    visible: "Frankie Turner, Status: Confirmed"
+    timeout: 60000
+- tapOn: "Frankie Turner, Status: Confirmed"
+- assertVisible: "Unschedule"
+- waitForAnimationToEnd
+- takeScreenshot: replace-person
+- tapOn: "Replace"
+- extendedWaitUntil:
+    visible: "Replace Frankie Turner"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Avery Woods"
+    timeout: 30000
+- takeScreenshot: replace-choices
+- tapOn: "Back"
+- assertVisible: "Unschedule"
+- tapOn: "Replace"
+- extendedWaitUntil:
+    visible: "Avery Woods"
+    timeout: 30000
+- tapOn: "Avery Woods"
+- extendedWaitUntil:
+    visible: "Avery Woods, Status: Pending"
+    timeout: 10000
+- assertNotVisible: "Frankie Turner, Status: Confirmed"
+- takeScreenshot: replace-done
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    visible: "Frankie Turner, Status: Confirmed"
+    timeout: 10000
+- takeScreenshot: replace-undone

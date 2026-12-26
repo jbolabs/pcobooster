@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   activeFirst,
+  addableKeys,
   arrangementFacts,
   arrangementFactsLine,
   arrangementPickerDetail,
   arrangementRows,
   chartActionLabel,
   formatLength,
-  historyCountLine,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
@@ -18,14 +18,19 @@ import {
   keyLabel,
   missingChartLabel,
   planningCenterArrangementUrl,
-  serviceTypeCounts,
   copyrightLabel,
   keyContextLabel,
   songCreditParts,
   sungAgoLabel,
+  sungInPastYearLabel,
   songFacts,
   songFileGroups,
+  unusedFileName,
+  parseSongLink,
+  ownKeyName,
+  songDetailsEdit,
   songNotes,
+  withoutEmoji,
   songPageSelection,
   splitSongHistory,
 } from "./song-detail";
@@ -79,18 +84,6 @@ describe("song history facts", () => {
     ]);
   });
 
-  it("counts the past year by service type, most first, naming unknown services", () => {
-    const { past } = splitSongHistory(
-      [...history, entry("2026-01-04T17:00:00.000Z", "")],
-      now
-    );
-    expect(serviceTypeCounts(past)).toStrictEqual([
-      { name: "Sunday Gathering", count: 2 },
-      { name: "Unknown service", count: 1 },
-      { name: "Youth Night", count: 1 },
-    ]);
-  });
-
   it("labels facts on the org's calendar, with the next plan and the keys it was sung in", () => {
     expect(songFacts(history, now, zone, false)).toStrictEqual([
       {
@@ -119,6 +112,21 @@ describe("song history facts", () => {
     expect(songFacts(history.slice(3, 4), now, zone, false).at(2)?.value).toBe(
       "Once"
     );
+  });
+
+  it("counts only the times sung in the heading over the history", () => {
+    expect([
+      sungInPastYearLabel(history, now, false),
+      sungInPastYearLabel(history, now, true),
+      sungInPastYearLabel(history.slice(3, 4), now, false),
+      // Two plans, both still ahead.
+      sungInPastYearLabel(history.slice(0, 2), now, false),
+    ]).toStrictEqual([
+      "3 times in the past year",
+      "3+ times in the past year",
+      "Once in the past year",
+      "Not sung in the past year",
+    ]);
   });
 
   it("names only the keys it was sung in, not a key planned ahead", () => {
@@ -177,16 +185,6 @@ describe("song history facts", () => {
         accessibilityValue: "0 times",
       },
     ]);
-    expect(historyCountLine([], now, false)).toBe("Not sung in the past year");
-  });
-
-  it("summarizes the count line with each service type", () => {
-    expect(historyCountLine(history, now, false)).toBe(
-      "Sung 3 times in the past year · 2 at Sunday Gathering, 1 at Youth Night"
-    );
-    expect(historyCountLine(history, now, true)).toBe(
-      "Sung 3+ times in the past year · 2 at Sunday Gathering, 1 at Youth Night"
-    );
   });
 
   it("names arrangements only when the history spans several, and named keys", () => {
@@ -207,13 +205,16 @@ describe("song history facts", () => {
     );
   });
 
-  it("dates history rows with the weekday this year and the year otherwise", () => {
+  it("dates history rows with the weekday, and the year only when it is needed", () => {
     expect(
       historyDateLabel(new Date("2026-10-04T03:30:00.000Z"), now, zone)
     ).toBe("Sat, Oct 3");
     expect(
       historyDateLabel(new Date("2025-12-21T17:00:00.000Z"), now, zone)
     ).toBe("Dec 21, 2025");
+    expect(
+      historyDateLabel(new Date("2027-01-24T17:00:00.000Z"), now, zone)
+    ).toBe("Sun, Jan 24");
   });
 });
 
@@ -515,5 +516,127 @@ describe("credits, files, and notes", () => {
       { source: "Song", text: "Written for Easter" },
     ]);
     expect(songNotes(null, { notes: "  " })).toStrictEqual([]);
+  });
+});
+
+const names = (group: { readonly keys: readonly { name: string }[] }) =>
+  group.keys.map(({ name }) => name);
+
+describe(addableKeys, () => {
+  it("offers majors and minors to an arrangement without keys", () => {
+    const groups = addableKeys([]);
+
+    expect(groups).toHaveLength(2);
+    expect(names(groups[0])).toContain("Bb");
+    expect(names(groups[1])).toContain("F#m");
+  });
+
+  it("offers only the kind an arrangement has, with its own keys taken", () => {
+    const groups = addableKeys([
+      { id: "1", name: "Sarah", startingKey: "Em", endingKey: null },
+      { id: "2", name: "", startingKey: "Am", endingKey: "Bm" },
+    ]);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].keys.filter(({ taken }) => taken)).toStrictEqual([
+      { name: "Em", taken: true },
+    ]);
+  });
+});
+
+describe(unusedFileName, () => {
+  it.each([
+    ["Lead sheet.pdf", [], "Lead sheet.pdf"],
+    ["Lead sheet.pdf", ["lead sheet.PDF"], "Lead sheet (2).pdf"],
+    [
+      "Lead sheet.pdf",
+      ["Lead sheet.pdf", "Lead sheet (2).pdf"],
+      "Lead sheet (3).pdf",
+    ],
+    ["Click", ["Click"], "Click (2)"],
+    [".notes", [".notes"], ".notes (2)"],
+  ])("names %s beside %j as %s", (name, taken, expected) => {
+    expect(unusedFileName(name, taken)).toBe(expected);
+  });
+});
+
+describe(ownKeyName, () => {
+  it.each([
+    {
+      name: "Jordan’s key",
+      startingKey: "A",
+      endingKey: "A",
+      own: "Jordan’s key",
+    },
+    { name: "Original", startingKey: "A", endingKey: null, own: "Original" },
+    { name: "A", startingKey: "A", endingKey: "A", own: "" },
+    { name: "G -> A", startingKey: "G", endingKey: "A", own: "" },
+  ])("finds “$own” in $name", ({ own, ...named }) => {
+    expect(ownKeyName({ id: "1", ...named })).toBe(own);
+  });
+});
+
+describe(songDetailsEdit, () => {
+  const saved = {
+    title: "Still Waters",
+    author: "Jo Writer ",
+    copyright: "2020 Example",
+  };
+
+  it("sends only what changed, and an empty credit to clear it", () => {
+    expect(
+      songDetailsEdit(saved, {
+        title: " Still Waters (Psalm 23) ",
+        author: "Jo Writer",
+        copyright: "",
+      })
+    ).toStrictEqual({ title: "Still Waters (Psalm 23)", copyright: "" });
+  });
+
+  it("keeps the title when it was emptied", () => {
+    expect(
+      songDetailsEdit(saved, { ...saved, title: "  ", author: "Al Writer" })
+    ).toStrictEqual({ author: "Al Writer" });
+    expect(songDetailsEdit(saved, { ...saved, title: "" })).toBeNull();
+  });
+});
+
+describe(withoutEmoji, () => {
+  it("leaves out emoji and keeps every other letter and mark", () => {
+    expect(withoutEmoji("Capo 2 + 🔥start soft, José 👨‍👩‍👧")).toBe(
+      "Capo 2 + start soft, José "
+    );
+  });
+});
+
+describe(parseSongLink, () => {
+  it.each([
+    [
+      " https://www.youtube.com/watch?v=abc123DEF45 ",
+      "https://www.youtube.com/watch?v=abc123DEF45",
+      "YouTube",
+    ],
+    ["youtu.be/abc123DEF45", "https://youtu.be/abc123DEF45", "YouTube"],
+    [
+      "http://files.example.org/charts/Lead%20sheet.pdf?dl=1",
+      "https://files.example.org/charts/Lead%20sheet.pdf?dl=1",
+      "Lead sheet.pdf",
+    ],
+    ["www.example.org/demo", "https://www.example.org/demo", "example.org"],
+  ])("reads %s", (text, url, name) => {
+    expect(parseSongLink(text)).toStrictEqual({ url, name });
+  });
+
+  it("refuses text that isn't a web address", () => {
+    expect(
+      [
+        "",
+        "Song of the Harbor",
+        "harbor",
+        "mailto:sam@example.org",
+        "https://sam:pass@example.org",
+        "ftp://example.org",
+      ].map((text) => parseSongLink(text))
+    ).toStrictEqual([null, null, null, null, null, null]);
   });
 });

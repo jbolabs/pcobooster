@@ -2,6 +2,7 @@
 import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
+  planItemLeaderSchema,
   planItemNoteSchema,
   planItemSchema,
   planItemServicePositionSchema,
@@ -21,6 +22,34 @@ const optionalNullableId = Schema.optional(Schema.NullOr(requiredId));
 export const planItemsListInputSchema = Schema.Struct({
   serviceTypeId: requiredId,
   planId: requiredId,
+});
+
+/** Plans per `planItems.pastSongs` call: one request each. */
+export const PAST_SONGS_BATCH_SIZE = 24;
+
+export const pastSongsInputSchema = Schema.Struct({
+  plans: mutableArray(planItemsListInputSchema).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(PAST_SONGS_BATCH_SIZE)
+  ),
+});
+
+export const pastSongsSchema = Schema.Struct({
+  plans: mutableArray(
+    Schema.Struct({
+      planId: Schema.String,
+      /** Without the ones in reserve. Null when the plan's whole order can't be read. */
+      songs: Schema.NullOr(
+        mutableArray(
+          Schema.Struct({
+            songId: Schema.String,
+            /** Which service it was in; null when the order is one, or doesn't say. */
+            half: Schema.NullOr(Schema.Literals(["am", "pm"])),
+          })
+        )
+      ),
+    })
+  ),
 });
 
 const itemFields = {
@@ -79,6 +108,15 @@ export const planItemsSetNoteInputSchema = Schema.Struct({
   content: Schema.Trim,
 });
 
+export const planItemsSetLeaderInputSchema = Schema.Struct({
+  ...planItemsDeleteInputSchema.fields,
+  leader: Schema.Struct({
+    kind: planItemLeaderSchema.fields.kind,
+    id: requiredId,
+  }),
+  leads: Schema.Boolean,
+});
+
 const ITEMS = "/service-types/:serviceTypeId/plans/:planId/items";
 const PLAN = ["serviceTypeId", "planId"] as const;
 const ITEM = ["serviceTypeId", "planId", "itemId"] as const;
@@ -89,6 +127,11 @@ export const planItems = planningCenterGroup(
   read("list", ITEMS, {
     params: planItemsListInputSchema.fields,
     success: mutableArray(planItemSchema),
+  }),
+  /** What past plans sang, and at which of their services. */
+  read.post("pastSongs", "/plans/past-songs", {
+    payload: pastSongsInputSchema.fields,
+    success: pastSongsSchema,
   }),
   /** A prepared write: reading the song and arrangement may stop; the create always finishes. */
   write.post("create", ITEMS, {
@@ -122,13 +165,22 @@ export const planItems = planningCenterGroup(
     params: Struct.pick(planItemsSetNoteInputSchema.fields, NOTE),
     payload: Struct.omit(planItemsSetNoteInputSchema.fields, NOTE),
     success: Schema.NullOr(planItemNoteSchema),
+  }),
+  /** Puts one leader on an item or takes them off, and answers with everyone who leads it. */
+  write.put("setLeader", `${ITEMS}/:itemId/leader`, {
+    params: Struct.pick(planItemsSetLeaderInputSchema.fields, ITEM),
+    payload: Struct.omit(planItemsSetLeaderInputSchema.fields, ITEM),
+    success: mutableArray(planItemLeaderSchema),
   })
 );
 
 export type PlanItemsListInput = typeof planItemsListInputSchema.Type;
+export type PastSongsInput = typeof pastSongsInputSchema.Type;
+export type PastSongs = typeof pastSongsSchema.Type;
 export type PlanItemsCreateInput = typeof planItemsCreateInputSchema.Type;
 export type PlanItemsUpdateInput = typeof planItemsUpdateInputSchema.Type;
 export type PlanItemsDeleteInput = typeof planItemsDeleteInputSchema.Type;
 export type NoteCategory = typeof noteCategorySchema.Type;
 export type PlanItemsSetNoteInput = typeof planItemsSetNoteInputSchema.Type;
+export type PlanItemsSetLeaderInput = typeof planItemsSetLeaderInputSchema.Type;
 export type PlanItemsReorderInput = typeof planItemsReorderInputSchema.Type;

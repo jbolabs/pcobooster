@@ -1,6 +1,8 @@
 import type { NativeStackHeaderItem } from "expo-router";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
+import { Fragment } from "react";
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -10,14 +12,18 @@ import {
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
+import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
+import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
+import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { InfoBanner } from "../../components/info-banner";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
 import { SkeletonRow } from "../../components/skeleton";
+import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
@@ -28,6 +34,8 @@ import {
   songLibrarySorts,
 } from "./library";
 import type { SongRowData } from "./library";
+import { SETS_HREF, ROTATION_HREF } from "./reads";
+import { SongDetailPane } from "./song-detail-screen";
 import { SongRow } from "./song-row";
 import { useSongLibrary } from "./use-song-library";
 import type { SongLibraryModel } from "./use-song-library";
@@ -39,17 +47,33 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md },
   header: {
     backgroundColor: colors.surfaceCanvas,
-    paddingBottom: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    paddingHorizontal: Spacing.xxxl,
+    paddingTop: Spacing.lg,
   },
-  scroll: { backgroundColor: colors.surfaceCanvas },
-  summary: {
-    gap: Spacing.xs,
+  setsCard: {
+    marginBottom: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
+  },
+  setsRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 56,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
+  skeleton: { marginHorizontal: Spacing.lg },
+  summary: {
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.xxxl,
+    paddingVertical: Spacing.sm,
+  },
 });
+
+/** Scroll offsets up to here show the list's first rows, below the collapsed header. */
+const LIST_START_OFFSET = -100;
 
 const SKELETON_WIDTHS = [
   [180, 110],
@@ -65,35 +89,37 @@ const SKELETON_WIDTHS = [
 /** Placeholder rows while the library loads for the first time. */
 const LibrarySkeleton = () => (
   <View accessibilityLabel="Loading songs" accessible testID="songs-skeleton">
-    {SKELETON_WIDTHS.map(([title, detail]) => (
-      <View
-        key={`${title}-${detail}`}
-        style={{ paddingHorizontal: Spacing.lg }}
-      >
-        <SkeletonRow
-          detailWidth={detail}
-          showsAvatar={false}
-          titleWidth={title}
-        />
-      </View>
-    ))}
+    <SurfaceCard padding="none" style={styles.skeleton}>
+      {SKELETON_WIDTHS.map(([title, detail]) => (
+        <View
+          key={`${title}-${detail}`}
+          style={{ paddingHorizontal: Spacing.lg }}
+        >
+          <SkeletonRow
+            detailWidth={detail}
+            showsAvatar={false}
+            titleWidth={title}
+          />
+        </View>
+      ))}
+    </SurfaceCard>
   </View>
 );
-
-const RowSeparator = () => <Hairline inset={Spacing.lg} />;
 
 /** The filter and sort menu (Swift `filterMenu`): sorting is by relevance while searching. */
 const filterItem = (model: SongLibraryModel): NativeStackHeaderItem => ({
   type: "menu",
-  label: "Filter and Sort",
+  label: "Filter and sort",
   accessibilityLabel: `Filter and sort songs, ${songLibraryFilterLabel(model.filter)}`,
   icon: {
     type: "sfSymbol",
     name: model.isTidying
       ? "line.3.horizontal.decrease.circle.fill"
-      : "line.3.horizontal.decrease.circle",
+      : "line.3.horizontal.decrease",
   },
   menu: {
+    // Each group keeps its own checkmark; a single-choice menu allows one in all of them.
+    multiselectable: true,
     items: [
       {
         type: "submenu",
@@ -278,13 +304,46 @@ const Summary = ({ model }: { model: SongLibraryModel }) =>
         {model.summary}
       </AppText>
       {model.isTidying ? (
-        <AppText color={colors.inkTertiary} font="meta">
+        <AppText color={colors.inkSecondary} font="meta">
           Hiding a song in Planning Center keeps its history and takes it out of
           search.
         </AppText>
       ) : null}
     </View>
   );
+
+const PLAYED_LINKS = [
+  { href: SETS_HREF, testID: "songs-sets", title: "Sets" },
+  { href: ROTATION_HREF, testID: "songs-rotation", title: "Rotation" },
+] as const;
+
+/** The ways to what was played lately, above the songs themselves. */
+const PlayedLinks = () => {
+  const router = useRouter();
+  return (
+    <SurfaceCard padding="none" style={styles.setsCard}>
+      {PLAYED_LINKS.map(({ href, testID, title }, index) => (
+        <Fragment key={href}>
+          {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              router.push(href);
+            }}
+            style={({ pressed }) => [
+              styles.setsRow,
+              pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+            ]}
+            testID={testID}
+          >
+            <AppText font="rowTitle">{title}</AppText>
+            <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+          </Pressable>
+        </Fragment>
+      ))}
+    </SurfaceCard>
+  );
+};
 
 /** A failed refresh keeps the saved list on screen and says so. */
 const RefreshFailure = ({ model }: { model: SongLibraryModel }) => {
@@ -338,10 +397,76 @@ export const SongsHome = () => {
   const placeholder = libraryPlaceholder(model);
   const refreshControl = <RefreshControl {...pull} />;
   const showsControls = model.features.chordCharts;
+  const list =
+    placeholder === null ? (
+      <SectionList
+        ListFooterComponent={<TruncatedNote model={model} />}
+        ListHeaderComponent={
+          <>
+            <OfflineNotice savedAt={model.library.dataUpdatedAt} />
+            <RefreshFailure model={model} />
+            <Summary model={model} />
+            {model.isSearching || model.isTidying ? null : <PlayedLinks />}
+          </>
+        }
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+        initialNumToRender={20}
+        keyExtractor={(row, index) => `${row.id}-${index}`}
+        keyboardDismissMode="on-drag"
+        onScroll={({ nativeEvent }) => {
+          model.setShowsListStart(
+            nativeEvent.contentOffset.y <= LIST_START_OFFSET
+          );
+        }}
+        refreshControl={refreshControl}
+        extraData={model.selectedId}
+        renderItem={({ item, index, section }) => (
+          <SongRow
+            isFirst={index === 0}
+            isLast={index === section.data.length - 1}
+            now={model.now}
+            onActions={() => {
+              model.showActions(item);
+            }}
+            onOpen={() => {
+              model.open(item.id);
+            }}
+            row={item}
+            selected={item.id === model.selectedId}
+          />
+        )}
+        renderSectionHeader={({ section }) =>
+          section.title === null ? null : (
+            <View style={styles.header}>
+              <SectionHeader count={section.count} title={section.title} />
+            </View>
+          )
+        }
+        sections={sectionsOf(model)}
+        stickySectionHeadersEnabled={
+          model.sort === "title" && !model.isSearching
+        }
+        style={listPaneStyle(model.beside)}
+        testID="songs-library"
+      />
+    ) : (
+      <ScrollView
+        contentContainerStyle={styles.empty}
+        contentInsetAdjustmentBehavior="automatic"
+        refreshControl={model.features.chordCharts ? refreshControl : undefined}
+        style={listPaneStyle(model.beside)}
+        testID="songs-library-placeholder"
+      >
+        {placeholder}
+      </ScrollView>
+    );
   return (
     <>
       <Stack.Screen
         options={{
+          // A title that collapsed with the list would move the detail beside it.
+          headerLargeTitleEnabled: !model.beside,
           headerSearchBarOptions: showsControls
             ? {
                 placeholder: "Search songs, writers, or themes",
@@ -360,62 +485,16 @@ export const SongsHome = () => {
               : [accountHeaderItem()],
         }}
       />
-      {placeholder === null ? (
-        <SectionList
-          ListFooterComponent={<TruncatedNote model={model} />}
-          ListHeaderComponent={
-            <>
-              <OfflineNotice savedAt={model.library.dataUpdatedAt} />
-              <RefreshFailure model={model} />
-              <Summary model={model} />
-            </>
-          }
-          contentContainerStyle={styles.content}
-          contentInsetAdjustmentBehavior="automatic"
-          initialNumToRender={20}
-          keyExtractor={(row, index) => `${row.id}-${index}`}
-          keyboardDismissMode="on-drag"
-          refreshControl={refreshControl}
-          renderItem={({ item }) => (
-            <SongRow
-              now={model.now}
-              onActions={() => {
-                model.showActions(item);
-              }}
-              onOpen={() => {
-                model.open(item.id);
-              }}
-              row={item}
-            />
-          )}
-          renderSectionHeader={({ section }) =>
-            section.title === null ? null : (
-              <View style={styles.header}>
-                <SectionHeader count={section.count} title={section.title} />
-              </View>
-            )
-          }
-          ItemSeparatorComponent={RowSeparator}
-          sections={sectionsOf(model)}
-          stickySectionHeadersEnabled={
-            model.sort === "title" && !model.isSearching
-          }
-          style={styles.scroll}
-          testID="songs-library"
-        />
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.empty}
-          contentInsetAdjustmentBehavior="automatic"
-          refreshControl={
-            model.features.chordCharts ? refreshControl : undefined
-          }
-          style={styles.scroll}
-          testID="songs-library-placeholder"
-        >
-          {placeholder}
-        </ScrollView>
-      )}
+      <TwoPane
+        detail={
+          model.selectedId === null ? (
+            <NothingSelected artwork="songs" title="No song selected" />
+          ) : (
+            <SongDetailPane key={model.selectedId} songId={model.selectedId} />
+          )
+        }
+        list={list}
+      />
     </>
   );
 };

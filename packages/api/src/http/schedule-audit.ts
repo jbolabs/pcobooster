@@ -23,15 +23,19 @@ const scheduleLog = moduleLog("schedule");
 
 export type ScheduleOperation =
   | "assign"
+  | "trade"
   | "remove"
   | "updateStatus"
+  | "move"
   | "answer"
   | "signUp";
 
 const eventTypes = {
   assign: "schedule_attempt",
+  trade: "schedule_trade",
   remove: "schedule_remove",
   updateStatus: "schedule_status_change",
+  move: "schedule_move",
   answer: "schedule_answer",
   signUp: "schedule_signup",
 } as const satisfies Record<ScheduleOperation, string>;
@@ -44,8 +48,18 @@ export interface ScheduleActivityFields {
   readonly planId?: string;
   readonly teamId?: string;
   readonly positionId?: string;
+  readonly positionName?: string;
   readonly status?: "C" | "U" | "D";
   readonly oneOff?: boolean;
+  readonly replaces?: { readonly planPersonId: string };
+  /** The plan someone gives up for this one. */
+  readonly leaves?: { readonly planId: string; readonly planPersonId: string };
+  /** The other date of a trade. */
+  readonly tradedFor?: {
+    readonly planId: string;
+    readonly personId: string;
+    readonly replaces: { readonly planPersonId: string };
+  };
 }
 
 export interface ScheduleAttempt {
@@ -79,12 +93,28 @@ const activityMetadata = ({
   if (input.status !== undefined) {
     metadata.status = input.status;
   }
+  if (operation === "move") {
+    metadata.positionName = input.positionName ?? null;
+  }
   if (operation === "assign" && Exit.isSuccess(exit)) {
     const output = decodeAssignOutput(exit.value);
     if (Option.isSome(output)) {
       metadata.planPersonId = output.value.data.id;
     }
     metadata.oneOff = input.oneOff ?? false;
+  }
+  if (input.replaces !== undefined) {
+    metadata.replacedPlanPersonId = input.replaces.planPersonId;
+  }
+  if (input.leaves !== undefined) {
+    metadata.leftPlanId = input.leaves.planId;
+    metadata.leftPlanPersonId = input.leaves.planPersonId;
+  }
+  if (input.tradedFor !== undefined) {
+    const { planId, personId, replaces } = input.tradedFor;
+    metadata.tradedPlanId = planId;
+    metadata.tradedPersonId = personId;
+    metadata.tradedPlanPersonId = replaces.planPersonId;
   }
   const outcome = procedureOutcome(exit);
   if (outcome.kind === "fault" && outcome.fault._tag === "PositionMismatch") {

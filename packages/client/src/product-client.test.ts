@@ -173,6 +173,7 @@ describe(makeProductClient, () => {
     await expect(call).rejects.toMatchObject({
       procedure: "health.get",
       reason: "undecodable",
+      message: "Something went wrong on our side. Try again in a moment.",
     });
   });
 
@@ -191,7 +192,7 @@ describe(makeProductClient, () => {
     await expect(call).rejects.toMatchObject({
       reason: "network",
       message:
-        "Couldn't reach pcobooster. Check your connection and try again.",
+        "Couldn’t reach pcobooster. Check your connection and try again.",
     });
   });
 
@@ -286,7 +287,7 @@ describe(failureMessage, () => {
         reason: "network",
         cause: null,
       }),
-      "Couldn't reach pcobooster. Check your connection and try again.",
+      "Couldn’t reach pcobooster. Check your connection and try again.",
     ],
     [
       new PersistenceFailure({

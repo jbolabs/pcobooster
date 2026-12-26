@@ -16,6 +16,7 @@ const rhythm = {
   declined180: 0,
   pendingUpcoming: 1,
   nextPendingOn: "2026-05-31",
+  declinedAhead: [],
 };
 
 const roster: PeopleDashboardRoster = {
@@ -46,6 +47,7 @@ const roster: PeopleDashboardRoster = {
     },
   ],
   ledTeamIds: [],
+  ledTeams: [],
 };
 
 const dashboard = () =>

@@ -19,27 +19,40 @@ import {
   Alert,
   AppState,
   Pressable,
+  StyleSheet,
   Switch,
   TextInput,
   View,
 } from "react-native";
 
+import { Glyph } from "../../../components/glyph";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
+import { Spacing } from "../../../design/metrics";
 import type { PlanContentWriter } from "../content-writes";
-import { EditorSection, EditorSheet } from "../editor-sheet";
+import { EditorNote, EditorSection, EditorSheet } from "../editor-sheet";
 import { ReadStatus } from "../read-status";
 import { TimeAssignmentPicker } from "./assignment-picker";
-import { requestTimeDelete } from "./confirm-delete";
 import {
+  assignmentSummary,
   draftInstant,
   kindLabel,
   moveTimeStart,
   newTimeDraft,
   timeKinds,
+  zoneLabel,
 } from "./logic";
 import { TimeEditSession } from "./time-session";
+
+const styles = StyleSheet.create({
+  assignments: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  assignmentsText: { flex: 1 },
+});
 
 interface TimeEditorProps {
   time?: PlanTime;
@@ -52,6 +65,7 @@ interface TimeEditorProps {
   planDate: Date | null;
   canChange: (kind: PlanTimeType) => boolean;
   writer: PlanContentWriter;
+  onDelete: (time: PlanTime) => void;
   onClose: () => void;
 }
 
@@ -143,7 +157,7 @@ const TimeWhen = ({
         </Host>
       )}
       <AppText font="meta" color={colors.inkSecondary}>
-        Times are in {zone}.
+        Times are in {zoneLabel(zone)}.
       </AppText>
     </EditorSection>
   );
@@ -225,8 +239,8 @@ export const TimeEditor = (props: TimeEditorProps) => {
       setError(message);
       playHaptic("warning");
       Alert.alert(message, "Keep editing or discard these changes.", [
-        { text: "Keep Editing", style: "cancel" },
-        { text: "Discard Changes", style: "destructive", onPress: discard },
+        { text: "Keep editing", style: "cancel" },
+        { text: "Discard changes", style: "destructive", onPress: discard },
       ]);
       return;
     }
@@ -251,11 +265,8 @@ export const TimeEditor = (props: TimeEditorProps) => {
     if (time === undefined) {
       return;
     }
-    requestTimeDelete(() => {
-      session.abandon();
-      onClose();
-      void writer.deleteTime(time.id);
-    });
+    discard();
+    props.onDelete(time);
   };
   if (assignments && groups !== undefined) {
     return (
@@ -290,10 +301,10 @@ export const TimeEditor = (props: TimeEditorProps) => {
       }
     >
       {editable ? null : (
-        <AppText font="meta" color={colors.inkSecondary}>
+        <EditorNote font="meta">
           Changing this time needs Scheduler or Editor access in Planning
           Center.
-        </AppText>
+        </EditorNote>
       )}
       <EditorSection title="Name">
         <TextInput
@@ -336,9 +347,9 @@ export const TimeEditor = (props: TimeEditorProps) => {
         zone={zone}
       />
       {error === null ? null : (
-        <AppText font="meta" color={colors.destructive}>
+        <EditorNote font="meta" color={colors.destructive}>
           {error}
-        </AppText>
+        </EditorNote>
       )}
       <EditorSection title="Assignments">
         {groups === undefined ? (
@@ -351,14 +362,15 @@ export const TimeEditor = (props: TimeEditorProps) => {
             onPress={() => {
               setAssignments(true);
             }}
+            style={styles.assignments}
           >
-            <AppText font="rowTitle">Assigned to</AppText>
-            <AppText font="rowDetail" color={colors.inkSecondary}>
-              {draft.assignedTeamIds.length} teams,{" "}
-              {draft.assignedPositionIds.length +
-                draft.assignedNeededPositionIds.length}{" "}
-              positions, {draft.assignedPlanPersonIds.length} people
-            </AppText>
+            <View style={styles.assignmentsText}>
+              <AppText font="rowTitle">Assigned to</AppText>
+              <AppText font="rowDetail" color={colors.inkSecondary}>
+                {assignmentSummary(draft)}
+              </AppText>
+            </View>
+            <Glyph symbol="chevronRight" size={12} color={colors.inkTertiary} />
           </Pressable>
         )}
       </EditorSection>

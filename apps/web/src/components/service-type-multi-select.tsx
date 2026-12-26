@@ -1,16 +1,16 @@
 import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandList,
 } from "@/components/ui/command";
-import { ItemSeparator } from "@/components/ui/item";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
@@ -19,9 +19,7 @@ import {
 import {
   SelectionPickerCheckbox,
   SelectionPickerCommandItem,
-  SelectionPickerShell,
 } from "@/components/ui/selection-picker";
-import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 
 interface ServiceTypeMultiSelectProps {
   options: ServiceType[];
@@ -64,6 +62,7 @@ export const ServiceTypeMultiSelect = ({
 }: ServiceTypeMultiSelectProps) => {
   const listId = useId();
   const [open, setOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const label = useMemo(
     () => buildLabel(options, selectedIds),
@@ -96,7 +95,7 @@ export const ServiceTypeMultiSelect = ({
             aria-expanded={open}
             aria-controls={listId}
             aria-label="Filter service types"
-            className="w-full justify-between max-md:h-10"
+            className="w-full justify-between"
           />
         }
       >
@@ -112,8 +111,9 @@ export const ServiceTypeMultiSelect = ({
         title="Service types"
         className="w-[420px] max-w-[calc(100vw-2rem)]"
         align="start"
+        initialFocus={searchRef}
       >
-        <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex items-center justify-between px-3 pt-2">
           <span className="text-muted-foreground text-xs">
             {selectedCountLabel}
           </span>
@@ -142,37 +142,31 @@ export const ServiceTypeMultiSelect = ({
             </Button>
           </div>
         </div>
-        <ItemSeparator className="my-0" />
         <Command>
-          <CommandInput placeholder="Search service types..." />
+          <CommandInput ref={searchRef} placeholder="Search service types" />
           <CommandList id={listId}>
             <CommandEmpty>No service types found.</CommandEmpty>
-            <div className="flex flex-col gap-2.5 p-1.5">
-              <h3 className={selectionPickerSectionTitleClass}>
-                Service Types
-              </h3>
-              <SelectionPickerShell>
-                {options.map((option) => {
-                  const selected = selectedSet.has(option.id);
+            <CommandGroup>
+              {options.map((option) => {
+                const selected = selectedSet.has(option.id);
 
-                  return (
-                    <SelectionPickerCommandItem
-                      key={option.id}
-                      selected={selected}
-                      value={`${option.name} ${option.id}`}
-                      onSelect={() => {
-                        toggleOption(option.id);
-                      }}
-                    >
-                      <SelectionPickerCheckbox selected={selected} />
-                      <span className="min-w-0 flex-1 truncate">
-                        {option.name}
-                      </span>
-                    </SelectionPickerCommandItem>
-                  );
-                })}
-              </SelectionPickerShell>
-            </div>
+                return (
+                  <SelectionPickerCommandItem
+                    key={option.id}
+                    selected={selected}
+                    value={`${option.name} ${option.id}`}
+                    onSelect={() => {
+                      toggleOption(option.id);
+                    }}
+                  >
+                    <SelectionPickerCheckbox selected={selected} />
+                    <span className="min-w-0 flex-1 truncate">
+                      {option.name}
+                    </span>
+                  </SelectionPickerCommandItem>
+                );
+              })}
+            </CommandGroup>
           </CommandList>
         </Command>
       </ResponsivePopoverContent>

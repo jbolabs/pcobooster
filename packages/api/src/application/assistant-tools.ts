@@ -14,14 +14,20 @@ import {
   getSongDetailsForAssistant,
   MAX_DETAILED_SONGS,
 } from "@pcobooster/api/modules/assistant/song-details";
+import {
+  listSongFiles,
+  readSongFile,
+} from "@pcobooster/api/modules/assistant/song-files";
 import { searchSongsForAssistant } from "@pcobooster/api/modules/assistant/song-search";
+import { getSongHistory } from "@pcobooster/api/modules/planning-center/song-history";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import { requiredId } from "@pcobooster/contracts/http/schema";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { earlierPlaysOf } from "@pcobooster/planning-center-models/earlier-plays";
 import { parseMusicalKey } from "@pcobooster/planning-center-models/key-theory";
 import type { MusicalKey } from "@pcobooster/planning-center-models/key-theory";
-import type { Plan } from "@pcobooster/planning-center-models/types";
+import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
 import { Effect, Schema } from "effect";
 
 const MAX_WORDS = 20;
@@ -33,6 +39,9 @@ const MAX_BPM = 400;
 /** Service types one plan search covers; each costs a request. */
 const PLAN_SERVICE_TYPES = 12;
 const PLAN_CONCURRENCY = 4;
+/** Songs whose history one review reads; each costs a request. */
+const REVIEWED_HISTORIES = 16;
+const HISTORY_CONCURRENCY = 4;
 
 const between = (minimum: number, maximum: number, description: string) =>
   Schema.optionalKey(
@@ -107,6 +116,34 @@ export const songDetailsInput = Schema.Struct({
   ),
 });
 
+export const songFilesInput = Schema.Struct({
+  songId: planningCenterId("A song id from search_songs."),
+});
+
+export const readSongFileInput = Schema.Struct({
+  songId: planningCenterId("The song the file was listed for."),
+  fileId: requiredId.annotate({
+    description: "The file's id from song_files.",
+  }),
+  arrangementId: Schema.optionalKey(
+    planningCenterId("The file's arrangementId, when song_files gave one.")
+  ),
+  keyId: Schema.optionalKey(
+    planningCenterId("The file's keyId, when song_files gave one.")
+  ),
+  fromPage: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+      description: "The previous answer's nextPage, to continue a long PDF.",
+    })
+  ),
+  asPicture: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description:
+        "Also attach fromPage (the first page by default) as a picture, to see its layout, such as which words the chords sit over.",
+    })
+  ),
+});
+
 export const findPlansInput = Schema.Struct({
   serviceTypeId: Schema.optionalKey(
     planningCenterId("Only this service type's plans.")
@@ -177,6 +214,20 @@ export const readSongDetails = (input: typeof songDetailsInput.Type) =>
     return { songs };
   }).pipe(withPlanningCenterFaults);
 
+export const findSongFiles = (input: typeof songFilesInput.Type) =>
+  Effect.gen(function* findFiles() {
+    return yield* listSongFiles(input.songId, yield* PlanningCenterSongs);
+  }).pipe(withPlanningCenterFaults);
+
+export const openSongFile = (input: typeof readSongFileInput.Type) =>
+  Effect.gen(function* openFile() {
+    return yield* readSongFile(
+      input,
+      yield* PlanningCenterSongs,
+      async (request, init) => await globalThis.fetch(request, init)
+    );
+  }).pipe(withPlanningCenterFaults);
+
 const toFoundPlan =
   (serviceTypeId: string, service: string, timeZone: string) =>
   ({ id, title, seriesTitle, sortDate }: Plan) => ({
@@ -225,6 +276,29 @@ export const findPlans = (input: typeof findPlansInput.Type) =>
     };
   }).pipe(withPlanningCenterFaults);
 
+/** When the plan's songs were last on a plan before it, in any service. */
+const readEarlierPlays = (items: readonly PlanItem[], planDate: Date) =>
+  Effect.gen(function* readHistories() {
+    const songs = yield* PlanningCenterSongs;
+    const resolveTimeZone = yield* OrganizationTimeZone;
+    const timeZone = yield* resolveTimeZone;
+    const now = new Date();
+    const songIds = [
+      ...new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id]))),
+    ].slice(0, REVIEWED_HISTORIES);
+    const histories = yield* Effect.forEach(
+      songIds,
+      (songId) =>
+        Effect.map(
+          getSongHistory(songId, now, { songs, resolveTimeZone }),
+          // A review tells how recent a song is, not whether it is new.
+          (history) => [songId, { ...history, lastBefore: null }] as const
+        ),
+      { concurrency: HISTORY_CONCURRENCY }
+    );
+    return earlierPlaysOf(new Map(histories), planDate, timeZone);
+  });
+
 export const reviewPlanSet = (input: typeof reviewSetInput.Type) =>
   Effect.gen(function* reviewPlan() {
     const [plan, items] = yield* Effect.all(
@@ -242,10 +316,15 @@ export const reviewPlanSet = (input: typeof reviewSetInput.Type) =>
       "",
       timeZone
     )(plan);
+    const planDate = plan.sortDate ?? null;
+    const earlierPlays =
+      planDate === null
+        ? new Map<string, Date | null>()
+        : yield* readEarlierPlays(items, planDate);
     return {
       date,
       title,
       series,
-      ...reviewSet(items, plan.sortDate ?? null),
+      ...reviewSet(items, planDate, earlierPlays),
     };
   }).pipe(withPlanningCenterFaults);

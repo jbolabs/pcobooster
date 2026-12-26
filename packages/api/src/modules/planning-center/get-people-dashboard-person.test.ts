@@ -1,5 +1,6 @@
 import { getPeopleDashboardActivity } from "@pcobooster/api/modules/planning-center/get-people-dashboard";
 import {
+  forgetPersonDetail,
   getPeopleDashboardPerson,
   getPersonScheduleWindow,
 } from "@pcobooster/api/modules/planning-center/get-people-dashboard-person";
@@ -167,7 +168,7 @@ const dependenciesFor = ({
       getPerson,
       getPersonSchedulesAfter,
       getPersonPlanPeople,
-      getPlanPlanTimesPage: (planId) =>
+      getPlanPlanTimesPage: ({ planId }) =>
         Effect.map(getPlanPlanTimes(planId), (data) => ({
           data,
           included: [],
@@ -292,6 +293,45 @@ describe(getPeopleDashboardPerson, () => {
     expect(second.getPerson).toHaveBeenCalledOnce();
   });
 
+  it("rebuilds a cached page once that person's schedule changes", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const detailCache =
+      new PlanningCenterReadCache<PeopleDashboardPersonDetail>();
+    const answering = (status: string) =>
+      dependenciesFor({
+        cacheScope: "bearer:first",
+        detailCache,
+        schedules: {
+          data: [
+            schedule({
+              id: "plan-person-1",
+              planId: "plan-1",
+              sortDate: "2026-09-27T17:00:00Z",
+              status,
+              timeIds: ["time-1"],
+            }),
+          ],
+          included: [planTime("time-1", "2026-09-27T17:00:00Z", "service")],
+        },
+      }).dependencies;
+    const statuses = async (status: string) => {
+      const detail = await readDetail(answering(status));
+      return detail.person.monthDays.map((entry) => entry.status);
+    };
+
+    const asked = await statuses("U");
+    forgetPersonDetail(detailCache, "bearer:first", "person-2");
+    const afterSomeoneElse = await statuses("C");
+    forgetPersonDetail(detailCache, "bearer:first", "person-1");
+    const afterTheirs = await statuses("C");
+
+    expect({ asked, afterSomeoneElse, afterTheirs }).toStrictEqual({
+      asked: ["U"],
+      afterSomeoneElse: ["U"],
+      afterTheirs: ["C"],
+    });
+  });
+
   it("reads the person's own schedules and one plan range per service type", async () => {
     vi.useFakeTimers({ now: NOW });
     const fixture = augustAndSeptemberFixture();
@@ -343,6 +383,7 @@ describe(getPeopleDashboardPerson, () => {
         declined180: 0,
         pendingUpcoming: 0,
         nextPendingOn: null,
+        declinedAhead: [],
       },
     });
     expect(summary.monthDays).toStrictEqual([
@@ -353,6 +394,7 @@ describe(getPeopleDashboardPerson, () => {
         serviceTypeName: "Sunday",
         status: "C",
         planUrl: "/services/service-type-1/plans/plan-1/lineup",
+        planPersonId: "schedule-sep",
       },
       {
         day: 13,
@@ -361,6 +403,7 @@ describe(getPeopleDashboardPerson, () => {
         serviceTypeName: "Sunday",
         status: "C",
         planUrl: "/services/service-type-1/plans/plan-1/lineup",
+        planPersonId: "schedule-sep",
       },
     ]);
   });
@@ -490,6 +533,7 @@ describe(getPeopleDashboardPerson, () => {
       serviceTypeName: "Sunday",
       status: "U",
       planUrl: "/services/service-type-1/plans/plan-2/lineup",
+      planPersonId: "plan-person-pending",
     });
     // Most recent first.
     expect(detail.person.teams).toStrictEqual(["Band", "Choir"]);

@@ -1,12 +1,13 @@
 import { View } from "react-native";
 
+import { CARD_HEADER_TINT } from "../../../components/card-header";
 import { Glyph } from "../../../components/glyph";
 import { PillButton } from "../../../components/pill-button";
 import { Skeleton } from "../../../components/skeleton";
 import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
-import { colors } from "../../../design/colors";
-import { Radius, Spacing } from "../../../design/metrics";
+import { colors, tokenColor } from "../../../design/colors";
+import { Metrics, Radius, Spacing } from "../../../design/metrics";
 
 const SKELETON_ROWS = [
   { id: 0, header: true, width: 110 },
@@ -26,34 +27,42 @@ export const RunSheetSkeleton = () => (
   <View
     accessible
     accessibilityLabel="Loading the run sheet"
-    style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm }}
+    style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.xxl }}
   >
-    {SKELETON_ROWS.map((row) =>
-      row.header ? (
-        <View
-          key={row.id}
-          style={{ paddingTop: Spacing.xxl, paddingBottom: Spacing.md }}
-        >
-          <Skeleton width={row.width} height={10} />
-        </View>
-      ) : (
-        <View
-          key={row.id}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: Spacing.md,
-            minHeight: 56,
-          }}
-        >
-          <Skeleton width={34} />
-          <View style={{ gap: Spacing.sm }}>
-            <Skeleton width={row.width} height={13} />
-            <Skeleton width={row.width * DETAIL_WIDTH} height={9} />
+    <SurfaceCard padding="none">
+      {SKELETON_ROWS.map((row) =>
+        row.header ? (
+          <View
+            key={row.id}
+            style={{
+              backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
+              justifyContent: "center",
+              minHeight: Metrics.minimumTapTarget,
+              paddingHorizontal: Spacing.lg,
+            }}
+          >
+            <Skeleton width={row.width} height={12} />
           </View>
-        </View>
-      )
-    )}
+        ) : (
+          <View
+            key={row.id}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: Spacing.md,
+              minHeight: 56,
+              paddingHorizontal: Spacing.lg,
+            }}
+          >
+            <Skeleton width={34} />
+            <View style={{ gap: Spacing.sm }}>
+              <Skeleton width={row.width} height={13} />
+              <Skeleton width={row.width * DETAIL_WIDTH} height={9} />
+            </View>
+          </View>
+        )
+      )}
+    </SurfaceCard>
   </View>
 );
 
@@ -88,7 +97,7 @@ export const RunSheetEmptyCard = ({
       >
         {canEdit
           ? "Pick a song from the library, or start with a header or item."
-          : "Nothing is on this plan's run sheet in Planning Center."}
+          : "Nothing is on this plan’s run sheet in Planning Center."}
       </AppText>
     </View>
     {canEdit ? (
@@ -102,7 +111,7 @@ export const RunSheetEmptyCard = ({
         }}
       >
         <PillButton
-          title="Add Song"
+          title="Add song"
           symbol="song"
           testID="run-sheet-empty-song"
           onPress={() => {
@@ -110,14 +119,14 @@ export const RunSheetEmptyCard = ({
           }}
         />
         <PillButton
-          title="Add Header"
+          title="Add header"
           kind="outline"
           onPress={() => {
             onAdd("header");
           }}
         />
         <PillButton
-          title="Add Item"
+          title="Add item"
           kind="outline"
           onPress={() => {
             onAdd("item");

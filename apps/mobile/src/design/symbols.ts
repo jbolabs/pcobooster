@@ -55,6 +55,7 @@ export const AppSymbol = {
   moreCircle: sf("ellipsis.circle"),
   checkmark: sf("checkmark"),
   success: sf("checkmark.circle.fill"),
+  unchecked: sf("circle"),
   info: sf("info.circle"),
   warning: sf("exclamationmark.triangle"),
   failure: sf("xmark.circle"),

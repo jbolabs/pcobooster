@@ -5,14 +5,15 @@ appId: com.pcobooster.ios
 - tapOn:
     id: "sign-out-button"
 - assertVisible: "Sign out of pcobooster.com?"
-- tapOn:
-    id: "cancel-destructive"
+- tapOn: "Cancel"
 - assertVisible:
     id: "account-sheet"
 - tapOn:
     id: "sign-out-button"
+# The alert's button comes before the one on the sheet behind it.
 - tapOn:
-    id: "confirm-destructive"
+    text: "Sign out"
+    index: 0
 - assertVisible: "Sign in with Planning Center"
 - assertVisible: ".*Riley Brooks.*"
 - takeScreenshot: sign-out

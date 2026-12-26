@@ -1,18 +1,19 @@
-import { HStack, Host, List, Spacer } from "@expo/ui/swift-ui";
+import { Host, List, Section } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
   background,
   environment,
-  listRowBackground,
-  listRowInsets,
-  listRowSeparator,
+  listSectionMargins,
   listStyle,
   refreshable,
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
-import { summarizeOrder } from "@pcobooster/planning-center-models/plan-overview";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
 import type { SongOptionSet } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
@@ -21,7 +22,8 @@ import { ScrollView, View } from "react-native";
 import { refreshWhileOnline } from "../../../app-shell/connection";
 import { useProductClient } from "../../../app-shell/queries";
 import { LoadingOrOffline } from "../../../components/offline";
-import { PillButton } from "../../../components/pill-button";
+import { TapShield } from "../../../components/tap-shield";
+import { UndoBar } from "../../../components/undo-bar";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
@@ -29,24 +31,23 @@ import {
   useColorVariant,
 } from "../../../design/colors";
 import { playHaptic } from "../../../design/haptics";
+import { useSavedSet } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
-import {
-  itemTitle,
-  lengthLabel,
-  sectionEnd,
-  summaryCounts,
-} from "./formatting";
+import { useSongNewcomers } from "../use-song-newcomers";
+import { itemTitle, sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
-import { RunSheetRow } from "./rows";
+import { NewToEverySongRow, RemovedSongsRow, RunSheetRow } from "./rows";
 import { SongPalette } from "./song-palette";
 import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
+import { SummaryRow } from "./summary-row";
 import { RunSheetToolbar } from "./toolbar";
 import { TransitionSheet } from "./transition-sheet";
+import { useEarlierPlays } from "./use-earlier-plays";
 import { useRunSheet } from "./use-run-sheet";
 
 const CachedRow = ({
@@ -75,7 +76,8 @@ export const PlanRunSheet = ({
   toolbar,
 }: {
   ids: PlanIds;
-  toolbar: Parameters<typeof PlanToolbar>[0];
+  /** Null while another tab covers the order, whose header shows instead. */
+  toolbar: Parameters<typeof PlanToolbar>[0] | null;
 }) => {
   const variant = useColorVariant();
   const {
@@ -93,12 +95,18 @@ export const PlanRunSheet = ({
     setReordering,
     creating,
     removed,
+    removePresses,
     removals,
     items,
+    seen,
     insert,
     actions,
     save,
-  } = useRunSheet(ids);
+  } = useRunSheet(ids, toolbar !== null);
+  const savedSet = useSavedSet(ids, items);
+  const planDate = plan.data?.sortDate ?? null;
+  const newcomers = useSongNewcomers(ids, plan.data, items);
+  const earlierPlays = useEarlierPlays(items, planDate, access.canEdit);
   if (query.data === undefined) {
     return query.error === null ? (
       <LoadingOrOffline>
@@ -115,9 +123,8 @@ export const PlanRunSheet = ({
       </View>
     );
   }
-  const order = summarizeOrder(items);
   const sheet = buildRunSheet(items);
-  const insights = buildPlanInsights(items, plan.data?.sortDate ?? null);
+  const insights = buildPlanInsights(items, planDate, earlierPlays);
   const selection = items.find((item) => item.id === selected);
   const lastRemoval = removed.at(-1);
   return (
@@ -127,6 +134,7 @@ export const PlanRunSheet = ({
         canReorder={access.canEdit && items.length > 1}
         canAdd={access.canEdit && !reordering && !creating}
         onAdd={insert}
+        savedSet={savedSet}
         reordering={reordering}
         onReorder={() => {
           setReordering(!reordering);
@@ -135,7 +143,7 @@ export const PlanRunSheet = ({
       <Host style={{ flex: 1 }}>
         <List
           modifiers={[
-            listStyle("plain"),
+            listStyle("insetGrouped"),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             environment("editMode", reordering ? "active" : "inactive"),
@@ -148,66 +156,66 @@ export const PlanRunSheet = ({
           {access.notice === null ? null : (
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
-          <HStack
-            modifiers={[
-              listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 0 }),
-              listRowSeparator("hidden"),
-              listRowBackground(resolvedTokenColor("surfaceCanvas", variant)),
-            ]}
+          <Section
+            modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
           >
-            <NativeLabel font="meta" color="inkSecondary">
-              {summaryCounts(order.songs.length, order.itemCount)}
-            </NativeLabel>
-            <Spacer />
-            <NativeLabel font="meta" color="inkSecondary" tabular>
-              {lengthLabel(order.serviceLength)}
-            </NativeLabel>
-          </HStack>
-          <List.ForEach
-            data={items}
-            keyExtractor={(item) => item.id}
-            // Every row renders, as before recycling: rows hold their own swipe and menu state.
-            recycling={false}
-            onMove={
-              access.canEdit
-                ? (indices, destination) => {
-                    const [index] = indices;
-                    const item = items[index];
-                    const target =
-                      items[
-                        Math.max(
-                          0,
-                          destination > index ? destination - 1 : destination
-                        )
-                      ];
-                    if (item !== undefined && target !== undefined) {
-                      removals.flush();
-                      playHaptic("tap");
-                      void writer.dropItem(item.id, target.id);
+            <SummaryRow
+              items={items}
+              ids={ids}
+              plan={plan.data}
+              savedSet={savedSet}
+            />
+            <List.ForEach
+              data={items}
+              keyExtractor={(item) => item.id}
+              // Every row renders, as before recycling: rows hold their own swipe and menu state.
+              recycling={false}
+              onMove={
+                access.canEdit
+                  ? (indices, destination) => {
+                      const [index] = indices;
+                      const item = items[index];
+                      const target =
+                        items[
+                          Math.max(
+                            0,
+                            destination > index ? destination - 1 : destination
+                          )
+                        ];
+                      if (item !== undefined && target !== undefined) {
+                        removals.flush();
+                        playHaptic("tap");
+                        void writer.dropItem(item.id, target.id);
+                      }
                     }
+                  : undefined
+              }
+            >
+              {({ item, index }) => (
+                <CachedRow
+                  ids={ids}
+                  item={item}
+                  index={index}
+                  count={items.length}
+                  canEdit={
+                    access.canEdit && !reordering && !isPlaceholderId(item.id)
                   }
-                : undefined
-            }
-          >
-            {({ item, index }) => (
-              <CachedRow
-                ids={ids}
-                item={item}
-                index={index}
-                count={items.length}
-                canEdit={
-                  access.canEdit && !reordering && !isPlaceholderId(item.id)
-                }
-                canMove={access.canEdit && !isPlaceholderId(item.id)}
-                nextIsHeader={items[index + 1]?.itemType === "header"}
-                sectionEnd={sectionEnd(items, item.id)}
-                sectionLength={sheet.get(item.id)?.sectionLength ?? null}
-                recent={insights.recentPlays.get(item.id) ?? null}
-                transition={insights.transitions.get(item.id)}
-                actions={actions}
-              />
-            )}
-          </List.ForEach>
+                  canMove={access.canEdit && !isPlaceholderId(item.id)}
+                  nextIsHeader={items[index + 1]?.itemType === "header"}
+                  sectionEnd={sectionEnd(items, item.id)}
+                  sectionLength={sheet.get(item.id)?.sectionLength ?? null}
+                  recent={insights.recentPlays.get(item.id) ?? null}
+                  change={itemChangeNote(item, seen)}
+                  isNew={insights.newSongs.has(item.id)}
+                  newcomers={newcomers.bySong.get(item.id)}
+                  transition={insights.transitions.get(item.id)}
+                  actions={actions}
+                />
+              )}
+            </List.ForEach>
+            <RemovedSongsRow songs={removedSongs(seen)} />
+            <NewToEverySongRow people={newcomers.toEverySong} />
+          </Section>
         </List>
       </Host>
       {items.length === 0 && removed.length === 0 ? (
@@ -232,25 +240,22 @@ export const PlanRunSheet = ({
           />
         </ScrollView>
       ) : null}
+      {removePresses === 0 ? null : <TapShield key={removePresses} />}
       {lastRemoval === undefined ? null : (
-        <View
-          style={{ position: "absolute", bottom: 110, left: 16, right: 16 }}
-        >
-          <PillButton
-            title={`Removed ${itemTitle(lastRemoval)}. Undo`}
-            kind="secondary"
-            wide
-            testID="run-sheet-undo"
-            onPress={() => {
-              removals.undo(lastRemoval.id);
-            }}
-          />
-        </View>
+        <UndoBar
+          key={lastRemoval.id}
+          message={`Removed ${itemTitle(lastRemoval)}`}
+          testID="run-sheet-undo"
+          onUndo={() => {
+            removals.undo(lastRemoval.id);
+          }}
+        />
       )}
       {selection === undefined ? null : (
         <ItemEditor
           key={selection.id}
           item={selection}
+          newcomers={newcomers.bySong.get(selection.id)}
           ids={ids}
           writer={writer}
           canEdit={access.canEdit}
@@ -258,8 +263,7 @@ export const PlanRunSheet = ({
             setSelected(null);
           }}
           onRemove={() => {
-            setSelected(null);
-            removals.request(selection);
+            actions.remove(selection);
           }}
           onReplace={() => {
             actions.replace(selection);

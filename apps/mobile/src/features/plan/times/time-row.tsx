@@ -1,19 +1,8 @@
+import { Button, HStack, Image, Section, VStack } from "@expo/ui/swift-ui";
 import {
-  Button,
-  ContextMenu,
-  HStack,
-  Image,
-  RNHostView,
-  Section,
-  SwipeActions,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  accessibilityIdentifier,
   background,
   foregroundStyle,
   frame,
-  listRowBackground,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
@@ -21,17 +10,26 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { Pressable, View } from "react-native";
+import { useRef } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { Glyph } from "../../../components/glyph";
 import { PersonAvatar } from "../../../components/person-avatar";
+import { RowContextMenu } from "../../../components/row-context-menu";
+import {
+  SwipeActionButton,
+  SwipeActionContainer,
+} from "../../../components/swipe-action";
 import { AppText } from "../../../design/app-text";
 import {
   colors,
   resolvedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
+import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import {
@@ -45,7 +43,27 @@ import {
 } from "./logic";
 import { timeTint } from "./time-colors";
 
-export const TimeRowContent = ({
+const styles = StyleSheet.create({
+  details: { flex: 1, gap: 4 },
+  detailsStacked: { gap: 4 },
+  // A ring in the card's color keeps overlapping initials apart.
+  face: { backgroundColor: colors.surfaceCard, borderRadius: 14, padding: 2 },
+  mark: { borderRadius: 999, width: 3 },
+  markStacked: { borderRadius: 999, height: 3, width: 40 },
+  more: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 12,
+    height: 24,
+    justifyContent: "center",
+    minWidth: 24,
+    paddingHorizontal: 6,
+  },
+  clock: { alignItems: "flex-end", width: 74 },
+  overlap: { marginLeft: -8 },
+});
+
+const TimeRowContent = ({
   time,
   groups,
   zone,
@@ -59,6 +77,7 @@ export const TimeRowContent = ({
   const people = peopleAtTime(time.id, groups);
   const summary = rowAssignments(time, groups);
   const end = endClock(time, zone);
+  const stacked = useIsAccessibilitySize();
   return (
     <Pressable
       testID={`time-row-${time.id}`}
@@ -66,13 +85,15 @@ export const TimeRowContent = ({
       onPress={onOpen}
       disabled={isPlaceholderId(time.id)}
       style={{
-        flexDirection: "row",
+        flexDirection: stacked ? "column" : "row",
+        backgroundColor: colors.surfaceCard,
         gap: 12,
-        paddingVertical: 4,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
         opacity: isPlaceholderId(time.id) ? 0.55 : 1,
       }}
     >
-      <View style={{ width: 74, alignItems: "flex-end" }}>
+      <View style={stacked ? null : styles.clock}>
         <AppText font="rowTitle" tabular>
           {formatTimeOfDay(time.startsAt, zone)}
         </AppText>
@@ -83,9 +104,12 @@ export const TimeRowContent = ({
         )}
       </View>
       <View
-        style={{ width: 3, borderRadius: 999, backgroundColor: timeTint(time) }}
+        style={[
+          stacked ? styles.markStacked : styles.mark,
+          { backgroundColor: timeTint(time) },
+        ]}
       />
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={stacked ? styles.detailsStacked : styles.details}>
         <View style={{ gap: 2 }}>
           <AppText font="rowTitleEmphasized">{timeTitle(time)}</AppText>
           <AppText font="rowDetail" color={colors.inkSecondary}>
@@ -98,7 +122,8 @@ export const TimeRowContent = ({
           )}
           <AppText
             font="meta"
-            color={summary === null ? colors.inkTertiary : colors.inkSecondary}
+            color={colors.inkSecondary}
+            style={{ flexShrink: 1 }}
           >
             {summary ?? "No teams assigned"}
           </AppText>
@@ -107,7 +132,7 @@ export const TimeRowContent = ({
               {people.slice(0, 3).map((person, index) => (
                 <View
                   key={person.planPersonId}
-                  style={{ marginLeft: index === 0 ? 0 : -7 }}
+                  style={[styles.face, index === 0 ? null : styles.overlap]}
                 >
                   <PersonAvatar
                     name={person.name}
@@ -117,20 +142,16 @@ export const TimeRowContent = ({
                 </View>
               ))}
               {people.length <= 3 ? null : (
-                <View
-                  style={{
-                    marginLeft: -7,
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: colors.surfaceMuted,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <AppText font="caption2" color={colors.inkSecondary}>
-                    +{people.length - 3}
-                  </AppText>
+                <View style={[styles.face, styles.overlap]}>
+                  <View style={styles.more}>
+                    <AppText
+                      allowFontScaling={false}
+                      font="caption2"
+                      color={colors.inkSecondary}
+                    >
+                      +{people.length - 3}
+                    </AppText>
+                  </View>
                 </View>
               )}
             </View>
@@ -219,30 +240,32 @@ export const TimeRow = ({
   onDuplicate: () => void;
   onDelete: () => void;
 }) => {
-  const variant = useColorVariant();
+  const swipe = useRef<SwipeableMethods>(null);
+  const saved = !isPlaceholderId(time.id);
   return (
-    <SwipeActions
-      modifiers={[
-        listRowBackground(resolvedTokenColor("surfaceCard", variant)),
-        accessibilityIdentifier(`times-row-${time.id}`),
-      ]}
+    <ReanimatedSwipeable
+      ref={swipe}
+      enabled={canChange}
+      overshootRight={false}
+      renderRightActions={(progress) => (
+        <SwipeActionContainer progress={progress}>
+          <SwipeActionButton
+            testID={`time-swipe-delete-${time.id}`}
+            title="Delete"
+            symbol="delete"
+            tint={colors.destructive}
+            onPress={() => {
+              swipe.current?.close();
+              onDelete();
+            }}
+          />
+        </SwipeActionContainer>
+      )}
     >
-      <ContextMenu>
-        <ContextMenu.Trigger>
-          <RNHostView matchContents>
-            <TimeRowContent
-              time={time}
-              groups={groups}
-              zone={zone}
-              onOpen={onOpen}
-            />
-          </RNHostView>
-        </ContextMenu.Trigger>
-        <ContextMenu.Preview>
-          <TimePreview time={time} groups={groups} zone={zone} />
-        </ContextMenu.Preview>
-        <ContextMenu.Items>
-          {isPlaceholderId(time.id) ? null : (
+      <RowContextMenu
+        preview={<TimePreview time={time} groups={groups} zone={zone} />}
+        items={
+          saved ? (
             <>
               <Button
                 label={canChange ? "Edit time" : "View time"}
@@ -267,16 +290,16 @@ export const TimeRow = ({
                 </Section>
               ) : null}
             </>
-          )}
-        </ContextMenu.Items>
-      </ContextMenu>
-      {canChange ? (
-        <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
-          <Button {...destructive} onPress={onDelete}>
-            <NativeLabel>Delete</NativeLabel>
-          </Button>
-        </SwipeActions.Actions>
-      ) : null}
-    </SwipeActions>
+          ) : null
+        }
+      >
+        <TimeRowContent
+          time={time}
+          groups={groups}
+          zone={zone}
+          onOpen={onOpen}
+        />
+      </RowContextMenu>
+    </ReanimatedSwipeable>
   );
 };

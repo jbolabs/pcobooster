@@ -261,6 +261,43 @@ describe(getPlanWindowHistory, () => {
     });
   });
 
+  it("lists the plans the client knows the rosters of, and reads only the others", async () => {
+    const { batch, requests } = await runCall(
+      {
+        date: PLAN_DATE,
+        serviceTypeId: "st-0",
+        knownPlanIds: ["st-0-plan-0", "st-0-plan-2", "outside-the-window"],
+      },
+      createOrg({
+        serviceTypes: 1,
+        plansPerServiceType: 3,
+        rangeRequests: 1,
+        // Everyone was taken off the last plan since the client read it.
+        planPeople: (index) => (index === 2 ? 0 : 10),
+      })
+    );
+
+    expect({
+      plans: batch.plans,
+      rows: batch.people.flatMap(({ rows }) => rows.map(({ id }) => id)),
+      loaded: batch.loadedPlanCount,
+      requests,
+    }).toStrictEqual({
+      plans: [
+        {
+          id: "st-0-plan-0",
+          title: null,
+          sortDate: "2026-04-10T10:00:00.000Z",
+          serviceTypeName: null,
+        },
+      ],
+      rows: ["st-0-plan-1-member"],
+      loaded: 3,
+      // Service types, time zone, one range page, and one roster.
+      requests: 4,
+    });
+  });
+
   it("reads a roster in every follow-up call even when its plan ranges are not cached", async () => {
     const { loaded, requests } = await loadAll(
       createOrg({ serviceTypes: 12, plansPerServiceType: 4, rangeRequests: 1 })

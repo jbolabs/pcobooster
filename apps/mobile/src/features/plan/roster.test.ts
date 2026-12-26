@@ -5,6 +5,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
+import { restoreRosterPerson } from "./assign-person";
 import {
   adjustOpenSlots,
   canAddSlot,
@@ -81,7 +82,7 @@ describe("lineup rules", () => {
     expect(isTemporary({ ...position, source: undefined })).toBeFalsy();
   });
 
-  it("updates filled counts without changing requested open slots", () => {
+  it("updates filled counts, and reopens a spot only when someone is removed", () => {
     const [confirmed] = editRosterPerson(groups, identity, "confirmed")[0]
       .positions;
     expect(confirmed.filledConfirmedCount).toBe(1);
@@ -91,12 +92,34 @@ describe("lineup rules", () => {
       editRosterPerson(groups, identity, "pending")[0].positions[0]
         .filledPendingCount
     ).toBe(1);
-    for (const action of ["declined", "remove"] as const) {
+    for (const [action, open] of [
+      ["declined", 1],
+      ["remove", 2],
+    ] as const) {
       const [removed] = editRosterPerson(groups, identity, action)[0].positions;
-      expect(removed.neededCount).toBe(1);
+      expect(removed.neededCount).toBe(open);
       expect(removed.filledPeople).toStrictEqual([]);
       expect(removed.filledPendingCount).toBe(0);
     }
+  });
+
+  it("keeps someone who declines on the position until their answer changes", () => {
+    const declined = editRosterPerson(groups, identity, "declined");
+    expect(
+      declined[0].positions[0].declinedPeople?.map(({ name }) => name)
+    ).toStrictEqual([person.name]);
+    expect(staffing(declined)).toStrictEqual({
+      confirmed: 0,
+      pending: 0,
+      declined: 1,
+      open: 1,
+    });
+    expect(
+      staffing(restoreRosterPerson(declined, { position, person }))
+    ).toStrictEqual({ confirmed: 0, pending: 1, declined: 0, open: 1 });
+    expect(
+      staffing(editRosterPerson(declined, identity, "remove"))
+    ).toStrictEqual({ confirmed: 0, pending: 0, declined: 0, open: 1 });
   });
 
   it("leaves missing people and the source roster unchanged", () => {
@@ -231,6 +254,42 @@ describe("focusing the lineup on one count", () => {
     expect(
       band?.positions[0]?.filledPeople?.map((entry) => entry.name)
     ).toStrictEqual(["Jordan"]);
+  });
+
+  it("counts and shows a decline no one has covered", () => {
+    const uncovered: TeamPositionGroup[] = [
+      {
+        teamId: "band",
+        teamName: "Band",
+        positions: [
+          position,
+          {
+            ...position,
+            id: "drums",
+            name: "Drums",
+            filledPeople: [],
+            filledPendingCount: 0,
+            declinedPeople: [
+              {
+                planPersonId: "dp",
+                personId: "d",
+                name: "Theo",
+                photoThumbnailUrl: null,
+                reason: null,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(staffing(uncovered).declined).toBe(1);
+    expect(
+      focusLineup(uncovered, "declined")[0]?.positions.map(({ name }) => name)
+    ).toStrictEqual(["Drums"]);
+    expect(
+      focusLineup(uncovered, "pending")[0]?.positions.map(({ name }) => name)
+    ).toStrictEqual(["Keys"]);
   });
 
   it("shows everyone without a focus, or once nothing matches it", () => {

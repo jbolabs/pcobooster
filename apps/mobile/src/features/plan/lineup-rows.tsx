@@ -1,12 +1,21 @@
+import { rosterConflictLabel } from "@pcobooster/planning-center-models/roster-conflicts";
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
+  DeclinedPositionPerson,
   FilledPositionPerson,
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { Fragment } from "react";
-import type { ReactNode } from "react";
+import {
+  countUsuallyOpen,
+  isUsuallyLeftOpen,
+  usuallyOpenPart,
+} from "@pcobooster/planning-center-models/usual-staffing";
+import { useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { CARD_HEADER_TINT } from "../../components/card-header";
 import { DashedCircle } from "../../components/dashed-circle";
 import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
@@ -18,6 +27,7 @@ import { colors, tokenColor } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
 import { scheduleStatusLabel } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { positionSymbol } from "./position-symbol";
 import {
   canAddSlot,
@@ -50,6 +60,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xs + 15,
   },
+  notifyText: { gap: Spacing.xxs },
   notifyIcon: {
     alignItems: "center",
     backgroundColor: tokenColor("statusPending", 0.13),
@@ -71,6 +82,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingLeft: PERSON_INSET,
   },
+  // Rows hold 6 points around an avatar; this evens the space above and below people.
+  position: { paddingBottom: Spacing.xs + 2 },
   pill: {
     alignItems: "center",
     borderColor: colors.hairline,
@@ -100,6 +113,7 @@ const styles = StyleSheet.create({
     minHeight: Metrics.minimumTapTarget,
     minWidth: Metrics.minimumTapTarget,
   },
+  stacked: { alignItems: "flex-start", flexDirection: "column" },
   staffing: { flexDirection: "row", flexWrap: "wrap" },
   staffingItem: {
     alignItems: "center",
@@ -212,44 +226,49 @@ export const NotifyBanner = ({
 }: {
   names: string[];
   onSend?: () => void;
-}) => (
-  <View style={styles.notify}>
-    <View style={styles.notifyIcon}>
-      <Glyph
-        symbol="mail"
-        size={23}
-        height={20}
-        color={colors.statusPendingText}
-      />
-    </View>
-    <View style={{ flex: 1, gap: Spacing.xxs }}>
-      <AppText font="rowTitleEmphasized">
-        {names.length === 1
-          ? "1 person hasn't been notified"
-          : `${names.length} people haven't been notified`}
-      </AppText>
-      <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
-        {listFormat(names)}
-      </AppText>
-    </View>
-    {onSend === undefined ? null : (
-      <Pressable
-        accessibilityRole="button"
-        onPress={onSend}
-        accessibilityLabel="Send scheduling emails in Planning Center"
-        style={({ pressed }) => [
-          styles.pill,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-        ]}
+}) => {
+  const isStacked = useAccessibilityTextSize();
+  return (
+    <View style={[styles.notify, isStacked ? styles.stacked : null]}>
+      <View style={styles.notifyIcon}>
+        <Glyph
+          symbol="mail"
+          size={23}
+          height={20}
+          color={colors.statusPendingText}
+        />
+      </View>
+      <View
+        style={isStacked ? styles.notifyText : [styles.notifyText, { flex: 1 }]}
       >
-        <Glyph symbol="openExternal" size={13} color={colors.ink} />
-        <AppText font="subheadline" weight="medium" numberOfLines={1}>
-          Send
+        <AppText font="rowTitleEmphasized">
+          {names.length === 1
+            ? "1 person hasn’t been notified"
+            : `${names.length} people haven’t been notified`}
         </AppText>
-      </Pressable>
-    )}
-  </View>
-);
+        <AppText font="meta" color={colors.inkSecondary} numberOfLines={2}>
+          {listFormat(names)}
+        </AppText>
+      </View>
+      {onSend === undefined ? null : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onSend}
+          accessibilityLabel="Send scheduling emails in Planning Center"
+          style={({ pressed }) => [
+            styles.pill,
+            pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          ]}
+        >
+          <Glyph symbol="openExternal" size={13} color={colors.ink} />
+          <AppText font="subheadline" weight="medium" numberOfLines={1}>
+            Send
+          </AppText>
+        </Pressable>
+      )}
+    </View>
+  );
+};
 
 // MARK: Rows
 
@@ -298,22 +317,30 @@ const SlotCount = ({
 
 const RowPressable = ({
   children,
+  tinted = false,
   minHeight,
   onPress,
   accessibilityLabel,
 }: {
   children: ReactNode;
   minHeight: number;
+  /** The team's name row, tinted like every card header. */
+  tinted?: boolean;
   accessibilityLabel?: string;
+  /** Left out when there is nothing to open. */
   onPress?: () => void;
 }) => (
   <Pressable
-    accessibilityRole="button"
+    accessibilityRole={onPress === undefined ? "text" : "button"}
+    disabled={onPress === undefined}
     accessibilityLabel={accessibilityLabel}
     onPress={onPress}
     style={({ pressed }) => [
       styles.rowPress,
       { minHeight },
+      tinted
+        ? { backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT) }
+        : null,
       pressed ? { backgroundColor: colors.surfaceHighlight } : null,
     ]}
   >
@@ -330,7 +357,7 @@ const TeamHeader = ({
   collapsed: boolean;
   onToggle: () => void;
 }) => (
-  <RowPressable onPress={onToggle} minHeight={Metrics.minimumTapTarget}>
+  <RowPressable onPress={onToggle} minHeight={Metrics.minimumTapTarget} tinted>
     <View style={styles.symbolColumn}>
       <Glyph
         symbol={positionSymbol(group.teamName, group.teamName)}
@@ -363,7 +390,7 @@ const PositionRow = ({
   group: TeamPositionGroup;
   position: TeamPosition;
   onSlots: OpenSlotActions;
-  onOpen: () => void;
+  onOpen?: () => void;
   canSchedule: boolean;
 }) => (
   <RowPressable onPress={onOpen} minHeight={Metrics.minimumTapTarget}>
@@ -395,18 +422,26 @@ const PositionRow = ({
 
 const PersonRow = ({
   person,
+  conflict,
   onPress,
 }: {
   person: FilledPositionPerson;
+  /** Why they may not make it, under their name. */
+  conflict: RosterConflict | undefined;
   onPress: () => void;
 }) => {
   const status = personStatus(person);
   const declined = status === "declined";
+  const warning = conflict === undefined ? null : rosterConflictLabel(conflict);
   return (
     <RowPressable
       onPress={onPress}
       minHeight={Metrics.minimumTapTarget}
-      accessibilityLabel={`${person.name}, Status: ${scheduleStatusLabel[status]}`}
+      accessibilityLabel={[
+        person.name,
+        `Status: ${scheduleStatusLabel[status]}`,
+        ...(warning === null ? [] : [warning]),
+      ].join(", ")}
     >
       <View style={styles.personRow}>
         <PersonAvatar
@@ -414,21 +449,63 @@ const PersonRow = ({
           photoUrl={person.photoThumbnailUrl}
           status={status}
         />
-        <AppText
-          font="rowTitle"
-          color={declined ? colors.inkSecondary : colors.ink}
-          numberOfLines={1}
-          style={[
-            { flex: 1 },
-            declined ? { textDecorationLine: "line-through" } : null,
-          ]}
-        >
-          {person.name}
-        </AppText>
+        <View style={{ flex: 1 }}>
+          <AppText
+            font="rowTitle"
+            color={declined ? colors.inkSecondary : colors.ink}
+            numberOfLines={1}
+            style={declined ? { textDecorationLine: "line-through" } : null}
+          >
+            {person.name}
+          </AppText>
+          {warning === null ? null : (
+            <AppText font="meta" color={colors.statusPendingText}>
+              {warning}
+            </AppText>
+          )}
+        </View>
       </View>
     </RowPressable>
   );
 };
+
+/** Someone who said no and hasn't been covered; opens the people who could. */
+const DeclinedRow = ({
+  person,
+  onPress,
+}: {
+  person: DeclinedPositionPerson;
+  onPress?: () => void;
+}) => (
+  <RowPressable
+    onPress={onPress}
+    minHeight={Metrics.minimumTapTarget}
+    accessibilityLabel={
+      onPress === undefined
+        ? `${person.name}, declined`
+        : `${person.name}, declined. Choose a replacement`
+    }
+  >
+    <View style={styles.personRow}>
+      <PersonAvatar
+        name={person.name}
+        photoUrl={person.photoThumbnailUrl}
+        status="declined"
+      />
+      <AppText
+        font="rowTitle"
+        color={colors.inkSecondary}
+        numberOfLines={1}
+        style={{ flex: 1, textDecorationLine: "line-through" }}
+      >
+        {person.name}
+      </AppText>
+      {onPress === undefined ? null : (
+        <Glyph symbol="addPerson" size={16} color={colors.statusDeclinedText} />
+      )}
+    </View>
+  </RowPressable>
+);
 
 const openLabel = (open: number): string => {
   if (open === 0) {
@@ -437,7 +514,7 @@ const openLabel = (open: number): string => {
   return open === 1 ? "Open" : `${open} open`;
 };
 
-const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
+const OpenRow = ({ open, onPress }: { open: number; onPress?: () => void }) => (
   <RowPressable onPress={onPress} minHeight={Metrics.minimumTapTarget}>
     <View style={styles.personRow}>
       <View style={styles.openCircle}>
@@ -452,11 +529,13 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
             }
           />
         </View>
-        <Glyph
-          symbol="addPerson"
-          size={14}
-          color={open > 0 ? colors.statusDeclinedText : colors.inkSecondary}
-        />
+        {onPress === undefined ? null : (
+          <Glyph
+            symbol="addPerson"
+            size={14}
+            color={open > 0 ? colors.statusDeclinedText : colors.inkSecondary}
+          />
+        )}
       </View>
       <AppText
         font="rowDetail"
@@ -471,69 +550,180 @@ const OpenRow = ({ open, onPress }: { open: number; onPress: () => void }) => (
   </RowPressable>
 );
 
-export const TeamSection = ({
+const PositionDivider = () => (
+  <Hairline
+    inset={Spacing.lg + PERSON_INSET}
+    trailing={Spacing.lg}
+    thickness={1}
+    color={LIST_SEPARATOR}
+    overlap
+  />
+);
+
+/** One position with everyone on it, who said no, and what is still open. */
+const PositionSection = ({
   group,
-  collapsed,
-  onToggle,
+  position,
+  isFirst,
+  conflicts,
   onSlots,
   onPerson,
   onOpen,
   canSchedule,
 }: {
   group: TeamPositionGroup;
-  collapsed: boolean;
-  onToggle: () => void;
+  position: TeamPosition;
+  /** The tinted edge above the first row already divides it. */
+  isFirst: boolean;
+  /** People who may not make it, by person id. */
+  conflicts: ReadonlyMap<string, RosterConflict>;
   onSlots: OpenSlotActions;
   onPerson: (person: FilledPositionPerson, position: TeamPosition) => void;
   onOpen: (position: TeamPosition) => void;
   canSchedule: boolean;
-}) => (
-  <SurfaceColorProvider value="surfaceCard">
-    <View style={styles.section}>
-      <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
-      {collapsed
-        ? null
-        : group.positions.map((position) => {
-            const open = openSlots(position);
-            const people = position.filledPeople ?? [];
-            return (
-              <Fragment key={position.id}>
-                <Hairline
-                  inset={Spacing.lg + PERSON_INSET}
-                  trailing={Spacing.lg}
-                  thickness={1}
-                  color={LIST_SEPARATOR}
-                  overlap
-                />
-                <PositionRow
-                  group={group}
-                  position={position}
-                  onSlots={onSlots}
-                  onOpen={() => {
-                    onOpen(position);
-                  }}
-                  canSchedule={canSchedule}
-                />
-                {people.map((person) => (
-                  <PersonRow
-                    key={person.personId ?? person.id}
-                    person={person}
-                    onPress={() => {
-                      onPerson(person, position);
-                    }}
-                  />
-                ))}
-                {open > 0 || people.length === 0 ? (
-                  <OpenRow
-                    open={open}
-                    onPress={() => {
-                      onOpen(position);
-                    }}
-                  />
-                ) : null}
-              </Fragment>
-            );
-          })}
+}) => {
+  const people = position.filledPeople ?? [];
+  const declined = position.declinedPeople ?? [];
+  const open = Math.max(0, openSlots(position) - declined.length);
+  const choose = canSchedule
+    ? () => {
+        onOpen(position);
+      }
+    : undefined;
+  return (
+    <View style={styles.position}>
+      {isFirst ? null : <PositionDivider />}
+      <PositionRow
+        group={group}
+        position={position}
+        onSlots={onSlots}
+        onOpen={choose}
+        canSchedule={canSchedule}
+      />
+      {people.map((person) => (
+        <PersonRow
+          key={person.personId ?? person.id}
+          person={person}
+          conflict={conflicts.get(person.personId ?? "")}
+          onPress={() => {
+            onPerson(person, position);
+          }}
+        />
+      ))}
+      {declined.map((person) => (
+        <DeclinedRow
+          key={person.planPersonId}
+          person={person}
+          onPress={choose}
+        />
+      ))}
+      {open > 0 || people.length + declined.length === 0 ? (
+        <OpenRow open={open} onPress={choose} />
+      ) : null}
     </View>
-  </SurfaceColorProvider>
+  );
+};
+
+/** Opens the spots recent plans left open too, listed under it so nothing above moves. */
+const UsuallyOpenRow = ({
+  count,
+  expanded,
+  onToggle,
+}: {
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ expanded }}
+    onPress={onToggle}
+    style={({ pressed }) => [
+      styles.rowPress,
+      { minHeight: Metrics.minimumTapTarget },
+      pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+    ]}
+    testID="lineup-usually-open"
+  >
+    <AppText
+      font="meta"
+      color={colors.inkSecondary}
+      tabular
+      style={{ flex: 1 }}
+    >
+      {`${count} usually left open`}
+    </AppText>
+    <Glyph
+      symbol={expanded ? "chevronDown" : "chevronRight"}
+      size={13}
+      width={13}
+      height={8}
+      color={colors.inkTertiary}
+      weight="semibold"
+    />
+  </Pressable>
 );
+
+export const TeamSection = ({
+  group,
+  collapsed,
+  focused,
+  onToggle,
+  ...rows
+}: {
+  collapsed: boolean;
+  /** Narrowed to one of the counts, which leave out spots usually left open. */
+  focused: boolean;
+  onToggle: () => void;
+} & Omit<ComponentProps<typeof PositionSection>, "isFirst" | "position">) => {
+  const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
+  const positions = group.positions.filter(
+    (position) => !isUsuallyLeftOpen(position)
+  );
+  const usuallyOpen = focused
+    ? []
+    : group.positions.flatMap((position) => usuallyOpenPart(position) ?? []);
+  return (
+    <SurfaceColorProvider value="surfaceCard">
+      <View style={styles.section}>
+        <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
+        {collapsed ? null : (
+          <>
+            {positions.map((position, index) => (
+              <PositionSection
+                key={position.id}
+                group={group}
+                position={position}
+                isFirst={index === 0}
+                {...rows}
+              />
+            ))}
+            {usuallyOpen.length === 0 ? null : (
+              <>
+                {positions.length === 0 ? null : <PositionDivider />}
+                <UsuallyOpenRow
+                  count={countUsuallyOpen(group.positions)}
+                  expanded={showsUsuallyOpen}
+                  onToggle={() => {
+                    setShowsUsuallyOpen(!showsUsuallyOpen);
+                  }}
+                />
+              </>
+            )}
+            {showsUsuallyOpen
+              ? usuallyOpen.map((position) => (
+                  <PositionSection
+                    key={position.id}
+                    group={group}
+                    position={position}
+                    isFirst={false}
+                    {...rows}
+                  />
+                ))
+              : null}
+          </>
+        )}
+      </View>
+    </SurfaceColorProvider>
+  );
+};

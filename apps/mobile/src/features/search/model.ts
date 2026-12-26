@@ -1,4 +1,5 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
 
@@ -18,17 +19,15 @@ export const matchingPlans = (
   now: Date,
   timeZone: string
 ): ServicePlanRow[] => {
-  const needle = normalizedSearch(text);
   const today = formatCalendarDayInTimeZone(now, timeZone);
   const matches = rows.filter((row) =>
-    normalizedSearch(
-      [
-        row.serviceTypeName,
-        row.planTitle,
-        row.seriesTitle ?? "",
-        formatPlanDate(row.sortDate, timeZone),
-      ].join(" ")
-    ).includes(needle)
+    matchesSearchText(
+      text,
+      row.serviceTypeName,
+      row.planTitle,
+      row.seriesTitle ?? "",
+      formatPlanDate(row.sortDate, timeZone)
+    )
   );
   return matches.toSorted((a, b) => {
     const aUpcoming =

@@ -27,6 +27,7 @@ const rhythm = {
   declined180: 1,
   pendingUpcoming: 0,
   nextPendingOn: null,
+  declinedAhead: [],
 };
 
 const dashboardPerson = {
@@ -134,6 +135,7 @@ describe("people read contracts", () => {
         },
       ],
       ledTeamIds: ["team-1"],
+      ledTeams: [],
     };
     const batch = {
       generatedAt: roster.generatedAt,

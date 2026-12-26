@@ -13,7 +13,9 @@ import { Effect, Schema } from "effect";
 import type { Json } from "effect/Schema";
 
 import { fixtureFiles } from "./fixture-files";
+import { makeFixtureMySchedule } from "./fixture-my-schedule";
 import { makeFixturePlan } from "./fixture-plan";
+import { makeFixturePlanTitles } from "./fixture-plan-titles";
 import { makeFixtureRoster } from "./fixture-roster";
 import accountsFixture from "./fixtures/accounts.list.json";
 
@@ -142,6 +144,8 @@ const queryInput = (url: URL) => {
 export interface FixtureFetchOptions {
   /** Delay before every reply, so loading states show (Swift `-PCOBMockLatency`, default 250). */
   readonly latencyMs: number;
+  /** When someone else edits the next Sunday (`-PCOBPlanEditAfter`); never by default. */
+  readonly planEditAfterMs?: number;
   /** Outputs that replace a procedure's fixture, such as `features.status` (`-PCOBFeatures`). */
   readonly overrides?: Readonly<Record<string, Json>>;
 }
@@ -149,16 +153,19 @@ export interface FixtureFetchOptions {
 /** Answers declared HTTP endpoints without leaving the device. */
 export const makeFixtureFetch = ({
   latencyMs,
+  planEditAfterMs,
   overrides = {},
 }: FixtureFetchOptions): typeof globalThis.fetch => {
+  const updateMySchedule = makeFixtureMySchedule();
   const updateRoster = makeFixtureRoster();
+  const updateTitles = makeFixturePlanTitles();
   const updatePlan = makeFixturePlan((tag, payload) => {
     const answer = fixtureAnswer(tag, payload);
     if (!answer.found) {
       throw new Error(`No fixture for ${tag}`);
     }
     return answer.value;
-  });
+  }, planEditAfterMs);
   return async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
@@ -246,7 +253,16 @@ export const makeFixtureFetch = ({
             updateRoster(
               match.route.tag,
               payload,
-              answer.value,
+              updateMySchedule(
+                match.route.tag,
+                payload,
+                updateTitles(
+                  match.route.tag,
+                  payload,
+                  answer.value,
+                  accountId ?? "default"
+                )
+              ),
               accountId ?? "default"
             ),
             accountId ?? "default"

@@ -37,6 +37,8 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Use Bun for dependency management and scripts. `bun.lock` is the only committed lockfile; do not add `package-lock.json` or run npm-based install workflows for this repo.
 - `bun run dev`: start API and product through Alchemy, plus the marketing dev server, signed in with the pinned free Planning Center sandbox PAT from Keychain (`sandbox` scope; see `docs/planning-center-sandbox.md`). The main checkout uses ports 3000 to 3002 (API, product, marketing); each linked worktree gets its own block from its path, so worktrees can run dev at once. `DEV_PORT_BASE=<port>` overrides the block. The command prints the product URL.
 - `bun run dev:church`: inspect the pinned Agape account with provider writes blocked, using the `pcobooster-dev` PAT; the stack refuses a token from another organization. This is the PAT profile available without a Mac Keychain. `dev:church:write` enables real church writes and requires explicit user authorization for the specific mutation.
+- `bun run sandbox:check-writes`: rehearse every change pcobooster makes in Planning Center on a made-up church; a new write endpoint needs a step there. Running it on the real sandbox needs `--sandbox` and no open Apple review; see [docs/planning-center-sandbox.md](docs/planning-center-sandbox.md#checking-writes).
+- `bun run pc:check-addresses`: read every Planning Center address the API uses once, read only, and list any that Planning Center redirects or refuses. Run it after adding an address.
 - `bun run dev:auth`: the same with real Planning Center OAuth, on the main ports (the OAuth callback is registered for `127.0.0.1:3001`). Use it only to test sign-in.
 - `bun run build`: build the Vite apps through Turborepo. Alchemy bundles the API Worker itself on `dev`/deploy.
 - `bun run check` (also `lint`): run Ultracite formatting and type-aware lint checks; warnings fail the check. All selected presets in `oxlint.config.ts` remain strict.
@@ -66,8 +68,8 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Agent setup, once per machine: export `INFISICAL_CLIENT_ID`/`INFISICAL_CLIENT_SECRET`, then `bun run setup:infisical`.
 - Never add prod values to `pcobooster-dev`, never give a PR job the `production` environment, and never read secrets via `process.env` in stacks (use `Config`).
 - pcobooster: only stage `local` (`alchemy.run.ts`) and `alchemy.secrets.ts` declare Infisical. The secrets stack's `preview` tier (and `staging`) map to `pcobooster-prod` env `preview`; the operator runs `secrets:plan:*`/`secrets:deploy:*`, which pass `--profile admin`.
-- `bun run secrets:dev <cmd>` serves non-Alchemy scripts (`pc:check-contracts`): it loads `pcobooster-dev` with the Infisical CLI and gives `<cmd>` only the `cloud` allowlist, never an `INFISICAL_*` variable. The dev PAT is a deliberate grant (the Agape church token, used by `dev:church`).
-- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
+- `bun run secrets:dev <cmd>` serves non-Alchemy scripts (`pc:check-contracts`, `pc:check-addresses`): it loads `pcobooster-dev` with the Infisical CLI and gives `<cmd>` only the `cloud` allowlist, never an `INFISICAL_*` variable. The dev PAT is a deliberate grant (the Agape church token, used by `dev:church`).
+- Keychain holds only the `sandbox` PAT (`bun run dev`) and operator scopes (`apple`, `ios-signing`, `mobile-updates`, `analytics-erasure`, `recovery`, `posthog`); `deploy:*`, `infra:*`, and `alchemy.load.ts` still read the legacy `preview`/`production` scopes.
 
 ## Coding Style & Naming Conventions
 
@@ -84,6 +86,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Prioritize tests for transforms/matching/sorting logic and Planning Center edge cases.
 - Test behavior, not implementation. Call the code the way its users do and assert a literal expected value from an independent source (a worked example or the spec), never one recomputed the way the code computes it. Keep a test only if it would fail when every function it imports returned `undefined`: rewrite or delete tests whose only assertions are calls made (`toHaveBeenCalled*`), absence (`toBeUndefined`, `toEqual([])`), a restated constant, or data the test built itself. `lint/oxlint-plugin-test-quality.mjs` enforces the mechanical cases (weak-only assertions, expected values computed with the module under test, tests that run no code); disable one only with a `-- reason` for a genuine source guard or relation.
 - Fake only real system boundaries (Planning Center, time, randomness, platform APIs) and pass them in; never mock the project's own modules. Freeze the clock (`vi.setSystemTime`) in any test whose result depends on today's date.
+- The fake Planning Centers refuse any address or `include`, `order`, or `filter` missing from `packages/api/src/testing/planning-center-addresses.ts`. To use a new one, find it in `docs/planning-center-api`, add it there, then run `bun run pc:check-addresses`.
 - Inject narrow typed service dependencies into feature modules and pass fresh test implementations explicitly. Request paths must not rely on process-global credentials or implicit async context. Preserve exact assertions on optional flags so missing values cannot pass as `false`.
 - Prefer test-driven fixes for regressions: reproduce the bug or edge case with a focused failing test, then implement the smallest code change that makes it pass.
 - Run `bun run ci` and `bun run build` before opening a PR.
@@ -126,6 +129,7 @@ Read-only account verification on 2026-10-06 confirmed Workers Paid with Standar
 - Prefer shadcn HoverCard for hover-revealed UI labels/help. Use the default tight `HoverCardContent` (`variant="label"`) or `HoverLabel` for short text; use `variant="panel"` for richer previews. Do not introduce Tooltip-based hover UI; replace existing tooltips with HoverCard when touching nearby code.
 - For People detail pages, prefer app-shell breadcrumb navigation over in-page back buttons.
 - Prefer lightweight inline and popover edits that persist on close (click outside, Escape, Enter, or field blur where appropriate) instead of explicit Done/Save/Cancel footers. Skip success toasts for these autosaves; keep error toasts. Reuse `apps/web/src/hooks/use-persist-on-close-popover.ts` (`usePersistOnClosePopover`, `useDraftPopover`). Opt into Enter-to-close via `enterToClose` (TanStack Hotkeys, scoped to `contentRef`); do not use Enter-to-close for Command/list popovers where Enter selects rows.
+- Write apostrophes in web copy as ’, never ' (`local/no-straight-apostrophe` fixes them).
 - Keep hover, active, and selection color changes instant. Do not use `transition-colors` or `transition-plan-item`; `local/no-transition-colors` enforces this.
 
 ## Learned Workspace Facts

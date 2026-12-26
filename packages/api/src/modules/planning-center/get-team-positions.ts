@@ -18,6 +18,7 @@ import {
   findAllIncluded,
   findIncluded,
 } from "@pcobooster/api/planning-center/utils";
+import { buildPlanMemberPositionId } from "@pcobooster/planning-center-models/add-position";
 import {
   isNonEmptyString,
   isNumber,
@@ -128,12 +129,6 @@ const getTeamInfo = (
 
 const buildTeamPositionKey = (teamId: string, positionName: string): string =>
   buildSlotKey(teamId, positionName);
-
-const buildPlanMemberOnlyPositionId = (
-  teamId: string,
-  positionName: string
-): string =>
-  `plan-member-position:${teamId}:${encodeURIComponent(positionName.trim().toLowerCase())}`;
 
 const buildNeededPositionSlotId = (neededPositionId: string): string =>
   `needed-position:${neededPositionId}`;
@@ -269,7 +264,7 @@ const addPlanMemberOnlyPositions = (
     }
 
     const slot: TeamPosition = {
-      id: buildPlanMemberOnlyPositionId(
+      id: buildPlanMemberPositionId(
         rosterEntry.teamId,
         rosterEntry.positionName
       ),
@@ -743,4 +738,32 @@ export const getNeededTeamPositionsForPlan = (
           planTeamMembersResponse,
         })
     )
+  );
+
+/** Every team's positions at a service type, for bringing a team onto a plan. */
+export const getServiceTypePositions = (
+  serviceTypeId: string,
+  catalogService: Pick<
+    PlanningCenterCatalogService,
+    "getServiceTypeTeamPositionsWithTeams"
+  >
+): Effect.Effect<TeamPositionGroup[], PlanningCenterError> =>
+  Effect.map(
+    catalogService.getServiceTypeTeamPositionsWithTeams(serviceTypeId),
+    ({ data, included }) =>
+      [
+        ...Map.groupBy(
+          indexTeamPositions(data, included).values(),
+          ({ teamId }) => teamId
+        ),
+      ]
+        .map(([teamId, positions]) => ({
+          teamId,
+          teamName: positions[0]?.teamName ?? "",
+          splitByTime:
+            findIncluded(included, "Team", teamId)?.attributes.schedule_to ===
+            "time",
+          positions: positions.toSorted((a, b) => a.name.localeCompare(b.name)),
+        }))
+        .toSorted((a, b) => a.teamName.localeCompare(b.teamName))
   );

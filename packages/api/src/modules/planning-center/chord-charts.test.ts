@@ -1,12 +1,16 @@
 import {
+  addArrangementKey,
   CHORD_CHART_PDF_MAX_BYTES,
   buildChordChartAttributes,
   commitChordChartUpdate,
   bytesToBase64,
   createChordChartSong,
+  nameArrangementKey,
   getChordChartPdf,
   getChordChartSong,
   prepareChordChartUpdate,
+  updateArrangementDetails,
+  updateSongDetails,
 } from "@pcobooster/api/modules/planning-center/chord-charts";
 import type { ChordChartSongsService } from "@pcobooster/api/modules/planning-center/chord-charts";
 import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
@@ -84,6 +88,18 @@ const createSongs = () => {
     createArrangement: vi.fn<ChordChartSongsService["createArrangement"]>(
       (_songId, attributes) =>
         Effect.succeed({ data: arrangement(attributes), included: [] })
+    ),
+    createKey: vi.fn<ChordChartSongsService["createKey"]>(
+      (_songId, _arrangementId, attributes) =>
+        Effect.succeed({ id: "key-2", type: "Key", attributes })
+    ),
+    updateKey: vi.fn<ChordChartSongsService["updateKey"]>(
+      (_songId, _arrangementId, keyId, attributes) =>
+        Effect.succeed({
+          id: keyId,
+          type: "Key",
+          attributes: { starting_key: "A", ending_key: "A", ...attributes },
+        })
     ),
     createSong: vi.fn<ChordChartSongsService["createSong"]>((attributes) =>
       Effect.succeed({ id: "song-2", type: "Song", attributes })
@@ -305,6 +321,124 @@ describe(prepareChordChartUpdate, () => {
       chord_chart: "CHORUS\n[C]New",
       chord_chart_key: "C",
       chord_chart_columns: 1,
+    });
+  });
+});
+
+const target = { songId: "song-1", arrangementId: "arr-1" };
+
+describe(updateArrangementDetails, () => {
+  it("changes only the numbers sent and answers with the arrangement as saved", async () => {
+    const songs = createSongs();
+
+    const saved = await Effect.runPromise(
+      updateArrangementDetails({ ...target, bpm: 68.5 }, songs)
+    );
+
+    expect(saved).toMatchObject({ bpm: 68.5, meter: "4/4", length: 253 });
+    expect(songs.updateArrangement).toHaveBeenCalledWith("song-1", "arr-1", {
+      bpm: 68.5,
+    });
+  });
+
+  it("puts the sections in a new order, or clears it", async () => {
+    const songs = createSongs();
+    const ordered = await Effect.runPromise(
+      updateArrangementDetails(
+        { ...target, sequence: ["Intro", "Verse 1", "Chorus"] },
+        songs
+      )
+    );
+    const cleared = await Effect.runPromise(
+      updateArrangementDetails({ ...target, sequence: [] }, songs)
+    );
+
+    expect([ordered.sequence, cleared.sequence]).toStrictEqual([
+      ["Intro", "Verse 1", "Chorus"],
+      [],
+    ]);
+  });
+
+  it("reads a length of 0 as cleared", async () => {
+    const saved = await Effect.runPromise(
+      updateArrangementDetails(
+        { ...target, meter: "6/8", length: 0 },
+        createSongs()
+      )
+    );
+
+    expect(saved).toMatchObject({ bpm: 72, meter: "6/8", length: null });
+  });
+});
+
+describe(updateSongDetails, () => {
+  it("changes only the credits sent and answers with the song as saved", async () => {
+    const written: unknown[] = [];
+    const saved = await Effect.runPromise(
+      updateSongDetails(
+        { songId: "song-1", author: "", copyright: "2026 Example" },
+        {
+          updateSong: (id, attributes) => {
+            written.push(id, attributes);
+            return Effect.succeed({
+              id,
+              type: "Song",
+              attributes: {
+                title: "Still Waters",
+                author: null,
+                copyright: attributes.copyright,
+                ccli_number: 7,
+              },
+            });
+          },
+        }
+      )
+    );
+
+    expect(saved).toStrictEqual({
+      id: "song-1",
+      title: "Still Waters",
+      author: "",
+      ccliNumber: 7,
+      copyright: "2026 Example",
+      notes: null,
+    });
+    expect(written).toStrictEqual([
+      "song-1",
+      { author: "", copyright: "2026 Example" },
+    ]);
+  });
+});
+
+describe(nameArrangementKey, () => {
+  it.each([
+    { name: "Jordan’s key", shown: "Jordan’s key" },
+    { name: "", shown: "A" },
+  ])("answers with the key named “$shown”", async ({ name, shown }) => {
+    const named = await Effect.runPromise(
+      nameArrangementKey({ ...target, keyId: "key-7", name }, createSongs())
+    );
+
+    expect(named).toStrictEqual({
+      id: "key-7",
+      name: shown,
+      startingKey: "A",
+      endingKey: "A",
+    });
+  });
+});
+
+describe(addArrangementKey, () => {
+  it("answers with the new key", async () => {
+    const added = await Effect.runPromise(
+      addArrangementKey({ ...target, startingKey: "Bb" }, createSongs())
+    );
+
+    expect(added).toStrictEqual({
+      id: "key-2",
+      name: "Bb",
+      startingKey: "Bb",
+      endingKey: null,
     });
   });
 });

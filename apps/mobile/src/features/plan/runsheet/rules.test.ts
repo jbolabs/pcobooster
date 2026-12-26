@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   editorTitle,
+  fitLabel,
   isCurrentKey,
   itemTitle,
   keyedArrangements,
@@ -12,6 +13,7 @@ import {
   recentLabel,
   sectionEnd,
   summaryCounts,
+  timeFacts,
 } from "./formatting";
 import { ItemDraft } from "./item-draft";
 import { OneAtATime } from "./one-at-a-time";
@@ -34,10 +36,39 @@ describe("run sheet rules", () => {
     expect(editorTitle(item)).toBe("Item");
   });
 
+  it("says how long an item is, when it sits outside the service, and how long it ran", () => {
+    expect(timeFacts({ ...item, length: 1920 })).toStrictEqual(["32:00"]);
+    expect(
+      timeFacts({
+        ...item,
+        length: null,
+        servicePosition: "pre",
+        liveLengths: [240, 260],
+      })
+    ).toStrictEqual(["-:--", "before", "ran 4:10"]);
+    expect(
+      timeFacts({ ...item, length: 60, servicePosition: "post" })
+    ).toStrictEqual(["1:00", "after"]);
+  });
+
   it("counts songs and items as Swift's summary does", () => {
     expect([summaryCounts(1, 3), summaryCounts(4, 10)]).toStrictEqual([
       "1 song, 3 items",
       "4 songs, 10 items",
+    ]);
+  });
+
+  it("says what a length leaves of the service's time", () => {
+    expect([
+      fitLabel(3570, 4500),
+      fitLabel(4620, 4500),
+      fitLabel(4500, 4500),
+      fitLabel(3570, null),
+    ]).toStrictEqual([
+      { text: "15:30 to spare", isOver: false },
+      { text: "2:00 too long", isOver: true },
+      null,
+      null,
     ]);
   });
 
@@ -154,7 +185,7 @@ describe("run sheet rules", () => {
       rowFacts(named, undefined, true),
     ]).toStrictEqual([
       "Default · 120 bpm · 4/4",
-      "120 bpm · 4/4",
+      "Default",
       "120 bpm · 4/4",
       "Default",
     ]);
@@ -178,7 +209,7 @@ describe("run sheet rules", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("offers five seconds to undo and flushes each pending deletion once", () => {
+  it("offers eight seconds to undo and flushes each pending deletion once", () => {
     vi.useFakeTimers();
     try {
       const remove = vi
@@ -188,18 +219,18 @@ describe("run sheet rules", () => {
       const removals = new RunSheetRemovals(remove, changed);
       removals.request(item);
       removals.request(item);
-      vi.advanceTimersByTime(4999);
+      vi.advanceTimersByTime(7999);
       expect(remove).not.toHaveBeenCalled();
       removals.undo(item.id);
       vi.advanceTimersByTime(1);
       expect(remove).not.toHaveBeenCalled();
       removals.request(item);
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(8000);
       expect(remove).toHaveBeenCalledExactlyOnceWith(item.id);
       removals.request({ ...item, id: "b" });
       removals.flush();
       removals.flush();
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(8000);
       expect(remove).toHaveBeenCalledTimes(2);
       expect(changed).toHaveBeenLastCalledWith([]);
     } finally {

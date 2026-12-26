@@ -123,6 +123,7 @@ describe(summarizeStaffing, () => {
       open: 2,
       total: 4,
       unnotified: 1,
+      unanswered: 1,
       teams: [
         {
           teamId: "band",
@@ -142,7 +143,57 @@ describe(summarizeStaffing, () => {
           openCount: 2,
         },
       ],
+      usuallyOpenPositions: [],
     });
+  });
+
+  it("lists spots usually left open apart, without counting them", () => {
+    const { open, total, teams, openPositions, usuallyOpenPositions } =
+      summarizeStaffing([
+        {
+          teamId: "band",
+          teamName: "Band",
+          positions: [
+            {
+              id: "strings",
+              name: "Strings",
+              teamId: "band",
+              neededCount: 1,
+              usuallyOpenCount: 3,
+            },
+          ],
+        },
+        {
+          teamId: "cafe",
+          teamName: "Cafe",
+          positions: [
+            {
+              id: "coffee",
+              name: "Coffee",
+              teamId: "cafe",
+              neededCount: 0,
+              usuallyOpenCount: 2,
+            },
+          ],
+        },
+      ]);
+
+    expect({
+      open,
+      total,
+      teams: teams.map(({ teamId }) => teamId),
+    }).toStrictEqual({ open: 1, total: 1, teams: ["band"] });
+    expect(
+      [openPositions, usuallyOpenPositions].map((positions) =>
+        positions.map(({ positionId, openCount }) => [positionId, openCount])
+      )
+    ).toStrictEqual([
+      [["strings", 1]],
+      [
+        ["strings", 3],
+        ["coffee", 2],
+      ],
+    ]);
   });
 });
 
@@ -176,6 +227,7 @@ describe(summarizeOrder, () => {
         id: "a",
         songId: "song-a",
         arrangementId: null,
+        keyId: null,
         title: "Song a",
         keyLabel: null,
         length: 300,
@@ -184,14 +236,46 @@ describe(summarizeOrder, () => {
         id: "b",
         songId: "song-b",
         arrangementId: null,
+        keyId: "k2",
         title: "Song b",
         keyLabel: "G to A",
         length: null,
       },
     ]);
     expect(order.songsWithoutKey).toBe(1);
+    expect(order.songsWithoutLength).toBe(1);
     expect(order.serviceLength).toBe(420);
     expect(order.itemCount).toBe(4);
+  });
+
+  it("sets songs apart by why they are there; only backups need a key", () => {
+    const order = summarizeOrder([
+      songItem("a", 1, { id: "k", name: "", startingKey: "D", endingKey: "D" }),
+      planItem({ id: "h", itemType: "header", title: "Backup", sequence: 2 }),
+      songItem("b", 3, null),
+      planItem({
+        id: "n",
+        itemType: "header",
+        title: "NEW SONGS WE WILL LEARN",
+        sequence: 4,
+      }),
+      songItem("c", 5, null),
+    ]);
+    expect([
+      order.songs.map(({ id }) => id),
+      order.spares.map(({ reason, songs }) => [
+        reason,
+        ...songs.map(({ id }) => id),
+      ]),
+      order.songsWithoutKey,
+    ]).toStrictEqual([
+      ["a"],
+      [
+        ["Backup", "b"],
+        ["To learn", "c"],
+      ],
+      1,
+    ]);
   });
 
   it("shows one key when the song ends where it starts", () => {
@@ -221,26 +305,55 @@ describe(summarizeTimes, () => {
   });
 });
 
+const serviceFrom = (id: string, start: string, end: string | null) => ({
+  ...planTime(id, "service", start),
+  endsAt: end === null ? null : new Date(end),
+});
+
 describe(serviceSlot, () => {
-  it("is the shortest service, whatever else is on the plan", () => {
-    const from = (id: string, start: string, end: string | null) => ({
-      ...planTime(id, "service", start),
-      endsAt: end === null ? null : new Date(end),
-    });
-    expect(
-      serviceSlot([
-        from("early", "2026-09-27T16:00:00Z", "2026-09-27T17:15:00Z"),
-        from("late", "2026-09-27T18:00:00Z", "2026-09-27T19:30:00Z"),
-        from("open", "2026-09-27T21:00:00Z", null),
-        {
-          ...planTime("soundcheck", "rehearsal", "2026-09-27T15:00:00Z"),
-          endsAt: new Date("2026-09-27T15:30:00Z"),
-        },
-      ])
-    ).toBe(4500);
-    expect(
-      serviceSlot([from("open", "2026-09-27T21:00:00Z", null)])
-    ).toBeNull();
+  const early = serviceFrom(
+    "early",
+    "2026-09-27T16:00:00Z",
+    "2026-09-27T17:15:00Z"
+  );
+
+  it("is how long the service has, whatever else is on the plan", () => {
+    const open = serviceFrom("open", "2026-09-27T21:00:00Z", null);
+    const soundcheck = {
+      ...planTime("soundcheck", "rehearsal", "2026-09-27T15:00:00Z"),
+      endsAt: new Date("2026-09-27T15:30:00Z"),
+    };
+    expect([
+      serviceSlot([early, open, soundcheck], 9000),
+      serviceSlot([open], 9000),
+    ]).toStrictEqual([4500, null]);
+  });
+
+  it("holds for services that repeat the same order", () => {
+    const late = serviceFrom(
+      "late",
+      "2026-09-27T18:00:00Z",
+      "2026-09-27T19:15:00Z"
+    );
+    expect(serviceSlot([early, late], 5000)).toBe(4500);
+  });
+
+  it("can’t be told when one order holds several services", () => {
+    const again = serviceFrom(
+      "again",
+      "2026-09-28T01:00:00Z",
+      "2026-09-28T02:15:00Z"
+    );
+    const evening = serviceFrom(
+      "evening",
+      "2026-09-28T01:00:00Z",
+      "2026-09-28T02:00:00Z"
+    );
+    expect([
+      serviceSlot([early, evening], 4000),
+      serviceSlot([early, again], 8400),
+      serviceSlot([early, again], 4000),
+    ]).toStrictEqual([null, null, 4500]);
   });
 });
 
@@ -263,13 +376,13 @@ describe(buildReadinessChecks, () => {
       {
         id: "notifications",
         state: "todo",
-        label: "1 person hasn't been notified",
+        label: "1 person hasn’t been notified",
         view: "lineup",
       },
       {
         id: "responses",
         state: "todo",
-        label: "1 person hasn't responded",
+        label: "1 person hasn’t responded",
         view: "lineup",
       },
       { id: "songs", state: "done", label: "1 song planned", view: "plan" },
@@ -306,6 +419,70 @@ describe(buildReadinessChecks, () => {
       ["positions", "No one is scheduled yet"],
       ["songs", "No songs yet"],
     ]);
+  });
+});
+
+const lengthLabels = (tooLong: { service: string | null; seconds: number }[]) =>
+  buildReadinessChecks({
+    staffing: null,
+    order: null,
+    schedule: null,
+    tooLong,
+  }).map(({ state, label, view }) => [state, label, view]);
+
+describe("services that are too long", () => {
+  it("says by how much, naming the service when the order holds several", () => {
+    expect(lengthLabels([{ service: null, seconds: 600 }])).toStrictEqual([
+      ["todo", "The service is 10:00 too long", "plan"],
+    ]);
+    expect(
+      lengthLabels([
+        { service: "9:00 AM", seconds: 60 },
+        { service: "6:00 PM", seconds: 600 },
+      ])
+    ).toStrictEqual([["todo", "2 services are too long", "plan"]]);
+    expect(lengthLabels([{ service: "6:00 PM", seconds: 600 }])[0]?.[1]).toBe(
+      "The 6:00 PM service is 10:00 too long"
+    );
+  });
+});
+
+describe("songs with no files", () => {
+  it("counts them in one check that opens the plan", () => {
+    const parts = { staffing: null, order: null, schedule: null };
+    expect(
+      buildReadinessChecks({ ...parts, songsWithoutFiles: 1 })
+    ).toStrictEqual([
+      {
+        id: "files",
+        state: "todo",
+        label: "1 song has no files",
+        view: "plan",
+      },
+    ]);
+    expect(
+      buildReadinessChecks({ ...parts, songsWithoutFiles: 2 }).at(0)?.label
+    ).toBe("2 songs have no files");
+  });
+});
+
+describe("people who may not make it", () => {
+  const parts = { staffing: null, order: null, schedule: null };
+
+  it("counts them in one check that opens Lineup", () => {
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 2 })
+    ).toStrictEqual([
+      {
+        id: "conflicts",
+        state: "todo",
+        label: "2 people may not make it",
+        view: "lineup",
+      },
+    ]);
+    expect(
+      buildReadinessChecks({ ...parts, peopleInConflict: 1 }).at(0)?.label
+    ).toBe("1 person may not make it");
   });
 });
 

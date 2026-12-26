@@ -1,6 +1,6 @@
 /**
- * The supported local TestFlight release, run from this Mac until the CI executor is enabled:
- * preflight, signed export, the signed-export gate, one upload, then App Store Connect processing.
+ * The TestFlight release from a person's Mac, for when GitHub cannot build one
+ * (`ci-testflight.ts`): preflight, signed export, then `upload-export.ts`.
  *
  * Usage, from a clean checkout of origin/main with the Keychain `apple` scope:
  *   bun run secrets:run apple -- bun run --cwd apps/mobile ios:testflight [--yes]
@@ -18,46 +18,37 @@
  *    never retried: its number stays claimed, and a new release takes the next one.
  * 6. Polls App Store Connect until the build is VALID, fails processing, or 30 minutes pass.
  *
- * Source maps are not uploaded, and the CI executor's ledger is not written.
+ * Source maps are not uploaded.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline/promises";
-import { setTimeout as sleep } from "node:timers/promises";
 
-import { APP_VERSION } from "../version";
+import rootPackage from "../../../../package.json" with { type: "json" };
 import { sourceState } from "./artifact-provenance";
+import { ascKeyFromEnv } from "./asc";
 import {
-  ascKeyFromEnv,
-  buildState,
-  findAppId,
-  makeAscClient,
-  takenBuildNumbers,
-} from "./asc";
-import type { BuildState } from "./asc";
-import { makeAltoolUploader } from "./ci-adapters";
-import type { ArtifactIdentity, UploadReceipt } from "./ci-ledger";
-import {
-  PREBUILT_FRAMEWORKS_WITHOUT_DSYMS,
+  assertPinnedBun,
   automationMarker,
-  parseBuildNumber,
-  processingOutcome,
   releaseAnalyticsKey,
-  stillUnused,
 } from "./release-rules";
+import { releasePaths, runCommand } from "./signed-export";
+import type { ArtifactIdentity } from "./signed-export";
 import {
-  assertUnchanged,
-  releasePaths,
-  runCommand,
-  verifySignedExport,
-} from "./signed-export";
-
-const BUNDLE_ID = "com.pcobooster.ios";
-const TEAM_ID = "6C46GY4Z38";
-const MINUTE_MS = 60_000;
-const PROCESSING_TIMEOUT_MS = 30 * MINUTE_MS;
+  PROCESSING_WAIT,
+  processingProblem,
+  readExported,
+  releaseOutput,
+  uploadDependencies,
+  uploadExport,
+} from "./upload-export";
+import type {
+  ExportedBuild,
+  UploadDependencies,
+  UploadOptions,
+  UploadResult,
+} from "./upload-export";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -80,46 +71,16 @@ export interface Checkout {
   readonly dirty: boolean;
 }
 
-export interface LocalReleaseDependencies {
+export interface LocalReleaseDependencies extends UploadDependencies {
   /** Fetches origin/main and reports where this checkout stands. */
   readonly checkout: () => Checkout;
   /** Runs one step with its output visible; throws when it fails. */
   readonly run: (command: string, args: readonly string[], env: Env) => void;
-  /** The build number and revision `release-ios.sh` stamped beside its archive. */
-  readonly exported: () => {
-    readonly build: number;
-    readonly revision: string;
-  };
-  readonly verifyExport: (build: number, revision: string) => ArtifactIdentity;
-  /**
-   * Build numbers App Store Connect has, apart from the `AWAITING_UPLOAD` record this release's
-   * own export created for `build`.
-   */
-  readonly appStoreConnectBuilds: (build: number) => Promise<readonly number[]>;
-  /** Whether the person confirms the upload of this build. */
-  readonly confirm: (identity: ArtifactIdentity) => Promise<boolean>;
-  readonly assertUnchanged: (identity: ArtifactIdentity) => void;
-  readonly upload: (identity: ArtifactIdentity) => Promise<UploadReceipt>;
-  readonly buildState: (build: number) => Promise<BuildState | null>;
-  readonly sleep: (ms: number) => Promise<void>;
-  readonly now: () => Date;
-  readonly log: (line: string) => void;
+  readonly exported: () => ExportedBuild;
 }
 
-export interface LocalReleaseOptions {
+export interface LocalReleaseOptions extends UploadOptions {
   readonly env: Env;
-  readonly timeoutMs: number;
-  readonly intervalMs: number;
-}
-
-export type LocalReleaseStatus = "processed" | "failed" | "unknown";
-
-export interface LocalReleaseResult {
-  readonly build: number;
-  readonly revision: string;
-  readonly status: LocalReleaseStatus;
-  readonly receipt: UploadReceipt;
-  readonly state: BuildState | null;
 }
 
 /** Refusals that need no checkout, command, or network. */
@@ -127,7 +88,7 @@ const assertLocalRun = (env: Env): void => {
   const marker = automationMarker(env);
   if (marker !== null) {
     throw new Error(
-      `${marker} marks this run as automation. Local TestFlight releases run on a person's Mac; automation uses the CI executor.`
+      `${marker} marks this run as automation. Local TestFlight releases run on a person's Mac; automation uses ci-testflight.ts.`
     );
   }
   if ((env.BUILD_NUMBER ?? "") !== "") {
@@ -156,35 +117,10 @@ const assertOnOriginMain = (checkout: Checkout, when: string): void => {
   }
 };
 
-const awaitValid = async (
-  deps: LocalReleaseDependencies,
-  build: number,
-  options: LocalReleaseOptions
-): Promise<{ status: LocalReleaseStatus; state: BuildState | null }> => {
-  const deadline = deps.now().getTime() + options.timeoutMs;
-  for (;;) {
-    // Each read decides whether to wait for the next.
-    // oxlint-disable-next-line no-await-in-loop
-    const state = await deps.buildState(build);
-    const outcome = processingOutcome(state, build, APP_VERSION);
-    deps.log(
-      `Build ${build}: ${state?.processingState ?? "not listed by App Store Connect yet"}`
-    );
-    if (outcome !== "pending") {
-      return { status: outcome, state };
-    }
-    if (deps.now().getTime() + options.intervalMs > deadline) {
-      return { status: "unknown", state };
-    }
-    // oxlint-disable-next-line no-await-in-loop
-    await deps.sleep(options.intervalMs);
-  }
-};
-
 export const runLocalRelease = async (
   deps: LocalReleaseDependencies,
   options: LocalReleaseOptions
-): Promise<LocalReleaseResult> => {
+): Promise<UploadResult> => {
   assertLocalRun(options.env);
   const before = deps.checkout();
   assertOnOriginMain(before, "before the release");
@@ -220,34 +156,10 @@ export const runLocalRelease = async (
       `The export is for ${revision}, not ${before.head}. Nothing was uploaded.`
     );
   }
-  const identity = deps.verifyExport(build, revision);
-
-  stillUnused(build, await deps.appStoreConnectBuilds(build));
-  if (!(await deps.confirm(identity))) {
-    throw new Error(`Build ${build} was not confirmed. Nothing was uploaded.`);
-  }
-  deps.assertUnchanged(identity);
-  deps.log(`==> Uploading pcobooster.com ${APP_VERSION} (${build})`);
-  let receipt: UploadReceipt;
-  try {
-    receipt = await deps.upload(identity);
-  } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `The upload of build ${build} failed or was interrupted (${why}). Apple may still have it: check \`ios:release:status ${build}\`. Never retry this number; a new release takes the next one.`,
-      { cause: error }
-    );
-  }
-  deps.log(
-    `==> Uploaded; waiting for App Store Connect to process build ${build}`
-  );
-  const processed = await awaitValid(deps, build, options);
-  return { build, revision, receipt, ...processed };
+  return await uploadExport(deps, { build, revision }, options);
 };
 
-const mobile = path.resolve(import.meta.dirname, "../..");
-const repo = path.resolve(mobile, "../..");
-const out = path.join(mobile, "build/release");
+const repo = path.resolve(import.meta.dirname, "../../../..");
 
 const git = (args: readonly string[]): string => {
   const result = runCommand("git", ["-C", repo, ...args]);
@@ -281,16 +193,16 @@ const confirmOnTerminal = async (
 };
 
 const main = async (): Promise<void> => {
+  assertPinnedBun(process.versions.bun ?? "", rootPackage.packageManager);
   // Refuse before reading anything from App Store Connect.
   assertLocalRun(process.env);
   const key = ascKeyFromEnv(process.env);
   if (key === null) {
     throw new Error("An App Store Connect key is required.");
   }
-  const client = makeAscClient(key);
-  const appId = await findAppId(client, BUNDLE_ID);
   const result = await runLocalRelease(
     {
+      ...(await uploadDependencies(key, confirmOnTerminal)),
       checkout: () => {
         git(["fetch", "--quiet", "origin", "main"]);
         const source = sourceState(repo);
@@ -318,70 +230,23 @@ const main = async (): Promise<void> => {
           );
         }
       },
-      exported: () => ({
-        build: parseBuildNumber(
-          readFileSync(path.join(out, "build-number"), "utf-8").trim()
-        ),
-        revision: readFileSync(path.join(out, "revision"), "utf-8").trim(),
-      }),
-      verifyExport: (build, revision) =>
-        verifySignedExport({
-          repo,
-          out,
-          expected: {
-            bundleId: BUNDLE_ID,
-            version: APP_VERSION,
-            build,
-            teamId: TEAM_ID,
-            sourceSha: revision,
-          },
-          hermesEvidence: path.join(
-            mobile,
-            "build/hermes-gate/runs",
-            revision,
-            "evidence.json"
-          ),
-          smoke: {
-            dir: path.join(mobile, ".captures/release-smoke", revision),
-            app: path.join(
-              mobile,
-              "build/derived/Build/Products/Release-iphonesimulator/PCOBooster.app"
-            ),
-          },
-          frameworksWithoutDsyms: PREBUILT_FRAMEWORKS_WITHOUT_DSYMS,
-          run: runCommand,
-        }),
-      appStoreConnectBuilds: async (build) =>
-        await takenBuildNumbers(client, appId, build),
-      confirm: confirmOnTerminal,
-      assertUnchanged: (identity) => {
-        assertUnchanged(out, identity);
-      },
-      upload: makeAltoolUploader({ run: runCommand, key, appId, out }),
-      buildState: async (build) => await buildState(client, appId, build),
-      sleep: async (ms) => {
-        await sleep(ms);
-      },
-      now: () => new Date(),
-      log: (line) => {
-        console.error(line);
-      },
+      exported: readExported,
     },
     {
       env: process.env,
-      timeoutMs: PROCESSING_TIMEOUT_MS,
-      intervalMs: MINUTE_MS,
+      ...PROCESSING_WAIT,
     }
   );
   console.log(
-    JSON.stringify({ ...result, export: releasePaths(out).export }, null, 2)
+    JSON.stringify(
+      { ...result, export: releasePaths(releaseOutput).export },
+      null,
+      2
+    )
   );
-  if (result.status !== "processed") {
-    console.error(
-      result.status === "failed"
-        ? `App Store Connect failed to process build ${result.build}.`
-        : `Build ${result.build} is not VALID yet. Check later with \`ios:release:status ${result.build}\`; do not upload it again.`
-    );
+  const problem = processingProblem(result);
+  if (problem !== null) {
+    console.error(problem);
     process.exitCode = 1;
   }
 };

@@ -1,7 +1,19 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
-import { insertCustomPosition } from "@pcobooster/planning-center-models/custom-position";
+import { Conflict } from "@pcobooster/contracts/faults/conflict";
+import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
+import type { ScheduleAssignInput } from "@pcobooster/contracts/http/schedule";
+import {
+  addPosition,
+  emptyPosition,
+  withPosition,
+} from "@pcobooster/planning-center-models/add-position";
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
+import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
+import { applyPlanItemDraft } from "@pcobooster/planning-center-models/plan-item-order";
+import type { KeyChange } from "@pcobooster/planning-center-models/plan-leaders";
 import type {
   FilledPositionPerson,
+  PlanItem,
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
@@ -17,6 +29,8 @@ import type { AssignPerson, RosterPersonLocation } from "./assign-person";
 import { assignmentKey } from "./assignment";
 import type { AssignmentIdentity, RosterAssignment } from "./assignment";
 import { PlanContentWriter } from "./content-writes";
+import type { ItemCreate } from "./content-writes";
+import { HeldWrite } from "./held-write";
 import { OptimisticList } from "./optimistic-list";
 import {
   requireSavedRequestIds,
@@ -43,6 +57,12 @@ import {
   setWindowRowStatus,
 } from "./schedule-optimism";
 import type { CandidatesData, HistoryData } from "./schedule-optimism";
+
+/** A song on the plan and the key someone leads it in. */
+export interface LeaderKeyChange {
+  readonly item: PlanItem;
+  readonly change: KeyChange;
+}
 
 type RosterChange = (groups: TeamPositionGroup[]) => TeamPositionGroup[];
 /** One write's optimistic edit to every cached read it touches. */
@@ -89,21 +109,6 @@ const entries = <Data>(pairs: [QueryKey, Data | undefined][]): Entries<Data> =>
     )
   );
 
-/** A custom position a refetch dropped before its first assignment comes back with it. */
-const withCustomPosition = (
-  groups: TeamPositionGroup[],
-  position: TeamPosition
-): TeamPositionGroup[] =>
-  position.source !== "custom" ||
-  groups.some(
-    (group) =>
-      group.teamId === position.teamId &&
-      group.positions.some((slot) => slot.id === position.id)
-  )
-    ? groups
-    : (insertCustomPosition(groups, position.teamId, position.name)?.groups ??
-      groups);
-
 /**
  * Optimistic edits apply immediately; transport writes share one ordered queue. Each edit
  * changes the lineup, the plan's cached candidate lists, and window histories; when the queue
@@ -122,6 +127,8 @@ export class PlanWriter {
   private historyBase: Entries<HistoryData> = new Map();
   private readonly pending: ScheduleChange[] = [];
   private assignmentSerial = 0;
+  /** The removal that can still be undone; any later write sends it first. */
+  private held: HeldWrite | null = null;
   private tail: Promise<boolean> = Promise.resolve(true);
   private readonly client: AppClient;
   private readonly cache: QueryClient;
@@ -146,6 +153,7 @@ export class PlanWriter {
     this.onError = onError;
     this.onSuccess = onSuccess;
     const enqueue = async (job: () => Promise<boolean>) => {
+      this.sendHeld();
       const previous = this.tail;
       const result = (async () => {
         await previous;
@@ -164,6 +172,7 @@ export class PlanWriter {
       this.reconciler,
       [
         { queryKey: [scope, "people.myScheduledPlans"] },
+        { queryKey: [scope, "people.dashboardPerson"] },
         this.candidateFilter,
         this.historyFilter,
         this.historyDetailsFilter,
@@ -447,7 +456,8 @@ export class PlanWriter {
 
   private async write(
     change: ScheduleChange,
-    perform: () => Promise<Performed>
+    perform: () => Promise<Performed>,
+    onSaved: (() => void) | null = this.onSuccess
   ): Promise<Outcome> {
     const transaction = this.roster.stage(change.roster);
     const cancelled = Promise.all([
@@ -473,7 +483,7 @@ export class PlanWriter {
         outcome = await perform();
         if (outcome === "saved") {
           this.commit(change);
-          this.onSuccess();
+          onSaved?.();
         }
       } catch (error) {
         outcome =
@@ -489,13 +499,13 @@ export class PlanWriter {
     return outcome;
   }
 
-  addPosition(teamId: string, name: string): TeamPosition | undefined {
-    const result = insertCustomPosition(this.roster.acknowledged, teamId, name);
-    if (result === undefined) {
-      return undefined;
-    }
-    this.roster.commit((groups) => withCustomPosition(groups, result.position));
-    return result.position;
+  /** Shows a position on the plan, bringing in its team when it isn't there. */
+  addPosition(added: NewPosition): TeamPosition {
+    const { position } = addPosition(this.roster.acknowledged, added);
+    this.roster.commit((groups) =>
+      withPosition(groups, position, added.teamName)
+    );
+    return position;
   }
 
   async adjust(
@@ -542,7 +552,10 @@ export class PlanWriter {
     person: AssignPerson,
     position: TeamPosition,
     teamName: string,
-    oneOff: boolean
+    oneOff: boolean,
+    held?: HeldWrite,
+    /** Who they replace, taken off in the same request. */
+    replaced?: AssignmentState
   ): Promise<AssignResult> {
     const current = this.cache
       .getQueryData<TeamPositionGroup[]>(this.key)
@@ -581,7 +594,14 @@ export class PlanWriter {
       {
         roster: (groups) =>
           addRosterPerson(
-            withCustomPosition(groups, position),
+            // A position nobody was on yet may have left with a refetch.
+            withPosition(
+              replaced === undefined
+                ? groups
+                : editRosterPerson(groups, replaced.identity, "remove"),
+              emptyPosition(position),
+              teamName
+            ),
             position,
             person,
             state.location.person.planPersonId
@@ -589,13 +609,49 @@ export class PlanWriter {
         candidates: (data, key) =>
           key[3] === position.teamId && key[4] === position.id
             ? scheduleCandidate(
-                data,
+                replaced === undefined
+                  ? data
+                  : clearSlot(data, replaced.identity),
                 person,
                 state.location.person.planPersonId
               )
             : data,
+        history: (calls) =>
+          replaced === undefined
+            ? calls
+            : removeWindowRows(
+                calls,
+                replaced.identity,
+                position.name,
+                teamName
+              ),
       },
       async () => {
+        if (held !== undefined && !(await held.released)) {
+          state.transport = { kind: "absent" };
+          return "skipped";
+        }
+        let replaces: ScheduleAssignInput["replaces"];
+        if (replaced !== undefined) {
+          const planPersonId = await this.savedAssignment(
+            replaced,
+            replaced.identity
+          );
+          if (planPersonId === undefined) {
+            state.transport = { kind: "absent" };
+            return "skipped";
+          }
+          replaces = {
+            planPersonId,
+            ...personContext(replaced.location.person),
+          };
+        }
+        const replacedIsOff = () => {
+          if (replaced !== undefined && replaces !== undefined) {
+            this.removedAssignmentIds.add(replaces.planPersonId);
+            replaced.transport = { kind: "absent" };
+          }
+        };
         try {
           const targetClientNative3 = this.client;
           const inputNative3 = {
@@ -609,8 +665,15 @@ export class PlanWriter {
           };
           requireSavedRequestIds(inputNative3);
           const result = await targetClientNative3.run((api) =>
-            api.schedule.assign({ params: inputNative3, payload: inputNative3 })
+            api.schedule.assign({
+              params: inputNative3,
+              payload:
+                replaces === undefined
+                  ? inputNative3
+                  : { ...inputNative3, replaces },
+            })
           );
+          replacedIsOff();
           state.transport = { kind: "saved", id: result.data.id };
           this.placeholders.land(optimisticId, result.data.id);
 
@@ -620,6 +683,14 @@ export class PlanWriter {
           };
         } catch (error) {
           state.transport = { kind: "absent" };
+          // These come after the removal, so the person replaced is off the plan either way.
+          if (
+            error instanceof AlreadyScheduled ||
+            error instanceof Conflict ||
+            error instanceof PositionMismatch
+          ) {
+            replacedIsOff();
+          }
           if (!(error instanceof AlreadyScheduled)) {
             throw error;
           }
@@ -627,7 +698,8 @@ export class PlanWriter {
           // AlreadyScheduled is success, but its unknown id waits for authoritative reads.
         }
         return "saved";
-      }
+      },
+      held === undefined ? undefined : null
     );
     return outcome instanceof Error ? outcome : "scheduled";
   }
@@ -707,7 +779,129 @@ export class PlanWriter {
     return outcome === "saved";
   }
 
-  async remove(assignment: RosterAssignment): Promise<boolean> {
+  /** Sends a removal that is waiting for Undo, before anything reads or changes the plan. */
+  sendHeld(): void {
+    this.held?.send();
+    this.held = null;
+  }
+
+  /** Shows a change now and sends it later, so it can be undone until then. */
+  private hold(change: (held: HeldWrite) => Promise<boolean>): HeldWrite {
+    const held = new HeldWrite();
+    void (async () => {
+      await change(held);
+      // Ends the offer when there was nothing to change, such as someone already gone.
+      held.undo();
+    })();
+    this.held = held;
+    return held;
+  }
+
+  removeWithUndo(assignment: RosterAssignment): HeldWrite {
+    return this.hold(async (held) => await this.remove(assignment, held));
+  }
+
+  /** Puts someone on the plan. Load its positions first, or the plan shows only this one. */
+  assignWithUndo(
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string
+  ): HeldWrite {
+    return this.hold(
+      async (held) =>
+        (await this.assign(person, position, teamName, false, held)) ===
+        "scheduled"
+    );
+  }
+
+  /** Puts someone else in a filled spot. */
+  replaceWithUndo(
+    assignment: RosterAssignment,
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string
+  ): HeldWrite {
+    return this.hold(async (held) => {
+      const replaced = this.assignment(assignment);
+      if (replaced === undefined || replaced.transport.kind === "absent") {
+        return false;
+      }
+      return (
+        (await this.assign(
+          person,
+          position,
+          teamName,
+          false,
+          held,
+          replaced
+        )) === "scheduled"
+      );
+    });
+  }
+
+  /**
+   * Puts a leader on the plan with the keys they lead in. Load its positions and items first.
+   * The keys are for this person, so none change when they can't be added.
+   */
+  assignLeaderWithUndo(
+    person: AssignPerson,
+    position: TeamPosition,
+    teamName: string,
+    changes: readonly LeaderKeyChange[]
+  ): HeldWrite {
+    return this.hold(async (held) => {
+      const assigned = this.assign(person, position, teamName, false, held);
+      const saves = await Promise.all([
+        assigned,
+        ...changes.map(async ({ item, change: { arrangement, key } }) => {
+          const edit = keyEditOf(item, arrangement, key);
+          return await this.content.updateItem(
+            {
+              prepare: async () =>
+                (await held.released) && !((await assigned) instanceof Error)
+                  ? {
+                      itemId: item.id,
+                      arrangementId: arrangement.id,
+                      keyId: key.id,
+                    }
+                  : null,
+              acknowledge: () => {
+                // Nothing here compares against what was saved.
+              },
+            },
+            applyPlanItemDraft(
+              item,
+              edit.draft,
+              edit.length,
+              edit.optimisticArrangement,
+              edit.optimisticKey
+            ),
+            null
+          );
+        }),
+      ]);
+      return saves.length > 0;
+    });
+  }
+
+  deleteTimeWithUndo(planTimeId: string): HeldWrite {
+    return this.hold(
+      async (held) => await this.content.deleteTime(planTimeId, held)
+    );
+  }
+
+  /** Adds an item to the end of the plan. Load its items first, or the plan shows only this one. */
+  addItemWithUndo(input: ItemCreate, item: PlanItem): HeldWrite {
+    return this.hold(
+      async (held) =>
+        (await this.content.createItem(input, item, undefined, held)) !== null
+    );
+  }
+
+  async remove(
+    assignment: RosterAssignment,
+    held?: HeldWrite
+  ): Promise<boolean> {
     const state = this.assignment(assignment);
     if (state === undefined || state.transport.kind === "absent") {
       return false;
@@ -732,6 +926,9 @@ export class PlanWriter {
           ),
       },
       async () => {
+        if (held !== undefined && !(await held.released)) {
+          return "skipped";
+        }
         const savedId = await this.savedAssignment(state, identity);
         if (savedId === undefined) {
           return "skipped";
@@ -749,7 +946,9 @@ export class PlanWriter {
         this.removedAssignmentIds.add(savedId);
         state.transport = { kind: "absent" };
         return "saved";
-      }
+      },
+      // The press already answered; a haptic seconds later would come out of nowhere.
+      held === undefined ? undefined : null
     );
     return outcome === "saved";
   }

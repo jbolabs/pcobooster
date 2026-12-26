@@ -3,8 +3,8 @@ import type { OpenSpot } from "@pcobooster/contracts/http/my-schedule";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import type { SignupSpot } from "@/hooks/use-my-open-spots";
 import { myScheduledServicesKey } from "@/hooks/use-my-scheduled-services";
-import type { SignupSpot } from "@/hooks/use-open-spots";
 import { settleScheduleMutationQueries } from "@/hooks/use-schedule-cache-optimism";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
@@ -38,7 +38,7 @@ export const useSignUp = () => {
     },
     onError: (error, { signup }) => {
       toast.error(
-        failureMessage(error, "Planning Center didn't sign you up. Try again.")
+        failureMessage(error, "Planning Center didn’t sign you up. Try again.")
       );
       void queryClient.invalidateQueries({
         queryKey: queryKeys.openSpots(signup.id),

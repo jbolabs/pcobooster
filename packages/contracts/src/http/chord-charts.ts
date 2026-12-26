@@ -1,4 +1,5 @@
 import {
+  ARRANGEMENT_METERS,
   CHORD_CHART_CHORD_COLORS,
   CHORD_CHART_FONT_SIZES,
   CHORD_CHART_MARGINS,
@@ -110,6 +111,82 @@ export const chordChartUpdateInputSchema = Schema.Struct({
   baseUpdatedAt: Schema.NullOr(Schema.String),
 });
 
+/** Services holds up to 24 hours. */
+const MAX_LENGTH_SECONDS = 86_400;
+
+/** Services' own limits. */
+export const ARRANGEMENT_NAME_MAX_LENGTH = 100;
+export const KEY_NAME_MAX_LENGTH = 255;
+
+/** An arrangement's name, numbers and notes; only the ones sent change. */
+export const arrangementDetailsInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  name: Schema.optional(
+    Schema.Trim.check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(ARRANGEMENT_NAME_MAX_LENGTH)
+    )
+  ),
+  /** Services can't clear a tempo or meter once set. */
+  bpm: Schema.optional(finiteNumber.check(Schema.isGreaterThan(0))),
+  meter: Schema.optional(Schema.Literals(ARRANGEMENT_METERS)),
+  /** Seconds; 0 clears it. Services also gives it to upcoming plans still on the old length. */
+  length: Schema.optional(
+    integer.check(
+      Schema.isGreaterThanOrEqualTo(0),
+      Schema.isLessThanOrEqualTo(MAX_LENGTH_SECONDS)
+    )
+  ),
+  /** Empty clears them. */
+  notes: Schema.optional(Schema.String),
+  /** The sections in the order they are played; every plan without its own order shows it. */
+  sequence: Schema.optional(
+    mutableArray(
+      Schema.Trim.check(Schema.isNonEmpty(), Schema.isMaxLength(100))
+    ).check(Schema.isMaxLength(100))
+  ),
+});
+
+/** Services' own limits. */
+export const SONG_TITLE_MAX_LENGTH = 100;
+export const SONG_CREDIT_MAX_LENGTH = 511;
+
+/** A song's title and credits, and whether it is hidden; only the ones sent change. */
+export const songDetailsInputSchema = Schema.Struct({
+  songId: requiredId,
+  title: Schema.optional(
+    Schema.Trim.check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(SONG_TITLE_MAX_LENGTH)
+    )
+  ),
+  /** Empty clears it, as it does the copyright. */
+  author: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(SONG_CREDIT_MAX_LENGTH))
+  ),
+  copyright: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(SONG_CREDIT_MAX_LENGTH))
+  ),
+  /** Out of search and the library; its history and the plans it is on stay as they are. */
+  hidden: Schema.optional(Schema.Boolean),
+});
+
+export const arrangementKeyInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  /** The key the song starts and ends in, such as "Bb" or "F#m". */
+  startingKey: requiredId,
+});
+
+export const arrangementKeyNameInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  keyId: requiredId,
+  /** Such as the singer it is for; empty clears it. */
+  name: Schema.Trim.check(Schema.isMaxLength(KEY_NAME_MAX_LENGTH)),
+});
+
 export const chordChartCreateInputSchema = Schema.Struct({
   ...chordChartEditFields,
   songId: requiredId,
@@ -184,10 +261,42 @@ export const chordCharts = planningCenterGroup(
       feature: "chordCharts",
     }
   ),
+  write.patch(
+    "updateDetails",
+    "/songs/:songId/arrangements/:arrangementId/details",
+    {
+      params: Struct.pick(arrangementDetailsInputSchema.fields, ARRANGEMENT),
+      payload: Struct.omit(arrangementDetailsInputSchema.fields, ARRANGEMENT),
+      success: chordChartArrangementSchema,
+      feature: "chordCharts",
+    }
+  ),
+  write.post("addKey", "/songs/:songId/arrangements/:arrangementId/keys", {
+    params: Struct.pick(arrangementKeyInputSchema.fields, ARRANGEMENT),
+    payload: Struct.omit(arrangementKeyInputSchema.fields, ARRANGEMENT),
+    success: keyOptionSchema,
+    feature: "chordCharts",
+  }),
+  write.patch(
+    "renameKey",
+    "/songs/:songId/arrangements/:arrangementId/keys/:keyId",
+    {
+      params: Struct.omit(arrangementKeyNameInputSchema.fields, ["name"]),
+      payload: Struct.pick(arrangementKeyNameInputSchema.fields, ["name"]),
+      success: keyOptionSchema,
+      feature: "chordCharts",
+    }
+  ),
   write.post("create", "/songs/:songId/arrangements", {
     params: Struct.pick(chordChartCreateInputSchema.fields, ["songId"]),
     payload: Struct.omit(chordChartCreateInputSchema.fields, ["songId"]),
     success: chordChartArrangementSchema,
+    feature: "chordCharts",
+  }),
+  write.patch("updateSong", "/songs/:songId", {
+    params: Struct.pick(songDetailsInputSchema.fields, ["songId"]),
+    payload: Struct.omit(songDetailsInputSchema.fields, ["songId"]),
+    success: chordChartSongSchema,
     feature: "chordCharts",
   }),
   write.post("createSong", "/songs", {
@@ -221,3 +330,7 @@ export type ChordChartPdfInput = typeof chordChartPdfInputSchema.Type;
 export type ChordChartPdf = typeof chordChartPdfOutputSchema.Type;
 export type LyricsSearchResult = typeof lyricsSearchResultSchema.Type;
 export type LyricsSearchInput = typeof lyricsSearchInputSchema.Type;
+export type SongDetailsInput = typeof songDetailsInputSchema.Type;
+export type ArrangementDetailsInput = typeof arrangementDetailsInputSchema.Type;
+export type ArrangementKeyNameInput = typeof arrangementKeyNameInputSchema.Type;
+export type ArrangementKeyInput = typeof arrangementKeyInputSchema.Type;

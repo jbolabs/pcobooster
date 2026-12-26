@@ -28,17 +28,7 @@ appId: com.pcobooster.ios
     timeout: 10000
 - tapOn: "Avery Woods, Status: Confirmed"
 - tapOn: "Unschedule"
-- extendedWaitUntil:
-    visible: "Unschedule Avery Woods.*"
-    timeout: 10000
-- tapOn:
-    text: "Unschedule"
-    childOf:
-      containsChild:
-        text: "Cancel"
-- extendedWaitUntil:
-    notVisible: "Unschedule Avery Woods.*"
-    timeout: 10000
+- assertVisible: "Unscheduled Avery Woods. Undo"
 - extendedWaitUntil:
     notVisible: "Avery Woods, Status: Confirmed"
     timeout: 10000

@@ -114,7 +114,7 @@ const typeSamples: readonly {
   { font: "rowTitle", text: "Taylor Lane" },
   { font: "rowDetail", text: "Acoustic Guitar, 1 of 2", secondary: true },
   { font: "meta", text: "Sun, Sep 20 at 9:00 AM", secondary: true },
-  { font: "badgeLabel", text: "You're on" },
+  { font: "badgeLabel", text: "You’re on" },
 ];
 
 export const TypeSection = () => (
@@ -267,7 +267,7 @@ export const StatusSection = () => (
       {scheduleStatuses.map((status) => (
         <StatusBadge key={status} status={status} />
       ))}
-      <StatusBadge title="You're on" tone="confirmed" />
+      <StatusBadge title="You’re on" tone="confirmed" />
       <StatusBadge symbol="accessLimited" title="Limited" tone="pending" />
       <StatusBadge title="Presenting" tone="pending" variant="dot" />
       <StatusBadge symbol="mail" title="Not notified" tone="neutral" />

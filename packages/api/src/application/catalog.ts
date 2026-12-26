@@ -1,8 +1,10 @@
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import type { RequestContext } from "@pcobooster/api/application/context";
 import type { ApplicationFault } from "@pcobooster/api/application/errors";
-import type { PlanningCenterAccess } from "@pcobooster/api/application/planning-center-access";
-import { withPlanningCenterFaults } from "@pcobooster/api/application/planning-center-access";
+import {
+  PlanningCenterAccess,
+  withPlanningCenterFaults,
+} from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { OrganizationTimeZone } from "@pcobooster/api/application/planning-center/organization-time-zone";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
@@ -13,22 +15,31 @@ import {
   getPlanDetails,
 } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
 import type { PlanDirection } from "@pcobooster/api/modules/planning-center/get-adjacent-plans";
+import { getPlanNotes } from "@pcobooster/api/modules/planning-center/get-plan-notes";
 import { getPlansForServiceType } from "@pcobooster/api/modules/planning-center/get-plans";
 import { getServiceTypes } from "@pcobooster/api/modules/planning-center/get-service-types";
-import { getNeededTeamPositionsForPlan } from "@pcobooster/api/modules/planning-center/get-team-positions";
+import {
+  getNeededTeamPositionsForPlan,
+  getServiceTypePositions,
+} from "@pcobooster/api/modules/planning-center/get-team-positions";
 import type { TeamPositionDependencies } from "@pcobooster/api/modules/planning-center/get-team-positions";
 import {
   createPlan,
   getPlanHistory,
   getPlanTemplates,
 } from "@pcobooster/api/modules/planning-center/new-plan";
+import { updatePlanTitles } from "@pcobooster/api/modules/planning-center/plan-titles";
 import { presentTeamPositions } from "@pcobooster/api/modules/planning-center/presentation";
 import type { Server } from "@pcobooster/api/server";
 import type {
   CreatedPlan,
   CreatePlanInput,
   PlanHistoryPage,
+  PlanInput,
+  PlanNoteCategory,
   PlanTemplate,
+  PlanTitles,
+  UpdatePlanInput,
 } from "@pcobooster/contracts/http/catalog";
 import type {
   Plan,
@@ -105,6 +116,19 @@ export const createCatalogPlan = (
     return yield* createPlan(input, plansService);
   }).pipe(withPlanningCenterFaults);
 
+export const updateCatalogPlan = (
+  input: UpdatePlanInput
+): Effect.Effect<
+  PlanTitles,
+  ApplicationFault,
+  PlanningCenterPlans | RequestContext
+> =>
+  Effect.gen(function* updatePlan() {
+    const plansService = yield* PlanningCenterPlans;
+    yield* ensureRequestIsOpen;
+    return yield* updatePlanTitles(input, plansService);
+  }).pipe(withPlanningCenterFaults);
+
 export const getCatalogPlan = (input: {
   readonly serviceTypeId: string;
   readonly planId: string;
@@ -117,6 +141,23 @@ export const getCatalogPlan = (input: {
       })
     );
   });
+
+/** Notes can name anyone in free text, which no alias covers, so a presentation shows none. */
+export const getCatalogPlanNotes = (
+  input: PlanInput
+): Effect.Effect<
+  PlanNoteCategory[],
+  ApplicationFault,
+  PlanningCenterAccess | PlanningCenterCatalog | PlanningCenterPlans
+> =>
+  Effect.gen(function* listPlanNotes() {
+    const access = yield* PlanningCenterAccess;
+    const plansService = yield* PlanningCenterPlans;
+    const catalogService = yield* PlanningCenterCatalog;
+    return access.presentation
+      ? []
+      : yield* getPlanNotes(input, { catalogService, plansService });
+  }).pipe(withPlanningCenterFaults);
 
 export const getCatalogAdjacentPlans = (input: {
   readonly serviceTypeId: string;
@@ -182,3 +223,17 @@ export const getCatalogTeamPositions = (input: {
       yield* requestPresentationDependencies
     );
   }).pipe(withPlanningCenterFaults);
+
+export const getCatalogPositions = (
+  serviceTypeId: string
+): Effect.Effect<
+  TeamPositionGroup[],
+  ApplicationFault,
+  PlanningCenterCatalog
+> =>
+  Effect.gen(function* getPositions() {
+    const catalogService = yield* PlanningCenterCatalog;
+    return yield* withPlanningCenterFaults(
+      getServiceTypePositions(serviceTypeId, catalogService)
+    );
+  });

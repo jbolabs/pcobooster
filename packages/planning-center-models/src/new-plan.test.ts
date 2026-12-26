@@ -1,12 +1,17 @@
 import {
   churchOccasion,
+  datedPlanLabel,
   datePlans,
+  defaultPlanSource,
   easterDay,
   matchesPlanSearch,
   nextPlanDay,
+  reachesLastYear,
   repeatPlanDays,
   suggestPlanSources,
+  suggestTeamSources,
 } from "@pcobooster/planning-center-models/new-plan";
+import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -42,20 +47,28 @@ describe(churchOccasion, () => {
   });
 });
 
-describe(suggestPlanSources, () => {
-  // The evening Good Friday service is already Saturday in UTC.
-  const past = [
+// The evening Good Friday service is already Saturday in UTC.
+const datedPast = datePlans(
+  [
     plan("easter-2025", "2025-04-20T16:00:00Z"),
     plan("january-2026", "2026-01-11T17:00:00Z"),
     plan("good-friday-2026", "2026-04-04T02:00:00Z"),
     plan("easter-2026", "2026-04-05T16:00:00Z"),
     plan("latest", "2026-12-20T17:00:00Z"),
-  ];
-  const suggested = (day: string) =>
-    suggestPlanSources(datePlans(past, "America/Los_Angeles"), day).map(
-      (suggestion) => [suggestion.plan.id, suggestion.reason]
-    );
+  ],
+  "America/Los_Angeles"
+);
 
+const suggested = (day: string) =>
+  suggestPlanSources(datedPast, day).map((suggestion) => [
+    suggestion.plan.id,
+    suggestion.reason,
+  ]);
+
+const teamReasons = (day: string) =>
+  suggestTeamSources(datedPast, day).map(({ reason }) => reason);
+
+describe(suggestPlanSources, () => {
   it("offers last Easter for Easter, though the date moved", () => {
     expect(suggested("2027-03-28")).toStrictEqual([
       ["easter-2026", "Last Easter"],
@@ -74,6 +87,22 @@ describe(suggestPlanSources, () => {
     expect(suggested("2027-01-10")).toStrictEqual([
       ["january-2026", "A year earlier"],
       ["latest", "Most recent"],
+    ]);
+  });
+});
+
+describe(suggestTeamSources, () => {
+  it("starts an ordinary Sunday from the most recent team", () => {
+    expect(teamReasons("2027-01-10")).toStrictEqual([
+      "Most recent",
+      "A year earlier",
+    ]);
+  });
+
+  it("starts Easter from last Easter’s team", () => {
+    expect(teamReasons("2027-03-28")).toStrictEqual([
+      "Last Easter",
+      "Most recent",
     ]);
   });
 });
@@ -105,6 +134,21 @@ describe(nextPlanDay, () => {
     ["services days apart", ["2027-01-06", "2027-01-10"], "2027-01-17"],
     ["a service last held a while ago", ["2026-12-06"], "2026-12-27"],
     ["a service with no plans", [], "2026-12-24"],
+    [
+      "one-off events within the week",
+      ["2025-12-24", "2026-11-25"],
+      "2026-12-30",
+    ],
+    [
+      "a service every quarter",
+      ["2026-03-25", "2026-06-24", "2026-09-23"],
+      "2027-03-24",
+    ],
+    [
+      "a yearly service",
+      ["2024-12-24", "2025-12-23", "2026-12-22"],
+      "2027-12-21",
+    ],
     [
       "the open weeks before an Easter planned early",
       ["2026-12-13", "2026-12-20", "2026-12-27", "2027-01-03", "2027-03-28"],
@@ -145,5 +189,41 @@ describe(repeatPlanDays, () => {
     expect(
       repeatPlanDays(["2026-10-25", "2026-11-29"], "2027-01-31", 4)
     ).toStrictEqual(["2027-01-31", "2027-02-28", "2027-03-28", "2027-04-25"]);
+  });
+});
+
+const titledPlan = (id: string, title: string, day: string): DatedPlan => ({
+  plan: { ...plan(id, `${day}T17:00:00Z`), title },
+  day,
+});
+
+describe(reachesLastYear, () => {
+  it("reads back far enough for an Easter that moved five weeks", () => {
+    // Easter 2024 was March 31; Easter 2025 was April 20.
+    expect(
+      reachesLastYear(["2025-04-13", "2024-04-07"], "2025-04-20")
+    ).toBeFalsy();
+    expect(
+      reachesLastYear(["2025-04-13", "2024-03-10"], "2025-04-20")
+    ).toBeTruthy();
+  });
+});
+
+describe(defaultPlanSource, () => {
+  const past = [
+    titledPlan("recent", "", "2026-03-22"),
+    titledPlan("easter", "He Is Risen", "2025-04-20"),
+  ];
+
+  it("starts one Easter plan from last Easter, and a run of them from the most recent", () => {
+    expect(defaultPlanSource(past, "2026-04-05", 1)?.plan.id).toBe("easter");
+    expect(defaultPlanSource(past, "2026-04-05", 4)?.plan.id).toBe("recent");
+  });
+
+  it("names a plan by its title, or else its occasion", () => {
+    expect(past.map(datedPlanLabel)).toStrictEqual([null, "He Is Risen"]);
+    expect(datedPlanLabel(titledPlan("untitled", "", "2025-04-20"))).toBe(
+      "Easter"
+    );
   });
 });

@@ -61,6 +61,7 @@ export const useSongSelection = (
       params: { songId },
       search: { arrangement: search.arrangement, key: search.key },
       replace: true,
+      resetScroll: false,
     });
   };
   const stale = current && selection?.stale === true;
@@ -73,6 +74,7 @@ export const useSongSelection = (
         params: { songId },
         search: { arrangement: arrangementId, key: keyId },
         replace: true,
+        resetScroll: false,
       });
     }
   }, [stale, arrangementId, keyId, navigate, route, songId]);
@@ -155,7 +157,6 @@ export const ArrangementPicker = ({
         render={
           <Button
             variant="input"
-            size="sm"
             className="max-w-full min-w-0"
             aria-label={`Arrangement: ${name}`}
           />

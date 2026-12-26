@@ -1,7 +1,9 @@
 import type {
   ChordChartArrangement,
+  ChordChartSong,
   ChordChartSongOutput,
 } from "@pcobooster/contracts/http/chord-charts";
+import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
@@ -60,15 +62,72 @@ export const rememberWrittenArrangement = (
   void queryClient.invalidateQueries({
     queryKey: queryKeys.songHistory(songId),
   });
+  // Planning Center passes a new length, or an arrangement's first key, on to plans.
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.planItems(null, null)[0]],
+  });
+};
+
+/** The same after a key was added, whose files (its chart) Planning Center makes too. */
+export const rememberWrittenKey = (
+  queryClient: QueryClient,
+  songId: string,
+  arrangementId: string,
+  key: KeyOption
+) => {
+  const arrangement = queryClient
+    .getQueryData<ChordChartSongOutput>(queryKeys.chordChartSong(songId))
+    ?.arrangements.find(({ id }) => id === arrangementId);
+  if (arrangement !== undefined) {
+    rememberWrittenArrangement(queryClient, songId, {
+      ...arrangement,
+      keys: arrangement.keys.some(({ id }) => id === key.id)
+        ? arrangement.keys.map((other) => (other.id === key.id ? key : other))
+        : [...arrangement.keys, key],
+    });
+  }
+  // Its other keys, and the version a chart edit starts from, may have changed with it.
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.chordChartSong(songId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.songAttachments(songId, arrangementId),
+  });
+};
+
+/** Songs found by search may have changed. */
+export const refreshSongSearches = (queryClient: QueryClient) => {
+  clearCachedSongSearch();
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.songSearch("")[0]],
+  });
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.writtenSong([])[0]],
+  });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.songSuggestions() });
 };
 
 /** Refresh the library and picker even if the saved song's follow-up arrangement failed. */
 export const settleSongCreation = (queryClient: QueryClient) => {
-  clearCachedSongSearch();
   clearSavedSongLibrary();
   void queryClient.invalidateQueries({ queryKey: queryKeys.songLibrary() });
+  refreshSongSearches(queryClient);
+};
+
+/** Updates the song everywhere after its title or credits changed. */
+export const rememberWrittenSong = (
+  queryClient: QueryClient,
+  song: ChordChartSong
+) => {
+  const written = queryClient.setQueryData<ChordChartSongOutput>(
+    queryKeys.chordChartSong(song.id),
+    (current) => (current === undefined ? current : { ...current, song })
+  );
+  if (written !== undefined) {
+    savedSongs.write(song.id, written);
+  }
+  settleSongCreation(queryClient);
   void queryClient.invalidateQueries({
-    queryKey: [queryKeys.songSearch("")[0]],
+    queryKey: [queryKeys.planItems(null, null)[0]],
   });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.songSuggestions() });
 };

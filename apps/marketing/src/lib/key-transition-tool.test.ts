@@ -20,7 +20,7 @@ describe(keyTransitionAdvice, () => {
       reason: "Up a minor third: shares only D",
     });
     expect(adviceLines("G", "Bb")[0]).toBe(
-      "Hold a note across: End the first song on G, but hold the D (its fifth). It becomes the third of the next song's opening Bb chord."
+      "Hold a note across: End the first song on G, but hold the D (its fifth). It becomes the third of the next song’s opening Bb chord."
     );
   });
 

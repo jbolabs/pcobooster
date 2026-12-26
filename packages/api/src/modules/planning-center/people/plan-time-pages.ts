@@ -150,10 +150,16 @@ export const keepPlanTimesWithinCursor = (
   return Effect.void;
 };
 
-/** A reader waiting on plans, with the times it looks for on each. */
+/** The times a reader looks for on one plan. */
+export interface WantedOnPlan {
+  readonly serviceTypeId: string;
+  readonly timeIds: readonly string[];
+}
+
+/** A reader waiting on plans, by plan id, with the times it looks for on each. */
 export interface PlanTimesWanted {
   readonly progress: PlanTimeProgress;
-  readonly plans: ReadonlyMap<string, readonly string[]>;
+  readonly plans: ReadonlyMap<string, WantedOnPlan>;
 }
 
 /**
@@ -169,6 +175,7 @@ export const planTimePageReads = (
   const waiting = new Map<
     string,
     {
+      serviceTypeId: string;
       planId: string;
       offset: number;
       reader: number;
@@ -176,11 +183,12 @@ export const planTimePageReads = (
     }
   >();
   for (const [reader, { progress, plans }] of readers.entries()) {
-    for (const [planId, timeIds] of plans) {
+    for (const [planId, { serviceTypeId, timeIds }] of plans) {
       const offset = progress.nextPage(planId, timeIds);
       if (offset !== null) {
         const key = `${planId}:${offset}`;
         const page = waiting.get(key) ?? {
+          serviceTypeId,
           planId,
           offset,
           reader,
@@ -191,20 +199,24 @@ export const planTimePageReads = (
       }
     }
   }
-  return [...waiting.values()].map(({ planId, offset, reader, atPage }) => ({
-    reader,
-    read: {
-      pages: 1,
-      starts: false,
-      run: Effect.map(
-        Effect.suspend(() => people.getPlanPlanTimesPage(planId, offset)),
-        (page) => {
-          onPage?.();
-          for (const progress of atPage) {
-            progress.apply(planId, page);
+  return [...waiting.values()].map(
+    ({ serviceTypeId, planId, offset, reader, atPage }) => ({
+      reader,
+      read: {
+        pages: 1,
+        starts: false,
+        run: Effect.map(
+          Effect.suspend(() =>
+            people.getPlanPlanTimesPage({ serviceTypeId, planId }, offset)
+          ),
+          (page) => {
+            onPage?.();
+            for (const progress of atPage) {
+              progress.apply(planId, page);
+            }
           }
-        }
-      ),
-    },
-  }));
+        ),
+      },
+    })
+  );
 };

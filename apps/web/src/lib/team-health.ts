@@ -563,7 +563,7 @@ export const describePersonSignal = (
       const later = signal.pending > 1 ? ` (${signal.pending} open)` : "";
       return {
         label: "No reply",
-        detail: `Hasn't answered for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
+        detail: `Hasn’t answered for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
       };
     }
     case "declining": {
@@ -602,9 +602,31 @@ export const describePersonSignal = (
   }
 };
 
-/**
- * Signals worth a roster badge. Being due is common and the roster's dates already show it, so
- * only someone who has not served at all stands out.
- */
-export const isRosterSignal = (signal: PersonSignal) =>
-  signal.kind !== "due" || signal.daysSinceServed === null;
+const describeNote = (signal: PersonSignal) => {
+  if (signal.kind === "waiting") {
+    const later = signal.pending > 1 ? ` and ${signal.pending - 1} more` : "";
+    return `No reply for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}`;
+  }
+  return signal.kind === "due"
+    ? describeDue(signal)
+    : describePersonSignal(signal).detail.replace(/\.$/u, "");
+};
+
+/** What a list says beside someone: their signals, then answers the signals leave out. */
+export const personNotes = (
+  { declined180, pendingUpcoming }: ServingRhythm,
+  signals: readonly PersonSignal[]
+): string[] => {
+  const kinds = new Set(signals.map(({ kind }) => kind));
+  // Someone drifting is due as well, and that note already says when they last served.
+  const notes = signals.flatMap((signal) =>
+    signal.kind === "due" && kinds.has("drifting") ? [] : [describeNote(signal)]
+  );
+  if (declined180 > 0 && !kinds.has("declining")) {
+    notes.push(`${declined180} declined`);
+  }
+  if (pendingUpcoming > 0 && !kinds.has("waiting")) {
+    notes.push(`${pendingUpcoming} pending`);
+  }
+  return notes;
+};

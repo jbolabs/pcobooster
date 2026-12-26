@@ -39,8 +39,17 @@ const panelScrollers = new Map([
     "the full-screen live view, outside the inset",
   ],
   [
+    "apps/web/src/components/songs/song-newcomers-mark.tsx",
+    "the names in a popover",
+  ],
+  ["apps/web/src/components/people/fill-in-dialog.tsx", "scrolls its list"],
+  [
     "apps/web/src/components/my-schedule/block-days-dialog.tsx",
     "a dialog body on phones",
+  ],
+  [
+    "apps/web/src/components/my-schedule/import-calendar.tsx",
+    "a dialog's list of events",
   ],
   [
     "apps/web/src/components/schedule/plan-files-browser.tsx",
@@ -68,6 +77,10 @@ const panelScrollers = new Map([
     "the key change popover, capped to the room beside its trigger",
   ],
   [
+    "apps/web/src/components/schedule/weeks-team-heading.tsx",
+    "the popover naming who is away",
+  ],
+  [
     "apps/web/src/components/schedule/plan-item-pane.tsx",
     "the plan builder's details pane",
   ],
@@ -80,6 +93,15 @@ const panelScrollers = new Map([
     "a dialog body",
   ],
   ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
+  ["apps/web/src/components/schedule/usual-spots-dialog.tsx", "a dialog body"],
+  [
+    "apps/web/src/components/schedule/songs-done-count.tsx",
+    "a popover's list of songs",
+  ],
+  [
+    "apps/web/src/components/schedule/leader-search-dialog.tsx",
+    "a dialog's list of people",
+  ],
   [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",
@@ -95,6 +117,14 @@ const panelScrollers = new Map([
   [
     "apps/web/src/components/practice/practice-stage.tsx",
     "an item's notes above its chart, capped so the chart keeps its room",
+  ],
+  [
+    "apps/web/src/components/people/schedule-person-button.tsx",
+    "the popover's list of open positions",
+  ],
+  [
+    "apps/web/src/components/schedule/upcoming-plan-picker.tsx",
+    "the popover's list of upcoming plans",
   ],
   [
     "apps/web/src/components/songs/chord-chart-import-dialog.tsx",
@@ -113,8 +143,20 @@ const panelScrollers = new Map([
     "a dialog body",
   ],
   [
-    "apps/web/src/components/onboarding/welcome-dialog.tsx",
-    "the welcome guide's body on short screens",
+    "apps/web/src/components/schedule/pasted-songs-dialog.tsx",
+    "the dialog's list of pasted songs",
+  ],
+  [
+    "apps/web/src/components/schedule/later-plans-form.tsx",
+    "the dialog's list of plans",
+  ],
+  [
+    "apps/web/src/components/schedule/trade-weeks-dialog.tsx",
+    "the dialog's lists of people",
+  ],
+  [
+    "apps/web/src/components/songs/repeat-set-dialog.tsx",
+    "the dialog's list of songs from a played set",
   ],
 ]);
 

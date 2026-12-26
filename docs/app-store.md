@@ -21,13 +21,19 @@ Planning Center's [brand guidelines](https://www.planningcenter.com/brand-guidel
 
 > Get Sunday ready from your phone. PCOBooster works with your Planning Center Services account and shows who is free, who has been serving, and where you still need help.
 >
-> FILL YOUR TEAMS See open positions on a plan and people who can serve, with their availability and how often they've served lately.
+> FILL YOUR TEAMS See open positions and the people who can serve, with their availability and how often they've served lately. Fill several plans at once, and replace someone who drops out in one step.
 >
-> KEEP THE PLAN CURRENT Open the order of service, edit items, and check times and who's on. Changes save straight to Planning Center.
+> LOOK WEEKS AHEAD See who serves over the next six plans, and which positions need more people.
 >
-> FIND EVERY SONG Read chord charts, open PDFs, and play attached files.
+> KEEP THE PLAN CURRENT Edit the order of service, check times, and see who's on. Changes save straight to Planning Center, and most can be undone.
 >
-> KNOW YOUR PEOPLE See when someone last served, what's next for them, and when they're away.
+> CHOOSE THE SONGS Add songs that are ready to sing again, and see when each was last sung. Read chord charts, open PDFs, and play attached files.
+>
+> ANSWER YOUR REQUESTS Accept or decline, block days you're away, and see the songs to learn.
+>
+> BRIEF A STAND-IN Share the times, order, songs, and team on one page.
+>
+> Works on iPhone and iPad, in light and dark.
 >
 > PCOBooster needs a Planning Center Services account. You have the same permissions as you do there.
 >
@@ -51,7 +57,7 @@ Nothing is used for tracking. Everything below is linked to the person's account
 >
 > The demo account belongs to a test organization with fictional people. Every feature works, and changes are safe to make.
 >
-> To try it: sign in, open a plan under Services, open Assign, and choose a person for the open Keys position. Songs has a chord chart. Account (top corner) has Delete Account.
+> To try it: sign in, open a plan under Services, choose Teams, press the open Keys position, and choose a person. Songs has a chord chart. Account (top corner) has Delete account.
 >
 > Planning Center permits third-party apps through its public API: https://www.planningcenter.com/developer-terms. Its brand guidelines permit "PCO" in product names: https://www.planningcenter.com/brand-guidelines
 >
@@ -62,3 +68,14 @@ Put the demo login only in App Store Connect's sign-in fields. It must be a Plan
 ## Screenshots
 
 Fictional data only. iPhone at 1206 × 2622 and iPad 13-inch at 2064 × 2752 ([Apple's sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)).
+
+Take them from the exact commit being submitted, in light mode at normal text size, with the launch arguments `-PCOBMock YES -PCOBFixedNow YES -PCOBMockLatency 0 -PCOBRoute <route>`. Leave out `-PCOBFeatures`, so nothing that is off in production shows. Use the same order on iPhone and iPad.
+
+| # | Screen | Route |
+| --- | --- | --- |
+| 1 | A plan's order | `/services/1101/plans/881261004` |
+| 2 | Choosing a person for an open position | `/services/1101/plans/881261004/assign` |
+| 3 | Weeks | `/services/weeks` |
+| 4 | A chord chart | `/songs/5501/chart` |
+| 5 | My schedule | `/services/my-schedule` |
+| 6 | Services | `/services` |

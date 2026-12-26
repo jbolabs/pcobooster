@@ -1,3 +1,4 @@
+import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type {
   PlanTime,
@@ -6,6 +7,7 @@ import type {
 import type { ReactNode } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { TeamRoster } from "@/components/schedule/team-roster";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 
@@ -20,14 +22,12 @@ interface LineupTabProps {
   /** The plan's sort instant as an ISO string. */
   dateKey: string | null;
   planTimes: PlanTime[];
+  conflicts: ReadonlyMap<string, RosterConflict>;
   collapsedTeams: Record<string, boolean>;
   onToggleTeam: (teamId: string) => void;
   onSelectPosition: (slot: SlotRef) => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
-  onAddPosition?: (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ) => SlotRef | null;
+  onAddPosition?: AddPosition;
 }
 
 /** Every team's roster at once, side by side in one row that scrolls sideways. */

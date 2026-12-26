@@ -3,12 +3,28 @@
  * Pure rules the web and the iOS app share: what steps, the order played, the practice
  * preferences, and the times and loops of a recording.
  */
+import { transposeKey } from "@pcobooster/planning-center-models/chord-chart-chords";
+import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
+import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 import { Schema } from "effect";
 
 /** Songs and media are what a band rehearses; Next and Previous step through them. */
-export const isPracticeStep = (item: PlanItem): boolean =>
+const isStep = (item: PlanItem): boolean =>
   item.itemType === "song" || item.itemType === "media";
+
+/** The plan's steps in order, without a warm-up kept as a song: it has nothing to rehearse. */
+export const practiceSteps = (items: readonly PlanItem[]): PlanItem[] => {
+  const warmUpId = warmUpIdOf(items);
+  return items.filter((item) => isStep(item) && item.id !== warmUpId);
+};
+
+/** The steps the service plans on, which are numbered; backups are practiced without a number. */
+export const numberedSteps = (items: readonly PlanItem[]): PlanItem[] => {
+  const spares = sparesOf(items);
+  return practiceSteps(items).filter(({ id }) => !spares.has(id));
+};
 
 export interface SetlistGroup {
   /** The header the items sit under; null for items before the first header. */
@@ -38,12 +54,16 @@ export const practiceSetlist = (items: readonly PlanItem[]): SetlistGroup[] => {
 export const resolvePracticeItem = (
   items: readonly PlanItem[],
   itemId?: string
-): PlanItem | null =>
-  items.find((item) => item.id === itemId && item.itemType !== "header") ??
-  items.find((item) => item.itemType === "song") ??
-  items.find(isPracticeStep) ??
-  items.find((item) => item.itemType !== "header") ??
-  null;
+): PlanItem | null => {
+  const steps = practiceSteps(items);
+  return (
+    items.find((item) => item.id === itemId && item.itemType !== "header") ??
+    steps.find((item) => item.itemType === "song") ??
+    steps[0] ??
+    items.find((item) => item.itemType !== "header") ??
+    null
+  );
+};
 
 /** The song or media before or after `current` in service order; null at either end. */
 export const adjacentStep = (
@@ -55,17 +75,21 @@ export const adjacentStep = (
   if (index === -1) {
     return null;
   }
+  const steps = new Set(practiceSteps(items));
   const after = items.slice(index + 1);
   const before = items.slice(0, index).toReversed();
-  return (direction === "next" ? after : before).find(isPracticeStep) ?? null;
+  return (
+    (direction === "next" ? after : before).find((item) => steps.has(item)) ??
+    null
+  );
 };
 
-/** Where `current` sits among the songs and media, counting from one; null for other items. */
+/** Where `current` sits among the numbered steps, counting from one; null for other items. */
 export const stepPosition = (
   items: readonly PlanItem[],
   current: PlanItem
 ): { readonly position: number; readonly total: number } | null => {
-  const steps = items.filter(isPracticeStep);
+  const steps = numberedSteps(items);
   const index = steps.findIndex((item) => item.id === current.id);
   return index === -1 ? null : { position: index + 1, total: steps.length };
 };
@@ -86,6 +110,29 @@ export type ChartMode = (typeof CHART_MODES)[number];
 export const isChartMode = (value: string | null): value is ChartMode =>
   CHART_MODES.some((mode) => mode === value);
 
+/** Instruments whose music is written in another key than the band hears. */
+export const TRANSPOSING_INSTRUMENTS = ["Bb", "Eb"] as const;
+export type TransposingInstrument = (typeof TRANSPOSING_INSTRUMENTS)[number];
+
+export const isTransposingInstrument = (
+  value: string
+): value is TransposingInstrument =>
+  TRANSPOSING_INSTRUMENTS.some((instrument) => instrument === value);
+
+export const INSTRUMENT_NAMES: Record<TransposingInstrument, string> = {
+  Bb: "B♭ instrument",
+  Eb: "E♭ instrument",
+};
+
+/** How far above the key heard it is written: a trumpet's (B♭) C sounds B♭, an alto sax's E♭. */
+const WRITTEN_ABOVE: Record<TransposingInstrument, number> = { Bb: 2, Eb: 9 };
+
+/** The key a B♭ or E♭ instrument reads to sound in `sounding`: G on trumpet for a song in F. */
+export const instrumentKey = (
+  sounding: MusicalKey,
+  instrument: TransposingInstrument
+): MusicalKey => transposeKey(sounding, WRITTEN_ABOVE[instrument]);
+
 const songPracticeSchema = Schema.Struct({
   /** The key chosen to practice in; absent plays the plan's key. */
   key: Schema.optional(Schema.String),
@@ -100,10 +147,12 @@ export const songPracticesSchema = Schema.Record(
 );
 export type SongPractices = typeof songPracticesSchema.Type;
 
-/** What a musician last set, kept in this browser: the chart's look, and each song's capo. */
+/** What a musician last set, kept in this browser: the chart's look, their instrument, and each song's capo. */
 export const practicePrefsSchema = Schema.Struct({
   textSize: Schema.Literals(CHART_TEXT_SIZES),
   mode: Schema.Literals(CHART_MODES),
+  /** What the musician plays, when its music is written in another key. */
+  instrument: Schema.optional(Schema.Literals(TRANSPOSING_INSTRUMENTS)),
   songs: songPracticesSchema,
 });
 export type PracticePrefs = typeof practicePrefsSchema.Type;

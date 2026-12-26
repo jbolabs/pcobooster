@@ -60,16 +60,17 @@
       {"id": "4100111", "name": "Avery Woods", "initials": "AW", "photoThumbnailUrl": null, "teams": ["Band"]}
     ],
     "teams": [
-      {"id": "2201", "name": "Band", "serviceTypeName": "Sunday Gathering", "serviceTypeId": null, "personIds": ["4100112", "4100113", "4100152", "4100103", "4100110", "4100102", "4100107", "4100151", "4100153", "4100105", "4100101", "4100108", "4100106", "4100109", "4100149", "4100104", "4100161", "4100111"]},
-      {"id": "2202", "name": "Vocals", "serviceTypeName": "Sunday Gathering", "serviceTypeId": null, "personIds": ["4100154", "4100116", "4100113", "4100152", "4100102", "4100120", "4100121", "4100114", "4100155", "4100119", "4100150", "4100118", "4100115", "4100104", "4100117"]},
-      {"id": "2203", "name": "Production", "serviceTypeName": "Sunday Gathering", "serviceTypeId": null, "personIds": ["4100157", "4100123", "4100159", "4100153", "4100124", "4100125", "4100127", "4100126", "4100156", "4100109", "4100122", "4100117"]},
-      {"id": "2204", "name": "Hospitality", "serviceTypeName": "Sunday Gathering", "serviceTypeId": null, "personIds": ["4100154", "4100132", "4100129", "4100159", "4100130", "4100128", "4100119", "4100160", "4100131", "4100158"]},
-      {"id": "2211", "name": "Youth Band", "serviceTypeName": "Youth Night", "serviceTypeId": null, "personIds": ["4100113", "4100121", "4100146", "4100134", "4100101", "4100135", "4100137", "4100145", "4100136", "4100109", "4100148", "4100133", "4100147"]},
-      {"id": "2212", "name": "Youth Tech", "serviceTypeName": "Youth Night", "serviceTypeId": null, "personIds": ["4100123", "4100138", "4100126", "4100137", "4100148", "4100147"]},
-      {"id": "2221", "name": "Band", "serviceTypeName": "Special Events", "serviceTypeId": null, "personIds": ["4100112", "4100113", "4100103", "4100102", "4100107", "4100108", "4100106", "4100109"]},
-      {"id": "2222", "name": "Vocals", "serviceTypeName": "Special Events", "serviceTypeId": null, "personIds": ["4100116", "4100120", "4100114", "4100150", "4100118", "4100115", "4100117"]},
-      {"id": "2223", "name": "Production", "serviceTypeName": "Special Events", "serviceTypeId": null, "personIds": ["4100123", "4100124", "4100125", "4100127", "4100122", "4100117"]}
+      {"id": "2201", "name": "Band", "serviceTypeName": "Sunday Gathering", "serviceTypeId": "1101", "personIds": ["4100112", "4100113", "4100152", "4100103", "4100110", "4100102", "4100107", "4100151", "4100153", "4100105", "4100101", "4100108", "4100106", "4100109", "4100149", "4100104", "4100161", "4100111"]},
+      {"id": "2202", "name": "Vocals", "serviceTypeName": "Sunday Gathering", "serviceTypeId": "1101", "personIds": ["4100154", "4100116", "4100113", "4100152", "4100102", "4100120", "4100121", "4100114", "4100155", "4100119", "4100150", "4100118", "4100115", "4100104", "4100117"]},
+      {"id": "2203", "name": "Production", "serviceTypeName": "Sunday Gathering", "serviceTypeId": "1101", "personIds": ["4100157", "4100123", "4100159", "4100153", "4100124", "4100125", "4100127", "4100126", "4100156", "4100109", "4100122", "4100117"]},
+      {"id": "2204", "name": "Hospitality", "serviceTypeName": "Sunday Gathering", "serviceTypeId": "1101", "personIds": ["4100154", "4100132", "4100129", "4100159", "4100130", "4100128", "4100119", "4100160", "4100131", "4100158"]},
+      {"id": "2211", "name": "Youth Band", "serviceTypeName": "Youth Night", "serviceTypeId": "1102", "personIds": ["4100113", "4100121", "4100146", "4100134", "4100101", "4100135", "4100137", "4100145", "4100136", "4100109", "4100148", "4100133", "4100147"]},
+      {"id": "2212", "name": "Youth Tech", "serviceTypeName": "Youth Night", "serviceTypeId": "1102", "personIds": ["4100123", "4100138", "4100126", "4100137", "4100148", "4100147"]},
+      {"id": "2221", "name": "Band", "serviceTypeName": "Special Events", "serviceTypeId": "1103", "personIds": ["4100112", "4100113", "4100103", "4100102", "4100107", "4100108", "4100106", "4100109"]},
+      {"id": "2222", "name": "Vocals", "serviceTypeName": "Special Events", "serviceTypeId": "1103", "personIds": ["4100116", "4100120", "4100114", "4100150", "4100118", "4100115", "4100117"]},
+      {"id": "2223", "name": "Production", "serviceTypeName": "Special Events", "serviceTypeId": "1103", "personIds": ["4100123", "4100124", "4100125", "4100127", "4100122", "4100117"]}
     ],
-    "ledTeamIds": ["2201", "2202"]
+    "ledTeamIds": ["2201", "2202"],
+    "ledTeams": [{"id": "2201", "serviceTypeId": "1101"}, {"id": "2202", "serviceTypeId": "1101"}]
   }
 }

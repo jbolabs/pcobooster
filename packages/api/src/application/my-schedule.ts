@@ -1,15 +1,19 @@
-/** What the signed-in person does with their own schedule: answer requests, block out days. */
+/** Answering one’s own requests, and blocking out days for oneself or for someone else. */
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import { currentUserPersonId } from "@pcobooster/api/application/people";
 import {
+  explainMissingServicesPerson,
+  explainPlanningCenterDenial,
+  explainPlanningCenterMissing,
   PlanningCenterAccess,
   withPlanningCenterFaults,
 } from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { OrganizationTimeZone } from "@pcobooster/api/application/planning-center/organization-time-zone";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
+import { forgetPerson } from "@pcobooster/api/application/schedule";
 import {
-  addMyBlockout as addBlockout,
+  addWholeDayBlockout,
   getMyBlockoutDatesPage,
   getMyBlockoutsPage,
 } from "@pcobooster/api/modules/planning-center/my-blockouts";
@@ -17,14 +21,11 @@ import {
   getMySignupsPage,
   getOpenSpotsPage,
 } from "@pcobooster/api/modules/planning-center/my-signups";
-import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
-import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
-import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
   MyBlockoutDatesPage,
-  MyBlockoutInput,
+  BlockDaysInput,
   MyBlockoutsPage,
   MyScheduleAnswerInput,
   MySignupsPage,
@@ -32,8 +33,6 @@ import type {
   SignUpInput,
 } from "@pcobooster/contracts/http/my-schedule";
 import { Effect } from "effect";
-
-const NOT_FOUND_STATUS = 404;
 
 const success = { success: true as const };
 
@@ -48,24 +47,12 @@ const requireMyPersonId = Effect.gen(function* requirePersonId() {
     return yield* Effect.fail(
       new Forbidden({
         message:
-          "We couldn't match this account to a person in Planning Center, so nothing was changed.",
+          "We couldn’t match this account to a person in Planning Center, so nothing was changed.",
       })
     );
   }
   return personId;
 });
-
-const reportMissing =
-  (message: string, resource: string) =>
-  <Value, Requirements>(
-    effect: Effect.Effect<Value, PlanningCenterError, Requirements>
-  ): Effect.Effect<Value, PlanningCenterError | NotFound, Requirements> =>
-    Effect.mapError(effect, (failure) =>
-      failure instanceof PlanningCenterApiError &&
-      failure.status === NOT_FOUND_STATUS
-        ? new NotFound({ message, resource })
-        : failure
-    );
 
 export const answerMySchedule = (input: MyScheduleAnswerInput) =>
   Effect.gen(function* answerRequest() {
@@ -82,13 +69,14 @@ export const answerMySchedule = (input: MyScheduleAnswerInput) =>
         { personId, serviceTypeId, planId }
       )
       .pipe(
-        reportMissing(
+        explainPlanningCenterMissing(
           "This request is no longer on your schedule. Refresh to see what is.",
           "schedule"
         )
       );
     catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
     peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(personId);
     return success;
   }).pipe(withPlanningCenterFaults);
 
@@ -132,29 +120,52 @@ export const getMyBlockoutDates = (blockoutId: string, offset: number) =>
     );
   }).pipe(withPlanningCenterFaults);
 
-export const addMyBlockout = (input: MyBlockoutInput) =>
-  Effect.gen(function* blockDays() {
-    if (input.endDay < input.startDay) {
-      return yield* Effect.fail(
+const requireDaysInOrder = ({ startDay, endDay }: BlockDaysInput) =>
+  endDay < startDay
+    ? Effect.fail(
         new InvalidInput({ message: "The last day is before the first." })
-      );
-    }
+      )
+    : Effect.void;
+
+const blockWholeDays = (personId: string, input: BlockDaysInput) =>
+  Effect.gen(function* blockDaysOf() {
     const peopleService = yield* PlanningCenterPeople;
-    const personId = yield* requireMyPersonId;
     const orgTimeZone = yield* yield* OrganizationTimeZone;
     yield* ensureRequestIsOpen;
-    return yield* addBlockout(personId, input, orgTimeZone, peopleService);
+    const blockout = yield* addWholeDayBlockout(
+      personId,
+      input,
+      orgTimeZone,
+      peopleService
+    );
+    yield* forgetPerson(personId);
+    return blockout;
+  });
+
+const unblock = (personId: string, blockoutId: string) =>
+  Effect.gen(function* unblockDaysOf() {
+    const peopleService = yield* PlanningCenterPeople;
+    yield* ensureRequestIsOpen;
+    yield* peopleService
+      .deletePersonBlockout(personId, blockoutId)
+      .pipe(
+        explainPlanningCenterMissing(
+          "This blockout was already removed.",
+          "blockout"
+        )
+      );
+    return success;
+  });
+
+export const addMyBlockout = (input: BlockDaysInput) =>
+  Effect.gen(function* blockDays() {
+    yield* requireDaysInOrder(input);
+    return yield* blockWholeDays(yield* requireMyPersonId, input);
   }).pipe(withPlanningCenterFaults);
 
 export const removeMyBlockout = (blockoutId: string) =>
   Effect.gen(function* unblockDays() {
-    const peopleService = yield* PlanningCenterPeople;
-    const personId = yield* requireMyPersonId;
-    yield* ensureRequestIsOpen;
-    yield* peopleService
-      .deletePersonBlockout(personId, blockoutId)
-      .pipe(reportMissing("This blockout was already removed.", "blockout"));
-    return success;
+    return yield* unblock(yield* requireMyPersonId, blockoutId);
   }).pipe(withPlanningCenterFaults);
 
 export const getMySignups = (offset: number) =>
@@ -192,8 +203,40 @@ export const signUpForSpot = (input: SignUpInput) =>
     yield* ensureRequestIsOpen;
     yield* peopleService
       .acceptSignupSheet(signupId, spotId, { personId, serviceTypeId, planId })
-      .pipe(reportMissing("This spot is no longer open.", "signup"));
+      .pipe(
+        explainPlanningCenterMissing("This spot is no longer open.", "signup")
+      );
     catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
     peopleService.invalidatePlanWindowRosters();
     return success;
   }).pipe(withPlanningCenterFaults);
+
+const blockoutsDenied = explainPlanningCenterDenial(
+  "Planning Center didn’t let you change this person’s blockouts. They can do it themselves, or ask a Planning Center administrator."
+);
+
+/** Blocks days for anyone the account may schedule; Planning Center decides who that is. */
+export const addPersonBlockout = (personId: string, input: BlockDaysInput) =>
+  Effect.gen(function* blockDaysForPerson() {
+    yield* requireDaysInOrder(input);
+    const { id, startsAt, endsAt, timeZone, reason } = yield* blockWholeDays(
+      personId,
+      input
+    );
+    return {
+      id,
+      reason,
+      startsAt,
+      endsAt,
+      description: "",
+      share: false,
+      timeZone,
+    };
+  }).pipe(
+    blockoutsDenied,
+    explainMissingServicesPerson,
+    withPlanningCenterFaults
+  );
+
+export const removePersonBlockout = (personId: string, blockoutId: string) =>
+  unblock(personId, blockoutId).pipe(blockoutsDenied, withPlanningCenterFaults);

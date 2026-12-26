@@ -6,6 +6,7 @@ import { Settings } from "react-native";
 
 import { useFeatures } from "../../app-shell/features";
 import { useProductClient } from "../../app-shell/queries";
+import { useTwoPanes } from "../../app-shell/two-pane";
 import {
   useVisibleQuery,
   useVisibleReadSignal,
@@ -70,7 +71,23 @@ export const useSongLibrary = () => {
     ...songsReads.library(context),
     enabled: features.chordCharts,
   });
-  const recents = useVisibleQuery(recentSongsQuery(context.scope));
+  const beside = useTwoPanes();
+  const latestRecents = useVisibleQuery(recentSongsQuery(context.scope)).data;
+  // Newly opened songs join the top of the list only while it's in view. Added above the rows on
+  // screen, or beside the song just picked, they would move everything under the finger.
+  const [showsListStart, setShowsListStart] = useState(true);
+  const [recents, setRecents] = useState(latestRecents);
+  if (
+    recents !== latestRecents &&
+    (recents === undefined || (!beside && showsListStart))
+  ) {
+    setRecents(latestRecents);
+  }
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const lastOpenedId = recents?.[0]?.id ?? null;
+  if (beside && selectedId === null && lastOpenedId !== null) {
+    setSelectedId(lastOpenedId);
+  }
   const query = searchText.trim();
   const view = useMemo(() => ({ filter, sort, query }), [filter, sort, query]);
   const songs = library.data?.songs;
@@ -80,11 +97,11 @@ export const useSongLibrary = () => {
         ? null
         : songLibraryListing({
             songs,
-            recents: recents.data ?? [],
+            recents: recents ?? [],
             view,
             now,
           }),
-    [songs, recents.data, view, now]
+    [songs, recents, view, now]
   );
   const summary = useMemo(
     () =>
@@ -105,7 +122,11 @@ export const useSongLibrary = () => {
     Settings.set({ [SORT_KEY]: next });
   };
   const open = (songId: string) => {
-    router.push(songHref(songId));
+    if (beside) {
+      setSelectedId(songId);
+    } else {
+      router.push(songHref(songId));
+    }
   };
   const openChart = (songId: string) => {
     router.push(songChartHref(songId));
@@ -125,7 +146,7 @@ export const useSongLibrary = () => {
       chartsEnabled: features.chordCharts,
       tidying: filter !== "all",
       onCopyError: () => {
-        toasts.showError("Couldn't copy the song title.");
+        toasts.showError("Couldn’t copy the song title.");
       },
       onOpen: () => {
         open(row.id);
@@ -146,7 +167,12 @@ export const useSongLibrary = () => {
     sort,
     query,
     searchText,
+    /** Whether the song shows beside the list. */
+    beside,
+    /** The song shown beside the list, or null when the window has no room for one. */
+    selectedId: beside ? selectedId : null,
     setSearchText,
+    setShowsListStart,
     chooseFilter,
     chooseSort,
     open,

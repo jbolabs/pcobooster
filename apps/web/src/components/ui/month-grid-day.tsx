@@ -54,6 +54,7 @@ const MonthGridDay = ({
   <button
     data-slot="month-grid-day"
     data-selected={selected}
+    data-tone={tone}
     type="button"
     className={cn(monthGridDayVariants({ size, tone, blocked }), className)}
     {...props}

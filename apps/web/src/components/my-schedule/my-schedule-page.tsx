@@ -1,13 +1,17 @@
 import type { MyBlockout } from "@pcobooster/contracts/http/my-schedule";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
+  dayToBlock,
   formatDaySpan,
+  joinPositions,
   monthKeyOf,
-  spanCoversDay,
+  requestNote,
+  requestsWithoutNote,
+  statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type {
   DaySpan,
-  MyScheduleStatus,
+  MyScheduleService,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
@@ -16,13 +20,16 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
+import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
+  MySchedulePageSkeleton,
   PAGE_GRID,
-  ScheduleRowsSkeleton,
 } from "@/components/my-schedule/my-schedule-skeletons";
 import { OpenSpotsPanel } from "@/components/my-schedule/open-spots-panel";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
+import { SongsToLearn } from "@/components/my-schedule/songs-to-learn";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { Button } from "@/components/ui/button";
@@ -32,21 +39,30 @@ import {
   PanelHeading,
   PanelSection,
 } from "@/components/ui/panel";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useRemoveBlockout } from "@/hooks/use-my-schedule-mutations";
+import {
+  useAcceptWithUndo,
+  useAddBlockouts,
+  useUnblockMeWithUndo,
+} from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
+import { ReplayMask } from "@/lib/replay-mask";
 
 const Section = ({
   icon,
   title,
   count,
+  action,
   children,
 }: {
   icon: ReactNode;
   title: string;
   count?: number;
+  action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel>
@@ -54,13 +70,14 @@ const Section = ({
       icon={icon}
       title={title}
       summary={count === undefined || count === 0 ? undefined : count}
+      action={action}
     />
     {children}
   </Panel>
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
-  const removeBlockout = useRemoveBlockout();
+  const unblock = useUnblockMeWithUndo();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const days = formatDaySpan(blockout);
   const detail = [
@@ -68,7 +85,6 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
       ? ""
       : `${formatTimeOfDay(startsAt, timeZone)} to ${formatTimeOfDay(endsAt, timeZone)}`,
     repeats ? "Repeats" : "",
-    reason,
   ]
     .filter((part) => part !== "")
     .join(" · ");
@@ -76,8 +92,12 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
     <li className="flex min-h-11 items-center gap-4 px-3.5 py-2 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{days}</span>
-        {detail === "" ? null : (
-          <span className="text-muted-foreground block">{detail}</span>
+        {detail === "" && reason === "" ? null : (
+          <span className="text-muted-foreground block">
+            {detail}
+            {detail === "" || reason === "" ? null : " · "}
+            <ReplayMask>{reason}</ReplayMask>
+          </span>
         )}
       </span>
       {/* Planning Center asks which repeats to remove, so those are edited there. */}
@@ -87,7 +107,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
           size="sm"
           aria-label={`Unblock ${days}`}
           onClick={() => {
-            removeBlockout.mutate(blockout.id);
+            unblock(blockout);
           }}
         >
           Unblock
@@ -97,32 +117,41 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
   );
 };
 
-type DatedPlan = Pick<MyScheduleEntry, "planId" | "sortDate">;
-
-/** What else is on a request's or an open spot's day: a blockout, or another service. */
-const noteFor = (
-  entry: DatedPlan,
-  dayOf: (entry: DatedPlan) => string,
-  entries: readonly MyScheduleEntry[],
-  blocked: readonly DaySpan[]
-): string | null => {
-  const day = dayOf(entry);
-  if (blocked.some((span) => spanCoversDay(span, day))) {
-    return "You blocked this day";
+/** Accepts every request with nothing else on its day. The rest say why they are left. */
+const AcceptTogether = ({
+  requests,
+  clear,
+  disabled,
+  orgTimeZone,
+}: {
+  requests: readonly MyScheduleService<MyScheduleEntry>[];
+  clear: readonly MyScheduleService<MyScheduleEntry>[];
+  disabled: boolean;
+  orgTimeZone: string;
+}) => {
+  const acceptWithUndo = useAcceptWithUndo(orgTimeZone);
+  if (clear.length < 2) {
+    return null;
   }
-  const other = entries.find(
-    (candidate) =>
-      candidate.status === "confirmed" &&
-      candidate.planId !== entry.planId &&
-      dayOf(candidate) === day
+  const isEvery = clear.length === requests.length;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      aria-label={isEvery ? undefined : `Accept ${clear.length} requests`}
+      onClick={() => {
+        acceptWithUndo(clear);
+      }}
+    >
+      {isEvery ? "Accept all" : `Accept ${clear.length}`}
+    </Button>
   );
-  return other === undefined
-    ? null
-    : `Also serving at ${other.serviceTypeName} that day`;
 };
 
 /** Requests to answer, what is coming up, and the days the person is away. */
 export const MySchedulePage = () => {
+  useSendHeldRemovals();
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
   const {
@@ -135,22 +164,30 @@ export const MySchedulePage = () => {
     blockouts,
     blockedDates,
   } = useMySchedule();
-  const [month, setMonth] = useState(() => monthKeyOf(todayKey));
+  const addBlockouts = useAddBlockouts(orgTimeZone);
+  const [month, setMonth] = useKeptState("mySchedule.month", () =>
+    monthKeyOf(todayKey)
+  );
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const [pointedDay, setPointedDay] = useState<string | null>(null);
+  /** Plans whose positions the person chose to answer one by one. */
+  const [separate, setSeparate] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const closeDialog = useCallback(() => {
     setPicked(null);
   }, []);
 
-  const dayOf = (entry: DatedPlan) =>
+  const dayOf = (entry: Pick<MyScheduleEntry, "sortDate">) =>
     formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone);
-  const statusByDay = new Map<string, MyScheduleStatus>([
-    ...confirmed.map((entry) => [dayOf(entry), "confirmed"] as const),
-    // An unanswered request needs the person, so it wins a shared day.
-    ...pending.map((entry) => [dayOf(entry), "pending"] as const),
-  ]);
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
+
+  // Blocking a day names what else is on it, and is never offered twice.
+  const knowsBlocked =
+    loaded &&
+    blockoutsQuery.data !== undefined &&
+    failedDatesQuery === undefined;
 
   // With neither list there is nothing to act on, so one message replaces the page.
   const nothingLoaded =
@@ -163,7 +200,7 @@ export const MySchedulePage = () => {
       <PageShell layout="center">
         <h1 className="sr-only">My schedule</h1>
         <LoadErrorPage
-          title="Couldn't load your schedule"
+          title="Couldn’t load your schedule"
           error={scheduleQuery.error}
           retrying={scheduleQuery.isFetching || blockoutsQuery.isFetching}
           onRetry={() => {
@@ -175,37 +212,66 @@ export const MySchedulePage = () => {
     );
   }
 
-  const rows = (listed: readonly MyScheduleEntry[]) => (
+  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  if (scheduleQuery.isPending) {
+    return <MySchedulePageSkeleton />;
+  }
+
+  const rows = (listed: readonly MyScheduleService<MyScheduleEntry>[]) => (
     <PanelBody render={<ul />}>
-      {listed.map((entry) => (
+      {listed.map(({ service: entry, positions }) => (
         <ScheduleEntryRow
           key={entry.id}
-          entry={entry}
+          service={entry}
+          positions={positions}
           orgTimeZone={orgTimeZone}
           note={
             entry.status === "pending"
-              ? noteFor(entry, dayOf, entries, blockedDates)
+              ? requestNote(entry, entries, blockedDates, orgTimeZone)
               : null
           }
+          blockDay={
+            knowsBlocked ? dayToBlock(entry, blockedDates, orgTimeZone) : null
+          }
+          entries={entries}
           onPoint={(pointed) => {
             setPointedDay(pointed ? dayOf(entry) : null);
+          }}
+          onSeparate={() => {
+            setSeparate(new Set([...separate, entry.planId]));
           }}
         />
       ))}
     </PanelBody>
   );
 
+  const requests = joinPositions(pending, separate);
+  const upcoming = joinPositions(confirmed, separate);
+
   return (
     <PageShell>
       <h1 className="sr-only">My schedule</h1>
       <div className={PAGE_GRID}>
-        {pending.length > 0 ? (
+        {requests.length > 0 ? (
           <Section
             icon={<MailQuestionMark />}
             title="Waiting for your answer"
-            count={pending.length}
+            count={requests.length}
+            action={
+              <AcceptTogether
+                requests={requests}
+                clear={requestsWithoutNote(
+                  requests,
+                  entries,
+                  blockedDates,
+                  orgTimeZone
+                )}
+                disabled={!knowsBlocked}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           >
-            {rows(pending)}
+            {rows(requests)}
           </Section>
         ) : null}
 
@@ -214,7 +280,7 @@ export const MySchedulePage = () => {
             month={month}
             onMonthChange={setMonth}
             todayKey={todayKey}
-            statusByDay={statusByDay}
+            statusByDay={statusByDay(entries, orgTimeZone)}
             blocked={blockedDates}
             markedDay={pointedDay}
             picked={picked}
@@ -223,24 +289,29 @@ export const MySchedulePage = () => {
             onBlockDays={() => {
               setPicked({ startDay: todayKey, endDay: todayKey });
             }}
+            importAction={
+              <ImportCalendar
+                disabled={!loaded || blockoutsQuery.data === undefined}
+                todayKey={todayKey}
+                entries={entries}
+                blocked={blockedDates}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
           <QueryDataBoundary
-            title="Couldn't load your schedule"
+            title="Couldn’t load your schedule"
             query={scheduleQuery}
           >
             <Section
               icon={<CalendarCheck />}
               title="Coming up"
-              count={confirmed.length}
+              count={upcoming.length}
             >
-              {scheduleQuery.data === undefined ? (
-                <ScheduleRowsSkeleton rows={4} />
-              ) : (
-                rows(confirmed)
-              )}
+              {rows(upcoming)}
               {loaded && confirmed.length === 0 ? (
                 <PanelSection>
                   <span className="text-muted-foreground">
@@ -249,16 +320,23 @@ export const MySchedulePage = () => {
                 </PanelSection>
               ) : null}
             </Section>
+            <SongsToLearn
+              entries={entries}
+              todayKey={todayKey}
+              orgTimeZone={orgTimeZone}
+            />
           </QueryDataBoundary>
           <OpenSpotsPanel
             orgTimeZone={orgTimeZone}
-            noteFor={(spot) => noteFor(spot, dayOf, entries, blockedDates)}
+            noteFor={(spot) =>
+              requestNote(spot, entries, blockedDates, orgTimeZone)
+            }
             onPoint={(spot) => {
               setPointedDay(spot === null ? null : dayOf(spot));
             }}
           />
           <QueryDataBoundary
-            title="Couldn't load your blocked days"
+            title="Couldn’t load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (
@@ -279,9 +357,18 @@ export const MySchedulePage = () => {
       </div>
       <BlockDaysDialog
         span={picked}
+        heading="Block days"
+        reasonPlaceholder="Optional, your leaders see it"
         todayKey={todayKey}
-        entries={entries}
-        orgTimeZone={orgTimeZone}
+        blocked={blockedDates}
+        addBlockouts={addBlockouts}
+        renderEffects={(spans) => (
+          <BlockoutEffects
+            spans={spans}
+            entries={entries}
+            orgTimeZone={orgTimeZone}
+          />
+        )}
         onClose={closeDialog}
       />
     </PageShell>

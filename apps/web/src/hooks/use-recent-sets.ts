@@ -1,5 +1,11 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import {
+  setsAhead,
+  setWindows,
+  splitSets,
+} from "@pcobooster/planning-center-models/recent-sets";
+import type { SetWindow } from "@pcobooster/planning-center-models/recent-sets";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 import { useQueries } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
@@ -10,8 +16,6 @@ import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
 import { savedSetPlans } from "@/lib/agenda-cache";
 import { currentDate } from "@/lib/clock";
 import { queryKeys } from "@/lib/query-keys";
-import { setWindows, splitSets } from "@/lib/recent-sets";
-import type { SetWindow } from "@/lib/recent-sets";
 import { productClient } from "@/product-client";
 
 export const planWindowQueryOptions = (
@@ -43,8 +47,8 @@ export const useRecentSets = (
     queries:
       serviceTypeId === null
         ? []
-        : setWindows(todayKey, pastWindows).map((window) =>
-            planWindowQueryOptions(serviceTypeId, window)
+        : setWindows(todayKey, pastWindows, { monthAfter: true }).map(
+            (window) => planWindowQueryOptions(serviceTypeId, window)
           ),
     combine: (results) => {
       const failed = results.filter(({ isError }) => isError);
@@ -69,14 +73,19 @@ export const useRecentSets = (
     }
   }, [serviceTypeId, opening, isPending, error, plans]);
   const readSavedPlans = useSavedPlaceholder(savedSetPlans, serviceTypeId);
-  const sets = useMemo(
-    () =>
-      splitSets(
-        (opening && isPending ? readSavedPlans() : undefined) ?? plans,
-        todayKey,
-        timeZone
-      ),
-    [opening, isPending, readSavedPlans, plans, timeZone, todayKey]
-  );
-  return { ...sets, ...state, timeZone };
+  const sets = useMemo(() => {
+    const { upcoming, past } = splitSets(
+      (opening && isPending ? readSavedPlans() : undefined) ?? plans,
+      todayKey,
+      timeZone
+    );
+    return { upcoming: setsAhead(upcoming, todayKey, timeZone), past };
+  }, [opening, isPending, readSavedPlans, plans, timeZone, todayKey]);
+  return {
+    ...sets,
+    ...state,
+    timeZone,
+    /** The first day looked at. */
+    since: setWindows(todayKey, pastWindows).at(-1)?.startDay ?? todayKey,
+  };
 };

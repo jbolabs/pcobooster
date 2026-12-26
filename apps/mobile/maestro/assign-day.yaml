@@ -7,8 +7,8 @@ appId: com.pcobooster.ios
     text: "Schedule around this plan"
     index: 0
 - assertVisible:
-    id: "assign-day-close"
+    id: "plan-editor-close"
 - takeScreenshot: assign-day
 - tapOn:
-    id: "assign-day-close"
+    id: "plan-editor-close"
 - assertVisible: "Acoustic Guitar"

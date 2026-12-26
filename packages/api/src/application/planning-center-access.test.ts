@@ -325,7 +325,7 @@ describe("PlanningCenterAccess", () => {
     ).toMatchObject({
       _tag: "InvalidInput",
       message:
-        "Planning Center didn't accept that change: Length must be a number",
+        "Planning Center didn’t accept that change: Length must be a number",
     });
   });
 
@@ -354,7 +354,7 @@ describe("PlanningCenterAccess", () => {
     ).toMatchObject({
       _tag: "InvalidInput",
       message:
-        "We couldn't save this change. Please try again. If it keeps failing, contact support.",
+        "We couldn’t save this change. Please try again. If it keeps failing, contact support.",
     });
   });
 
@@ -369,7 +369,7 @@ describe("PlanningCenterAccess", () => {
     ).toMatchObject({
       _tag: "Forbidden",
       message:
-        "This Planning Center connection is read-only, so changes aren't saved.",
+        "This Planning Center connection is read-only, so changes aren’t saved.",
     });
   });
 
@@ -406,7 +406,7 @@ describe("PlanningCenterAccess", () => {
     const denied = await Effect.runPromise(
       Effect.flip(
         withPlanningCenterFaults(
-          explainPlanningCenterDenial("You can't edit songs.")(
+          explainPlanningCenterDenial("You can’t edit songs.")(
             Effect.fail(
               new PlanningCenterApiError({ message: "Forbidden", status: 403 })
             )
@@ -417,7 +417,7 @@ describe("PlanningCenterAccess", () => {
     const failed = await Effect.runPromise(
       Effect.flip(
         withPlanningCenterFaults(
-          explainPlanningCenterDenial("You can't edit songs.")(
+          explainPlanningCenterDenial("You can’t edit songs.")(
             Effect.fail(
               new PlanningCenterApiError({ message: "Not found", status: 404 })
             )
@@ -428,7 +428,7 @@ describe("PlanningCenterAccess", () => {
 
     expect(denied).toMatchObject({
       _tag: "Forbidden",
-      message: "You can't edit songs.",
+      message: "You can’t edit songs.",
     });
     expect(failed).toMatchObject({ _tag: "ExternalServiceFailure" });
   });
@@ -440,7 +440,7 @@ describe("PlanningCenterAccess", () => {
     expect({ missing, failed: failed._tag }).toStrictEqual({
       missing: new NotFound({
         resource: "services-person",
-        message: "This person isn't in Planning Center Services yet.",
+        message: "This person isn’t in Planning Center Services yet.",
       }),
       failed: "ExternalServiceFailure",
     });
@@ -454,7 +454,7 @@ describe("PlanningCenterAccess", () => {
     ).toMatchObject({
       _tag: "Forbidden",
       message:
-        "Your Planning Center permissions don't allow this. A Planning Center admin can give you more access.",
+        "Your Planning Center permissions don’t allow this. A Planning Center admin can give you more access.",
     });
     expect(
       planningCenterFault(
@@ -467,7 +467,7 @@ describe("PlanningCenterAccess", () => {
     ).toMatchObject({
       _tag: "Forbidden",
       message:
-        "Your Planning Center account doesn't have access to this Planning Center app. A Planning Center admin can add it.",
+        "Your Planning Center account doesn’t have access to this Planning Center app. A Planning Center admin can add it.",
     });
     expect(
       planningCenterFault(
@@ -527,7 +527,7 @@ describe("length validation regression", () => {
       ).toMatchObject({
         _tag: "InvalidInput",
         message:
-          "We couldn't save this change. Please try again. If it keeps failing, contact support.",
+          "We couldn’t save this change. Please try again. If it keeps failing, contact support.",
         planningCenterValidation: {
           code: "too_long",
           detail: "can not be longer than 24 hours",

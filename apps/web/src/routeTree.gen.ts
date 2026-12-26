@@ -30,6 +30,7 @@ import { Route as KeyTransitionsSlugRouteImport } from './routes/key-transitions
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
 import { Route as AppPeoplePersonIdRouteImport } from './routes/_app/people/$personId'
 import { Route as AppServicesIndexRouteImport } from './routes/_app/services/index'
+import { Route as AppServicesTeamsILeadRouteImport } from './routes/_app/services/teams-i-lead'
 import { Route as AppSongsIndexRouteImport } from './routes/_app/songs/index'
 import { Route as AppSongsSongIdRouteRouteImport } from './routes/_app/songs/$songId/route'
 import { Route as AppServicesServiceTypeIdIndexRouteImport } from './routes/_app/services/$serviceTypeId/index'
@@ -144,6 +145,11 @@ const AppServicesIndexRoute = AppServicesIndexRouteImport.update({
   path: '/services/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppServicesTeamsILeadRoute = AppServicesTeamsILeadRouteImport.update({
+  id: '/services/teams-i-lead',
+  path: '/services/teams-i-lead',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSongsIndexRoute = AppSongsIndexRouteImport.update({
   id: '/songs/',
   path: '/songs/',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/key-transitions/$slug': typeof KeyTransitionsSlugRoute
   '/songs/$songId': typeof AppSongsSongIdRouteRouteWithChildren
   '/people/$personId': typeof AppPeoplePersonIdRoute
+  '/services/teams-i-lead': typeof AppServicesTeamsILeadRoute
   '/people/': typeof AppPeopleIndexRoute
   '/services/': typeof AppServicesIndexRoute
   '/songs/': typeof AppSongsIndexRoute
@@ -245,6 +252,7 @@ export interface FileRoutesByTo {
   '/ingest/$': typeof IngestSplatRoute
   '/key-transitions/$slug': typeof KeyTransitionsSlugRoute
   '/people/$personId': typeof AppPeoplePersonIdRoute
+  '/services/teams-i-lead': typeof AppServicesTeamsILeadRoute
   '/people': typeof AppPeopleIndexRoute
   '/services': typeof AppServicesIndexRoute
   '/songs': typeof AppSongsIndexRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/key-transitions_/$slug': typeof KeyTransitionsSlugRoute
   '/_app/songs/$songId': typeof AppSongsSongIdRouteRouteWithChildren
   '/_app/people/$personId': typeof AppPeoplePersonIdRoute
+  '/_app/services/teams-i-lead': typeof AppServicesTeamsILeadRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/services/': typeof AppServicesIndexRoute
   '/_app/songs/': typeof AppSongsIndexRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/key-transitions/$slug'
     | '/songs/$songId'
     | '/people/$personId'
+    | '/services/teams-i-lead'
     | '/people/'
     | '/services/'
     | '/songs/'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/ingest/$'
     | '/key-transitions/$slug'
     | '/people/$personId'
+    | '/services/teams-i-lead'
     | '/people'
     | '/services'
     | '/songs'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/key-transitions_/$slug'
     | '/_app/songs/$songId'
     | '/_app/people/$personId'
+    | '/_app/services/teams-i-lead'
     | '/_app/people/'
     | '/_app/services/'
     | '/_app/songs/'
@@ -553,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppServicesIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/services/teams-i-lead': {
+      id: '/_app/services/teams-i-lead'
+      path: '/services/teams-i-lead'
+      fullPath: '/services/teams-i-lead'
+      preLoaderRoute: typeof AppServicesTeamsILeadRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/songs/': {
       id: '/_app/songs/'
       path: '/songs'
@@ -654,6 +673,7 @@ interface AppRouteChildren {
   AppMyScheduleRoute: typeof AppMyScheduleRoute
   AppSongsSongIdRouteRoute: typeof AppSongsSongIdRouteRouteWithChildren
   AppPeoplePersonIdRoute: typeof AppPeoplePersonIdRoute
+  AppServicesTeamsILeadRoute: typeof AppServicesTeamsILeadRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppSongsIndexRoute: typeof AppSongsIndexRoute
@@ -665,6 +685,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMyScheduleRoute: AppMyScheduleRoute,
   AppSongsSongIdRouteRoute: AppSongsSongIdRouteRouteWithChildren,
   AppPeoplePersonIdRoute: AppPeoplePersonIdRoute,
+  AppServicesTeamsILeadRoute: AppServicesTeamsILeadRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppSongsIndexRoute: AppSongsIndexRoute,

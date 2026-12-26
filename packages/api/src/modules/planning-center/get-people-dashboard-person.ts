@@ -18,7 +18,10 @@ import {
   planTimePageReads,
   PlanTimeProgress,
 } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
-import type { PlanTimesProgress } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
+import type {
+  PlanTimesProgress,
+  WantedOnPlan,
+} from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
 import {
   isDeclinedStatus,
   RHYTHM_HISTORY_DAYS,
@@ -74,7 +77,7 @@ const MISSING_PLAN_TIMES_CONCURRENCY = 4;
  */
 const DIRECT_PLAN_TIME_READS_RESERVE = 5;
 const PEOPLE_DASHBOARD_PERSON_CACHE_TTL_MS = 2 * 60 * 1000;
-const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v13";
+const PEOPLE_DASHBOARD_PERSON_CACHE_VERSION = "v14";
 
 type PeopleDashboardPersonReader = Pick<
   PlanningCenterPeopleService,
@@ -256,15 +259,25 @@ const findMissingPlanTimes = (
 const unresolvedTimesByPlan = (
   schedules: PCResource[],
   unresolvedTimeIds: Set<string>
-): Map<string, string[]> => {
-  const byPlan = new Map<string, string[]>();
+): Map<string, WantedOnPlan> => {
+  const byPlan = new Map<string, WantedOnPlan>();
   for (const schedule of schedules) {
     const [planId] = getRelationshipIds(schedule.relationships?.plan?.data);
+    const [serviceTypeId] = getRelationshipIds(
+      schedule.relationships?.service_type?.data
+    );
     const unresolved = getRelationshipIds(
       schedule.relationships?.times?.data
     ).filter((id) => unresolvedTimeIds.has(id));
-    if (isNonEmptyString(planId) && unresolved.length > 0) {
-      byPlan.set(planId, [...(byPlan.get(planId) ?? []), ...unresolved]);
+    if (
+      isNonEmptyString(planId) &&
+      isNonEmptyString(serviceTypeId) &&
+      unresolved.length > 0
+    ) {
+      byPlan.set(planId, {
+        serviceTypeId,
+        timeIds: [...(byPlan.get(planId)?.timeIds ?? []), ...unresolved],
+      });
     }
   }
   return byPlan;
@@ -689,6 +702,19 @@ const buildPeopleDashboardPerson = ({
     };
   });
 
+const personDetailKeyPrefix = (scope: string, personId: string): string =>
+  `${PEOPLE_DASHBOARD_PERSON_CACHE_VERSION}:people-dashboard-person:${scope}:${personId}:`;
+
+/** A write to someone's schedule makes every month built for them out of date. */
+export const forgetPersonDetail = (
+  detailCache: PeopleDashboardPersonDependencies["detailCache"],
+  scope: string,
+  personId: string
+): void => {
+  const prefix = personDetailKeyPrefix(scope, personId);
+  detailCache.deleteWhere((key) => key.startsWith(prefix));
+};
+
 /**
  * A person's detail page. When rehearsal times do not fit one call, the detail comes back with
  * `continuation`, and a follow-up call passing it back reads the remaining plan pages. Only
@@ -725,14 +751,7 @@ export const getPeopleDashboardPerson = ({
       if (continuation !== undefined) {
         return build();
       }
-      const cacheKey = [
-        PEOPLE_DASHBOARD_PERSON_CACHE_VERSION,
-        "people-dashboard-person",
-        dependencies.peopleService.getCacheScope(),
-        personId,
-        monthKey,
-        orgTimeZone,
-      ].join(":");
+      const cacheKey = `${personDetailKeyPrefix(dependencies.peopleService.getCacheScope(), personId)}${monthKey}:${orgTimeZone}`;
       return cachedRead(
         dependencies.detailCache,
         cacheKey,

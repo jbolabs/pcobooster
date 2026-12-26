@@ -1,11 +1,15 @@
 /** Candidates, availability, schedule history, and the People dashboard. */
-import { read } from "@pcobooster/contracts/http/endpoint";
+import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
+import { blockDaysInputSchema } from "@pcobooster/contracts/http/my-schedule";
 import {
+  blockedTimesBatchSchema,
   blockoutSchema,
   candidateDetailsBatchSchema,
+  myPastYearPageSchema,
   myScheduledPlansDataSchema,
   mySchedulePageSchema,
+  pastPlansBatchSchema,
   peopleDashboardActivityBatchSchema,
   peopleDashboardPersonDetailSchema,
   peopleDashboardRosterSchema,
@@ -15,6 +19,7 @@ import {
   teamPositionsSchema,
   candidateDetailsContinuationSchema,
   MAX_SERVICE_TYPES,
+  MAX_KNOWN_WINDOW_PLANS,
   MAX_WINDOW_CONTINUATION_PLANS,
   planTimesProgressSchema,
   windowPlanRefSchema,
@@ -27,8 +32,10 @@ import {
   nonNegativeInteger,
 } from "@pcobooster/contracts/http/schema";
 import {
+  PEOPLE_BLOCKED_TIMES_BATCH_SIZE,
   PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE,
   PEOPLE_DASHBOARD_ACTIVITY_BATCH_SIZE,
+  PEOPLE_PAST_PLANS_BATCH_SIZE,
 } from "@pcobooster/contracts/people";
 import { Struct, Schema } from "effect";
 
@@ -53,6 +60,13 @@ export const peoplePlanWindowHistoryInputSchema = Schema.Struct({
    * in parallel; omit it to read every active service type in one call.
    */
   serviceTypeId: Schema.optional(requiredId),
+  /**
+   * Plans whose rosters the client read moments ago for another date. The answer lists the ones
+   * in this window with their current date and times, and leaves out their rows.
+   */
+  knownPlanIds: Schema.optional(
+    mutableArray(requiredId).check(Schema.isMaxLength(MAX_KNOWN_WINDOW_PLANS))
+  ),
   /** Where the previous call stopped; omit on the first call. */
   continuation: Schema.optional(
     Schema.Struct({
@@ -75,6 +89,8 @@ const personBatchSchema = (maximum: number) =>
 export const peopleCandidateDetailsInputSchema = Schema.Struct({
   personIds: personBatchSchema(PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE),
   planId: requiredId,
+  /** The plan's; iPhone builds up to 1.0 (386) leave it out. */
+  serviceTypeId: Schema.optional(requiredId),
   date: planDateSchema,
   /** Also read each person's own schedules; only when the plan window is empty. */
   scheduleHistory: Schema.Boolean,
@@ -87,6 +103,16 @@ export const peopleCandidateDetailsInputSchema = Schema.Struct({
       ),
     })
   ),
+});
+
+export const peopleBlockedTimesInputSchema = Schema.Struct({
+  personIds: personBatchSchema(PEOPLE_BLOCKED_TIMES_BATCH_SIZE),
+  from: isoDateTimeWithOffset,
+  to: isoDateTimeWithOffset,
+});
+
+export const peoplePastPlansInputSchema = Schema.Struct({
+  personIds: personBatchSchema(PEOPLE_PAST_PLANS_BATCH_SIZE),
 });
 
 export const peopleSearchInputSchema = Schema.Struct({
@@ -148,6 +174,16 @@ export const people = planningCenterGroup(
     payload: Struct.omit(peopleCandidateDetailsInputSchema.fields, ["planId"]),
     success: candidateDetailsBatchSchema,
   }),
+  /** Partial with a continuation cursor: `deferredPersonIds`. */
+  read("blockedTimes", "/people/blocked-times", {
+    query: peopleBlockedTimesInputSchema.fields,
+    success: blockedTimesBatchSchema,
+  }),
+  /** Partial with a continuation cursor: `deferredPersonIds`. */
+  read("pastPlans", "/people/past-plans", {
+    query: peoplePastPlansInputSchema.fields,
+    success: pastPlansBatchSchema,
+  }),
   read("search", "/people", {
     query: peopleSearchInputSchema.fields,
     success: mutableArray(peopleSearchResultSchema),
@@ -155,6 +191,19 @@ export const people = planningCenterGroup(
   read("blockouts", "/people/:personId/blockouts", {
     params: peopleBlockoutsInputSchema.fields,
     success: mutableArray(blockoutSchema),
+  }),
+  /**
+   * For someone who can’t do it themselves. Planning Center asks for Scheduler access or higher,
+   * and also declines their unanswered requests on these days.
+   */
+  write.post("addBlockout", "/people/:personId/blockouts", {
+    params: peopleBlockoutsInputSchema.fields,
+    payload: blockDaysInputSchema.fields,
+    success: blockoutSchema,
+  }),
+  write.delete("removeBlockout", "/people/:personId/blockouts/:blockoutId", {
+    params: { ...peopleBlockoutsInputSchema.fields, blockoutId: requiredId },
+    success: Schema.Struct({ success: Schema.Literal(true) }),
   }),
   read("dashboardRoster", "/people/roster", {
     success: peopleDashboardRosterSchema,
@@ -185,6 +234,10 @@ export const people = planningCenterGroup(
     query: { offset: Schema.optional(nonNegativeInteger) },
     success: mySchedulePageSchema,
   }),
+  read("myPastYear", "/me/past-year", {
+    query: { offset: Schema.optional(nonNegativeInteger) },
+    success: myPastYearPageSchema,
+  }),
   read("myScheduledPlans", "/me/scheduled-plans", {
     success: myScheduledPlansDataSchema,
   })
@@ -196,6 +249,8 @@ export type PeoplePlanWindowHistoryInput =
   typeof peoplePlanWindowHistoryInputSchema.Type;
 export type PeopleCandidateDetailsInput =
   typeof peopleCandidateDetailsInputSchema.Type;
+export type PeopleBlockedTimesInput = typeof peopleBlockedTimesInputSchema.Type;
+export type PeoplePastPlansInput = typeof peoplePastPlansInputSchema.Type;
 export type PeopleSearchInput = typeof peopleSearchInputSchema.Type;
 export type PeopleBlockoutsInput = typeof peopleBlockoutsInputSchema.Type;
 export type PeopleDashboardActivityInput =

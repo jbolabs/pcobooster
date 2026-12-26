@@ -1,5 +1,5 @@
 import { FEEDBACK_MESSAGE_MAX_LENGTH } from "@pcobooster/contracts/feedback";
-import { usePathname, useRouter } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Keyboard,
@@ -32,6 +32,28 @@ const availabilityLabels = {
   limited: "Limited",
   none: "Unavailable",
 } as const;
+/** The close button every account sheet has. */
+const CloseHeader = () => {
+  const router = useRouter();
+  return (
+    <Stack.Screen
+      options={{
+        unstable_headerRightItems: () => [
+          {
+            type: "button",
+            label: "Close",
+            accessibilityLabel: "Close",
+            icon: { type: "sfSymbol", name: "xmark" },
+            onPress: () => {
+              router.back();
+            },
+          },
+        ],
+      }}
+    />
+  );
+};
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: Spacing.lg, gap: Spacing.lg },
@@ -39,10 +61,12 @@ const styles = StyleSheet.create({
     minHeight: 200,
     backgroundColor: colors.surfaceCard,
     color: colors.ink,
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     borderRadius: 12,
     fontSize: 17,
   },
+  note: { paddingHorizontal: Spacing.lg },
   fact: { padding: Spacing.lg, gap: Spacing.sm },
   keyboardAccessory: {
     alignItems: "flex-end",
@@ -69,7 +93,8 @@ export const AccountAccess = () => {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <AppText font="rowDetail" color={colors.inkSecondary}>
+      <CloseHeader />
+      <AppText color={colors.inkSecondary} font="rowDetail" style={styles.note}>
         Your Planning Center permissions determine what you can do here.
       </AppText>
       {review.status === "loading" ? (
@@ -127,7 +152,7 @@ export const AccountFeedback = () => {
       toasts.showError(
         error instanceof Error
           ? failureMessage(error)
-          : "Couldn't send feedback. Try again."
+          : "Couldn’t send feedback. Try again."
       );
     }
     setSending(false);
@@ -137,13 +162,18 @@ export const AccountFeedback = () => {
       style={styles.root}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <CloseHeader />
       <ScrollView
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
       >
-        <AppText font="rowDetail" color={colors.inkSecondary}>
+        <AppText
+          color={colors.inkSecondary}
+          font="rowDetail"
+          style={styles.note}
+        >
           Found a bug or something confusing? Tell us what happened.
         </AppText>
         <TextInput
@@ -164,9 +194,9 @@ export const AccountFeedback = () => {
           placeholderTextColor={colors.inkTertiary}
           style={styles.editor}
         />
-        <AppText font="meta" color={colors.inkSecondary}>
-          We&apos;ll see the screen you were on, not your data.{" "}
-          {draft.text.length}/{FEEDBACK_MESSAGE_MAX_LENGTH}
+        <AppText color={colors.inkSecondary} font="meta" style={styles.note}>
+          We’ll see the screen you were on, not your data. {draft.text.length}/
+          {FEEDBACK_MESSAGE_MAX_LENGTH}
         </AppText>
       </ScrollView>
       {editing ? (
@@ -185,6 +215,7 @@ export const AccountFeedback = () => {
         </View>
       ) : null}
       <BottomActionBar
+        fadesContent={!editing}
         actions={[
           {
             title: "Send",

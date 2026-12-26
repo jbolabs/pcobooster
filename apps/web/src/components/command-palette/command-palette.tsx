@@ -3,17 +3,16 @@ import {
   MusicNote03Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-import {
-  formatCalendarDateLabel,
-  orgCalendarDaysBetween,
-} from "@pcobooster/planning-center-models/calendar";
+import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
-import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
-import type { ReactNode } from "react";
 
+import type {
+  PaletteEntry,
+  PaletteGroup,
+} from "@/components/command-palette/palette-entry";
+import { CommandRetry } from "@/components/command-retry";
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import {
@@ -38,40 +37,18 @@ import {
   usePlanViewActions,
   useSectionActions,
   useSettingActions,
+  useSongViewActions,
 } from "@/hooks/use-palette-actions";
 import type { PaletteAction } from "@/hooks/use-palette-actions";
+import { usePlanDayGroup } from "@/hooks/use-plan-day-group";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { currentDate } from "@/lib/clock";
 import { rankCommands } from "@/lib/command-search";
 import { highlightedPage } from "@/lib/page-target";
-import type { PageTarget } from "@/lib/page-target";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
 
 const ACTION_LIMIT = 6;
-/** A plan this many days away could be read as another year's, so its date says which. */
-const YEAR_SHOWN_AFTER_DAYS = 180;
-
-interface PaletteEntry {
-  readonly id: string;
-  readonly icon: IconSvgElement;
-  readonly label: ReactNode;
-  /** Beside the name: what the plan is about, who wrote the song. */
-  readonly detail?: string | null;
-  /** At the end of the row: when a plan is. */
-  readonly meta?: string;
-  readonly binding?: RegisterableHotkey;
-  /** The page it opens, loaded early once someone rests on it. */
-  readonly target?: PageTarget;
-  readonly run: () => void;
-}
-
-interface PaletteGroup {
-  readonly heading: string;
-  /** The group's best match; the closest group lists first. */
-  readonly score: number;
-  readonly entries: readonly PaletteEntry[];
-}
 
 const PaletteRow = ({
   entry,
@@ -132,55 +109,60 @@ const usePaletteGroups = (query: string) => {
   const now = useMemo(() => currentDate(), []);
   const views = usePlanViewActions().filter(({ current }) => !current);
   const sections = useSectionActions();
+  const songViews = useSongViewActions();
   const creates = useCreateActions();
   const settings = useSettingActions();
   const plans = usePlanResults(query, now);
   const songs = useSongResults(query, now);
   const people = usePersonResults(query);
+  const planDay = usePlanDayGroup(query, plans.upcoming, now);
 
   const planGroup: PaletteGroup = {
     heading: query === "" ? "Upcoming" : "Plans",
     score: plans.results[0]?.score ?? 0,
-    // The open plan's own views are listed instead.
-    entries: plans.results.flatMap(({ item }) =>
-      item.planId === planRoute?.planId
-        ? []
-        : [
-            {
-              id: `plan:${item.planId}`,
-              icon: Calendar04Icon,
-              label: item.serviceTypeName,
-              detail: formatPlanDetail(item),
-              meta: formatCalendarDateLabel(
-                item.sortDate,
-                orgTimeZone,
-                Math.abs(
-                  orgCalendarDaysBetween(now, item.sortDate, orgTimeZone)
-                ) < YEAR_SHOWN_AFTER_DAYS
-                  ? "weekdayMonthDay"
-                  : "weekdayMonthDayYear"
-              ),
-              target: {
-                page: "plan" as const,
-                serviceTypeId: item.serviceTypeId,
-                planId: item.planId,
-                seriesId: item.seriesId,
-              },
-              run: () => {
-                const link = planWorkspaceLink(item.serviceTypeId, item.planId);
-                // From another plan, stay on the view being compared.
-                void navigate(
-                  planRoute === null
-                    ? link
-                    : {
-                        ...link,
-                        params: { ...link.params, view: planRoute.view },
-                      }
-                );
-              },
-            },
-          ]
-    ),
+    entries: plans.results.flatMap(({ item }): PaletteEntry[] => {
+      const row = {
+        id: `plan:${item.planId}`,
+        icon: Calendar04Icon,
+        label: item.serviceTypeName,
+        detail: formatPlanDetail(item),
+      };
+      if (item.planId === planRoute?.planId) {
+        // With nothing typed, its own views are listed instead. Found by a search, choosing it
+        // closes the palette on it.
+        return query === "" ? [] : [{ ...row, meta: "This plan" }];
+      }
+      return [
+        {
+          ...row,
+          meta: formatNearbyDateLabel(
+            item.sortDate,
+            now,
+            orgTimeZone,
+            "weekdayMonthDay",
+            "weekdayMonthDayYear"
+          ),
+          target: {
+            page: "plan",
+            serviceTypeId: item.serviceTypeId,
+            planId: item.planId,
+            seriesId: item.seriesId,
+          },
+          run: () => {
+            const link = planWorkspaceLink(item.serviceTypeId, item.planId);
+            // From another plan, stay on the view being compared.
+            void navigate(
+              planRoute === null
+                ? link
+                : {
+                    ...link,
+                    params: { ...link.params, view: planRoute.view },
+                  }
+            );
+          },
+        },
+      ];
+    }),
   };
   const songGroup: PaletteGroup = {
     heading: query === "" ? "Recent songs" : "Songs",
@@ -225,15 +207,29 @@ const usePaletteGroups = (query: string) => {
         ]
       : [
           actionGroup("This plan", views, query),
-          actionGroup("Go to", sections, query),
+          actionGroup("Go to", [...sections, ...songViews], query),
           planGroup,
           songGroup,
           personGroup,
+          planDay.group,
           actionGroup("Actions", [...creates, ...settings], query),
         ].toSorted((a, b) => b.score - a.score);
   return {
     groups: groups.filter((group) => group.entries.length > 0),
-    loading: plans.loading || songs.loading || people.loading,
+    loading:
+      plans.loading || songs.loading || people.loading || planDay.loading,
+    failures: [
+      { id: "retry:plans", label: "Couldn’t search plans", ...plans },
+      { id: "retry:songs", label: "Couldn’t search songs", ...songs },
+      { id: "retry:people", label: "Couldn’t search people", ...people },
+      {
+        id: "retry:day",
+        label: `Couldn’t read ${planDay.group.heading}`,
+        ...planDay,
+      },
+    ].flatMap(({ id, label, failure }) =>
+      failure === null || query === "" ? [] : [{ id, label, failure }]
+    ),
   };
 };
 
@@ -241,9 +237,9 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState("");
   const deferredQuery = useDeferredValue(query).trim();
-  const { groups, loading } = usePaletteGroups(deferredQuery);
+  const { groups, loading, failures } = usePaletteGroups(deferredQuery);
   const entries = groups.flatMap((group) => group.entries);
-  const ids = entries.map(({ id }) => id);
+  const ids = [...entries, ...failures].map(({ id }) => id);
   // Results change under the highlight; Enter always opens something on screen.
   const active = ids.includes(highlighted) ? highlighted : (ids[0] ?? "");
   usePrefetchPage(highlightedPage(entries, active, deferredQuery !== ""));
@@ -268,7 +264,7 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
       />
       <LoadingBar active={loading && deferredQuery !== ""} />
       <CommandList className="h-[min(24rem,60svh)] max-h-none">
-        {loading ? null : (
+        {loading || failures.length > 0 ? null : (
           <CommandEmpty>No results for “{deferredQuery}”</CommandEmpty>
         )}
         {groups.map((group) => (
@@ -279,12 +275,24 @@ const PaletteBody = ({ onClose }: { onClose: () => void }) => {
                 entry={entry}
                 onChoose={(chosen) => {
                   onClose();
-                  chosen.run();
+                  chosen.run?.();
                 }}
               />
             ))}
           </CommandGroup>
         ))}
+        {failures.length === 0 ? null : (
+          <CommandGroup>
+            {failures.map(({ id, label, failure }) => (
+              <CommandRetry
+                key={id}
+                value={id}
+                label={label}
+                failure={failure}
+              />
+            ))}
+          </CommandGroup>
+        )}
       </CommandList>
     </Command>
   );

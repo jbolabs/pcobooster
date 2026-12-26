@@ -109,6 +109,26 @@ const listWeeks = (weeks: readonly number[]) => {
   return `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`;
 };
 
+const prefersWeeks = (weeks: readonly number[]): string =>
+  `Prefers week${weeks.length === 1 ? "" : "s"} ${listWeeks(weeks)} of the month`;
+
+/** What someone asked for in words, "Prefers every other week"; null when they asked for nothing. */
+export const describeSchedulePreference = (
+  preference: string | null,
+  preferredWeeks: readonly number[]
+): string | null => {
+  const rule = parseSchedulePreference(preference, preferredWeeks);
+  if (rule === null) {
+    return null;
+  }
+  if (rule.kind === "unavailable") {
+    return "Marked Unavailable for this position";
+  }
+  return rule.kind === "weeks"
+    ? prefersWeeks(rule.weeks)
+    : `Prefers ${rule.label}`;
+};
+
 /** Planning Center counts weeks of the month from the 1st: days 1 to 7 are week 1. */
 const weekOfMonth = (dayKey: string) =>
   Math.ceil(Number(dayKey.slice(8, 10)) / DAYS_PER_WEEK);
@@ -217,7 +237,7 @@ const scoreWeeks = (
   reasoning: string[]
 ): number => {
   const week = weekOfMonth(view.planDay);
-  const preferred = `Prefers week${rule.weeks.length === 1 ? "" : "s"} ${listWeeks(rule.weeks)} of the month`;
+  const preferred = prefersWeeks(rule.weeks);
   if (rule.weeks.includes(week)) {
     reasoning.push(`${preferred}; this plan is in week ${week}`);
     return 0;
@@ -311,7 +331,7 @@ const scoreTimePreference = (
   }
   reasoning.push(
     "Prefers other service times",
-    "Ranked lower: not this slot's service time"
+    "Ranked lower: not this slot’s service time"
   );
   return TIME_PREFERENCE_PENALTY;
 };

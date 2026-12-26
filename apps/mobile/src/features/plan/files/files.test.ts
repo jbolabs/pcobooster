@@ -1,4 +1,5 @@
 import { makeProductClient } from "@pcobooster/client/product-client";
+import { filesInOtherKeys } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   PLAN_FILE_SAMPLES,
@@ -10,7 +11,12 @@ import { describe, expect, it } from "vitest";
 
 import { makeFixtureFetch } from "../../../harness/fixture-transport";
 import type { PreviewFiles } from "../../songs/previews";
-import { groupPlanFiles, planFileKind } from "./model";
+import {
+  groupPlanFiles,
+  planFileDetail,
+  planFileKind,
+  planFileLook,
+} from "./model";
 import { planFileRead, planFilesRead } from "./reads";
 
 const ids = { serviceTypeId: "1101", planId: "881261004" };
@@ -60,6 +66,30 @@ describe("native plan preparation", () => {
     observer.destroy();
   });
 
+  it("puts another key and the reader's part in order without mixing file kinds", async () => {
+    const plan = { serviceTypeId: "1101", planId: "881261011" };
+    const { client } = context();
+    const [items, page] = await Promise.all([
+      client.run((api) => api.planItems.list({ params: plan })),
+      client.run((api) => api.planFiles.list({ params: plan, query: {} })),
+    ]);
+    const [gloryRising] = groupPlanFiles(page.files, items, new Set(["89005"]));
+    const otherKeys = filesInOtherKeys(page.files, items);
+    expect(
+      gloryRising?.files.map((entry) => [
+        entry.name,
+        planFileDetail(entry, otherKeys),
+      ])
+    ).toStrictEqual([
+      ["Glory Rising in A", "PDF"],
+      ["Glory Rising in G", "PDF · In G"],
+      ["Glory Rising - Alto", "Audio"],
+      ["Glory Rising - Soprano", "Audio"],
+      ["Glory Rising - Tenor", "Audio"],
+      ["Glory Rising - Demo in G", "Audio · In G"],
+    ]);
+  });
+
   it("keeps two identically titled items separate and plan files first", () => {
     const first = {
       ...createOptimisticBasicPlanItem("first", "item", 1),
@@ -84,6 +114,17 @@ describe("native plan preparation", () => {
       ["first", ["opening-note"]],
       ["second", ["closing-note"]],
     ]);
+  });
+
+  it("names a file's type and shows pictures as pictures", () => {
+    expect(
+      planFileLook(
+        file("1", { filename: "Stage plot.PNG", contentType: "", fileType: "" })
+      )
+    ).toStrictEqual({ symbol: "image", label: "Image" });
+    expect(
+      planFileLook(file("2", { filename: "Team guide.pdf" }))
+    ).toStrictEqual({ symbol: "document", label: "PDF" });
   });
 
   it("recognizes generated charts without a PDF filename", () => {
@@ -145,6 +186,10 @@ describe("native plan preparation", () => {
     const saved = new Map<string, string>();
     const files: PreviewFiles = {
       exists: (uri) => saved.has(uri),
+      saved: () => null,
+      discard: (uri) => {
+        saved.delete(uri);
+      },
       begin: (scope) => ({
         writeBase64: (folder, name, bytes) => {
           const uri = `file:///${scope}/${folder}/${name}`;
@@ -193,6 +238,10 @@ describe("native plan preparation", () => {
     const saved = new Map<string, string>();
     const files: PreviewFiles = {
       exists: (uri) => saved.has(uri),
+      saved: () => null,
+      discard: (uri) => {
+        saved.delete(uri);
+      },
       begin: (scope) => ({
         writeBase64: (folder, name, bytes) => {
           const uri = `file:///${scope}/${folder}/${name}`;
@@ -219,6 +268,10 @@ describe("native plan preparation", () => {
     const downloads: string[] = [];
     const files: PreviewFiles = {
       exists: () => false,
+      saved: () => null,
+      discard: (uri) => {
+        downloads.splice(downloads.indexOf(uri), 1);
+      },
       begin: (scope) => ({
         writeBase64: () => {
           throw new Error("The API sent no bytes to write");

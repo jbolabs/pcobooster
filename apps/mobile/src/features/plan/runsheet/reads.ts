@@ -3,6 +3,20 @@ import { queryOptions } from "@tanstack/react-query";
 
 import type { PlanReadContext } from "../reads";
 
+/** The teams a service type's items can carry a note for. */
+export const noteCategoriesRead = (
+  { client, scope }: PlanReadContext,
+  serviceTypeId: string
+) =>
+  queryOptions({
+    queryKey: [scope, "planItems.noteCategories", serviceTypeId],
+    queryFn: async (context) =>
+      await callForQuery(context, client, (api) =>
+        api.planItems.noteCategories({ params: { serviceTypeId } })
+      ),
+    staleTime: 3_600_000,
+  });
+
 export const songReads = {
   options: (
     { client, scope }: PlanReadContext,

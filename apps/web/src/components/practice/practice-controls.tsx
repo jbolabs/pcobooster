@@ -8,12 +8,22 @@ import {
   MAX_CAPO,
   capoKeys,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import { CHART_TEXT_SIZES } from "@pcobooster/planning-center-models/practice";
-import type { ChartTextSize } from "@pcobooster/planning-center-models/practice";
+import {
+  CHART_TEXT_SIZES,
+  INSTRUMENT_NAMES,
+  instrumentKey,
+  isTransposingInstrument,
+  TRANSPOSING_INSTRUMENTS,
+} from "@pcobooster/planning-center-models/practice";
+import type {
+  ChartTextSize,
+  TransposingInstrument,
+} from "@pcobooster/planning-center-models/practice";
 import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { Fragment } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
+import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { ClickToggle } from "@/components/songs/click-button";
 import { Button } from "@/components/ui/button";
@@ -35,6 +45,7 @@ import type { PracticeFiles } from "@/lib/practice";
 
 const PITCH_CLASSES = 12;
 const PLAN_KEY = "plan";
+const CONCERT = "concert";
 
 const sameKey = (left: MusicalKey | null, right: MusicalKey | null) =>
   left !== null &&
@@ -57,10 +68,43 @@ const KeyOption = ({ option }: { option: KeyChoice }) => (
   </DropdownMenuRadioItem>
 );
 
+/** What the chart is written for, with the key each instrument reads this song in. */
+const InstrumentChoice = ({
+  sounding,
+  instrument,
+  onInstrument,
+}: {
+  sounding: MusicalKey;
+  instrument: TransposingInstrument | undefined;
+  onInstrument: (instrument: TransposingInstrument | undefined) => void;
+}) => (
+  <DropdownMenuGroup>
+    <DropdownMenuLabel>Written for</DropdownMenuLabel>
+    <DropdownMenuRadioGroup
+      value={instrument ?? CONCERT}
+      onValueChange={(value: string) => {
+        onInstrument(isTransposingInstrument(value) ? value : undefined);
+      }}
+    >
+      <DropdownMenuRadioItem value={CONCERT}>
+        Concert pitch
+      </DropdownMenuRadioItem>
+      {TRANSPOSING_INSTRUMENTS.map((name) => (
+        <DropdownMenuRadioItem key={name} value={name}>
+          {INSTRUMENT_NAMES[name]}
+          <span className="text-muted-foreground ml-auto text-xs">
+            {instrumentKey(sounding, name).name}
+          </span>
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  </DropdownMenuGroup>
+);
+
 /**
  * The key to practice in, in the song's mode. Keys Planning Center renders a chart for come
  * first; the rest show the chart as text. The plan's key is marked, and choosing it goes back
- * to following the plan.
+ * to following the plan. A B♭ or E♭ instrument is chosen here too, and holds for every song.
  */
 export const KeyMenu = ({
   sounding,
@@ -68,6 +112,8 @@ export const KeyMenu = ({
   renderedKeys,
   chosen,
   onChoose,
+  instrument,
+  onInstrument,
 }: {
   sounding: MusicalKey;
   /** The key the plan sets for the song, if any. */
@@ -77,7 +123,16 @@ export const KeyMenu = ({
   /** The key chosen to practice in; undefined follows the plan. */
   chosen: string | undefined;
   onChoose: (key: string | undefined) => void;
+  instrument: TransposingInstrument | undefined;
+  /** Absent when the chart has no key of its own, so it can’t move to an instrument’s. */
+  onInstrument:
+    | ((instrument: TransposingInstrument | undefined) => void)
+    | undefined;
 }) => {
+  const label =
+    instrument === undefined
+      ? `Key ${sounding.name}`
+      : `Key ${sounding.name}, written ${instrumentKey(sounding, instrument).name}`;
   const plan = parseKey(planKey);
   const rendered = renderedKeys.map(parseKey);
   const keys = Array.from({ length: PITCH_CLASSES }, (_, pitch): KeyChoice => {
@@ -96,16 +151,31 @@ export const KeyMenu = ({
       <DropdownMenuTrigger
         render={
           <Button
-            variant={chosen === undefined ? "ghost" : "secondary"}
+            variant={
+              chosen === undefined && instrument === undefined
+                ? "ghost"
+                : "secondary"
+            }
             size="sm"
-            aria-label={`Key ${sounding.name}. Change key`}
+            aria-label={`${label}. Change key`}
           />
         }
       >
-        Key {sounding.name}
+        {label}
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 w-52">
+        {onInstrument === undefined ? null : (
+          <>
+            {" "}
+            <InstrumentChoice
+              sounding={sounding}
+              instrument={instrument}
+              onInstrument={onInstrument}
+            />
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuRadioGroup
           value={chosen ?? PLAN_KEY}
           onValueChange={(value: string) => {
@@ -298,6 +368,11 @@ export const FilesMenu = ({
         <span className="max-w-48 truncate">
           {selected === null ? "Files" : selected.name}
         </span>
+        <FileKeyNote
+          otherKey={
+            selected === null ? undefined : files.otherKeys.get(selected.id)
+          }
+        />
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 w-72">
@@ -315,6 +390,7 @@ export const FilesMenu = ({
                 >
                   <PlanFileIcon file={file} className="text-muted-foreground" />
                   <span className="truncate">{file.name}</span>
+                  <FileKeyNote otherKey={files.otherKeys.get(file.id)} />
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

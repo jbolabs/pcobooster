@@ -92,6 +92,7 @@ const loadDetails = async (
   request: {
     personIds: string[];
     planId: string;
+    serviceTypeId: string;
     date: string;
     scheduleHistory: boolean;
     continuation?: CandidateDetailsBatch["continuation"];
@@ -162,6 +163,7 @@ export const loadPositionCandidatesProgressively = async (
           {
             personIds,
             planId: input.planId,
+            serviceTypeId: input.serviceTypeId,
             date: input.date,
             scheduleHistory,
           },

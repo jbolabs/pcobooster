@@ -13,6 +13,7 @@ import { PlanningCenterPlans } from "@pcobooster/api/application/planning-center
 import { requestPresentationDependencies } from "@pcobooster/api/application/presentation";
 import { loadDevBypassIdentity } from "@pcobooster/api/auth/dev-bypass";
 import { getPlanningCenterIdentityForAccount } from "@pcobooster/api/auth/planning-center-account-identity";
+import { getBlockedTimes } from "@pcobooster/api/modules/planning-center/get-blocked-times";
 import { getCandidateDetails } from "@pcobooster/api/modules/planning-center/get-candidate-details";
 import type {
   CandidateDetailsBatch,
@@ -23,7 +24,11 @@ import {
   resolveCurrentUserPersonId,
 } from "@pcobooster/api/modules/planning-center/get-current-user-scheduled-plans";
 import type { CurrentUserIdentityDependencies } from "@pcobooster/api/modules/planning-center/get-current-user-scheduled-plans";
-import { getMySchedulePage } from "@pcobooster/api/modules/planning-center/get-my-schedule";
+import {
+  getMyPastYearPage,
+  getMySchedulePage,
+} from "@pcobooster/api/modules/planning-center/get-my-schedule";
+import { getPastPlans } from "@pcobooster/api/modules/planning-center/get-past-plans";
 import {
   getPeopleDashboardActivity as getPeopleDashboardActivityData,
   getPeopleDashboardRoster as getPeopleDashboardRosterData,
@@ -56,9 +61,23 @@ import {
 } from "@pcobooster/api/modules/planning-center/presentation";
 import { searchPeople } from "@pcobooster/api/modules/planning-center/search-people";
 import type { PeopleSearchResult } from "@pcobooster/api/modules/planning-center/search-people";
+import { SONG_HISTORY_DAYS } from "@pcobooster/api/modules/planning-center/song-history";
+import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import { Server } from "@pcobooster/api/server";
-import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
-import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import type {
+  PeopleBlockedTimesInput,
+  PeoplePastPlansInput,
+} from "@pcobooster/contracts/http/people";
+import type {
+  BlockedTimesBatch,
+  MyPastYearPage,
+  MySchedulePage,
+  PastPlansBatch,
+} from "@pcobooster/contracts/http/people-schemas";
+import {
+  addCalendarDaysToDayKey,
+  formatCalendarDayInTimeZone,
+} from "@pcobooster/planning-center-models/calendar";
 import type { Blockout } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
@@ -165,6 +184,40 @@ export const getPeopleCandidateDetails = (
       resolveTimeZone: organizationTimeZone,
     });
     return presentCandidateDetails(batch, access.presentation);
+  }).pipe(withPlanningCenterFaults);
+
+export const getPeopleBlockedTimes = (
+  input: PeopleBlockedTimesInput
+): Effect.Effect<
+  BlockedTimesBatch,
+  ApplicationFault,
+  PlanningCenterAccess | PlanningCenterPeople
+> =>
+  Effect.gen(function* listBlockedTimes() {
+    return yield* getBlockedTimes(input, {
+      people: yield* PlanningCenterPeople,
+    });
+  }).pipe(withPlanningCenterFaults);
+
+/** The same reach as a song's history, which these are compared with. */
+export const getPeoplePastPlans = (
+  input: PeoplePastPlansInput
+): Effect.Effect<
+  PastPlansBatch,
+  ApplicationFault,
+  OrganizationTimeZone | PlanningCenterPeople
+> =>
+  Effect.gen(function* listPastPlans() {
+    const organizationTimeZone = yield* OrganizationTimeZone;
+    const today = formatCalendarDayInTimeZone(
+      new Date(),
+      yield* organizationTimeZone
+    );
+    return yield* getPastPlans(
+      input.personIds,
+      addCalendarDaysToDayKey(today, -SONG_HISTORY_DAYS),
+      { people: yield* PlanningCenterPeople }
+    );
   }).pipe(withPlanningCenterFaults);
 
 export const getPeopleSearch = (input: {
@@ -324,21 +377,21 @@ export const getMyScheduledPlans = (): Effect.Effect<
     return { planIds };
   }).pipe(withPlanningCenterFaults);
 
-export const getMySchedule = (
-  offset: number
-): Effect.Effect<
-  MySchedulePage,
-  ApplicationFault,
-  | OrganizationTimeZone
-  | PlanningCenterAccess
-  | PlanningCenterPeople
-  | RequestContext
-  | Server
-> =>
-  Effect.gen(function* readMySchedule() {
+/**
+ * Reads one page of the signed-in person's own schedules, given who they are and today's date in
+ * the congregation's calendar. Null when no person answers to the session, as in the demo.
+ */
+const readMyPage = <Page>(
+  read: (
+    personId: string,
+    todayKey: string,
+    people: PlanningCenterPeople["Service"]
+  ) => Effect.Effect<Page, PlanningCenterError>
+) =>
+  Effect.gen(function* readOwnPage() {
     const access = yield* PlanningCenterAccess;
     if (access.authentication.kind === "demo") {
-      return { entries: [], nextOffset: null };
+      return null;
     }
     const { request } = yield* RequestContext;
     const personId = yield* resolveCurrentUserPersonId(
@@ -347,14 +400,46 @@ export const getMySchedule = (
       yield* currentUserIdentityDependencies
     );
     if (personId === null) {
-      return { entries: [], nextOffset: null };
+      return null;
     }
     const organizationTimeZone = yield* OrganizationTimeZone;
     const orgTimeZone = yield* organizationTimeZone;
-    return yield* getMySchedulePage(
+    return yield* read(
       personId,
-      offset,
       formatCalendarDayInTimeZone(new Date(), orgTimeZone),
       yield* PlanningCenterPeople
     );
-  }).pipe(withPlanningCenterFaults);
+  });
+
+type MyPageServices =
+  | OrganizationTimeZone
+  | PlanningCenterAccess
+  | PlanningCenterPeople
+  | RequestContext
+  | Server;
+
+export const getMySchedule = (
+  offset: number
+): Effect.Effect<MySchedulePage, ApplicationFault, MyPageServices> =>
+  readMyPage((personId, todayKey, people) =>
+    getMySchedulePage(personId, offset, todayKey, people)
+  ).pipe(
+    Effect.map((page) => page ?? { entries: [], nextOffset: null }),
+    withPlanningCenterFaults
+  );
+
+/** The same reach as a song's history, which this is compared with. */
+export const getMyPastYear = (
+  offset: number
+): Effect.Effect<MyPastYearPage, ApplicationFault, MyPageServices> =>
+  readMyPage((personId, todayKey, people) =>
+    getMyPastYearPage(
+      personId,
+      offset,
+      addCalendarDaysToDayKey(todayKey, -SONG_HISTORY_DAYS),
+      people
+    )
+  ).pipe(
+    Effect.map((page) => page ?? { entries: [], nextOffset: null }),
+    withPlanningCenterFaults
+  );

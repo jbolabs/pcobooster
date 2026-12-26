@@ -9,6 +9,16 @@ export interface ClickTrack {
   readonly bar: readonly ClickLevel[];
 }
 
+/** How each click sounds, the same in every app: its pitch in hertz and how loud it is, to 1. */
+export const CLICK_SOUNDS: Record<
+  ClickLevel,
+  { readonly pitch: number; readonly volume: number }
+> = {
+  bar: { pitch: 1600, volume: 0.6 },
+  beat: { pitch: 1100, volume: 0.4 },
+  between: { pitch: 1100, volume: 0.12 },
+};
+
 const SECONDS_PER_MINUTE = 60;
 /** Tempos outside this are typing slips, not songs. */
 const SLOWEST_BPM = 20;
@@ -77,4 +87,34 @@ export const countIn = ({ bar }: ClickTrack): readonly ClickLevel[] => {
     { length: Math.ceil(SHORTEST_COUNT_IN / beats) },
     () => counted
   ).flat();
+};
+
+const HUNDREDTHS = 100;
+
+/** A typed tempo, to the hundredths Planning Center keeps; null when it isn't one. */
+export const readTempoText = (text: string): number | null => {
+  const typed = text.trim().replace(",", ".");
+  const bpm = Math.round(Number(typed) * HUNDREDTHS) / HUNDREDTHS;
+  return typed !== "" && isTempo(bpm) ? bpm : null;
+};
+
+const MS_PER_MINUTE = 60_000;
+/** Taps further apart than the slowest tempo start over. */
+const LONGEST_TAP_GAP_MS = MS_PER_MINUTE / SLOWEST_BPM;
+/** Fewer taps say little about the tempo; more than these are from before it settled. */
+const FEWEST_TAPS = 4;
+const TAPS_COUNTED = 12;
+
+/** The tempo someone taps, from the times of their taps in milliseconds. */
+export const tappedTempo = (taps: readonly number[]): number | null => {
+  const pause = taps.findLastIndex(
+    (tap, index) => tap - (taps[index - 1] ?? tap) > LONGEST_TAP_GAP_MS
+  );
+  const steady = taps.slice(Math.max(pause, 0)).slice(-TAPS_COUNTED);
+  if (steady.length < FEWEST_TAPS) {
+    return null;
+  }
+  const elapsed = Math.max(...steady) - Math.min(...steady);
+  const bpm = Math.round((MS_PER_MINUTE * (steady.length - 1)) / elapsed);
+  return isTempo(bpm) ? bpm : null;
 };

@@ -1,5 +1,4 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
-import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -9,6 +8,7 @@ import type {
   SchedulingNotificationState,
   SlotRef,
 } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
@@ -16,10 +16,14 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
+import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
@@ -31,7 +35,8 @@ import { UnsentNotificationMark } from "@/components/schedule/scheduling-notific
 import { SectionLabel } from "@/components/schedule/section-label";
 import { SelectedPositionHeader } from "@/components/schedule/selected-position-header";
 import { SomeoneElseRow } from "@/components/schedule/someone-else-row";
-import { NoPositions, TeamRoster } from "@/components/schedule/team-roster";
+import { TeamRoster } from "@/components/schedule/team-roster";
+import { ScreenfulFirst } from "@/components/screenful-first";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -40,7 +45,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { ItemList } from "@/components/ui/item";
+import { Item, ItemList } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -48,8 +53,13 @@ import { toPlanDateKey } from "@/hooks/use-position-candidates";
 import type { PositionCandidateList } from "@/hooks/use-position-candidates";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useShowScheduleHistory } from "@/hooks/use-show-schedule-history";
+import { useSongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
+import { findNextOpenPosition } from "@/lib/schedule/open-positions";
 import { cn } from "@/lib/utils";
+
+/** More people than any screen shows before scrolling. */
+const CANDIDATES_ON_SCREEN = 10;
 
 interface ScheduleViewTabProps {
   /** Shown above the positions, such as the button that suggests a lineup. */
@@ -65,13 +75,10 @@ interface ScheduleViewTabProps {
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
   onToggleTeam: (teamId: string) => void;
-  onSelectSlot: (slot: SlotRef, options?: { replace?: boolean }) => void;
+  onSelectSlot: (slot: SlotRef) => void;
   onClearSlot: () => void;
   getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
-  onAddPosition?: (
-    team: { teamId: string; teamName: string },
-    positionName: string
-  ) => SlotRef | null;
+  onAddPosition?: AddPosition;
   onScheduleSuccess?: () => void;
   onScheduleError: (message: string) => void;
 }
@@ -160,7 +167,53 @@ const TemporaryFilledPersonRow = ({
   );
 };
 
+/** Where to go once this position is full. */
+const NextOpenRow = ({
+  groups,
+  teamId,
+  positionId,
+  onSelectSlot,
+  getSlotIntentProps,
+}: {
+  groups: readonly TeamPositionGroup[] | undefined;
+  teamId: string | null;
+  positionId: string | null;
+  onSelectSlot: (slot: SlotRef) => void;
+  getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
+}) => {
+  const slot =
+    teamId === null || positionId === null
+      ? null
+      : findNextOpenPosition(groups ?? [], { teamId, positionId });
+  if (slot === null) {
+    return null;
+  }
+  return (
+    <Item
+      size="sm"
+      render={
+        <button type="button" aria-label={`Next open: ${slot.positionName}`} />
+      }
+      {...getSlotIntentProps?.(slot)}
+      onClick={() => {
+        onSelectSlot(slot);
+      }}
+    >
+      <span className="text-muted-foreground flex size-8 shrink-0 items-center justify-center">
+        <ArrowRight className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 truncate text-sm">
+        <span className="text-muted-foreground">Next open:</span>{" "}
+        <span className="font-medium">{slot.positionName}</span>
+      </span>
+    </Item>
+  );
+};
+
 interface SchedulePeopleListProps {
+  groups: readonly TeamPositionGroup[] | undefined;
+  onSelectSlot: (slot: SlotRef) => void;
+  getSlotIntentProps?: GetIntentPrefetchProps<SlotRef>;
   showHistory: boolean;
   candidateList: PositionCandidateList | null;
   selectedSlotUsesCustomPosition: boolean;
@@ -169,6 +222,8 @@ interface SchedulePeopleListProps {
   onSlot: PersonWithAvailability[];
   candidates: PersonWithAvailability[];
   exceptions: PersonWithAvailability[];
+  /** The name typed above the list. */
+  filter: string;
   selectedServiceTypeId: string | null;
   selectedPlanId: string | null;
   planReferenceDate?: Date | null;
@@ -180,7 +235,53 @@ interface SchedulePeopleListProps {
   onScheduleError: (message: string) => void;
 }
 
+/** What a candidate's row can't show yet, or at all. */
+const missingPartsOf = (list: PositionCandidateList | null) => ({
+  scorePending: list !== null && !list.complete && list.partFailure === null,
+  historyUnknown: list?.historyUnknown ?? false,
+});
+
+/** How the list is coming along, or that it didn't load. */
+const CandidateListStatus = ({
+  list,
+}: {
+  list: PositionCandidateList | null;
+}) => {
+  if (list === null) {
+    return null;
+  }
+  return list.listFailure === null ? (
+    <CandidateListProgress
+      progress={list.progress}
+      isFetching={list.isFetching}
+      isEnriching={list.isEnriching}
+      failure={list.partFailure}
+    />
+  ) : (
+    <LoadErrorAlert
+      title="Couldn’t load people for this position"
+      error={list.listFailure.error}
+      retrying={list.listFailure.retrying}
+      onRetry={list.listFailure.handleRetry}
+    />
+  );
+};
+
+/** The name typed, when nobody shown for the position has it. */
+const missingNameOf = (
+  filter: string,
+  matches: readonly PersonWithAvailability[],
+  scheduledNames: readonly string[]
+): string =>
+  matches.length > 0 ||
+  scheduledNames.some((name) => matchesSearchText(filter, name))
+    ? ""
+    : filter;
+
 const SchedulePeopleList = ({
+  groups,
+  onSelectSlot,
+  getSlotIntentProps,
   candidateList,
   selectedSlotUsesCustomPosition,
   position,
@@ -188,6 +289,7 @@ const SchedulePeopleList = ({
   onSlot,
   candidates,
   exceptions,
+  filter,
   selectedServiceTypeId,
   selectedPlanId,
   planReferenceDate = null,
@@ -200,14 +302,18 @@ const SchedulePeopleList = ({
   showHistory,
 }: SchedulePeopleListProps) => {
   const peopleLoading = candidateList?.isLoading ?? false;
-  const scorePending =
-    candidateList !== null &&
-    !candidateList.complete &&
-    candidateList.failedPartCount === 0;
+  const missingParts = missingPartsOf(candidateList);
   const revealClassName = useRevealOnLoad(peopleLoading);
-  const handleRetryCandidateList = () => {
-    candidateList?.retryFailed();
-  };
+  const songsDone = useSongsDone(
+    {
+      serviceTypeId: selectedServiceTypeId,
+      planId: selectedPlanId,
+      planDate: planReferenceDate,
+      teamName: teamName ?? "",
+      positionName: positionName ?? "",
+    },
+    [...onSlot, ...candidates].map(({ id }) => id)
+  );
   const personTileKey = (person: PersonWithAvailability) =>
     [
       person.id,
@@ -227,7 +333,7 @@ const SchedulePeopleList = ({
   const offRosterFilled = filledPeople.filter(
     (person) => !onSlotIds.has(person.personId ?? person.id)
   );
-  const open = position === null ? 0 : openSlotCount(position);
+  const open = position === null ? 0 : allOpenSlots(position);
   const filledCount = onSlot.length + offRosterFilled.length;
   const dates = showHistory ? (
     <ScheduleDayDates planReferenceDate={planReferenceDate} />
@@ -245,7 +351,8 @@ const SchedulePeopleList = ({
       teamName={teamName}
       positionName={positionName}
       oneOff={selectedSlotUsesCustomPosition}
-      scorePending={scorePending}
+      {...missingParts}
+      songsDone={songsDone}
       showHistory={showHistory}
       onScheduleSuccess={onScheduleSuccess}
       onScheduleError={onScheduleError}
@@ -259,15 +366,7 @@ const SchedulePeopleList = ({
         revealClassName
       )}
     >
-      {candidateList === null ? null : (
-        <CandidateListProgress
-          progress={candidateList.progress}
-          isFetching={candidateList.isFetching}
-          isEnriching={candidateList.isEnriching}
-          failedPartCount={candidateList.failedPartCount}
-          onRetry={handleRetryCandidateList}
-        />
-      )}
+      <CandidateListStatus list={candidateList} />
 
       {filledCount === 0 ? null : (
         <section className="flex flex-col">
@@ -290,6 +389,15 @@ const SchedulePeopleList = ({
                 onError={onScheduleError}
               />
             ))}
+            {open === 0 ? (
+              <NextOpenRow
+                groups={groups}
+                teamId={selectedTeam}
+                positionId={selectedPosition}
+                onSelectSlot={onSelectSlot}
+                getSlotIntentProps={getSlotIntentProps}
+              />
+            ) : null}
           </ItemList>
         </section>
       )}
@@ -302,16 +410,28 @@ const SchedulePeopleList = ({
               <span className="text-status-declined">{open} open</span>
             ) : null
           }
-          dates={dates}
+          dates={candidates.length > 0 ? dates : undefined}
         />
         <ItemList bleed="phone">
-          {candidates.map(renderTile)}
-          {candidates.length === 0 && selectedSlotUsesCustomPosition ? (
+          <ScreenfulFirst items={candidates} count={CANDIDATES_ON_SCREEN}>
+            {renderTile}
+          </ScreenfulFirst>
+          {candidates.length === 0 &&
+          filter === "" &&
+          selectedSlotUsesCustomPosition ? (
             <p className="text-muted-foreground px-4 py-2.5 text-sm">
               This position has no roster. Search for anyone below.
             </p>
           ) : null}
           <SomeoneElseRow
+            missingName={missingNameOf(
+              filter,
+              [...candidates, ...exceptions],
+              [
+                ...onSlot.map((person) => person.fullName),
+                ...offRosterFilled.map((person) => person.name),
+              ]
+            )}
             serviceTypeId={selectedServiceTypeId}
             planId={selectedPlanId}
             teamId={selectedTeam}
@@ -344,14 +464,10 @@ const useNameFilter = (
   people: PersonWithAvailability[],
   filter: string
 ): PersonWithAvailability[] =>
-  useMemo(() => {
-    const normalized = filter.trim().toLowerCase();
-    return normalized
-      ? people.filter((person) =>
-          person.fullName.toLowerCase().includes(normalized)
-        )
-      : people;
-  }, [people, filter]);
+  useMemo(
+    () => people.filter(({ fullName }) => matchesSearchText(filter, fullName)),
+    [people, filter]
+  );
 
 const ScheduleViewContent = ({
   rosterAction,
@@ -399,14 +515,8 @@ const ScheduleViewContent = ({
     [teamPositionGroups, selectedTeam, selectedPosition]
   );
 
-  const hasSelectedPosition =
-    selectedPosition !== null && selectedPosition !== "";
-
   const handleSelectSlot = (slot: SlotRef) => {
-    // Switching from the phone sheet replaces the slot so Back still returns to the list.
-    onSelectSlot(slot, {
-      replace: !isWidePickerLayout && hasSelectedPosition,
-    });
+    onSelectSlot(slot);
     if (!isWidePickerLayout) {
       setPickerOpen(false);
     }
@@ -460,74 +570,61 @@ const ScheduleViewContent = ({
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 sm:gap-4 lg:h-full">
-        {hasSelectedPosition ? (
-          <>
-            <SelectedPositionHeader
-              slotControls={
-                selectedSlotInfo &&
-                selectedServiceTypeId !== null &&
-                selectedPlanId !== null ? (
-                  <NeededSlotsStepper
-                    serviceTypeId={selectedServiceTypeId}
-                    planId={selectedPlanId}
-                    position={selectedSlotInfo.position}
-                  />
-                ) : null
-              }
-              info={selectedSlotInfo}
-              tiredness={teamTiredness}
-              showHistory={showHistory}
-              onShowHistoryChange={setShowHistory}
-              onOpenPicker={() => {
-                setPickerOpen(true);
-              }}
-              onBack={onClearSlot}
-              hasSlots={hasSlots}
-              teamPositionsLoading={teamPositionsLoading}
-              filter={filter}
-              onFilterChange={setFilter}
-            />
-
-            <PageScrollArea besidePane>
-              <SchedulePeopleList
-                showHistory={showHistory}
-                candidateList={candidateList}
-                selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
-                position={selectedSlotInfo?.position ?? null}
-                notificationStates={notificationStates}
-                onSlot={onSlot}
-                candidates={filteredCandidates}
-                exceptions={filteredExceptions}
-                selectedServiceTypeId={selectedServiceTypeId}
-                selectedPlanId={selectedPlanId}
-                planReferenceDate={planReferenceDate}
-                selectedTeam={selectedTeam}
-                selectedPosition={selectedPosition}
-                teamName={selectedSlotInfo?.teamName}
-                positionName={selectedSlotInfo?.positionName}
-                onScheduleSuccess={onScheduleSuccess}
-                onScheduleError={onScheduleError}
+        <SelectedPositionHeader
+          slotControls={
+            selectedSlotInfo &&
+            selectedServiceTypeId !== null &&
+            selectedPlanId !== null ? (
+              <NeededSlotsStepper
+                serviceTypeId={selectedServiceTypeId}
+                planId={selectedPlanId}
+                position={selectedSlotInfo.position}
               />
-            </PageScrollArea>
-          </>
-        ) : (
-          <>
-            <section
-              aria-label="Positions"
-              className="flex min-h-0 flex-1 flex-col lg:hidden"
-            >
-              {positionList({ reorderable: false })}
-            </section>
-            {/* Wide layouts open the first position as soon as positions load. */}
-            <div className="max-lg:hidden">
-              <CandidateListSkeleton />
-            </div>
-          </>
-        )}
+            ) : null
+          }
+          info={selectedSlotInfo}
+          tiredness={teamTiredness}
+          showHistory={showHistory}
+          onShowHistoryChange={setShowHistory}
+          onOpenPicker={() => {
+            setPickerOpen(true);
+          }}
+          onBack={onClearSlot}
+          hasSlots={hasSlots}
+          teamPositionsLoading={teamPositionsLoading}
+          filter={filter}
+          onFilterChange={setFilter}
+        />
+
+        <PageScrollArea besidePane>
+          <SchedulePeopleList
+            groups={teamPositionGroups}
+            onSelectSlot={handleSelectSlot}
+            getSlotIntentProps={getSlotIntentProps}
+            showHistory={showHistory}
+            candidateList={candidateList}
+            selectedSlotUsesCustomPosition={selectedSlotUsesCustomPosition}
+            position={selectedSlotInfo?.position ?? null}
+            notificationStates={notificationStates}
+            onSlot={onSlot}
+            candidates={filteredCandidates}
+            exceptions={filteredExceptions}
+            filter={deferredFilter.trim()}
+            selectedServiceTypeId={selectedServiceTypeId}
+            selectedPlanId={selectedPlanId}
+            planReferenceDate={planReferenceDate}
+            selectedTeam={selectedTeam}
+            selectedPosition={selectedPosition}
+            teamName={selectedSlotInfo?.teamName}
+            positionName={selectedSlotInfo?.positionName}
+            onScheduleSuccess={onScheduleSuccess}
+            onScheduleError={onScheduleError}
+          />
+        </PageScrollArea>
       </div>
 
       <Drawer
-        open={pickerOpen && !isWidePickerLayout && hasSelectedPosition}
+        open={pickerOpen && !isWidePickerLayout}
         onOpenChange={setPickerOpen}
         showSwipeHandle
       >
@@ -538,7 +635,7 @@ const ScheduleViewContent = ({
               Choose a team position for this plan.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex min-h-0 flex-1 flex-col px-4">
+          <div className="flex min-h-0 flex-1 flex-col px-4 pt-4">
             {positionList({ reorderable: false })}
           </div>
         </DrawerContent>
@@ -547,20 +644,10 @@ const ScheduleViewContent = ({
   );
 };
 
-export const ScheduleViewTab = (props: ScheduleViewTabProps) => {
-  const { selectedPosition, teamPositionGroups, teamPositionsLoading } = props;
-  const hasPosition = selectedPosition !== null && selectedPosition !== "";
-  if (
-    !teamPositionsLoading &&
-    !hasPosition &&
-    (teamPositionGroups ?? []).length === 0
-  ) {
-    return <NoPositions />;
-  }
-  return (
-    <ScheduleViewContent
-      key={`${props.selectedTeam}:${props.selectedPosition}`}
-      {...props}
-    />
-  );
-};
+/** One position's people, with the rest of the lineup beside them. */
+export const ScheduleViewTab = (props: ScheduleViewTabProps) => (
+  <ScheduleViewContent
+    key={`${props.selectedTeam}:${props.selectedPosition}`}
+    {...props}
+  />
+);

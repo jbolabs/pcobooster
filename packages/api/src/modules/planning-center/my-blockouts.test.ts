@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
-  addMyBlockout,
+  addWholeDayBlockout,
   getMyBlockoutDatesPage,
   getMyBlockoutsPage,
 } from "./my-blockouts";
@@ -137,11 +137,11 @@ describe(getMyBlockoutDatesPage, () => {
   });
 });
 
-describe(addMyBlockout, () => {
+describe(addWholeDayBlockout, () => {
   it("blocks whole organization days across the end of daylight saving", async () => {
     const sent: object[] = [];
     await Effect.runPromise(
-      addMyBlockout(
+      addWholeDayBlockout(
         "person-7",
         { startDay: "2026-10-31", endDay: "2026-11-01", reason: "Away" },
         ZONE,

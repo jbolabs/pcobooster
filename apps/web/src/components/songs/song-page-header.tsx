@@ -72,7 +72,7 @@ export const SongPageHeader = ({
             className={buttonVariants({
               variant: "outline",
               size: "icon-sm",
-              className: "shrink-0 max-md:size-9 max-md:rounded-full",
+              className: "shrink-0",
             })}
           />
         }

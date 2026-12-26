@@ -1,7 +1,11 @@
+import type { PlanNoteCategory } from "@pcobooster/contracts/http/catalog";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
+  briefClockLabel,
   briefOrder,
+  briefStartLabel,
   briefTeams,
+  briefText,
   briefTimes,
 } from "@pcobooster/planning-center-models/plan-brief";
 import type {
@@ -13,15 +17,34 @@ import type {
 import {
   formatDuration,
   formatTimeOfDay,
-  summarizeTimes,
 } from "@pcobooster/planning-center-models/plan-overview";
+import { keyTransitions } from "@pcobooster/planning-center-models/plan-set-insights";
+import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
+import { rehearsalLines } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
+import {
+  itemChangeNote,
+  removedSongs,
+} from "@pcobooster/planning-center-models/seen-songs";
+import {
+  removedTimeNotes,
+  timeChangeNote,
+} from "@pcobooster/planning-center-models/seen-times";
+import type { SeenTimes } from "@pcobooster/planning-center-models/seen-times";
 import type {
   PlanItem,
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { Clock3, ListMusic, Printer, UsersRound } from "lucide-react";
+import {
+  Check,
+  Clock3,
+  Copy,
+  ListMusic,
+  Printer,
+  UsersRound,
+} from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -29,9 +52,19 @@ import { PageScrollArea } from "@/components/page-shell";
 import { PrintedPages } from "@/components/printed-pages";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import type { ReadQueryState } from "@/components/query-data-boundary";
+import { ItemLeaders } from "@/components/schedule/item-leaders";
+import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
+import { PlanNotes, PlanNotesPanel } from "@/components/schedule/plan-notes";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
+import {
+  RehearseList,
+  RehearsePanel,
+} from "@/components/schedule/rehearse-first";
 import { SongSheet } from "@/components/schedule/set-pages";
 import { TeamNotes } from "@/components/schedule/team-notes";
+import { NewSongMark } from "@/components/songs/new-song-mark";
+import { RemovedSongs } from "@/components/songs/removed-songs";
+import { SongLink } from "@/components/songs/song-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -47,11 +80,20 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
+import { useCopyText } from "@/hooks/use-copy-text";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useOwnSongNotes } from "@/hooks/use-own-song-notes";
 import { usePlanItems } from "@/hooks/use-plan-items";
+import { usePlanNotes } from "@/hooks/use-plan-notes";
+import { useSeenSongs } from "@/hooks/use-seen-songs";
+import { useSeenTimes } from "@/hooks/use-seen-times";
 import { useSetCharts } from "@/hooks/use-set-charts";
+import { usePlanNewSongs } from "@/hooks/use-song-histories";
+import { useRehearseFirst } from "@/hooks/use-song-newcomers";
 import { ReplayMask } from "@/lib/replay-mask";
+import { isUpcoming } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
 /** Names the plan on paper, where the page's own header isn't printed. */
@@ -59,6 +101,8 @@ export interface BriefHeading {
   title: string;
   detail: string;
 }
+
+const NO_ITEMS: readonly PlanItem[] = [];
 
 /** Where the brief is read: in panels like the plan's other views, or as plain type on paper. */
 type Surface = "screen" | "paper";
@@ -85,8 +129,17 @@ const Section = ({
   </section>
 );
 
-const Nothing = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground text-sm">{children}</p>
+/** `row` takes the place of a panel's rows, which bring their own padding. */
+const Nothing = ({
+  children,
+  row = false,
+}: {
+  children: ReactNode;
+  row?: boolean;
+}) => (
+  <p className={cn("text-muted-foreground text-sm", row && "px-3.5 py-3")}>
+    {children}
+  </p>
 );
 
 /** Names a run of rows: a tinted band across the panel, or small capitals on paper. */
@@ -105,7 +158,19 @@ const RowsSkeleton = () => (
   </div>
 );
 
-const Times = ({ times }: { times: readonly BriefTime[] }) => {
+const ChangedTime = ({ note }: { note: string | null }) =>
+  note === null ? null : (
+    <span className="text-status-scheduled block text-xs">{note}</span>
+  );
+
+const Times = ({
+  times,
+  seen,
+}: {
+  times: readonly BriefTime[];
+  /** What changed since the reader last looked; never on paper. */
+  seen?: SeenTimes;
+}) => {
   const timeZone = useOrganizationTimeZone();
   if (times.length === 0) {
     return <Nothing>No times yet</Nothing>;
@@ -114,60 +179,136 @@ const Times = ({ times }: { times: readonly BriefTime[] }) => {
     formatCalendarDateLabel(startsAt, timeZone, "weekdayMonthDay")
   );
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
       {[...days].map(([day, dayTimes]) => (
         <Fragment key={day}>
           {days.size === 1 ? null : (
-            <div className="text-muted-foreground col-span-full pt-1 text-xs font-medium first:pt-0">
+            <div className="text-muted-foreground col-span-full pt-2 text-xs font-medium first:pt-0">
               {day}
             </div>
           )}
-          {dayTimes.map((time) => (
-            <div key={time.id} className="col-span-full grid grid-cols-subgrid">
-              <dt className="font-medium tabular-nums">
-                {formatTimeOfDay(time.startsAt, timeZone)}
-              </dt>
-              <dd>
-                {time.name}
-                {time.called.length === 0 ? null : (
-                  <span className="text-muted-foreground block text-xs">
-                    {time.called.join(", ")}
-                  </span>
-                )}
-              </dd>
-            </div>
-          ))}
+          <dl className="col-span-full grid grid-cols-subgrid gap-y-1">
+            {dayTimes.map((time) => (
+              <div
+                key={time.id}
+                className="col-span-full grid grid-cols-subgrid"
+              >
+                <dt className="font-medium tabular-nums">
+                  {formatTimeOfDay(time.startsAt, timeZone)}
+                </dt>
+                <dd>
+                  {time.name}
+                  <ChangedTime
+                    note={timeChangeNote(seen?.[time.id], timeZone)}
+                  />
+                  {time.called.length === 0 ? null : (
+                    <span className="text-muted-foreground block text-xs">
+                      {time.called.join(", ")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Fragment>
       ))}
-    </dl>
+    </div>
   );
 };
 
-/** A song opens in Practice, where its chart and recordings are. */
+/** The times on screen, with what changed since the reader last looked. */
+const ScreenTimes = ({
+  times,
+  groups,
+  planId,
+}: {
+  times: readonly PlanTime[];
+  groups: readonly TeamPositionGroup[];
+  planId: string;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const seen = useSeenTimes(planId, times, { shown: true });
+  return (
+    <>
+      <Times times={briefTimes(times, groups)} seen={seen} />
+      {removedTimeNotes(seen, timeZone).map(({ id, text }) => (
+        <ChangedTime key={id} note={text} />
+      ))}
+    </>
+  );
+};
+
+/**
+ * A song opens in Practice, where its chart and recordings are, or on its song page in the
+ * plan's key while Practice is off.
+ */
 const ItemTitle = ({ item, plan }: { item: BriefItem; plan: PlanRef }) => {
   const practiceEnabled = useFeatureEnabled("practice");
-  return item.kind === "song" && practiceEnabled ? (
-    <Link
-      to="/services/$serviceTypeId/plans/$planId/$view"
-      params={{ ...plan, view: "practice" }}
-      search={{ item: item.id }}
-      className="underline-offset-4 hover:underline"
+  if (item.kind === "song" && practiceEnabled) {
+    return (
+      <Link
+        to="/services/$serviceTypeId/plans/$planId/$view"
+        params={{ ...plan, view: "practice" }}
+        search={{ item: item.id }}
+        className="underline-offset-4 hover:underline"
+      >
+        {item.title}
+      </Link>
+    );
+  }
+  return item.song === null ? (
+    item.title
+  ) : (
+    <SongLink
+      songId={item.song.id}
+      arrangementId={item.song.arrangementId}
+      keyId={item.song.keyId}
     >
       {item.title}
-    </Link>
+    </SongLink>
+  );
+};
+
+/** A hard key change, with ideas for it behind it on screen. */
+const KeyChange = ({
+  note,
+  transition,
+}: {
+  note: string | null;
+  transition: KeyTransition | null;
+}) => {
+  if (note === null) {
+    return null;
+  }
+  return transition === null ? (
+    <p className="text-status-scheduled text-xs">{note}</p>
   ) : (
-    item.title
+    <span className="-ml-2.5 self-start">
+      <KeyTransitionPopover labeled transition={transition} />
+    </span>
   );
 };
 
 const OrderItem = ({
   item,
   plan,
+  change,
+  isNew,
+  ownNote,
+  transition,
   chartMissing,
   surface,
 }: {
   item: BriefItem;
   plan: PlanRef;
+  /** "Now in A, was G", when the song changed since the reader last looked. */
+  change: string | null;
+  /** Whether the church hasn't sung it in the past year. */
+  isNew: boolean;
+  /** "You last did this in G, Oct 4", or that it is the reader's first time. */
+  ownNote: string | null;
+  /** The key change into the song, to open ideas for it; null on paper, which only names it. */
+  transition: KeyTransition | null;
   chartMissing: boolean;
   surface: Surface;
 }) => {
@@ -193,15 +334,14 @@ const OrderItem = ({
       )}
     >
       <span className="text-muted-foreground tabular-nums">
-        {item.startsAt === null
-          ? null
-          : formatTimeOfDay(item.startsAt, timeZone)}
+        {briefStartLabel(item, timeZone)}
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5 max-[19rem]:order-last max-[19rem]:col-span-full">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-medium">
             <ItemTitle item={item} plan={plan} />
           </span>
+          {isNew ? <NewSongMark /> : null}
           {item.key === null ? null : (
             <span className="font-semibold">{item.key}</span>
           )}
@@ -210,10 +350,15 @@ const OrderItem = ({
               {item.arrangement}
             </span>
           )}
+          <ItemLeaders leaders={item.leaders} className="text-xs" />
         </p>
-        {item.keyChange === null ? null : (
-          <p className="text-status-scheduled text-xs">{item.keyChange}</p>
+        {change === null ? null : (
+          <p className="text-status-scheduled text-xs">{change}</p>
         )}
+        {ownNote === null ? null : (
+          <p className="text-muted-foreground text-xs">{ownNote}</p>
+        )}
+        <KeyChange note={item.keyChange} transition={transition} />
         {chartMissing ? (
           <p className="text-status-scheduled text-xs">No chart to print</p>
         ) : null}
@@ -227,7 +372,7 @@ const OrderItem = ({
         )}
         <TeamNotes notes={item.notes} />
       </div>
-      <span className="text-muted-foreground text-right tabular-nums">
+      <span className="text-muted-foreground text-right tabular-nums max-[19rem]:col-start-3">
         {item.length === null ? null : formatDuration(item.length)}
       </span>
     </li>
@@ -239,15 +384,27 @@ const Order = ({
   plan,
   surface,
   missingCharts,
+  changes,
+  newSongs,
+  ownNotes,
+  transitions,
 }: {
   items: readonly BriefItem[];
   plan: PlanRef;
   surface: Surface;
   /** On paper with the charts behind it: the songs whose chart couldn't come along. */
   missingCharts?: ReadonlySet<string>;
+  /** What changed since the reader last looked, by item; never on paper. */
+  changes?: ReadonlyMap<string, string>;
+  /** The songs new to the church, by item; never on paper, which goes to other people. */
+  newSongs?: ReadonlySet<string>;
+  /** What a song is to the reader, by item; never on paper either. */
+  ownNotes?: ReadonlyMap<string, string>;
+  /** The key change into each song, by item; never on paper, where nothing opens. */
+  transitions?: ReadonlyMap<string, KeyTransition>;
 }) =>
   items.length === 0 ? (
-    <Nothing>Nothing in the order yet</Nothing>
+    <Nothing row={surface === "screen"}>Nothing in the order yet</Nothing>
   ) : (
     <ol
       className={cn(
@@ -261,11 +418,64 @@ const Order = ({
           item={item}
           plan={plan}
           surface={surface}
+          change={changes?.get(item.id) ?? null}
+          isNew={newSongs?.has(item.id) === true}
+          ownNote={ownNotes?.get(item.id) ?? null}
+          transition={transitions?.get(item.id) ?? null}
           chartMissing={missingCharts?.has(item.id) === true}
         />
       ))}
     </ol>
   );
+
+/** The order on screen, with what changed since the reader last looked and what is new. */
+const ScreenOrder = ({
+  items,
+  briefItems,
+  plan,
+  planDate,
+}: {
+  items: readonly PlanItem[];
+  briefItems: readonly BriefItem[];
+  plan: PlanRef;
+  planDate: Date | null;
+}) => {
+  const { ref, beenOnScreen } = useBeenOnScreen<HTMLDivElement>();
+  const newSongs = usePlanNewSongs(items, planDate, beenOnScreen);
+  const ownNotes = useOwnSongNotes(
+    items,
+    beenOnScreen && planDate !== null && isUpcoming(planDate.toISOString())
+  );
+  const seen = useSeenSongs(plan.serviceTypeId, plan.planId, beenOnScreen);
+  const transitions = new Map(
+    keyTransitions(items.toSorted((a, b) => a.sequence - b.sequence)).map(
+      (transition) => [transition.toItemId, transition]
+    )
+  );
+  const changes = new Map(
+    items.flatMap((item): [string, string][] => {
+      const note = itemChangeNote(item, seen);
+      return note === null ? [] : [[item.id, note]];
+    })
+  );
+  return (
+    <div ref={ref}>
+      <Order
+        items={briefItems}
+        plan={plan}
+        surface="screen"
+        changes={changes}
+        newSongs={newSongs}
+        ownNotes={ownNotes}
+        transitions={transitions}
+      />
+      <RemovedSongs
+        songs={removedSongs(seen)}
+        className="border-border/60 border-t px-3.5 py-2.5"
+      />
+    </div>
+  );
+};
 
 const Position = ({ position }: { position: BriefPosition }) => (
   <div className="col-span-full grid grid-cols-subgrid">
@@ -298,7 +508,7 @@ const Teams = ({
   surface: Surface;
 }) =>
   teams.length === 0 ? (
-    <Nothing>No one is scheduled yet</Nothing>
+    <Nothing row={surface === "screen"}>No one is scheduled yet</Nothing>
   ) : (
     <div
       className={cn(
@@ -339,7 +549,7 @@ const TeamSection = ({
   <Panel>
     <PanelHeading icon={<UsersRound />} title="Team" />
     <PanelBody>
-      <QueryDataBoundary query={query} title="Couldn't load the team">
+      <QueryDataBoundary query={query} title="Couldn’t load the team">
         {query.data === undefined ? (
           <RowsSkeleton />
         ) : (
@@ -350,30 +560,37 @@ const TeamSection = ({
   </Panel>
 );
 
-/** Which service the order's clock follows, when the plan has more than one. */
-const clockLabel = (
-  times: readonly PlanTime[],
-  timeZone: string
-): string | null => {
-  const [first, second] = summarizeTimes(times).times.filter(
-    ({ timeType }) => timeType === "service"
+const NotesSection = ({
+  query,
+}: {
+  query: ReadQueryState<PlanNoteCategory[]>;
+}) => {
+  const categories = query.data ?? [];
+  return query.error === null && categories.length === 0 ? null : (
+    <PlanNotesPanel>
+      <QueryDataBoundary query={query} title="Couldn’t load notes">
+        {categories.length === 0 ? null : (
+          <PlanNotes categories={categories} surface="screen" />
+        )}
+      </QueryDataBoundary>
+    </PlanNotesPanel>
   );
-  return first === undefined || second === undefined
-    ? null
-    : `${formatTimeOfDay(first.startsAt, timeZone)} service`;
 };
 
 interface BriefData {
   items: readonly PlanItem[];
   times: readonly PlanTime[];
   groups: readonly TeamPositionGroup[];
+  /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
+  notes: readonly PlanNoteCategory[] | null;
+  rehearsal: Rehearsal | null;
 }
 
 /** The brief laid out for one sheet of paper. */
 const PaperBrief = ({
   heading,
   plan,
-  data: { items, times, groups },
+  data: { items, times, groups, notes, rehearsal },
   missingCharts,
 }: {
   heading: BriefHeading;
@@ -391,24 +608,77 @@ const PaperBrief = ({
         <p className="text-muted-foreground text-sm">{heading.detail}</p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-x-8">
-        <Section title="Order" detail={clockLabel(times, timeZone)}>
-          <Order
-            items={briefOrder(items, times)}
-            plan={plan}
-            surface="paper"
-            missingCharts={missingCharts}
-          />
-        </Section>
+        {/* The order is usually the shorter column, so notes under it keep the brief on one page. */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <Section
+            title="Order"
+            detail={briefClockLabel(items, times, timeZone)}
+          >
+            <Order
+              items={briefOrder(items, times, groups)}
+              plan={plan}
+              surface="paper"
+              missingCharts={missingCharts}
+            />
+          </Section>
+          {notes?.length === 0 ? null : (
+            <Section title="Notes">
+              {notes === null ? (
+                <Nothing>Couldn’t load the notes</Nothing>
+              ) : (
+                <PlanNotes categories={notes} surface="paper" />
+              )}
+            </Section>
+          )}
+        </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Times">
             <Times times={briefTimes(times, groups)} />
           </Section>
+          {rehearsal === null ? null : (
+            <Section title="Rehearse first">
+              <RehearseList rehearsal={rehearsal} surface="paper" />
+            </Section>
+          )}
           <Section title="Team">
             <Teams teams={briefTeams(groups)} surface="paper" />
           </Section>
         </div>
       </div>
     </section>
+  );
+};
+
+/** Copies the times, songs, and team as plain text, ready for a group chat. */
+const CopyBrief = ({
+  heading,
+  data: { items, times, groups, rehearsal },
+}: {
+  heading: BriefHeading;
+  data: BriefData;
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const { copied, copy } = useCopyText("Your browser blocked copying.");
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => {
+        void copy(
+          briefText(
+            heading,
+            items,
+            times,
+            groups,
+            timeZone,
+            rehearsal === null ? [] : rehearsalLines(rehearsal)
+          )
+        );
+      }}
+    >
+      {copied ? <Check /> : <Copy />}
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </Button>
   );
 };
 
@@ -497,10 +767,13 @@ const PrintBrief = ({
 export const PlanBriefTab = ({
   serviceTypeId,
   planId,
+  planDate,
   heading,
   teamPositionsQuery,
   planTimesQuery,
 }: PlanRef & {
+  /** Null until the plan has loaded. */
+  planDate: Date | null;
   heading: BriefHeading | null;
   teamPositionsQuery: ReadQueryState<TeamPositionGroup[]>;
   planTimesQuery: ReadQueryState<PlanTime[]>;
@@ -511,6 +784,16 @@ export const PlanBriefTab = ({
   const { data: items } = planItemsQuery;
   const { data: times } = planTimesQuery;
   const { data: groups } = teamPositionsQuery;
+  const rehearsal = useRehearseFirst({
+    serviceTypeId,
+    planDate,
+    items: items ?? NO_ITEMS,
+    groups,
+    times,
+  });
+  const notesQuery = usePlanNotes(serviceTypeId, planId);
+  const notes =
+    notesQuery.data ?? (notesQuery.error === null ? undefined : null);
   return (
     <PageScrollArea>
       <div className="@container">
@@ -521,18 +804,26 @@ export const PlanBriefTab = ({
               <PanelBody>
                 <QueryDataBoundary
                   query={planTimesQuery}
-                  title="Couldn't load times"
+                  title="Couldn’t load times"
                 >
                   {times === undefined ? (
                     <RowsSkeleton />
                   ) : (
                     <PanelSection>
-                      <Times times={briefTimes(times, groups ?? [])} />
+                      <ScreenTimes
+                        times={times}
+                        groups={groups ?? []}
+                        planId={planId}
+                      />
                     </PanelSection>
                   )}
                 </QueryDataBoundary>
               </PanelBody>
             </Panel>
+            <div className="empty:hidden @max-3xl:hidden">
+              <RehearsePanel rehearsal={rehearsal} />
+            </div>
+            <NotesSection query={notesQuery} />
             <div className="@max-3xl:hidden">
               <TeamSection query={teamPositionsQuery} />
             </div>
@@ -541,38 +832,51 @@ export const PlanBriefTab = ({
             <PanelHeading
               icon={<ListMusic />}
               title="Order"
-              summary={clockLabel(times ?? [], timeZone) ?? undefined}
+              summary={
+                briefClockLabel(items ?? [], times ?? [], timeZone) ?? undefined
+              }
               action={
                 heading !== null &&
                 items !== undefined &&
                 times !== undefined &&
-                groups !== undefined ? (
-                  <PrintBrief
-                    heading={heading}
-                    plan={plan}
-                    data={{ items, times, groups }}
-                  />
+                groups !== undefined &&
+                notes !== undefined ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <CopyBrief
+                      heading={heading}
+                      data={{ items, times, groups, notes, rehearsal }}
+                    />
+                    <PrintBrief
+                      heading={heading}
+                      plan={plan}
+                      data={{ items, times, groups, notes, rehearsal }}
+                    />
+                  </div>
                 ) : undefined
               }
             />
             <PanelBody>
               <QueryDataBoundary
                 query={planItemsQuery}
-                title="Couldn't load the order"
+                title="Couldn’t load the order"
               >
                 {items === undefined ? (
                   <RowsSkeleton />
                 ) : (
-                  <Order
-                    items={briefOrder(items, times ?? [])}
+                  <ScreenOrder
+                    key={planId}
+                    items={items}
+                    briefItems={briefOrder(items, times ?? [], groups)}
                     plan={plan}
-                    surface="screen"
+                    planDate={planDate}
                   />
                 )}
               </QueryDataBoundary>
             </PanelBody>
           </Panel>
-          <div className="@3xl:hidden">
+          {/* Read after the page, so on a phone it comes under the order rather than pushing it down. */}
+          <div className="flex min-w-0 flex-col gap-3 @3xl:hidden">
+            <RehearsePanel rehearsal={rehearsal} />
             <TeamSection query={teamPositionsQuery} />
           </div>
         </div>

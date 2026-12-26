@@ -15,13 +15,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 const candidateNameWidths = ["8rem", "10rem", "7rem", "9rem", "6rem", "11rem"];
 
 export const PlanHeaderSkeleton = () => (
-  <header className="mb-3 shrink-0 sm:mb-5">
+  <header className="mb-1 shrink-0">
     <div className="flex min-w-0 items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:h-7 sm:flex-row sm:items-center sm:gap-3 md:h-8">
-        <Skeleton variant="control" className="h-5 w-56 max-w-full sm:h-6" />
-        <Skeleton variant="control" className="h-4 w-36 sm:h-6 sm:w-44" />
+      <div className="flex h-11 min-w-0 flex-1 flex-col justify-center gap-1.5 @4xl:h-8 @4xl:flex-row @4xl:items-center @4xl:justify-start @4xl:gap-3">
+        <Skeleton variant="control" className="h-5 w-40 @4xl:h-6 @4xl:w-56" />
+        <Skeleton variant="control" className="h-3.5 w-64 @4xl:h-6 @4xl:w-44" />
       </div>
-      <Skeleton variant="control" className="size-7 shrink-0" />
+      <Skeleton variant="control" className="size-8 shrink-0" />
     </div>
   </header>
 );
@@ -222,7 +222,7 @@ export const PracticeTabSkeleton = () => (
 const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
 
 export const PlanAgendaSkeleton = () => (
-  <div className="flex flex-col">
+  <div data-tour-loading className="flex flex-col">
     <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
     <Panel>
       <PanelBody>

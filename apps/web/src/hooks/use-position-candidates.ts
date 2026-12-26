@@ -1,6 +1,7 @@
 import {
   batchHasAnswered,
   callForQuery,
+  isQueryFresh,
   speculativeQuery,
 } from "@pcobooster/client/query";
 import type {
@@ -36,7 +37,9 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadServiceTypes } from "@/hooks/use-service-types";
-import { isQueryFresh } from "@/lib/intent-prefetch";
+import { isWaiting } from "@/lib/is-waiting";
+import { readFailureOf } from "@/lib/load-failure";
+import type { LoadFailure } from "@/lib/load-failure";
 import {
   readCachedCandidateAvailability,
   readCachedPlanWindowHistory,
@@ -50,6 +53,7 @@ import {
   useHydrateQueryFromCache,
 } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 import { productClient } from "@/product-client";
 
 /**
@@ -123,13 +127,22 @@ export const createPlanWindowHistoryQueryOptions = (dateKey: string) => ({
     const serviceTypes = await loadServiceTypes(context.client);
     // Each call is its own Worker invocation within the per-call request budget, and each
     // takes the query's priority at the time it is sent.
+    const rosters = windowRostersOf(context.client).startRead();
     const calls = await readPlanWindowHistory(
       serviceTypes.map(({ id }) => id),
       async (serviceTypeId, continuation) =>
-        await callForQuery(context, productClient, (api) =>
-          api.people.planWindowHistory({
-            payload: { date: dateKey, serviceTypeId, continuation },
-          })
+        rosters.complete(
+          serviceTypeId,
+          await callForQuery(context, productClient, (api) =>
+            api.people.planWindowHistory({
+              payload: {
+                date: dateKey,
+                serviceTypeId,
+                knownPlanIds: rosters.knownPlanIds(serviceTypeId),
+                continuation,
+              },
+            })
+          )
         )
     );
     writeCachedPlanWindowHistory(dateKey, calls);
@@ -139,6 +152,7 @@ export const createPlanWindowHistoryQueryOptions = (dateKey: string) => ({
 });
 
 interface CandidateDetailsRequest {
+  serviceTypeId: string;
   personIds: readonly string[];
   planId: string;
   dateKey: string;
@@ -150,7 +164,13 @@ interface CandidateDetailsRequest {
  * details someone or reads another of someone's pages.
  */
 const fetchCandidateDetails = async (
-  { personIds, planId, dateKey, scheduleHistory }: CandidateDetailsRequest,
+  {
+    personIds,
+    serviceTypeId,
+    planId,
+    dateKey,
+    scheduleHistory,
+  }: CandidateDetailsRequest,
   context: QueryFunctionContext,
   continuation?: CandidateDetailsBatch["continuation"]
 ): Promise<CandidateDetail[]> => {
@@ -159,6 +179,7 @@ const fetchCandidateDetails = async (
       params: { planId },
       payload: {
         personIds: [...personIds],
+        serviceTypeId,
         date: dateKey,
         scheduleHistory,
         continuation,
@@ -175,7 +196,7 @@ const fetchCandidateDetails = async (
   return [
     ...batch.people,
     ...(await fetchCandidateDetails(
-      { personIds: deferred, planId, dateKey, scheduleHistory },
+      { personIds: deferred, serviceTypeId, planId, dateKey, scheduleHistory },
       context,
       batch.continuation
     )),
@@ -185,16 +206,16 @@ const fetchCandidateDetails = async (
 export const createCandidateDetailsQueryOptions = (
   request: CandidateDetailsRequest
 ) => ({
-  // Blockouts depend only on the date; schedule history also on the plan it is matched to.
   queryKey: queryKeys.candidateDetails(
     request.dateKey,
-    request.scheduleHistory ? request.planId : null,
+    request.planId,
+    request.scheduleHistory,
     request.personIds
   ),
   queryFn: async (context: QueryFunctionContext) => {
     const details = await fetchCandidateDetails(request, context);
     if (!request.scheduleHistory) {
-      writeCachedCandidateAvailability(request.dateKey, details);
+      writeCachedCandidateAvailability(request, details);
     }
     return details;
   },
@@ -224,6 +245,7 @@ export const prefetchPositionCandidates = async (
           speculativeQuery(
             createCandidateDetailsQueryOptions({
               personIds,
+              serviceTypeId: slot.serviceTypeId,
               planId: slot.planId,
               dateKey: slot.dateKey,
               scheduleHistory,
@@ -293,7 +315,7 @@ export const loadScoredCandidates = async (
   if (first === undefined) {
     return [];
   }
-  const { planId, dateKey } = first;
+  const { serviceTypeId, planId, dateKey } = first;
   const [windowCalls, ...rosters] = await Promise.all([
     readWindows(queryClient, historyDateKeys ?? [dateKey]),
     ...slots.map(
@@ -315,6 +337,7 @@ export const loadScoredCandidates = async (
         await queryClient.query(
           createCandidateDetailsQueryOptions({
             personIds: batch,
+            serviceTypeId,
             planId,
             dateKey,
             scheduleHistory,
@@ -345,15 +368,12 @@ const combineDetailQueries = (
   results: readonly UseQueryResult<CandidateDetail[]>[]
 ) => ({
   details: collectCandidateDetails(results.map(({ data }) => data)),
-  failedCount: results.filter(({ isError }) => isError).length,
-  isFetching: results.some(({ isFetching }) => isFetching),
-  retryFailed: () => {
-    for (const result of results) {
-      if (result.isError) {
-        void result.refetch();
-      }
-    }
-  },
+  reads: results.map(({ data, error, isFetching, refetch }) => ({
+    data,
+    error,
+    isFetching,
+    refetch,
+  })),
 });
 
 /**
@@ -375,8 +395,12 @@ export interface PositionCandidateList {
   /** Candidates are showing while history or availability still loads. */
   isEnriching: boolean;
   isFetching: boolean;
-  failedPartCount: number;
-  retryFailed: () => void;
+  /** Why there is no list at all; null while one shows or is on its way. */
+  listFailure: LoadFailure | null;
+  /** Why some history or availability is missing from the list. */
+  partFailure: LoadFailure | null;
+  /** The weeks around the plan didn't load, so an empty history means nothing. */
+  historyUnknown: boolean;
 }
 
 /**
@@ -463,6 +487,7 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
         : batches.map((personIds) =>
             createCandidateDetailsQueryOptions({
               personIds,
+              serviceTypeId: slot.serviceTypeId,
               planId: slot.planId,
               dateKey: slot.dateKey,
               scheduleHistory,
@@ -477,7 +502,7 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
       const options = detailsOptions[index];
       if (options !== undefined) {
         hydrateQueryFromCache(queryClient, options.queryKey, () =>
-          readCachedCandidateAvailability(slot.dateKey, personIds)
+          readCachedCandidateAvailability(slot, personIds)
         );
       }
     }
@@ -525,19 +550,9 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     [candidates, details, scheduleHistory, slot, windowHistory]
   );
 
-  const historyFailed = historyQuery.isError;
-  const { refetch: refetchHistory } = historyQuery;
-  const { retryFailed: retryFailedDetails } = detailQueries;
-  const retryFailed = useCallback(() => {
-    if (historyFailed) {
-      void refetchHistory();
-    }
-    retryFailedDetails();
-  }, [historyFailed, refetchHistory, retryFailedDetails]);
-
   const complete = list?.complete ?? false;
-  const failedPartCount = (historyFailed ? 1 : 0) + detailQueries.failedCount;
-  const isEnriching = list !== undefined && !complete && failedPartCount === 0;
+  const partFailure = readFailureOf([historyQuery, ...detailQueries.reads]);
+  const isEnriching = list !== undefined && !complete && partFailure === null;
   const isHoldingForScores = useScoreHold(
     slot === null ? null : `${slot.planId}:${slot.teamId}:${slot.positionId}`,
     list !== undefined,
@@ -547,13 +562,14 @@ export const usePositionCandidates = (slot: CandidateSlot | null) => {
     people: list?.people,
     complete,
     progress: list?.progress,
-    isLoading: candidatesQuery.isLoading || isHoldingForScores,
+    isLoading: isWaiting(candidatesQuery) || isHoldingForScores,
     isEnriching,
     isFetching:
       candidatesQuery.isFetching ||
       historyQuery.isFetching ||
-      detailQueries.isFetching,
-    failedPartCount,
-    retryFailed,
+      detailQueries.reads.some(({ isFetching }) => isFetching),
+    listFailure: readFailureOf([candidatesQuery]),
+    partFailure,
+    historyUnknown: readFailureOf([historyQuery]) !== null,
   } satisfies PositionCandidateList;
 };

@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
 import {
   assignPersonMutationOptions,
   formatScheduleClientError,
@@ -23,7 +24,7 @@ export interface SeatFailure {
 }
 
 interface AddedPerson {
-  planId: string;
+  seat: OpenRosterSeat;
   personId: string;
   planPersonId: string;
 }
@@ -77,11 +78,11 @@ export const useFillLineup = ({
 
   const undo = async (people: readonly AddedPerson[]) => {
     let failed = 0;
-    await inSequence(people, async ({ planId, personId, planPersonId }) => {
+    await inSequence(people, async ({ seat, personId, planPersonId }) => {
       try {
         await remove({
           planPersonId,
-          context: { serviceTypeId, planId, personId },
+          context: { serviceTypeId, planId: seat.planId, personId },
         });
       } catch {
         failed += 1;
@@ -89,7 +90,7 @@ export const useFillLineup = ({
     });
     if (failed > 0) {
       toast.error(
-        `Couldn't remove ${failed} ${failed === 1 ? "person" : "people"}`
+        `Couldn’t remove ${failed} ${failed === 1 ? "person" : "people"}`
       );
     }
   };
@@ -108,7 +109,7 @@ export const useFillLineup = ({
         added.add(seat.key);
         if (isNonEmptyString(data.id)) {
           people.push({
-            planId: seat.planId,
+            seat,
             personId: person.id,
             planPersonId: data.id,
           });
@@ -122,7 +123,7 @@ export const useFillLineup = ({
             message:
               error instanceof Error
                 ? formatScheduleClientError(error)
-                : "Failed to schedule",
+                : "Couldn’t schedule them.",
           });
         }
       }
@@ -132,12 +133,16 @@ export const useFillLineup = ({
     if (failures.size > 0) {
       // The rows say why, but the dialog may be closed by now.
       toast.error(
-        `Couldn't add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
+        `Couldn’t add ${failures.size} ${failures.size === 1 ? "person" : "people"}`
       );
       return;
     }
     onFilled();
-    toast(`Added ${added.size} ${added.size === 1 ? "person" : "people"}`, {
+    // Someone can take two seats.
+    const count =
+      new Set(people.map(({ personId }) => personId)).size || added.size;
+    toast(`Added ${count} ${count === 1 ? "person" : "people"}`, {
+      duration: REMOVAL_UNDO_WINDOW_MS,
       action:
         people.length === 0
           ? undefined

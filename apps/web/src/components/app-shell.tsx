@@ -1,10 +1,8 @@
 import {
-  AiChat02Icon,
   ArrowDown01Icon,
   Calendar04Icon,
   CalendarUserIcon,
   HelpCircleIcon,
-  ListMusicIcon,
   KeyboardIcon,
   LaptopIcon,
   Logout01Icon,
@@ -19,7 +17,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
-import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
@@ -35,18 +32,22 @@ import { CommandPaletteProvider } from "@/components/command-palette/command-pal
 import { HotkeyChord } from "@/components/hotkey-chord";
 import { MobileHeader } from "@/components/mobile-menu";
 import {
+  OfflineStatus,
+  WaitingChangesGuard,
+} from "@/components/offline-status";
+import {
   OnboardingProvider,
   useOnboarding,
 } from "@/components/onboarding/onboarding-provider";
-import { SkipToPage } from "@/components/page-shell";
+import { FocusKeeper, SkipToPage } from "@/components/page-shell";
 import { ParentLink } from "@/components/parent-link";
 import { planViewIcons } from "@/components/plan-view-icons";
+import { SavesFieldOnLeave } from "@/components/saves-field-on-leave";
+import { LeaderSearchProvider } from "@/components/schedule/leader-search-provider";
 import { SidebarBrandMark } from "@/components/sidebar-brand-mark";
 import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { SidebarFeedback } from "@/components/sidebar-feedback";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
-import type { SidebarTabGroupItem } from "@/components/sidebar-tab-group";
-import { SidebarTabGroup } from "@/components/sidebar-tab-group";
 import { SidebarToggleHotkey } from "@/components/sidebar-toggle-hotkey";
 import { useTheme } from "@/components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -98,10 +99,11 @@ import {
   useAccountsQuery,
 } from "@/hooks/use-account-panel";
 import { useSongTitle } from "@/hooks/use-chord-chart-song";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePersonName } from "@/hooks/use-people-dashboard-person";
+import { usePlanParent } from "@/hooks/use-plan-parent";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
+import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import {
   COMMAND_PALETTE_HOTKEY,
   SHORTCUTS_PALETTE_HOTKEY,
@@ -113,6 +115,7 @@ import {
   getPlanViewLabel,
   parseDetailRoute,
   planViews,
+  planViewTab,
 } from "@/lib/app-routes";
 import { presentationMode } from "@/lib/build-settings";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -126,8 +129,6 @@ const themeOptions = [
   { value: "dark", label: "Dark", icon: Moon02Icon },
   { value: "system", label: "System", icon: LaptopIcon },
 ] as const;
-
-type ServicesSidebarKey = "services" | PlanView;
 
 const AppInsetChromeHeader = ({ children }: { children: ReactNode }) => {
   const { open, isMobile } = useSidebar();
@@ -169,7 +170,7 @@ const PlanViewTabs = () => {
       className="flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain"
     >
       {views.map((view) => {
-        const active = planRoute.view === view;
+        const active = planViewTab(planRoute.view) === view;
         return (
           <Link
             key={view}
@@ -178,10 +179,9 @@ const PlanViewTabs = () => {
             search
             replace
             aria-current={active ? "page" : undefined}
-            data-tour={`plan-view-${view}`}
             className={headerTabClass(active)}
           >
-            {/* Beside the sidebar on a tablet, six tabs only fit without their icons. */}
+            {/* Beside the sidebar on a tablet, the tabs only fit without their icons. */}
             <SidebarNavIcon
               icon={planViewIcons[view]}
               className="size-4 @max-3xl:hidden"
@@ -223,20 +223,27 @@ const DetailBreadcrumbLabel = ({ detail }: { detail: DetailRoute }) => {
 const AppTopBar = () => {
   const pathname = usePathname();
   const planRoute = usePlanRoute();
+  const planParent = usePlanParent();
   const detail = parseDetailRoute(pathname);
-  const pageLabel = getAppSectionLabel(getAppSection(pathname));
+  const section = getAppSection(pathname);
 
   if (planRoute !== null) {
     return (
       <div className="flex w-full min-w-0 items-center gap-1">
-        <ParentLink to="/services" className={headerTabClass(false)}>
-          <ChevronLeft className="size-4" aria-hidden />
-          <span>Services</span>
-        </ParentLink>
-        <span aria-hidden className="bg-border mx-1 h-4 w-px shrink-0" />
+        {/* This narrow only beside the open sidebar, which has the same link. */}
+        <div className="flex shrink-0 items-center gap-1 @max-2xl:hidden">
+          <ParentLink to={planParent.to} className={headerTabClass(false)}>
+            <ChevronLeft className="size-4" aria-hidden />
+            <span>{planParent.label}</span>
+          </ParentLink>
+          <span aria-hidden className="bg-border mx-1 h-4 w-px" />
+        </div>
         <PlanViewTabs />
       </div>
     );
+  }
+  if (section === null) {
+    return null;
   }
 
   return (
@@ -266,6 +273,7 @@ const AppTopBar = () => {
                           to="/songs/$songId"
                           params={{ songId: detail.songSubpage.songId }}
                           search={(previous) => previous}
+                          activeOptions={{ exact: true }}
                         />
                       }
                     >
@@ -281,7 +289,7 @@ const AppTopBar = () => {
             </>
           ) : (
             <BreadcrumbItem>
-              <BreadcrumbPage>{pageLabel}</BreadcrumbPage>
+              <BreadcrumbPage>{getAppSectionLabel(section)}</BreadcrumbPage>
             </BreadcrumbItem>
           )}
         </BreadcrumbList>
@@ -300,9 +308,7 @@ const SidebarAccountPanel = ({
     themeOptions.find((option) => option.value === theme) ?? themeOptions[2];
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { openReview, restricted } = useAccessReview();
-  const { openWelcome, startPlanTour } = useOnboarding();
-  const planRoute = usePlanRoute();
-  const assistantEnabled = useFeatureEnabled("assistant");
+  const { startWelcome } = useOnboarding();
   const {
     data,
     demo,
@@ -315,7 +321,7 @@ const SidebarAccountPanel = ({
 
   return (
     <SidebarMenu>
-      <SidebarMenuItem data-tour="account-menu">
+      <SidebarMenuItem>
         <DropdownMenu
           open={accountMenuOpen}
           onOpenChange={(open) => {
@@ -442,19 +448,9 @@ const SidebarAccountPanel = ({
               </DropdownMenuItem>
             )}
 
-            {assistantEnabled && !demo ? (
-              <DropdownMenuItem render={<Link to="/connect" />}>
-                <SidebarNavIcon
-                  icon={AiChat02Icon}
-                  className="text-muted-foreground"
-                />
-                <span className="flex-1">AI assistants</span>
-              </DropdownMenuItem>
-            ) : null}
-
             <DropdownMenuItem
               onSelect={() => {
-                openWelcome();
+                startWelcome();
               }}
             >
               <SidebarNavIcon
@@ -463,20 +459,6 @@ const SidebarAccountPanel = ({
               />
               <span className="flex-1">Getting started</span>
             </DropdownMenuItem>
-
-            {planRoute === null ? null : (
-              <DropdownMenuItem
-                onSelect={() => {
-                  startPlanTour();
-                }}
-              >
-                <SidebarNavIcon
-                  icon={ListMusicIcon}
-                  className="text-muted-foreground"
-                />
-                <span className="flex-1">Tour this plan</span>
-              </DropdownMenuItem>
-            )}
 
             <DropdownMenuItem
               onSelect={() => {
@@ -536,59 +518,15 @@ const SidebarAccountPanel = ({
   );
 };
 
-const servicesRootItem: SidebarTabGroupItem<ServicesSidebarKey> = {
-  key: "services",
-  label: "Services",
-  link: <Link to="/services" />,
-  icon: Calendar04Icon,
+const useNavFeatures = () => {
+  const { people, songs } = useSectionAccess();
+  return {
+    // A demo visitor is not a person in the demo church, so they have no schedule.
+    myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
+    peopleNavEnabled: people,
+    songsNavEnabled: songs,
+  };
 };
-
-const ServicesSidebarMenuItem = () => {
-  const pathname = usePathname();
-  const planRoute = usePlanRoute();
-  const views = useEnabledPlanViews(planViews);
-  const servicesViewItems: SidebarTabGroupItem<ServicesSidebarKey>[] =
-    planRoute === null
-      ? [servicesRootItem]
-      : [
-          servicesRootItem,
-          ...views.map((view) => ({
-            key: view,
-            label: getPlanViewLabel(view),
-            // Keeps the selected slot across views.
-            link: (
-              <Link
-                to="/services/$serviceTypeId/plans/$planId/$view"
-                params={{ ...planRoute, view }}
-                search
-              />
-            ),
-            icon: planViewIcons[view],
-          })),
-        ];
-  let servicesActiveKey: ServicesSidebarKey | null = null;
-  if (planRoute !== null) {
-    servicesActiveKey = planRoute.view;
-  } else if (getAppSection(pathname) === "services") {
-    servicesActiveKey = "services";
-  }
-
-  return (
-    <SidebarTabGroup
-      activeKey={servicesActiveKey}
-      fallbackItem={servicesRootItem}
-      isGrouped={planRoute !== null}
-      items={servicesViewItems}
-    />
-  );
-};
-
-const useNavFeatures = () => ({
-  // A demo visitor is not a person in the demo church, so they have no schedule.
-  myScheduleNavEnabled: useAccountsQuery().data?.demo !== true,
-  peopleNavEnabled: useFeatureEnabled("people"),
-  songsNavEnabled: useFeatureEnabled("chordCharts"),
-});
 
 const AppSidebar = ({
   myScheduleNavEnabled,
@@ -614,7 +552,7 @@ const AppSidebar = ({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
+              <SidebarMenuItem data-tour="search">
                 <SidebarMenuButton
                   type="button"
                   tooltip="Search"
@@ -625,14 +563,24 @@ const AppSidebar = ({
                   <HotkeyChord
                     id="sidebar-search"
                     binding={COMMAND_PALETTE_HOTKEY}
+                    className="pointer-coarse:hidden"
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem data-tour="nav-services">
-                <ServicesSidebarMenuItem />
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={
+                    <Link to="/services" activeOptions={{ exact: true }} />
+                  }
+                  isActive={getAppSection(pathname) === "services"}
+                  tooltip="Services"
+                >
+                  <SidebarNavIcon icon={Calendar04Icon} />
+                  <span>Services</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               {myScheduleNavEnabled ? (
-                <SidebarMenuItem>
+                <SidebarMenuItem data-tour="my-schedule">
                   <SidebarMenuButton
                     render={<Link to="/my-schedule" />}
                     isActive={pathname.startsWith("/my-schedule")}
@@ -644,7 +592,7 @@ const AppSidebar = ({
                 </SidebarMenuItem>
               ) : null}
               {peopleNavEnabled ? (
-                <SidebarMenuItem data-tour="nav-people">
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/people" />}
                     isActive={pathname.startsWith("/people")}
@@ -656,7 +604,7 @@ const AppSidebar = ({
                 </SidebarMenuItem>
               ) : null}
               {songsNavEnabled ? (
-                <SidebarMenuItem data-tour="nav-songs">
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link to="/songs" />}
                     isActive={pathname.startsWith("/songs")}
@@ -719,11 +667,11 @@ const PresentationModeBadge = () => (
   </span>
 );
 
-const mobileBackLinkClassName = buttonVariants({
-  variant: "ghost",
-  size: "lg",
-  className: "-ml-2 min-w-0 gap-0.5 pl-1.5 text-base",
-});
+// A song's title can be longer than the header, and Search keeps its place beside it.
+const mobileBackLinkClassName = cn(
+  buttonVariants({ variant: "ghost", size: "lg" }),
+  "-ml-2 min-w-0 shrink gap-0.5 pl-1.5 text-base"
+);
 
 /** Back to the section, or from a song's chart back to the song. */
 const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
@@ -734,6 +682,7 @@ const MobileBackLink = ({ detail }: { detail: DetailRoute }) => {
         to="/songs/$songId"
         params={{ songId: detail.songSubpage.songId }}
         search={(previous) => previous}
+        activeOptions={{ exact: true }}
         className={mobileBackLinkClassName}
       >
         <ChevronLeft className="size-5" aria-hidden />
@@ -778,6 +727,7 @@ const MobileChromeHeader = () => {
         variant="ghost"
         size="icon-lg"
         aria-label="Search"
+        data-tour="search"
         className={cn(!presentationMode && "ml-auto")}
         onClick={openPalette}
       >
@@ -809,25 +759,31 @@ export const AppShell = ({ children }: { children: ReactNode }): ReactNode => {
       >
         <OnboardingProvider>
           <CommandPaletteProvider>
-            <SkipToPage />
-            <SidebarToggleHotkey />
-            <AppSidebar
-              myScheduleNavEnabled={myScheduleNavEnabled}
-              peopleNavEnabled={peopleNavEnabled}
-              songsNavEnabled={songsNavEnabled}
-            />
-            <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
-              <AppInsetChromeHeader>
-                <SidebarChromeTrigger when="inset" />
-                <AppTopBar />
-                <DemoBadge />
-                {presentationMode ? <PresentationModeBadge /> : null}
-              </AppInsetChromeHeader>
-              <MobileChromeHeader />
-              <div className="page-gutters flex flex-1 flex-col md:min-h-0">
-                <AppShellContent>{children}</AppShellContent>
-              </div>
-            </SidebarInset>
+            <LeaderSearchProvider>
+              <SkipToPage />
+              <FocusKeeper />
+              <WaitingChangesGuard />
+              <SavesFieldOnLeave />
+              <SidebarToggleHotkey />
+              <AppSidebar
+                myScheduleNavEnabled={myScheduleNavEnabled}
+                peopleNavEnabled={peopleNavEnabled}
+                songsNavEnabled={songsNavEnabled}
+              />
+              <SidebarInset className="@container md:min-h-0 md:overflow-hidden">
+                <AppInsetChromeHeader>
+                  <SidebarChromeTrigger when="inset" />
+                  <AppTopBar />
+                  <OfflineStatus className="ml-auto shrink-0" />
+                  <DemoBadge />
+                  {presentationMode ? <PresentationModeBadge /> : null}
+                </AppInsetChromeHeader>
+                <MobileChromeHeader />
+                <div className="page-gutters flex flex-1 flex-col md:min-h-0">
+                  <AppShellContent>{children}</AppShellContent>
+                </div>
+              </SidebarInset>
+            </LeaderSearchProvider>
           </CommandPaletteProvider>
         </OnboardingProvider>
       </SidebarProvider>

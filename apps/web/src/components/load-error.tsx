@@ -11,9 +11,10 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { useRefusedReview } from "@/hooks/use-refused-review";
 
 const LOAD_FAILED_MESSAGE =
-  "Planning Center didn't answer. Try again in a moment.";
+  "Planning Center didn’t answer. Try again in a moment.";
 
 interface LoadErrorProps {
   /** What is missing, such as "Couldn't load songs". */
@@ -28,23 +29,35 @@ const describeError = (error: Error | null): string =>
     ? LOAD_FAILED_MESSAGE
     : failureMessage(error, LOAD_FAILED_MESSAGE);
 
-const RetryButton = ({
+/** Tries again, or opens the access review when limited access is why, since trying won’t help. */
+const NextStepButton = ({
+  error,
   retrying,
   onRetry,
   size,
-}: Pick<LoadErrorProps, "retrying" | "onRetry"> & {
+}: Pick<LoadErrorProps, "error" | "retrying" | "onRetry"> & {
   size: "sm" | "default";
-}) => (
-  <Button
-    type="button"
-    variant="outline"
-    size={size}
-    disabled={retrying}
-    onClick={onRetry}
-  >
-    {retrying ? "Trying again…" : "Try again"}
-  </Button>
-);
+}) => {
+  const openReview = useRefusedReview(error);
+  if (openReview !== null) {
+    return (
+      <Button type="button" variant="outline" size={size} onClick={openReview}>
+        Your access
+      </Button>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size={size}
+      disabled={retrying}
+      onClick={onRetry}
+    >
+      {retrying ? "Trying again…" : "Try again"}
+    </Button>
+  );
+};
 
 /** One part of a page didn't load; the rest stays usable around it. */
 export const LoadErrorAlert = ({
@@ -58,7 +71,12 @@ export const LoadErrorAlert = ({
     <AlertTitle>{title}</AlertTitle>
     <AlertDescription>
       <p>{describeError(error)}</p>
-      <RetryButton retrying={retrying} onRetry={onRetry} size="sm" />
+      <NextStepButton
+        error={error}
+        retrying={retrying}
+        onRetry={onRetry}
+        size="sm"
+      />
     </AlertDescription>
   </Alert>
 );
@@ -76,12 +94,19 @@ export const LoadErrorPage = ({
 }) => (
   <Empty role="alert">
     <EmptyHeader>
-      <EmptyTitle>{title}</EmptyTitle>
+      <EmptyTitle>
+        <h2>{title}</h2>
+      </EmptyTitle>
       <EmptyDescription>{describeError(error)}</EmptyDescription>
     </EmptyHeader>
     <EmptyContent>
       <div className="flex flex-wrap justify-center gap-2">
-        <RetryButton retrying={retrying} onRetry={onRetry} size="default" />
+        <NextStepButton
+          error={error}
+          retrying={retrying}
+          onRetry={onRetry}
+          size="default"
+        />
         {action}
       </div>
     </EmptyContent>

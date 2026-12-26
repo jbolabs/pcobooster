@@ -1,4 +1,4 @@
-import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { parseKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import {
   chartSections,
   chordsOverWords,
@@ -6,15 +6,21 @@ import {
 import type { ChartSection } from "@pcobooster/planning-center-models/chord-chart-lines";
 import {
   adjacentStep,
+  instrumentKey,
   stepPosition,
   stepTextSize,
 } from "@pcobooster/planning-center-models/practice";
-import type { ChartTextSize } from "@pcobooster/planning-center-models/practice";
+import type {
+  ChartTextSize,
+  SongPractice,
+  TransposingInstrument,
+} from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 
+import { NoChart } from "@/components/practice/no-chart";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
   PracticeClickButton,
@@ -29,8 +35,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import type { AllPlanFiles } from "@/hooks/use-all-plan-files";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import type { ClickControls } from "@/hooks/use-practice-click";
 import { useSongPractice } from "@/hooks/use-song-practice";
@@ -54,11 +60,20 @@ const isOnChart = (event: PointerEvent<HTMLElement>) =>
   event.target.closest("[data-stage-chart]") !== null;
 
 /** What a player checks before counting in: the key heard, the capo, and the tempo. */
-const cues = (item: PlanItem, song: { key?: string; capo: number }): string => {
+const cues = (
+  item: PlanItem,
+  song: SongPractice,
+  instrument: TransposingInstrument | undefined
+): string => {
+  const key = song.key ?? item.key?.startingKey ?? null;
+  const sounding = parseKey(key);
   const { arrangement } = item;
   const bpm = arrangement?.bpm ?? null;
   return [
-    song.key ?? item.key?.startingKey,
+    key,
+    sounding === null || instrument === undefined
+      ? null
+      : `Written ${instrumentKey(sounding, instrument).name}`,
     song.capo === 0 ? null : `Capo ${String(song.capo)}`,
     bpm === null ? null : `${String(bpm)} bpm`,
     arrangement?.meter,
@@ -167,8 +182,7 @@ interface StageViewProps {
   planId: string;
   items: readonly PlanItem[];
   item: PlanItem;
-  files: readonly PlanFile[];
-  filesLoading: boolean;
+  planFiles: AllPlanFiles;
   click: ClickControls | null;
   onSelect: (item: PlanItem) => void;
 }
@@ -178,13 +192,12 @@ const StageSong = ({
   planId,
   items,
   item,
-  files,
-  filesLoading,
+  planFiles,
   click,
   onSelect,
 }: StageViewProps) => {
   const { prefs, updatePrefs, song } = useSongPractice(item);
-  const { arrangement, loading } = useArrangementChart(item);
+  const { arrangement, loading, failure } = useArrangementChart(item);
   const previous = adjacentStep(items, item, "previous");
   const next = adjacentStep(items, item, "next");
   // Read ahead, so the next song is already here when the set reaches it.
@@ -202,14 +215,20 @@ const StageSong = ({
         ? null
         : chartSections(
             chordsOverWords(
-              readSongChart({ arrangement, item, song, mode: prefs.mode }).lines
+              readSongChart({
+                arrangement,
+                item,
+                song,
+                instrument: prefs.instrument,
+                mode: prefs.mode,
+              }).lines
             )
           ),
-    [arrangement, item, song, prefs.mode]
+    [arrangement, item, song, prefs.instrument, prefs.mode]
   );
   const chartFile =
     arrangement === null && !loading
-      ? practiceFiles(files, item).charts[0]
+      ? practiceFiles(planFiles.files, item).charts[0]
       : undefined;
 
   const step = (target: PlanItem, at: number) => {
@@ -263,7 +282,9 @@ const StageSong = ({
   };
 
   const position = stepPosition(items, item);
-  const detail = cues(item, song);
+  // Files, and charts without a key of their own, stay in concert pitch.
+  const canMove = parseKey(arrangement?.chordChartKey) !== null;
+  const detail = cues(item, song, canMove ? prefs.instrument : undefined);
   return (
     <DialogContent
       variant="stage"
@@ -335,14 +356,10 @@ const StageSong = ({
       )}
       {sections === null && chartFile === undefined ? (
         <div className="flex flex-1 items-center justify-center">
-          {loading || filesLoading ? (
+          {loading || planFiles.loading ? (
             <Spinner aria-label="Loading chart" />
           ) : (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No chart</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <NoChart item={item} failure={failure ?? planFiles.failure} />
           )}
         </div>
       ) : null}

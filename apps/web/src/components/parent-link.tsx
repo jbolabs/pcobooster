@@ -13,13 +13,15 @@ export const ParentLink = ({
   onClick,
   ...props
 }: Omit<ComponentProps<"a">, "href"> & {
-  to: "/services" | "/people" | "/songs";
+  to: "/services" | "/people" | "/songs" | "/my-schedule";
 }) => {
   const router = useRouter();
   return (
     <Link
       {...props}
       to={to}
+      // A page below the list is not the list, so the link is not `aria-current`.
+      activeOptions={{ exact: true }}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented || !isPlainClick(event)) {

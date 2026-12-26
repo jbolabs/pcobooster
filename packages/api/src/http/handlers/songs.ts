@@ -1,10 +1,14 @@
 import {
   addChordChartSong,
+  addKeyToArrangement,
+  renameArrangementKey,
   commitChordChartSave,
   createChordChart,
   prepareChordChartSave,
   readChordChartPdf,
   readChordChartSong,
+  saveArrangementDetails,
+  saveSongDetails,
   searchChordChartLyrics,
 } from "@pcobooster/api/application/chord-charts";
 import {
@@ -15,8 +19,11 @@ import {
   suggestRunSheetSongs,
 } from "@pcobooster/api/application/run-sheet";
 import {
+  addFileToSong,
+  addLinkToSong,
   readSongAttachmentLink,
   readSongAttachments,
+  removeFileFromSong,
 } from "@pcobooster/api/application/song-attachments";
 import { readSongLibrary } from "@pcobooster/api/application/song-library";
 import { preparedWrite } from "@pcobooster/api/http/write";
@@ -34,6 +41,15 @@ export const SongHandlers = Layer.mergeAll(
       .handle("schedule", ({ params }) => getRunSheetSongSchedule(params))
       .handle("options", ({ params }) => getRunSheetSongOptions(params))
       .handle("attachments", ({ params }) => readSongAttachments(params))
+      .handle("addAttachment", ({ params, query, payload }) =>
+        addFileToSong({ ...params, ...query }, payload)
+      )
+      .handle("addLink", ({ params, payload }) =>
+        addLinkToSong({ ...params, ...payload })
+      )
+      .handle("removeAttachment", ({ params, query }) =>
+        removeFileFromSong({ ...params, ...query })
+      )
       .handle("attachmentLink", ({ params, query }) =>
         readSongAttachmentLink({ ...params, ...query })
       )
@@ -47,8 +63,20 @@ export const SongHandlers = Layer.mergeAll(
           commitChordChartSave
         )
       )
+      .handle("updateDetails", ({ params, payload }) =>
+        saveArrangementDetails({ ...params, ...payload })
+      )
+      .handle("addKey", ({ params, payload }) =>
+        addKeyToArrangement({ ...params, ...payload })
+      )
+      .handle("renameKey", ({ params, payload }) =>
+        renameArrangementKey({ ...params, ...payload })
+      )
       .handle("create", ({ params, payload }) =>
         createChordChart({ ...params, ...payload })
+      )
+      .handle("updateSong", ({ params, payload }) =>
+        saveSongDetails({ ...params, ...payload })
       )
       .handle("createSong", ({ payload }) => addChordChartSong(payload))
       .handle("pdf", ({ params, query }) =>

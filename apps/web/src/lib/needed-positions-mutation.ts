@@ -9,7 +9,7 @@ import { savedTeamPositions } from "@/lib/plan-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 
 interface NeededPositionEdit {
-  position: Pick<TeamPosition, "id" | "teamId" | "name">;
+  position: TeamPosition;
   change: "add" | "remove";
 }
 
@@ -18,7 +18,14 @@ export const neededPositionsMutationOptions = (
   serviceTypeId: string,
   planId: string,
   adjust: (edit: NeededPositionEdit) => Promise<{ openCount: number }>,
-  onError: () => void
+  {
+    onError: showFailure,
+    onClosed,
+  }: {
+    onError: (error: Error) => void;
+    /** The position's last open slot was removed. */
+    onClosed: (position: TeamPosition) => void;
+  }
 ) => {
   const queryKey = queryKeys.teamPositions(serviceTypeId, planId, null);
   const mutationKey = [
@@ -65,13 +72,16 @@ export const neededPositionsMutationOptions = (
         ),
       };
     },
-    onError: (_error, { position }, context) => {
+    onError: (error, { position }, context) => {
       updatePosition(position, (open) => open - (context?.delta ?? 0));
-      onError();
+      showFailure(error);
     },
-    onSuccess: ({ openCount }, { position }) => {
+    onSuccess: ({ openCount }, { position, change }) => {
       if (queryClient.isMutating({ mutationKey }) === 1) {
         updatePosition(position, () => openCount);
+      }
+      if (change === "remove" && openCount === 0) {
+        onClosed(position);
       }
     },
     onSettled: async () => {

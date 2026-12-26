@@ -9,12 +9,12 @@ appId: com.pcobooster.ios
     direction: DOWN
 - tapOn:
     id: "assign-someone-else"
-- assertVisible: "Someone Else"
+- assertVisible: "Someone else"
 - tapOn:
     id: "assign-search-people"
 - inputText: "June"
 - tapOn: "Add June Albright"
-- assertNotVisible: "Someone Else"
+- assertNotVisible: "Someone else"
 # A one-off person lands on the slot as pending, off the roster.
 - scrollUntilVisible:
     element:

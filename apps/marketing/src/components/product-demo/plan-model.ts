@@ -45,6 +45,26 @@ export const parseLength = (text: string): number | null => {
 export const formatLength = (seconds: number): string =>
   `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, "0")}`;
 
+/** When each item starts, in seconds from the service's start: "before" items lead up to it. */
+export const itemStarts = (
+  items: readonly DemoPlanItem[]
+): Map<string, number> => {
+  const total = (when: DemoPlanItem["when"]) =>
+    items.reduce(
+      (sum, item) => sum + (item.when === when ? item.seconds : 0),
+      0
+    );
+  const next = { pre: -total("pre"), during: 0, post: total("during") };
+  const starts = new Map<string, number>();
+  for (const item of items) {
+    if (item.kind !== "header") {
+      starts.set(item.id, next[item.when]);
+      next[item.when] += item.seconds;
+    }
+  }
+  return starts;
+};
+
 export type PlanItemPatch = Partial<
   Pick<DemoPlanItem, "title" | "notes" | "songKey" | "seconds" | "when">
 >;

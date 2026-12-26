@@ -205,7 +205,7 @@ describe("faults", () => {
       body: {
         _tag: "InvalidInput",
         message:
-          "We couldn't save this change. Please try again. If it keeps failing, contact support.",
+          "We couldn’t save this change. Please try again. If it keeps failing, contact support.",
         planningCenterValidation: {
           code: null,
           detail: "can not be longer than 24 hours",
@@ -295,7 +295,7 @@ describe("faults", () => {
     }).toStrictEqual({ statuses: [400, 400], errors: [] });
     await expect(read.json()).resolves.toMatchObject({
       _tag: "InvalidInput",
-      message: "Planning Center didn't accept that change: invalid filter",
+      message: "Planning Center didn’t accept that change: invalid filter",
     });
     expect(reports).toStrictEqual([]);
   });
@@ -333,7 +333,7 @@ describe("faults", () => {
     });
     await expect(response.json()).resolves.toStrictEqual({
       _tag: "InvalidInput",
-      message: "Planning Center didn't accept that change: is invalid",
+      message: "Planning Center didn’t accept that change: is invalid",
       planningCenterValidation: null,
     });
     expect(reports).toStrictEqual([]);
@@ -417,12 +417,18 @@ describe("faults", () => {
         code: "INTERNAL_SERVER_ERROR",
       },
     });
-    expect(reports[0]?.fields).toMatchObject({
-      procedure: "access.me",
-      requestId: "request-123",
-      status: 500,
-    });
-    expect(reports[0]?.error.message).toBe("private database diagnostic");
+    // One report for each of the two calls.
+    expect(reports).toMatchObject([
+      {
+        fields: {
+          procedure: "access.me",
+          requestId: "request-123",
+          status: 500,
+        },
+        error: { message: "private database diagnostic" },
+      },
+      { fields: { procedure: "access.me", status: 500 } },
+    ]);
   });
 
   it("still answers when error reporting fails", async () => {

@@ -118,7 +118,7 @@ const TimePickerField = ({
   invalid = false,
   onChange,
 }: TimePickerFieldProps) => (
-  <Field className="min-w-0 flex-1">
+  <Field className="min-w-28 flex-1">
     <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Input
       type="time"
@@ -166,7 +166,7 @@ const PlanTimeRangeInlineFields = ({
         }}
       />
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <TimePickerField
           id={`${idPrefix}-start-time`}
           label="Start"
@@ -248,31 +248,30 @@ export const PlanTimeNameField = ({
   />
 );
 
+const NO_GROUPS: TeamPositionGroup[] = [];
+
 export const PlanTimeAssignmentField = ({
   edit,
   variant,
   groups,
-  loading,
   onCommitEdit,
 }: PlanTimeFieldProps & {
-  groups: TeamPositionGroup[];
-  loading: boolean;
+  /** Undefined until the plan's teams load. */
+  groups: TeamPositionGroup[] | undefined;
 }) => (
   <TimeAssignmentSelector
-    groups={groups}
+    groups={groups ?? NO_GROUPS}
+    known={groups !== undefined}
     variant={variant}
     value={{
       teamIds: edit.assignedTeamIds,
       positionIds: edit.assignedPositionIds,
-      neededPositionIds: edit.assignedNeededPositionIds,
       planPersonIds: edit.assignedPlanPersonIds,
     }}
-    disabled={loading}
     onChange={(assignment) => {
       onCommitEdit({
         assignedTeamIds: assignment.teamIds,
         assignedPositionIds: assignment.positionIds,
-        assignedNeededPositionIds: assignment.neededPositionIds,
         assignedPlanPersonIds: assignment.planPersonIds,
       });
     }}
@@ -318,7 +317,7 @@ export const PlanTimeRangePopoverEditor = ({
           <Button
             type="button"
             variant="ghost"
-            className="w-full justify-start"
+            className="w-full justify-start max-[19rem]:h-auto max-[19rem]:pointer-coarse:h-auto"
             data-invalid={invalid || undefined}
             aria-label={`Edit time, ${[day, time].filter(Boolean).join(", ")}`}
             aria-expanded={open}
@@ -327,16 +326,14 @@ export const PlanTimeRangePopoverEditor = ({
       >
         <span
           className={cn(
-            "flex min-w-0 gap-3 tabular-nums",
+            "flex min-w-0 flex-wrap gap-x-3 text-left leading-tight tabular-nums max-[19rem]:py-1.5",
             invalid && "text-destructive"
           )}
         >
-          {day === null ? null : (
-            <span className="w-23 shrink-0 text-left">{day}</span>
-          )}
+          {day === null ? null : <span className="w-23 shrink-0">{day}</span>}
           <span
             className={cn(
-              "truncate font-normal",
+              "font-normal max-[19rem]:text-wrap min-[19rem]:truncate",
               !invalid && "text-muted-foreground"
             )}
           >
@@ -372,7 +369,7 @@ export const PlanTimeRangePopoverEditor = ({
               }}
             />
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <TimePickerField
                 id={`${idPrefix}-start-time`}
                 label="Start"
@@ -417,8 +414,7 @@ interface PlanTimeFormFieldsProps {
   idPrefix: string;
   edit: EditablePlanTime;
   valid: boolean;
-  assignmentGroups: TeamPositionGroup[];
-  assignmentsLoading: boolean;
+  assignmentGroups: TeamPositionGroup[] | undefined;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
 }
 
@@ -428,7 +424,6 @@ export const PlanTimeFormFields = ({
   edit,
   valid,
   assignmentGroups,
-  assignmentsLoading,
   onEditChange,
 }: PlanTimeFormFieldsProps) => (
   <div className="flex flex-col gap-4">
@@ -473,7 +468,6 @@ export const PlanTimeFormFields = ({
       <PlanTimeAssignmentField
         edit={edit}
         groups={assignmentGroups}
-        loading={assignmentsLoading}
         onCommitEdit={onEditChange}
       />
     </Field>

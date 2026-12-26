@@ -9,6 +9,7 @@ import {
   buildMonthDays,
   defaultPeopleDashboardScope,
   describeCoverage,
+  noSchedulesLoaded,
   initialScopeLoadCount,
   matchesPeopleQuery,
   matrixPageStart,
@@ -62,6 +63,7 @@ const roster = (
     },
   ],
   ledTeamIds,
+  ledTeams: [],
 });
 
 const activity = (
@@ -81,6 +83,7 @@ const activity = (
     declined180: 0,
     pendingUpcoming: 0,
     nextPendingOn: null,
+    declinedAhead: [],
   },
   roles: ["Keys"],
   servedPositions: [],
@@ -175,6 +178,14 @@ describe(describeCoverage, () => {
     expect(describeCoverage(coverage(32, 48, 230), false)).toBe(
       "Based on 32 of 230 people"
     );
+  });
+
+  it("tells schedules that all failed from a scope with nobody in it", () => {
+    expect(
+      [coverage(0, 40, 40), coverage(16, 40, 40), coverage(0, 0, 0)].map(
+        noSchedulesLoaded
+      )
+    ).toStrictEqual([true, false, false]);
   });
 });
 
@@ -344,14 +355,20 @@ describe(matrixPageStart, () => {
   const days = [1, 5, 8, 12, 15, 19, 22, 26, 29];
 
   it("pages the matrix to the selected service day", () => {
-    expect(matrixPageStart(days, 1)).toBe(0);
-    expect(matrixPageStart(days, 15)).toBe(0);
-    expect(matrixPageStart(days, 19)).toBe(5);
+    expect(matrixPageStart(days, 1, 5)).toBe(0);
+    expect(matrixPageStart(days, 15, 5)).toBe(0);
+    expect(matrixPageStart(days, 19, 5)).toBe(5);
   });
 
   it("pages to the next service day, or the last page after the last one", () => {
-    expect(matrixPageStart(days, 20)).toBe(5);
-    expect(matrixPageStart(days, 31)).toBe(5);
-    expect(matrixPageStart([], 3)).toBe(0);
+    expect(matrixPageStart(days, 20, 5)).toBe(5);
+    expect(matrixPageStart(days, 31, 5)).toBe(5);
+    expect(matrixPageStart([], 3, 5)).toBe(0);
+  });
+
+  it("starts pages closer together where fewer days fit", () => {
+    expect(matrixPageStart(days, 8, 3)).toBe(0);
+    expect(matrixPageStart(days, 12, 3)).toBe(3);
+    expect(matrixPageStart(days, 31, 3)).toBe(6);
   });
 });

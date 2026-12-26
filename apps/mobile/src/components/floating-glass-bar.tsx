@@ -25,6 +25,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 // SwiftUI's own names (`contentShape`, `shapes`), read as members.
 import * as SwiftUIModifiers from "@expo/ui/swift-ui/modifiers";
+import { useIsFocused } from "expo-router";
 import { useId } from "react";
 import { StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -34,6 +35,7 @@ import type { SFSymbol } from "sf-symbols-typescript";
 import { resolvedTokenColor, useColorVariant } from "../design/colors";
 import { Spacing } from "../design/metrics";
 import { hasLiquidGlass } from "../design/native-glass";
+import { useUndoClearance } from "../lib/undo";
 
 export interface FloatingGlassAction {
   /** Stable and unique within the bar; it drives the glass morph. */
@@ -89,6 +91,7 @@ export const FloatingGlassBar = ({
   alignment = "center",
 }: FloatingGlassBarProps) => {
   const insets = useSafeAreaInsets();
+  useUndoClearance(useIsFocused());
   const variant = useColorVariant();
   const reduceMotion = useReducedMotion();
   const namespace = useId();

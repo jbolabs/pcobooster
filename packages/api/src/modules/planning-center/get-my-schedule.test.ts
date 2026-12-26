@@ -2,7 +2,7 @@ import { PlanningCenterRateLimitError } from "@pcobooster/api/planning-center/ra
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { getMySchedulePage } from "./get-my-schedule";
+import { getMyPastYearPage, getMySchedulePage } from "./get-my-schedule";
 
 describe("personal schedule pages", () => {
   it("returns personal assignments beyond the agenda window with continuation", async () => {
@@ -58,6 +58,7 @@ describe("personal schedule pages", () => {
             new Date("2027-12-25T19:00:00Z"),
             new Date("2027-12-26T01:00:00Z"),
           ],
+          otherTimeIds: ["rehearsal"],
           planId: "plan-9",
           serviceTypeId: "type-2",
           serviceTypeName: "Christmas",
@@ -113,6 +114,51 @@ describe("personal schedule pages", () => {
       _tag: "PlanningCenterRateLimitError",
       retryAfterSeconds: 12,
       reason: "budget",
+    });
+  });
+});
+
+const schedule = (id: string, status: string, planId: string | null) => ({
+  type: "Schedule",
+  id,
+  attributes: { status, team_name: "Band", team_position_name: "Drums" },
+  relationships: {
+    plan: { data: planId === null ? null : { type: "Plan", id: planId } },
+  },
+});
+
+describe("the plans of the past year", () => {
+  it("lists each position’s plan and team, and leaves out one without a plan", async () => {
+    const result = await Effect.runPromise(
+      getMyPastYearPage("person-7", 100, "2025-10-30", {
+        getPersonPlansPage: (personId, after, offset) =>
+          Effect.succeed({
+            data: [
+              schedule("1", "C", `${personId}:${after}:${offset}`),
+              schedule("2", "U", "plan-2"),
+              schedule("3", "C", null),
+            ],
+            included: [],
+            nextOffset: 200,
+          }),
+      })
+    );
+    expect(result).toStrictEqual({
+      entries: [
+        {
+          planId: "person-7:2025-10-30:100",
+          teamName: "Band",
+          positionName: "Drums",
+          status: "confirmed",
+        },
+        {
+          planId: "plan-2",
+          teamName: "Band",
+          positionName: "Drums",
+          status: "pending",
+        },
+      ],
+      nextOffset: 200,
     });
   });
 });

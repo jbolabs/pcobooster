@@ -182,7 +182,7 @@ const downloadProviderFile = (
         }
       });
       if (location === null || !URL.canParse(location, current)) {
-        return yield* failure("The file's redirect is invalid.");
+        return yield* failure("The file’s redirect is invalid.");
       }
       url = new URL(location, current).href;
     }
@@ -190,6 +190,17 @@ const downloadProviderFile = (
   });
 
 const PDF_SIGNATURE = "%PDF-";
+
+export const isPdf = (bytes: Uint8Array): boolean =>
+  new TextDecoder().decode(bytes.subarray(0, PDF_SIGNATURE.length)) ===
+  PDF_SIGNATURE;
+
+/** The file's bytes, from Planning Center's storage only. Null when it is too large to read here. */
+export const readProviderFile = (
+  url: string,
+  fetch: typeof globalThis.fetch
+): Effect.Effect<Uint8Array | null, ExternalServiceFailure> =>
+  Effect.flatMap(downloadProviderFile(url, fetch), readPdfBytes);
 
 /**
  * The file's PDF, base64 encoded. Null when the file is too large to preview here, or isn't a
@@ -201,15 +212,11 @@ export const readProviderPdf = (
   fetch: typeof globalThis.fetch
 ) =>
   Effect.gen(function* readPdf() {
-    const response = yield* downloadProviderFile(url, fetch);
-    const bytes = yield* readPdfBytes(response);
+    const bytes = yield* readProviderFile(url, fetch);
     if (bytes === null) {
       return null;
     }
-    if (
-      new TextDecoder().decode(bytes.subarray(0, PDF_SIGNATURE.length)) ===
-      PDF_SIGNATURE
-    ) {
+    if (isPdf(bytes)) {
       return bytesToBase64(bytes);
     }
     if (!declaredPdf) {
@@ -253,7 +260,7 @@ export const openPlanFile = (
     ) {
       return yield* new Forbidden({
         message:
-          "Planning Center doesn't allow this file to be previewed or downloaded.",
+          "Planning Center doesn’t allow this file to be previewed or downloaded.",
       });
     }
     const url = yield* plans.openPlanAttachment(

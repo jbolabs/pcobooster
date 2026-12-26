@@ -84,8 +84,9 @@ const PanelHeading = ({
   summary?: React.ReactNode;
   action?: React.ReactNode;
 }) => (
-  <PanelHeader>
-    <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+  // An action that would cover the title goes under it instead.
+  <PanelHeader className="flex-wrap">
+    <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
       {icon === undefined ? null : (
         <span
           aria-hidden
@@ -94,11 +95,11 @@ const PanelHeading = ({
           {icon}
         </span>
       )}
-      {/* A summary that doesn't fit beside the title moves under it instead of being cut off. */}
+      {/* A summary that doesn’t fit beside the title moves under it, and wraps there. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
         <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
         {summary === undefined ? null : (
-          <div className="text-muted-foreground max-w-full min-w-0 truncate text-sm tabular-nums">
+          <div className="text-muted-foreground min-w-0 text-sm tabular-nums">
             {summary}
           </div>
         )}

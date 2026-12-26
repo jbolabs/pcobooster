@@ -1,13 +1,14 @@
 import { callForQuery } from "@pcobooster/client/query";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { savedTeamPositions } from "@/lib/plan-cache";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";
 
 const TEAM_POSITIONS_STALE_TIME_MS = 10 * 60 * 1000;
@@ -39,6 +40,7 @@ export const useTeamPositions = (
   planId: string | null,
   seriesId: string | null
 ) => {
+  const queryClient = useQueryClient();
   const queryKey = queryKeys.teamPositions(serviceTypeId, planId, seriesId);
   const readCachedGroups = useCallback(
     () => savedTeamPositions.read(serviceTypeId, planId),
@@ -50,5 +52,6 @@ export const useTeamPositions = (
     ...createTeamPositionsQueryOptions(serviceTypeId, planId, seriesId),
     queryKey,
     enabled: isNonEmptyString(serviceTypeId) && isNonEmptyString(planId),
+    refetchOnWindowFocus: refreshOnReturn(queryClient),
   });
 };

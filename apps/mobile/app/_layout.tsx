@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "../src/app-shell/app-providers";
 import { LaunchRoute } from "../src/app-shell/launch-route";
 import { useSession } from "../src/app-shell/session";
+import { ActionSheetAnchor } from "../src/components/action-sheet-anchor";
 import { colors } from "../src/design/colors";
 import { RenderProbe } from "../src/diagnostics/render-probe";
 import { launchOptions } from "../src/harness/current-launch-options";
@@ -39,11 +40,27 @@ const RootStack = () => {
             name="lineup-person"
             options={{
               presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
+              // Tall enough for everything above the pinned Unschedule button.
+              sheetAllowedDetents: [0.6, 1],
               sheetGrabberVisible: true,
               headerShown: true,
+              title: "",
               headerShadowVisible: false,
               headerTintColor: colors.ink,
+              contentStyle: { backgroundColor: colors.surfaceCanvas },
+            }}
+          />
+          <Stack.Screen
+            name="new-plan"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: true,
+              title: "New plan",
+              headerShadowVisible: false,
+              headerTintColor: colors.ink,
+              headerTitleStyle: { color: colors.ink },
               contentStyle: { backgroundColor: colors.surfaceCanvas },
             }}
           />
@@ -65,16 +82,18 @@ const RootStack = () => {
             name="account-access"
             options={{
               headerShown: true,
-              title: "Your Access",
+              title: "Your access",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
           <Stack.Screen
             name="account-feedback"
             options={{
               headerShown: true,
-              title: "Send Feedback",
+              title: "Send feedback",
               presentation: "formSheet",
+              sheetGrabberVisible: true,
             }}
           />
         </Stack.Protected>
@@ -111,7 +130,9 @@ const RootLayout = () => {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
         <AppProviders>
-          <RootStack />
+          <ActionSheetAnchor>
+            <RootStack />
+          </ActionSheetAnchor>
         </AppProviders>
       </ThemeProvider>
     </GestureHandlerRootView>

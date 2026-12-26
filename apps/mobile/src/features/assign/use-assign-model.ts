@@ -1,5 +1,8 @@
+import { withPosition } from "@pcobooster/planning-center-models/add-position";
+import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import { getPositionNotificationStates } from "@pcobooster/planning-center-models/scheduling-notifications";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { summarizeTeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type {
   FilledPositionPerson,
@@ -8,7 +11,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useReducer, useState } from "react";
-import { ActionSheetIOS, Settings } from "react-native";
+import { Settings } from "react-native";
 
 import { refreshWhileOnline } from "../../app-shell/connection";
 import {
@@ -20,8 +23,10 @@ import {
   useVisibleQuery as useQuery,
   useVisibleReadSignal,
 } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { playHaptic } from "../../design/haptics";
 import { useOrgTimeZone } from "../../lib/environment";
+import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "../plan/access";
 import type { AssignPerson } from "../plan/assign-person";
 import type { RosterAssignment } from "../plan/assignment";
@@ -31,19 +36,23 @@ import type { PlanIds } from "../plan/reads";
 import type { PersonStatus } from "../plan/roster";
 import { openSlots } from "../plan/roster";
 import { usePlanWriter } from "../plan/use-plan-writer";
+import type { LeaderKeyChange } from "../plan/writes";
 import {
   assignFailureMessage,
+  currentSlot,
+  keysLabel,
   nextOpenSlot,
   reconcileRoster,
   resolveSlot,
   rosterPersonFor,
-  selectedSlot,
   slotKey,
 } from "./presentation";
 import type { ResolvedSlot } from "./presentation";
 import { warmCandidates } from "./reads";
 import { assignViewReducer, initialViewState } from "./state";
 import { useCandidates } from "./use-candidates";
+import { useLedSongs } from "./use-led-songs";
+import { useSongsDone } from "./use-songs-done";
 
 const HISTORY_KEY = "schedule-show-history";
 export const useAssignModel = ({
@@ -64,13 +73,12 @@ export const useAssignModel = ({
   const readSignal = useVisibleReadSignal();
   const zone = useOrgTimeZone();
   const writer = usePlanWriter(ids);
-  const initial = resolveSlot(groups, teamId, positionId);
   const [view, dispatch] = useReducer(
     assignViewReducer,
-    initial === undefined ? "" : slotKey(initial),
+    resolveSlot(groups, teamId, positionId),
     initialViewState
   );
-  const { selection, filter, selected, errors, offersNext } = view;
+  const { opened, filter, selected, errors, offersNext } = view;
   const setFilter = useCallback(
     (text: string) => {
       dispatch({ kind: "filter", text });
@@ -83,7 +91,10 @@ export const useAssignModel = ({
   const dismissNext = useCallback(() => {
     dispatch({ kind: "dismissNext" });
   }, [dispatch]);
-  const slot = selectedSlot(groups, selection) ?? initial;
+  const slot =
+    opened === undefined
+      ? resolveSlot(groups, teamId, positionId)
+      : currentSlot(groups, opened);
   const [history, setHistory] = useState(
     () => Settings.get(HISTORY_KEY) !== false
   );
@@ -94,15 +105,15 @@ export const useAssignModel = ({
     setHistory(next);
     playHaptic("selection");
   };
-  const [addingPosition, setAddingPosition] = useState(false);
+  const [adding, setAdding] = useState<"position" | "team" | null>(null);
   const [searching, setSearching] = useState(false);
   const [scheduling, setScheduling] = useState<ReadonlySet<string>>(new Set());
-  const [removing, setRemoving] = useState<RosterAssignment | null>(null);
+  const offerUndo = useOfferUndo();
   const [refreshing, setRefreshing] = useState(false);
   const access = useQuery(sharedReads.access(context));
   const accounts = useQuery(sharedReads.accounts(context));
   const features = useQuery(sharedReads.features(context));
-  const { canSchedule, notice } = rosterAccess(
+  const { canScheduleTeam, notice } = rosterAccess(
     access.data,
     ids.serviceTypeId,
     accounts.data?.demo ?? false
@@ -122,19 +133,45 @@ export const useAssignModel = ({
           timePreferenceOptionId: slot.position.timePreferenceOptionId,
         };
   const candidates = useCandidates(slotInput);
-  if (slot === undefined) {
-    return null;
-  }
-  const people = reconcileRoster(candidates.people, slot.position);
+  const people =
+    slot === undefined ? [] : reconcileRoster(candidates.people, slot.position);
   const partition = partitionPeopleForRecommendationStrip(people, {
     settled: candidates.complete,
   });
+  const songsDone = useSongsDone(
+    {
+      ids,
+      date,
+      teamName: slot?.group.teamName ?? "",
+      positionName: slot?.position.name ?? "",
+    },
+    partition.candidates.map(({ id }) => id)
+  );
+  const detail = people.find((person) => person.id === selected);
+  const ledSongs = useLedSongs({
+    ids,
+    slot,
+    date,
+    person:
+      detail !== undefined && partition.candidates.includes(detail)
+        ? detail
+        : undefined,
+    candidates: people,
+  });
+  if (slot === undefined) {
+    return null;
+  }
   const matched = (person: PersonWithAvailability) =>
-    person.fullName.toLowerCase().includes(filter.trim().toLowerCase());
+    matchesSearchText(filter, person.fullName);
   const addable = partition.candidates.filter(matched);
   const unavailable = partition.exceptions.filter(matched);
-  const next = nextOpenSlot(groups, slot);
-  const detail = people.find((person) => person.id === selected);
+  const canSchedule = canScheduleTeam(slot.position.teamId);
+  const next = nextOpenSlot(
+    groups.filter(
+      ({ teamId: id }) => id === slot.group.teamId || canScheduleTeam(id)
+    ),
+    slot
+  );
   const notificationStates = getPositionNotificationStates(
     groups,
     slot.group.teamId,
@@ -148,7 +185,7 @@ export const useAssignModel = ({
   );
   const selectSlot = (target: ResolvedSlot) => {
     playHaptic("selection");
-    dispatch({ kind: "position", selection: slotKey(target) });
+    dispatch({ kind: "position", slot: target });
     if (target.position.source === "custom") {
       return;
     }
@@ -195,6 +232,27 @@ export const useAssignModel = ({
       });
     })();
   };
+  /** Adds them with the keys they lead in, and one Undo for both. */
+  const addWithKeys = (
+    person: AssignPerson,
+    changes: readonly LeaderKeyChange[]
+  ) => {
+    if (!canSchedule || scheduling.has(person.id)) {
+      return;
+    }
+    // Undo floats where the next-open offer does.
+    dismissNext();
+    playHaptic("success");
+    offerUndo(
+      `Added ${person.fullName} and changed ${keysLabel(changes.length)}`,
+      writer.assignLeaderWithUndo(
+        person,
+        slot.position,
+        slot.group.teamName,
+        changes
+      )
+    );
+  };
   const assignmentFor = (person: FilledPositionPerson) =>
     rosterAssignment(ids, slot.position, person);
   const rosterPerson = (person: PersonWithAvailability) => {
@@ -203,20 +261,28 @@ export const useAssignModel = ({
   };
   const editCandidate = async (
     assignment: RosterAssignment,
-    status: PersonStatus | "remove"
+    status: PersonStatus
   ) => {
-    if (status !== "remove") {
-      playHaptic(status === "declined" ? "warning" : "selection");
+    playHaptic(status === "declined" ? "warning" : "selection");
+    await writer.setStatus(assignment, status);
+  };
+  /** Takes someone off the position at once, with Undo in place of a question. */
+  const unschedule = (assignment: RosterAssignment | undefined) => {
+    if (assignment === undefined) {
+      return;
     }
-    await (status === "remove"
-      ? writer.remove(assignment)
-      : writer.setStatus(assignment, status));
+    // Undo floats where the next-open offer does.
+    dismissNext();
+    offerUndo(
+      `Unscheduled ${assignment.person.name}`,
+      writer.removeWithUndo(assignment)
+    );
   };
   const showStatus = (assignment: RosterAssignment | undefined) => {
     if (assignment === undefined || !canSchedule) {
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: assignment.person.name,
         options: ["Cancel", "Confirmed", "Pending", "Declined", "Unschedule"],
@@ -231,12 +297,13 @@ export const useAssignModel = ({
         }
         if (index === 4) {
           setSelected(null);
-          setRemoving(assignment);
+          unschedule(assignment);
         }
       }
     );
   };
   const refresh = () => {
+    writer.sendHeld();
     setRefreshing(true);
     void (async () => {
       try {
@@ -256,18 +323,24 @@ export const useAssignModel = ({
       setRefreshing(false);
     })();
   };
-  const addPosition = (name: string) => {
-    const position = writer.addPosition(slot.group.teamId, name);
-    if (position !== undefined) {
-      selectSlot({ group: slot.group, position });
-      setAddingPosition(false);
-    }
+  const addPosition = (added: NewPosition) => {
+    const position = writer.addPosition(added);
+    selectSlot({
+      group: {
+        teamId: added.teamId,
+        teamName: added.teamName,
+        positions: [position],
+      },
+      position,
+    });
+    setAdding(null);
   };
   return {
-    addingPosition,
-    setAddingPosition,
+    adding,
+    setAdding,
     addPosition,
-    groups,
+    // A position just added is only on this phone, so a refresh must not take the open one away.
+    groups: withPosition(groups, slot.position, slot.group.teamName),
     date,
     zone,
     slot,
@@ -282,8 +355,7 @@ export const useAssignModel = ({
     errors,
     offersNext,
     dismissNext,
-    removing,
-    setRemoving,
+    unschedule,
     refreshing,
     writer,
     features,
@@ -294,6 +366,8 @@ export const useAssignModel = ({
     partition,
     addable,
     unavailable,
+    songsDone,
+    ledSongs,
     tiredness: summarizeTeamTiredness(people),
     next,
     detail,
@@ -301,6 +375,7 @@ export const useAssignModel = ({
     notNotified,
     selectSlot,
     add,
+    addWithKeys,
     assignmentFor,
     rosterPerson,
     editCandidate,

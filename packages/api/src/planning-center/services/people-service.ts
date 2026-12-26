@@ -49,11 +49,11 @@ export const PLAN_ROSTER_MAX_PAGES = 25;
 const TEAM_PAGES_MAX = 10;
 /** Pages of 100 positions or assignments one team lists, at most. */
 const TEAM_ASSIGNMENT_MAX_PAGES = 10;
-/** 100 blockouts per page; nobody lists more than 1,000. */
-const BLOCKOUT_LIST_MAX_PAGES = 10;
+/** 100 blockouts or plan times per page; nothing lists more than 1,000. */
+const COLLECTION_MAX_PAGES = 10;
 
-/** Reads a paged collection to its end, failing past `BLOCKOUT_LIST_MAX_PAGES`. */
-const readEveryPage = (
+/** Reads a paged collection to its end, failing past `COLLECTION_MAX_PAGES`. */
+export const readEveryPage = (
   readPage: (
     offset: number
   ) => Effect.Effect<PlanningCenterPage, PlanningCenterError>,
@@ -63,7 +63,7 @@ const readEveryPage = (
     const data: PCResource[] = [];
     let offset: number | null = 0;
     for (let pages = 0; offset !== null; pages += 1) {
-      if (pages === BLOCKOUT_LIST_MAX_PAGES) {
+      if (pages === COLLECTION_MAX_PAGES) {
         return yield* Effect.fail(
           new PlanningCenterPaginationError({
             reason: "page-limit",
@@ -129,6 +129,12 @@ interface ResourceCollectionResponse {
 /** The start of a collection; `complete` is false when pages were left unread. */
 export interface ResourceCollectionPrefix extends ResourceCollectionResponse {
   complete: boolean;
+}
+
+/** Where a plan's own times are listed. */
+export interface PlanTimesLocation {
+  readonly serviceTypeId: string;
+  readonly planId: string;
 }
 
 export interface PersonSchedulesOptions {
@@ -305,16 +311,6 @@ export class PlanningCenterPeopleService {
     this.caches = caches;
   }
 
-  getPeopleFromTeam(
-    teamId: string
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return this.core.fetchAll(
-      `/services/v2/teams/${teamId}/people?include=person`,
-      {},
-      10
-    );
-  }
-
   getPerson(personId: string): Effect.Effect<PCResource, PlanningCenterError> {
     return cachedRead(
       this.caches.people,
@@ -365,16 +361,6 @@ export class PlanningCenterPeopleService {
       () =>
         this.core.fetchAll("/people/v2/people", {}, Number.POSITIVE_INFINITY)
     ).pipe(Effect.map((people) => structuredClone(people)));
-  }
-
-  getPersonTeamPositions(
-    personId: string
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return this.core.fetchAll(
-      `/services/v2/people/${personId}/person_team_position_assignments?include=team_position`,
-      {},
-      10
-    );
   }
 
   getAllPeopleFromTeams(): Effect.Effect<
@@ -552,6 +538,32 @@ export class PlanningCenterPeopleService {
     );
   }
 
+  /** One page of the plans and positions this organization had the person on, newest first. */
+  getPersonPlansPage(
+    personId: string,
+    after: string,
+    offset: number
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    const params = {
+      // Declined schedules stay excluded unless `with_declined` asks for them.
+      filter: "after,not_across_organizations",
+      after,
+      order: "-starts_at",
+      "fields[Schedule]": "status,team_name,team_position_name,plan",
+    };
+    return this.cachedPage(
+      ["person-schedules", personId, "plans", stableParams(params)],
+      PERSON_READ_CACHE_TTL_MS,
+      offset,
+      () =>
+        this.core.fetchPage(
+          `/services/v2/people/${personId}/schedules`,
+          params,
+          offset
+        )
+    );
+  }
+
   /**
    * One page of the schedules `getPersonSchedulesAfter` reads, cached per page, for reads that
    * go page by page within a request budget and stop once they pass the dates they need.
@@ -599,12 +611,13 @@ export class PlanningCenterPeopleService {
   }
 
   /**
-   * One page of a plan's PlanTimes, cached per page and shared by everyone on the plan. A plan
-   * Planning Center does not find (deleted, or in another organization) has no times; every
+   * One page of a plan's PlanTimes, cached per page and shared by everyone on the plan. Read
+   * through the service type: Planning Center redirects `/plans/{id}/plan_times`. A plan it
+   * does not find (deleted, or in another organization) has no times; every
    * other failure fails the read.
    */
   getPlanPlanTimesPage(
-    planId: string,
+    { serviceTypeId, planId }: PlanTimesLocation,
     offset: number
   ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
     return this.cachedPage(
@@ -613,7 +626,11 @@ export class PlanningCenterPeopleService {
       offset,
       () =>
         this.core
-          .fetchPage(`/services/v2/plans/${planId}/plan_times`, {}, offset)
+          .fetchPage(
+            `/services/v2/service_types/${serviceTypeId}/plans/${planId}/plan_times`,
+            {},
+            offset
+          )
           .pipe(
             recoverPlanningCenterFailure({
               kinds: ["not-found"],
@@ -933,6 +950,31 @@ export class PlanningCenterPeopleService {
             type: "PlanPerson",
             id: planPersonId,
             attributes: { status },
+          },
+        },
+      })
+      .pipe(
+        Effect.map((response) => {
+          this.invalidatePlanPersonReads(location);
+          return response.data;
+        })
+      );
+  }
+
+  /** Puts them on another position of the same team. Their answer and times stay as they are. */
+  movePlanPerson(
+    planPersonId: string,
+    teamPositionName: string,
+    location: PlanPersonLocation
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(planPersonPath(planPersonId, location), {
+        method: "PATCH",
+        body: {
+          data: {
+            type: "PlanPerson",
+            id: planPersonId,
+            attributes: { team_position_name: teamPositionName },
           },
         },
       })

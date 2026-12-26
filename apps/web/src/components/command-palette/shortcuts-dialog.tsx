@@ -19,6 +19,7 @@ import {
   LIST_SHORTCUTS,
   PLAN_BUILDER_SHORTCUTS,
   PRACTICE_SHORTCUTS,
+  WEEKS_SHORTCUTS,
 } from "@/lib/app-hotkeys";
 
 interface Shortcut {
@@ -93,6 +94,7 @@ export const ShortcutsDialog = ({
               heading="Services, People, and Songs"
               shortcuts={Object.values(LIST_SHORTCUTS)}
             />
+            <ShortcutGroup heading="Weeks" shortcuts={WEEKS_SHORTCUTS} />
             <ShortcutGroup
               heading="Plan builder"
               shortcuts={PLAN_BUILDER_SHORTCUTS}

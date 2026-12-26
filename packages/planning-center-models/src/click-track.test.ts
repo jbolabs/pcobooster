@@ -1,6 +1,8 @@
 import {
   clickTrack,
   countIn,
+  readTempoText,
+  tappedTempo,
 } from "@pcobooster/planning-center-models/click-track";
 import { describe, expect, it } from "vitest";
 
@@ -41,5 +43,30 @@ describe(countIn, () => {
   it("counts a two-beat bar twice", () => {
     const bar = ["bar", "between", "between", "bar", "between", "between"];
     expect(counted(60, "6/8")).toStrictEqual([...bar, ...bar]);
+  });
+});
+
+describe(readTempoText, () => {
+  it.each([
+    ["72", 72],
+    [" 68.555 ", 68.56],
+    ["68,5", 68.5],
+    ["", null],
+    ["fast", null],
+    ["7200", null],
+  ])("reads %j as %j", (text, bpm) => {
+    expect(readTempoText(text)).toBe(bpm);
+  });
+});
+
+describe(tappedTempo, () => {
+  it("averages steady taps", () => {
+    expect(tappedTempo([0, 510, 990, 1500])).toBe(120);
+  });
+
+  it("waits for four taps, and starts over after a pause", () => {
+    expect(tappedTempo([0, 500, 1000])).toBeNull();
+    expect(tappedTempo([0, 500, 1000, 1500, 9000])).toBeNull();
+    expect(tappedTempo([0, 500, 9000, 10_000, 11_000, 12_000])).toBe(60);
   });
 });

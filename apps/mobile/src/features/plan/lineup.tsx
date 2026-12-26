@@ -2,16 +2,21 @@ import { collectUnnotifiedPeople } from "@pcobooster/planning-center-models/sche
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActionSheetIOS, View } from "react-native";
+import { View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { EmptyState } from "../../components/empty-state";
+import { PillButton } from "../../components/pill-button";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { AddPositionSheet } from "../assign/add-position-sheet";
 import type { RosterAccess } from "./access";
+import { EarlierTeamButton } from "./earlier-team";
+import { FillLineupButton } from "./fill-lineup";
 import { NotifyBanner, StaffingStrip, TeamSection } from "./lineup-rows";
 import { ReadStatus } from "./read-status";
 import { assignHref, planReads } from "./reads";
@@ -19,6 +24,8 @@ import type { PlanIds } from "./reads";
 import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
+import { useRosterConflicts } from "./use-roster-conflicts";
+import { useUsualGroups } from "./usual-staffing";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
 const showSlotActions = (
@@ -27,13 +34,13 @@ const showSlotActions = (
 ) => {
   const changes = [
     ...(canAddSlot(position)
-      ? [{ change: "add" as const, label: "Add Open Spot" }]
+      ? [{ change: "add" as const, label: "Add open spot" }]
       : []),
     ...(canRemoveSlot(position)
-      ? [{ change: "remove" as const, label: "Remove Open Spot" }]
+      ? [{ change: "remove" as const, label: "Remove open spot" }]
       : []),
   ];
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: position.name,
       options: ["Cancel", ...changes.map(({ label }) => label)],
@@ -54,6 +61,7 @@ export const PlanLineup = ({
   onToggle,
   onSend,
   canSchedule,
+  canScheduleTeam,
   notice,
 }: {
   ids: PlanIds;
@@ -61,6 +69,7 @@ export const PlanLineup = ({
   onToggle: (id: string) => void;
   onSend?: () => void;
   canSchedule: boolean;
+  canScheduleTeam: RosterAccess["canScheduleTeam"];
   notice: RosterAccess["notice"];
 }) => {
   const context = useProductClient();
@@ -68,8 +77,13 @@ export const PlanLineup = ({
   const writer = usePlanWriter(ids);
   const router = useRouter();
   const navigationPath = useNavigationPath();
+  const [addingTeam, setAddingTeam] = useState(false);
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
+  const conflicts = useRosterConflicts(ids, groups);
+  const plan = useQuery(planReads.plan(context, ids));
+  const date = plan.data?.sortDate;
+  const usual = useUsualGroups(ids.serviceTypeId, date, groups);
   if (groups === undefined) {
     return (
       <View style={{ padding: 16 }}>
@@ -82,19 +96,68 @@ export const PlanLineup = ({
       </View>
     );
   }
+  const openPosition = (teamId: string, positionId: string) => {
+    router.push(navigationPath(assignHref(ids, teamId, positionId)));
+  };
+  /** Someone who schedules only the teams they lead can't fill a whole plan. */
+  const schedulesWholePlan = canSchedule && notice === null;
+  const addTeam = canSchedule ? (
+    <PillButton
+      kind={groups.length === 0 ? "primary" : "secondary"}
+      onPress={() => {
+        setAddingTeam(true);
+      }}
+      symbol="add"
+      testID="lineup-add-team"
+      title="Add team"
+      wide={groups.length > 0}
+    />
+  ) : undefined;
+  const addTeamSheet = addingTeam ? (
+    <AddPositionSheet
+      groups={groups}
+      onAdd={(added) => {
+        const position = writer.addPosition(added);
+        setAddingTeam(false);
+        openPosition(added.teamId, position.id);
+      }}
+      onClose={() => {
+        setAddingTeam(false);
+      }}
+      serviceTypeId={ids.serviceTypeId}
+    />
+  ) : null;
   if (groups.length === 0) {
     return (
-      <EmptyState
-        artwork="plan"
-        title="No slots found"
-        description="This plan has no team positions yet."
-      />
+      <>
+        <EmptyState
+          artwork="plan"
+          title="No positions yet"
+          actions={
+            addTeam === undefined ? undefined : (
+              <>
+                {addTeam}
+                {schedulesWholePlan ? (
+                  <EarlierTeamButton
+                    ids={ids}
+                    date={date}
+                    groups={groups}
+                    wide={false}
+                  />
+                ) : null}
+              </>
+            )
+          }
+        />
+        {addTeamSheet}
+      </>
     );
   }
+  const counted = usual.groups ?? groups;
   const people = collectUnnotifiedPeople(groups);
   // Filling the last open spot ends that focus.
   const activeFocus =
-    focus === null || staffing(groups)[focus] === 0 ? null : focus;
+    focus === null || staffing(counted)[focus] === 0 ? null : focus;
   return (
     <View
       testID="plan-lineup"
@@ -115,7 +178,18 @@ export const PlanLineup = ({
           </AppText>
         </View>
       )}
-      <StaffingStrip focus={activeFocus} groups={groups} onFocus={setFocus} />
+      <StaffingStrip focus={activeFocus} groups={counted} onFocus={setFocus} />
+      {schedulesWholePlan ? (
+        <>
+          <FillLineupButton
+            ids={ids}
+            date={date}
+            groups={groups}
+            usual={usual}
+          />
+          <EarlierTeamButton ids={ids} date={date} groups={groups} />
+        </>
+      ) : null}
       {people.length === 0 ? null : (
         <SurfaceColorProvider value="surfaceCard">
           <View
@@ -133,16 +207,18 @@ export const PlanLineup = ({
           </View>
         </SurfaceColorProvider>
       )}
-      {focusLineup(groups, activeFocus).map((group) => (
+      {focusLineup(counted, activeFocus).map((group) => (
         <TeamSection
           key={group.teamId}
           group={group}
+          conflicts={conflicts}
           // What was asked for is never hidden inside a closed team.
           collapsed={activeFocus === null && collapsed.has(group.teamId)}
+          focused={activeFocus !== null}
           onToggle={() => {
             onToggle(group.teamId);
           }}
-          canSchedule={canSchedule}
+          canSchedule={canScheduleTeam(group.teamId)}
           onSlots={(position) => {
             showSlotActions(position, (change) => {
               void writer.adjust(position, change);
@@ -160,12 +236,13 @@ export const PlanLineup = ({
             });
           }}
           onOpen={(position) => {
-            router.push(
-              navigationPath(assignHref(ids, position.teamId, position.id))
-            );
+            openPosition(position.teamId, position.id);
           }}
         />
       ))}
+      {/* Narrowed to open or pending spots, the list isn't where teams are added. */}
+      {activeFocus === null ? addTeam : null}
+      {addTeamSheet}
     </View>
   );
 };

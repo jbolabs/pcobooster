@@ -3,11 +3,13 @@ import { Schema } from "effect";
 export const secretScopeSchema = Schema.Literals([
   "local",
   "sandbox",
+  "sandbox-viewer",
   "cloud",
   "preview",
   "production",
   "apple",
   "mobile-updates",
+  "ios-signing",
   "posthog",
   "analytics-erasure",
   "recovery",
@@ -70,6 +72,8 @@ const inheritedCredentialKeys = [
 export const scopeKeys: Record<SecretScope, readonly string[]> = {
   local: localKeys,
   sandbox: ["PLANNING_CENTER_CLIENT", "PLANNING_CENTER_PAT"],
+  // A volunteer with the lowest access, for `sandbox:check-writes --viewer`.
+  "sandbox-viewer": ["PLANNING_CENTER_CLIENT", "PLANNING_CENTER_PAT"],
   // What `secrets:dev` passes from Infisical `pcobooster-dev` to a non-Alchemy command. The PAT
   // is a deliberate grant: it acts as its owner on real Planning Center data and shares their
   // rate limit.
@@ -92,6 +96,13 @@ export const scopeKeys: Record<SecretScope, readonly string[]> = {
   ],
   // Only the update signing key: publishing reaches Cloudflare with the operator's Alchemy login.
   "mobile-updates": ["UPDATES_SIGNING_KEY_PEM_BASE64"],
+  // The distribution certificate and profile GitHub signs iPhone builds with. The Mac signs with the
+  // copies installed in its own Keychain and Xcode, so nothing but `ios:release-keys` reads these.
+  "ios-signing": [
+    "IOS_CERTIFICATE_P12_BASE64",
+    "IOS_CERTIFICATE_PASSWORD",
+    "IOS_PROFILE_BASE64",
+  ],
   posthog: ["POSTHOG_PERSONAL_API_KEY"],
   // Inspecting or hand-running the analytics erasure queue (`analytics:erase`) that the production
   // API Worker's cron runs: a PostHog key limited to `person:write` and a Cloudflare token limited
@@ -103,11 +114,17 @@ export const scopeKeys: Record<SecretScope, readonly string[]> = {
 export const requiredScopeKeys: Record<SecretScope, readonly string[]> = {
   local: localKeys.slice(0, 3),
   sandbox: scopeKeys.sandbox,
+  "sandbox-viewer": scopeKeys["sandbox-viewer"],
   cloud: scopeKeys.cloud.slice(0, 3),
   preview: [],
   production: [],
   apple: ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8_BASE64"],
   "mobile-updates": ["UPDATES_SIGNING_KEY_PEM_BASE64"],
+  "ios-signing": [
+    "IOS_CERTIFICATE_P12_BASE64",
+    "IOS_CERTIFICATE_PASSWORD",
+    "IOS_PROFILE_BASE64",
+  ],
   posthog: ["POSTHOG_PERSONAL_API_KEY"],
   "analytics-erasure": ["CLOUDFLARE_D1_API_TOKEN"],
   recovery: ["DATABASE_URL"],

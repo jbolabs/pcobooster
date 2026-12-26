@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vitest";
 /** Sunday May 3, 2026, 10:00 UTC. */
 const PLAN_DATE = "2026-05-03T10:00:00.000Z";
 const PLAN_ID = "plan-selected";
+const SERVICE_TYPE_ID = "service-type-1";
 
 const ref = (type: string, id: string) => ({ data: { type, id } });
 const refs = (type: string, ids: readonly string[]) => ({
@@ -70,6 +71,7 @@ const servedPlan = (personId: string, daysFromPlan: number) => {
     },
     relationships: {
       plan: ref("Plan", planId),
+      service_type: ref("ServiceType", SERVICE_TYPE_ID),
       plan_times: refs("PlanTime", [service.id]),
       times: refs("PlanTime", [service.id, rehearsal.id]),
     },
@@ -119,8 +121,12 @@ interface PersonFixture {
   readonly coveringBlockout?: number;
 }
 
-const createPeople = (fixtures: Readonly<Record<string, PersonFixture>>) => {
-  const planTimesById = new Map<string, PCResource[]>();
+const createPeople = (
+  fixtures: Readonly<Record<string, PersonFixture>>,
+  /** The selected plan's own times. */
+  ownTimes: PCResource[] = []
+) => {
+  const planTimesById = new Map([[PLAN_ID, ownTimes]]);
   for (const { plans = [] } of Object.values(fixtures)) {
     for (const plan of plans) {
       planTimesById.set(plan.planId, [plan.service, plan.rehearsal]);
@@ -166,7 +172,7 @@ const createPeople = (fixtures: Readonly<Record<string, PersonFixture>>) => {
         });
       }
     ),
-    getPlanPlanTimesPage: vi.fn<People["getPlanPlanTimesPage"]>((planId) =>
+    getPlanPlanTimesPage: vi.fn<People["getPlanPlanTimesPage"]>(({ planId }) =>
       countedRead(onlyPage(planTimesById.get(planId) ?? []))
     ),
   };
@@ -178,12 +184,13 @@ const runCall = async (
   people: People,
   accounting = new PlanningCenterRequestAccounting({
     requestBudget: PLANNING_CENTER_REQUEST_CAP,
-  })
+  }),
+  orgTimeZone = "UTC"
 ): Promise<{ batch: CandidateDetailsBatch; requests: number }> => {
   const batch = await Effect.runPromise(
     getCandidateDetails(input, {
       people,
-      resolveTimeZone: countedRead("UTC"),
+      resolveTimeZone: countedRead(orgTimeZone),
     }).pipe(Effect.provideService(PlanningCenterAccounting, accounting))
   );
   return { batch, requests: accounting.requestCount };
@@ -220,6 +227,29 @@ const rehearsalItems = (detail: CandidateDetail | undefined) =>
     .filter((item) => item.timeType === "rehearsal")
     .map((item) => item.id) ?? [];
 
+/** One of the selected plan's own times. */
+const timeOf = (
+  id: string,
+  startsAt: string,
+  endsAt: string,
+  timeType: "service" | "rehearsal"
+): PCResource => {
+  const time = planTime(id, PLAN_ID, startsAt, timeType);
+  return { ...time, attributes: { ...time.attributes, ends_at: endsAt } };
+};
+
+/** Away between two instants on a Pacific calendar. */
+const away = (startsAt: string, endsAt: string): PCResource => ({
+  type: "Blockout",
+  id: "away",
+  attributes: {
+    starts_at: startsAt,
+    ends_at: endsAt,
+    time_zone: "America/Los_Angeles",
+    repeat_frequency: "no_repeat",
+  },
+});
+
 describe(getCandidateDetails, () => {
   it("resolves schedule-history rehearsal times plan by plan within the budget, deferring the rest", async () => {
     // 16 people, each serving four plans in the window: far more plan reads than one call allows.
@@ -235,6 +265,7 @@ describe(getCandidateDetails, () => {
     const input = {
       personIds: Object.keys(fixtures),
       planId: PLAN_ID,
+      serviceTypeId: SERVICE_TYPE_ID,
       date: PLAN_DATE,
       scheduleHistory: true,
     };
@@ -271,6 +302,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: true,
       },
@@ -280,12 +312,12 @@ describe(getCandidateDetails, () => {
     expect({
       schedules: people.getPersonSchedulesPage.mock.calls,
       planReads: people.getPlanPlanTimesPage.mock.calls.map(
-        ([planId]) => planId
+        ([{ planId }]) => planId
       ),
       rehearsals: rehearsalItems(batch.people[0]),
     }).toStrictEqual({
       schedules: [["p1", "2026-04-05", 0]],
-      planReads: [plans[0]?.planId],
+      planReads: [PLAN_ID, plans[0]?.planId],
       rehearsals: [`${plans[0]?.schedule.id}:${plans[0]?.rehearsal.id}`],
     });
   });
@@ -314,6 +346,7 @@ describe(getCandidateDetails, () => {
         {
           personIds: ["p1", "p2"],
           planId: PLAN_ID,
+          serviceTypeId: SERVICE_TYPE_ID,
           date: PLAN_DATE,
           scheduleHistory,
         },
@@ -330,7 +363,7 @@ describe(getCandidateDetails, () => {
       ]);
       expect(batch.deferredPersonIds).toStrictEqual([]);
       expect(people.getPersonBlockoutDatesPage).not.toHaveBeenCalled();
-      expect(requests).toBe(scheduleHistory ? 6 : 3);
+      expect(requests).toBe(scheduleHistory ? 7 : 4);
       expect(rehearsalItems(batch.people[0])).toStrictEqual(
         scheduleHistory
           ? [`${pastPlan.schedule.id}:${pastPlan.rehearsal.id}`]
@@ -359,6 +392,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -370,7 +404,7 @@ describe(getCandidateDetails, () => {
       "p1-blockout-0",
       0
     );
-    expect(requests).toBe(3);
+    expect(requests).toBe(4);
   });
 
   it("makes progress on a person whose repeating blockouts need more reads than one call allows", async () => {
@@ -383,6 +417,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1", "p2"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -425,6 +460,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1", "p2"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -451,6 +487,89 @@ describe(getCandidateDetails, () => {
           rehearsalTimes: { plans: [], times: [] },
         },
       ],
+    });
+  });
+
+  describe("with someone away for part of the day", () => {
+    // Services at 9 AM and 6 PM Pacific on Sunday May 3, with a rehearsal at 4 PM.
+    const morning = timeOf(
+      "morning",
+      "2026-05-03T16:00:00Z",
+      "2026-05-03T17:30:00Z",
+      "service"
+    );
+    const evening = timeOf(
+      "evening",
+      "2026-05-04T01:00:00Z",
+      "2026-05-04T02:30:00Z",
+      "service"
+    );
+    const rehearsal = timeOf(
+      "rehearsal",
+      "2026-05-03T23:00:00Z",
+      "2026-05-04T00:30:00Z",
+      "rehearsal"
+    );
+    /** 8 AM to noon Pacific. */
+    const untilNoon = away("2026-05-03T15:00:00Z", "2026-05-03T19:00:00Z");
+
+    it.each([
+      ["a morning blockout and an evening plan", untilNoon, [evening], false],
+      ["a morning blockout and a morning plan", untilNoon, [morning], true],
+      [
+        "a morning blockout and a plan at both ends of the day",
+        untilNoon,
+        [morning, evening],
+        true,
+      ],
+      [
+        "a blockout that ends as the service starts",
+        away("2026-05-03T21:00:00Z", "2026-05-04T01:00:00Z"),
+        [evening],
+        false,
+      ],
+      [
+        "a blockout during the rehearsal that day",
+        away("2026-05-03T21:00:00Z", "2026-05-04T00:00:00Z"),
+        [rehearsal, evening],
+        true,
+      ],
+      ["a morning blockout and a plan without times", untilNoon, [], true],
+    ])("judges %s", async (_, blockout, ownTimes, expected) => {
+      const { batch } = await runCall(
+        {
+          personIds: ["p1"],
+          planId: PLAN_ID,
+          serviceTypeId: SERVICE_TYPE_ID,
+          date: "2026-05-03T16:00:00.000Z",
+          scheduleHistory: false,
+        },
+        createPeople({ p1: { oneTimeBlockout: blockout } }, ownTimes),
+        undefined,
+        "America/Los_Angeles"
+      );
+
+      expect(batch.people).toStrictEqual([
+        { personId: "p1", isBlockedForDate: expected },
+      ]);
+    });
+
+    it("goes by the whole day when an older iPhone build names no service type", async () => {
+      const { batch } = await runCall(
+        {
+          personIds: ["p1"],
+          planId: PLAN_ID,
+          date: "2026-05-03T16:00:00.000Z",
+          scheduleHistory: false,
+        },
+        createPeople({ p1: { oneTimeBlockout: untilNoon } }, [evening]),
+        undefined,
+        "America/Los_Angeles"
+      );
+
+      expect(batch.people).toStrictEqual([
+        { personId: "p1", isBlockedForDate: true },
+      ]);
     });
   });
 });

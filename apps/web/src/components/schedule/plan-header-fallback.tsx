@@ -7,6 +7,7 @@ import { PlanHeaderSkeleton } from "@/components/schedule/schedule-skeletons";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePlanParent } from "@/hooks/use-plan-parent";
 
 const servicesBackClassName = buttonVariants({
   variant: "ghost",
@@ -14,9 +15,10 @@ const servicesBackClassName = buttonVariants({
   className: "-ml-2",
 });
 
-/** Phones go up one level: from a position to the position list, then to Services. */
-export const MobilePlanBack = ({ onBack }: { onBack: (() => void) | null }) =>
-  onBack ? (
+/** Phones go up one level: from a position to the position list, then to where the plan was opened. */
+export const MobilePlanBack = ({ onBack }: { onBack: (() => void) | null }) => {
+  const parent = usePlanParent();
+  return onBack ? (
     <Button
       type="button"
       variant="ghost"
@@ -29,13 +31,14 @@ export const MobilePlanBack = ({ onBack }: { onBack: (() => void) | null }) =>
     </Button>
   ) : (
     <ParentLink
-      to="/services"
-      aria-label="Back to services"
+      to={parent.to}
+      aria-label={`Back to ${parent.label}`}
       className={servicesBackClassName}
     >
       <ChevronLeft className="size-6" aria-hidden />
     </ParentLink>
   );
+};
 
 /** The plan header before the plan is known; phones already get Back, the menu, and the views. */
 export const PlanHeaderFallback = () => (

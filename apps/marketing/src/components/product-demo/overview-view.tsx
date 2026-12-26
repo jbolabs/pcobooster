@@ -132,7 +132,7 @@ const buildChecks = (staffing: Staffing, summary: PlanSummary): Check[] => [
     ? {
         id: "responses",
         done: false,
-        label: `${plural(staffing.pending, "person hasn't", "people haven't")} responded`,
+        label: `${plural(staffing.pending, "person hasn’t", "people haven’t")} responded`,
         view: "lineup",
       }
     : {
@@ -175,9 +175,10 @@ const viewLabel: Record<PlanView, string> = {
   plan: "Plan",
   times: "Times",
   practice: "Practice",
+  brief: "Brief",
 };
 
-const OverviewCard = ({
+export const OverviewCard = ({
   icon,
   title,
   description,
@@ -187,7 +188,7 @@ const OverviewCard = ({
 }: {
   icon: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   action?: PlanView;
   className?: string;
   children: ReactNode;
@@ -199,7 +200,7 @@ const OverviewCard = ({
           {icon}
           {title}
         </h3>
-        <p>{description}</p>
+        {description === undefined ? null : <p>{description}</p>}
       </div>
       {action === undefined ? null : (
         <DemoButton

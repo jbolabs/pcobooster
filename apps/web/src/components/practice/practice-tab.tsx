@@ -1,4 +1,5 @@
-import { speculativeQuery } from "@pcobooster/client/query";
+import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
+import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   adjacentStep,
   NO_SONG_PRACTICE,
@@ -43,9 +44,9 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePracticeClick } from "@/hooks/use-practice-click";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
+import { useVoiceParts } from "@/hooks/use-voice-parts";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
-import { isQueryFresh } from "@/lib/intent-prefetch";
 import { arrangementWithChart, chartView } from "@/lib/practice";
 
 const PLAN_VIEW_ROUTE = "/_app/services/$serviceTypeId/plans/$planId/$view";
@@ -79,6 +80,7 @@ const useStepPrefetch = () => {
       planKeyId: item.key?.id ?? null,
       chosenKey: song.key,
       capo: song.capo,
+      instrument: prefs.instrument,
     });
     return view.kind === "text"
       ? null
@@ -195,10 +197,9 @@ export const PracticeTab = ({
   planId: string;
 }) => {
   const itemsQuery = usePlanItems(serviceTypeId, planId);
-  const { files, loading: filesLoading } = useAllPlanFiles(
-    serviceTypeId,
-    planId
-  );
+  const planFiles = useAllPlanFiles(serviceTypeId, planId);
+  const voices = useVoiceParts(planId, planFiles.files);
+  const [lastTrack, setLastTrack] = useState<PlanFile>();
   const { item: itemId } = useSearch({ from: PLAN_VIEW_ROUTE });
   const navigate = useNavigate();
   const [setlistOpen, setSetlistOpen] = useState(false);
@@ -221,6 +222,7 @@ export const PracticeTab = ({
       params: { serviceTypeId, planId, view: "practice" },
       search: (search) => ({ ...search, item: item.id }),
       replace: true,
+      resetScroll: false,
     });
   };
   const stepTo = (target: PlanItem | null) => () => {
@@ -242,7 +244,7 @@ export const PracticeTab = ({
   }
   if (itemsQuery.isError && items.length === 0) {
     return (
-      <QueryDataBoundary query={itemsQuery} title="Couldn't load the plan">
+      <QueryDataBoundary query={itemsQuery} title="Couldn’t load the plan">
         {null}
       </QueryDataBoundary>
     );
@@ -258,6 +260,8 @@ export const PracticeTab = ({
       : getIntentProps({ item: target, songId: target.song.id });
   const setlist = (
     <PracticeSetlist
+      serviceTypeId={serviceTypeId}
+      planId={planId}
       items={items}
       currentId={current.id}
       onSelect={select}
@@ -276,8 +280,10 @@ export const PracticeTab = ({
           serviceTypeId={serviceTypeId}
           planId={planId}
           item={current}
-          files={files}
-          filesLoading={filesLoading}
+          planFiles={planFiles}
+          voices={voices}
+          lastTrack={lastTrack}
+          onChooseTrack={setLastTrack}
           click={click}
           navigation={
             <div className="flex shrink-0 items-center gap-1">
@@ -342,8 +348,7 @@ export const PracticeTab = ({
         planId={planId}
         items={items}
         item={current}
-        files={files}
-        filesLoading={filesLoading}
+        planFiles={planFiles}
         onSelect={select}
       />
       <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>
@@ -354,7 +359,7 @@ export const PracticeTab = ({
               Choose a song or item to practice.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-4 pb-6">
             {setlist}
           </div>
         </DrawerContent>

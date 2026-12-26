@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
-import { ActionSheetIOS, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { useProductClient } from "../../app-shell/queries";
 import { useVisibleReadSignal } from "../../app-shell/visible-queries";
+import { showActionSheet } from "../../components/action-sheet";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { StatusBadge } from "../../components/status-badge";
@@ -13,14 +13,23 @@ import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
 import type { StatusTone } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useToasts } from "../../lib/toasts";
+import { unbroken } from "../../lib/unbroken";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { describeRoles, SEPARATOR } from "./dashboard";
 import type { PeopleRow } from "./dashboard";
+import { useOpenPerson } from "./person-selection";
 import { prefetchPerson } from "./reads";
-import { peopleDestinations, peopleTestIds } from "./routes";
-import { describeSignal, formatDayKey, isListSignal } from "./team-health";
+import { peopleTestIds } from "./routes";
+import {
+  describePersonTiredness,
+  describeSignal,
+  formatDayKey,
+  isListSignal,
+} from "./team-health";
 import type { PersonSignal } from "./team-health";
+import { PersonTiredness } from "./tiredness";
 import type { RosterPerson } from "./types";
 
 /** Hairlines start under the name, past the avatar. */
@@ -80,7 +89,9 @@ const scheduleLine = (row: PeopleRow): string => {
     lastServedOn === null
       ? "Not served in 6 months"
       : `Last served ${formatDayKey(lastServedOn)}`,
-    nextServingOn === null ? null : `Next ${formatDayKey(nextServingOn)}`,
+    nextServingOn === null
+      ? null
+      : unbroken(`Next ${formatDayKey(nextServingOn)}`),
   ]
     .filter((part) => part !== null)
     .join(SEPARATOR);
@@ -88,12 +99,12 @@ const scheduleLine = (row: PeopleRow): string => {
 
 /** Show details, or Open in Planning Center, from a long press; loads their month ahead. */
 const usePersonActions = () => {
-  const router = useRouter();
   const context = useProductClient();
   const cache = useQueryClient();
   const readSignal = useVisibleReadSignal();
   const openPlanningCenter = useOpenPlanningCenterPerson();
   const toasts = useToasts();
+  const { open, selectedId } = useOpenPerson();
   const copyName = async (name: string) => {
     try {
       await Clipboard.setStringAsync(name);
@@ -103,25 +114,24 @@ const usePersonActions = () => {
     }
   };
   return {
-    open: (personId: string) => {
-      router.push(peopleDestinations.person(personId));
-    },
+    open,
+    selectedId,
     showActions: (person: RosterPerson) => {
       void prefetchPerson(context, cache, person.id, readSignal());
-      ActionSheetIOS.showActionSheetWithOptions(
+      showActionSheet(
         {
           title: person.name,
           options: [
             "Cancel",
-            "Show Details",
+            "Show details",
             "Open in Planning Center",
-            "Copy Name",
+            "Copy name",
           ],
           cancelButtonIndex: 0,
         },
         (index) => {
           if (index === 1) {
-            router.push(peopleDestinations.person(person.id));
+            open(person.id);
           } else if (index === 2) {
             openPlanningCenter(person.id);
           } else if (index === 3) {
@@ -147,13 +157,18 @@ export const PersonListRow = ({
   signals: readonly PersonSignal[];
   /** Draws the inset hairline above it (every row after the first). */
   separated: boolean;
-  /** Replaces the schedule line (the month view shows the day's commitment). */
+  /** Replaces the schedule line and the tiredness meter (the month view shows the day's commitment). */
   detail?: string;
 }) => {
   const actions = usePersonActions();
+  const stacked = useAccessibilityTextSize();
   const { person } = row;
+  const selected = actions.selectedId === person.id;
   const roles = describeRoles(person, row.member);
   const schedule = detail ?? scheduleLine(row);
+  const days = detail === undefined ? row.member?.tirednessDays : undefined;
+  const tiredness =
+    days === undefined ? "" : `Tiredness ${describePersonTiredness(days)}`;
   const listSignals = signals.filter(isListSignal);
   return (
     <View>
@@ -162,10 +177,11 @@ export const PersonListRow = ({
       ) : null}
       <Pressable
         accessibilityHint="Shows their serving, month, and blockouts"
-        accessibilityLabel={[person.name, roles, schedule]
+        accessibilityLabel={[person.name, roles, schedule, tiredness]
           .filter((part) => part !== "")
           .join(", ")}
         accessibilityRole="button"
+        accessibilityState={{ selected }}
         onLongPress={() => {
           actions.showActions(person);
         }}
@@ -174,7 +190,9 @@ export const PersonListRow = ({
         }}
         style={({ pressed }) => [
           styles.row,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+          pressed || selected
+            ? { backgroundColor: colors.surfaceHighlight }
+            : null,
         ]}
         testID={peopleTestIds.row(person.id)}
       >
@@ -200,8 +218,14 @@ export const PersonListRow = ({
           >
             {schedule}
           </AppText>
+          {stacked && tiredness !== "" ? (
+            <AppText color={colors.inkSecondary} font="meta" tabular>
+              {tiredness}
+            </AppText>
+          ) : null}
           <SignalChips signals={listSignals} />
         </View>
+        {days === undefined || stacked ? null : <PersonTiredness days={days} />}
       </Pressable>
     </View>
   );

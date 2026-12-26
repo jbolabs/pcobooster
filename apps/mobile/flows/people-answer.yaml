@@ -1,0 +1,34 @@
+appId: com.pcobooster.ios
+---
+# Fixture writes only: change someone's answer from their own page, and undo a decline.
+- tapOn: "People"
+- extendedWaitUntil:
+    visible:
+      id: "people-list"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "people-row-4100104"
+    centerElement: true
+- tapOn:
+    id: "people-row-4100104"
+- scrollUntilVisible:
+    element:
+      id: "person-answer-4-service"
+    centerElement: true
+- tapOn:
+    id: "person-answer-4-service"
+- tapOn: "Pending"
+- assertVisible: ".*Oct 4.*Pending.*"
+- tapOn:
+    id: "person-answer-4-service"
+- takeScreenshot: person-answer-menu
+- tapOn: "Declined"
+- assertVisible: "Declined for Frankie Turner. Undo"
+- assertNotVisible:
+    id: "person-answer-4-service"
+- takeScreenshot: person-answer-undo
+- tapOn:
+    id: "undo"
+- assertVisible:
+    id: "person-answer-4-service"

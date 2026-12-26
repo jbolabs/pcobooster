@@ -22,15 +22,8 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { useBrowserStorage } from "@/hooks/use-browser-storage";
 import { usePlanningCenterAccess } from "@/hooks/use-planning-center-access";
 import type { PlanningCenterAccessState } from "@/hooks/use-planning-center-access";
-import {
-  ACCESS_REVIEW_DISMISSALS_KEY,
-  accessFingerprint,
-  recordAccessReviewDismissal,
-  shouldPromptAccessReview,
-} from "@/lib/planning-center-access";
 import { cn } from "@/lib/utils";
 
 interface AccessReviewContextValue {
@@ -40,9 +33,7 @@ interface AccessReviewContextValue {
   /** Whether the person's account can't open Services at all. */
   readonly noServicesAccess: boolean;
   readonly demo: boolean;
-  /** Whether the review is open, so other first-run prompts wait their turn. */
-  readonly reviewOpen: boolean;
-  /** Whether Planning Center answered (or failed), so the review won't still pop up. */
+  /** Whether Planning Center answered (or failed). */
   readonly accessSettled: boolean;
 }
 
@@ -53,7 +44,6 @@ const AccessReviewContext = createContext<AccessReviewContextValue>({
   restricted: false,
   noServicesAccess: false,
   demo: false,
-  reviewOpen: false,
   accessSettled: false,
 });
 
@@ -133,7 +123,7 @@ const AccessReviewDialog = ({
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {restricted
-              ? "pcobooster.com can only do what your Planning Center permissions allow. Some of it won't work for you yet."
+              ? "pcobooster.com can only do what your Planning Center permissions allow. Some of it won’t work for you yet."
               : "Your Planning Center permissions let you use everything here."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
@@ -171,44 +161,16 @@ const AccessReviewDialog = ({
 };
 
 /**
- * Reads the person's Planning Center access for the whole signed-in app. When it limits
- * something this deployment offers, the review opens once per account (and again if the
- * access changes), so people learn what won't work before they run into it.
+ * Reads the person's Planning Center access for the whole signed-in app. The review opens only
+ * when asked for, from the account menu or beside something their access holds back.
  */
 export const AccessReviewProvider = ({ children }: { children: ReactNode }) => {
-  const { snapshot, status, features, accountId, demo } =
-    usePlanningCenterAccess();
-  const [dismissalsRaw, setDismissalsRaw] = useBrowserStorage(
-    ACCESS_REVIEW_DISMISSALS_KEY
-  );
-  const [reviewRequested, setReviewRequested] = useState(false);
+  const { snapshot, status, features, demo } = usePlanningCenterAccess();
+  const [open, setOpen] = useState(false);
   const noServicesAccess = snapshot?.services.status === "none";
-  // Closing the review records a dismissal, which ends the prompt for this access.
-  const prompted =
-    !demo &&
-    accountId !== null &&
-    !noServicesAccess &&
-    shouldPromptAccessReview({ features, accountId, dismissalsRaw });
-  const open = reviewRequested || prompted;
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      setReviewRequested(nextOpen);
-      if (!nextOpen && accountId !== null && features.length > 0) {
-        setDismissalsRaw(
-          recordAccessReviewDismissal(
-            dismissalsRaw,
-            accountId,
-            accessFingerprint(features)
-          )
-        );
-      }
-    },
-    [accountId, dismissalsRaw, features, setDismissalsRaw]
-  );
 
   const openReview = useCallback(() => {
-    setReviewRequested(true);
+    setOpen(true);
   }, []);
 
   const value = useMemo(
@@ -217,10 +179,9 @@ export const AccessReviewProvider = ({ children }: { children: ReactNode }) => {
       restricted: hasRestrictedAccess(features),
       noServicesAccess,
       demo,
-      reviewOpen: open,
       accessSettled: status !== "loading",
     }),
-    [demo, features, noServicesAccess, open, openReview, status]
+    [demo, features, noServicesAccess, openReview, status]
   );
 
   return (
@@ -228,7 +189,7 @@ export const AccessReviewProvider = ({ children }: { children: ReactNode }) => {
       {children}
       <AccessReviewDialog
         open={open}
-        onOpenChange={handleOpenChange}
+        onOpenChange={setOpen}
         features={features}
         status={status}
       />

@@ -16,6 +16,7 @@ import type {
   PlanItem,
   PlanItemArrangement,
   PlanItemKey,
+  PlanItemLeader,
   PlanItemNote,
   PlanItemServicePosition,
   PlanItemSong,
@@ -265,6 +266,38 @@ const readLiveLengths = (
     .toSorted((a, b) => a.startedAt - b.startedAt)
     .map(({ seconds }) => seconds);
 
+interface ItemAssignment {
+  id: string;
+  leader: PlanItemLeader;
+}
+
+/**
+ * The people and positions assigned to lead the item. Unlike notes and times, an included
+ * assignment doesn't point back at its item, so the item's own list says which are its.
+ */
+export const readItemAssignments = (
+  resource: PCResource,
+  included: PCResource[]
+): ItemAssignment[] => {
+  const assignments = resource.relationships?.item_assignments?.data;
+  if (!Array.isArray(assignments)) {
+    return [];
+  }
+  return assignments.flatMap(({ id }): ItemAssignment[] => {
+    const assignable = findIncluded(included, "ItemAssignment", id)
+      ?.relationships?.assignable?.data;
+    if (!assignable || Array.isArray(assignable)) {
+      return [];
+    }
+    if (assignable.type === "Person") {
+      return [{ id, leader: { kind: "person", id: assignable.id } }];
+    }
+    return assignable.type === "TeamPosition"
+      ? [{ id, leader: { kind: "position", id: assignable.id } }]
+      : [];
+  });
+};
+
 export const normalizePlanItem = (
   resource: PCResource,
   included: PCResource[]
@@ -318,5 +351,8 @@ export const normalizePlanItem = (
     layout,
     notes: readItemNotes(included, resource.id),
     liveLengths: readLiveLengths(included, resource.id),
+    leaders: readItemAssignments(resource, included).map(
+      ({ leader }) => leader
+    ),
   };
 };

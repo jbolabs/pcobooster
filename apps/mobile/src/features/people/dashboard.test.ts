@@ -40,6 +40,7 @@ const rhythm = (overrides: Partial<ServingRhythm> = {}): ServingRhythm => ({
   declined180: 0,
   pendingUpcoming: 0,
   nextPendingOn: null,
+  declinedAhead: [],
   ...overrides,
 });
 
@@ -77,6 +78,7 @@ const smallRoster = (overrides: Partial<Roster> = {}): Roster => ({
   })),
   teams: [team("t1", ["a", "c"]), team("t2", ["b"])],
   ledTeamIds: ["t1"],
+  ledTeams: [],
   ...overrides,
 });
 

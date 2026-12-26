@@ -1,0 +1,56 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture: reviews a suggested lineup for one plan and the next six, adds the plan's,
+# takes them all off again with Undo, then declines someone, who stays on their position until someone else covers it.
+- extendedWaitUntil:
+    visible:
+      id: "fill-lineup"
+    timeout: 60000
+- assertVisible: "Fill 4 open positions"
+- takeScreenshot: lineup-before
+- tapOn:
+    id: "fill-lineup"
+- extendedWaitUntil:
+    visible: "Add [1-4]"
+    timeout: 30000
+- takeScreenshot: lineup-suggested
+- tapOn: "Acoustic Guitar, .*"
+- assertVisible: "Leave open"
+- takeScreenshot: lineup-choices
+- tapOn: "Leave open"
+- assertVisible: "Add [0-3]"
+- tapOn: "Next 6 plans"
+- extendedWaitUntil:
+    visible: "Add [0-9][0-9]"
+    timeout: 60000
+- takeScreenshot: lineup-weeks
+- tapOn: "This plan"
+# Acoustic Guitar was left open by hand, and each view keeps its own changes.
+- extendedWaitUntil:
+    visible: "Add 3"
+    timeout: 30000
+- tapOn:
+    id: "fill-lineup-add"
+- extendedWaitUntil:
+    notVisible: "Suggested lineup"
+    timeout: 30000
+- assertVisible: "Fill 1 open position"
+- assertVisible: "Added 3 people. Undo"
+- takeScreenshot: lineup-added
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    notVisible: "Added 3 people. Undo"
+    timeout: 30000
+# Their spots open again, as they do in Planning Center.
+- extendedWaitUntil:
+    visible: "Fill 4 open positions"
+    timeout: 30000
+- takeScreenshot: lineup-undone
+- tapOn: "Frankie Turner, Status: Confirmed"
+- tapOn: "Declined"
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Frankie Turner, declined. Choose a replacement"
+    timeout: 10000
+- takeScreenshot: lineup-declined

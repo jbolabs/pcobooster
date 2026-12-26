@@ -17,7 +17,7 @@ import {
 } from "../../app-shell/device-accounts";
 import { useSession } from "../../app-shell/session";
 import { BrandLockup } from "../../components/brand-lockup";
-import { ConfirmationSheet } from "../../components/confirmation-sheet";
+import { confirmDestructive } from "../../components/confirm-destructive";
 import { Entrance } from "../../components/entrance";
 import { GlassButton } from "../../components/glass-button";
 import { Glyph } from "../../components/glyph";
@@ -179,7 +179,6 @@ const RememberedAccounts = ({
   accounts: readonly DeviceAccount[];
 }) => {
   const session = useSession();
-  const [removing, setRemoving] = useState<DeviceAccount | null>(null);
   const now = useClock().now();
   const [only] = accounts;
   const firstName =
@@ -212,7 +211,15 @@ const RememberedAccounts = ({
               account={account}
               now={now}
               onForget={() => {
-                setRemoving(account);
+                confirmDestructive({
+                  title: "Remove this account?",
+                  message:
+                    "This signs the account out of this device. You can add it again through Planning Center.",
+                  action: "Remove account",
+                  onConfirm: () => {
+                    void session.forget(account);
+                  },
+                });
               }}
               onSelect={() => {
                 session.continueAs(account);
@@ -221,21 +228,6 @@ const RememberedAccounts = ({
           </Fragment>
         ))}
       </SurfaceCard>
-      <ConfirmationSheet
-        visible={removing !== null}
-        title="Remove this account?"
-        message="This signs the account out of this device. You can add it again through Planning Center."
-        action="Remove Account"
-        onCancel={() => {
-          setRemoving(null);
-        }}
-        onConfirm={() => {
-          if (removing !== null) {
-            void session.forget(removing);
-          }
-          setRemoving(null);
-        }}
-      />
     </View>
   );
 };
@@ -265,7 +257,7 @@ export const SignInScreen = () => {
   const safeHeight = height - insets.top - insets.bottom;
   const hasAccounts = session.accounts.length > 0;
   const showLinkError = () => {
-    toasts.showError("Couldn't open the link.");
+    toasts.showError("Couldn’t open the link.");
   };
   return (
     <View style={styles.root}>
@@ -355,7 +347,7 @@ export const SignInScreen = () => {
           >
             {hasAccounts
               ? "Accounts you switched away from stay signed in on this device. Remove one to sign it out."
-              : "You'll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
+              : "You’ll sign in on Planning Center, then come right back here. PCOBooster only uses your Services and People access."}
           </AppText>
           <AppText
             color={colors.inkSecondary}

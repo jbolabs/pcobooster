@@ -4,14 +4,20 @@ import type {
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { computeNewVolunteers } from "@pcobooster/planning-center-models/new-volunteers";
+import {
+  nextOpenPlan,
+  plansTheyMayServe,
+  plansUntilFree,
+} from "@pcobooster/planning-center-models/person-availability";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
+import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import { currentDate } from "@/lib/clock";
-import { computeNewVolunteers, nextOpenPlan } from "@/lib/new-volunteers";
 import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
@@ -48,8 +54,14 @@ export const useNewVolunteers = ({
   }, [members, positions, teams, todayKey]);
 };
 
-/** The soonest plan of a service type in the next 30 days that someone isn't away for. */
-export const useNextOpenPlan = (personId: string, serviceTypeId: string) => {
+/**
+ * The soonest plan of a service type in the next 30 days that someone could still serve: null
+ * without one, undefined until it is known.
+ */
+export const useNextOpenPlan = (
+  { id: personId, rhythm }: Pick<PeopleDashboardPerson, "id" | "rhythm">,
+  serviceTypeId: string
+) => {
   const orgTimeZone = useOrganizationTimeZone();
   const now = currentDate();
   const startDay = formatCalendarDayInTimeZone(now, orgTimeZone);
@@ -65,7 +77,31 @@ export const useNextOpenPlan = (personId: string, serviceTypeId: string) => {
       ),
     staleTime: 5 * 60 * 1000,
   });
-  return plans === undefined || blockouts === undefined
-    ? null
-    : nextOpenPlan(plans, blockouts, now, orgTimeZone);
+  const possible =
+    plans === undefined || blockouts === undefined
+      ? null
+      : plansUntilFree(
+          plansTheyMayServe(
+            plans,
+            { blockouts, declinedDays: rhythm.declinedAhead },
+            now,
+            orgTimeZone
+          )
+        );
+  const times = useQueries({
+    queries: (possible ?? []).map(({ plan, needsTimes }) => ({
+      ...createPlanTimesQueryOptions(serviceTypeId, plan.id),
+      enabled: needsTimes,
+    })),
+  });
+  return possible === null || blockouts === undefined
+    ? undefined
+    : nextOpenPlan(
+        possible.map((entry, index) => ({
+          ...entry,
+          times: times[index]?.data,
+        })),
+        blockouts,
+        orgTimeZone
+      );
 };

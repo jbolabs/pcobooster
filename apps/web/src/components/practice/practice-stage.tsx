@@ -16,13 +16,15 @@ import {
 import type {
   ChartMode,
   SongPractice,
+  TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { FileMusic, NotebookText } from "lucide-react";
+import { NotebookText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import { NoChart } from "@/components/practice/no-chart";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
   CapoMenu,
@@ -33,22 +35,20 @@ import {
 } from "@/components/practice/practice-controls";
 import { PracticePlayer } from "@/components/practice/practice-player";
 import { FilePdfReader } from "@/components/schedule/file-pdf-reader";
+import { MissingSections } from "@/components/schedule/missing-sections";
 import { PlanFileViewer } from "@/components/schedule/plan-file-viewer";
 import { ChartPane } from "@/components/songs/chart-pane";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { AllPlanFiles } from "@/hooks/use-all-plan-files";
 import { useArrangementChart } from "@/hooks/use-arrangement-chart";
 import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
 import type { ClickControls } from "@/hooks/use-practice-click";
+import { useSeenSong } from "@/hooks/use-seen-songs";
 import { useSongPractice } from "@/hooks/use-song-practice";
+import type { PlanVoiceParts } from "@/hooks/use-voice-parts";
 import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
 import type { ChartView, PracticeFiles } from "@/lib/practice";
 
@@ -181,20 +181,6 @@ const ChartSkeleton = () => (
   </div>
 );
 
-const NothingToShow = ({ filesLoading }: { filesLoading: boolean }) =>
-  filesLoading ? (
-    <ChartSkeleton />
-  ) : (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileMusic />
-        </EmptyMedia>
-        <EmptyTitle>No chart</EmptyTitle>
-      </EmptyHeader>
-    </Empty>
-  );
-
 const songMeta = (item: PlanItem): string =>
   [
     item.arrangement?.name,
@@ -204,7 +190,13 @@ const songMeta = (item: PlanItem): string =>
     .join(" · ");
 
 /** Why the chart is drawn as text instead of Planning Center's PDF. */
-type TextReason = "capo" | "key" | "numbers" | "no-lyric-sheet" | "failed";
+type TextReason =
+  | "capo"
+  | "instrument"
+  | "key"
+  | "numbers"
+  | "no-lyric-sheet"
+  | "failed";
 
 const RENDER_FAILED_NOTE = "Planning Center couldn’t render this chart.";
 
@@ -213,6 +205,7 @@ const TextChart = ({
   arrangement,
   item,
   song,
+  instrument,
   mode,
   textSize,
   jump,
@@ -221,12 +214,13 @@ const TextChart = ({
   arrangement: ChordChartArrangement;
   item: PlanItem;
   song: SongPractice;
+  instrument: TransposingInstrument | undefined;
   mode: ChartMode;
   textSize: Parameters<typeof PracticeChart>[0]["textSize"];
   jump: ReturnType<typeof useSectionJump>;
   reason: TextReason;
 }) => {
-  const reading = readSongChart({ arrangement, item, song, mode });
+  const reading = readSongChart({ arrangement, item, song, instrument, mode });
   const sections = chartSections(reading.lines);
   const sequence = playedSequence(item);
   const note =
@@ -329,6 +323,8 @@ const ChordControls = ({
   song,
   showCapo,
   onSong,
+  instrument,
+  onInstrument,
 }: {
   item: PlanItem;
   arrangement: ChordChartArrangement;
@@ -336,6 +332,8 @@ const ChordControls = ({
   /** Numbers read the same with or without a capo. */
   showCapo: boolean;
   onSong: (song: SongPractice) => void;
+  instrument: TransposingInstrument | undefined;
+  onInstrument: (instrument: TransposingInstrument | undefined) => void;
 }) => {
   const written = parseKey(arrangement.chordChartKey);
   const sounding =
@@ -353,9 +351,11 @@ const ChordControls = ({
           onChoose={(key) => {
             onSong({ ...song, key });
           }}
+          instrument={written === null ? undefined : instrument}
+          onInstrument={written === null ? undefined : onInstrument}
         />
       )}
-      {showCapo ? (
+      {showCapo && instrument === undefined ? (
         <CapoMenu
           sounding={written === null ? null : sounding}
           capo={song.capo}
@@ -406,22 +406,31 @@ const ItemNotes = ({ notes }: { notes: string }) =>
 
 const StageTitle = ({
   item,
+  change,
   navigation,
 }: {
   item: PlanItem;
+  /** "Now in A, was G", when it changed since the person last looked. */
+  change: string | null;
   navigation: ReactNode;
 }) => {
   const meta = songMeta(item);
   return (
-    <header className="flex min-h-8 shrink-0 items-center gap-2">
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <h2 className="truncate text-lg font-semibold tracking-tight">
-          {item.title}
-        </h2>
-        {meta === "" ? null : (
-          <p className="text-muted-foreground shrink-0 truncate text-sm max-md:hidden">
-            {meta}
-          </p>
+    <header className="flex min-h-8 shrink-0 items-center gap-2 max-[19rem]:flex-wrap">
+      <div className="min-w-0 flex-1 max-[19rem]:basis-full">
+        <div className="flex items-baseline gap-2">
+          <h2 className="truncate text-lg font-semibold tracking-tight">
+            {item.title}
+          </h2>
+          {meta === "" ? null : (
+            <p className="text-muted-foreground shrink-0 truncate text-sm max-md:hidden">
+              {meta}
+            </p>
+          )}
+        </div>
+        {/* Beside the stage, the setlist says it. */}
+        {change === null ? null : (
+          <p className="text-status-scheduled text-xs lg:hidden">{change}</p>
         )}
       </div>
       {navigation}
@@ -438,23 +447,25 @@ const StageBody = ({
   planId,
   item,
   song,
+  instrument,
   chart,
   stage,
   resolved,
   textSize,
   jump,
-  filesLoading,
+  planFiles,
 }: {
   serviceTypeId: string;
   planId: string;
   item: PlanItem;
   song: SongPractice;
+  instrument: TransposingInstrument | undefined;
   chart: ReturnType<typeof useArrangementChart>;
   stage: ReturnType<typeof useStageSource>;
   resolved: ResolvedChart | null;
   textSize: Parameters<typeof PracticeChart>[0]["textSize"];
   jump: ReturnType<typeof useSectionJump>;
-  filesLoading: boolean;
+  planFiles: AllPlanFiles;
 }) => {
   if (resolved?.kind === "pdf") {
     return <ChartPdf data={resolved.data} keyId={resolved.keyId} />;
@@ -478,6 +489,7 @@ const StageBody = ({
             arrangement={chart.arrangement}
             item={item}
             song={song}
+            instrument={instrument}
             mode={stage.textMode}
             textSize={textSize}
             jump={jump}
@@ -501,7 +513,15 @@ const StageBody = ({
   }
   return (
     <div className="flex flex-1 flex-col p-4">
-      <NothingToShow filesLoading={filesLoading} />
+      {planFiles.loading ? (
+        <ChartSkeleton />
+      ) : (
+        <NoChart
+          item={item}
+          failure={chart.failure ?? planFiles.failure}
+          canAdd
+        />
+      )}
     </div>
   );
 };
@@ -515,23 +535,32 @@ export const PracticeStage = ({
   serviceTypeId,
   planId,
   item,
-  files,
-  filesLoading,
+  planFiles,
+  voices,
+  lastTrack,
+  onChooseTrack,
   click,
   navigation,
 }: {
   serviceTypeId: string;
   planId: string;
   item: PlanItem;
-  files: readonly PlanFile[];
-  filesLoading: boolean;
+  planFiles: AllPlanFiles;
+  voices: PlanVoiceParts;
+  /** The recording chosen on an earlier song, whose counterpart opens here. */
+  lastTrack: PlanFile | undefined;
+  onChooseTrack: (track: PlanFile) => void;
   click: ClickControls | null;
   /** Previous and next controls and the phone setlist button, beside the title. */
   navigation: ReactNode;
 }) => {
   const { prefs, updatePrefs, song, setSong } = useSongPractice(item);
+  const change = useSeenSong(serviceTypeId, planId, item);
   const chart = useArrangementChart(item);
-  const itemFiles = useMemo(() => practiceFiles(files, item), [files, item]);
+  const itemFiles = useMemo(
+    () => practiceFiles(planFiles.files, item, voices.ownPart),
+    [planFiles.files, item, voices.ownPart]
+  );
   const stage = useStageSource(
     { hasChart: chart.arrangement !== null, loading: chart.loading },
     prefs.mode,
@@ -547,6 +576,7 @@ export const PracticeStage = ({
           planKeyId: item.key?.id ?? null,
           chosenKey: song.key,
           capo: song.capo,
+          instrument: prefs.instrument,
         });
   // The arrangement's own charts are the Chords and Lyrics tabs, so the menu lists the rest.
   const menuFiles =
@@ -574,7 +604,7 @@ export const PracticeStage = ({
       className="group/panes min-h-0 flex-1"
       data-to-edge={itemFiles.tracks.length === 0 || undefined}
     >
-      <StageTitle item={item} navigation={navigation} />
+      <StageTitle item={item} change={change} navigation={navigation} />
       <ChartPane
         label="Chart"
         tools={
@@ -598,6 +628,10 @@ export const PracticeStage = ({
                   song={song}
                   showCapo={stage.textMode === "chords"}
                   onSong={setSong}
+                  instrument={prefs.instrument}
+                  onInstrument={(instrument) => {
+                    updatePrefs((current) => ({ ...current, instrument }));
+                  }}
                 />
               ) : null}
               <div className="ml-auto flex min-w-0 items-center gap-1">
@@ -626,6 +660,13 @@ export const PracticeStage = ({
         }
       >
         <ItemNotes notes={item.description} />
+        {resolved === null ? null : (
+          <MissingSections
+            item={item}
+            arrangement={chart.arrangement}
+            className="shrink-0 px-4 py-2"
+          />
+        )}
         <TabsContent
           value={stage.source ?? "none"}
           className="flex min-h-0 flex-1 flex-col"
@@ -635,12 +676,13 @@ export const PracticeStage = ({
             planId={planId}
             item={item}
             song={song}
+            instrument={prefs.instrument}
             chart={chart}
             stage={stage}
             resolved={resolved}
             textSize={prefs.textSize}
             jump={jump}
-            filesLoading={filesLoading}
+            planFiles={planFiles}
           />
         </TabsContent>
       </ChartPane>
@@ -651,6 +693,10 @@ export const PracticeStage = ({
             planId={planId}
             songTitle={item.title}
             tracks={itemFiles.tracks}
+            otherKeys={itemFiles.otherKeys}
+            lastTrack={lastTrack}
+            voiceParts={voices.voiceParts}
+            onChooseTrack={onChooseTrack}
           />
         </div>
       ) : null}

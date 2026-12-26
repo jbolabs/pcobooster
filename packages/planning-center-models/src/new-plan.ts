@@ -7,6 +7,8 @@ import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
+import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
 import type { Plan } from "@pcobooster/planning-center-models/types";
 
 const DAY_MS = 86_400_000;
@@ -89,6 +91,31 @@ export const datePlans = (
     )
     .toSorted((left, right) => right.day.localeCompare(left.day));
 
+/** What the plan was called, or the occasion it fell on; null for an untitled ordinary day. */
+export const datedPlanLabel = ({ plan, day }: DatedPlan): string | null =>
+  formatPlanDetail({
+    planTitle: plan.title,
+    seriesTitle: plan.seriesTitle ?? null,
+  }) ?? churchOccasion(day);
+
+/** Easter moves by up to five weeks, so last year's can be this many days back. */
+const OCCASION_REACH_DAYS = 400;
+
+/**
+ * Whether plans read back to the oldest of `plannedDays` would include last year's service for
+ * `dayKey`. True with no plans at all: there is nothing earlier to read.
+ */
+export const reachesLastYear = (
+  plannedDays: readonly string[],
+  dayKey: string
+): boolean => {
+  const [oldestDay] = plannedDays.toSorted();
+  return (
+    oldestDay === undefined ||
+    oldestDay <= addCalendarDaysToDayKey(dayKey, -OCCASION_REACH_DAYS)
+  );
+};
+
 /** The day in the same week a year before, on the same weekday. */
 export const yearEarlierDay = (dayKey: string): string =>
   addCalendarDaysToDayKey(dayKey, -YEAR_OF_WEEKS);
@@ -121,12 +148,38 @@ export const suggestPlanSources = (
   return suggestions;
 };
 
+/**
+ * The past plans whose team is worth bringing to `dayKey`. Teams change over a year, so an
+ * ordinary day starts from the most recent one, and an occasion from the last time it came round.
+ */
+export const suggestTeamSources = (
+  pastPlans: readonly DatedPlan[],
+  dayKey: string
+): PlanSuggestion[] => {
+  const suggestions = suggestPlanSources(pastPlans, dayKey);
+  return churchOccasion(dayKey) === null
+    ? suggestions.toReversed()
+    : suggestions;
+};
+
+/**
+ * The past plan that new ones on `count` days from `dayKey` start from unless another is
+ * chosen. An occasion fits only the first of several days, so those start from the most recent.
+ */
+export const defaultPlanSource = (
+  pastPlans: readonly DatedPlan[],
+  dayKey: string,
+  count: number
+): DatedPlan | undefined =>
+  suggestPlanSources(pastPlans, dayKey).at(count > 1 ? -1 : 0);
+
 /** Whether every word of `search` is in the plan's titles, date, or occasion. */
 export const matchesPlanSearch = (
   { plan, day }: DatedPlan,
   search: string
-): boolean => {
-  const text = [
+): boolean =>
+  matchesSearchText(
+    search,
     plan.title,
     plan.seriesTitle ?? "",
     churchOccasion(day) ?? "",
@@ -134,15 +187,8 @@ export const matchesPlanSearch = (
       new Date(`${day}T12:00:00Z`),
       "UTC",
       "weekdayMonthDayYear"
-    ),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return search
-    .toLowerCase()
-    .split(/\s+/u)
-    .every((word) => text.includes(word));
-};
+    )
+  );
 
 /** The value that appears most often, the first of them on a tie. */
 const mostCommon = (values: readonly number[]): number | undefined => {
@@ -157,6 +203,8 @@ const mostCommon = (values: readonly number[]): number | undefined => {
 const MONTHLY_SHORT_GAP = 28;
 const MONTHLY_GAPS: ReadonlySet<number> = new Set([MONTHLY_SHORT_GAP, 35]);
 const LAST_WEEK_START = 28;
+/** A longer gap is a rhythm only once it repeats; until then it is just two one-off events. */
+const LONGEST_SINGLE_GAP = 35;
 
 /** The same weekday of the next month: first Sunday to first Sunday, last to last. */
 const sameWeekdayNextMonth = (day: string): string => {
@@ -189,7 +237,12 @@ const planRhythm = (plannedDays: readonly string[]): PlanRhythm => {
   const gaps = regularDays
     .slice(1)
     .map((day, index) => dayNumber(day) - dayNumber(regularDays[index] ?? day));
-  const step = mostCommon(gaps) ?? DAYS_IN_WEEK;
+  const step =
+    mostCommon(
+      gaps.filter(
+        (gap, index) => gap <= LONGEST_SINGLE_GAP || gaps.indexOf(gap) !== index
+      )
+    ) ?? DAYS_IN_WEEK;
   return {
     regularDays,
     after: MONTHLY_GAPS.has(step)

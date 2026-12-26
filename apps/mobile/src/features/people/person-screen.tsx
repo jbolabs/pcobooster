@@ -6,6 +6,7 @@ import {
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
+import { describeTiredness } from "@pcobooster/planning-center-models/tiredness";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import {
@@ -18,9 +19,12 @@ import {
 
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
+import { CardCell, CardCells } from "../../components/card-cells";
+import { CardHeader } from "../../components/card-header";
 import { EmptyState } from "../../components/empty-state";
-import { Hairline } from "../../components/hairline";
+import { Glyph } from "../../components/glyph";
 import { InfoBanner } from "../../components/info-banner";
+import { MonthButtons } from "../../components/month-buttons";
 import { LoadingOrOffline } from "../../components/offline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PillButton } from "../../components/pill-button";
@@ -31,15 +35,19 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { planHref } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
+import { AnswerMenu } from "./answer-menu";
+import type { CommitmentChange } from "./commitment-answers";
 import { SEPARATOR } from "./dashboard";
 import { SignalChips } from "./people-row";
 import {
   commitmentGroups,
   commitmentPlan,
+  describeAssignment,
   describeCommitment,
   describeMonth,
   formatMonthDay,
@@ -47,29 +55,41 @@ import {
   parseMonthParam,
 } from "./person-detail";
 import { peopleTestIds } from "./routes";
+import { SchedulePersonButton } from "./schedule-person";
 import {
   describeCadence,
   describeDaysAgo,
+  describePersonTiredness,
   describeSignal,
   formatWeekdayDayKey,
 } from "./team-health";
-import type { PersonDetail, ServingRhythm } from "./types";
+import type { MonthDay, PersonDetail } from "./types";
+import { useCommitmentChanges } from "./use-commitment-changes";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
+
+const capitalized = (text: string): string =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 const DIMMED_OPACITY = 0.55;
 
 const styles = StyleSheet.create({
+  answer: { paddingHorizontal: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
-  cardBody: { gap: Spacing.sm, padding: Spacing.lg },
-  cardHeader: {
+  // The header's line covers the first row's own.
+  cardBody: { marginTop: -StyleSheet.hairlineWidth },
+  commitment: {
     alignItems: "center",
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
   },
-  cardTitle: { flex: 1, gap: Spacing.xxs },
+  commitmentStacked: { alignItems: "stretch", flexDirection: "column" },
+  commitmentText: {
+    minHeight: Metrics.minimumTapTarget,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
   content: {
     gap: Spacing.lg,
     paddingBottom: Spacing.xxxl,
@@ -77,26 +97,58 @@ const styles = StyleSheet.create({
   },
   empty: { paddingTop: Spacing.huge },
   fact: {
-    alignItems: "baseline",
+    alignItems: "center",
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: Spacing.md,
-    justifyContent: "space-between",
     minHeight: Metrics.minimumTapTarget,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  factValue: { alignItems: "flex-end", flexShrink: 1 },
-  groupTitle: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+  factText: {
+    alignItems: "center",
+    columnGap: Spacing.md,
+    flex: 1,
+    flexDirection: "row",
+  },
+  /** With a second line under the value, the label stays beside the first. */
+  factTextDetailed: { alignItems: "flex-start" },
+  factTextStacked: {
+    alignItems: "stretch",
+    flexDirection: "column",
+    rowGap: Spacing.xxs,
+  },
+  factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
+  fills: { flex: 1 },
+  groupTitle: {
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingBottom: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+  },
   header: {
     alignItems: "center",
     flexDirection: "row",
     gap: Spacing.lg,
     paddingHorizontal: Spacing.lg,
   },
+  heading: { paddingHorizontal: Spacing.lg },
   headerText: { flex: 1, gap: Spacing.sm },
-  monthButtons: { flexDirection: "row", gap: Spacing.xs },
+  message: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   pressed: { backgroundColor: colors.surfaceHighlight },
+  opens: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
+  opensText: { flex: 1, gap: Spacing.xxs },
+  /** Reads as part of the fact above it. */
+  reasons: {
+    marginTop: -Spacing.sm,
+    paddingBottom: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+  },
   row: {
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: Spacing.xxs,
     minHeight: Metrics.minimumTapTarget,
     paddingHorizontal: Spacing.lg,
@@ -105,6 +157,16 @@ const styles = StyleSheet.create({
   rowTitle: { alignItems: "center", flexDirection: "row", gap: Spacing.sm },
   scroll: { backgroundColor: colors.surfaceCanvas },
 });
+
+const Chevron = () => (
+  <Glyph
+    color={colors.inkTertiary}
+    size={13}
+    symbol="chevronRight"
+    weight="semibold"
+    width={8}
+  />
+);
 
 /** A titled card with an optional trailing accessory. */
 const Card = ({
@@ -122,23 +184,16 @@ const Card = ({
 }) => (
   <SurfaceCard padding="none" style={styles.card}>
     <View testID={testID}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitle}>
-          <SectionHeader title={title} />
-          {subtitle === undefined ? null : (
-            <AppText color={colors.inkSecondary} font="meta" tabular>
-              {subtitle}
-            </AppText>
-          )}
-        </View>
-        {accessory}
-      </View>
+      <CardHeader accessory={accessory} summary={subtitle} title={title} />
       <View style={styles.cardBody}>{children}</View>
     </View>
   </SurfaceCard>
 );
 
-/** A label and its value on one line; pressable when it opens something. */
+/**
+ * A label and its value on one line, or the value under the label at accessibility text sizes;
+ * pressable when it opens something.
+ */
 const Fact = ({
   label,
   value,
@@ -150,21 +205,32 @@ const Fact = ({
   detail?: string;
   onPress?: () => void;
 }) => {
+  const stacked = useAccessibilityTextSize();
+  const align = { textAlign: stacked ? "left" : "right" } as const;
   const body = (
     <>
-      <AppText color={colors.inkSecondary} font="rowDetail">
-        {label}
-      </AppText>
-      <View style={styles.factValue}>
-        <AppText color={colors.ink} font="rowDetail" tabular>
-          {onPress === undefined ? value : `${value} ›`}
+      <View
+        style={[
+          styles.factText,
+          detail === undefined ? null : styles.factTextDetailed,
+          stacked ? styles.factTextStacked : null,
+        ]}
+      >
+        <AppText color={colors.inkSecondary} font="rowDetail">
+          {label}
         </AppText>
-        {detail === undefined ? null : (
-          <AppText color={colors.inkSecondary} font="meta">
-            {detail}
+        <View style={stacked ? null : styles.factValue}>
+          <AppText color={colors.ink} font="rowDetail" style={align} tabular>
+            {value}
           </AppText>
-        )}
+          {detail === undefined ? null : (
+            <AppText color={colors.inkSecondary} font="meta" style={align}>
+              {detail}
+            </AppText>
+          )}
+        </View>
       </View>
+      {onPress === undefined ? null : <Chevron />}
     </>
   );
   const spoken = [label, value, detail]
@@ -188,22 +254,40 @@ const Fact = ({
 };
 
 /** Served looks back, scheduled looks ahead (the web's `ServingNumbers`). */
-const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
+const ServingNumbers = ({
+  rhythm,
+  tirednessDays,
+}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => (
   <Card title="Serving">
-    <Fact label="Served, last 30 days" value={String(rhythm.servedDays30)} />
-    <Fact label="Served, last 90 days" value={String(rhythm.servedDays90)} />
     <Fact
-      label="Scheduled, next 30 days"
-      value={String(rhythm.upcomingDays30)}
+      label="Tiredness today"
+      value={describePersonTiredness(tirednessDays)}
     />
-    <Fact
-      label="Declined, last 6 months"
-      value={
-        rhythm.requests180 === 0
-          ? "No requests"
-          : `${rhythm.declined180} of ${rhythm.requests180}`
-      }
-    />
+    <AppText color={colors.inkSecondary} font="meta" style={styles.reasons}>
+      {describeTiredness(tirednessDays, "On a plan today").join("\n")}
+    </AppText>
+    <CardCells>
+      <CardCell
+        label="Served, last 30 days"
+        value={String(rhythm.servedDays30)}
+      />
+      <CardCell
+        label="Served, last 90 days"
+        value={String(rhythm.servedDays90)}
+      />
+      <CardCell
+        label="Scheduled, next 30 days"
+        value={String(rhythm.upcomingDays30)}
+      />
+      <CardCell
+        label="Declined, last 6 months"
+        value={
+          rhythm.requests180 === 0
+            ? "No requests"
+            : `${rhythm.declined180} of ${rhythm.requests180}`
+        }
+      />
+    </CardCells>
   </Card>
 );
 
@@ -256,10 +340,82 @@ const Rotation = ({
         value={
           rhythm.typicalGapDays === null
             ? "Not enough history"
-            : describeCadence(rhythm.typicalGapDays)
+            : capitalized(describeCadence(rhythm.typicalGapDays))
         }
       />
     </Card>
+  );
+};
+
+/** A day they are on a plan. It opens the plan; the answer changes in place while it can. */
+const CommitmentRow = ({
+  entry,
+  day,
+  isPast,
+  isBlocked,
+  onOpenPlan,
+  onChange,
+}: {
+  entry: MonthDay;
+  day: string;
+  isPast: boolean;
+  isBlocked: boolean;
+  onOpenPlan: (plan: PlanIds) => void;
+  onChange: ((change: CommitmentChange) => void) | null;
+}) => {
+  const stacked = useAccessibilityTextSize();
+  const plan = commitmentPlan(entry);
+  const text =
+    onChange === null ? describeCommitment(entry) : describeAssignment(entry);
+  return (
+    <View
+      style={[
+        styles.commitment,
+        stacked && onChange !== null ? styles.commitmentStacked : null,
+      ]}
+    >
+      <Pressable
+        accessibilityHint={plan === null ? undefined : "Opens the plan"}
+        accessibilityLabel={`${day}, ${text}${isBlocked ? ", blocked out" : ""}`}
+        accessibilityRole={plan === null ? "text" : "button"}
+        disabled={plan === null}
+        onPress={() => {
+          if (plan !== null) {
+            onOpenPlan(plan);
+          }
+        }}
+        style={({ pressed }) => [
+          styles.commitmentText,
+          styles.opens,
+          stacked ? null : styles.fills,
+          pressed ? styles.pressed : null,
+        ]}
+      >
+        <View style={styles.opensText}>
+          <AppText
+            color={isPast ? colors.inkSecondary : colors.ink}
+            font="rowTitleEmphasized"
+            tabular
+          >
+            {day}
+          </AppText>
+          <AppText color={colors.inkSecondary} font="meta">
+            {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
+          </AppText>
+        </View>
+        {plan === null || onChange !== null ? null : <Chevron />}
+      </Pressable>
+      {onChange === null ? null : (
+        <View style={styles.answer}>
+          <AnswerMenu
+            label={`${day}, ${text}`}
+            onChange={onChange}
+            status={entry.status}
+            testID={peopleTestIds.answer(entry.day, entry.kind)}
+          />
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -274,6 +430,10 @@ const Month = ({
   onOpenPlan: (plan: PlanIds) => void;
 }) => {
   const zone = useOrgTimeZone();
+  const changes = useCommitmentChanges({
+    id: detail.person.id,
+    name: model.name ?? detail.person.name,
+  });
   const groups = commitmentGroups(
     detail.person.monthDays,
     detail.month,
@@ -283,30 +443,16 @@ const Month = ({
   return (
     <Card
       accessory={
-        <View style={styles.monthButtons}>
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              model.showPreviousMonth();
-            }}
-            iconOnly
-            size="small"
-            symbol="chevronLeft"
-            testID={peopleTestIds.monthPrevious}
-            title="Previous month"
-          />
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              model.showNextMonth();
-            }}
-            iconOnly
-            size="small"
-            symbol="chevronRight"
-            testID={peopleTestIds.monthNext}
-            title="Next month"
-          />
-        </View>
+        <MonthButtons
+          nextTestID={peopleTestIds.monthNext}
+          onNext={() => {
+            model.showNextMonth();
+          }}
+          onPrevious={() => {
+            model.showPreviousMonth();
+          }}
+          previousTestID={peopleTestIds.monthPrevious}
+        />
       }
       subtitle={describeMonth(detail.person.monthDays)}
       title={detail.month.label}
@@ -315,7 +461,11 @@ const Month = ({
         style={{ opacity: model.isShowingPlaceholder ? DIMMED_OPACITY : 1 }}
       >
         {blocked.size === 0 ? null : (
-          <AppText color={colors.statusDeclinedText} font="meta">
+          <AppText
+            color={colors.statusDeclinedText}
+            font="meta"
+            style={styles.message}
+          >
             {`Blocked out on ${[...blocked.keys()]
               .toSorted((a, b) => a - b)
               .map((day) => formatMonthDay(detail.month, day))
@@ -323,7 +473,11 @@ const Month = ({
           </AppText>
         )}
         {groups.length === 0 ? (
-          <AppText color={colors.inkSecondary} font="rowDetail">
+          <AppText
+            color={colors.inkSecondary}
+            font="rowDetail"
+            style={styles.message}
+          >
             {`Nothing scheduled in ${detail.month.label}.`}
           </AppText>
         ) : null}
@@ -334,54 +488,37 @@ const Month = ({
                 <SectionHeader title={group.title} />
               </View>
             )}
-            {group.entries.map((entry, index) => {
-              const plan = commitmentPlan(entry);
-              const day = formatMonthDay(detail.month, entry.day);
-              const text = describeCommitment(entry);
-              const isBlocked = blocked.has(entry.day);
+            {group.entries.map((entry) => {
+              const commitment = group.isPast
+                ? null
+                : changes.commitment(entry);
               return (
-                <View
-                  key={`${entry.day}-${entry.kind}-${entry.positionName ?? ""}-${entry.serviceTypeName ?? ""}-${entry.status ?? ""}`}
-                >
-                  {index === 0 ? null : (
-                    <Hairline color={colors.hairlineSubtle} />
-                  )}
-                  <Pressable
-                    accessibilityHint={
-                      plan === null ? undefined : "Opens the plan"
-                    }
-                    accessibilityLabel={`${day}, ${text}${isBlocked ? ", blocked out" : ""}`}
-                    accessibilityRole={plan === null ? "text" : "button"}
-                    disabled={plan === null}
-                    onPress={() => {
-                      if (plan !== null) {
-                        onOpenPlan(plan);
-                      }
-                    }}
-                    style={({ pressed }) => [
-                      styles.row,
-                      pressed ? styles.pressed : null,
-                    ]}
-                  >
-                    <AppText
-                      color={group.isPast ? colors.inkSecondary : colors.ink}
-                      font="rowTitleEmphasized"
-                      tabular
-                    >
-                      {plan === null ? day : `${day} ›`}
-                    </AppText>
-                    <AppText color={colors.inkSecondary} font="meta">
-                      {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
-                    </AppText>
-                  </Pressable>
-                </View>
+                <CommitmentRow
+                  day={formatMonthDay(detail.month, entry.day)}
+                  entry={entry}
+                  isBlocked={blocked.has(entry.day)}
+                  isPast={group.isPast}
+                  key={`${entry.day}-${entry.kind}-${entry.planPersonId ?? `${entry.positionName ?? ""}-${entry.serviceTypeName ?? ""}-${entry.status ?? ""}`}`}
+                  onChange={
+                    commitment === null
+                      ? null
+                      : (change) => {
+                          changes.change(commitment, change);
+                        }
+                  }
+                  onOpenPlan={onOpenPlan}
+                />
               );
             })}
           </View>
         ))}
         {detail.requestBudget.unresolvedRehearsalTimes > 0 ? (
-          <AppText color={colors.inkSecondary} font="meta">
-            Some rehearsal times couldn&apos;t be loaded, so those show on the
+          <AppText
+            color={colors.inkSecondary}
+            font="meta"
+            style={styles.message}
+          >
+            Some rehearsal times couldn’t be loaded, so those show on the
             service date.
           </AppText>
         ) : null}
@@ -399,7 +536,11 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   if (blockouts !== undefined) {
     body =
       blockouts.length === 0 ? (
-        <AppText color={colors.inkSecondary} font="rowDetail">
+        <AppText
+          color={colors.inkSecondary}
+          font="rowDetail"
+          style={styles.message}
+        >
           No upcoming blockouts.
         </AppText>
       ) : (
@@ -456,23 +597,29 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
         })
       );
   } else if (model.blockoutsErrorMessage === null) {
-    body = <Skeleton height={12} variant="text" width={180} />;
+    body = (
+      <View style={styles.message}>
+        <Skeleton height={12} variant="text" width={180} />
+      </View>
+    );
   } else {
     body = (
-      <InfoBanner
-        action={
-          <PillButton
-            kind="outline"
-            onPress={() => {
-              void model.retryBlockouts();
-            }}
-            size="small"
-            title="Retry"
-          />
-        }
-        message={`Blockouts failed to load. ${model.blockoutsErrorMessage}`}
-        tone="destructive"
-      />
+      <View style={styles.message}>
+        <InfoBanner
+          action={
+            <PillButton
+              kind="outline"
+              onPress={() => {
+                void model.retryBlockouts();
+              }}
+              size="small"
+              title="Retry"
+            />
+          }
+          message={`Blockouts failed to load. ${model.blockoutsErrorMessage}`}
+          tone="destructive"
+        />
+      </View>
     );
   }
   return (
@@ -488,14 +635,11 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
-const Signals = ({ model }: { model: PersonDetailModel }) => (
-  <Card title="Signals">
-    {model.signals.length === 0 ? (
-      <AppText color={colors.inkSecondary} font="rowDetail">
-        Nothing needs attention.
-      </AppText>
-    ) : (
-      model.signals.map((signal) => {
+/** Hidden when nothing needs attention. */
+const Signals = ({ model }: { model: PersonDetailModel }) =>
+  model.signals.length === 0 ? null : (
+    <Card title="Signals">
+      {model.signals.map((signal) => {
         const text = describeSignal(signal);
         return (
           <View accessible key={signal.kind} style={styles.row}>
@@ -507,10 +651,9 @@ const Signals = ({ model }: { model: PersonDetailModel }) => (
             </AppText>
           </View>
         );
-      })
-    )}
-  </Card>
-);
+      })}
+    </Card>
+  );
 
 const Loaded = ({
   model,
@@ -542,6 +685,9 @@ const Loaded = ({
           <SignalChips signals={model.signals} />
         </View>
       </View>
+      <View style={styles.heading}>
+        <SchedulePersonButton detail={detail} model={model} name={name} />
+      </View>
       {model.detailErrorMessage === null ? null : (
         <View style={styles.card}>
           <InfoBanner
@@ -555,12 +701,15 @@ const Loaded = ({
                 title="Retry"
               />
             }
-            message={`Couldn't load this month. ${model.detailErrorMessage}`}
+            message={`Couldn’t load this month. ${model.detailErrorMessage}`}
             tone="destructive"
           />
         </View>
       )}
-      <ServingNumbers rhythm={detail.person.rhythm} />
+      <ServingNumbers
+        rhythm={detail.person.rhythm}
+        tirednessDays={detail.person.tirednessDays}
+      />
       <Month detail={detail} model={model} onOpenPlan={openPlan} />
       <Signals model={model} />
       <Rotation
@@ -619,6 +768,51 @@ const Body = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
+/** The person, scrolling. `heading` names them where no bar does. */
+const PersonBody = ({
+  model,
+  personId,
+  heading,
+}: {
+  model: PersonDetailModel;
+  personId: string;
+  heading?: ReactNode;
+}) => {
+  const pull = usePullToRefresh(model.refresh);
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      refreshControl={<RefreshControl {...pull} />}
+      style={styles.scroll}
+      testID={peopleTestIds.person(personId)}
+    >
+      {heading}
+      <Body model={model} />
+    </ScrollView>
+  );
+};
+
+/** A person beside the list on iPad. Mount it with the person's id as its key. */
+export const PersonPane = ({ personId }: { personId: string }) => {
+  const model = usePersonDetail(personId, null);
+  return (
+    <PersonBody
+      heading={
+        model.name === null ? null : (
+          <View style={styles.heading}>
+            <AppText accessibilityRole="header" font="heroTitle">
+              {model.name}
+            </AppText>
+          </View>
+        )
+      }
+      model={model}
+      personId={personId}
+    />
+  );
+};
+
 /**
  * One person (Swift `PersonDetailView`, the web's person page): their teams and roles, serving
  * numbers and signals, the month with its schedule and blocked-out days, rotation, and upcoming
@@ -632,7 +826,6 @@ export const PersonScreen = () => {
   const personId = params["person-id"] ?? "";
   const model = usePersonDetail(personId, parseMonthParam(params.month));
   const openPlanningCenter = useOpenPlanningCenterPerson();
-  const pull = usePullToRefresh(model.refresh);
   const title = model.name ?? "";
   return (
     <>
@@ -660,20 +853,12 @@ export const PersonScreen = () => {
         <View style={styles.empty}>
           <EmptyState
             artwork="people"
-            description="People isn't turned on for this account."
+            description="People isn’t turned on for this account."
             title="People"
           />
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          contentInsetAdjustmentBehavior="automatic"
-          refreshControl={<RefreshControl {...pull} />}
-          style={styles.scroll}
-          testID={peopleTestIds.person(personId)}
-        >
-          <Body model={model} />
-        </ScrollView>
+        <PersonBody model={model} personId={personId} />
       )}
     </>
   );

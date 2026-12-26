@@ -17,6 +17,7 @@ import {
 } from "@/components/people/dashboard-progress";
 import { PeopleHealthView } from "@/components/people/health-view";
 import { MonthView } from "@/components/people/month-view";
+import { NoPeopleFound } from "@/components/people/no-people-found";
 import {
   MonthViewSkeleton,
   PeopleTitle,
@@ -46,6 +47,7 @@ import {
   parsePeopleDashboardView,
   scopeTeamIds,
   teamScope,
+  noSchedulesLoaded,
 } from "@/lib/people-dashboard";
 import type {
   PeopleDashboardScope,
@@ -160,12 +162,12 @@ export const PeoplePage = ({
     scope,
     dashboard,
     isRosterLoading,
-    isRosterError,
+    rosterError,
     isRetryingRoster,
     retryRoster,
     isFetching,
     isLoadingActivity,
-    failedBatchCount,
+    activityError,
     retryFailed,
     canLoadMore,
     loadMore,
@@ -248,16 +250,33 @@ export const PeoplePage = ({
     getIntentProps({ page: "person", personId: person.id });
   const callbacks = { getPersonIntentProps };
 
+  const nothingFound =
+    searching && dashboard !== undefined && searchRows.length === 0;
+  const noPeopleFound = (
+    <NoPeopleFound
+      onSearchAllTeams={
+        scope === "all"
+          ? null
+          : () => {
+              showScope("all");
+            }
+      }
+    />
+  );
+
   const renderContent = () => {
-    if (isRosterError) {
+    if (rosterError !== null) {
       return (
         <LoadErrorPage
-          title="Couldn't load your teams"
-          error={null}
+          title="Couldn’t load your teams"
+          error={rosterError}
           retrying={isRetryingRoster}
           onRetry={retryRoster}
         />
       );
+    }
+    if (view !== "coverage" && nothingFound) {
+      return noPeopleFound;
     }
     if (view === "health") {
       return (
@@ -282,12 +301,22 @@ export const PeoplePage = ({
         />
       );
     }
+    if (
+      !searching &&
+      dashboard !== undefined &&
+      !isLoadingSample &&
+      noSchedulesLoaded(dashboard.coverage)
+    ) {
+      // The notice above says the schedules failed; an empty month would say nobody serves.
+      return null;
+    }
     if (view === "coverage") {
       return (
         <PeopleCoverageView
           dashboard={dashboard}
           teamIds={scopeTeamIds(scope, ledTeamIds)}
           query={searching ? deferredQuery : ""}
+          noMatches={noPeopleFound}
           todayKey={todayKey}
           canLoadMore={canLoadMore}
           isLoadingSample={isLoadingSample}
@@ -338,7 +367,7 @@ export const PeoplePage = ({
               showView(parsePeopleDashboardView(String(value)));
             }}
           >
-            <TabsList className="h-9 max-md:h-10 max-md:w-full">
+            <TabsList className="max-md:w-full">
               <TabsTrigger value="health">Health</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
@@ -372,19 +401,20 @@ export const PeoplePage = ({
       </header>
 
       <LoadingBar
-        active={isFetching && !isRosterError}
+        active={isFetching && rosterError === null}
         className="-my-1.5 shrink-0"
       />
 
       <PeopleDashboardProgress
         coverage={dashboard?.coverage}
         isLoadingActivity={isLoadingActivity}
-        failedBatchCount={failedBatchCount}
+        error={activityError}
+        retrying={isFetching}
         onRetry={retryFailed}
       />
 
       <div
-        className={isRosterError ? "flex flex-1 flex-col" : "shrink-0"}
+        className={rosterError === null ? "shrink-0" : "flex flex-1 flex-col"}
         aria-busy={isRosterLoading}
       >
         {renderContent()}

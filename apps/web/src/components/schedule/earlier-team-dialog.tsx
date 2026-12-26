@@ -1,10 +1,10 @@
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import { suggestPlanSources } from "@pcobooster/planning-center-models/new-plan";
-import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import {
-  filledRosterSeats,
-  openSlotCount,
-} from "@pcobooster/planning-center-models/open-seats";
+  churchOccasion,
+  suggestTeamSources,
+} from "@pcobooster/planning-center-models/new-plan";
+import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
+import { earlierTeamSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
@@ -27,20 +27,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useEarlierPlans } from "@/hooks/use-plan-sources";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { planDayLabel } from "@/lib/plan-day-label";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
-/** Nobody is on the plan and nothing on it asks for anyone. */
-const hasNoTeam = (groups: readonly TeamPositionGroup[]): boolean =>
-  groups.every(({ positions }) =>
-    positions.every(
-      (position) =>
-        openSlotCount(position) === 0 &&
-        (position.filledPeople ?? []).length === 0
-    )
-  );
+type Groups = readonly TeamPositionGroup[];
+
+const NO_GROUPS: Groups = [];
 
 const EmptyNote = ({ children }: { children: string }) => (
   <p className="text-muted-foreground py-10 text-center text-sm">{children}</p>
@@ -57,10 +51,12 @@ const TeamSkeleton = () => (
 const EarlierTeamReview = ({
   source,
   plan,
+  groups,
   onClose,
 }: {
   source: DatedPlan;
   plan: PlanRef;
+  groups: Groups;
   onClose: () => void;
 }) => {
   const query = useQuery(
@@ -70,26 +66,35 @@ const EarlierTeamReview = ({
       source.plan.seriesId ?? null
     )
   );
+  const { canScheduleTeam } = usePlanControls(plan.serviceTypeId);
+  const { data: earlier } = query;
   const team = useMemo(() => {
-    if (query.data === undefined) {
+    if (earlier === undefined) {
       return null;
     }
-    const filled = filledRosterSeats(plan.planId, query.data);
+    const seatsToFill = (current: Groups) =>
+      earlierTeamSeats(plan.planId, earlier, current).filter(({ seat }) =>
+        canScheduleTeam(seat.teamId)
+      );
+    const left = seatsToFill(groups);
     return {
-      seats: filled.map(({ seat }) => seat),
+      hadPeople: seatsToFill([]).length > 0,
+      seats: left.map(({ seat }) => seat),
       people: new Map(
-        filled.flatMap(({ seat, person }) =>
+        left.flatMap(({ seat, person }) =>
           person === null ? [] : [[seat.key, person] as const]
         )
       ),
     };
-  }, [plan.planId, query.data]);
+  }, [canScheduleTeam, groups, earlier, plan.planId]);
 
   return (
-    <QueryDataBoundary query={query} title="Couldn't load that team">
+    <QueryDataBoundary query={query} title="Couldn’t load that team">
       {team === null ? <TeamSkeleton /> : null}
       {team?.seats.length === 0 ? (
-        <EmptyNote>No one was scheduled</EmptyNote>
+        <EmptyNote>
+          {team.hadPeople ? "Everyone’s on this plan" : "No one was scheduled"}
+        </EmptyNote>
       ) : null}
       {team !== null && team.seats.length > 0 ? (
         <LineupReview
@@ -105,9 +110,11 @@ const EarlierTeamReview = ({
 
 const EarlierTeamPicker = ({
   plan,
+  groups,
   onClose,
 }: {
   plan: PlanRef;
+  groups: Groups;
   onClose: () => void;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
@@ -118,21 +125,23 @@ const EarlierTeamPicker = ({
   );
   const [chosenId, setChosenId] = useState<string | null>(null);
   const earlier = pastPlans.filter((dated) => dated.plan.id !== plan.planId);
-  const suggestions = suggestPlanSources(earlier, day);
+  const suggestions = suggestTeamSources(earlier, day);
   const suggestedIds = new Set(suggestions.map(({ plan: { id } }) => id));
   const source =
     earlier.find(({ plan: { id } }) => id === chosenId) ?? suggestions[0];
 
-  if (history.isPending || (chosenId === null && reachingBack)) {
+  const occasionLoading =
+    chosenId === null && reachingBack && churchOccasion(day) !== null;
+  if (history.isPending || occasionLoading) {
     return <TeamSkeleton />;
   }
   return (
-    <QueryDataBoundary query={history} title="Couldn't load earlier plans">
+    <QueryDataBoundary query={history} title="Couldn’t load earlier plans">
       {source === undefined ? (
         <EmptyNote>No earlier plans</EmptyNote>
       ) : (
         <>
-          <div className="max-md:px-4 max-md:pt-3">
+          <div className="max-md:px-4">
             <NativeSelect
               aria-label="Earlier plan"
               className="w-full"
@@ -159,6 +168,7 @@ const EarlierTeamPicker = ({
             key={source.plan.id}
             source={source}
             plan={plan}
+            groups={groups}
             onClose={onClose}
           />
         </>
@@ -167,29 +177,27 @@ const EarlierTeamPicker = ({
   );
 };
 
-/** On a plan without a team, brings back an earlier plan's, to review before anyone is added. */
+/** Brings an earlier plan's team to this one, to review before anyone is added. */
 export const EarlierTeamButton = ({
   groups,
   serviceTypeId,
   planId,
   dateKey,
 }: {
-  groups: readonly TeamPositionGroup[] | undefined;
+  groups: Groups | undefined;
   serviceTypeId: string;
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const controls = usePlanControls(serviceTypeId);
   const [open, setOpen] = useState(false);
+  /** The plan as it was on opening, so rows stay put while people are added. */
+  const [groupsBefore, setGroupsBefore] = useState(NO_GROUPS);
   if (dateKey === null) {
     return null;
   }
   const canBringBack =
-    groups !== undefined &&
-    hasNoTeam(groups) &&
-    isUpcoming(dateKey) &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    groups !== undefined && isUpcoming(dateKey) && controls.schedule;
 
   return (
     <>
@@ -197,13 +205,14 @@ export const EarlierTeamButton = ({
         <Button
           type="button"
           variant="secondary"
-          className="w-full md:w-fit"
+          className="flex-1 md:flex-none"
           onClick={() => {
+            setGroupsBefore(groups);
             setOpen(true);
           }}
         >
           <History aria-hidden />
-          Use an earlier team
+          Earlier team
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
@@ -214,6 +223,7 @@ export const EarlierTeamButton = ({
           {open ? (
             <EarlierTeamPicker
               plan={{ serviceTypeId, planId, dateKey }}
+              groups={groupsBefore}
               onClose={() => {
                 setOpen(false);
               }}

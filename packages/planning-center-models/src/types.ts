@@ -97,6 +97,8 @@ export interface TeamPosition {
   timeId?: string | null;
   timePreferenceOptionId?: string | null;
   neededCount?: number;
+  /** Open slots recent plans left open too, once taken out of `neededCount`. Never from the API. */
+  usuallyOpenCount?: number;
   filledPendingCount?: number;
   filledConfirmedCount?: number;
   filledPeople?: FilledPositionPerson[];
@@ -390,6 +392,12 @@ export interface PlanItemNote {
   content: string;
 }
 
+/** Who leads an item: a person, or a position that whoever is scheduled in it leads from. */
+export interface PlanItemLeader {
+  kind: "person" | "position";
+  id: string;
+}
+
 export interface PlanItemKey {
   id: string;
   name: string;
@@ -420,6 +428,8 @@ export interface PlanItem {
   notes?: PlanItemNote[];
   /** Seconds the item really took each time Services LIVE ran it, in the order it ran. */
   liveLengths?: number[];
+  /** Absent, too, from answers saved before they were read. */
+  leaders?: PlanItemLeader[];
 }
 
 export interface RawItem {
@@ -567,6 +577,8 @@ export interface ServiceHistoryItem {
 export interface TeamPositionGroup {
   teamId: string;
   teamName: string;
+  /** Its people are scheduled to one service time at a time. Only a service type's own list says so. */
+  splitByTime?: boolean;
   positions: TeamPosition[];
 }
 

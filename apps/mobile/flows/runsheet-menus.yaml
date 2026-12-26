@@ -3,15 +3,15 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "Countdown"
     timeout: 60000
-# Move Down and Move Up change the order.
+# Move down and Move up change the order.
 - longPressOn: "Countdown"
-- tapOn: "Move Down"
+- tapOn: "Move down"
 - assertVisible:
     text: "Countdown"
     below:
       text: "Worship"
 - longPressOn: "Countdown"
-- tapOn: "Move Up"
+- tapOn: "Move up"
 - assertVisible:
     text: "Countdown"
     above:
@@ -21,7 +21,7 @@ appId: com.pcobooster.ios
     from:
       id: "run-sheet-row-88126100402"
     direction: LEFT
-- tapOn: "Remove"
+    duration: 250
 - tapOn: "Remove"
 - assertNotVisible:
     id: "run-sheet-row-88126100402"
@@ -29,7 +29,8 @@ appId: com.pcobooster.ios
     id: "run-sheet-undo"
 - assertVisible:
     id: "run-sheet-row-88126100402"
-# A new header takes its name.
+# A new section takes its name.
+- tapOn: "Add to order"
 - tapOn: "Header"
 - assertVisible:
     id: "plan-item-title-field"
@@ -43,8 +44,9 @@ appId: com.pcobooster.ios
     element:
       text: "Fixture section"
     centerElement: true
-# A double tap on Item adds one item.
-- doubleTapOn: "Item"
+# Item adds one item.
+- tapOn: "Add to order"
+- tapOn: "Item"
 - assertVisible:
     id: "plan-item-title-field"
 - tapOn:
@@ -64,8 +66,8 @@ appId: com.pcobooster.ios
     maxRetries: 2
     commands:
       - tapOn: "More"
-      - assertVisible: "Done Reordering"
-- tapOn: "Done Reordering"
+      - assertVisible: "Done reordering"
+- tapOn: "Done reordering"
 - retry:
     maxRetries: 2
     commands:

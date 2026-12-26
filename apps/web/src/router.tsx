@@ -5,14 +5,17 @@ import {
 } from "@pcobooster/client/query";
 import { MutationCache, QueryClient, hashKey } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import type { ParsedLocation } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 
 import { PageCrash } from "@/components/page-crash";
 import { discardApiCachesFromOlderBuilds } from "@/lib/account-scoped-caches";
 import { INTENT_PREFETCH_DWELL_MS } from "@/lib/intent-prefetch";
+import { keepPlaceOnReload } from "@/lib/place-after-reload";
 import { createReadErrorCache } from "@/lib/read-error-analytics";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { browserSessionExpiry } from "@/lib/session-expiry";
+import { visitTrailOf } from "@/lib/visit-trail";
 import { routeTree } from "@/routeTree.gen";
 
 const QUERY_GC_TIME_MS = 30 * 60 * 1000;
@@ -26,7 +29,11 @@ const createQueryClient = (presentationScope: string): QueryClient => {
   const expireSession = browserSessionExpiry();
   return new QueryClient({
     queryCache: createReadErrorCache(captureAnalyticsException, expireSession),
-    mutationCache: new MutationCache({ onError: expireSession }),
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        expireSession?.(error, "write");
+      },
+    }),
     defaultOptions: {
       queries: {
         gcTime: QUERY_GC_TIME_MS,
@@ -62,7 +69,18 @@ export const getRouter = () => {
     defaultPendingMinMs: 0,
     defaultErrorComponent: PageCrash,
     scrollRestoration: true,
+    // A plan's tabs keep their places while going between them.
+    getScrollRestorationKey: (location: ParsedLocation): string =>
+      visitTrailOf(router.history).scrollKeyOf(location),
+    // A page opens at its top. The router otherwise hands the last page's scroll position to
+    // whatever sits in the same place on the next one.
+    scrollToTopSelectors: ["#page-content > div", "[data-page-scroll]"],
   });
+  // Follows the browser's history from the first page on. A server's router has none yet.
+  if (typeof window !== "undefined") {
+    visitTrailOf(router.history);
+    keepPlaceOnReload(router.history);
+  }
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
 };

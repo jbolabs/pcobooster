@@ -103,10 +103,20 @@ const readServicesAccess = (
       ],
       { concurrency: "unbounded" }
     );
+    const ledTeams = (teamLeaders ?? []).map((leader) => {
+      const team = leader.relationships?.team?.data;
+      return {
+        leaderId: leader.id,
+        teamId: team && !Array.isArray(team) ? team.id : null,
+      };
+    });
+    const ledTeamIds = ledTeams.flatMap(({ teamId }) =>
+      teamId === null ? [] : [teamId]
+    );
     const person = Schema.decodeUnknownSync(servicesPersonSchema)(
       me.attributes
     );
-    return {
+    const access: ServicesAccess = {
       status: "granted",
       organizationAdministrator: person.site_administrator,
       planLevel: person.plan_permissions ?? person.permissions,
@@ -114,10 +124,7 @@ const readServicesAccess = (
       songLevel: person.song_permissions,
       canViewAllPeople: person.can_view_all_people,
       ledTeamCount: new Set(
-        (teamLeaders ?? []).map((leader) => {
-          const team = leader.relationships?.team?.data;
-          return team && !Array.isArray(team) ? team.id : leader.id;
-        })
+        ledTeams.map(({ leaderId, teamId }) => teamId ?? leaderId)
       ).size,
       serviceTypes: sortedActiveServiceTypes(rawServiceTypes ?? []).map(
         (raw) => {
@@ -132,6 +139,10 @@ const readServicesAccess = (
         }
       ),
     };
+    // Left out when a team isn't named, or it would look like one they don't lead.
+    return ledTeamIds.length === ledTeams.length
+      ? { ...access, ledTeamIds: [...new Set(ledTeamIds)] }
+      : access;
   });
 
 const readPeopleAccess = (

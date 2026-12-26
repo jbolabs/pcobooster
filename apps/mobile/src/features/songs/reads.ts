@@ -1,5 +1,6 @@
 import { callForQuery, speculativeQuery } from "@pcobooster/client/query";
 import type { chordChartSongOutputSchema } from "@pcobooster/contracts/http/chord-charts";
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -7,6 +8,7 @@ import type { ProductClientContextValue } from "../../app-shell/queries";
 import { planReads } from "../plan/reads";
 import type { PlanReadContext } from "../plan/reads";
 import { songReads as runSheetSongReads } from "../plan/runsheet/reads";
+import type { SongOpenedIn } from "./detail";
 import type { RecentSong } from "./library";
 
 /**
@@ -117,10 +119,35 @@ export const prefetchSong = async (
 
 /**
  * Stable destinations, for the library, the run sheet, and app-wide search: a song by its
- * Planning Center id, and its chart by arrangement and target (`key-<id>` or `lyrics`).
+ * Planning Center id, in a plan's arrangement and key when it comes from one, and its chart by
+ * arrangement and target (`key-<id>` or `lyrics`).
  */
-export const songHref = (songId: string): string =>
-  `/songs/${encodeURIComponent(songId)}`;
+export const songHref = (songId: string, openedIn?: SongOpenedIn): string => {
+  const query = new URLSearchParams();
+  const arrangementId = openedIn?.arrangementId ?? null;
+  const keyId = openedIn?.keyId ?? null;
+  if (arrangementId !== null) {
+    query.set("arrangement", arrangementId);
+    if (keyId !== null) {
+      query.set("keyId", keyId);
+    }
+  }
+  const encoded = query.toString();
+  return `/songs/${encodeURIComponent(songId)}${encoded === "" ? "" : `?${encoded}`}`;
+};
+
+/** A plan item's song, as the plan has it. */
+export const planSongHref = (
+  songId: string,
+  { arrangement, key }: Pick<PlanItem, "arrangement" | "key">
+): string =>
+  songHref(songId, {
+    arrangementId: arrangement?.id ?? null,
+    keyId: key?.id ?? null,
+  });
+
+export const SETS_HREF = "/songs/sets";
+export const ROTATION_HREF = "/songs/rotation";
 
 export const songChartHref = (
   songId: string,

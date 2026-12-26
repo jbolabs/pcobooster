@@ -45,14 +45,14 @@ interface CallbackMessages {
 }
 const callbackMessages: CallbackMessages = {
   access_denied:
-    "Planning Center access wasn't granted. Try again when you're ready.",
+    "Planning Center access wasn’t granted. Try again when you’re ready.",
   sign_in_expired: "That sign-in link expired. Please start again.",
   email_not_found:
     "Your Planning Center profile needs an email address to sign in.",
   profile_unavailable:
-    "We couldn't read your Planning Center profile. Please try again.",
+    "We couldn’t read your Planning Center profile. Please try again.",
   account_not_linked:
-    "We couldn't add this Planning Center organization to your account. Please try again.",
+    "We couldn’t add this Planning Center organization to your account. Please try again.",
   account_linked_elsewhere:
     "This Planning Center login is already connected to a different pcobooster.com account.",
 };
@@ -103,7 +103,7 @@ export class SignInFailure extends Data.TaggedError("SignInFailure")<{
         return "Too many sign-in attempts. Wait a minute, then try again.";
       }
       case "network": {
-        return "Couldn't reach pcobooster.com. Check your connection and try again.";
+        return "Couldn’t reach pcobooster.com. Check your connection and try again.";
       }
       case "malformedCallback":
       case "server": {

@@ -1,3 +1,4 @@
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 /**
  * The People dashboard's rules: which people a scope covers, how their activity loads in
  * batches, and how search and coverage read. A port of the web's `lib/people-dashboard.ts` and
@@ -5,6 +6,8 @@
  * `@pcobooster/planning-center-models`, so the shared models package cannot hold rules typed by
  * the dashboard contracts.
  */
+import { measureTiredness } from "@pcobooster/planning-center-models/tiredness";
+
 import type {
   Activity,
   DashboardMonth,
@@ -177,11 +180,12 @@ export const matchesQuery = (
   row: Pick<PeopleRow, "person" | "member">,
   normalizedQuery: string
 ): boolean =>
-  normalizedQuery === "" ||
-  [row.person.name, ...row.person.teams, ...(row.member?.roles ?? [])]
-    .join(" ")
-    .toLowerCase()
-    .includes(normalizedQuery);
+  matchesSearchText(
+    normalizedQuery,
+    row.person.name,
+    ...row.person.teams,
+    ...(row.member?.roles ?? [])
+  );
 
 /** Search matches whose activity nobody has asked for yet, in roster order. */
 export const unrequestedMatchIds = (
@@ -437,11 +441,12 @@ export const describeRoles = (
   return teams === "" ? roles : `${teams}${SEPARATOR}${roles}`;
 };
 
-/** Roster orders: names A to Z (by last name), longest since serving, busiest. */
-export type RosterSort = "name" | "lastServed" | "served90";
+/** Roster orders: names A to Z (by last name), most tired, longest since serving, busiest. */
+export type RosterSort = "name" | "tiredness" | "lastServed" | "served90";
 
 export const rosterSortLabels: Record<RosterSort, string> = {
   name: "Name",
+  tiredness: "Most tired",
   lastServed: "Last served",
   served90: "Served, 90 days",
 };
@@ -457,6 +462,12 @@ export const sortRows = (
   return rows.toSorted((a, b) => {
     if (a.member === null || b.member === null) {
       return Number(a.member === null) - Number(b.member === null);
+    }
+    if (sort === "tiredness") {
+      return (
+        measureTiredness(b.member.tirednessDays) -
+        measureTiredness(a.member.tirednessDays)
+      );
     }
     if (sort === "served90") {
       return b.member.rhythm.servedDays90 - a.member.rhythm.servedDays90;

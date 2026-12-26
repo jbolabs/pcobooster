@@ -83,6 +83,7 @@ describe(getAccessSnapshot, () => {
         songLevel: "Viewer",
         canViewAllPeople: false,
         ledTeamCount: 2,
+        ledTeamIds: ["team-1", "team-2"],
         serviceTypes: [
           { id: "sunday", name: "Sunday", level: "Editor" },
           { id: "youth", name: "Youth", level: "Scheduler" },
