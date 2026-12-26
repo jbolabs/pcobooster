@@ -60,6 +60,10 @@ const panelScrollers = new Map([
     "the new plan dialog's list of plans to start from",
   ],
   [
+    "apps/web/src/components/schedule/new-plan-source-field.tsx",
+    "templates and past plans in a popover",
+  ],
+  [
     "apps/web/src/components/schedule/plan-file-viewer.tsx",
     "the file dialog image viewer and audio player",
   ],

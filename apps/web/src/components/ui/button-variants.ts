@@ -59,6 +59,14 @@ const buttonVariants = cva(
           "size-18 rounded-full pointer-coarse:size-18 [&_svg:not([class*='size-'])]:size-7",
       },
     },
+    compoundVariants: [
+      {
+        variant: "input",
+        size: "default",
+        // The text size and inset of the inputs and selects it sits among.
+        class: "text-base pointer-coarse:px-3 md:pointer-fine:text-sm",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
