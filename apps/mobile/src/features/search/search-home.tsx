@@ -446,6 +446,7 @@ const ScopedSearch = () => {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         style={styles.canvas}
