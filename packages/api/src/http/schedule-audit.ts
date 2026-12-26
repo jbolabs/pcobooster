@@ -50,6 +50,8 @@ export interface ScheduleActivityFields {
   readonly status?: "C" | "U" | "D";
   readonly oneOff?: boolean;
   readonly replaces?: { readonly planPersonId: string };
+  /** The plan someone gives up for this one. */
+  readonly leaves?: { readonly planId: string; readonly planPersonId: string };
   /** The other date of a trade. */
   readonly tradedFor?: {
     readonly planId: string;
@@ -101,6 +103,10 @@ const activityMetadata = ({
   }
   if (input.replaces !== undefined) {
     metadata.replacedPlanPersonId = input.replaces.planPersonId;
+  }
+  if (input.leaves !== undefined) {
+    metadata.leftPlanId = input.leaves.planId;
+    metadata.leftPlanPersonId = input.leaves.planPersonId;
   }
   if (input.tradedFor !== undefined) {
     const { planId, personId, replaces } = input.tradedFor;

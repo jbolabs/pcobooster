@@ -28,7 +28,10 @@ import type {
   ScheduleTradeInput,
   ScheduleUpdateStatusInput,
 } from "@pcobooster/contracts/http/schedule";
-import { HALF_TRADED } from "@pcobooster/contracts/http/schedule";
+import {
+  HALF_TRADED,
+  ON_BOTH_DATES,
+} from "@pcobooster/contracts/http/schedule";
 import { isString } from "@pcobooster/planning-center-models/json";
 import { Effect } from "effect";
 
@@ -141,7 +144,8 @@ const replacementNotAdded = (cause: ApplicationFault): Conflict =>
 /**
  * This phase begins at the provider-write boundary. The transport executes it
  * without request-driven interruption so the audit observes its actual result. Someone being
- * replaced comes off first, which reopens their spot for the new person to fill.
+ * replaced comes off first, which reopens their spot for the new person to fill. Someone changing
+ * dates leaves the old one last, so a refusal can't leave them on neither.
  */
 export const commitScheduledPerson = (
   input: ScheduleAssignInput,
@@ -234,6 +238,24 @@ export const commitScheduledPerson = (
             },
           },
         })
+      );
+    }
+
+    if (input.leaves !== undefined) {
+      yield* removeScheduledPerson({
+        ...input.leaves,
+        serviceTypeId: input.serviceTypeId,
+        personId: input.personId,
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.fail(
+            new Conflict({
+              message:
+                `They were added to the new date, but are still on the old one. ${error.message}`.trim(),
+              reason: ON_BOTH_DATES,
+            })
+          )
+        )
       );
     }
 

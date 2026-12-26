@@ -1,4 +1,4 @@
-import { findDateTrades } from "@pcobooster/planning-center-models/date-trades";
+import { findDateChanges } from "@pcobooster/planning-center-models/date-changes";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -15,7 +15,7 @@ const on = (id: string) => ({
 const plan = (
   planId: string,
   dateKey: string,
-  positions: { name: string; people: string[] }[]
+  positions: { name: string; people: string[]; neededCount?: number }[]
 ) => ({
   planId,
   dateKey,
@@ -37,8 +37,8 @@ const plan = (
  * Jordan is on Keys on January 10 and can't make it. Casey is on Drums that day. Sam and Riley
  * are free, and Casey could also take Keys.
  */
-const tradesFor = (plans: ReturnType<typeof plan>[]) =>
-  findDateTrades({
+const changesFor = (plans: ReturnType<typeof plan>[]) =>
+  findDateChanges({
     planId: "jan-10",
     position: { teamId: "band", name: "Keys" },
     personId: "jordan",
@@ -50,12 +50,16 @@ const tradesFor = (plans: ReturnType<typeof plan>[]) =>
       ]),
       ...plans,
     ],
-  }).map(({ planId, position, person }) => [planId, position.id, person.name]);
+  }).map(({ planId, position, person }) => [
+    planId,
+    position.id,
+    person?.name ?? "open",
+  ]);
 
-describe(findDateTrades, () => {
+describe(findDateChanges, () => {
   it("finds free people on the same position, soonest first", () => {
     expect(
-      tradesFor([
+      changesFor([
         plan("jan-24", "2027-01-24", [{ name: "Keys", people: ["riley"] }]),
         plan("jan-17", "2027-01-17", [
           { name: "keys ", people: ["sam", "busy"] },
@@ -68,9 +72,25 @@ describe(findDateTrades, () => {
     ]);
   });
 
+  it("offers an open spot after the people who could trade", () => {
+    expect(
+      changesFor([
+        plan("jan-17", "2027-01-17", [
+          { name: "Keys", people: ["sam"], neededCount: 2 },
+        ]),
+        plan("jan-24", "2027-01-24", [
+          { name: "Keys", people: ["jordan"], neededCount: 1 },
+        ]),
+      ])
+    ).toStrictEqual([
+      ["jan-17", "jan-17-Keys", "sam"],
+      ["jan-17", "jan-17-Keys", "open"],
+    ]);
+  });
+
   it("leaves out someone already on another position of this plan", () => {
     expect(
-      tradesFor([
+      changesFor([
         plan("jan-17", "2027-01-17", [
           { name: "Keys", people: ["casey", "sam"] },
         ]),
@@ -80,7 +100,7 @@ describe(findDateTrades, () => {
 
   it("leaves out plans the person giving their date away already serves on", () => {
     expect(
-      tradesFor([
+      changesFor([
         plan("jan-17", "2027-01-17", [
           { name: "Keys", people: ["sam"] },
           { name: "Vocals", people: ["jordan"] },

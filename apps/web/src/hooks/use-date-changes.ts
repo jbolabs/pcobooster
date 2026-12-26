@@ -1,5 +1,5 @@
-import { findDateTrades } from "@pcobooster/planning-center-models/date-trades";
-import type { DateTrade } from "@pcobooster/planning-center-models/date-trades";
+import { findDateChanges } from "@pcobooster/planning-center-models/date-changes";
+import type { DateChange } from "@pcobooster/planning-center-models/date-changes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useWeeks } from "@/hooks/use-weeks";
@@ -8,10 +8,10 @@ import { loadSeatPeople } from "@/lib/schedule/seat-people";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
 
 /**
- * Who could trade dates with someone: people on the same position in the coming weeks who are
- * free on this date, on dates when this person is free.
+ * The dates someone could have instead of theirs in the coming weeks, all ones they are free on:
+ * from people on the same position who are free on this date, or where the position is open.
  */
-export const useDateTrades = (seat: PickerSeat, personId: string) => {
+export const useDateChanges = (seat: PickerSeat, personId: string) => {
   const queryClient = useQueryClient();
   const { serviceTypeId, planId, position } = seat;
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
@@ -23,40 +23,40 @@ export const useDateTrades = (seat: PickerSeat, personId: string) => {
       : []
   );
   const query = useQuery({
-    queryKey: queryKeys.dateTrades(planId, position.id, personId),
-    queryFn: async (): Promise<DateTrade[]> => {
+    queryKey: queryKeys.dateChanges(planId, position.id, personId),
+    queryFn: async (): Promise<DateChange[]> => {
       const free = await loadSeatPeople(queryClient, seat);
-      const trades = findDateTrades({
+      const changes = findDateChanges({
         planId,
         position,
         personId,
         freeIds: new Set(free.map(({ id }) => id)),
         plans,
       });
-      const dates = new Map(trades.map((trade) => [trade.planId, trade]));
+      const dates = new Map(changes.map((change) => [change.planId, change]));
       const freePlans = new Set(
         await Promise.all(
-          [...dates.values()].map(async (trade) => {
+          [...dates.values()].map(async (change) => {
             const people = await loadSeatPeople(queryClient, {
               serviceTypeId,
-              planId: trade.planId,
-              dateKey: trade.dateKey,
-              position: trade.position,
+              planId: change.planId,
+              dateKey: change.dateKey,
+              position: change.position,
             });
             return people.some(({ id }) => id === personId)
-              ? trade.planId
+              ? change.planId
               : null;
           })
         )
       );
-      return trades.filter((trade) => freePlans.has(trade.planId));
+      return changes.filter((change) => freePlans.has(change.planId));
     },
     enabled: plansQuery.isSuccess && plans.length === weeks.length,
     gcTime: 0,
     staleTime: Number.POSITIVE_INFINITY,
   });
   return {
-    trades: query.data,
+    changes: query.data,
     error: plansQuery.error ?? error ?? query.error,
     isRetrying: isRetrying || plansQuery.isFetching || query.isFetching,
     retry: () => {

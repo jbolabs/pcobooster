@@ -13,7 +13,7 @@
     "./lineup-suggestions": "./src/lineup-suggestions.ts",
     "./move-position": "./src/move-position.ts",
     "./open-seats": "./src/open-seats.ts",
-    "./date-trades": "./src/date-trades.ts",
+    "./date-changes": "./src/date-changes.ts",
     "./person-availability": "./src/person-availability.ts",
     "./person-openings": "./src/person-openings.ts",
     "./varied-pairings": "./src/varied-pairings.ts",
