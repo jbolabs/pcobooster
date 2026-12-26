@@ -1,6 +1,6 @@
 import { createContext, use } from "react";
 
-import type { PickerSeat } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 
 /**
  * Opens the dialog that compares who could lead a plan. The app shell owns it, because the row it

@@ -18,6 +18,7 @@ const EVENT_NAMES = {
   schedule_status_change: "schedule status changed",
   schedule_remove: "schedule person removed",
   schedule_move: "schedule person moved",
+  schedule_trade: "schedule dates traded",
   schedule_answer: "schedule request answered",
 } as const satisfies Record<ActivityEventInput["eventType"], string>;
 

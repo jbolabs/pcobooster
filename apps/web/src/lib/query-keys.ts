@@ -49,6 +49,8 @@ export const queryKeys = {
   /** Scored candidates for open seats, on one plan or several, for suggesting a lineup. */
   lineupCandidates: (seatKeys: readonly string[]) =>
     ["lineup-candidates", ...seatKeys] as const,
+  dateTrades: (planId: string, positionId: string, personId: string) =>
+    ["date-trades", planId, positionId, personId] as const,
   planWindowHistory: (dateKey: string) =>
     ["people-plan-window-history", dateKey] as const,
   candidateDetails: (

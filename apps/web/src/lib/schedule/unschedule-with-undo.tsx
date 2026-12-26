@@ -11,13 +11,16 @@ import {
   formatScheduleClientError,
   movePlanPersonMutationOptions,
   removePlanPersonMutationOptions,
+  isHalfTraded,
   replacePersonMutationOptions,
+  tradeDatesMutationOptions,
   updatePlanPersonStatusMutationOptions,
 } from "@/lib/schedule/plan-person-writes";
 import type {
   MovePlanPersonInput,
   RemovePlanPersonInput,
   ReplacePersonInput,
+  TradeDatesInput,
   UpdatePlanPersonStatusInput,
 } from "@/lib/schedule/plan-person-writes";
 
@@ -105,6 +108,31 @@ export const replaceWithUndo = (
     "Couldn’t replace them.",
     (undone) => replacePersonMutationOptions(queryClient, undone),
     formatScheduleClientError
+  );
+};
+
+/** Has two people take each other's dates the same way. `dates` are how the page names them. */
+export const tradeWithUndo = async (
+  queryClient: QueryClient,
+  input: TradeDatesInput,
+  dates: { first: string; second: string }
+): Promise<void> => {
+  await sendHeldRemovals();
+  const { first, second } = input;
+  holdPlanPersonChange(
+    queryClient,
+    first.replaced.planPersonId,
+    input,
+    <>
+      <ReplayMask>{first.person.fullName}</ReplayMask> is on {dates.first}, and{" "}
+      <ReplayMask>{second.person.fullName}</ReplayMask> on {dates.second}
+    </>,
+    "Couldn’t trade dates.",
+    (undone) => tradeDatesMutationOptions(queryClient, undone),
+    (failed, fallback) =>
+      isHalfTraded(failed)
+        ? `${dates.first} was traded, but ${dates.second} wasn’t. Check who is on ${dates.second}.`
+        : failureMessage(failed, fallback)
   );
 };
 

@@ -65,6 +65,7 @@ const SURROUNDING_READS: ReadonlySet<unknown> = new Set([
   "catalog.plans",
   "catalog.serviceTypes",
   "features.status",
+  "people.mySchedule",
   "people.myScheduledPlans",
   "practice.savedSets",
 ]);

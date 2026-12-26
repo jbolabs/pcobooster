@@ -1,7 +1,7 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useProductClient } from "../../app-shell/queries";
@@ -265,7 +265,10 @@ export const AssignScreen = () => {
   }
   if (usual.groups === undefined || plan.data?.sortDate === undefined) {
     return (
-      <View style={{ padding: 16 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16 }}
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <ReadStatus
           error={groups.error ?? plan.error}
           retry={() => {
@@ -273,7 +276,7 @@ export const AssignScreen = () => {
             void plan.refetch();
           }}
         />
-      </View>
+      </ScrollView>
     );
   }
   return (

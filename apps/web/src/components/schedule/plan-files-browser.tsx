@@ -1,3 +1,8 @@
+import {
+  fileBelongsToItem,
+  filesInOtherKeys,
+} from "@pcobooster/client/song-files";
+import type { OtherKeys, OwnPart } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
@@ -49,15 +54,13 @@ import { useVoiceParts } from "@/hooks/use-voice-parts";
 import type { LoadFailure } from "@/lib/load-failure";
 import {
   continuingFile,
-  fileBelongsToItem,
   fileGroupLabel,
   fileSectionLabel,
-  filesInOtherKeys,
   groupPlanFiles,
   orderedPlanFiles,
   sectionPlanFiles,
 } from "@/lib/plan-files";
-import type { OtherKeys, OwnPart, PlanFileSection } from "@/lib/plan-files";
+import type { PlanFileSection } from "@/lib/plan-files";
 import { cn } from "@/lib/utils";
 
 interface Props {

@@ -101,6 +101,8 @@ export interface PlanWindowHistoryInput {
   readonly date: string;
   /** Reads only this service type's plans; omit to read every active service type. */
   readonly serviceTypeId?: string;
+  /** Plans whose rosters the client already has: listed, but not read. */
+  readonly knownPlanIds?: readonly string[];
   /** Where the previous call stopped; omit on the first call. */
   readonly continuation?: {
     readonly plans: readonly WindowPlanRef[];
@@ -255,10 +257,15 @@ interface WindowPlan {
   readonly plan: PCResource;
   readonly planTimes: RawPlanTime[];
   readonly rangeOffset: number;
+  /** The client has this plan's roster, so it isn't read. */
+  readonly rosterKnown: boolean;
 }
 
-/** Roster pages a plan needs; a plan with no one scheduled needs none. */
-const rosterRequestsFor = (plan: PCResource): number => {
+/** Roster pages a plan needs; none when no one is scheduled or its roster is known. */
+const rosterRequestsFor = ({ plan, rosterKnown }: WindowPlan): number => {
+  if (rosterKnown) {
+    return 0;
+  }
   const count = plan.attributes.plan_people_count;
   if (!isNumber(count)) {
     return 1;
@@ -267,18 +274,29 @@ const rosterRequestsFor = (plan: PCResource): number => {
 };
 
 interface LoadedPlan {
+  readonly planId: string;
+  readonly rosterKnown: boolean;
   readonly planTimes: RawPlanTime[];
   readonly included: PCResource[];
   readonly members: RawPlanPerson[];
 }
 
 const loadWindowRoster = (
-  { serviceTypeId, plan, planTimes }: WindowPlan,
+  windowPlan: WindowPlan,
   settled: boolean,
   people: PlanWindowHistoryDependencies["people"]
 ): Effect.Effect<LoadedPlan, PlanningCenterError> => {
-  if (rosterRequestsFor(plan) === 0) {
-    return Effect.succeed({ planTimes, included: [...planTimes], members: [] });
+  const { serviceTypeId, plan, planTimes, rosterKnown } = windowPlan;
+  const planId = plan.id;
+  if (rosterRequestsFor(windowPlan) === 0) {
+    return Effect.succeed({
+      planId,
+      rosterKnown,
+      planTimes,
+      // A roster's own read brings its plan; a known one is listed from the range page.
+      included: rosterKnown ? [plan] : [],
+      members: [],
+    });
   }
   // Window rosters feed history only; the candidate list reads the selected plan's roster fresh.
   return people.getPlanWindowRoster(serviceTypeId, plan.id, { settled }).pipe(
@@ -288,6 +306,8 @@ const loadWindowRoster = (
       appendIncludedResources(merged, seen, included);
       appendIncludedResources(merged, seen, planTimes);
       return {
+        planId,
+        rosterKnown,
         planTimes,
         included: merged,
         members: data.flatMap((resource) => {
@@ -363,6 +383,9 @@ const buildRosters = (
   const planIds = new Set<string>();
   for (const loadedPlan of loadedPlans) {
     appendIncludedResources(historyIncluded, seen, loadedPlan.included);
+    if (loadedPlan.rosterKnown) {
+      planIds.add(loadedPlan.planId);
+    }
     for (const member of loadedPlan.members) {
       const personId = member.relationships?.person?.data?.id;
       if (!isNonEmptyString(personId)) {
@@ -450,10 +473,16 @@ class RangePages {
   private readonly pages = new Map<string, RangePage>();
   private readonly plans: PlanWindowHistoryDependencies["plans"];
   private readonly days: WindowDays;
+  private readonly knownPlanIds: ReadonlySet<string>;
 
-  constructor(plans: PlanWindowHistoryDependencies["plans"], days: WindowDays) {
+  constructor(
+    plans: PlanWindowHistoryDependencies["plans"],
+    days: WindowDays,
+    knownPlanIds: ReadonlySet<string>
+  ) {
     this.plans = plans;
     this.days = days;
+    this.knownPlanIds = knownPlanIds;
   }
 
   get(page: PageRef): RangePage | undefined {
@@ -530,6 +559,10 @@ class RangePages {
                 plan,
                 planTimes: getIncludedPlanTimesForPlan(plan, planTimes),
                 rangeOffset: offset,
+                // Everyone may have been taken off since the client read it.
+                rosterKnown:
+                  this.knownPlanIds.has(plan.id) &&
+                  plan.attributes.plan_people_count !== 0,
               },
             ]
           : []
@@ -728,7 +761,7 @@ const listRanges = (
         }
         listed.push(...adding);
         rosterRequests += adding.reduce(
-          (sum, { plan }) => sum + rosterRequestsFor(plan),
+          (sum, listedPlan) => sum + rosterRequestsFor(listedPlan),
           0
         );
         if (page.next !== null) {
@@ -754,7 +787,7 @@ const admitRosters = (
     if (!("plan" in entry)) {
       break;
     }
-    const cost = rosterRequestsFor(entry.plan);
+    const cost = rosterRequestsFor(entry);
     // The first roster may use the retry headroom up to the hard cap, so every call reads one:
     // a follow-up call would have no more room for it. The call then spends past its budget.
     const limit =
@@ -775,7 +808,7 @@ const toPlanRef = (entry: WindowPlan | WindowPlanRef): WindowPlanRef =>
     ? {
         serviceTypeId: entry.serviceTypeId,
         planId: entry.plan.id,
-        rosterRequests: rosterRequestsFor(entry.plan),
+        rosterRequests: rosterRequestsFor(entry),
         rangeOffset: entry.rangeOffset,
       }
     : entry;
@@ -786,7 +819,8 @@ const toPlanRef = (entry: WindowPlan | WindowPlanRef): WindowPlanRef =>
  * so each service type's call runs in parallel with the others), plus plans up to a week after
  * the window that hold a rehearsal inside it. Each call plans against `PROGRESSIVE_REQUEST_BUDGET` Planning
  * Center requests, counting what was really sent; the first roster may go past it, up to the
- * procedure cap, so every call reads one.
+ * procedure cap, so every call reads one. Plans in `knownPlanIds` are listed with their current
+ * date and times, and their rosters cost nothing.
  *
  * Each service type's plans are listed a range page at a time (100 plans, in date order, from
  * the window's start), until a page passes the window. A call first finds the plans an earlier
@@ -805,7 +839,7 @@ const toPlanRef = (entry: WindowPlan | WindowPlanRef): WindowPlanRef =>
  * by `sort_date` only, saying nothing of ties). Failed reads fail the call.
  */
 export const getPlanWindowHistory = (
-  { date, serviceTypeId, continuation }: PlanWindowHistoryInput,
+  { date, serviceTypeId, knownPlanIds, continuation }: PlanWindowHistoryInput,
   { catalog, people, plans, resolveTimeZone }: PlanWindowHistoryDependencies
 ): Effect.Effect<PlanWindowHistoryBatch, PlanningCenterError> =>
   Effect.gen(function* readPlanWindowHistory() {
@@ -835,7 +869,7 @@ export const getPlanWindowHistory = (
     const activeIds = new Set(activeServiceTypes.map(({ id }) => id));
     const isActive = (ref: { serviceTypeId: string }) =>
       activeIds.has(ref.serviceTypeId);
-    const pages = new RangePages(plans, days);
+    const pages = new RangePages(plans, days, new Set(knownPlanIds));
     const beforeRanges = yield* planningCenterRequestsSpent;
 
     const pending: PendingPlan[] = (continuation?.plans ?? []).flatMap((ref) =>
@@ -862,7 +896,7 @@ export const getPlanWindowHistory = (
             ? Math.max(
                 1,
                 found.reduce(
-                  (sum, { plan }) => sum + rosterRequestsFor(plan),
+                  (sum, listedPlan) => sum + rosterRequestsFor(listedPlan),
                   0
                 )
               )

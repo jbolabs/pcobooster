@@ -752,6 +752,72 @@ const movePosition: Step = {
   },
 };
 
+const tradeDates: Step = {
+  name: "Trade two people’s dates",
+  run: async (context) => {
+    const { app, church, place, scratch } = context;
+    const plan = await app.run((api) =>
+      api.catalog.createPlan({
+        params: { serviceTypeId: place.serviceTypeId },
+        payload: {
+          date: place.copyDay,
+          source: { kind: "plan", id: scratch.planId },
+        },
+      })
+    );
+    const other: CheckContext = {
+      ...context,
+      scratch: { ...scratch, planId: plan.id },
+    };
+    // Named at once, so an interrupted run’s leftovers can be recognized.
+    await church.write("PATCH", planPath(other), {
+      type: "Plan",
+      attributes: { title: MARK, reminders_disabled: true },
+    });
+    const morgan = await assign(context, "morgan", "Keys");
+    const jake = await assign(other, "jake", "Keys");
+    await app.run((api) =>
+      api.schedule.trade({
+        params: { serviceTypeId: place.serviceTypeId },
+        payload: {
+          teamId: place.bandId,
+          positionName: "Keys",
+          first: {
+            planId: scratch.planId,
+            personId: sandboxPeople.jake,
+            positionId: sandboxPositions.keys,
+            replaces: { planPersonId: morgan, personId: sandboxPeople.morgan },
+          },
+          second: {
+            planId: plan.id,
+            personId: sandboxPeople.morgan,
+            positionId: sandboxPositions.keys,
+            replaces: { planPersonId: jake, personId: sandboxPeople.jake },
+          },
+        },
+      })
+    );
+    for (const [at, person] of [
+      [context, "jake"],
+      [other, "morgan"],
+    ] as const) {
+      // eslint-disable-next-line no-await-in-loop -- The guard sends one request at a time.
+      const people = await church.list(`${planPath(at)}/team_members`);
+      const [added] = people;
+      expectSame(
+        people.map((row) => relatedId(row, "person") ?? null),
+        [sandboxPeople[person]],
+        "People after the trade"
+      );
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      await unassign(at, person, required(added, "traded person").id);
+      // eslint-disable-next-line no-await-in-loop -- As above.
+      await closeSpots(at, "Keys");
+    }
+    return passed;
+  },
+};
+
 const swapPeople: Step = {
   name: "Can one request put a different person in a spot?",
   run: async (context) => {
@@ -1168,6 +1234,7 @@ export const steps: readonly Step[] = [
   spotTime,
   spotsAfterRemoval,
   movePosition,
+  tradeDates,
   swapPeople,
   swapSong,
   swapKeeps,

@@ -7,12 +7,16 @@ import { describe, expect, it } from "vitest";
 import { queryKeys } from "@/lib/query-keys";
 import {
   replacePersonMutationOptions,
+  tradeDatesMutationOptions,
   updatePlanPersonTimesMutationOptions,
 } from "@/lib/schedule/plan-person-writes";
 
 const lineupKey = queryKeys.teamPositions("service-1", "plan-1", null);
 
-const lineup = (assignedTimeIds: string[]): TeamPositionGroup[] => [
+const lineup = (
+  assignedTimeIds: string[],
+  people = ["nina", "gabe"]
+): TeamPositionGroup[] => [
   {
     teamId: "band",
     teamName: "Band",
@@ -21,7 +25,7 @@ const lineup = (assignedTimeIds: string[]): TeamPositionGroup[] => [
         id: "keys",
         name: "Keys",
         teamId: "band",
-        filledPeople: ["nina", "gabe"].map((id) => ({
+        filledPeople: people.map((id) => ({
           id,
           personId: id,
           planPersonId: `on-plan-${id}`,
@@ -191,5 +195,91 @@ describe("replacing someone", () => {
       })
     ).rejects.toBe(error);
     expect(keysOf(queryClient)).toStrictEqual(after);
+  });
+});
+
+describe("trading dates", () => {
+  const otherLineupKey = queryKeys.teamPositions("service-1", "plan-2", null);
+  const slot = {
+    serviceTypeId: "service-1",
+    planId: "plan-1",
+    teamId: "band",
+    positionId: "keys",
+    positionName: "Keys",
+  };
+
+  /**
+   * Nina gives Omar her date on plan 1, and takes his on plan 2. Planning Center refuses with
+   * `refusal` when there is one.
+   */
+  const tradeNina = async (undone: Promise<boolean>, refusal?: Error) => {
+    const queryClient = setup();
+    queryClient.setQueryData(otherLineupKey, lineup([], ["omar"]));
+    const saving = queryClient
+      .getMutationCache()
+      .build(
+        queryClient,
+        tradeDatesMutationOptions(queryClient, undone, async () => {
+          await Promise.resolve();
+          if (refusal !== undefined) {
+            throw refusal;
+          }
+          return { success: true as const };
+        })
+      )
+      .execute({
+        first: {
+          slot,
+          person: { id: "omar", fullName: "omar" },
+          replaced: { planPersonId: "on-plan-nina", personId: "nina" },
+        },
+        second: {
+          slot: { ...slot, planId: "plan-2" },
+          person: { id: "nina", fullName: "nina" },
+          replaced: { planPersonId: "on-plan-omar", personId: "omar" },
+        },
+      });
+    const [settled] = await Promise.allSettled([saving]);
+    return {
+      status: settled.status,
+      dates: [lineupKey, otherLineupKey].map((key) =>
+        queryClient
+          .getQueryData<TeamPositionGroup[]>(key)?.[0]
+          ?.positions[0]?.filledPeople?.map(({ name }) => name)
+      ),
+    };
+  };
+
+  it("puts each on the other's date", async () => {
+    await expect(tradeNina(Promise.resolve(false))).resolves.toStrictEqual({
+      status: "fulfilled",
+      dates: [["gabe", "omar"], ["nina"]],
+    });
+  });
+
+  it("puts both back on undo", async () => {
+    await expect(
+      tradeNina(Promise.resolve(true), new Error("Not sent"))
+    ).resolves.toStrictEqual({
+      status: "fulfilled",
+      dates: [["gabe", "nina"], ["omar"]],
+    });
+  });
+
+  it.each([
+    {
+      refusal: "the first date was refused",
+      error: new NotFound({ message: "Not on the plan", resource: "person" }),
+      dates: [["gabe", "nina"], ["omar"]],
+    },
+    {
+      refusal: "only the second date was refused",
+      error: new Conflict({ message: "Half", reason: "trade-half-done" }),
+      dates: [["gabe", "omar"], ["omar"]],
+    },
+  ])("shows who is on when $refusal", async ({ error, dates }) => {
+    await expect(
+      tradeNina(Promise.resolve(false), error)
+    ).resolves.toStrictEqual({ status: "rejected", dates });
   });
 });
