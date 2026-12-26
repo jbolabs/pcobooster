@@ -57,7 +57,7 @@ const panelScrollers = new Map([
   ],
   [
     "apps/web/src/components/schedule/new-plan-dialog.tsx",
-    "the new plan dialog's list of plans to start from",
+    "the new plan sheet's fields on short phones",
   ],
   [
     "apps/web/src/components/schedule/new-plan-source-field.tsx",
