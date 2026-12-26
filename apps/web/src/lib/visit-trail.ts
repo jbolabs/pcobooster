@@ -10,6 +10,8 @@ export interface KeptState {
   "plan.details": boolean;
   /** The calendar's month, `YYYY-MM`. */
   "mySchedule.month": string;
+  /** Whether every service coming up is listed, not only the next few. */
+  "mySchedule.showsAll": boolean;
   "services.search": string;
   /** Whether the search has been taken to past services too. */
   "services.past": boolean;

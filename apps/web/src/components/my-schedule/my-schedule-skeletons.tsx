@@ -4,7 +4,7 @@ import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const PAGE_GRID =
-  "grid grid-cols-1 items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:grid-rows-[auto_minmax(0,1fr)]";
+  "grid grid-cols-1 items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:grid-rows-[auto_auto_minmax(0,1fr)]";
 
 export const ScheduleRowsSkeleton = ({ rows }: { rows: number }) => (
   <PanelBody>
@@ -30,7 +30,7 @@ export const MySchedulePageSkeleton = () => (
         </PanelHeader>
         <ScheduleRowsSkeleton rows={5} />
       </Panel>
-      <div className="w-full @4xl:row-span-2">
+      <div className="w-full @4xl:row-span-3">
         <Skeleton className="h-80 w-full" />
       </div>
     </div>
