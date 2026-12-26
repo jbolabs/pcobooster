@@ -36,9 +36,11 @@ import type { PlanIds } from "../plan/reads";
 import type { PersonStatus } from "../plan/roster";
 import { openSlots } from "../plan/roster";
 import { usePlanWriter } from "../plan/use-plan-writer";
+import type { LeaderKeyChange } from "../plan/writes";
 import {
   assignFailureMessage,
   currentSlot,
+  keysLabel,
   nextOpenSlot,
   reconcileRoster,
   resolveSlot,
@@ -49,6 +51,8 @@ import type { ResolvedSlot } from "./presentation";
 import { warmCandidates } from "./reads";
 import { assignViewReducer, initialViewState } from "./state";
 import { useCandidates } from "./use-candidates";
+import { useLedSongs } from "./use-led-songs";
+import { useSongsDone } from "./use-songs-done";
 
 const HISTORY_KEY = "schedule-show-history";
 export const useAssignModel = ({
@@ -129,13 +133,34 @@ export const useAssignModel = ({
           timePreferenceOptionId: slot.position.timePreferenceOptionId,
         };
   const candidates = useCandidates(slotInput);
-  if (slot === undefined) {
-    return null;
-  }
-  const people = reconcileRoster(candidates.people, slot.position);
+  const people =
+    slot === undefined ? [] : reconcileRoster(candidates.people, slot.position);
   const partition = partitionPeopleForRecommendationStrip(people, {
     settled: candidates.complete,
   });
+  const songsDone = useSongsDone(
+    {
+      ids,
+      date,
+      teamName: slot?.group.teamName ?? "",
+      positionName: slot?.position.name ?? "",
+    },
+    partition.candidates.map(({ id }) => id)
+  );
+  const detail = people.find((person) => person.id === selected);
+  const ledSongs = useLedSongs({
+    ids,
+    slot,
+    date,
+    person:
+      detail !== undefined && partition.candidates.includes(detail)
+        ? detail
+        : undefined,
+    candidates: people,
+  });
+  if (slot === undefined) {
+    return null;
+  }
   const matched = (person: PersonWithAvailability) =>
     matchesSearchText(filter, person.fullName);
   const addable = partition.candidates.filter(matched);
@@ -147,7 +172,6 @@ export const useAssignModel = ({
     ),
     slot
   );
-  const detail = people.find((person) => person.id === selected);
   const notificationStates = getPositionNotificationStates(
     groups,
     slot.group.teamId,
@@ -207,6 +231,27 @@ export const useAssignModel = ({
           result === "scheduled" && wasOpen === 1 && next !== undefined,
       });
     })();
+  };
+  /** Adds them with the keys they lead in, and one Undo for both. */
+  const addWithKeys = (
+    person: AssignPerson,
+    changes: readonly LeaderKeyChange[]
+  ) => {
+    if (!canSchedule || scheduling.has(person.id)) {
+      return;
+    }
+    // Undo floats where the next-open offer does.
+    dismissNext();
+    playHaptic("success");
+    offerUndo(
+      `Added ${person.fullName} and changed ${keysLabel(changes.length)}`,
+      writer.assignLeaderWithUndo(
+        person,
+        slot.position,
+        slot.group.teamName,
+        changes
+      )
+    );
   };
   const assignmentFor = (person: FilledPositionPerson) =>
     rosterAssignment(ids, slot.position, person);
@@ -321,6 +366,8 @@ export const useAssignModel = ({
     partition,
     addable,
     unavailable,
+    songsDone,
+    ledSongs,
     tiredness: summarizeTeamTiredness(people),
     next,
     detail,
@@ -328,6 +375,7 @@ export const useAssignModel = ({
     notNotified,
     selectSlot,
     add,
+    addWithKeys,
     assignmentFor,
     rosterPerson,
     editCandidate,

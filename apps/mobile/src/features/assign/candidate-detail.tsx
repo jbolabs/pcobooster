@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import { groupRankingReasons } from "@pcobooster/planning-center-models/ranking-reasons";
 import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
@@ -19,13 +20,28 @@ import { SheetHeader } from "../plan/editor-sheet";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { TirednessMeter } from "./candidate-row";
 import { DayBars } from "./day-bars";
-import { candidatePresentation, preferenceLines } from "./presentation";
+import { LedSongsCard } from "./led-songs-card";
+import {
+  candidatePresentation,
+  keysLabel,
+  preferenceLines,
+} from "./presentation";
 import type { CandidatePresentation, ResolvedSlot } from "./presentation";
+import type { LedSongs } from "./use-led-songs";
+import type { SongsDone } from "./use-songs-done";
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: 16, gap: 20 },
+  songs: { gap: 12, padding: 16 },
   // Wraps at the largest text sizes.
+  song: {
+    alignItems: "baseline",
+    columnGap: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  songTitle: { flexGrow: 1, flexShrink: 1 },
   tiredness: {
     alignItems: "center",
     flexDirection: "row",
@@ -61,8 +77,48 @@ const HeaderBadge = ({
     <StatusBadge title={tiredness.label} tone={tiredness.tone} />
   );
 };
+/** Each song of the plan, with the day they were last on a plan with it. */
+const SongsCard = ({
+  slot,
+  songs,
+  zone,
+}: {
+  slot: ResolvedSlot;
+  songs: SongsDone;
+  zone: string;
+}) =>
+  // Someone who may lead gets the songs they led instead, once those are read.
+  songs === null ||
+  songs === "unread" ||
+  mayLeadSongs(slot.position.name, slot.group.teamName) ? null : (
+    <SurfaceCard padding="none">
+      <CardHeader title="Last service with each song" />
+      <View style={styles.songs}>
+        {songs.map(({ songId, title, last }) => (
+          <View key={songId} accessible style={styles.song}>
+            <AppText font="rowDetail" style={styles.songTitle}>
+              {title}
+            </AppText>
+            <AppText font="rowDetail" color={colors.inkSecondary} tabular>
+              {last === null
+                ? "Not in a year"
+                : formatCalendarDateLabel(last, zone, "monthDay")}
+            </AppText>
+          </View>
+        ))}
+      </View>
+    </SurfaceCard>
+  );
+
+const addLabel = (positionName: string, ledSongs: LedSongs | null): string =>
+  ledSongs === null || ledSongs.changes.length === 0
+    ? `Add to ${positionName}`
+    : `Add and change ${keysLabel(ledSongs.changes.length)}`;
+
 interface CandidateDetailProps {
   person: PersonWithAvailability;
+  songsDone: SongsDone;
+  ledSongs: LedSongs | null;
   slot: ResolvedSlot;
   date: Date;
   zone: string;
@@ -80,6 +136,8 @@ interface CandidateDetailProps {
 /** One candidate's history, tiredness and preferences, beside the list on iPad. */
 export const CandidatePane = ({
   person,
+  songsDone,
+  ledSongs,
   slot,
   date,
   zone,
@@ -167,6 +225,15 @@ export const CandidatePane = ({
             days={buildScheduleDays(person.serviceHistory ?? [], date, zone)}
           />
         </SurfaceCard>
+        {ledSongs === null ? (
+          <SongsCard slot={slot} songs={songsDone} zone={zone} />
+        ) : (
+          <LedSongsCard
+            form={ledSongs}
+            positionName={slot.position.name}
+            songsDone={songsDone}
+          />
+        )}
         {frequency === undefined ? null : (
           <SurfaceCard padding="none">
             <CardHeader title="Serving" />
@@ -269,7 +336,7 @@ export const CandidatePane = ({
               ]
             : [
                 {
-                  title: `Add to ${slot.position.name}`,
+                  title: addLabel(slot.position.name, ledSongs),
                   onPress: onAdd,
                   disabled:
                     !canSchedule || presentation.disabledReason !== undefined,

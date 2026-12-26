@@ -1,5 +1,6 @@
 import {
   compareLeaders,
+  keyChangeLabel,
   keysStartTicked,
   ledSongsOf,
   mayLeadSongs,
@@ -18,6 +19,12 @@ const keyOf = (startingKey: string, name = ""): KeyOption => ({
   name,
   startingKey,
   endingKey: startingKey,
+});
+
+/** A key the song goes up from, as Planning Center gives "G to A". */
+const rising = (startingKey: string, endingKey: string): KeyOption => ({
+  ...keyOf(startingKey),
+  endingKey,
 });
 
 const songIn = (title: string, key: string | null): PlanItem => ({
@@ -264,6 +271,19 @@ describe("who could lead a plan’s songs", () => {
     expect(
       summaryOf({ songs: songsToLead([songIn("Grace", null)]) })
     ).toStrictEqual(["Grace, led, none to G"]);
+  });
+
+  it("says a change by the keys songs start in, also for one that rises", () => {
+    const key = rising("G", "A");
+    const [, { arrangements }] = optionsWith("Doors", [key]);
+    expect(
+      arrangements.map((arrangement) =>
+        keyChangeLabel(
+          { ...songIn("Doors", "A"), key: rising("A", "B") },
+          { arrangement, key, from: "A to B", to: "G to A" }
+        )
+      )
+    ).toStrictEqual(["A to G"]);
   });
 
   it("leaves out songs kept in reserve", () => {

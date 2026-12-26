@@ -2,6 +2,7 @@ import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-d
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
@@ -139,6 +140,11 @@ const CandidateListRow = ({
               selected={selected}
               person={person}
               presentation={presentation}
+              songsDone={
+                model.addable.includes(person)
+                  ? model.songsDone.of(person.id)
+                  : null
+              }
               date={date}
               zone={zone}
               history={model.history}
@@ -196,6 +202,16 @@ export const AssignList = ({
       <DayDates days={buildScheduleDays([], model.date, model.zone)} />
     </View>
   ) : null;
+  const handleScroll = ({
+    nativeEvent: { contentOffset, contentSize, layoutMeasurement },
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    model.songsDone.readThrough(
+      Math.min(
+        1,
+        (contentOffset.y + layoutMeasurement.height) / contentSize.height
+      )
+    );
+  };
   const row = (person: PersonWithAvailability) => (
     <CandidateListRow
       key={person.id}
@@ -214,6 +230,8 @@ export const AssignList = ({
         <RefreshControl refreshing={model.refreshing} onRefresh={refresh} />
       }
       keyboardShouldPersistTaps="handled"
+      onMomentumScrollEnd={handleScroll}
+      onScrollEndDrag={handleScroll}
     >
       {model.notice === null ? null : (
         <InfoBanner

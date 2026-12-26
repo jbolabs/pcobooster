@@ -1,0 +1,28 @@
+appId: com.pcobooster.ios
+---
+# Starts on Assign for the worship leader. Riley leads "Here With Us" in D.
+- extendedWaitUntil:
+    visible:
+      id: "candidate-4100121"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".* of 4 songs.*"
+    timeout: 30000
+- takeScreenshot: assign-song-counts
+- tapOn: "Riley Foster"
+- extendedWaitUntil:
+    visible: "Songs, Led .* of 4"
+    timeout: 30000
+- takeScreenshot: assign-leader-songs
+- tapOn: "Add and change .* key.*"
+- extendedWaitUntil:
+    visible: "Added Riley Foster and changed .*"
+    timeout: 5000
+- takeScreenshot: assign-leader-added
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    visible:
+      id: "assign-add-4100121"
+    timeout: 10000
+- takeScreenshot: assign-leader-undone

@@ -10,6 +10,8 @@ const stackOptions: NativeStackNavigationOptions = {
   headerBackButtonDisplayMode: "minimal",
   headerShadowVisible: false,
   headerTintColor: colors.ink,
+  // Without one, a page that is still loading shows its route's name.
+  title: "",
 };
 
 /** One tab's stack, its root titled `title`. */
