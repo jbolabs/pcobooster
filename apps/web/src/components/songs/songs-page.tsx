@@ -46,8 +46,7 @@ import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch } from "@/hooks/use-page-prefetch";
-import { useEditableServiceTypes } from "@/hooks/use-planning-center-access";
-import { useServiceTypes } from "@/hooks/use-service-types";
+import { usePlansToAddTo } from "@/hooks/use-plans-to-add-to";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
@@ -69,8 +68,6 @@ import { cn } from "@/lib/utils";
 /** Rows the list renders before "Show more"; libraries run to well over a thousand songs. */
 const PAGE_SIZE = 100;
 const RECENT_SHOWN = 4;
-
-const NO_SERVICE_TYPES: ServiceType[] = [];
 
 const countFormat = new Intl.NumberFormat("en-US");
 
@@ -408,12 +405,6 @@ const SongsToolbar = ({
     )}
   </div>
 );
-
-/** The service types whose plans the person can add songs to, none until they are known. */
-const usePlansToAddTo = () => {
-  const { data: serviceTypes } = useServiceTypes();
-  return useEditableServiceTypes(serviceTypes ?? NO_SERVICE_TYPES);
-};
 
 /** Songs opened in this browser that the cached library may not have yet, such as new ones. */
 const useRecentSongs = () => {
