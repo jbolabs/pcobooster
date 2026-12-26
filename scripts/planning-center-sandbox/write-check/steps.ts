@@ -1320,12 +1320,12 @@ const songDetails: Step = {
     await app.run((api) =>
       api.planItems.update({
         params: { ...params, itemId: id },
-        payload: { customArrangementSequence: ["Verse 1", "Chorus 1"] },
+        payload: { customArrangementSequence: ["Verse 2", "Verse 1"] },
       })
     );
     await expectSong(to, secondKey, `${MARK}, swapped`, 300, [
+      "Verse 2",
       "Verse 1",
-      "Chorus 1",
     ]);
     await app.run((api) =>
       api.planItems.delete({ params: { ...params, itemId: id } })
@@ -1374,11 +1374,18 @@ const swapKeeps: Step = {
         item_note_category_id: category?.id ?? null,
       },
     });
+    const keyOf = (item: Parameters<typeof facts>[0]): string => {
+      const keyId = relatedId(item, "key");
+      if (keyId === undefined) {
+        return "none";
+      }
+      return keyId === key.data?.id ? "the first song’s" : "another";
+    };
     const facts = async (item: Awaited<ReturnType<typeof change>>["item"]) => {
       const notes = await church.list(`${path}/item_notes`);
       const read = await church.peek(`${path}?include=item_assignments`);
       return [
-        `key ${relatedId(item, "key") === undefined ? "none" : "set"}`,
+        `key ${keyOf(item)}`,
         `own sequence ${JSON.stringify(item.attributes.custom_arrangement_sequence ?? null)}`,
         `leaders ${read.rows.filter(({ type }) => type === "ItemAssignment").length}`,
         `notes ${notes.length}`,
@@ -1386,7 +1393,7 @@ const swapKeeps: Step = {
     };
     const start = await change({
       key_id: key.data?.id ?? null,
-      custom_arrangement_sequence: ["Verse 1", "Chorus 1"],
+      custom_arrangement_sequence: ["Verse 1", "Verse 2"],
     });
     const before = await facts(start.item);
     const swapped = await change({
@@ -1506,6 +1513,68 @@ const blockSomeoneElse: Step = {
     );
     await unassign(context, "morgan", request);
     expectSame(declined?.attributes.status, "D", "That day’s request");
+    return passed;
+  },
+};
+
+const personPositions: Step = {
+  name: "Give someone a position, choose their weeks, and take it back",
+  run: async ({ app, church, place }) => {
+    const personId = sandboxPeople.riley;
+    const positionId = sandboxPositions.vocals;
+    const held = async () => {
+      const list = await app.run((api) =>
+        api.people.positions({ params: { personId } })
+      );
+      return list.find((position) => position.positionId === positionId);
+    };
+    // Left as it was found if they already have it.
+    expectSame(
+      (await held()) === undefined,
+      true,
+      "Riley starts without Vocals"
+    );
+    const { serviceTypeId } = place;
+    const { id: assignmentId } = await app.run((api) =>
+      api.people.addPosition({
+        params: { personId },
+        payload: { serviceTypeId, positionId },
+      })
+    );
+    const path = `people/${personId}/person_team_position_assignments`;
+    const saved = await (async () => {
+      try {
+        await app.run((api) =>
+          api.people.updatePosition({
+            params: { personId, assignmentId },
+            payload: {
+              schedulePreference: "Choose Weeks",
+              preferredWeeks: [1, 3],
+            },
+          })
+        );
+        const now = await church.list(path);
+        return now.find(({ id }) => id === assignmentId);
+      } finally {
+        await app.run((api) =>
+          api.people.removePosition({ params: { personId, assignmentId } })
+        );
+      }
+    })();
+    const left = await church.list(path);
+    expectSame(
+      [
+        saved?.attributes.schedule_preference ?? null,
+        saved?.attributes.preferred_weeks ?? null,
+      ],
+      ["Choose Weeks", ["1", "3"]],
+      "How often"
+    );
+    expectSame(
+      left.some(({ id }) => id === assignmentId),
+      false,
+      "Position still theirs"
+    );
     return passed;
   },
 };
@@ -1724,6 +1793,7 @@ export const steps: readonly Step[] = [
   songLeader,
   positionLeads,
   blockSomeoneElse,
+  personPositions,
   reminders,
   lastSung,
   viewerReads,

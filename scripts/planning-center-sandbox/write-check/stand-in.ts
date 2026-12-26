@@ -100,6 +100,7 @@ const parentTypes = [
   "Song",
   "Person",
   "ServiceType",
+  "TeamPosition",
 ] as const;
 /** `song_id` in a body is the `song` relationship in the answer. */
 const LINKS = new Map(
@@ -329,7 +330,7 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
 
   const answerRequest = (id: string, answer: string, body: Body): boolean => {
     const row = find("PlanPerson", id);
-    if (row === undefined) {
+    if (row === undefined || row.attributes.prepare_notification === true) {
       return false;
     }
     row.attributes.status = answer === "accept" ? "C" : "D";
@@ -423,6 +424,29 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
     };
   };
 
+  const describeLink = ({ attributes }: Row): void => {
+    const { remote_link: address } = attributes;
+    if (isString(address)) {
+      attributes.pco_type = address.includes("youtube.")
+        ? "AttachmentYoutube"
+        : "AttachmentLink";
+      attributes.linked_url =
+        "https://services.planningcenteronline.com/songs/1/arrangements/1";
+    }
+  };
+
+  const declineBlocked = (blockout: Row): void => {
+    const person = linkId(blockout, "person");
+    for (const { attributes } of all("PlanPerson", "person", person)) {
+      if (
+        attributes.status === "U" &&
+        attributes.prepare_notification !== true
+      ) {
+        attributes.status = "D";
+      }
+    }
+  };
+
   const finishNew = (row: Row): void => {
     const planId = linkId(row, "plan");
     if (row.type === "Item") {
@@ -444,27 +468,19 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       row.relationships.times = {
         data: all("PlanTime", "plan", planId).map(ref),
       };
+      // Sandbox Band holds a request back until its email is sent or called off.
+      row.attributes.prepare_notification = true;
       changeSpots(row, -1);
     }
     if (row.type === "NeededPosition") {
       const position = find("TeamPosition", linkId(row, "team_position") ?? "");
       row.attributes.team_position_name = position?.attributes.name ?? null;
     }
-    if (row.type === "Attachment" && isString(row.attributes.remote_link)) {
-      row.attributes.pco_type = "AttachmentLink";
-      row.attributes.linked_url =
-        "https://services.planningcenteronline.com/songs/1/arrangements/1";
+    if (row.type === "Attachment") {
+      describeLink(row);
     }
     if (row.type === "Blockout") {
-      for (const request of all(
-        "PlanPerson",
-        "person",
-        linkId(row, "person")
-      )) {
-        if (request.attributes.status === "U") {
-          request.attributes.status = "D";
-        }
-      }
+      declineBlocked(row);
     }
   };
 
@@ -474,22 +490,35 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       return null;
     }
     const parent = path.length > 1 ? TYPES.get(path.at(-3) ?? "") : undefined;
-    return parent === undefined
-      ? all(type)
-      : all(type, relationName(parent), path.at(-2));
+    const found =
+      parent === undefined
+        ? all(type)
+        : all(type, relationName(parent), path.at(-2));
+    return path.at(-1) === "schedules"
+      ? found.filter((row) => row.attributes.prepare_notification !== true)
+      : found;
   };
 
-  const included = (found: readonly Row[], url: URL): Row[] =>
-    (url.searchParams.get("include") ?? "").split(",").flatMap((name) => {
-      if (name === "item_notes") {
-        return found.flatMap((row) => all("ItemNote", "item", row.id));
-      }
-      return found.flatMap((row) =>
+  /** `team_position.team` is the team of each position, as one step after the other. */
+  const related = (found: readonly Row[], include: string): Row[] => {
+    if (include === "item_notes") {
+      return found.flatMap((row) => all("ItemNote", "item", row.id));
+    }
+    let step = [...found];
+    for (const name of include.split(".")) {
+      step = step.flatMap((row) =>
         [row.relationships[name]?.data ?? []]
           .flat()
           .flatMap(({ type, id }) => find(type, id) ?? [])
       );
-    });
+    }
+    return step;
+  };
+
+  const included = (found: readonly Row[], url: URL): Row[] =>
+    (url.searchParams.get("include") ?? "")
+      .split(",")
+      .flatMap((name) => related(found, name));
 
   const answer = (data: Row | Row[], url: URL): Response =>
     Response.json({ data, included: included([data].flat(), url) });

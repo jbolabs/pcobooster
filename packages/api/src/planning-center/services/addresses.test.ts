@@ -61,6 +61,8 @@ const catalog: Calls<Services["catalog"]> = {
 const onPlan = { serviceTypeId: "1", planId: "2", personId: "3" };
 const onPerson = { personId: "3" };
 
+const position = { serviceTypeId: "1", positionId: "2" };
+
 const people: Calls<Services["people"]> = {
   getPerson: (service) => [service.getPerson("1")],
   searchPeopleByName: (service) => [service.searchPeopleByName("Avery")],
@@ -108,6 +110,16 @@ const people: Calls<Services["people"]> = {
   ],
   getPersonTeamPositionAssignments: (service) => [
     service.getPersonTeamPositionAssignments("1"),
+  ],
+  addPersonPosition: (service) => [service.addPersonPosition("1", position)],
+  updatePersonPosition: (service) => [
+    service.updatePersonPosition("1", position, {
+      schedulePreference: "Choose Weeks",
+      preferredWeeks: [1, 3],
+    }),
+  ],
+  removePersonPosition: (service) => [
+    service.removePersonPosition("1", position),
   ],
   answerSchedule: (service) => [
     service.answerSchedule("1", "accept", undefined, onPlan),

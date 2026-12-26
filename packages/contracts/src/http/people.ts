@@ -15,7 +15,9 @@ import {
   peopleDashboardRosterSchema,
   peopleSearchResultSchema,
   planWindowHistoryBatchSchema,
+  personPositionsSchema,
   positionCandidatesSchema,
+  positionPreferenceSchema,
   teamPositionsSchema,
   candidateDetailsContinuationSchema,
   MAX_SERVICE_TYPES,
@@ -218,6 +220,29 @@ export const people = planningCenterGroup(
   read("teamPositions", "/teams/:teamId/positions", {
     params: { teamId: requiredId },
     success: teamPositionsSchema,
+    feature: "people",
+  }),
+  read("positions", "/people/:personId/positions", {
+    params: { personId: requiredId },
+    success: personPositionsSchema,
+    feature: "people",
+  }),
+  /** Lets them be scheduled in a position; nothing they are already asked to do changes. */
+  write.post("addPosition", "/people/:personId/positions", {
+    params: { personId: requiredId },
+    payload: { serviceTypeId: requiredId, positionId: requiredId },
+    success: Schema.Struct({ id: Schema.String }),
+    feature: "people",
+  }),
+  write.patch("updatePosition", "/people/:personId/positions/:assignmentId", {
+    params: { personId: requiredId, assignmentId: requiredId },
+    payload: positionPreferenceSchema.fields,
+    success: Schema.Struct({ success: Schema.Literal(true) }),
+    feature: "people",
+  }),
+  write.delete("removePosition", "/people/:personId/positions/:assignmentId", {
+    params: { personId: requiredId, assignmentId: requiredId },
+    success: Schema.Struct({ success: Schema.Literal(true) }),
     feature: "people",
   }),
   /**

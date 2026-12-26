@@ -399,6 +399,52 @@ export const peopleDashboardTeamSchema = Schema.Struct({
   personIds: mutableArray(Schema.String),
 });
 
+/** How often someone can be asked to serve in a position, in Planning Center's own words. */
+export const SCHEDULE_PREFERENCES = [
+  "Every week",
+  "Every other week",
+  "Every 3rd week",
+  "Every 4th week",
+  "Every 5th week",
+  "Every 6th week",
+  "Once a month",
+  "Twice a month",
+  "Three times a month",
+  "Choose Weeks",
+] as const;
+
+const FIRST_WEEK_OF_MONTH = 1;
+const LAST_WEEK_OF_MONTH = 5;
+
+/** The weeks of the month count only with "Choose Weeks", which needs one. */
+export const positionPreferenceSchema = Schema.Struct({
+  schedulePreference: Schema.Literals(SCHEDULE_PREFERENCES),
+  preferredWeeks: Schema.Array(
+    integer.check(
+      Schema.isBetween({
+        minimum: FIRST_WEEK_OF_MONTH,
+        maximum: LAST_WEEK_OF_MONTH,
+      })
+    )
+  ),
+});
+
+/** The positions one person can be scheduled in, by team. */
+export const personPositionsSchema = mutableArray(
+  Schema.Struct({
+    /** Of their place in the position, not of the position. */
+    id: Schema.String,
+    positionId: Schema.String,
+    positionName: Schema.String,
+    teamId: Schema.String,
+    teamName: Schema.String,
+    serviceTypeId: Schema.String,
+    /** Can be one the app doesn't offer, such as "Unavailable". */
+    schedulePreference: Schema.NullOr(Schema.String),
+    preferredWeeks: mutableArray(integer),
+  })
+);
+
 /** Who can fill each of a team's positions, in the team's own order. */
 export const teamPositionsSchema = Schema.Struct({
   positions: mutableArray(
@@ -514,6 +560,8 @@ export type ServingRhythm = typeof servingRhythmSchema.Type;
 export type PeopleDashboardTeam = typeof peopleDashboardTeamSchema.Type;
 export type ServedPosition = typeof servedPositionSchema.Type;
 export type TeamPositions = typeof teamPositionsSchema.Type;
+export type PersonPosition = (typeof personPositionsSchema.Type)[number];
+export type PositionPreference = typeof positionPreferenceSchema.Type;
 export type PeopleDashboardActivity = typeof peopleDashboardActivitySchema.Type;
 export type PeopleDashboardPerson = typeof peopleDashboardPersonSchema.Type;
 export type PeopleDashboardRoster = typeof peopleDashboardRosterSchema.Type;

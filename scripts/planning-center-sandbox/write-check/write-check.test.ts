@@ -152,6 +152,9 @@ const setupGuard = () => {
   return { church, guard, send };
 };
 
+const VOCALS =
+  "service_types/1700001/team_positions/1/person_team_position_assignments";
+
 describe("write guard", () => {
   it.each([
     ["PATCH", "service_types/1700001/plans/9000001"],
@@ -164,6 +167,8 @@ describe("write guard", () => {
     ["PATCH", "people/203771585"],
     ["POST", "service_types"],
     ["POST", "people/1/blockouts"],
+    ["DELETE", `${VOCALS}/5`],
+    ["POST", VOCALS],
   ])("refuses %s %s, which this run did not make", async (method, path) => {
     const { church, send } = setupGuard();
     await expect(send(method, path)).rejects.toThrow(
@@ -199,6 +204,20 @@ describe("write guard", () => {
     expect(church.writes).toStrictEqual([
       "POST /services/v2/service_types/1700001/create_plans",
       `POST /services/v2/${members}`,
+    ]);
+  });
+
+  it("gives a position only to sandbox people, and removes only that one", async () => {
+    const { church, guard, send } = setupGuard();
+    await expect(send("POST", VOCALS, { person_id: "1" })).rejects.toThrow(
+      "Refusing POST"
+    );
+    await send("POST", VOCALS, { person_id: "203771585" });
+    const [assignment] = guard.owned("positionAssignment");
+    await send("DELETE", `${VOCALS}/${assignment}`);
+    expect(church.writes).toStrictEqual([
+      `POST /services/v2/${VOCALS}`,
+      `DELETE /services/v2/${VOCALS}/${assignment}`,
     ]);
   });
 

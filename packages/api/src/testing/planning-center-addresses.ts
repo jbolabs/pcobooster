@@ -26,6 +26,8 @@ export interface PlanningCenterAddress extends AddressParameters {
 const PLAN = "/services/v2/service_types/{service_type}/plans/{plan}";
 const ITEM = `${PLAN}/items/{item}`;
 const PERSON = "/services/v2/people/{person}";
+const POSITION_ASSIGNMENTS =
+  "/services/v2/service_types/{service_type}/team_positions/{team_position}/person_team_position_assignments";
 const SONG = "/services/v2/songs/{song}";
 const ARRANGEMENT = `${SONG}/arrangements/{arrangement}`;
 const TEAM = "/services/v2/teams/{team}";
@@ -67,10 +69,7 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   get("/services/v2/service_types/{service_type}/team_positions", {
     include: ["team"],
   }),
-  get(
-    "/services/v2/service_types/{service_type}/team_positions/{team_position}/person_team_position_assignments",
-    { include: ["person", "team_position"] }
-  ),
+  get(POSITION_ASSIGNMENTS, { include: ["person", "team_position"] }),
   get("/services/v2/service_types/{service_type}/plans", {
     include: ["plan_times"],
     order: ["sort_date"],
@@ -169,6 +168,9 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
     "POST",
     `${PERSON}/available_signups/{available_signup}/signup_sheets/{signup_sheet}/accept`
   ),
+  write("POST", POSITION_ASSIGNMENTS),
+  write("PATCH", `${POSITION_ASSIGNMENTS}/{person_team_position_assignment}`),
+  write("DELETE", `${POSITION_ASSIGNMENTS}/{person_team_position_assignment}`),
   write("POST", `${PERSON}/blockouts`),
   write("DELETE", `${PERSON}/blockouts/{blockout}`),
   write("PATCH", `${PERSON}/plan_people/{plan_person}`),

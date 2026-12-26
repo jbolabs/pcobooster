@@ -18,6 +18,12 @@ import {
   getPeopleSearch,
   getPeopleTeamPositions,
 } from "@pcobooster/api/application/people";
+import {
+  addPosition,
+  readPersonPositions,
+  removePosition,
+  updatePosition,
+} from "@pcobooster/api/application/person-positions";
 import { ProductApi } from "@pcobooster/contracts/http/api";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -53,6 +59,16 @@ export const PeopleHandlers = HttpApiBuilder.group(
         getPeopleDashboardPerson({ ...params, ...payload })
       )
       .handle("teamPositions", ({ params }) => getPeopleTeamPositions(params))
+      .handle("positions", ({ params }) => readPersonPositions(params.personId))
+      .handle("addPosition", ({ params, payload }) =>
+        addPosition(params.personId, payload)
+      )
+      .handle("updatePosition", ({ params, payload }) =>
+        updatePosition(params.personId, params.assignmentId, payload)
+      )
+      .handle("removePosition", ({ params }) =>
+        removePosition(params.personId, params.assignmentId)
+      )
       .handle("mySchedule", ({ query }) => getMySchedule(query.offset ?? 0))
       .handle("myPastYear", ({ query }) => getMyPastYear(query.offset ?? 0))
       .handle("myScheduledPlans", () => getMyScheduledPlans())

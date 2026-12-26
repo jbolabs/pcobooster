@@ -80,6 +80,7 @@ export type OwnedKind =
   | "planPerson"
   | "song"
   | "blockout"
+  | "positionAssignment"
   | "signupSheet";
 
 export interface GuardOptions {
@@ -114,6 +115,10 @@ const OWNED_WRITES: readonly (readonly [RegExp, OwnedKind])[] = [
   [/^people\/\d+\/plan_people\/(?<id>\d+)$/u, "planPerson"],
   [/^people\/\d+\/schedules\/(?<id>\d+)\/(?:accept|decline)$/u, "planPerson"],
   [/^people\/\d+\/blockouts\/(?<id>\d+)$/u, "blockout"],
+  [
+    /^service_types\/\d+\/team_positions\/\d+\/person_team_position_assignments\/(?<id>\d+)$/u,
+    "positionAssignment",
+  ],
   [
     /^people\/\d+\/available_signups\/\d+\/signup_sheets\/(?<id>\d+)\/accept$/u,
     "signupSheet",
@@ -150,6 +155,8 @@ const describeRefusal = async (
 };
 
 const CREATE_PLANS = /^service_types\/(?<id>\d+)\/create_plans$/u;
+const CREATE_POSITION_ASSIGNMENT =
+  /^service_types\/(?<id>\d+)\/team_positions\/\d+\/person_team_position_assignments$/u;
 const CREATE_BLOCKOUT = /^people\/(?<id>\d+)\/blockouts$/u;
 
 const refuse = (method: string, pathname: string): never => {
@@ -211,6 +218,23 @@ export const makeGuard = (options: GuardOptions): Guard => {
     await check;
   };
 
+  /** What a create for a sandbox person makes, when the path or the body names one. */
+  const createdForPerson = (
+    path: string,
+    bodyNamesSandboxPerson: boolean
+  ): OwnedKind | undefined => {
+    const personId = CREATE_BLOCKOUT.exec(path)?.groups?.id;
+    if (personId !== undefined && options.personIds.includes(personId)) {
+      return "blockout";
+    }
+    const serviceTypeId = CREATE_POSITION_ASSIGNMENT.exec(path)?.groups?.id;
+    return serviceTypeId !== undefined &&
+      options.serviceTypeIds().includes(serviceTypeId) &&
+      bodyNamesSandboxPerson
+      ? "positionAssignment"
+      : undefined;
+  };
+
   /** What a create makes, or null for a write to a record the run already owns. */
   const authorizeWrite = async (
     request: Request,
@@ -221,6 +245,9 @@ export const makeGuard = (options: GuardOptions): Guard => {
       .clone()
       .json()
       .catch(() => null);
+    const bodyNamesSandboxPerson =
+      Schema.is(newMemberSchema)(body) &&
+      options.personIds.includes(body.data.attributes.person_id);
     if (method === "POST") {
       if (path === "songs") {
         return "song";
@@ -233,18 +260,15 @@ export const makeGuard = (options: GuardOptions): Guard => {
       ) {
         return "plan";
       }
-      const personId = CREATE_BLOCKOUT.exec(path)?.groups?.id;
-      if (personId !== undefined && options.personIds.includes(personId)) {
-        return "blockout";
+      const created = createdForPerson(path, bodyNamesSandboxPerson);
+      if (created !== undefined) {
+        return created;
       }
     }
     if (
       method === "POST" &&
       path.endsWith("/team_members") &&
-      !(
-        Schema.is(newMemberSchema)(body) &&
-        options.personIds.includes(body.data.attributes.person_id)
-      )
+      !bodyNamesSandboxPerson
     ) {
       return refuse(method, path);
     }
