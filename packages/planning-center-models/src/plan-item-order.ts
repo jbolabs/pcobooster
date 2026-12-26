@@ -268,11 +268,7 @@ export const planItemsHaveSameOrder = (
   return currentItems.every((item, index) => item.id === nextItems[index]?.id);
 };
 
-/**
- * Puts one item back where it was in an earlier order: after the nearest item that came
- * before it there and is still in the plan. Everything else stays as it is now.
- */
-export const returnPlanItem = (
+const returnOne = (
   items: PlanItem[],
   itemId: string,
   earlierOrder: readonly string[]
@@ -288,4 +284,25 @@ export const returnPlanItem = (
     earlierOrder.slice(0, earlierIndex).findLast((id) => remaining.has(id)) ??
     null;
   return insertPlanItem(others, moved, { afterItemId });
+};
+
+/**
+ * Puts one item, and any rows that moved with it, back where they were in an earlier order:
+ * each after the nearest item that came before it there and is still in the plan. Everything
+ * else stays as it is now.
+ */
+export const returnPlanItem = (
+  items: PlanItem[],
+  itemId: string,
+  earlierOrder: readonly string[],
+  movedWith: readonly string[] = []
+): PlanItem[] => {
+  const moved = new Set([itemId, ...movedWith]);
+  let returned = items;
+  for (const id of earlierOrder) {
+    if (moved.has(id)) {
+      returned = returnOne(returned, id, earlierOrder);
+    }
+  }
+  return returned;
 };

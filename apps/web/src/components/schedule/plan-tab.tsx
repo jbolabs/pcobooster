@@ -1,4 +1,4 @@
-import { closestCenter, DndContext, DragOverlay } from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import {
@@ -142,6 +142,7 @@ const useRevealAddedRow = (selectedItem: PlanItem | null) => {
 
 const PlanBuilderDragPreview = ({
   itemId,
+  rowsAlong,
   items,
   runSheet,
   insights,
@@ -151,6 +152,8 @@ const PlanBuilderDragPreview = ({
   handlers,
 }: {
   itemId: string | null;
+  /** The rows a header takes along. */
+  rowsAlong: ReadonlySet<string>;
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
@@ -176,6 +179,7 @@ const PlanBuilderDragPreview = ({
             selected={false}
             isBusy={false}
             isDragged
+            rowsAlong={rowsAlong.size}
             serviceTypeId={serviceTypeId}
             noteCategory={category}
             canEdit
@@ -544,6 +548,12 @@ const PlanFiles = ({
   );
 };
 
+const PlanLoadError = ({ query }: { query: ReadQueryState<PlanItem[]> }) => (
+  <QueryDataBoundary query={query} title="Couldn’t load the plan">
+    {null}
+  </QueryDataBoundary>
+);
+
 /**
  * The plan builder: the run sheet, with an opened row's details sliding in beside it.
  * New songs come from the add-song dialog and land after the selected row, or else after the last song.
@@ -633,8 +643,8 @@ export const PlanTab = ({
 
   const drag = usePlanBuilderDrag({
     items,
-    onReorder: (nextItems, movedItemId) => {
-      reorderNow(controller.reorderItems(nextItems, movedItemId));
+    onReorder: (...moved) => {
+      reorderNow(controller.reorderItems(...moved));
     },
   });
 
@@ -716,6 +726,7 @@ export const PlanTab = ({
   /** What the run sheet and the row being dragged both show. */
   const rows = {
     items,
+    rowsAlong: drag.rowsAlong,
     runSheet,
     insights,
     seenSongs: controller.seenSongs,
@@ -767,17 +778,13 @@ export const PlanTab = ({
   });
 
   if (initialLoadFailed) {
-    return (
-      <QueryDataBoundary query={planItemsQuery} title="Couldn’t load the plan">
-        {null}
-      </QueryDataBoundary>
-    );
+    return <PlanLoadError query={planItemsQuery} />;
   }
 
   return (
     <DndContext
       accessibility={dragHandleAccessibility}
-      collisionDetection={closestCenter}
+      collisionDetection={drag.collisionDetection}
       modifiers={verticalOnly}
       sensors={drag.sensors}
       {...drag.dragHandlers}

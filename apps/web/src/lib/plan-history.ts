@@ -36,8 +36,13 @@ export interface SongMove {
 
 /** One change to a run sheet, kept so it can be made to take back another. */
 export type PlanChange =
-  /** Put the item back where it was in `order`. */
-  | { kind: "move"; itemId: string; order: readonly string[] }
+  /** Put the item back where it was in `order`, with the rows a header took along. */
+  | {
+      kind: "move";
+      itemId: string;
+      order: readonly string[];
+      movedWith?: readonly string[];
+    }
   | { kind: "edit"; edit: PlanItemEdit }
   | { kind: "note"; note: NoteChange }
   /** Put a song in the item in place of the one it has. */
@@ -133,13 +138,16 @@ export const stepOf = (
   const find = (itemId: string) => items.find((item) => item.id === itemId);
   switch (change.kind) {
     case "move": {
-      const { itemId, order } = change;
-      return planItemsHaveSameOrder(items, returnPlanItem(items, itemId, order))
+      const { itemId, order, movedWith } = change;
+      return planItemsHaveSameOrder(
+        items,
+        returnPlanItem(items, itemId, order, movedWith)
+      )
         ? null
         : {
             itemId,
             change,
-            inverse: { kind: "move", itemId, order: items.map(({ id }) => id) },
+            inverse: { ...change, order: items.map(({ id }) => id) },
           };
     }
     case "edit": {

@@ -70,6 +70,7 @@
     "./position-icon": "./src/position-icon.ts",
     "./key-theory": "./src/key-theory.ts",
     "./key-transition-advice": "./src/key-transition-advice.ts",
+    "./plan-sections": "./src/plan-sections.ts",
     "./plan-set-insights": "./src/plan-set-insights.ts",
     "./live-service": "./src/live-service.ts",
     "./click-track": "./src/click-track.ts",

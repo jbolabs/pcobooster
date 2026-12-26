@@ -886,7 +886,8 @@ export const usePlanTabController = ({
 
   const reorderUndoably = async (
     nextItems: PlanItem[],
-    movedItemId: string
+    movedItemId: string,
+    movedWith?: readonly string[]
   ) => {
     if (planItemsHaveSameOrder(items, nextItems)) {
       return;
@@ -896,6 +897,7 @@ export const usePlanTabController = ({
         kind: "move",
         itemId: movedItemId,
         order: items.map((item) => item.id),
+        movedWith,
       },
       async () => {
         await reorderTo(nextItems);
@@ -907,7 +909,9 @@ export const usePlanTabController = ({
   const applyChange = async (change: PlanChange) => {
     switch (change.kind) {
       case "move": {
-        await reorderTo(returnPlanItem(items, change.itemId, change.order));
+        await reorderTo(
+          returnPlanItem(items, change.itemId, change.order, change.movedWith)
+        );
         return;
       }
       case "edit": {
@@ -1052,8 +1056,12 @@ export const usePlanTabController = ({
     swapSong,
     removeItem,
     moveSong,
-    reorderItems: async (nextItems: PlanItem[], movedItemId: string) => {
-      await reorderUndoably(nextItems, movedItemId);
+    reorderItems: async (
+      nextItems: PlanItem[],
+      movedItemId: string,
+      movedWith: readonly string[]
+    ) => {
+      await reorderUndoably(nextItems, movedItemId, movedWith);
     },
     moveItem: async (itemId: string, offset: -1 | 1) => {
       await reorderUndoably(shiftPlanItem(items, itemId, offset), itemId);

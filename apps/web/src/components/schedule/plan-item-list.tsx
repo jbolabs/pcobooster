@@ -109,9 +109,11 @@ const RecentPlayHint = ({ days }: { days: number }) => (
 
 const HeaderRowContent = ({
   title,
+  rowsAlong = 0,
   sectionLength,
 }: {
   title: string;
+  rowsAlong: number | undefined;
   sectionLength: number | null;
 }) => {
   const lengthLabel =
@@ -120,6 +122,11 @@ const HeaderRowContent = ({
     <span className="flex min-w-0 items-center gap-3">
       <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight max-sm:line-clamp-2 sm:truncate">
         {title}
+        {rowsAlong === 0 ? null : (
+          <span className="text-muted-foreground font-normal tabular-nums">
+            {` +${rowsAlong}`}
+          </span>
+        )}
       </span>
       {lengthLabel === null ? null : (
         <span className="text-muted-foreground text-sm tabular-nums">
@@ -334,6 +341,8 @@ interface PlanItemRowProps {
   selected: boolean;
   isBusy: boolean;
   isDragged: boolean;
+  /** How many rows a header being dragged takes along. */
+  rowsAlong?: number;
   serviceTypeId: string | null;
   /** The one team whose notes show; null shows every team's. */
   noteCategory: string | null;
@@ -377,6 +386,7 @@ export const PlanItemRow = ({
   selected,
   isBusy,
   isDragged,
+  rowsAlong,
   serviceTypeId,
   noteCategory,
   canEdit,
@@ -482,6 +492,7 @@ export const PlanItemRow = ({
         {isHeader ? (
           <HeaderRowContent
             title={displayTitle}
+            rowsAlong={rowsAlong}
             sectionLength={entry?.sectionLength ?? null}
           />
         ) : (
@@ -686,6 +697,8 @@ interface PlanItemListProps {
   team: readonly TeamPositionGroup[] | null;
   selectedItemId: string | null;
   activeItemId: string | null;
+  /** The rows under a header being dragged, out of the way until it lands. */
+  rowsAlong: ReadonlySet<string>;
   pendingItemId: string | null;
   serviceTypeId: string | null;
   noteCategory: string | null;
@@ -708,6 +721,7 @@ export const PlanItemList = ({
   team,
   selectedItemId,
   activeItemId,
+  rowsAlong,
   pendingItemId,
   serviceTypeId,
   noteCategory,
@@ -718,16 +732,18 @@ export const PlanItemList = ({
   const isReturn = useIsReturn();
   const isMobile = useIsMobile();
   const touchScreen = useMediaQuery("(pointer: coarse)");
+  const shown =
+    rowsAlong.size === 0 ? items : items.filter(({ id }) => !rowsAlong.has(id));
   return (
     <SortableContext
-      items={items.map((item) => item.id)}
+      items={shown.map((item) => item.id)}
       strategy={verticalListSortingStrategy}
     >
       {/* Sized by the page, not by long titles, so truncation holds. */}
       <Panel className="contain-inline-size">
         <PanelBody>
           <ScreenfulFirst
-            items={items}
+            items={shown}
             count={isMobile ? ITEMS_ON_PHONE : ITEMS_ON_SCREEN}
             whole={isReturn || selectedItemId !== null}
           >
