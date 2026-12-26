@@ -19,6 +19,7 @@ import {
   teamPositionsSchema,
   candidateDetailsContinuationSchema,
   MAX_SERVICE_TYPES,
+  MAX_KNOWN_WINDOW_PLANS,
   MAX_WINDOW_CONTINUATION_PLANS,
   planTimesProgressSchema,
   windowPlanRefSchema,
@@ -59,6 +60,13 @@ export const peoplePlanWindowHistoryInputSchema = Schema.Struct({
    * in parallel; omit it to read every active service type in one call.
    */
   serviceTypeId: Schema.optional(requiredId),
+  /**
+   * Plans whose rosters the client read moments ago for another date. The answer lists the ones
+   * in this window with their current date and times, and leaves out their rows.
+   */
+  knownPlanIds: Schema.optional(
+    mutableArray(requiredId).check(Schema.isMaxLength(MAX_KNOWN_WINDOW_PLANS))
+  ),
   /** Where the previous call stopped; omit on the first call. */
   continuation: Schema.optional(
     Schema.Struct({

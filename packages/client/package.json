@@ -16,7 +16,8 @@
     "./request-scheduler": "./src/request-scheduler.ts",
     "./same-time-plans": "./src/same-time-plans.ts",
     "./team-away": "./src/team-away.ts",
-    "./usual-staffing": "./src/usual-staffing.ts"
+    "./usual-staffing": "./src/usual-staffing.ts",
+    "./window-rosters": "./src/window-rosters.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/client/src",

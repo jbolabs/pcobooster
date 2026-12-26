@@ -31,6 +31,7 @@ import {
   writeCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 
 const createQueryClient = () =>
   new QueryClient({
@@ -230,6 +231,19 @@ describe(isSavedPlanPersonId, () => {
     expect(isSavedPlanPersonId(null)).toBeFalsy();
     expect(isSavedPlanPersonId("123456")).toBeTruthy();
   });
+});
+
+/** Someone’s place on a plan, as window histories carry it. */
+const drumsRow = (planId: string) => ({
+  id: `plan-person-${planId}`,
+  planId,
+  teamId: "team-1",
+  teamPositionName: "Drums",
+  status: "C",
+  createdAt: "2026-05-01T00:00:00Z",
+  timeIds: [],
+  serviceTimeIds: [],
+  declineReason: null,
 });
 
 describe("schedule cache optimism", () => {
@@ -947,6 +961,39 @@ describe("schedule cache optimism", () => {
       // Only details that carry schedule history; blockouts are untouched.
       { queryKey: ["people-candidate-details"], filtered: true },
     ]);
+  });
+
+  it("reads a changed plan’s roster again, and every one when the plan isn’t known", () => {
+    const queryClient = createQueryClient();
+    const rosters = windowRostersOf(queryClient);
+    rosters.startRead().complete("service-type-1", {
+      plans: [],
+      planTimes: [],
+      people: [
+        {
+          personId: "person-1",
+          rows: [drumsRow("plan-1"), drumsRow("plan-2")],
+        },
+      ],
+      loadedPlanCount: 2,
+      deferredPlans: [],
+      deferredRanges: [],
+    });
+    const known = () => rosters.startRead().knownPlanIds("service-type-1");
+
+    const before = known();
+    settleScheduleMutationQueries(queryClient, {
+      serviceTypeId: "service-type-1",
+      planId: "plan-1",
+    });
+    const afterOnePlan = known();
+    settleScheduleMutationQueries(queryClient, { personId: "person-1" });
+
+    expect({ before, afterOnePlan, afterUnknown: known() }).toStrictEqual({
+      before: ["plan-1", "plan-2"],
+      afterOnePlan: ["plan-2"],
+      afterUnknown: [],
+    });
   });
 
   it("settles optimistic mutations without immediately refetching the active view", () => {

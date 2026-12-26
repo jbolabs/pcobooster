@@ -31,6 +31,7 @@ import {
   clearCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
 
@@ -477,6 +478,7 @@ export const invalidateCandidateHistoryQueries = async (
   queryClient: QueryClient
 ): Promise<void> => {
   clearCachedPositionCandidates();
+  windowRostersOf(queryClient).forget();
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: WINDOW_HISTORY_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: CANDIDATE_DETAILS_QUERY_KEY }),
@@ -526,6 +528,9 @@ export const settleScheduleMutationQueries = (
 ) => {
   clearSavedMySchedule();
   clearCachedCandidateSchedules();
+  windowRostersOf(queryClient).forget(
+    isNonEmptyString(context.planId) ? context.planId : undefined
+  );
   clearCachedPeopleDashboards();
   savedTeamPositions.clear();
   const filtersList = getScheduleMutationQueryFilters(context);
