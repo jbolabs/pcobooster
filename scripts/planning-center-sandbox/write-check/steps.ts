@@ -14,7 +14,6 @@ import { sandboxOrganization } from "../api";
 import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
 import {
   assign,
-  awaitRequest,
   CheckFailureError,
   closeSpots,
   expectSame,
@@ -24,6 +23,7 @@ import {
   openSpots,
   planParams,
   planPath,
+  releaseRequest,
   required,
   text,
   titlesInOrder,
@@ -624,7 +624,7 @@ const answerRequests: Step = {
       // eslint-disable-next-line no-await-in-loop -- One person cannot hold both at once.
       const id = await assign(context, "jake", "Keys");
       // eslint-disable-next-line no-await-in-loop -- As above.
-      await awaitRequest(context, "jake", id);
+      await releaseRequest(context, "jake", id);
       // eslint-disable-next-line no-await-in-loop -- As above.
       await app.run((api) =>
         api.mySchedule.answer({
@@ -650,6 +650,7 @@ const blockDays: Step = {
   run: async (context) => {
     const { app, church, place } = context;
     const request = await assign(context, "jake", "Keys");
+    await releaseRequest(context, "jake", request);
     const blockout = await app.run((api) =>
       api.mySchedule.addBlockout({
         payload: {
@@ -764,16 +765,17 @@ const requestDelay: Step = {
     const id = await assign(context, "jake", "Keys");
     const path = `people/${sandboxPeople.jake}/schedules/${id}/accept`;
     const body = { type: "Schedule", attributes: {} };
+    const added = required(await member(context, id), "new request");
     const { status: early } = await church.write("POST", path, body);
     if (isOk(early)) {
       await unassign(context, "jake", id);
       return answered("At once.");
     }
-    const seconds = await awaitRequest(context, "jake", id);
+    const seconds = await releaseRequest(context, "jake", id);
     const { status: later } = await church.write("POST", path, body);
     await unassign(context, "jake", id);
     return answered(
-      `Answering at once: ${early}. In their schedule after ${seconds} s, answering then: ${later}.`
+      `Answering at once: ${early}. Waiting for its email: ${JSON.stringify(added.attributes.prepare_notification ?? null)}. Once released, in their schedule after ${seconds} s, answering then: ${later}.`
     );
   },
 };
@@ -1221,7 +1223,7 @@ const songDetails: Step = {
           keyId: firstKey,
           selectedLayoutId: null,
           length: 245,
-          customArrangementSequence: ["Verse 1", "Chorus 1"],
+          customArrangementSequence: ["Verse 1", "Verse 2"],
         },
       })
     );
@@ -1260,9 +1262,9 @@ const songDetails: Step = {
     };
     await expectSong(from, firstKey, `${MARK}, moved`, 245, [
       "Verse 1",
-      "Chorus 1",
+      "Verse 2",
     ]);
-    // What swapping in a song that has its own settings sends, as Undo does.
+    // What swapping in a song sends: the last one’s order must not stay.
     await app.run((api) =>
       api.planItems.update({
         params: { ...params, itemId: id },
@@ -1272,11 +1274,11 @@ const songDetails: Step = {
           arrangementId: to.arrangementId,
           keyId: secondKey,
           length: 300,
-          customArrangementSequence: ["Chorus 1"],
+          customArrangementSequence: [],
         },
       })
     );
-    await expectSong(to, secondKey, `${MARK}, swapped`, 300, ["Chorus 1"]);
+    await expectSong(to, secondKey, `${MARK}, swapped`, 300, []);
     // The order alone, as changing it for one plan sends it, leaves the rest as it was.
     await app.run((api) =>
       api.planItems.update({
@@ -1315,7 +1317,7 @@ const swapKeeps: Step = {
     const key = await church.write(
       "POST",
       `songs/${from.id}/arrangements/${from.arrangementId}/keys`,
-      { type: "Key", attributes: { name: "Check", starting_key: "G" } }
+      { type: "Key", attributes: { name: "Check", starting_key: "D" } }
     );
     const person = await assign(context, "morgan", "Keys");
     const leader = await church.write("POST", `${path}/item_assignments`, {
@@ -1432,6 +1434,7 @@ const blockSomeoneElse: Step = {
     const { app, church, place } = context;
     const personId = sandboxPeople.morgan;
     const request = await assign(context, "morgan", "Keys");
+    await releaseRequest(context, "morgan", request);
     const blockout = await app.run((api) =>
       api.people.addBlockout({
         params: { personId },

@@ -174,7 +174,9 @@ export const toSongAttachment = (
     PLAN_FILE_LINK_TYPES.has(pcoType) ||
     (filename === "" && text(attributes.linked_url) !== null);
   const linkUrl = isLink
-    ? secureLink(text(attributes.linked_url) ?? text(attributes.remote_link))
+    ? (secureLink(text(attributes.remote_link)) ??
+      // For most links this is the song's page in Planning Center, not where the link goes.
+      secureLink(text(attributes.linked_url)))
     : null;
   const base = {
     id: resource.id,
