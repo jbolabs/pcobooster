@@ -761,6 +761,28 @@ const copyPlan: Step = {
   },
 };
 
+const undoNewPlan: Step = {
+  name: "Undo a plan that was just made",
+  run: async ({ app, church, place }) => {
+    const params = { serviceTypeId: place.serviceTypeId };
+    const plan = await app.run((api) =>
+      api.catalog.createPlan({ params, payload: { date: place.copyDay } })
+    );
+    await app.run((api) =>
+      api.catalog.deleteNewPlan({ params: { ...params, planId: plan.id } })
+    );
+    const left = await church.list(
+      `service_types/${place.serviceTypeId}/plans`
+    );
+    expectSame(
+      left.some(({ id }) => id === plan.id),
+      false,
+      "Plan still there"
+    );
+    return passed;
+  },
+};
+
 const templatePlan: Step = {
   name: "Make a plan from a template",
   run: async ({ app, church, place }) => {
@@ -1759,6 +1781,7 @@ export const steps: readonly Step[] = [
   answerRequests,
   blockDays,
   copyPlan,
+  undoNewPlan,
   templatePlan,
   requestDelay,
   spotTime,

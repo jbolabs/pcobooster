@@ -303,6 +303,8 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       isString(day) ? day : FIRST_PLAN_DAY,
       original?.attributes.title ?? null
     );
+    plan.attributes.created_at = new Date().toISOString();
+    plan.attributes.plan_people_count = 0;
     const items =
       from === undefined
         ? all("Item", "plan", source?.id ?? "none")

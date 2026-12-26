@@ -1,6 +1,7 @@
 import { getPlanningCenterAccessSnapshot } from "@pcobooster/api/application/access";
 import {
   createCatalogPlan,
+  deleteCatalogNewPlan,
   getCatalogAdjacentPlans,
   getCatalogOrganization,
   getCatalogPlanHistory,
@@ -38,6 +39,7 @@ export const CatalogHandlers = Layer.mergeAll(
       .handle("createPlan", ({ params, payload }) =>
         createCatalogPlan({ ...params, ...payload })
       )
+      .handle("deleteNewPlan", ({ params }) => deleteCatalogNewPlan(params))
       .handle("plan", ({ params }) => getCatalogPlan(params))
       .handle("planNotes", ({ params }) => getCatalogPlanNotes(params))
       .handle("updatePlan", ({ params, payload }) =>
