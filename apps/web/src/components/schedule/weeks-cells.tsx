@@ -6,6 +6,7 @@ import {
   usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type {
   DeclinedPositionPerson,
@@ -26,7 +27,11 @@ import {
 import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
-import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
+import {
+  PersonAvatar,
+  PreferenceConflict,
+  SeatChoices,
+} from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { DraggablePerson, WeekDrop } from "@/components/schedule/weeks-drag";
@@ -212,6 +217,30 @@ const DeclinedPerson = ({
 
 type WeeksReview = ReturnType<typeof useWeeksReview>;
 
+/** Why to look again: this week goes against what they asked for, or they stand in for someone. */
+const SuggestedSeatNote = ({
+  person,
+  earlierPerson,
+}: {
+  person: PersonWithAvailability;
+  earlierPerson: EarlierPerson | undefined;
+}) => {
+  const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
+  if (conflict !== undefined) {
+    return (
+      <span className="text-xs">
+        <PreferenceConflict>{conflict}</PreferenceConflict>
+      </span>
+    );
+  }
+  return earlierPerson === undefined ||
+    earlierPerson.id === person.id ? null : (
+    <span className="text-muted-foreground truncate text-xs">
+      instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
+    </span>
+  );
+};
+
 const SuggestedSeat = ({
   seat,
   dateKey,
@@ -268,12 +297,10 @@ const SuggestedSeat = ({
                 <span className="truncate text-sm font-medium">
                   <ReplayMask>{person.fullName}</ReplayMask>
                 </span>
-                {earlierPerson === undefined ||
-                earlierPerson.id === person.id ? null : (
-                  <span className="text-muted-foreground truncate text-xs">
-                    instead of <ReplayMask>{earlierPerson.name}</ReplayMask>
-                  </span>
-                )}
+                <SuggestedSeatNote
+                  person={person}
+                  earlierPerson={earlierPerson}
+                />
               </span>
               {failure === null ? null : (
                 <CircleAlert

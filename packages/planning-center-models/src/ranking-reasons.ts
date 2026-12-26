@@ -48,6 +48,7 @@ export const groupRankingReasons = (
 const PREFERENCE_WORDING: readonly [RegExp, string][] = [
   [/^Prefers to serve /u, "Prefers "],
   [/ in Planning Center$/u, ""],
+  [/ plans? a /u, " a "],
 ];
 
 /**
