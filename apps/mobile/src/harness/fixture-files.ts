@@ -78,6 +78,18 @@ import songsSchedule from "./fixtures/songs.schedule.json";
 import songsSearch from "./fixtures/songs.search.json";
 import songsSuggestions from "./fixtures/songs.suggestions.json";
 
+/** The voice recordings of October 11, in `planFiles.list.json`; each plays the same tone. */
+const VOICE_RECORDINGS = [
+  "89003",
+  "89004",
+  "89005",
+  "89006",
+  "89011",
+  "89012",
+  "89013",
+  "89014",
+];
+
 export const fixtureFiles = {
   "planFiles.list": planFilesList,
   "planFiles.open": {
@@ -101,6 +113,13 @@ export const fixtureFiles = {
           preview: false,
         },
       },
+      ...VOICE_RECORDINGS.map((attachmentId) => ({
+        match: { attachmentId },
+        output: {
+          url: "https://fixtures.invalid/attachments/88001",
+          preview: false,
+        },
+      })),
     ],
   },
   "access.me": accessMe,

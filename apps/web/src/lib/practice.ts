@@ -3,6 +3,13 @@
  * Center's PDF or as text. The rules shared with the iOS app live in
  * `@pcobooster/planning-center-models/practice`.
  */
+import {
+  byOwnPart,
+  fileBelongsToItem,
+  filesInOtherKeys,
+  NO_OWN_PART,
+} from "@pcobooster/client/song-files";
+import type { OtherKeys, OwnPart } from "@pcobooster/client/song-files";
 import type {
   ChordChartArrangement,
   ChordChartSongOutput,
@@ -26,14 +33,7 @@ import type {
 import { instrumentKey } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import {
-  byOwnPart,
-  fileBelongsToItem,
-  filesInOtherKeys,
-  NO_OWN_PART,
-  sectionPlanFiles,
-} from "@/lib/plan-files";
-import type { OtherKeys, OwnPart } from "@/lib/plan-files";
+import { sectionPlanFiles } from "@/lib/plan-files";
 
 export interface PracticeFiles {
   /** Charts and lead sheets, generated chord chart first. */

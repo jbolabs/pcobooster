@@ -1,7 +1,8 @@
+import { fileBelongsToItem } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import { fileBelongsToItem, planFileKind } from "../plan/files/model";
+import { planFileKind } from "../plan/files/model";
 import type { PlanIds } from "../plan/reads";
 import { MAX_PREVIEW_BYTES } from "../songs/attachments";
 import type { ChordChartArrangement } from "../songs/detail";

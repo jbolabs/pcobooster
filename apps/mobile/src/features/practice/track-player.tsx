@@ -1,5 +1,6 @@
 import { Host, Slider } from "@expo/ui/swift-ui";
 import { accessibilityLabel } from "@expo/ui/swift-ui/modifiers";
+import type { OtherKeys } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   formatPlaybackTime,
@@ -39,6 +40,7 @@ import {
   seekTrack,
   setTrackRate,
 } from "./track-audio";
+import { shownTrack } from "./tracks";
 
 /** Often enough that a loop turns around on the beat. */
 const TIME_UPDATE_SECONDS = 0.1;
@@ -126,23 +128,26 @@ const LoopButton = ({
 const TrackControls = ({
   ids,
   track,
-  startsPlaying,
+  otherKey,
+  wanted,
+  onPlay,
   rate,
   onRate,
   onChooseTrack,
 }: {
   ids: PlanIds;
   track: PlanFile;
-  /** Chosen from the list while another recording was in use. */
-  startsPlaying: boolean;
+  /** The key the recording is in, when it isn't the planned one. */
+  otherKey: string | undefined;
+  /** Played before, or just chosen from the list: it loads, and starts when it has. */
+  wanted: boolean;
+  onPlay: () => void;
   rate: number;
   onRate: (rate: number) => void;
   /** Null when this is the song's only recording. */
   onChooseTrack: (() => void) | null;
 }) => {
   const visible = useReadVisibility();
-  const [pressed, setPressed] = useState(false);
-  const wanted = startsPlaying || pressed;
   const [loop, setLoop] = useState(NO_LOOP);
   const source = useTrackSource(ids, track, wanted);
   const player = useVideoPlayer(source.data?.uri ?? null, (instance) => {
@@ -190,7 +195,7 @@ const TrackControls = ({
     if (failed) {
       void source.refetch();
     } else if (!wanted) {
-      setPressed(true);
+      onPlay();
     } else if (isPlaying) {
       player.pause();
     } else if (duration > 0 && player.currentTime >= duration) {
@@ -214,7 +219,12 @@ const TrackControls = ({
       `${formatPlaybackTime(time)} / ${formatPlaybackTime(duration)}`
     );
   };
-  const detailText = detail();
+  const detailText = [
+    otherKey === undefined ? null : `In ${otherKey}`,
+    detail(),
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
 
   return (
     <View
@@ -254,7 +264,7 @@ const TrackControls = ({
               />
             )}
           </View>
-          {detailText === null ? null : (
+          {detailText === "" ? null : (
             <AppText
               color={colors.inkSecondary}
               font="meta"
@@ -308,14 +318,21 @@ const TrackControls = ({
 export const TrackPlayer = ({
   ids,
   tracks,
+  otherKeys,
+  startOn,
+  onChoose,
 }: {
   ids: PlanIds;
   /** At least one. */
   tracks: readonly PlanFile[];
+  otherKeys: OtherKeys;
+  /** The recording to offer first, when it isn't the first of them. */
+  startOn: PlanFile | null;
+  onChoose: (track: PlanFile) => void;
 }) => {
-  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [inUseId, setInUseId] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
-  const track = tracks.find((file) => file.id === chosenId) ?? tracks[0];
+  const track = shownTrack(tracks, inUseId, startOn);
   if (track === undefined) {
     return null;
   }
@@ -329,17 +346,30 @@ export const TrackPlayer = ({
           : () => {
               pick(
                 "Recordings",
-                tracks.map((file) => file.name),
+                tracks.map((file) => {
+                  const otherKey = otherKeys.get(file.id);
+                  return otherKey === undefined
+                    ? file.name
+                    : `${file.name} · In ${otherKey}`;
+                }),
                 (index) => {
-                  setChosenId(tracks[index]?.id ?? null);
+                  const chosen = tracks[index];
+                  if (chosen !== undefined) {
+                    setInUseId(chosen.id);
+                    onChoose(chosen);
+                  }
                 }
               );
             }
       }
+      onPlay={() => {
+        setInUseId(track.id);
+      }}
       onRate={setRate}
+      otherKey={otherKeys.get(track.id)}
       rate={rate}
-      startsPlaying={chosenId !== null}
       track={track}
+      wanted={inUseId !== null}
     />
   );
 };
