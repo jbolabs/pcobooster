@@ -27,6 +27,7 @@ import {
 import { usePersonHighlight } from "@/components/schedule/person-highlight";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
+import { ScarceCoverLine } from "@/components/schedule/scarce-cover-line";
 import {
   PersonAvatar,
   PreferenceConflict,
@@ -121,15 +122,18 @@ const OpenSlots = ({
   week,
   position,
   open,
+  cover,
   canSchedule,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition;
   open: number;
+  /** How few people are left to take them. */
+  cover: string | null;
   canSchedule: boolean;
 }) => {
-  const label = `${position.name}, ${open} open. Choose someone`;
+  const label = `${position.name}, ${open} open${cover === null ? "" : `, ${cover}`}. Choose someone`;
   const content = (
     <>
       <span
@@ -138,8 +142,11 @@ const OpenSlots = ({
       >
         {canSchedule ? <UserPlus className="size-3" /> : null}
       </span>
-      <span className="text-status-declined text-sm">
-        {open === 1 ? "Open" : `${open} open`}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-status-declined text-sm">
+          {open === 1 ? "Open" : `${open} open`}
+        </span>
+        <ScarceCoverLine cover={cover} />
       </span>
     </>
   );
@@ -190,18 +197,21 @@ const DeclinedPerson = ({
   week,
   position,
   person,
+  cover,
   canSchedule,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition;
   person: DeclinedPositionPerson;
+  cover: string | null;
   canSchedule: boolean;
 }) =>
   canSchedule ? (
     <ReplaceDeclined
       person={person}
       size="sm"
+      cover={cover}
       seat={{
         serviceTypeId,
         planId: week.plan.id,
@@ -450,6 +460,7 @@ export const WeekCell = ({
   canSchedule,
   conflicts,
   awayIds,
+  cover,
   fill,
 }: {
   serviceTypeId: string;
@@ -461,6 +472,8 @@ export const WeekCell = ({
   conflicts: ReadonlyMap<string, RosterConflict> | undefined;
   /** Everyone on the team who is away that week; undefined until that is known. */
   awayIds: ReadonlySet<string> | undefined;
+  /** How few people are left for its open spots; null while there is a choice. */
+  cover: string | null;
   /** Absent where lineups aren't filled, and on spots usually left open. */
   fill: WeeksFill | undefined;
 }) => {
@@ -479,6 +492,7 @@ export const WeekCell = ({
       week={week}
       position={position}
       open={open}
+      cover={cover}
       canSchedule={canSchedule}
     />
   );
@@ -521,6 +535,7 @@ export const WeekCell = ({
               week={week}
               position={position}
               person={person}
+              cover={cover}
               canSchedule={canSchedule}
             />
           ))

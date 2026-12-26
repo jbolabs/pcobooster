@@ -16,6 +16,7 @@ import {
 import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useScarceCover } from "@/hooks/use-scarce-cover";
 import { useTeamAway } from "@/hooks/use-team-away";
 import type { WeekPlan } from "@/hooks/use-weeks";
 
@@ -35,6 +36,8 @@ export const WeeksTeam = ({
     conflicts: ReturnType<typeof weekConflicts> | undefined;
     /** Everyone on the team who is away that week; undefined until that is known. */
     awayIds: ReadonlySet<string> | undefined;
+    /** How few people are left for its open spots; null while there is a choice. */
+    cover: string | null;
     /** Only the spots usually left open, which a lineup under review leaves alone. */
     usuallyOpen: boolean;
   }) => ReactNode;
@@ -47,6 +50,7 @@ export const WeeksTeam = ({
     weeks,
     onScreen: beenOnScreen,
   });
+  const coverOf = useScarceCover(serviceTypeId, team.teamId, query.data);
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
@@ -76,6 +80,7 @@ export const WeeksTeam = ({
           {renderCell({
             week,
             position: row.cells[index] ?? null,
+            cover: usuallyOpen ? null : coverOf(week, row.cells[index] ?? null),
             conflicts: conflicts[index],
             awayIds: awayIds[index],
             usuallyOpen,

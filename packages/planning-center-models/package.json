@@ -16,6 +16,7 @@
     "./date-changes": "./src/date-changes.ts",
     "./person-availability": "./src/person-availability.ts",
     "./person-openings": "./src/person-openings.ts",
+    "./scarce-cover": "./src/scarce-cover.ts",
     "./varied-pairings": "./src/varied-pairings.ts",
     "./weeks-lineup": "./src/weeks-lineup.ts",
     "./tiredness": "./src/tiredness.ts",
