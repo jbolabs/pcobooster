@@ -14,6 +14,7 @@
     "./move-position": "./src/move-position.ts",
     "./open-seats": "./src/open-seats.ts",
     "./date-changes": "./src/date-changes.ts",
+    "./week-trades": "./src/week-trades.ts",
     "./person-availability": "./src/person-availability.ts",
     "./more-weeks": "./src/more-weeks.ts",
     "./person-openings": "./src/person-openings.ts",

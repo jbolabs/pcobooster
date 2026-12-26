@@ -151,6 +151,10 @@ const panelScrollers = new Map([
     "the dialog's list of plans",
   ],
   [
+    "apps/web/src/components/schedule/trade-weeks-dialog.tsx",
+    "the dialog's lists of people",
+  ],
+  [
     "apps/web/src/components/songs/repeat-set-dialog.tsx",
     "the dialog's list of songs from a played set",
   ],

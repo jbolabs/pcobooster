@@ -376,6 +376,8 @@ export const WeeksPeopleTeam = ({
     <tbody>
       <WeeksTeamHeading
         ref={ref}
+        serviceTypeId={serviceTypeId}
+        teamId={teamId}
         teamName={teamName}
         weeks={weeks}
         query={query}
