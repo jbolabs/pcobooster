@@ -124,18 +124,35 @@ const countDays = (count: number, other = false): string =>
 const before = (offset: number): boolean => offset < 0;
 const after = (offset: number): boolean => offset > 0;
 
-/** The days behind a tiredness score, as short sentences; `sameDay` says they're on that date. */
+/** How the weeks around each reference day read: a plan's date, or today. */
+const AROUND = {
+  plan: {
+    after: (range: string) => `in the ${range} after`,
+    before: (range: string) => `in the ${range} before`,
+    either: (range: string) => `in the ${range} before or after`,
+    sameDay: "On another plan that day",
+  },
+  today: {
+    after: (range: string) => `in the next ${range}`,
+    before: (range: string) => `in the last ${range}`,
+    either: (range: string) => `in the last or next ${range}`,
+    sameDay: "On a plan today",
+  },
+} as const;
+
+/** The days behind a tiredness score, as short sentences around a plan's date or today. */
 export const describeTiredness = (
   days: readonly TirednessDay[],
-  sameDay = "On another plan that day"
+  around: keyof typeof AROUND = "plan"
 ): string[] => {
   const count = (
     kind: TirednessDay["kind"],
     matches: (offset: number) => boolean
   ) => days.filter((day) => day.kind === kind && matches(day.offset)).length;
   const range = formatPlanHistoryHalfRangeWeeksLabel();
+  const words = AROUND[around];
   if (days.length === 0) {
-    return [`Nothing scheduled in the ${range} before or after`];
+    return [`Nothing scheduled ${words.either(range)}`];
   }
   const served = count("service", before);
   const rehearsed = count("rehearsal", before);
@@ -143,22 +160,22 @@ export const describeTiredness = (
   const rehearsing = count("rehearsal", after);
   const lines: string[] = [];
   if (served > 0) {
-    lines.push(`Served ${countDays(served)} in the ${range} before`);
+    lines.push(`Served ${countDays(served)} ${words.before(range)}`);
   }
   if (rehearsed > 0) {
     lines.push(
-      `Rehearsed ${countDays(rehearsed, served > 0)} in the ${range} before`
+      `Rehearsed ${countDays(rehearsed, served > 0)} ${words.before(range)}`
     );
   }
   if (days.some(({ offset }) => offset === 0)) {
-    lines.push(sameDay);
+    lines.push(words.sameDay);
   }
   if (serving > 0) {
-    lines.push(`Serving ${countDays(serving)} in the ${range} after`);
+    lines.push(`Serving ${countDays(serving)} ${words.after(range)}`);
   }
   if (rehearsing > 0) {
     lines.push(
-      `Rehearsing ${countDays(rehearsing, serving > 0)} in the ${range} after`
+      `Rehearsing ${countDays(rehearsing, serving > 0)} ${words.after(range)}`
     );
   }
   return lines;
