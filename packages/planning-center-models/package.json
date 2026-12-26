@@ -61,6 +61,7 @@
     "./song-offer": "./src/song-offer.ts",
     "./song-place": "./src/song-place.ts",
     "./spare-items": "./src/spare-items.ts",
+    "./voice-part": "./src/voice-part.ts",
     "./warm-up": "./src/warm-up.ts",
     "./scheduling-notifications": "./src/scheduling-notifications.ts",
     "./position-icon": "./src/position-icon.ts",

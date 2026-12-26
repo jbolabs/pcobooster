@@ -265,6 +265,13 @@ describe("File sections", () => {
   });
 });
 
+const upload = (id: string, name: string) => ({
+  ...file,
+  id,
+  name,
+  filename: name,
+});
+
 describe("Continuing through a set", () => {
   const chordInE = {
     ...file,
@@ -328,6 +335,23 @@ describe("Continuing through a set", () => {
       },
     ];
     expect(continuingFile(next, chordInE)?.id).toBe("21");
+  });
+
+  it("keeps the same voice when each song names its files differently", () => {
+    const next = [
+      upload("51", "Closer-sop.mp3"),
+      upload("52", "Closer-alt.pdf"),
+      upload("53", "Closer-alt.mp3"),
+    ];
+    const voices = new Map([
+      ["50", ["alto"]],
+      ["51", ["soprano"]],
+      ["52", ["alto"]],
+      ["53", ["alto"]],
+    ] as const);
+    expect(
+      continuingFile(next, upload("50", "Opener ALTO.mp3"), voices)?.id
+    ).toBe("53");
   });
 
   it("falls back when a missing part has no counterpart", () => {

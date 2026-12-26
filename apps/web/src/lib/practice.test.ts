@@ -10,6 +10,7 @@ import {
   arrangementWithChart,
   chartView,
   instrumentKeyLabel,
+  nameBesideTitle,
   practiceFiles,
   readSongChart,
 } from "@/lib/practice";
@@ -140,6 +141,24 @@ describe(practiceFiles, () => {
     });
   });
 
+  it("puts the reader's own part first, from recordings or a mix", () => {
+    const files = [
+      upload("1", "Be Enthroned.mp3", ["Song", "s1"]),
+      upload("2", "Be Enthroned - Alto.mp3", ["Song", "s1"]),
+      file("3", "AttachmentRehearsalMixV2", "Original Mix", ["Key", "k1"]),
+      file("4", "AttachmentRehearsalMixV2", "Vocals: Alto", ["Key", "k1"]),
+    ];
+    expect(
+      ids(practiceFiles(files, song, new Set(["2", "4"])).tracks)
+    ).toStrictEqual(["2", "4", "1", "3"]);
+    expect(ids(practiceFiles(files, song).tracks)).toStrictEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
+  });
+
   it("opens the full mix before its parts even in another key", () => {
     const files = practiceFiles(
       [
@@ -152,6 +171,19 @@ describe(practiceFiles, () => {
       song
     );
     expect(ids(files.tracks)).toStrictEqual(["2", "1"]);
+  });
+});
+
+describe(nameBesideTitle, () => {
+  it.each([
+    ["Until the Dawn - Alto.mp3", "Alto"],
+    ["UNTIL THE DAWN-TEN.MP3", "TEN"],
+    ["Until the Dawn (Live).mp3", "(Live)"],
+    ["Until the Dawn.mp3", "Until the Dawn.mp3"],
+    ["Until the Dawning.mp3", "Until the Dawning.mp3"],
+    ["Original Mix (C)", "Original Mix (C)"],
+  ])("shows %s as %s", (name, shown) => {
+    expect(nameBesideTitle(name, "Until the Dawn")).toBe(shown);
   });
 });
 

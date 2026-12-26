@@ -48,6 +48,7 @@ import { useChordChartPdf } from "@/hooks/use-chord-chart-song";
 import type { ClickControls } from "@/hooks/use-practice-click";
 import { useSeenSong } from "@/hooks/use-seen-songs";
 import { useSongPractice } from "@/hooks/use-song-practice";
+import type { PlanVoiceParts } from "@/hooks/use-voice-parts";
 import { chartView, practiceFiles, readSongChart } from "@/lib/practice";
 import type { ChartView, PracticeFiles } from "@/lib/practice";
 
@@ -535,6 +536,9 @@ export const PracticeStage = ({
   planId,
   item,
   planFiles,
+  voices,
+  lastTrack,
+  onChooseTrack,
   click,
   navigation,
 }: {
@@ -542,6 +546,10 @@ export const PracticeStage = ({
   planId: string;
   item: PlanItem;
   planFiles: AllPlanFiles;
+  voices: PlanVoiceParts;
+  /** The recording chosen on an earlier song, whose counterpart opens here. */
+  lastTrack: PlanFile | undefined;
+  onChooseTrack: (track: PlanFile) => void;
   click: ClickControls | null;
   /** Previous and next controls and the phone setlist button, beside the title. */
   navigation: ReactNode;
@@ -550,8 +558,8 @@ export const PracticeStage = ({
   const change = useSeenSong(serviceTypeId, planId, item);
   const chart = useArrangementChart(item);
   const itemFiles = useMemo(
-    () => practiceFiles(planFiles.files, item),
-    [planFiles.files, item]
+    () => practiceFiles(planFiles.files, item, voices.ownPart),
+    [planFiles.files, item, voices.ownPart]
   );
   const stage = useStageSource(
     { hasChart: chart.arrangement !== null, loading: chart.loading },
@@ -686,6 +694,9 @@ export const PracticeStage = ({
             songTitle={item.title}
             tracks={itemFiles.tracks}
             otherKeys={itemFiles.otherKeys}
+            lastTrack={lastTrack}
+            voiceParts={voices.voiceParts}
+            onChooseTrack={onChooseTrack}
           />
         </div>
       ) : null}

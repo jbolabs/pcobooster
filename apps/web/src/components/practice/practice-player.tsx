@@ -42,10 +42,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAudioLoop } from "@/hooks/use-audio-loop";
 import { usePlanFileLink } from "@/hooks/use-plan-files";
 import { practiceBinding } from "@/lib/app-hotkeys";
-import type { OtherKeys } from "@/lib/plan-files";
+import { continuingFile } from "@/lib/plan-files";
+import type { OtherKeys, VoiceParts } from "@/lib/plan-files";
 import {
   RECORDING_FAILURE,
   STOPPED_RECORDING as STOPPED,
+  nameBesideTitle,
 } from "@/lib/practice";
 import type { PlaybackState } from "@/lib/practice";
 import { scrubLabel } from "@/lib/scrub";
@@ -263,11 +265,13 @@ const loopLabel = (loop: LoopRegion | null): string =>
   loop === null ? "Loop section" : "Stop looping";
 
 const TrackMenu = ({
+  songTitle,
   tracks,
   otherKeys,
   current,
   onChoose,
 }: {
+  songTitle: string;
   tracks: readonly RecordingTrack[];
   otherKeys: OtherKeys | undefined;
   current: RecordingTrack;
@@ -289,12 +293,14 @@ const TrackMenu = ({
           <Button
             variant="ghost"
             size="sm"
-            className="min-w-0 justify-start"
+            className="min-w-0 shrink justify-start"
             aria-label={`Track: ${current.name}. Choose another`}
           />
         }
       >
-        <span className="truncate">{current.name}</span>
+        <span className="truncate">
+          {nameBesideTitle(current.name, songTitle)}
+        </span>
         {currentKey}
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
@@ -822,6 +828,31 @@ const PlayerStage = ({
 };
 
 /**
+ * The track on the player: the one chosen, else `startOn`, else the first. What is playing stays,
+ * even when the list learns the reader's part and reorders.
+ */
+const useTrack = <Track extends RecordingTrack>(
+  tracks: readonly Track[],
+  startOn: string | undefined,
+  playing: boolean
+) => {
+  const [trackId, setTrackId] = useState<string | null>(null);
+  const trackOf = (id: string | null | undefined) =>
+    tracks.find((entry) => entry.id === id);
+  const track = trackOf(trackId) ?? trackOf(startOn) ?? tracks[0];
+  if (playing && trackId === null && track !== undefined) {
+    setTrackId(track.id);
+  }
+  return {
+    track,
+    chooseTrack: (id: string): Track | undefined => {
+      setTrackId(id);
+      return trackOf(id);
+    },
+  };
+};
+
+/**
  * The song's recordings and rehearsal mixes: play, scrub, nudge back and forward, slow down,
  * and loop a passage. `bar` docks under a chart (the stage mounts one per item, so the next
  * song starts on its first track, stopped); `stage` is a now-playing screen for a file viewer
@@ -831,6 +862,8 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
   songTitle,
   tracks,
   otherKeys,
+  startOn,
+  onChooseTrack,
   renderAudio,
   trackControl,
   globalControls = true,
@@ -841,6 +874,9 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
   tracks: readonly Track[];
   /** Tracks named for another key than the song's, with that key. */
   otherKeys?: OtherKeys;
+  /** The track to open on, when it isn't the first. */
+  startOn?: string;
+  onChooseTrack?: (track: Track) => void;
   renderAudio: (props: RecordingAudioProps<Track>) => ReactNode;
   trackControl?: ReactNode;
   /** Embedded previews use their own buttons without claiming page or system controls. */
@@ -849,12 +885,11 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
   autoPlay?: boolean;
   layout?: "bar" | "stage";
 }) => {
-  const [trackId, setTrackId] = useState<string | null>(null);
-  const track = tracks.find((entry) => entry.id === trackId) ?? tracks[0];
   const [rate, setRate] = useState(1);
   const [scrub, setScrub] = useState<ScrubPreview | null>(null);
   const player = usePlayback(rate, autoPlay);
   const { playback, loop } = player;
+  const { track, chooseTrack } = useTrack(tracks, startOn, player.requested);
 
   useMediaSession(songTitle, globalControls ? track : undefined, player);
   const hotkeys = {
@@ -907,11 +942,15 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
     ) : null;
   const trackChoice = trackControl ?? (
     <TrackMenu
+      songTitle={songTitle}
       tracks={tracks}
       otherKeys={otherKeys}
       current={track}
       onChoose={(fileId) => {
-        setTrackId(fileId);
+        const chosen = chooseTrack(fileId);
+        if (chosen !== undefined) {
+          onChooseTrack?.(chosen);
+        }
         player.stop();
       }}
     />
@@ -1027,17 +1066,26 @@ export const PracticePlayer = ({
   songTitle,
   tracks,
   otherKeys,
+  lastTrack,
+  voiceParts,
+  onChooseTrack,
 }: {
   serviceTypeId: string;
   planId: string;
   songTitle: string;
   tracks: readonly PlanFile[];
   otherKeys: OtherKeys;
+  /** The recording chosen on an earlier song, whose counterpart opens here. */
+  lastTrack: PlanFile | undefined;
+  voiceParts: VoiceParts;
+  onChooseTrack: (track: PlanFile) => void;
 }) => (
   <RecordingPlayer
     songTitle={songTitle}
     tracks={tracks}
     otherKeys={otherKeys}
+    startOn={continuingFile(tracks, lastTrack, voiceParts)?.id}
+    onChooseTrack={onChooseTrack}
     renderAudio={(props) => (
       <TrackAudio {...props} serviceTypeId={serviceTypeId} planId={planId} />
     )}

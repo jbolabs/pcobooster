@@ -1,4 +1,5 @@
 import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
+import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   adjacentStep,
   NO_SONG_PRACTICE,
@@ -43,6 +44,7 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { usePracticeClick } from "@/hooks/use-practice-click";
 import { usePracticePrefs } from "@/hooks/use-practice-prefs";
+import { useVoiceParts } from "@/hooks/use-voice-parts";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { arrangementWithChart, chartView } from "@/lib/practice";
@@ -196,6 +198,8 @@ export const PracticeTab = ({
 }) => {
   const itemsQuery = usePlanItems(serviceTypeId, planId);
   const planFiles = useAllPlanFiles(serviceTypeId, planId);
+  const voices = useVoiceParts(planId, planFiles.files);
+  const [lastTrack, setLastTrack] = useState<PlanFile>();
   const { item: itemId } = useSearch({ from: PLAN_VIEW_ROUTE });
   const navigate = useNavigate();
   const [setlistOpen, setSetlistOpen] = useState(false);
@@ -277,6 +281,9 @@ export const PracticeTab = ({
           planId={planId}
           item={current}
           planFiles={planFiles}
+          voices={voices}
+          lastTrack={lastTrack}
+          onChooseTrack={setLastTrack}
           click={click}
           navigation={
             <div className="flex shrink-0 items-center gap-1">
