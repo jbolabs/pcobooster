@@ -13,17 +13,21 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 export const CopySetListButton = ({
   lengths,
   planDate,
+  className,
 }: {
   /** The plan's services, with what each holds. */
-  lengths: readonly ServiceLength[];
+  lengths: readonly Pick<ServiceLength, "time" | "items">[];
   planDate: Date | null;
+  className?: string;
 }) => {
   const timeZone = useOrganizationTimeZone();
   const { copied, copy } = useCopyText("Your browser blocked copying.");
-  const text = setListText(
+  const date =
     planDate === null
       ? null
-      : formatCalendarDateLabel(planDate, timeZone, "weekdayMonthDay"),
+      : formatCalendarDateLabel(planDate, timeZone, "weekdayMonthDay");
+  const text = setListText(
+    date,
     lengths.map(({ time, items }) => ({
       time: time === null ? null : formatTimeOfDay(time.startsAt, timeZone),
       items,
@@ -41,7 +45,8 @@ export const CopySetListButton = ({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={label}
+          className={className}
+          aria-label={date === null ? label : `${label}, ${date}`}
           onClick={() => {
             void copy(text);
           }}

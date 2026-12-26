@@ -1,5 +1,5 @@
 import { keyLabelOf } from "@pcobooster/planning-center-models/plan-overview";
-import { sparesOf } from "@pcobooster/planning-center-models/spare-items";
+import { setSongsOf } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 const songLine = ({ title, key }: PlanItem): string => {
@@ -8,21 +8,13 @@ const songLine = ({ title, key }: PlanItem): string => {
 };
 
 const songLines = (items: readonly PlanItem[]): string[] => {
-  const spares = sparesOf(items);
-  const sung: string[] = [];
-  const setAside: string[] = [];
-  for (const item of items.toSorted((a, b) => a.sequence - b.sequence)) {
-    const reason = spares.get(item.id);
-    if (item.itemType !== "song") {
-      continue;
-    }
-    if (reason === undefined) {
-      sung.push(`${sung.length + 1}. ${songLine(item)}`);
-    } else {
-      setAside.push(`${reason}: ${songLine(item)}`);
-    }
-  }
-  return [...sung, ...setAside];
+  const { songs, spares } = setSongsOf(items);
+  return [
+    ...songs.map((song, index) => `${index + 1}. ${songLine(song)}`),
+    ...spares.flatMap(({ reason, songs: setAside }) =>
+      setAside.map((song) => `${reason}: ${songLine(song)}`)
+    ),
+  ];
 };
 
 /**

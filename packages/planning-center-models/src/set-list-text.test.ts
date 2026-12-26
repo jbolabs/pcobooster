@@ -46,6 +46,17 @@ describe(setListText, () => {
     );
   });
 
+  it("leaves out the warm-up", () => {
+    const items = order(
+      { ...song("Vocal warm-up"), length: 0 },
+      song("Mercy Road", "F"),
+      song("Lantern Hill", "D")
+    );
+    expect(setListText(null, [{ time: null, items }])).toBe(
+      "1. Mercy Road (F)\n2. Lantern Hill (D)"
+    );
+  });
+
   it("gives each service its own list only when they differ", () => {
     const early = { time: "9:00 AM", items: order(song("Mercy Road", "F")) };
     const same = { time: "11:00 AM", items: order(song("Mercy Road", "F")) };
