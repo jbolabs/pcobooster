@@ -48,13 +48,14 @@ export const WeeksViewTabs = ({ view }: { view: WeeksView }) => {
 export const WeeksSteps = ({
   earlier,
   later,
-  disabled,
+  disabled = false,
+  onStep,
 }: {
   earlier: WeeksStep | null;
   later: WeeksStep | null;
-  disabled: boolean;
+  disabled?: boolean;
+  onStep: (from: string | undefined) => void;
 }) => {
-  const navigate = useNavigate();
   if (earlier === null && later === null) {
     return null;
   }
@@ -77,12 +78,7 @@ export const WeeksSteps = ({
         ]) {
           scroller?.scrollTo({ left: 0 });
         }
-        void navigate({
-          to: ".",
-          search: ({ view }) => ({ view, from: step?.from }),
-          replace: true,
-          resetScroll: false,
-        });
+        onStep(step?.from);
       }}
     >
       {icon}

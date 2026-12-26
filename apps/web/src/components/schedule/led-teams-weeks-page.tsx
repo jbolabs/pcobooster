@@ -7,12 +7,14 @@ import { PersonHighlightProvider } from "@/components/schedule/person-highlight"
 import {
   LED_TEAMS_SCOPE,
   WeeksScopeSelect,
+  WeeksSteps,
   WeeksViewTabs,
 } from "@/components/schedule/weeks-controls";
 import { WeeksGridSkeleton } from "@/components/schedule/weeks-skeletons";
 import { WeeksTable } from "@/components/schedule/weeks-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { usePeopleDashboardRoster } from "@/hooks/use-people-dashboard";
 import { useServiceTypes } from "@/hooks/use-service-types";
@@ -39,18 +41,45 @@ const SectionFrame = ({
   </section>
 );
 
+interface SectionProps extends LedTeamsInServiceType {
+  view: WeeksView;
+  /** The day its weeks start from, or undefined for the next ones. */
+  from: string | undefined;
+  onStep: (from: string | undefined) => void;
+}
+
 /** Nothing at all once these teams turn out to have nothing coming up. */
 const ServiceTypeWeeks = ({
   serviceType: { id, name },
   teamIds,
   view,
-}: LedTeamsInServiceType & { view: WeeksView }) => {
-  const { weeks, plansQuery, error, isRetrying, retryFailed } = useWeeks(id);
+  from,
+  onStep,
+}: SectionProps) => {
+  const {
+    weeks,
+    earlier,
+    later,
+    isPending,
+    plansQuery,
+    error,
+    isRetrying,
+    retryFailed,
+  } = useWeeks(id, {
+    // Who hasn't answered is about the next weeks, wherever the grid is.
+    from: view === "unanswered" ? undefined : from,
+  });
   const plansFailed = weeks.length === 0 && plansQuery.isError;
   const failure = plansFailed ? plansQuery.error : error;
   // Saved plans read as last updated at time zero.
-  const plansKnown = plansQuery.dataUpdatedAt > 0 && !plansFailed;
-  if (plansKnown && hasNothingPlanned(weeks, teamIds)) {
+  const plansKnown = plansQuery.dataUpdatedAt > 0 && !isPending && !plansFailed;
+  // Once someone has stepped ahead, the way back has to stay.
+  if (
+    from === undefined &&
+    plansKnown &&
+    error === null &&
+    hasNothingPlanned(weeks, teamIds)
+  ) {
     return null;
   }
   return (
@@ -76,7 +105,8 @@ const ServiceTypeWeeks = ({
           serviceTypeId={id}
           view={view}
           weeks={weeks}
-          isPending={plansQuery.isPending}
+          isPending={isPending}
+          steps={<WeeksSteps earlier={earlier} later={later} onStep={onStep} />}
           teamIds={teamIds}
         />
       )}
@@ -85,9 +115,7 @@ const ServiceTypeWeeks = ({
 };
 
 /** One service type's weeks, read once they are scrolled to. */
-const ServiceTypeSection = (
-  props: LedTeamsInServiceType & { view: WeeksView }
-) => {
+const ServiceTypeSection = (props: SectionProps) => {
   const { ref, beenOnScreen } = useBeenOnScreen<HTMLElement>();
   return beenOnScreen ? (
     <ServiceTypeWeeks {...props} />
@@ -101,6 +129,7 @@ const ServiceTypeSection = (
 /** The coming weeks of the teams this person leads, one grid for each service type. */
 export const LedTeamsWeeksPage = ({ view }: { view: WeeksView }) => {
   usePageTitle("Weeks · Teams I lead");
+  const [startDays, setStartDays] = useKeptState("weeks.ledFrom", () => ({}));
   const rosterQuery = usePeopleDashboardRoster();
   const serviceTypesQuery = useServiceTypes();
   const failed = [rosterQuery, serviceTypesQuery].find(
@@ -155,6 +184,13 @@ export const LedTeamsWeeksPage = ({ view }: { view: WeeksView }) => {
                   key={section.serviceType.id}
                   {...section}
                   view={view}
+                  from={startDays[section.serviceType.id]}
+                  onStep={(from) => {
+                    setStartDays((days) => ({
+                      ...days,
+                      [section.serviceType.id]: from,
+                    }));
+                  }}
                 />
               ))}
             </div>

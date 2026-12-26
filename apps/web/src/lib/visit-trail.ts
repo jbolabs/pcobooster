@@ -18,6 +18,8 @@ export interface KeptState {
   "people.sort": "name" | "lastServed" | "tiredness";
   "people.loadedMore": { scope: PeopleDashboardScope; count: number };
   "people.day": number | null;
+  /** The day the weeks of "Teams I lead" start from, by service type. */
+  "weeks.ledFrom": Readonly<Record<string, string | undefined>>;
   "songs.search": string;
   /** How far back the rotation goes, in pages of services. */
   "songs.rotation": number;

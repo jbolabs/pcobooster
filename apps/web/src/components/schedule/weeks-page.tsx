@@ -1,5 +1,6 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import { useNavigate } from "@tanstack/react-router";
 import { ListMusic, Repeat, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -58,6 +59,19 @@ const useWeeksTitle = (serviceTypeId: string): void => {
   const { data: serviceTypes } = useServiceTypes();
   const name = serviceTypes?.find(({ id }) => id === serviceTypeId)?.name;
   usePageTitle(name === undefined ? null : `Weeks · ${name}`);
+};
+
+/** Shows the weeks from a day on, or the next ones, and keeps that in the address. */
+const useStepWeeks = () => {
+  const navigate = useNavigate();
+  return (from: string | undefined) => {
+    void navigate({
+      to: ".",
+      search: ({ view }) => ({ view, from }),
+      replace: true,
+      resetScroll: false,
+    });
+  };
 };
 
 /** No weeks to show, because the service type is gone or its plans didn't load. */
@@ -238,6 +252,7 @@ export const WeeksPage = ({
   } = useWeeks(serviceTypeId, {
     from: view === "unanswered" ? undefined : from,
   });
+  const stepTo = useStepWeeks();
   const controls = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
@@ -393,6 +408,7 @@ export const WeeksPage = ({
                 earlier={earlier}
                 later={later}
                 disabled={reviewing}
+                onStep={stepTo}
               />
             }
             fill={{
