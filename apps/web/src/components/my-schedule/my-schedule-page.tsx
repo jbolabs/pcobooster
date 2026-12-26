@@ -350,10 +350,11 @@ export const MySchedulePage = () => {
         heading="Block days"
         reasonPlaceholder="Optional, your leaders see it"
         todayKey={todayKey}
+        blocked={blockedDates}
         addBlockouts={addBlockouts}
-        renderEffects={(span) => (
+        renderEffects={(spans) => (
           <BlockoutEffects
-            spans={[span]}
+            spans={spans}
             entries={entries}
             orgTimeZone={orgTimeZone}
           />

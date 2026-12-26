@@ -83,6 +83,7 @@
     "./plan-item-draft": "./src/plan-item-draft.ts",
     "./plan-item-edit": "./src/plan-item-edit.ts",
     "./plan-time-edits": "./src/plan-time-edits.ts",
+    "./repeat-days": "./src/repeat-days.ts",
     "./repeat-plan-item": "./src/repeat-plan-item.ts",
     "./repeat-plan-time": "./src/repeat-plan-time.ts",
     "./plan-titles": "./src/plan-titles.ts",
