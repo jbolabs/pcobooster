@@ -79,6 +79,16 @@ export const UNDO_HOTKEY = "Mod+Z" satisfies RegisterableHotkey;
 export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.next", label: "Next row", binding: "J" },
   { id: "plan.previous", label: "Previous row", binding: "K" },
+  {
+    id: "plan.extendDown",
+    label: "Select the next row too",
+    binding: "Shift+J",
+  },
+  {
+    id: "plan.extendUp",
+    label: "Select the previous row too",
+    binding: "Shift+K",
+  },
   { id: "plan.moveDown", label: "Move row down", binding: "Alt+ArrowDown" },
   { id: "plan.moveUp", label: "Move row up", binding: "Alt+ArrowUp" },
   {
