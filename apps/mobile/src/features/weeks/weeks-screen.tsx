@@ -15,7 +15,6 @@ import { failureMessage } from "../../app-shell/queries";
 import { EmptyState } from "../../components/empty-state";
 import { pageTitleOptions } from "../../components/page-title-options";
 import { PillButton } from "../../components/pill-button";
-import { PinnedHeader } from "../../components/pinned-header";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
@@ -173,7 +172,6 @@ export const WeeksScreen = () => {
       />
       {placeholder === null ? (
         <FlatList
-          StickyHeaderComponent={PinnedHeader}
           ListHeaderComponent={<Dates weeks={weeks} />}
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
