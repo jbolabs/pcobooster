@@ -10,6 +10,7 @@ import {
   pickDay,
   rehearsalLines,
   requestNote,
+  requestsWithoutNote,
   shiftMonth,
   spanBetween,
   spanCoversDay,
@@ -131,6 +132,28 @@ describe(requestNote, () => {
     expect(requestNote(request, [request, monday], [], PACIFIC)).toBeNull();
     expect(statusByDay([request, monday], PACIFIC).get("2027-01-11")).toBe(
       "confirmed"
+    );
+  });
+});
+
+describe(requestsWithoutNote, () => {
+  it("leaves out blocked days and two requests on one day", () => {
+    const clear = entry("clear", "pending", "2027-01-17T17:00:00Z");
+    const blocked = entry("blocked", "pending", "2027-01-03T17:00:00Z");
+    const morning = entry("am", "pending", "2027-01-10T17:00:00Z", "Sunday");
+    // 6 PM Pacific on the 10th is already the 11th in UTC.
+    const evening = entry("pm", "pending", "2027-01-11T02:00:00Z", "Youth");
+    const all = [clear, blocked, morning, evening];
+    expect(
+      requestsWithoutNote(
+        all.map((service) => ({ service, positions: [service] })),
+        all,
+        [week],
+        PACIFIC
+      ).map(({ service }) => service.id)
+    ).toStrictEqual(["clear"]);
+    expect(requestNote(morning, all, [week], PACIFIC)).toBe(
+      "Also asked for Youth that day"
     );
   });
 });
