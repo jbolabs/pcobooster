@@ -24,6 +24,10 @@ import { useId, useState } from "react";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
+import {
+  DraggablePerson,
+  PersonWeekDrop,
+} from "@/components/schedule/weeks-drag";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import { WeeksSchedulePerson } from "@/components/schedule/weeks-schedule-person";
 import {
@@ -136,21 +140,26 @@ const Assignment = ({
 
 const PersonCell = ({
   serviceTypeId,
+  teamId,
   week,
   person,
   cell: { assignments, declined },
   conflict,
   away,
+  awayIds,
   positionIds,
   times,
   canScheduleTeam,
 }: {
   serviceTypeId: string;
+  teamId: string;
   week: WeekPlan;
   person: WeekPerson;
   cell: WeekPersonCell;
   conflict: RosterConflict | undefined;
   away: AwayMember["away"] | undefined;
+  /** Everyone on the team who is away that week; undefined until that is known. */
+  awayIds: ReadonlySet<string> | undefined;
   /** The team's positions they are on the roster for; empty until who is away is known. */
   positionIds: ReadonlySet<string>;
   /** The plan's times; undefined until who is away is known. */
@@ -164,18 +173,34 @@ const PersonCell = ({
     away === undefined && !declined
       ? openingsFor(week.groups, person.id, positionIds)
       : [];
-  return (
+  const content = (
     <div className="flex flex-col gap-0.5">
-      {assignments.map((assignment) => (
-        <Assignment
-          key={assignment.person.planPersonId}
-          serviceTypeId={serviceTypeId}
-          week={week}
-          assignment={assignment}
-          conflict={conflict}
-          canSchedule={canScheduleTeam(assignment.position.teamId)}
-        />
-      ))}
+      {assignments.map((assignment) => {
+        const { onTeam, position, person: scheduled } = assignment;
+        const canSchedule = canScheduleTeam(position.teamId);
+        const row = (
+          <Assignment
+            key={scheduled.planPersonId}
+            serviceTypeId={serviceTypeId}
+            week={week}
+            assignment={assignment}
+            conflict={conflict}
+            canSchedule={canSchedule}
+          />
+        );
+        // Another team's week is dragged in that team's own rows.
+        return onTeam && canSchedule ? (
+          <DraggablePerson
+            key={scheduled.planPersonId}
+            spot={{ week, position, awayIds }}
+            person={scheduled}
+          >
+            {row}
+          </DraggablePerson>
+        ) : (
+          row
+        );
+      })}
       {declined ? (
         <span className="text-status-declined flex min-h-10 items-center px-1.5 text-sm">
           Declined
@@ -198,6 +223,17 @@ const PersonCell = ({
         />
       )}
     </div>
+  );
+  // Someone who turned a week down isn't asked for it again by a drop.
+  return canScheduleTeam(teamId) && !declined ? (
+    <PersonWeekDrop
+      teamId={teamId}
+      target={{ week, person, assignments, positionIds, awayIds }}
+    >
+      {content}
+    </PersonWeekDrop>
+  ) : (
+    content
   );
 };
 
@@ -241,6 +277,12 @@ export const WeeksPeopleTeam = ({
           ?.map((member) => [member.person.id, member.away])
       )
   );
+  const awayIds = weeks.map(({ plan }) => {
+    const members = query.data?.byPlanId.get(plan.id);
+    return members === undefined
+      ? undefined
+      : new Set(members.map(({ person }) => person.id));
+  });
   const [order, setOrder] = useState<readonly string[] | null>(null);
   const rows = keepOrder(
     buildWeeksPeople(
@@ -296,12 +338,14 @@ export const WeeksPeopleTeam = ({
                   {cell === undefined ? null : (
                     <PersonCell
                       serviceTypeId={serviceTypeId}
+                      teamId={teamId}
                       week={week}
                       person={person}
                       cell={cell}
                       positionIds={positionIds}
                       conflict={conflicts[index]?.get(person.id)}
                       away={away[index]?.get(person.id)}
+                      awayIds={awayIds[index]}
                       canScheduleTeam={canScheduleTeam}
                       times={query.data?.timesByPlanId.get(week.plan.id)}
                     />
