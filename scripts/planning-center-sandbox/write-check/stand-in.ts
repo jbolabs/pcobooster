@@ -96,6 +96,7 @@ const parentTypes = [
   "Song",
   "Person",
   "ServiceType",
+  "TeamPosition",
 ] as const;
 /** `song_id` in a body is the `song` relationship in the answer. */
 const LINKS = new Map(
@@ -405,17 +406,26 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       : all(type, relationName(parent), path.at(-2));
   };
 
-  const included = (found: readonly Row[], url: URL): Row[] =>
-    (url.searchParams.get("include") ?? "").split(",").flatMap((name) => {
-      if (name === "item_notes") {
-        return found.flatMap((row) => all("ItemNote", "item", row.id));
-      }
-      return found.flatMap((row) =>
+  /** `team_position.team` is the team of each position, as one step after the other. */
+  const related = (found: readonly Row[], include: string): Row[] => {
+    if (include === "item_notes") {
+      return found.flatMap((row) => all("ItemNote", "item", row.id));
+    }
+    let step = [...found];
+    for (const name of include.split(".")) {
+      step = step.flatMap((row) =>
         [row.relationships[name]?.data ?? []]
           .flat()
           .flatMap(({ type, id }) => find(type, id) ?? [])
       );
-    });
+    }
+    return step;
+  };
+
+  const included = (found: readonly Row[], url: URL): Row[] =>
+    (url.searchParams.get("include") ?? "")
+      .split(",")
+      .flatMap((name) => related(found, name));
 
   const answer = (data: Row | Row[], url: URL): Response =>
     Response.json({ data, included: included([data].flat(), url) });

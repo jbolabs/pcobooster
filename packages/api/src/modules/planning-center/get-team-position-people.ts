@@ -40,7 +40,7 @@ export interface TeamPositionPeopleDependencies {
 /** The attributes that make Planning Center fill a position from tags instead of by name. */
 const TAG_ATTRIBUTES = ["tags", "tag_groups", "negative_tag_groups"] as const;
 
-const isFilledByTags = (position: PCResource) =>
+export const isFilledByTags = (position: PCResource) =>
   TAG_ATTRIBUTES.some((attribute) => {
     const value = position.attributes[attribute];
     return Array.isArray(value) && value.length > 0;

@@ -25,6 +25,7 @@ import { formatWeekday } from "@/components/people/calendar";
 import { CommitmentStatus } from "@/components/people/commitment-status";
 import { PersonBlockouts } from "@/components/people/person-blockouts";
 import { PersonMonthCalendar } from "@/components/people/person-month-calendar";
+import { PersonPositions } from "@/components/people/person-positions";
 import { PersonSignalList } from "@/components/people/person-signal";
 import {
   CommitmentEntryText,
@@ -388,6 +389,7 @@ export const PersonDetailBody = ({
             />
           </PanelBody>
         </Panel>
+        <PersonPositions personId={person.id} />
       </aside>
     </div>
   );

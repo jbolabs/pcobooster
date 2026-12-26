@@ -1510,6 +1510,68 @@ const blockSomeoneElse: Step = {
   },
 };
 
+const personPositions: Step = {
+  name: "Give someone a position, choose their weeks, and take it back",
+  run: async ({ app, church, place }) => {
+    const personId = sandboxPeople.riley;
+    const positionId = sandboxPositions.vocals;
+    const held = async () => {
+      const list = await app.run((api) =>
+        api.people.positions({ params: { personId } })
+      );
+      return list.find((position) => position.positionId === positionId);
+    };
+    // Left as it was found if they already have it.
+    expectSame(
+      (await held()) === undefined,
+      true,
+      "Riley starts without Vocals"
+    );
+    const { serviceTypeId } = place;
+    const { id: assignmentId } = await app.run((api) =>
+      api.people.addPosition({
+        params: { personId },
+        payload: { serviceTypeId, positionId },
+      })
+    );
+    const path = `people/${personId}/person_team_position_assignments`;
+    const saved = await (async () => {
+      try {
+        await app.run((api) =>
+          api.people.updatePosition({
+            params: { personId, assignmentId },
+            payload: {
+              schedulePreference: "Choose Weeks",
+              preferredWeeks: [1, 3],
+            },
+          })
+        );
+        const now = await church.list(path);
+        return now.find(({ id }) => id === assignmentId);
+      } finally {
+        await app.run((api) =>
+          api.people.removePosition({ params: { personId, assignmentId } })
+        );
+      }
+    })();
+    const left = await church.list(path);
+    expectSame(
+      [
+        saved?.attributes.schedule_preference ?? null,
+        saved?.attributes.preferred_weeks ?? null,
+      ],
+      ["Choose Weeks", ["1", "3"]],
+      "How often"
+    );
+    expectSame(
+      left.some(({ id }) => id === assignmentId),
+      false,
+      "Position still theirs"
+    );
+    return passed;
+  },
+};
+
 const reminders: Step = {
   name: "Can a plan’s reminders be switched on and off?",
   run: async (context) => {
@@ -1707,6 +1769,7 @@ export const steps: readonly Step[] = [
   songLeader,
   positionLeads,
   blockSomeoneElse,
+  personPositions,
   reminders,
   lastSung,
   viewerReads,
