@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/empty";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
-import { usePlansAfter } from "@/hooks/use-repeat-plan-time";
+import { usePlansAfter } from "@/hooks/use-plans-after";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
 import { cn } from "@/lib/utils";
