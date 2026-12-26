@@ -300,8 +300,11 @@ const UsualSpotsField = ({
 /** The plans are made either way, so what is missing is said once and left to Lineup. */
 const sayUnfinished = (unfinishedDays: readonly string[], total: number) => {
   if (unfinishedDays.length > 0) {
-    const where = total === 1 ? "" : ` on ${planDaysLabel(unfinishedDays)}`;
-    toast.error(`Couldn’t open every spot${where}. Add the rest from Lineup.`);
+    toast.error(
+      total === 1
+        ? "Couldn’t open every spot. Add the rest from Lineup."
+        : `Created ${total} plans. Couldn’t open every spot on ${planDaysLabel(unfinishedDays)}. Add the rest from Lineup.`
+    );
   }
 };
 
@@ -404,7 +407,10 @@ const NewPlanForm = ({
             return;
           }
           if (created.length > 1) {
-            toast(`Created ${created.length} plans`);
+            // Said on its own, so it doesn't cover what is missing.
+            if (unfinished.length === 0) {
+              toast(`Created ${created.length} plans`);
+            }
             return;
           }
           if (first.hasTimes) {
