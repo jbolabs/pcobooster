@@ -23,6 +23,11 @@
     text-align: -webkit-match-parent;
     text-align: match-parent;
   }
+
+  /* `sr-only` text is absolute: unanchored, it escapes the cut-off line and widens the page. */
+  :where(.truncate:has(> .sr-only)) {
+    position: relative;
+  }
 }
 
 @utility font-inherit {
