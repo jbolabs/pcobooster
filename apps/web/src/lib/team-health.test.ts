@@ -12,7 +12,7 @@ import {
   describePersonSignal,
   dueThresholdDays,
   heavyThirtyDayLoad,
-  isRosterSignal,
+  personNotes,
   personSignals,
   waitingReply,
 } from "@/lib/team-health";
@@ -212,7 +212,7 @@ describe(personSignals, () => {
     ]);
   });
 
-  it("shows someone who never served as not serving, in the roster too", () => {
+  it("shows someone who never served as not serving", () => {
     const [signal] = personSignals(rhythm(notServing), TODAY, null);
 
     expect(signal).toStrictEqual({
@@ -226,10 +226,6 @@ describe(personSignals, () => {
       label: "Not serving",
       detail: "No serving in the last 6 months; nothing scheduled.",
     });
-    expect(signal === undefined ? false : isRosterSignal(signal)).toBeTruthy();
-    expect(
-      isRosterSignal({ kind: "due", daysSinceServed: 50, typicalGapDays: 14 })
-    ).toBeFalsy();
   });
 });
 
@@ -400,5 +396,43 @@ describe(describePersonSignal, () => {
       detail: "Hasn’t answered for Sun, Sep 27 (2 open).",
     });
     expect(describeCadence(29)).toBe("about monthly");
+  });
+});
+
+describe(personNotes, () => {
+  it("says what each signal is about, most pressing first", () => {
+    const serving = rhythm({ pendingUpcoming: 3 });
+
+    expect(
+      personNotes(serving, [
+        { kind: "waiting", nextPendingOn: "2026-09-27", pending: 3 },
+        { kind: "overloaded", basis: "recent", days: 6, teamPace: 4 },
+      ])
+    ).toStrictEqual([
+      "No reply for Sun, Sep 27 and 2 more",
+      "Served 6 days in the last 30",
+    ]);
+    expect(
+      personNotes(rhythm(), [
+        { kind: "due", daysSinceServed: 50, typicalGapDays: 14 },
+      ])
+    ).toStrictEqual(["Last served 7 weeks ago · usually every 2 weeks"]);
+  });
+
+  it("says once when someone drifting last served", () => {
+    expect(
+      personNotes(rhythm({ nextServingOn: null }), [
+        { kind: "drifting", lastServedOn: "2026-07-12", typicalGapDays: 14 },
+        { kind: "due", daysSinceServed: 75, typicalGapDays: 14 },
+      ])
+    ).toStrictEqual([
+      "Last served Jul 12, usually every 2 weeks; nothing scheduled",
+    ]);
+  });
+
+  it("counts declines and later requests that no signal mentions", () => {
+    expect(
+      personNotes(rhythm({ declined180: 1, pendingUpcoming: 2 }), [])
+    ).toStrictEqual(["1 declined", "2 pending"]);
   });
 });
