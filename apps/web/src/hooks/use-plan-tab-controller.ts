@@ -99,7 +99,13 @@ import { savePlanItemEdit, savePlannedSong } from "@/lib/save-plan-item-edit";
 import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
-export type AddedPlanItemKind = "song" | "header" | "item" | "copy";
+export type AddedPlanItemKind = "song" | "header" | "item";
+
+/** Neighboring rows, by the first and the last. */
+export interface RowRange {
+  readonly firstId: string;
+  readonly lastId: string;
+}
 
 interface UsePlanTabControllerArgs {
   serviceTypeId: string | null;
@@ -113,7 +119,17 @@ interface UsePlanTabControllerArgs {
     kind: AddedPlanItemKind,
     replacedItemId?: string
   ) => void;
+  /** Called the same way with the first and last of the copies just made. */
+  onRowsCopied?: (copies: RowRange, replaced?: RowRange) => void;
 }
+
+const rangeOf = (ids: readonly string[]): RowRange | null => {
+  const [firstId] = ids;
+  const lastId = ids.at(-1);
+  return firstId === undefined || lastId === undefined
+    ? null
+    : { firstId, lastId };
+};
 
 const EMPTY_PLAN_ITEMS: PlanItem[] = [];
 /** How long a removed item can be restored before the delete reaches Planning Center. */
@@ -148,6 +164,7 @@ export const usePlanTabController = ({
   serviceTypeId,
   planId,
   onItemAdded,
+  onRowsCopied,
 }: UsePlanTabControllerArgs) => {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
@@ -473,8 +490,10 @@ export const usePlanTabController = ({
   const { mutateAsync: copyRows } = useDuplicatePlanRows(
     serviceTypeId,
     planId,
-    ([first, ...along], [firstRow]) => {
-      if (first === undefined || firstRow === undefined) {
+    (saved, rows) => {
+      const [first, ...along] = saved;
+      const copies = rangeOf(saved.map(({ id }) => id));
+      if (first === undefined || copies === null) {
         return;
       }
       history.record({
@@ -484,7 +503,10 @@ export const usePlanTabController = ({
           ? undefined
           : { removedWith: along.map(({ id }) => id) }),
       });
-      onItemAdded?.(first.id, "copy", firstRow.optimisticItemId);
+      const replaced = rangeOf(
+        rows.map(({ optimisticItemId }) => optimisticItemId)
+      );
+      onRowsCopied?.(copies, replaced ?? undefined);
     }
   );
 
@@ -668,7 +690,10 @@ export const usePlanTabController = ({
       return;
     }
     await commitPendingDeletes();
-    onItemAdded?.(first.optimisticItemId, "copy");
+    onRowsCopied?.({
+      firstId: first.optimisticItemId,
+      lastId: last.optimisticItemId,
+    });
     await copyRows({ rows, afterItemId: last.item.id });
   };
 

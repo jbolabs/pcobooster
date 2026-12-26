@@ -73,7 +73,8 @@ const SelectionActions = ({
       }
     >
       <CopyPlus />
-      Duplicate
+      {/* A phone has room for the icons only. */}
+      <span className="@max-[32rem]:sr-only">Duplicate</span>
     </ShortcutButton>
     <RepeatItem
       shownIn="bar"
@@ -97,7 +98,7 @@ const SelectionActions = ({
       }
     >
       <Trash2 />
-      Remove
+      <span className="@max-[20rem]:sr-only">Remove</span>
     </ShortcutButton>
     <ShortcutButton
       label="Clear selection"
