@@ -293,7 +293,7 @@ export const ScheduleEntryRow = ({
           )}
         </span>
       </Link>
-      <div className="flex flex-wrap items-center gap-2 max-sm:-ml-3 sm:shrink-0">
+      <div className="flex flex-wrap items-center gap-2 max-sm:-ml-3 sm:shrink-0 pointer-coarse:ml-0">
         {isJoined ? (
           <DropdownMenu>
             <DropdownMenuTrigger
