@@ -1,4 +1,7 @@
-import { repeatPlanItem } from "@pcobooster/planning-center-models/repeat-plan-item";
+import {
+  repeatPlanItem,
+  repeatPlanRows,
+} from "@pcobooster/planning-center-models/repeat-plan-item";
 import type {
   PlanItem,
   PlanItemType,
@@ -24,7 +27,9 @@ const plan = (prefix: string, ...titles: string[]): PlanItem[] =>
     description: "",
     htmlDetails: "",
     customArrangementSequence: [],
-    song: null,
+    song: title.startsWith("~ ")
+      ? { id: title, title, author: "", themes: "", lastScheduledAt: null }
+      : null,
     arrangement: null,
     key: null,
     layout: null,
@@ -96,7 +101,46 @@ describe(repeatPlanItem, () => {
       "~ Hope",
       "# Message"
     );
-    const repeated = repeatPlanItem("h3", from, there, ["h4"]);
+    const repeated = repeatPlanItem("h3", from, there);
     expect(repeated.kind === "add" ? repeated.after?.id : null).toBe("t4");
+    expect(
+      repeated.kind === "add" ? repeated.rows.map(({ id }) => id) : []
+    ).toStrictEqual(["h3", "h4"]);
+  });
+});
+
+describe(repeatPlanRows, () => {
+  const from = plan(
+    "h",
+    "# Worship",
+    "~ Grace",
+    "~ Mercy",
+    "Welcome",
+    "Sermon"
+  );
+  const repeat = (...titles: string[]) => {
+    const repeated = repeatPlanRows(
+      ["h2", "h3", "h4"],
+      from,
+      plan("t", ...titles)
+    );
+    return repeated.kind === "same"
+      ? "same"
+      : [repeated.rows.map(({ title }) => title), repeated.after?.title];
+  };
+
+  it("adds them together where they were", () => {
+    expect(repeat("# Worship", "~ Joy", "Sermon")).toStrictEqual([
+      ["Grace", "Mercy", "Welcome"],
+      "Worship",
+    ]);
+  });
+
+  it("leaves out what the other plan has", () => {
+    expect(repeat("# Worship", "Welcome", "~ Mercy", "Sermon")).toStrictEqual([
+      ["Grace"],
+      "Worship",
+    ]);
+    expect(repeat("Welcome", "~ Mercy", "~ Grace")).toBe("same");
   });
 });

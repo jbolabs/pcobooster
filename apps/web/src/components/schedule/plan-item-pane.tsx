@@ -370,7 +370,7 @@ const PaneHeader = ({
             serviceTypeId={move.serviceTypeId}
             planId={move.planId}
             isSection={section !== null}
-            inSheet={false}
+            shownIn="pane"
           />
         ) : null}
         {canEdit ? (
@@ -529,7 +529,7 @@ const SheetActions = ({
         ) : null}
         {canEdit ? (
           <RepeatItem
-            inSheet
+            shownIn="sheet"
             item={item}
             serviceTypeId={move.serviceTypeId}
             planId={move.planId}

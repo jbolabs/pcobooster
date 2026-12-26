@@ -705,7 +705,7 @@ export const PlanTab = ({
   const insertion = insertionAfter([...selectedRows].at(-1));
   const songPlace = insertion ?? songPlaceInOrder(items);
 
-  const addBasicItem = (kind: "header" | "item", at = insertion) => {
+  const handleAddBasic = (kind: "header" | "item", at = insertion) => {
     runQuietly(async () => {
       await controller.createBasicItem(kind, at);
     });
@@ -792,9 +792,7 @@ export const PlanTab = ({
     onAddSong: () => {
       openSongPicker();
     },
-    onAddBasic: (kind) => {
-      addBasicItem(kind);
-    },
+    onAddBasic: handleAddBasic,
     onUndo: () => {
       stepHistory("undo");
     },
@@ -826,7 +824,7 @@ export const PlanTab = ({
         openSongPicker();
         return;
       }
-      addBasicItem(kind, { afterItemId });
+      handleAddBasic(kind, { afterItemId });
     },
     ...inlineEditHandlers(saveItem),
   };
@@ -945,7 +943,9 @@ export const PlanTab = ({
           </PageScrollArea>
           {canEdit ? (
             <PlanTabToolbar
-              selectedRows={[...selectedRows]}
+              selectedRows={items.filter(({ id }) => selectedRows.has(id))}
+              serviceTypeId={serviceTypeId}
+              planId={planId}
               onDuplicate={handleDuplicate}
               onRemove={handleRemove}
               onClear={row.handleClear}
@@ -958,9 +958,7 @@ export const PlanTab = ({
               onAddSong={() => {
                 openSongPicker();
               }}
-              onAddBasic={(kind) => {
-                addBasicItem(kind);
-              }}
+              onAddBasic={handleAddBasic}
             />
           ) : null}
         </div>

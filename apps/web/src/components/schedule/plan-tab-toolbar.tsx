@@ -1,5 +1,7 @@
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { CopyPlus, Music2, Plus, Trash2, Type, Undo2, X } from "lucide-react";
 
+import { RepeatItem } from "@/components/schedule/repeat-item";
 import { ShortcutButton } from "@/components/schedule/shortcut-button";
 import { Button } from "@/components/ui/button";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
@@ -7,7 +9,9 @@ import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 
 interface PlanTabToolbarProps {
   /** With several, what can be done with them takes the place of adding. */
-  selectedRows: readonly string[];
+  selectedRows: readonly PlanItem[];
+  serviceTypeId: string | null;
+  planId: string | null;
   /** Act on every selected row, given one of them. */
   onDuplicate: (itemId: string) => void;
   onRemove: (itemId: string) => void;
@@ -19,6 +23,15 @@ interface PlanTabToolbarProps {
   onAddSong: () => void;
   onAddBasic: (kind: "header" | "item") => void;
 }
+
+/** What only a selection needs. */
+type SelectionProp =
+  | "selectedRows"
+  | "serviceTypeId"
+  | "planId"
+  | "onDuplicate"
+  | "onRemove"
+  | "onClear";
 
 const bindingOf = (
   id:
@@ -35,13 +48,12 @@ const bindingOf = (
 const SelectionActions = ({
   selectedRows,
   firstRow,
+  serviceTypeId,
+  planId,
   onDuplicate,
   onRemove,
   onClear,
-}: Pick<
-  PlanTabToolbarProps,
-  "selectedRows" | "onDuplicate" | "onRemove" | "onClear"
-> & { firstRow: string }) => (
+}: Pick<PlanTabToolbarProps, SelectionProp> & { firstRow: PlanItem }) => (
   <>
     <output className="px-2.5 text-sm whitespace-nowrap tabular-nums">
       {selectedRows.length} selected
@@ -55,7 +67,7 @@ const SelectionActions = ({
           variant="ghost"
           size="sm"
           onClick={() => {
-            onDuplicate(firstRow);
+            onDuplicate(firstRow.id);
           }}
         />
       }
@@ -63,6 +75,13 @@ const SelectionActions = ({
       <CopyPlus />
       Duplicate
     </ShortcutButton>
+    <RepeatItem
+      shownIn="bar"
+      item={firstRow}
+      rowIds={selectedRows.map(({ id }) => id)}
+      serviceTypeId={serviceTypeId}
+      planId={planId}
+    />
     <ShortcutButton
       label="Remove"
       binding={bindingOf("plan.remove")}
@@ -72,7 +91,7 @@ const SelectionActions = ({
           variant="ghost-destructive"
           size="sm"
           onClick={() => {
-            onRemove(firstRow);
+            onRemove(firstRow.id);
           }}
         />
       }
@@ -106,10 +125,7 @@ const AddActions = ({
   onUndo,
   onAddSong,
   onAddBasic,
-}: Omit<
-  PlanTabToolbarProps,
-  "selectedRows" | "onDuplicate" | "onRemove" | "onClear"
->) => (
+}: Omit<PlanTabToolbarProps, SelectionProp>) => (
   <>
     <ShortcutButton
       label="Undo"
@@ -189,6 +205,8 @@ const AddActions = ({
  */
 export const PlanTabToolbar = ({
   selectedRows,
+  serviceTypeId,
+  planId,
   onDuplicate,
   onRemove,
   onClear,
@@ -223,6 +241,8 @@ export const PlanTabToolbar = ({
           <SelectionActions
             selectedRows={selectedRows}
             firstRow={firstRow}
+            serviceTypeId={serviceTypeId}
+            planId={planId}
             onDuplicate={onDuplicate}
             onRemove={(itemId) => {
               if (isNewPress()) {

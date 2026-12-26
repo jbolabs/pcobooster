@@ -1,12 +1,18 @@
-/** Putting one plan's header or item on another plan of the same service, in the same place. */
+/** Putting one plan's rows on another plan of the same service, in the same place. */
+import { rowsUnder } from "@pcobooster/planning-center-models/plan-sections";
 import { normalizeSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-/** What putting the item on another plan would do there. */
+/** What putting the rows on another plan would do there. */
 export type RepeatedItem =
   | { readonly kind: "same" }
-  /** `after` is the row it follows, or null to come first. */
-  | { readonly kind: "add"; readonly after: PlanItem | null };
+  | {
+      readonly kind: "add";
+      /** What the other plan lacks, in order. */
+      readonly rows: readonly PlanItem[];
+      /** The row they follow, or null to come first. */
+      readonly after: PlanItem | null;
+    };
 
 /** What an item is called, by which two plans' orders are matched. Songs change every week. */
 const nameOf = ({ itemType, title }: PlanItem): string | null => {
@@ -48,27 +54,21 @@ const sectionEnd = (items: readonly PlanItem[], index: number): number => {
 };
 
 /**
- * After the row it follows here, or before the one that follows it, whichever the other plan has
- * nearest. At the end of a plan that has none of them. A header that takes the rows `along` goes
- * between two sections.
+ * After the row they follow here, or before the one that follows them, whichever the other plan
+ * has nearest. At the end of a plan that has none of them. A section goes between two others.
  */
-export const repeatPlanItem = (
-  itemId: string,
+const placeFor = (
+  rows: readonly PlanItem[],
   from: readonly PlanItem[],
-  to: readonly PlanItem[],
-  along: readonly string[] = []
-): RepeatedItem => {
-  const taken = new Set(along);
-  const here = inOrder(from).filter(({ id }) => !taken.has(id));
-  const there = inOrder(to);
-  const index = here.findIndex(({ id }) => id === itemId);
-  if (indexThere(here, there, index) !== -1) {
-    return { kind: "same" };
-  }
-  const following = (at: number): RepeatedItem => ({
-    kind: "add",
-    after: there[along.length === 0 ? at : sectionEnd(there, at)] ?? null,
-  });
+  there: readonly PlanItem[]
+): PlanItem | null => {
+  const [first] = rows;
+  const along = new Set(rows.slice(1).map(({ id }) => id));
+  const here = from.filter(({ id }) => !along.has(id));
+  const index = here.findIndex(({ id }) => id === first?.id);
+  const isSection = first?.itemType === "header" && along.size > 0;
+  const following = (at: number) =>
+    there[isSection ? sectionEnd(there, at) : at] ?? null;
   for (let away = 1; away < here.length; away += 1) {
     const before = indexThere(here, there, index - away);
     if (before !== -1) {
@@ -80,4 +80,42 @@ export const repeatPlanItem = (
     }
   }
   return following(there.length - 1);
+};
+
+/** A header or item, unless the other plan has one of that name. A header takes its section. */
+export const repeatPlanItem = (
+  itemId: string,
+  from: readonly PlanItem[],
+  to: readonly PlanItem[]
+): RepeatedItem => {
+  const here = inOrder(from);
+  const there = inOrder(to);
+  const taken = new Set([itemId, ...rowsUnder(here, itemId)]);
+  const rows = here.filter(({ id }) => taken.has(id));
+  const index = here.findIndex(({ id }) => id === itemId);
+  return indexThere(here, there, index) === -1
+    ? { kind: "add", rows, after: placeFor(rows, here, there) }
+    : { kind: "same" };
+};
+
+/** Whichever of the rows the other plan lacks, together. A song is there in any key. */
+export const repeatPlanRows = (
+  rowIds: readonly string[],
+  from: readonly PlanItem[],
+  to: readonly PlanItem[]
+): RepeatedItem => {
+  const here = inOrder(from);
+  const there = inOrder(to);
+  const taken = new Set(rowIds);
+  const songsThere = new Set(there.map(({ song }) => song?.id));
+  const rows = here.filter(
+    (item, index) =>
+      taken.has(item.id) &&
+      (item.song === null
+        ? indexThere(here, there, index) === -1
+        : !songsThere.has(item.song.id))
+  );
+  return rows.length === 0
+    ? { kind: "same" }
+    : { kind: "add", rows, after: placeFor(rows, here, there) };
 };
