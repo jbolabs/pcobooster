@@ -13,16 +13,16 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.10",
-    "@better-auth/core": "1.7.10",
-    "@better-auth/mcp": "1.7.10",
-    "@better-auth/oauth-provider": "1.7.10",
+    "@better-auth/cimd": "1.7.16",
+    "@better-auth/core": "1.7.16",
+    "@better-auth/mcp": "1.7.16",
+    "@better-auth/oauth-provider": "1.7.16",
     "@hyzyla/pdfium": "3.0.1",
     "@modelcontextprotocol/server": "2.6.0",
     "@pcobooster/contracts": "workspace:*",
     "@pcobooster/planning-center-models": "workspace:*",
     "@pcobooster/presentation-mode": "workspace:*",
-    "better-auth": "1.7.10",
+    "better-auth": "1.7.16",
     "drizzle-orm": "1.0.0-rc.5-ab785fc",
     "effect": "4.2.2",
     "unpdf": "3.1.0"

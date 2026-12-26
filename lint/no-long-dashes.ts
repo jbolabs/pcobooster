@@ -28,6 +28,8 @@ export const findLongDashes = (
   return violations;
 };
 
+const DEPENDENCY_PATCH = /(?:^|\/)patches\/[^/]+\.patch$/u;
+
 const trackedPaths = (): string[] => {
   const output = execFileSync("git", ["ls-files", "--cached", "-z"]);
   // Symlinks (such as .claude/skills) point at tracked files that are checked under their own path.
@@ -37,9 +39,7 @@ const trackedPaths = (): string[] => {
       .split("\0")
       .filter(Boolean)
       // Dependency patches must preserve upstream context and removed lines byte for byte.
-      .filter(
-        (path) => !path.startsWith("patches/") || !path.endsWith(".patch")
-      )
+      .filter((path) => !DEPENDENCY_PATCH.test(path))
       .filter((path) => !lstatSync(path).isSymbolicLink())
   );
 };

@@ -1,3 +1,5 @@
+import { createPublicKey, generateKeyPairSync, sign } from "node:crypto";
+
 import { createAuth } from "@pcobooster/api/auth";
 import { PLANNING_CENTER_SELECTED_ACCOUNT_COOKIE } from "@pcobooster/api/auth/planning-center-session";
 import { createDatabase } from "@pcobooster/api/db/client";
@@ -20,7 +22,45 @@ interface PlanningCenterProfile {
   email: string | null;
   organizationId: string;
   organizationName: string;
+  /** The person the ID token names, when it differs from userinfo's. */
+  idTokenSub?: string;
 }
+
+const signingKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const SIGNING_KEY_ID = "test-key";
+
+const base64Url = (
+  value: Readonly<Record<string, string | number | null>>
+): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+/** An RS256 ID token with the claims Planning Center documents. */
+const signIdToken = (
+  profile: PlanningCenterProfile,
+  nonce: string | null
+): string => {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const content = [
+    base64Url({ alg: "RS256", kid: SIGNING_KEY_ID, typ: "JWT" }),
+    base64Url({
+      iss: "https://api.planningcenteronline.com",
+      sub: profile.idTokenSub ?? profile.sub,
+      aud: testServerConfig().auth.planningCenter.clientId,
+      name: "Jordan Example",
+      email: profile.email,
+      organization_id: profile.organizationId,
+      organization_name: profile.organizationName,
+      nonce,
+      iat: issuedAt,
+      exp: issuedAt + 3600,
+    }),
+  ].join(".");
+  const signature = sign(
+    "sha256",
+    Buffer.from(content),
+    signingKey.privateKey
+  ).toString("base64url");
+  return `${content}.${signature}`;
+};
 
 const decodeSignInResponse = Schema.decodeUnknownSync(
   Schema.Struct({ url: Schema.String })
@@ -30,7 +70,10 @@ const decodeSignInResponse = Schema.decodeUnknownSync(
 const userAgentsByPath = new Map<string, string | null>();
 
 /** Serves Planning Center's OIDC endpoints for one profile, like one org login. */
-const stubPlanningCenter = (profile: PlanningCenterProfile): void => {
+const stubPlanningCenter = (
+  profile: PlanningCenterProfile,
+  authorizationNonce: () => string | null
+): void => {
   const realFetch = globalThis.fetch;
   userAgentsByPath.clear();
   vi.stubGlobal(
@@ -54,13 +97,29 @@ const stubPlanningCenter = (profile: PlanningCenterProfile): void => {
           token_endpoint: "https://api.planningcenteronline.com/oauth/token",
           userinfo_endpoint:
             "https://api.planningcenteronline.com/oauth/userinfo",
+          jwks_uri: "https://api.planningcenteronline.com/oauth/discovery/keys",
           id_token_signing_alg_values_supported: ["RS256"],
+        });
+      }
+      if (url.pathname === "/oauth/discovery/keys") {
+        return Response.json({
+          keys: [
+            {
+              ...createPublicKey(signingKey.privateKey).export({
+                format: "jwk",
+              }),
+              alg: "RS256",
+              kid: SIGNING_KEY_ID,
+              use: "sig",
+            },
+          ],
         });
       }
       if (url.pathname === "/oauth/token") {
         return Response.json({
           access_token: `access-${profile.sub}`,
           refresh_token: `refresh-${profile.sub}`,
+          id_token: signIdToken(profile, authorizationNonce()),
           token_type: "Bearer",
           expires_in: 7200,
           scope: "openid services people",
@@ -91,7 +150,8 @@ const cookieHeader = (response: Response): string =>
 const completePlanningCenterSignIn = async (
   profile: PlanningCenterProfile
 ): Promise<Response> => {
-  stubPlanningCenter(profile);
+  let nonce: string | null = null;
+  stubPlanningCenter(profile, () => nonce);
   const auth = createAuth(testServerConfig(), database);
   const start = await auth.handler(
     new Request(`${origin}/api/auth/sign-in/social`, {
@@ -106,7 +166,9 @@ const completePlanningCenterSignIn = async (
     })
   );
   const { url } = decodeSignInResponse(await start.json());
-  const state = new URL(url).searchParams.get("state") ?? "";
+  const authorization = new URL(url).searchParams;
+  nonce = authorization.get("nonce");
+  const state = authorization.get("state") ?? "";
   return await auth.handler(
     new Request(
       `${origin}/api/auth/callback/planning-center?code=test-code&state=${encodeURIComponent(state)}`,
@@ -233,11 +295,25 @@ describe(
         organizationId: "org-ua",
         organizationName: "Agent Church",
       });
+      // Better Auth 1.7.16 has no header option for the signing keys; 1.7.21 sends ours.
+      expect(userAgentsByPath.get("/oauth/discovery/keys")).toMatch(/^jose\//u);
+      userAgentsByPath.delete("/oauth/discovery/keys");
       expect(Object.fromEntries(userAgentsByPath)).toStrictEqual({
         "/.well-known/openid-configuration": PLANNING_CENTER_USER_AGENT,
         "/oauth/token": PLANNING_CENTER_USER_AGENT,
         "/oauth/userinfo": PLANNING_CENTER_USER_AGENT,
       });
+    });
+
+    it("refuses a profile that names a different person than the ID token", async () => {
+      const refused = await signInWithPlanningCenter({
+        sub: "person-userinfo",
+        idTokenSub: "person-id-token",
+        email: "mismatch@example.com",
+        organizationId: "org-mismatch",
+        organizationName: "Mismatch Church",
+      });
+      expect(refused.searchParams.get("error")).toBe("unable_to_get_user_info");
     });
 
     it("records the parsed failure when the callback redirects with an error", async () => {
