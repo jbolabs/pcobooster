@@ -4,7 +4,8 @@ import {
   isValidPlanTimeEdit,
 } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Clock3, Plus } from "lucide-react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { Clock3, Plus, Undo2 } from "lucide-react";
 import { useState } from "react";
 
 import { LoadErrorAlert } from "@/components/load-error";
@@ -17,6 +18,7 @@ import {
 } from "@/components/schedule/plan-time-row";
 import { RepeatTimeDialog } from "@/components/schedule/repeat-time-dialog";
 import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
+import { ShortcutButton } from "@/components/schedule/shortcut-button";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -29,6 +31,8 @@ import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { usePlansAfter } from "@/hooks/use-plans-after";
 import { useRevealOnLoad } from "@/hooks/use-reveal-on-load";
 import { useTimesTabController } from "@/hooks/use-times-tab-controller";
+import { UNDO_HOTKEY } from "@/lib/app-hotkeys";
+import { outsideTextFields } from "@/lib/outside-text-fields";
 import { cn } from "@/lib/utils";
 
 interface TimesTabProps {
@@ -48,6 +52,8 @@ interface TimesPanelProps {
   creating: boolean;
   canManageTimes: boolean;
   canChangeTime: PlanControls["canChangeTime"];
+  canUndo: boolean;
+  onUndo: () => void;
   onAddTime: () => void;
   onEditChange: ReturnType<typeof useTimesTabController>["updateEdit"];
   onCommitEdit: ReturnType<typeof useTimesTabController>["commitEdit"];
@@ -65,6 +71,8 @@ const TimesPanel = ({
   creating,
   canManageTimes,
   canChangeTime,
+  canUndo,
+  onUndo,
   onAddTime,
   onEditChange,
   onCommitEdit,
@@ -78,16 +86,34 @@ const TimesPanel = ({
       title={planTimes.length === 1 ? "1 time" : `${planTimes.length} times`}
       action={
         canChangeTime("rehearsal") ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={creating || !canManageTimes}
-            onClick={onAddTime}
-          >
-            <Plus aria-hidden data-icon="inline-start" />
-            Add time
-          </Button>
+          <div className="flex items-center gap-1">
+            <ShortcutButton
+              label="Undo"
+              binding={UNDO_HOTKEY}
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Undo"
+                  disabled={!canUndo}
+                  onClick={onUndo}
+                />
+              }
+            >
+              <Undo2 />
+            </ShortcutButton>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={creating || !canManageTimes}
+              onClick={onAddTime}
+            >
+              <Plus aria-hidden data-icon="inline-start" />
+              Add time
+            </Button>
+          </div>
         ) : null
       }
     />
@@ -163,10 +189,19 @@ const TimesTabContent = ({
     commitEdit,
     persistIfChanged,
     removePlanTime,
+    canUndo,
+    undoLastChange,
     createPlanTimeFromEdit,
     openAddTime,
   } = useTimesTabController({ serviceTypeId, planId, seriesId });
   const { canChangeTime } = usePlanControls(serviceTypeId);
+  // Works from a dropdown just changed, which `ignoreInputs` would skip.
+  useHotkey(UNDO_HOTKEY, outsideTextFields(undoLastChange), {
+    enabled: canUndo && !addTimeOpen,
+    ignoreInputs: false,
+    preventDefault: false,
+    requireReset: true,
+  });
   const revealClassName = useRevealOnLoad(isLoading);
   const { plan, later } = usePlansAfter(serviceTypeId, planId);
   const [repeating, setRepeating] = useState<PlanTime | null>(null);
@@ -180,6 +215,8 @@ const TimesTabContent = ({
     creating,
     canManageTimes,
     canChangeTime,
+    canUndo,
+    onUndo: undoLastChange,
     onAddTime: openAddTime,
     onEditChange: updateEdit,
     onCommitEdit: commitEdit,

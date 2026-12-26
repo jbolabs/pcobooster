@@ -72,6 +72,9 @@ export const APP_SHORTCUTS = [
   },
 ] as const;
 
+/** Takes back the last change to a plan's order or its times. */
+export const UNDO_HOTKEY = "Mod+Z" satisfies RegisterableHotkey;
+
 /** Plan builder keys; they act on the selected run sheet row and skip text fields. */
 export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.next", label: "Next row", binding: "J" },
@@ -87,7 +90,7 @@ export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.addHeader", label: "Add a header", binding: "H" },
   { id: "plan.addItem", label: "Add an item", binding: "I" },
   { id: "plan.remove", label: "Remove the row", binding: "Backspace" },
-  { id: "plan.undo", label: "Undo", binding: "Mod+Z" },
+  { id: "plan.undo", label: "Undo", binding: UNDO_HOTKEY },
   { id: "plan.redo", label: "Redo", binding: "Mod+Shift+Z" },
   {
     id: "plan.clear",

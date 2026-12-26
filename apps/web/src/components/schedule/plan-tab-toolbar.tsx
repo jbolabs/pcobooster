@@ -1,10 +1,7 @@
-import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { Music2, Plus, Type, Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
 
-import { HotkeyChord } from "@/components/hotkey-chord";
+import { ShortcutButton } from "@/components/schedule/shortcut-button";
 import { Button } from "@/components/ui/button";
-import { HoverLabel } from "@/components/ui/hover-card";
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 
 interface PlanTabToolbarProps {
@@ -19,31 +16,6 @@ interface PlanTabToolbarProps {
 const bindingOf = (
   id: "plan.addSong" | "plan.addHeader" | "plan.addItem" | "plan.undo"
 ) => PLAN_BUILDER_SHORTCUTS.find((entry) => entry.id === id)?.binding ?? null;
-
-/** A toolbar button whose hover label names it and shows its shortcut. */
-const ShortcutButton = ({
-  label,
-  binding,
-  render,
-  children,
-}: {
-  label: string;
-  binding: RegisterableHotkey | null;
-  render: React.ReactElement;
-  children: ReactNode;
-}) => (
-  <HoverLabel
-    label={
-      <span className="inline-flex items-center gap-2">
-        {label}
-        {binding === null ? null : <HotkeyChord binding={binding} id={label} />}
-      </span>
-    }
-    trigger={render}
-  >
-    {children}
-  </HoverLabel>
-);
 
 /**
  * Undo and the plan's add actions, floating over the bottom of the run
