@@ -30,7 +30,8 @@ export const usePersistOnClosePopover = ({
   enterToClose = false,
 }: UsePersistOnClosePopoverOptions = {}) => {
   const [open, setOpen] = useState(false);
-  const contentRef = useRef<HTMLDivElement>(null);
+  // State, not a ref: a phone's sheet mounts after the render that opened it.
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -56,8 +57,8 @@ export const usePersistOnClosePopover = ({
       closeAndPersist();
     },
     {
-      enabled: isEnterHotkeyEnabled(open, enterToClose),
-      target: contentRef,
+      enabled: content !== null && isEnterHotkeyEnabled(open, enterToClose),
+      target: content,
       ignoreInputs: false,
     }
   );
@@ -67,7 +68,7 @@ export const usePersistOnClosePopover = ({
     setOpen,
     handleOpenChange,
     closeAndPersist,
-    contentRef,
+    contentRef: setContent,
   };
 };
 

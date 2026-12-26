@@ -173,6 +173,7 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   write("POST", `${SONG}/arrangements`, { include: ["keys"] }),
   write("PATCH", ARRANGEMENT, { include: ["keys"] }),
   write("POST", `${ARRANGEMENT}/keys`),
+  write("PATCH", `${ARRANGEMENT}/keys/{key}`),
   // On upload.planningcenteronline.com.
   write("POST", UPLOAD),
   write("POST", `${ARRANGEMENT}/attachments`),

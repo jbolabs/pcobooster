@@ -27,6 +27,7 @@ import {
   songFileGroups,
   unusedFileName,
   parseSongLink,
+  ownKeyName,
   songDetailsEdit,
   songNotes,
   withoutEmoji,
@@ -556,6 +557,22 @@ describe(unusedFileName, () => {
     [".notes", [".notes"], ".notes (2)"],
   ])("names %s beside %j as %s", (name, taken, expected) => {
     expect(unusedFileName(name, taken)).toBe(expected);
+  });
+});
+
+describe(ownKeyName, () => {
+  it.each([
+    {
+      name: "Jordan’s key",
+      startingKey: "A",
+      endingKey: "A",
+      own: "Jordan’s key",
+    },
+    { name: "Original", startingKey: "A", endingKey: null, own: "Original" },
+    { name: "A", startingKey: "A", endingKey: "A", own: "" },
+    { name: "G -> A", startingKey: "G", endingKey: "A", own: "" },
+  ])("finds “$own” in $name", ({ own, ...named }) => {
+    expect(ownKeyName({ id: "1", ...named })).toBe(own);
   });
 });
 

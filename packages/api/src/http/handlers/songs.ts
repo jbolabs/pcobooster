@@ -1,6 +1,7 @@
 import {
   addChordChartSong,
   addKeyToArrangement,
+  renameArrangementKey,
   commitChordChartSave,
   createChordChart,
   prepareChordChartSave,
@@ -67,6 +68,9 @@ export const SongHandlers = Layer.mergeAll(
       )
       .handle("addKey", ({ params, payload }) =>
         addKeyToArrangement({ ...params, ...payload })
+      )
+      .handle("renameKey", ({ params, payload }) =>
+        renameArrangementKey({ ...params, ...payload })
       )
       .handle("create", ({ params, payload }) =>
         createChordChart({ ...params, ...payload })

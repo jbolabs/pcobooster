@@ -11,6 +11,7 @@ import { searchLyrics } from "@pcobooster/api/modules/lyrics/lrclib-search";
 import type { LyricsSearchDependencies } from "@pcobooster/api/modules/lyrics/lrclib-search";
 import {
   addArrangementKey,
+  nameArrangementKey,
   commitChordChartUpdate,
   createChordChartArrangement,
   createChordChartSong,
@@ -25,6 +26,7 @@ import type { Server } from "@pcobooster/api/server";
 import type {
   ArrangementDetailsInput,
   ArrangementKeyInput,
+  ArrangementKeyNameInput,
   ChordChartArrangement,
   ChordChartCreateInput,
   ChordChartPdf,
@@ -120,6 +122,14 @@ export const addKeyToArrangement = (
   Effect.gen(function* addKey() {
     const songsService = yield* PlanningCenterSongs;
     return yield* addArrangementKey(input, songsService);
+  }).pipe(editDenied, withPlanningCenterFaults);
+
+export const renameArrangementKey = (
+  input: ArrangementKeyNameInput
+): Effect.Effect<KeyOption, ApplicationFault, PlanningCenterSongs> =>
+  Effect.gen(function* renameKey() {
+    const songsService = yield* PlanningCenterSongs;
+    return yield* nameArrangementKey(input, songsService);
   }).pipe(editDenied, withPlanningCenterFaults);
 
 export const createChordChart = (

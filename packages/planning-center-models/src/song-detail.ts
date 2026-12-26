@@ -342,6 +342,18 @@ export const keyLabel = (key: KeyOption): string => {
   return start === "" ? name : `${start} · ${name}`;
 };
 
+/** The name someone gave a key, or "" when its name only says which key it is. */
+export const ownKeyName = ({
+  name,
+  startingKey,
+  endingKey,
+}: KeyOption): string =>
+  name === startingKey ||
+  name === endingKey ||
+  name === `${startingKey} -> ${endingKey}`
+    ? ""
+    : name;
+
 /** "Ends in B" when the key changes by the end of the song. */
 export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === null ||

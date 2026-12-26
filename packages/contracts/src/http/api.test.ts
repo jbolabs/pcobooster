@@ -295,6 +295,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "chordCharts.renameKey",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
     tag: "chordCharts.updateSong",
     kind: "write",
     feature: "chordCharts",

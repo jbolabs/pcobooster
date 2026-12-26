@@ -213,6 +213,7 @@ const plans: Calls<Services["plans"]> = {
 
 const songs: Calls<Services["songs"]> = {
   createKey: (service) => [service.createKey("1", "2", {})],
+  updateKey: (service) => [service.updateKey("1", "2", "3", {})],
   getSongsCatalogCached: (service) => [service.getSongsCatalogCached("1")],
   getSong: (service) => [service.getSong("1")],
   getSongArrangementsWithKeys: (service) => [
