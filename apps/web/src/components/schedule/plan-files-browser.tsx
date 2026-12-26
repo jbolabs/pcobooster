@@ -45,6 +45,7 @@ import { Item } from "@/components/ui/item";
 import { Panel, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllPlanFiles } from "@/hooks/use-all-plan-files";
+import { useVoiceParts } from "@/hooks/use-voice-parts";
 import type { LoadFailure } from "@/lib/load-failure";
 import {
   continuingFile,
@@ -56,7 +57,7 @@ import {
   orderedPlanFiles,
   sectionPlanFiles,
 } from "@/lib/plan-files";
-import type { OtherKeys, PlanFileSection } from "@/lib/plan-files";
+import type { OtherKeys, OwnPart, PlanFileSection } from "@/lib/plan-files";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -295,6 +296,7 @@ const FileList = ({
   heading,
   files,
   otherKeys,
+  ownPart,
   items,
   item,
   pending,
@@ -306,6 +308,7 @@ const FileList = ({
   heading: ViewerHeading | undefined;
   files: PlanFile[];
   otherKeys: OtherKeys;
+  ownPart: OwnPart;
   items: PlanItem[];
   item: PlanItem | undefined;
   pending: boolean;
@@ -353,7 +356,7 @@ const FileList = ({
         {pending ? <ListSkeleton /> : null}
         {item ? (
           <FileSections
-            sections={sectionPlanFiles(visible, otherKeys)}
+            sections={sectionPlanFiles(visible, otherKeys, ownPart)}
             otherKeys={otherKeys}
             labeled
             shown={shown}
@@ -366,7 +369,7 @@ const FileList = ({
                 {group.label}
               </h3>
               <FileSections
-                sections={sectionPlanFiles(group.files, otherKeys)}
+                sections={sectionPlanFiles(group.files, otherKeys, ownPart)}
                 otherKeys={otherKeys}
                 labeled={false}
                 shown={shown}
@@ -436,16 +439,18 @@ export const PlanFilesWorkspace = ({
   } = useAllPlanFiles(serviceTypeId, planId);
   const pending = loading && loaded.length === 0;
   const otherKeys = filesInOtherKeys(loaded, items);
+  const { voiceParts, ownPart } = useVoiceParts(planId, loaded);
   const files = orderedPlanFiles(
     item === undefined
       ? loaded
       : loaded.filter((file) => fileBelongsToItem(file, item)),
     items,
-    otherKeys
+    otherKeys,
+    ownPart
   );
   // Stepping to the next song reopens the same part or chart, on phones too.
   const [chosen, setChosen] = useState<PlanFile | null>(() =>
-    continuingFile(files, continueFrom)
+    continuingFile(files, continueFrom, voiceParts)
   );
   const [listOpen, setListOpen] = useState(true);
   // Desktop opens on the first file; phones start on the list until one is chosen.
@@ -488,6 +493,7 @@ export const PlanFilesWorkspace = ({
             heading={heading}
             files={files}
             otherKeys={otherKeys}
+            ownPart={ownPart}
             items={items}
             item={item}
             pending={pending}
@@ -544,6 +550,7 @@ export const PlanItemFiles = ({
   onOpen: (file: PlanFile) => void;
 }) => {
   const { files, loading, failure } = useAllPlanFiles(serviceTypeId, planId);
+  const { ownPart } = useVoiceParts(planId, files);
   const own = files.filter((file) => fileBelongsToItem(file, item));
   if (own.length === 0 && loading && failure === null && item.song) {
     return (
@@ -575,7 +582,7 @@ export const PlanItemFiles = ({
       {/* Rows inset their text, so the list sits out to align it with the title. */}
       <div className="-mx-2 -mt-2">
         <FileSections
-          sections={sectionPlanFiles(own, otherKeys)}
+          sections={sectionPlanFiles(own, otherKeys, ownPart)}
           otherKeys={otherKeys}
           labeled
           shown={null}

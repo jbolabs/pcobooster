@@ -6,6 +6,7 @@ import {
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { otherKeyInFileName } from "@pcobooster/planning-center-models/file-key";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import type { VoicePart } from "@pcobooster/planning-center-models/voice-part";
 
 /** `unknown`: Planning Center gives no type, so the viewer asks for a PDF and falls back to the link. */
 export type FileKind =
@@ -139,15 +140,20 @@ export const planFileSection = (file: PlanFile): FileSection => {
   return "other";
 };
 
+/** The voices each recording teaches, by file. */
+export type VoiceParts = ReadonlyMap<string, readonly VoicePart[]>;
+const NO_VOICE_PARTS: VoiceParts = new Map();
+
 /**
  * The file to open among `files`, given the one open before: the file itself, else (on
- * another song) the same part or chart by name ("Bass: Bass", "Lyrics"), else the same
- * generated chart in another key. Stepping through a set so keeps your place. Null when
+ * another song) the same part or chart by name ("Bass: Bass", "Lyrics"), else the same voice
+ * ("Closer-alt" after "Opener-alt"), else the same generated chart in another key. Stepping through a set so keeps your place. Null when
  * nothing corresponds, and the first file opens instead.
  */
 export const continuingFile = (
   files: readonly PlanFile[],
-  previous: PlanFile | undefined
+  previous: PlanFile | undefined,
+  voiceParts: VoiceParts = NO_VOICE_PARTS
 ): PlanFile | null => {
   if (previous === undefined) {
     return null;
@@ -160,6 +166,15 @@ export const continuingFile = (
   if (byName !== undefined) {
     return byName;
   }
+  const voices = new Set(voiceParts.get(previous.id));
+  const sameVoice = files.find(
+    (file) =>
+      planFileSection(file) === planFileSection(previous) &&
+      voiceParts.get(file.id)?.some((voice) => voices.has(voice)) === true
+  );
+  if (sameVoice !== undefined) {
+    return sameVoice;
+  }
   if (!previous.providerType.startsWith("AttachmentChart")) {
     return null;
   }
@@ -171,6 +186,9 @@ export const continuingFile = (
 /** Files whose name states another key than the one planned, with that key. */
 export type OtherKeys = ReadonlyMap<string, string>;
 const NO_OTHER_KEYS: OtherKeys = new Map();
+/** The recordings of the part the reader sings, by file. */
+export type OwnPart = ReadonlySet<string>;
+export const NO_OWN_PART: OwnPart = new Set();
 
 /**
  * The files named for a key none of their songs is planned in. Planning Center draws its own
@@ -216,11 +234,17 @@ const byKey =
   (otherKeys: OtherKeys): FileOrder =>
   (left, right) =>
     Number(otherKeys.has(left.id)) - Number(otherKeys.has(right.id));
+export const byOwnPart =
+  (ownPart: OwnPart): FileOrder =>
+  (left, right) =>
+    Number(ownPart.has(right.id)) - Number(ownPart.has(left.id));
 const sectionOrderOf = (
   section: FileSection,
-  otherKeys: OtherKeys
+  otherKeys: OtherKeys,
+  ownPart: OwnPart
 ): FileOrder => {
   const inKey = byKey(otherKeys);
+  const ownFirst = byOwnPart(ownPart);
   if (section === "charts") {
     return (left, right) =>
       inKey(left, right) ||
@@ -230,11 +254,12 @@ const sectionOrderOf = (
   if (section === "mix") {
     // Full mixes first; parts are named "Instrument: Part", so name order groups them.
     return (left, right) =>
+      ownFirst(left, right) ||
       Number(left.name.includes(": ")) - Number(right.name.includes(": ")) ||
       inKey(left, right) ||
       byName(left, right);
   }
-  return inKey;
+  return (left, right) => ownFirst(left, right) || inKey(left, right);
 };
 
 export interface PlanFileSection {
@@ -244,7 +269,8 @@ export interface PlanFileSection {
 /** A song's files by section, in reading order, leaving out empty sections. */
 export const sectionPlanFiles = (
   files: readonly PlanFile[],
-  otherKeys: OtherKeys = NO_OTHER_KEYS
+  otherKeys: OtherKeys = NO_OTHER_KEYS,
+  ownPart: OwnPart = NO_OWN_PART
 ): PlanFileSection[] =>
   sectionOrder.flatMap((section) => {
     const matching = files.filter((file) => planFileSection(file) === section);
@@ -253,7 +279,9 @@ export const sectionPlanFiles = (
       : [
           {
             section,
-            files: matching.toSorted(sectionOrderOf(section, otherKeys)),
+            files: matching.toSorted(
+              sectionOrderOf(section, otherKeys, ownPart)
+            ),
           },
         ];
   });
@@ -262,10 +290,13 @@ export const sectionPlanFiles = (
 export const orderedPlanFiles = (
   files: readonly PlanFile[],
   items: PlanItem[],
-  otherKeys: OtherKeys
+  otherKeys: OtherKeys,
+  ownPart: OwnPart
 ): PlanFile[] =>
   groupPlanFiles(files, items).flatMap((group) =>
-    sectionPlanFiles(group.files, otherKeys).flatMap((section) => section.files)
+    sectionPlanFiles(group.files, otherKeys, ownPart).flatMap(
+      (section) => section.files
+    )
   );
 
 /** Embed only recognized YouTube video IDs, never an arbitrary attachment URL. */
