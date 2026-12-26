@@ -85,7 +85,7 @@ Details are `operation` (the procedure, such as `catalog.plans`), `error_code`, 
 ### Finding a mobile failure in Workers Logs
 
 1. In PostHog, open the event (`api request failed`, or the `$exception` issue) and copy `request_id`, `$app_build`, and `source_revision`.
-2. In Cloudflare Workers Logs for the production API Worker, filter `message = "rpc"` and `requestId = <request_id>`. Exactly one line answers. Its `appRelease` names the build, and it also has `status`, `code`, `durationMs`, and the Planning Center request counts.
+2. In Cloudflare Workers Logs for the production API Worker, filter `message = "rpc"` and `annotations.requestId = <request_id>`. Exactly one line answers. Its `annotations` hold every field: `appRelease` names the build, beside `status`, `code`, `durationMs`, and the Planning Center request counts.
 3. For a 5xx, the Worker's own `$exception` in PostHog has the same `request_id`.
 4. No line means the request never reached the API: a network failure, or an undecodable answer from something in between.
 

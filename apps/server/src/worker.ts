@@ -203,7 +203,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             fetch: globalThis.fetch,
             now: new Date(controller.scheduledTime),
           });
-        })
+        }).pipe(Effect.provide(structuredLogging))
       );
     }
     // One pacer per isolate shares each credential's Planning Center budget across requests.
@@ -310,11 +310,14 @@ export default class Api extends Cloudflare.Worker<Api>()(
               })
             )
           )
-        )
+        ),
+        // Alchemy gives each event its own pretty logger, which prints one row per field, in place
+        // of the one construction runs with, so every event handler provides this itself.
+        Effect.provide(structuredLogging)
       ),
     };
   }).pipe(
-    // Workers Logs indexes each field of a structured line.
+    // For lines written during construction.
     Effect.provide(structuredLogging),
     Effect.provide(
       Layer.unwrap(currentStageSettings.pipe(Effect.map(apiWorkerTelemetry)))
