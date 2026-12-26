@@ -260,8 +260,15 @@ const addedSinceCutover = [
     feature: null,
     planningCenter: true,
   },
+  { tag: "schedule.move", kind: "write", feature: null, planningCenter: true },
   {
     tag: "planItems.setNote",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "planItems.setLeader",
     kind: "write",
     feature: null,
     planningCenter: true,

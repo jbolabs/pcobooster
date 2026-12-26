@@ -4,6 +4,12 @@ import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import { requiredId } from "@pcobooster/contracts/http/schema";
 import { Struct, Effect, Schema } from "effect";
 
+/** Someone this assignment takes the place of. They come off the plan first. */
+const replacedPersonSchema = Schema.Struct({
+  planPersonId: requiredId,
+  personId: Schema.optional(requiredId),
+});
+
 export const scheduleAssignInputSchema = Schema.Struct({
   serviceTypeId: requiredId,
   personId: requiredId,
@@ -17,6 +23,7 @@ export const scheduleAssignInputSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(false)),
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
+  replaces: Schema.optional(replacedPersonSchema),
 });
 export type ScheduleAssignInput = typeof scheduleAssignInputSchema.Type;
 
@@ -47,6 +54,17 @@ export const scheduleUpdateStatusInputSchema = Schema.Struct({
 });
 export type ScheduleUpdateStatusInput =
   typeof scheduleUpdateStatusInputSchema.Type;
+
+export const scheduleMoveInputSchema = Schema.Struct({
+  planPersonId: requiredId,
+  serviceTypeId: requiredId,
+  planId: requiredId,
+  personId: requiredId,
+  teamId: requiredId,
+  /** The position they go to, on the same team. */
+  positionName: requiredId,
+});
+export type ScheduleMoveInput = typeof scheduleMoveInputSchema.Type;
 
 export const scheduleMutationOutputSchema = Schema.Struct({
   success: Schema.Literal(true),
@@ -80,6 +98,12 @@ export const schedule = planningCenterGroup(
   write.patch("updateStatus", "/plan-people/:planPersonId", {
     params: Struct.pick(scheduleUpdateStatusInputSchema.fields, PLAN_PERSON),
     payload: Struct.omit(scheduleUpdateStatusInputSchema.fields, PLAN_PERSON),
+    success: scheduleMutationOutputSchema,
+  }),
+  /** An audited write: another position on the same team, keeping their answer and times. */
+  write.patch("move", "/plan-people/:planPersonId/position", {
+    params: Struct.pick(scheduleMoveInputSchema.fields, PLAN_PERSON),
+    payload: Struct.omit(scheduleMoveInputSchema.fields, PLAN_PERSON),
     success: scheduleMutationOutputSchema,
   })
 );

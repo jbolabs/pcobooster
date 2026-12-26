@@ -43,9 +43,6 @@ const catalog: Calls<Services["catalog"]> = {
   getServiceTypePlanNeededPositionsWithTeams: (service) => [
     service.getServiceTypePlanNeededPositionsWithTeams("1", "2"),
   ],
-  updateServiceTypePlanNeededPositionTime: (service) => [
-    service.updateServiceTypePlanNeededPositionTime("1", "2", "3", "4"),
-  ],
   updateServiceTypePlanNeededPositionQuantity: (service) => [
     service.updateServiceTypePlanNeededPositionQuantity("1", "2", "3", 4),
   ],
@@ -121,6 +118,7 @@ const people: Calls<Services["people"]> = {
     service.updatePlanPersonStatus("1", "C", onPlan),
     service.updatePlanPersonStatus("1", "C", onPerson),
   ],
+  movePlanPerson: (service) => [service.movePlanPerson("1", "Vocals", onPlan)],
   updatePlanPersonTimes: (service) => [
     service.updatePlanPersonTimes({
       ...onPlan,
@@ -156,6 +154,10 @@ const planItems: Calls<Services["planItems"]> = {
   createItemNote: (service) => [service.createItemNote(item, "4", "Quietly")],
   updateItemNote: (service) => [service.updateItemNote(item, "4", "Loudly")],
   deleteItemNote: (service) => [service.deleteItemNote(item, "4")],
+  createItemAssignment: (service) => [
+    service.createItemAssignment(item, { kind: "person", id: "4" }),
+  ],
+  deleteItemAssignment: (service) => [service.deleteItemAssignment(item, "4")],
 };
 
 const plans: Calls<Services["plans"]> = {

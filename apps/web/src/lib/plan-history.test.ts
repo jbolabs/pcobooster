@@ -1,4 +1,5 @@
 import { buildDraft } from "@pcobooster/planning-center-models/plan-item-draft";
+import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -31,6 +32,21 @@ const take = (
   items: PlanItem[],
   removed = NOTHING_REMOVED
 ) => history.take(direction, (change) => stepOf(items, removed, change));
+
+const songItem = (title: string) =>
+  planItem("first", {
+    itemType: "song",
+    title,
+    description: "Start with pads",
+    song: { id: title, title, author: "", themes: "", lastScheduledAt: null },
+  });
+const songOf = (title: string) => {
+  const song = plannedSongOf(songItem(title));
+  if (song === null) {
+    throw new Error("The item has no song.");
+  }
+  return song;
+};
 
 describe("the run sheet's undo history", () => {
   it("undoes a move and then redoes it", () => {
@@ -75,6 +91,66 @@ describe("the run sheet's undo history", () => {
       edit: { length: 90, draft: { description: "Greet newcomers" } },
     });
     expect(step?.inverse).toMatchObject({ edit: { length: 240 } });
+  });
+
+  it("puts back a swapped song, and swaps it again", () => {
+    const history = createPlanHistory();
+    history.record({ kind: "song", itemId: "first", to: songOf("Mercy Road") });
+
+    expect(
+      take(history, "undo", [songItem("Until the Dawn")])?.change
+    ).toMatchObject({ kind: "song", to: { title: "Mercy Road" } });
+    expect(
+      take(history, "redo", [songItem("Mercy Road")])?.change
+    ).toMatchObject({ kind: "song", to: { title: "Until the Dawn" } });
+  });
+
+  it("skips a key chosen for a song that is no longer there", () => {
+    const history = createPlanHistory();
+    history.record({
+      kind: "move",
+      itemId: "first",
+      order: ["first", "welcome"],
+    });
+    const before = songItem("Mercy Road");
+    history.record({
+      kind: "edit",
+      edit: {
+        item: before,
+        draft: { ...buildDraft(before), keyId: "g" },
+        length: before.length,
+        optimisticArrangement: null,
+        optimisticKey: null,
+      },
+    });
+
+    expect(
+      take(history, "undo", [planItem("welcome"), songItem("Until the Dawn")])
+        ?.change.kind
+    ).toBe("move");
+  });
+
+  it("puts a leader back, and does nothing once they lead again", () => {
+    const history = createPlanHistory();
+    const leader = { kind: "person", id: "sam" } as const;
+    const back = {
+      kind: "leader",
+      itemId: "first",
+      leader,
+      leads: true,
+    } as const;
+    history.record(back);
+
+    const song = songItem("Mercy Road");
+    expect(stepOf([song], NOTHING_REMOVED, back)).toStrictEqual({
+      itemId: "first",
+      change: back,
+      inverse: { ...back, leads: false },
+    });
+    expect([
+      stepOf([{ ...song, leaders: [leader] }], NOTHING_REMOVED, back),
+      take(history, "undo", [song])?.itemId,
+    ]).toStrictEqual([null, "first"]);
   });
 
   it("skips a change to an item that has since gone", () => {

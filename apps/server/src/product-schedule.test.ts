@@ -44,6 +44,11 @@ const input: ScheduleAssignInput = {
   oneOff: false,
 };
 
+/** Has person-1 take person-9's place. */
+const replacement = {
+  replaces: { planPersonId: "plan-person-9", personId: "person-9" },
+};
+
 const removalInput = {
   planPersonId: "plan-person-1",
   personId: "person-1",
@@ -176,6 +181,58 @@ const rawAssign = (payload: JsonValue) =>
     },
     body: JSON.stringify(payload),
   });
+
+/** Moves someone to Guitar, which has one open spot; Planning Center answers they are on `name`. */
+const moveOnto = (
+  name: string,
+  closeSpot: Effect.Effect<void, PlanningCenterApiError> = Effect.void
+) => {
+  const app = setup();
+  vi.spyOn(app.services.people, "movePlanPerson").mockReturnValue(
+    Effect.succeed({
+      id: "plan-person-1",
+      type: "PlanPerson",
+      attributes: { status: "C", team_position_name: name },
+    })
+  );
+  vi.spyOn(
+    app.services.catalog,
+    "getServiceTypePlanNeededPositionsWithTeams"
+  ).mockReturnValue(
+    Effect.succeed({
+      data: [
+        {
+          id: "open-guitar",
+          type: "NeededPosition",
+          attributes: { quantity: 1, team_position_name: "Guitar" },
+          relationships: { team: { data: { id: "team-1", type: "Team" } } },
+        },
+      ],
+      included: [],
+    })
+  );
+  const closed: string[] = [];
+  vi.spyOn(
+    app.services.catalog,
+    "deleteServiceTypePlanNeededPosition"
+  ).mockImplementation((_serviceTypeId, _planId, id) => {
+    closed.push(id);
+    return closeSpot;
+  });
+  const answer = app.client.run((api) =>
+    api.schedule.move({
+      params: { planPersonId: "plan-person-1" },
+      payload: {
+        serviceTypeId: "service-1",
+        planId: "plan-1",
+        personId: "person-1",
+        teamId: "team-1",
+        positionName: "Guitar",
+      },
+    })
+  );
+  return { ...app, answer, closed };
+};
 
 describe("schedule writes", () => {
   it("uses the request cache scope for each mutation and hides duplicate details in presentation mode", async () => {
@@ -440,6 +497,74 @@ describe("schedule writes", () => {
     );
   });
 
+  it("takes the replaced person off before adding the new one, and audits both", async () => {
+    const { client, recordActivity, create, remove } = setup();
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).resolves.toStrictEqual({ success: true, data: { id: "plan-person-1" } });
+
+    expect(remove).toHaveBeenCalledExactlyOnceWith("plan-person-9", {
+      ...LOCATION,
+      personId: "person-9",
+    });
+    expect(remove).toHaveBeenCalledBefore(create);
+    expect(recordActivity).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        eventType: "schedule_attempt",
+        metadata: {
+          planPersonId: "plan-person-1",
+          oneOff: false,
+          replacedPlanPersonId: "plan-person-9",
+        },
+      })
+    );
+  });
+
+  it("adds nobody when the replaced person can't be taken off", async () => {
+    const { client, create, remove } = setup();
+    remove.mockReturnValueOnce(missingPlanPerson());
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).rejects.toMatchObject({
+      _tag: "NotFound",
+      message:
+        "This person is no longer on the plan in Planning Center. Refresh to see the current lineup.",
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("says who is off the plan when only the new person was refused", async () => {
+    const { client, create } = setup();
+    create.mockReturnValueOnce(
+      Effect.fail(
+        new PlanningCenterApiError({ status: 422, message: "Not allowed" })
+      )
+    );
+
+    await expect(
+      client.run((api) =>
+        api.schedule.assign({
+          params: input,
+          payload: { ...input, ...replacement },
+        })
+      )
+    ).rejects.toThrow(
+      "They were taken off, but the new person couldn’t be added."
+    );
+  });
+
   it("reports a plan person Planning Center no longer has as not found", async () => {
     const { client, recordActivity, remove, update } = setup();
     remove.mockReturnValueOnce(missingPlanPerson());
@@ -469,6 +594,43 @@ describe("schedule writes", () => {
     expect(recordActivity).toHaveBeenCalledWith(
       expect.objectContaining({ success: false, errorCode: "NOT_FOUND" })
     );
+  });
+
+  describe("moving someone to another position", () => {
+    it("closes the open spot they fill, and records it", async () => {
+      const { answer, closed, recordActivity } = moveOnto("Guitar");
+
+      await expect(answer).resolves.toStrictEqual({ success: true });
+      expect(closed).toStrictEqual(["open-guitar"]);
+      expect(recordActivity).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          eventType: "schedule_move",
+          method: "PATCH",
+          path: "/api/v1/plan-people/plan-person-1/position",
+          success: true,
+          metadata: { ...removalInput, positionName: "Guitar" },
+        })
+      );
+    });
+
+    it("still counts as moved when the open spot can’t be closed", async () => {
+      const { answer } = moveOnto(
+        "Guitar",
+        Effect.fail(new PlanningCenterApiError({ status: 403, message: "" }))
+      );
+
+      await expect(answer).resolves.toStrictEqual({ success: true });
+    });
+
+    it("says so when Planning Center leaves them where they were", async () => {
+      const { answer, closed } = moveOnto("Vocals");
+
+      await expect(answer).rejects.toMatchObject({
+        _tag: "InvalidInput",
+        message: "Planning Center didn’t move them to that position.",
+      });
+      expect(closed).toStrictEqual([]);
+    });
   });
 
   it("logs an audit persistence failure with the procedure and request it ran in", async () => {

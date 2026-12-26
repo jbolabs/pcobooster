@@ -21,12 +21,12 @@ const LEADS_SONGS =
   /^(?:(?:worship|song|music|praise|service|band)\s+)?leaders?\b|^wl$/iu;
 
 /** Whether the position is named for leading songs, such as "Worship Leader". */
-export const leadsSongs = (positionName: string): boolean =>
+export const isSongLeaderPosition = (positionName: string): boolean =>
   LEADS_SONGS.test(positionName.trim());
 
 /** Whether someone in the position may lead songs: named for it, or a voice in churches that don't. */
 export const mayLeadSongs = (positionName: string, teamName: string): boolean =>
-  leadsSongs(positionName) ||
+  isSongLeaderPosition(positionName) ||
   resolvePositionIconId(positionName, teamName) === "mic-vocal";
 
 const WHICH_SERVICE =

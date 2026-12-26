@@ -320,6 +320,40 @@ export const assign = async (
   return data.id;
 };
 
+const LISTING_TRIES = 20;
+const LISTING_WAIT_MS = 1500;
+
+/**
+ * Waits until a new request is in the person's own schedule, where pcobooster finds it, and says
+ * how many seconds that took.
+ */
+export const awaitRequest = async (
+  { church, scratch }: CheckContext,
+  person: PersonName,
+  planPersonId: string
+): Promise<number> => {
+  const path = `people/${sandboxPeople[person]}/schedules`;
+  const started = Date.now();
+  let otherId: string | undefined;
+  for (let tries = 0; tries < LISTING_TRIES; tries += 1) {
+    if (tries > 0) {
+      // eslint-disable-next-line no-await-in-loop -- Gives Planning Center time to list it.
+      await delay(LISTING_WAIT_MS);
+    }
+    // eslint-disable-next-line no-await-in-loop -- As above.
+    const rows = await church.list(path);
+    if (rows.some(({ id }) => id === planPersonId)) {
+      return Math.round((Date.now() - started) / 1000);
+    }
+    otherId = rows.find((row) => relatedId(row, "plan") === scratch.planId)?.id;
+  }
+  throw new CheckFailureError(
+    otherId === undefined
+      ? "The request never reached the person’s schedule"
+      : "The person’s schedule lists the request under another id"
+  );
+};
+
 export const unassign = async (
   context: CheckContext,
   person: PersonName,

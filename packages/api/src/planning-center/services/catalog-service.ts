@@ -8,7 +8,6 @@ import { pagesFor } from "@pcobooster/api/planning-center/request-budget";
 import { cachedRead } from "@pcobooster/api/planning-center/services/cached-read";
 import { PlanningCenterReadCache } from "@pcobooster/api/planning-center/services/read-cache";
 import { MAX_SERVICE_TYPES } from "@pcobooster/contracts/http/people-schemas";
-import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
@@ -176,40 +175,6 @@ export class PlanningCenterCatalogService {
       NEEDED_POSITIONS_CACHE_TTL_MS,
       load
     ).pipe(Effect.map(cloneResourceResponse));
-  }
-
-  updateServiceTypePlanNeededPositionTime(
-    serviceTypeId: string,
-    planId: string,
-    neededPositionId: string,
-    planTimeId: string | null
-  ): Effect.Effect<PCResource, PlanningCenterError> {
-    return this.core
-      .fetch(
-        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/needed_positions/${neededPositionId}`,
-        {
-          method: "PATCH",
-          body: {
-            data: {
-              type: "NeededPosition",
-              id: neededPositionId,
-              relationships: {
-                time: {
-                  data: isNonEmptyString(planTimeId)
-                    ? { type: "PlanTime", id: planTimeId }
-                    : null,
-                },
-              },
-            },
-          },
-        }
-      )
-      .pipe(
-        Effect.map((response) => {
-          this.invalidateNeededPositionsCache(serviceTypeId, planId);
-          return response.data;
-        })
-      );
   }
 
   /** Sets how many open slots one needed-position record asks for. */

@@ -17,6 +17,7 @@ import {
   prepareRunSheetItemUpdate,
   readPlanLive,
   reorderRunSheetItems,
+  setRunSheetItemLeader,
   setRunSheetItemNote,
   updateRunSheetPersonTimes,
   updateRunSheetTime,
@@ -51,6 +52,9 @@ export const RunSheetHandlers = Layer.mergeAll(
       .handle("noteCategories", ({ params }) => listNoteCategories(params))
       .handle("setNote", ({ params, payload }) =>
         setRunSheetItemNote({ ...params, ...payload })
+      )
+      .handle("setLeader", ({ params, payload }) =>
+        setRunSheetItemLeader({ ...params, ...payload })
       )
   ),
   HttpApiBuilder.group(ProductApi, "planFiles", (handlers) =>

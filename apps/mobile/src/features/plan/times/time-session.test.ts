@@ -196,36 +196,21 @@ describe("time edit sessions", () => {
     expect(updates()).toHaveLength(2);
   });
 
-  it.each([
-    ["people", false],
-    ["people", true],
-    ["needed slots", false],
-    ["needed slots", true],
-  ])(
-    "reopens with %s facts before reconciliation, pending %s",
-    async (kind, pending) => {
+  it.each([false, true])(
+    "reopens with people facts before reconciliation, pending %s",
+    async (pending) => {
       const { editing, client, time, groups, settle } = await setup(
         undefined,
         pending
       );
       const original = editing();
-      const field =
-        kind === "people"
-          ? "assignedPlanPersonIds"
-          : "assignedNeededPositionIds";
+      const field = "assignedPlanPersonIds";
       const positions = groups.flatMap((group) => group.positions);
-      const id =
-        kind === "people"
-          ? positions
-              .flatMap((position) => position.filledPeople ?? [])
-              .find(
-                (person) => !original.draft[field].includes(person.planPersonId)
-              )?.planPersonId
-          : positions.find(
-              (position) =>
-                position.neededPositionId !== undefined &&
-                !original.draft[field].includes(position.neededPositionId)
-            )?.neededPositionId;
+      const id = positions
+        .flatMap((position) => position.filledPeople ?? [])
+        .find(
+          (person) => !original.draft[field].includes(person.planPersonId)
+        )?.planPersonId;
       if (id === undefined) {
         throw new Error("Unassigned fixture record required");
       }
@@ -722,37 +707,20 @@ describe("time edit sessions", () => {
     expect(updates()).toHaveLength(3);
   });
 
-  it.each([
-    ["people", false],
-    ["people", true],
-    ["needed slots", false],
-    ["needed slots", true],
-  ])(
-    "clears a pending %s assignment on close with scalar change %s",
-    async (kind, scalar) => {
+  it.each([false, true])(
+    "clears a pending people assignment on close with scalar change %s",
+    async (scalar) => {
       const { editing, groups, time, client, settle, updates, savedName } =
         await setup(undefined, true);
       const original = buildEditablePlanTime(time, zone, groups);
       const positions = groups.flatMap((group) => group.positions);
-      const field =
-        kind === "people"
-          ? "assignedPlanPersonIds"
-          : "assignedNeededPositionIds";
-      const id =
-        kind === "people"
-          ? positions
-              .flatMap((position) => position.filledPeople ?? [])
-              .find(
-                (person) =>
-                  !original.assignedPlanPersonIds.includes(person.planPersonId)
-              )?.planPersonId
-          : positions.find(
-              (position) =>
-                position.neededPositionId !== undefined &&
-                !original.assignedNeededPositionIds.includes(
-                  position.neededPositionId
-                )
-            )?.neededPositionId;
+      const field = "assignedPlanPersonIds";
+      const id = positions
+        .flatMap((position) => position.filledPeople ?? [])
+        .find(
+          (person) =>
+            !original.assignedPlanPersonIds.includes(person.planPersonId)
+        )?.planPersonId;
       if (id === undefined) {
         throw new Error("An unassigned fixture record is required");
       }
@@ -794,65 +762,52 @@ describe("time edit sessions", () => {
     }
   );
 
-  it.each(["people", "needed slots"])(
-    "retries refused %s assignments with a scalar edit",
-    async (kind) => {
-      const { editing, groups, time, client, settle, savedName, updates } =
-        await setup(undefined, true);
-      const session = editing();
-      const positions = groups.flatMap((group) => group.positions);
-      const field =
-        kind === "people"
-          ? "assignedPlanPersonIds"
-          : "assignedNeededPositionIds";
-      const id =
-        kind === "people"
-          ? positions
-              .flatMap((position) => position.filledPeople ?? [])
-              .find(
-                (person) => !session.draft[field].includes(person.planPersonId)
-              )?.planPersonId
-          : positions.find(
-              (position) =>
-                position.neededPositionId !== undefined &&
-                !session.draft[field].includes(position.neededPositionId)
-            )?.neededPositionId;
-      if (id === undefined) {
-        throw new Error("An unassigned fixture record is required");
-      }
-      session.change({
-        ...session.draft,
-        [field]: [...session.draft[field], id],
-      });
-      const background = session.save();
-      await settle(0, "refuse");
-      await expect(background).resolves.toBeFalsy();
-      // A stale roster refresh cannot replace the session's acknowledged assignments.
-      session.rosterLoaded(groups);
-      session.change({ ...session.draft, name: "Retry assignment" });
-      session.leave();
-      await settle(1, "accept");
-      await vi.waitFor(async () => {
-        const saved = buildEditablePlanTime(
-          time,
-          zone,
-          await (async () => {
-            const targetClient = client;
-            const input = ids;
-            return await targetClient.run((api) =>
-              api.catalog.teamPositions({
-                params: input,
-                query: {},
-              })
-            );
-          })()
-        );
-        expect(saved[field]).toContain(id);
-        await expect(savedName()).resolves.toBe("Retry assignment");
-      });
-      expect(updates()).toHaveLength(2);
+  it("retries refused people assignments with a scalar edit", async () => {
+    const { editing, groups, time, client, settle, savedName, updates } =
+      await setup(undefined, true);
+    const session = editing();
+    const positions = groups.flatMap((group) => group.positions);
+    const field = "assignedPlanPersonIds";
+    const id = positions
+      .flatMap((position) => position.filledPeople ?? [])
+      .find(
+        (person) => !session.draft[field].includes(person.planPersonId)
+      )?.planPersonId;
+    if (id === undefined) {
+      throw new Error("An unassigned fixture record is required");
     }
-  );
+    session.change({
+      ...session.draft,
+      [field]: [...session.draft[field], id],
+    });
+    const background = session.save();
+    await settle(0, "refuse");
+    await expect(background).resolves.toBeFalsy();
+    // A stale roster refresh cannot replace the session's acknowledged assignments.
+    session.rosterLoaded(groups);
+    session.change({ ...session.draft, name: "Retry assignment" });
+    session.leave();
+    await settle(1, "accept");
+    await vi.waitFor(async () => {
+      const saved = buildEditablePlanTime(
+        time,
+        zone,
+        await (async () => {
+          const targetClient = client;
+          const input = ids;
+          return await targetClient.run((api) =>
+            api.catalog.teamPositions({
+              params: input,
+              query: {},
+            })
+          );
+        })()
+      );
+      expect(saved[field]).toContain(id);
+      await expect(savedName()).resolves.toBe("Retry assignment");
+    });
+    expect(updates()).toHaveLength(2);
+  });
 
   it("sends the first value again after two overlapping saves both fail", async () => {
     const { editing, updates, settle, savedName } = await setup(

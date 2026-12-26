@@ -1,4 +1,5 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { isSameLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
   invertPlanItemEdit,
   reapplyPlanItemEdit,
@@ -9,7 +10,12 @@ import {
   planItemsHaveSameOrder,
   returnPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
-import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
+import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import type {
+  PlanItem,
+  PlanItemLeader,
+} from "@pcobooster/planning-center-models/types";
 
 /** Older changes than this many are forgotten. */
 const HISTORY_LIMIT = 50;
@@ -26,6 +32,9 @@ export type PlanChange =
   | { kind: "move"; itemId: string; order: readonly string[] }
   | { kind: "edit"; edit: PlanItemEdit }
   | { kind: "note"; note: NoteChange }
+  /** Put a song in the item in place of the one it has. */
+  | { kind: "song"; itemId: string; to: PlannedSong }
+  | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
   | { kind: "remove"; itemId: string }
   /** Possible only until the removal reaches Planning Center. */
   | { kind: "restore"; itemId: string };
@@ -50,7 +59,8 @@ const editStep = (
   item: PlanItem | undefined,
   recorded: PlanItemEdit
 ): HistoryStep | null => {
-  if (item === undefined) {
+  // Another song's arrangement and key can't go on this one.
+  if (item === undefined || item.song?.id !== recorded.item.song?.id) {
     return null;
   }
   const edit = reapplyPlanItemEdit(recorded, item);
@@ -79,6 +89,32 @@ const noteStep = (
       };
 };
 
+const songStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "song" }>
+): HistoryStep | null => {
+  const from = item === undefined ? null : plannedSongOf(item);
+  return from === null || from.song.id === change.to.song.id
+    ? null
+    : {
+        itemId: change.itemId,
+        change,
+        inverse: { kind: "song", itemId: change.itemId, to: from },
+      };
+};
+
+const leaderStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "leader" }>
+): HistoryStep | null => {
+  const leads = (item?.leaders ?? []).some((leader) =>
+    isSameLeader(leader, change.leader)
+  );
+  return item === undefined || leads === change.leads
+    ? null
+    : { itemId: item.id, change, inverse: { ...change, leads } };
+};
+
 /** What a recorded change does to the plan as it is now, or null when it would do nothing. */
 export const stepOf = (
   items: PlanItem[],
@@ -102,6 +138,12 @@ export const stepOf = (
     }
     case "note": {
       return noteStep(find(change.note.itemId), change.note);
+    }
+    case "song": {
+      return songStep(find(change.itemId), change);
+    }
+    case "leader": {
+      return leaderStep(find(change.itemId), change);
     }
     case "restore": {
       const { itemId } = change;

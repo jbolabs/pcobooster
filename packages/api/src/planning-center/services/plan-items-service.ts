@@ -16,7 +16,10 @@ import {
 } from "@pcobooster/planning-center-models/json";
 import type { JsonObject } from "@pcobooster/planning-center-models/json";
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
-import type { PCResource } from "@pcobooster/planning-center-models/types";
+import type {
+  PCResource,
+  PlanItemLeader,
+} from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
 const log = moduleLog("planning-center/plan-items");
@@ -295,6 +298,42 @@ export class PlanningCenterPlanItemsService {
     return this.core
       .request(
         `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_notes/${noteId}`,
+        { method: "DELETE" }
+      )
+      .pipe(Effect.asVoid);
+  }
+
+  /** Not in Planning Center's API reference; tried on the sandbox church on 2026-12-26. */
+  createItemAssignment(
+    { serviceTypeId, planId, itemId }: PlanItemAddress,
+    { kind, id }: PlanItemLeader
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_assignments`,
+        {
+          method: "POST",
+          body: {
+            data: {
+              type: "ItemAssignment",
+              attributes: {
+                assignable_type: kind === "person" ? "Person" : "TeamPosition",
+                assignable_id: id,
+              },
+            },
+          },
+        }
+      )
+      .pipe(Effect.asVoid);
+  }
+
+  deleteItemAssignment(
+    { serviceTypeId, planId, itemId }: PlanItemAddress,
+    assignmentId: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/item_assignments/${assignmentId}`,
         { method: "DELETE" }
       )
       .pipe(Effect.asVoid);

@@ -29,6 +29,8 @@ const NO_GROUPS: readonly TeamPositionGroup[] = [];
 interface PlanRef {
   serviceTypeId: string;
   planId: string;
+  /** The plan's sort instant as an ISO string; null when it has none. */
+  dateKey: string | null;
 }
 
 const AssignmentRow = ({
@@ -126,7 +128,11 @@ const PeopleToCheckList = ({
             <Link
               {...linkOptions({
                 to: "/services/$serviceTypeId/plans/$planId/$view",
-                params: { ...plan, view: "lineup" },
+                params: {
+                  serviceTypeId: plan.serviceTypeId,
+                  planId: plan.planId,
+                  view: "lineup",
+                },
               })}
               replace
               className={buttonVariants({ variant: "ghost", size: "sm" })}

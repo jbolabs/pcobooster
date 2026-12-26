@@ -20,6 +20,11 @@ import {
   shiftPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
+import {
+  plannedSongOf,
+  suggestedPlannedSong,
+} from "@pcobooster/planning-center-models/planned-song";
+import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
 import type {
   PlanItem,
   SongCatalogEntry,
@@ -42,6 +47,8 @@ import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useSeenSongs } from "@/hooks/use-seen-songs";
+import { useSetItemLeader } from "@/hooks/use-set-item-leader";
+import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
@@ -74,7 +81,7 @@ import type {
 } from "@/lib/plan-items-query-state";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
-import { savePlanItemEdit } from "@/lib/save-plan-item-edit";
+import { savePlanItemEdit, savePlannedSong } from "@/lib/save-plan-item-edit";
 import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
@@ -131,6 +138,7 @@ export const usePlanTabController = ({
     history.canUndo
   );
   const { mutateAsync: writeNote } = useSetItemNote(serviceTypeId, planId);
+  const { mutateAsync: writeLeader } = useSetItemLeader(serviceTypeId, planId);
   const pendingDeletes = useRef(new Map<string, PendingDelete>());
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -738,6 +746,65 @@ export const usePlanTabController = ({
   };
   const updateItemMutation = useMutation(updateItemOptions);
 
+  const swapSongMutation = useMutation<
+    PlanItem,
+    Error,
+    { item: PlanItem; to: PlannedSong },
+    { snapshot: PlanItemsOptimisticSnapshot | undefined }
+  >({
+    mutationKey: queryKey,
+    scope: mutationScope,
+    mutationFn: async ({ item, to }) => {
+      if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+        throw new Error("A service type and plan must be selected.");
+      }
+      return await savePlannedSong({ serviceTypeId, planId }, item.id, to);
+    },
+    onMutate: async ({ item, to }) => {
+      setPendingItemId(item.id);
+      await queryClient.cancelQueries({ queryKey });
+      return {
+        snapshot: applyPlanItemsOptimisticUpdate(
+          queryClient,
+          queryKey,
+          (current) =>
+            current.map((candidate) =>
+              candidate.id === item.id ? { ...candidate, ...to } : candidate
+            )
+        ),
+      };
+    },
+    onSuccess: (updatedItem) => {
+      changePlanItems(queryClient, queryKey, (current = EMPTY_PLAN_ITEMS) =>
+        replacePlanItem(current, updatedItem)
+      );
+    },
+    onError: (error, _input, context) => {
+      restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
+      toast.error(failureMessage(error, "Couldn’t swap the song."));
+    },
+    onSettled: (_result, error, { item, to }, context) => {
+      discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
+      setPendingItemId(null);
+      settlePlanItems(
+        {
+          kind: "item",
+          songIds: [...(item.song === null ? [] : [item.song.id]), to.song.id],
+          filesChanged: true,
+        },
+        error
+      );
+    },
+  });
+
+  const writeSong = async (itemId: string, to: PlannedSong) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item !== undefined) {
+      await commitPendingDeletes();
+      await swapSongMutation.mutateAsync({ item, to });
+    }
+  };
+
   const writeEdit = async (edit: PlanItemEdit) => {
     await commitPendingDeletes();
     await updateItemMutation.mutateAsync(edit);
@@ -745,6 +812,11 @@ export const usePlanTabController = ({
   const setNote = async (input: SetNoteInput) => {
     await commitPendingDeletes();
     await writeNote(input);
+  };
+
+  const setLeader = async (input: SetLeaderInput) => {
+    await commitPendingDeletes();
+    await writeLeader(input);
   };
 
   /** Saves a change that `inverse` takes back; a refused change leaves nothing to undo. */
@@ -793,6 +865,14 @@ export const usePlanTabController = ({
       }
       case "note": {
         await setNote(change.note);
+        return;
+      }
+      case "song": {
+        await writeSong(change.itemId, change.to);
+        return;
+      }
+      case "leader": {
+        await setLeader(change);
         return;
       }
       case "restore": {
@@ -848,6 +928,34 @@ export const usePlanTabController = ({
     });
   };
 
+  /** Puts a song in an item's place, with the arrangement and key it was last used with. */
+  const swapSong = async (
+    itemId: string,
+    song: SongCatalogEntry,
+    isNew: boolean
+  ) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    const from = item === undefined ? null : plannedSongOf(item);
+    if (
+      from === null ||
+      from.song.id === song.id ||
+      !isNonEmptyString(serviceTypeId)
+    ) {
+      return;
+    }
+    if (isNew) {
+      // As when adding it: nothing has loaded its arrangement yet.
+      await prefetchSongOptions(song.id);
+    }
+    const options =
+      queryClient.getQueryData<SongOptionSet | null>(
+        createSongOptionsQueryOptions(song.id, serviceTypeId).queryKey
+      ) ?? null;
+    await writeUndoable({ kind: "song", itemId, to: from }, async () => {
+      await writeSong(itemId, suggestedPlannedSong(song, options));
+    });
+  };
+
   return {
     items,
     canUndo,
@@ -858,6 +966,14 @@ export const usePlanTabController = ({
         { kind: "note", note: { ...input, content: noteContent(item, input) } },
         async () => {
           await setNote(input);
+        }
+      );
+    },
+    handleSetLeader: async ({ itemId, leader, leads }: SetLeaderInput) => {
+      await writeUndoable(
+        { kind: "leader", itemId, leader, leads: !leads },
+        async () => {
+          await setLeader({ itemId, leader, leads });
         }
       );
     },
@@ -882,6 +998,7 @@ export const usePlanTabController = ({
       });
     },
     addSongToPlan,
+    swapSong,
     removeItem,
     reorderItems: async (nextItems: PlanItem[], movedItemId: string) => {
       await reorderUndoably(nextItems, movedItemId);

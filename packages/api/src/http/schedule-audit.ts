@@ -21,12 +21,18 @@ import { Effect, Exit, Option, Schema } from "effect";
 
 const scheduleLog = moduleLog("schedule");
 
-export type ScheduleOperation = "assign" | "remove" | "updateStatus" | "answer";
+export type ScheduleOperation =
+  | "assign"
+  | "remove"
+  | "updateStatus"
+  | "move"
+  | "answer";
 
 const eventTypes = {
   assign: "schedule_attempt",
   remove: "schedule_remove",
   updateStatus: "schedule_status_change",
+  move: "schedule_move",
   answer: "schedule_answer",
 } as const satisfies Record<ScheduleOperation, string>;
 
@@ -38,8 +44,10 @@ export interface ScheduleActivityFields {
   readonly planId?: string;
   readonly teamId?: string;
   readonly positionId?: string;
+  readonly positionName?: string;
   readonly status?: "C" | "U" | "D";
   readonly oneOff?: boolean;
+  readonly replaces?: { readonly planPersonId: string };
 }
 
 export interface ScheduleAttempt {
@@ -73,12 +81,18 @@ const activityMetadata = ({
   if (input.status !== undefined) {
     metadata.status = input.status;
   }
+  if (operation === "move") {
+    metadata.positionName = input.positionName ?? null;
+  }
   if (operation === "assign" && Exit.isSuccess(exit)) {
     const output = decodeAssignOutput(exit.value);
     if (Option.isSome(output)) {
       metadata.planPersonId = output.value.data.id;
     }
     metadata.oneOff = input.oneOff ?? false;
+  }
+  if (input.replaces !== undefined) {
+    metadata.replacedPlanPersonId = input.replaces.planPersonId;
   }
   const outcome = procedureOutcome(exit);
   if (outcome.kind === "fault" && outcome.fault._tag === "PositionMismatch") {

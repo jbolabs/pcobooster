@@ -10,7 +10,7 @@ import { makeStandIn, standInViewer } from "./stand-in";
 
 const ignoreReport = (): void => undefined;
 
-const rehearse = async (behavior: Parameters<typeof makeStandIn>[0]) => {
+const rehearse = async (behavior?: Parameters<typeof makeStandIn>[0]) => {
   const church = makeStandIn(behavior);
   const check = await runWriteCheck({
     credentials: { applicationId: "stand-in", secret: "stand-in" },
@@ -30,9 +30,7 @@ describe("write check", () => {
   it(
     "makes every change pcobooster can make, then leaves the church as it was",
     async () => {
-      const { outcomes, called } = await rehearse({
-        removalReopensSpot: false,
-      });
+      const { outcomes, called } = await rehearse();
       expect(
         outcomes.filter(({ result }) => result.kind === "failed")
       ).toStrictEqual([]);
@@ -51,14 +49,24 @@ describe("write check", () => {
   );
 
   it(
-    "reports what Planning Center did when it reopens a spot",
+    "answers as Planning Center did on the sandbox",
     async () => {
-      const { outcomes } = await rehearse({ removalReopensSpot: true });
+      const { outcomes } = await rehearse();
       expect(
         named(outcomes, "Does unscheduling someone reopen their spot?")
       ).toStrictEqual({
         kind: "answered",
         answer: "Yes. Open Keys spots: 1, 0 once scheduled, 1 once removed.",
+      });
+      expect(
+        named(
+          outcomes,
+          "Can someone move to another position on the same plan?"
+        )
+      ).toStrictEqual({
+        kind: "answered",
+        answer:
+          "Now on Guitar, keeping their answer (U). Open Guitar spots went from 1 to 0.",
       });
       expect(
         named(outcomes, "What can a Scheduled Viewer read?")
@@ -75,7 +83,6 @@ describe("write check", () => {
     "fails a write Planning Center accepts but ignores, and still cleans up",
     async () => {
       const { outcomes } = await rehearse({
-        removalReopensSpot: false,
         ignoredWrite: "/item_notes/",
       });
       expect(
@@ -93,7 +100,6 @@ describe("write check", () => {
     "changes nothing when the credential is for another church",
     async () => {
       const church = makeStandIn({
-        removalReopensSpot: false,
         organizationId: "42167",
       });
       await expect(
@@ -113,7 +119,7 @@ describe("write check", () => {
 });
 
 const setupGuard = () => {
-  const church = makeStandIn({ removalReopensSpot: false });
+  const church = makeStandIn();
   const guard = makeGuard({
     serviceTypeIds: () => ["1700001"],
     personIds: ["203771585"],

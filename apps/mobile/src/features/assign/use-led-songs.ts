@@ -1,7 +1,7 @@
 import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import {
   keysStartTicked,
-  leadsSongs,
+  isSongLeaderPosition,
   ledSongsOf,
   mayLeadSongs,
   songsToLead,
@@ -135,7 +135,7 @@ export const useLedSongs = ({
   const parts = servicePartsOf(items ?? [], times) ?? [];
   // A backing vocal's keys are only offered: the song keeps its leader's key.
   const startTicked =
-    leadsSongs(slot.position.name) &&
+    isSongLeaderPosition(slot.position.name) &&
     keysStartTicked({
       daysAhead: orgCalendarDaysBetween(now, date, timeZone),
       serviceCount: Math.max(parts.length, 1),

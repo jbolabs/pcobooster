@@ -13,9 +13,10 @@ import {
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
-import { sandboxPeople, sandboxViewer } from "../roster";
+import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
 import {
   assign,
+  awaitRequest,
   CheckFailureError,
   closeSpots,
   expectSame,
@@ -122,7 +123,7 @@ const planTimes: Step = {
 };
 
 const timeAssignments: Step = {
-  name: "Give a time to a team, one person and an open spot",
+  name: "Give a time to a team and one person",
   run: async (context) => {
     const { app, church, place } = context;
     const times = `${planPath(context)}/plan_times`;
@@ -130,10 +131,6 @@ const timeAssignments: Step = {
     if (time === undefined) {
       return skipped("the new plan has no times");
     }
-    await closeSpots(context, "Vocals");
-    const opened = isOk(await openSpot(context, "Vocals"));
-    const spots = `${planPath(context)}/needed_positions`;
-    const [spot] = opened ? await church.list(spots) : [];
     const person = await assign(context, "riley", "Guitar");
     const update = async (
       payload: Parameters<typeof app.api.planTimes.update>[0]["payload"]
@@ -165,19 +162,6 @@ const timeAssignments: Step = {
     await update({ assignedPlanPersonIds: [person] });
     expectSame(await isServing(), true, "Person serves the time");
     await unassign(context, "riley", person);
-
-    if (spot !== undefined) {
-      const spotTime = async () =>
-        relatedId(
-          required(await church.get(`${spots}/${spot.id}`), "open spot"),
-          "time"
-        );
-      await update({ assignedNeededPositionIds: [spot.id] });
-      expectSame(await spotTime(), time.id, "Open spot’s time");
-      await update({ clearedNeededPositionIds: [spot.id] });
-      expectSame(await spotTime(), null, "Open spot’s time");
-      await closeSpots(context, "Vocals");
-    }
     return passed;
   },
 };
@@ -469,6 +453,8 @@ const answerRequests: Step = {
       // eslint-disable-next-line no-await-in-loop -- One person cannot hold both at once.
       const id = await assign(context, "jake", "Keys");
       // eslint-disable-next-line no-await-in-loop -- As above.
+      await awaitRequest(context, "jake", id);
+      // eslint-disable-next-line no-await-in-loop -- As above.
       await app.run((api) =>
         api.mySchedule.answer({
           params: { scheduleId: id },
@@ -600,6 +586,67 @@ const templatePlan: Step = {
   },
 };
 
+const requestDelay: Step = {
+  name: "How soon can someone answer a new request?",
+  run: async (context) => {
+    const { church } = context;
+    const id = await assign(context, "jake", "Keys");
+    const path = `people/${sandboxPeople.jake}/schedules/${id}/accept`;
+    const body = { type: "Schedule", attributes: {} };
+    const { status: early } = await church.write("POST", path, body);
+    if (isOk(early)) {
+      await unassign(context, "jake", id);
+      return answered("At once.");
+    }
+    const seconds = await awaitRequest(context, "jake", id);
+    const { status: later } = await church.write("POST", path, body);
+    await unassign(context, "jake", id);
+    return answered(
+      `Answering at once: ${early}. In their schedule after ${seconds} s, answering then: ${later}.`
+    );
+  },
+};
+
+const spotTime: Step = {
+  name: "Can an open spot be for one time only?",
+  run: async (context) => {
+    const { church, place } = context;
+    const [time] = await church.list(`${planPath(context)}/plan_times`);
+    const link = {
+      time: { data: { type: "PlanTime", id: required(time, "time").id } },
+    };
+    const spots = `${planPath(context)}/needed_positions`;
+    await closeSpots(context, "Vocals");
+    await openSpot(context, "Vocals");
+    const [spot] = await church.list(spots);
+    const moved = await church.write(
+      "PATCH",
+      `${spots}/${required(spot, "open spot").id}`,
+      { type: "NeededPosition", relationships: link }
+    );
+    await closeSpots(context, "Vocals");
+    const added = await church.write("POST", spots, {
+      type: "NeededPosition",
+      attributes: { quantity: 1 },
+      relationships: {
+        ...link,
+        team: { data: { type: "Team", id: place.bandId } },
+        team_position: {
+          data: { type: "TeamPosition", id: sandboxPositions.vocals },
+        },
+      },
+    });
+    const got =
+      added.data === null
+        ? "none"
+        : `for ${text(added.data, "scheduled_to") || "nothing"}, time ${relatedId(added.data, "time") === undefined ? "missing" : "set"}`;
+    await closeSpots(context, "Vocals");
+    return answered(
+      `On a team that serves the whole plan: giving a spot a time answered ${moved.status}; adding a spot with a time answered ${added.status} (${got}).`
+    );
+  },
+};
+
 const spotsAfterRemoval: Step = {
   name: "Does unscheduling someone reopen their spot?",
   run: async (context) => {
@@ -641,20 +688,24 @@ const movePosition: Step = {
     await openSpot(context, "Guitar");
     const id = await assign(context, "avery", "Vocals");
     const before = await openSpots(context, "Guitar");
-    const { status: code } = await context.church.write(
-      "PATCH",
-      `${planPath(context)}/team_members/${id}`,
-      { type: "PlanPerson", attributes: { team_position_name: "Guitar" } }
+    await context.app.run((api) =>
+      api.schedule.move({
+        params: { planPersonId: id },
+        payload: {
+          ...planParams(context),
+          personId: sandboxPeople.avery,
+          teamId: context.place.bandId,
+          positionName: "Guitar",
+        },
+      })
     );
     const moved = required(await member(context, id), "moved person");
     const after = await openSpots(context, "Guitar");
     await unassign(context, "avery", id);
     await closeSpots(context, "Guitar");
-    return moved.attributes.team_position_name === "Guitar"
-      ? answered(
-          `Yes, keeping their answer (${text(moved, "status")}). Open Guitar spots went from ${before} to ${after}.`
-        )
-      : answered(`No. Planning Center answered ${code} and changed nothing.`);
+    return answered(
+      `Now on ${text(moved, "team_position_name")}, keeping their answer (${text(moved, "status")}). Open Guitar spots went from ${before} to ${after}.`
+    );
   },
 };
 
@@ -722,56 +773,133 @@ const swapSong: Step = {
   },
 };
 
-/** The write is not in Planning Center’s API reference, so the likely bodies are tried in turn. */
-const leaderBodies: readonly Omit<WriteBody, "type">[] = [
-  { attributes: { person_id: sandboxPeople.morgan } },
-  {
-    attributes: {
-      assignable_type: "Person",
-      assignable_id: sandboxPeople.morgan,
-    },
-  },
-  {
-    relationships: {
-      assignable: { data: { type: "Person", id: sandboxPeople.morgan } },
-    },
-  },
-  {
-    relationships: {
-      person: { data: { type: "Person", id: sandboxPeople.morgan } },
-    },
-  },
-];
-
-const songLeader: Step = {
-  name: "Can a song’s leader be set?",
+const swapKeeps: Step = {
+  name: "What does an item keep when its song is swapped?",
   run: async (context) => {
-    const { church } = context;
-    const item = await songItem(context);
-    const person = await assign(context, "morgan", "Keys");
-    const path = `${planPath(context)}/items/${item.id}/item_assignments`;
-    const tried: number[] = [];
-    let result: StepResult | undefined;
-    for (const body of leaderBodies) {
-      // eslint-disable-next-line no-await-in-loop -- Stops at the first body that works.
-      const { status: code, data } = await church.write("POST", path, {
-        type: "ItemAssignment",
-        ...body,
+    const { church, scratch, place } = context;
+    const [from, to] = scratch.songs;
+    const { id } = await songItem(context);
+    const path = `${planPath(context)}/items/${id}`;
+    const change = async (attributes: WriteBody["attributes"]) => {
+      const { status: code } = await church.write("PATCH", path, {
+        type: "Item",
+        attributes,
       });
-      tried.push(code);
-      if (isOk(code) && data !== null) {
-        // eslint-disable-next-line no-await-in-loop -- As above.
-        const removed = await church.write("DELETE", `${path}/${data.id}`);
-        result = answered(
-          `Yes, with ${JSON.stringify(body)}. Taking the leader off again ${isOk(removed.status) ? "works" : `answered ${removed.status}`}.`
-        );
-        break;
-      }
+      return {
+        code,
+        item: required(await church.get(path), "changed item"),
+      };
+    };
+    const key = await church.write(
+      "POST",
+      `songs/${from.id}/arrangements/${from.arrangementId}/keys`,
+      { type: "Key", attributes: { name: "Check", starting_key: "G" } }
+    );
+    const person = await assign(context, "morgan", "Keys");
+    const leader = await church.write("POST", `${path}/item_assignments`, {
+      type: "ItemAssignment",
+      attributes: {
+        assignable_type: "Person",
+        assignable_id: sandboxPeople.morgan,
+      },
+    });
+    const [category] = await church.list(
+      `service_types/${place.serviceTypeId}/item_note_categories`
+    );
+    const note = await church.write("POST", `${path}/item_notes`, {
+      type: "ItemNote",
+      attributes: {
+        content: "Quiet start",
+        item_note_category_id: category?.id ?? null,
+      },
+    });
+    const facts = async (item: Awaited<ReturnType<typeof change>>["item"]) => {
+      const notes = await church.list(`${path}/item_notes`);
+      const read = await church.peek(`${path}?include=item_assignments`);
+      return [
+        `key ${relatedId(item, "key") === undefined ? "none" : "set"}`,
+        `own sequence ${JSON.stringify(item.attributes.custom_arrangement_sequence ?? null)}`,
+        `leaders ${read.rows.filter(({ type }) => type === "ItemAssignment").length}`,
+        `notes ${notes.length}`,
+      ].join(", ");
+    };
+    const start = await change({
+      key_id: key.data?.id ?? null,
+      custom_arrangement_sequence: ["Verse 1", "Chorus 1"],
+    });
+    const before = await facts(start.item);
+    const swapped = await change({
+      song_id: to.id,
+      arrangement_id: to.arrangementId,
+    });
+    const after = await facts(swapped.item);
+    const cleared = await change({ custom_arrangement_sequence: [] });
+    const sequence = JSON.stringify(
+      cleared.item.attributes.custom_arrangement_sequence ?? null
+    );
+    if (note.data !== null) {
+      await church.write("DELETE", `${path}/item_notes/${note.data.id}`);
+    }
+    if (leader.data !== null) {
+      await church.write(
+        "DELETE",
+        `${path}/item_assignments/${leader.data.id}`
+      );
     }
     await unassign(context, "morgan", person);
-    return (
-      result ??
-      answered(`Not with the bodies tried (answers ${tried.join(", ")}).`)
+    await change({ song_id: from.id, arrangement_id: from.arrangementId });
+    return answered(
+      `Before: ${before}. After sending only the song and arrangement (${swapped.code}): ${after}. Sending an empty sequence (${cleared.code}) leaves ${sequence}. Setting up answered ${[key, leader, note].map(({ status: code }) => code).join(", ")}.`
+    );
+  },
+};
+
+const songLeader: Step = {
+  name: "Choose a song’s leader and take them off",
+  run: async (context) => {
+    const { id: itemId } = await songItem(context);
+    const person = await assign(context, "morgan", "Keys");
+    const leader = { kind: "person", id: sandboxPeople.morgan } as const;
+    const set = async (leads: boolean) => {
+      await context.app.run((api) =>
+        api.planItems.setLeader({
+          params: { ...planParams(context), itemId },
+          payload: { leader, leads },
+        })
+      );
+      const items = await context.app.run((api) =>
+        api.planItems.list({ params: planParams(context) })
+      );
+      return items.find(({ id }) => id === itemId)?.leaders ?? [];
+    };
+    const chosen = await set(true);
+    const after = await set(false);
+    await unassign(context, "morgan", person);
+    expectSame(chosen, [leader], "Leaders once chosen");
+    expectSame(after, [], "Leaders once taken off");
+    return passed;
+  },
+};
+
+const positionLeads: Step = {
+  name: "Can a position lead a song, with nobody named?",
+  run: async (context) => {
+    const { church } = context;
+    const { id } = await songItem(context);
+    const path = `${planPath(context)}/items/${id}/item_assignments`;
+    const { status: code, data } = await church.write("POST", path, {
+      type: "ItemAssignment",
+      attributes: {
+        assignable_type: "TeamPosition",
+        assignable_id: sandboxPositions.keys,
+      },
+    });
+    if (data === null) {
+      return answered(`No. Planning Center answered ${code}.`);
+    }
+    const removed = await church.write("DELETE", `${path}/${data.id}`);
+    return answered(
+      `Yes (${code}). Taking it off again answered ${removed.status}.`
     );
   },
 };
@@ -976,11 +1104,15 @@ export const steps: readonly Step[] = [
   blockDays,
   copyPlan,
   templatePlan,
+  requestDelay,
+  spotTime,
   spotsAfterRemoval,
   movePosition,
   swapPeople,
   swapSong,
+  swapKeeps,
   songLeader,
+  positionLeads,
   blockSomeoneElse,
   reminders,
   lastSung,

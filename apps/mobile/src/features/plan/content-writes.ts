@@ -183,13 +183,12 @@ export class PlanContentWriter {
     zone: string,
     acknowledged = false
   ): TimeAssignments {
-    const { assignedNeededPositionIds, assignedPlanPersonIds } =
-      buildEditablePlanTime(
-        time,
-        zone,
-        acknowledged ? this.roster.acknowledged : this.roster.current
-      );
-    return { assignedNeededPositionIds, assignedPlanPersonIds };
+    const { assignedPlanPersonIds } = buildEditablePlanTime(
+      time,
+      zone,
+      acknowledged ? this.roster.acknowledged : this.roster.current
+    );
+    return { assignedPlanPersonIds };
   }
 
   observeRoster(groups: TeamPositionGroup[]): void {
@@ -416,10 +415,7 @@ export class PlanContentWriter {
 
   async createTime(
     input: TimeCreate,
-    assignments?: Pick<
-      TimeUpdate,
-      "assignedNeededPositionIds" | "assignedPlanPersonIds"
-    >
+    assignments?: Pick<TimeUpdate, "assignedPlanPersonIds">
   ): Promise<boolean> {
     this.serial += 1;
     const pending: PlanTime = {
@@ -462,10 +458,7 @@ export class PlanContentWriter {
             })
           );
           this.placeholders.land(pending.id, saved.id);
-          if (
-            (assignments?.assignedNeededPositionIds?.length ?? 0) === 0 &&
-            (assignments?.assignedPlanPersonIds?.length ?? 0) === 0
-          ) {
+          if ((assignments?.assignedPlanPersonIds?.length ?? 0) === 0) {
             return [...times, saved];
           }
           try {
@@ -587,7 +580,6 @@ export class PlanContentWriter {
       times.filter((time) => time.id !== this.placeholders.resolve(planTimeId));
     const clear = (groups: TeamPositionGroup[]) =>
       replaceTimeAssignments(groups, this.placeholders.resolve(planTimeId), {
-        assignedNeededPositionIds: [],
         assignedPlanPersonIds: [],
       });
     const roster = this.roster.stage(clear);

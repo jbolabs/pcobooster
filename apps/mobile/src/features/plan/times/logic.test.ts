@@ -216,7 +216,6 @@ describe("plan time rules", () => {
 
 describe("the time editor's labels", () => {
   const nobody = {
-    assignedNeededPositionIds: [],
     assignedPlanPersonIds: [],
     assignedPositionIds: [],
     assignedTeamIds: [],
@@ -230,16 +229,6 @@ describe("the time editor's labels", () => {
         assignedTeamIds: ["7"],
       })
     ).toBe("1 team, 2 people");
-  });
-
-  it("counts plan slots as positions", () => {
-    expect(
-      assignmentSummary({
-        ...nobody,
-        assignedNeededPositionIds: ["1"],
-        assignedPositionIds: ["2"],
-      })
-    ).toBe("2 positions");
   });
 
   it("says when a time is for no one", () => {

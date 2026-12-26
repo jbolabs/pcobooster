@@ -288,14 +288,29 @@ const PersonRowContent = ({
   );
 };
 
+/** The seat to pick someone for in place: on `edit` lists, for a plan ahead with a roster. */
+const pickerSeatFor = (
+  { personAction, planId, serviceTypeId, upcomingDateKey }: RosterContext,
+  position: TeamPosition
+): PickerSeat | null =>
+  personAction === "edit" &&
+  planId !== null &&
+  serviceTypeId !== null &&
+  upcomingDateKey !== null &&
+  usesRoster(position)
+    ? { serviceTypeId, planId, dateKey: upcomingDateKey, position }
+    : null;
+
 const EditablePersonRow = ({
   context,
   person,
+  position,
   otherAssignments,
   slot,
 }: {
   context: RosterContext;
   person: FilledPositionPerson;
+  position: TeamPosition;
   otherAssignments: readonly PlanAssignment[];
   slot: SlotRef;
 }) => {
@@ -339,6 +354,8 @@ const EditablePersonRow = ({
         planId={context.planId}
         teamId={slot.teamId}
         positionId={slot.positionId}
+        group={context.groups.find(({ teamId }) => teamId === slot.teamId)}
+        seat={pickerSeatFor(context, position)}
       />
     </>
   );
@@ -505,19 +522,6 @@ const OpenSlotsRow = ({
   );
 };
 
-/** The seat to pick someone for in place: on `edit` lists, for a plan ahead with a roster. */
-const pickerSeatFor = (
-  { personAction, planId, serviceTypeId, upcomingDateKey }: RosterContext,
-  position: TeamPosition
-): PickerSeat | null =>
-  personAction === "edit" &&
-  planId !== null &&
-  serviceTypeId !== null &&
-  upcomingDateKey !== null &&
-  usesRoster(position)
-    ? { serviceTypeId, planId, dateKey: upcomingDateKey, position }
-    : null;
-
 /** The position's name; pressing it finds people, unless the team is only shown. */
 const PositionName = ({
   position,
@@ -562,11 +566,13 @@ const PositionName = ({
 const PersonRow = ({
   context,
   person,
+  position,
   slot,
   selectProps,
 }: {
   context: RosterContext;
   person: FilledPositionPerson;
+  position: TeamPosition;
   slot: SlotRef;
   selectProps: { onClick: () => void };
 }) => {
@@ -582,7 +588,12 @@ const PersonRow = ({
     return <ReadPersonRow {...shared} />;
   }
   return context.personAction === "edit" ? (
-    <EditablePersonRow context={context} slot={slot} {...shared} />
+    <EditablePersonRow
+      context={context}
+      position={position}
+      slot={slot}
+      {...shared}
+    />
   ) : (
     <SelectPersonRow
       positionName={positionName}
@@ -658,6 +669,7 @@ const PositionRows = ({
             <PersonRow
               context={context}
               person={person}
+              position={position}
               slot={slot}
               selectProps={selectProps}
             />

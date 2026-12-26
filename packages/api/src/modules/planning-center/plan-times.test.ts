@@ -22,17 +22,6 @@ const createFixture = () => {
   const deletePlanTimeMock = vi
     .fn<PlanTimeDependencies["plansService"]["deletePlanTime"]>()
     .mockReturnValue(Effect.void);
-  const updateServiceTypePlanNeededPositionTimeMock = vi
-    .fn<
-      PlanTimeDependencies["catalogService"]["updateServiceTypePlanNeededPositionTime"]
-    >()
-    .mockReturnValue(
-      Effect.succeed({
-        id: "needed-1",
-        type: "NeededPosition",
-        attributes: {},
-      })
-    );
   const getPlanTeamMembersMock =
     vi.fn<PlanTimeDependencies["peopleService"]["getPlanTeamMembers"]>();
   const updatePlanPersonTimesMock = vi
@@ -62,17 +51,12 @@ const createFixture = () => {
         invalidatePlanTimeSensitiveReadCachesMock,
       invalidatePlanWindowRosters: invalidatePlanWindowRostersMock,
     },
-    catalogService: {
-      updateServiceTypePlanNeededPositionTime:
-        updateServiceTypePlanNeededPositionTimeMock,
-    },
   } satisfies PlanTimeDependencies;
   return {
     getPlanTimesMock,
     createPlanTimeMock,
     updatePlanTimeMock,
     deletePlanTimeMock,
-    updateServiceTypePlanNeededPositionTimeMock,
     getPlanTeamMembersMock,
     updatePlanPersonTimesMock,
     invalidatePlanTimeSensitiveReadCachesMock,
@@ -147,9 +131,6 @@ describe("plan-times module", () => {
   let deletePlanTimeMock: ReturnType<
     typeof createFixture
   >["deletePlanTimeMock"];
-  let updateServiceTypePlanNeededPositionTimeMock: ReturnType<
-    typeof createFixture
-  >["updateServiceTypePlanNeededPositionTimeMock"];
   let getPlanTeamMembersMock: ReturnType<
     typeof createFixture
   >["getPlanTeamMembersMock"];
@@ -170,7 +151,6 @@ describe("plan-times module", () => {
       createPlanTimeMock,
       updatePlanTimeMock,
       deletePlanTimeMock,
-      updateServiceTypePlanNeededPositionTimeMock,
       getPlanTeamMembersMock,
       updatePlanPersonTimesMock,
       invalidatePlanTimeSensitiveReadCachesMock,
@@ -353,48 +333,6 @@ describe("plan-times module", () => {
     expect(invalidatePlanWindowRostersMock).toHaveBeenCalledWith();
   });
 
-  it("patches plan-level needed position time overrides", async () => {
-    updatePlanTimeMock.mockReturnValue(
-      Effect.succeed<SuccessOf<typeof updatePlanTimeMock>>({
-        id: "time-1",
-        type: "PlanTime",
-        attributes: {
-          name: "Updated",
-          starts_at: "2026-05-24T16:30:00.000Z",
-          time_type: "rehearsal",
-        },
-      })
-    );
-
-    await expect(
-      Effect.runPromise(
-        updatePlanTime(
-          {
-            serviceTypeId: "st-1",
-            planId: "plan-1",
-            planTimeId: "time-1",
-            assignedNeededPositionIds: ["needed-1"],
-            clearedNeededPositionIds: ["needed-2"],
-          },
-          dependencies
-        )
-      )
-    ).resolves.toMatchObject({ id: "time-1", timeType: "rehearsal" });
-
-    expect(updateServiceTypePlanNeededPositionTimeMock).toHaveBeenCalledWith(
-      "st-1",
-      "plan-1",
-      "needed-1",
-      "time-1"
-    );
-    expect(updateServiceTypePlanNeededPositionTimeMock).toHaveBeenCalledWith(
-      "st-1",
-      "plan-1",
-      "needed-2",
-      null
-    );
-  });
-
   it("waits for sibling writes before invalidating after a partial failure", async () => {
     updatePlanTimeMock.mockReturnValue(
       Effect.succeed<SuccessOf<typeof updatePlanTimeMock>>({
@@ -408,7 +346,16 @@ describe("plan-times module", () => {
       })
     );
     const lateWrite = Promise.withResolvers<PCResource>();
-    updateServiceTypePlanNeededPositionTimeMock
+    getPlanTeamMembersMock.mockReturnValue(
+      Effect.succeed<SuccessOf<typeof getPlanTeamMembersMock>>({
+        data: [
+          planPerson("pp-1", "person-1", "team-1", "Vocal", "U", []),
+          planPerson("pp-2", "person-2", "team-1", "Guitar", "U", []),
+        ],
+        included: [team("team-1", "Band")],
+      })
+    );
+    updatePlanPersonTimesMock
       .mockReturnValueOnce(
         Effect.fail(
           new PlanningCenterApiError({
@@ -426,23 +373,21 @@ describe("plan-times module", () => {
             serviceTypeId: "st-1",
             planId: "plan-1",
             planTimeId: "time-1",
-            assignedNeededPositionIds: ["needed-1", "needed-2"],
+            assignedPlanPersonIds: ["pp-1", "pp-2"],
           },
           dependencies
         )
       )
     );
     await vi.waitFor(() => {
-      expect(updateServiceTypePlanNeededPositionTimeMock).toHaveBeenCalledTimes(
-        2
-      );
+      expect(updatePlanPersonTimesMock).toHaveBeenCalledTimes(2);
     });
     expect(invalidatePlanTimeSensitiveReadCachesMock).not.toHaveBeenCalled();
     expect(invalidatePlanWindowRostersMock).not.toHaveBeenCalled();
 
     lateWrite.resolve({
-      id: "needed-2",
-      type: "NeededPosition",
+      id: "pp-2",
+      type: "PlanPerson",
       attributes: {},
     });
 
