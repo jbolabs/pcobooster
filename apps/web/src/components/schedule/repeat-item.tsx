@@ -40,7 +40,7 @@ const RepeatItemForm = ({
   serviceTypeId: string;
   onClose: () => void;
 }) => {
-  const { items, plans, loading, failure } = useRepeatedItems(
+  const { items, along, plans, loading, failure } = useRepeatedItems(
     item,
     planId,
     later,
@@ -51,7 +51,11 @@ const RepeatItemForm = ({
   const repeatOnce = useMutateOnce(repeat);
   return (
     <LaterPlansForm
-      source={item.title || "Untitled item"}
+      source={
+        along === 0
+          ? item.title || "Untitled item"
+          : `${item.title || "Untitled section"} and ${along} ${along === 1 ? "row" : "rows"}`
+      }
       verb="Add"
       rows={plans.map(({ plan, repeated }) => ({
         plan,
@@ -92,11 +96,14 @@ export const RepeatItem = ({
   item,
   serviceTypeId,
   planId,
+  isSection,
   inSheet,
 }: {
   item: PlanItem;
   serviceTypeId: string | null;
   planId: string | null;
+  /** A header with rows under it, which go along. */
+  isSection: boolean;
   /** On a phone, a full-width button among the sheet's actions. */
   inSheet: boolean;
 }) => {
@@ -110,6 +117,7 @@ export const RepeatItem = ({
   ) {
     return null;
   }
+  const label = isSection ? "Use section on other plans" : "Use on other plans";
   const handleOpen = () => {
     setOpen(true);
   };
@@ -123,17 +131,17 @@ export const RepeatItem = ({
           onClick={handleOpen}
         >
           <CalendarSync />
-          Use on other plans
+          {label}
         </Button>
       ) : (
         <HoverLabel
-          label="Use on other plans"
+          label={label}
           trigger={
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Use on other plans"
+              aria-label={label}
               onClick={handleOpen}
             />
           }

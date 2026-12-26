@@ -369,6 +369,7 @@ const PaneHeader = ({
             item={item}
             serviceTypeId={move.serviceTypeId}
             planId={move.planId}
+            isSection={section !== null}
             inSheet={false}
           />
         ) : null}
@@ -532,6 +533,7 @@ const SheetActions = ({
             item={item}
             serviceTypeId={move.serviceTypeId}
             planId={move.planId}
+            isSection={section !== null}
           />
         ) : null}
         {canEdit ? (
