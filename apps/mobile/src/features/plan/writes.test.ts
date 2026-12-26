@@ -648,6 +648,32 @@ describe("schedule writes settle the candidate reads", () => {
     return { ...base, candidatesKey, historyKey, slotOf, rowsOf };
   };
 
+  it("leaves out the rosters it has when the next plan opens, except the one that changed", async () => {
+    const { writer, position, cache, context, transport } = await seeded();
+    const sent: unknown[] = [];
+    const handle = transport.handle.bind(transport);
+    vi.spyOn(transport, "handle").mockImplementation(async (tag, payload) => {
+      if (tag === "people.planWindowHistory") {
+        sent.push(payload);
+      }
+      return await handle(tag, payload);
+    });
+    const knownPlans = async (date: string) => {
+      sent.length = 0;
+      await cache.query(assignReads.history(context, date));
+      return new Set(JSON.stringify(sent).match(/\b88\d{7}\b/gu));
+    };
+    const before = await knownPlans("2026-10-11T16:00:00.000Z");
+    await writer.assign(hayden, position, "Band", false);
+    const after = await knownPlans("2026-10-18T16:00:00.000Z");
+
+    expect({
+      before: before.has(ids.planId),
+      after: after.has(ids.planId),
+      neighbor: after.has("881261011"),
+    }).toStrictEqual({ before: true, after: false, neighbor: true });
+  });
+
   it("schedules the candidate at once, keeps the real id, and invalidates candidates, history, and history details on settle", async () => {
     const {
       writer,
