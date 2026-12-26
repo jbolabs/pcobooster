@@ -311,16 +311,6 @@ export class PlanningCenterPeopleService {
     this.caches = caches;
   }
 
-  getPeopleFromTeam(
-    teamId: string
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return this.core.fetchAll(
-      `/services/v2/teams/${teamId}/people?include=person`,
-      {},
-      10
-    );
-  }
-
   getPerson(personId: string): Effect.Effect<PCResource, PlanningCenterError> {
     return cachedRead(
       this.caches.people,
@@ -371,16 +361,6 @@ export class PlanningCenterPeopleService {
       () =>
         this.core.fetchAll("/people/v2/people", {}, Number.POSITIVE_INFINITY)
     ).pipe(Effect.map((people) => structuredClone(people)));
-  }
-
-  getPersonTeamPositions(
-    personId: string
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return this.core.fetchAll(
-      `/services/v2/people/${personId}/person_team_position_assignments?include=team_position`,
-      {},
-      10
-    );
   }
 
   getAllPeopleFromTeams(): Effect.Effect<

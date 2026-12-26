@@ -30,6 +30,7 @@ import { readSongFile } from "@pcobooster/api/modules/assistant/song-files";
 import type { FeatureFlags } from "@pcobooster/api/modules/feature-flags/feature-flags";
 import { PlanningCenterRatePacer } from "@pcobooster/api/planning-center/rate-pacer";
 import { emptyUpdateStore } from "@pcobooster/api/testing/mobile-updates";
+import { planningCenterRefusal } from "@pcobooster/api/testing/planning-center-addresses";
 import { testServer, testServerConfig } from "@pcobooster/api/testing/server";
 import type { JsonValue } from "@pcobooster/planning-center-models/json";
 import * as Alchemy from "alchemy";
@@ -507,6 +508,10 @@ const readFixtureSongFile = (bytes: ArrayBuffer) =>
 
 const fakePlanningCenter = (latencyMs: number | null): HttpClient.HttpClient =>
   HttpClient.make((request: HttpClientRequest.HttpClientRequest, url: URL) => {
+    const refusal = planningCenterRefusal(request.method, url);
+    if (refusal !== null) {
+      return Effect.die(new Error(refusal));
+    }
     if (url.pathname.includes("subrequest-limit")) {
       return workerSubrequestRefusal(request);
     }

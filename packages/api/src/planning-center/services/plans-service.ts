@@ -135,20 +135,6 @@ export class PlanningCenterPlansService {
     this.caches = caches;
   }
 
-  getPlans(
-    serviceTypeId: string,
-    params: Record<string, string> = {}
-  ): Effect.Effect<PCResource[], PlanningCenterError> {
-    return Effect.map(
-      this.core.fetchFirstPages(
-        `/services/v2/service_types/${serviceTypeId}/plans`,
-        { ...params, order: "-sort_date" },
-        3
-      ),
-      ({ data }) => data
-    );
-  }
-
   /**
    * One page of plans in the given order, for finding the plans next to one plan. Planning
    * Center's response time grows with the page size (a page of 100 past plans takes seconds),

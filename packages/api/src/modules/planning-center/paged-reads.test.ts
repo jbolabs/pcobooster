@@ -117,10 +117,6 @@ const fakePlanningCenter = (org: FakeOrg) => {
       offset,
       credential: request.headers.get("authorization") ?? "",
     });
-    // Planning Center answers a plan's times only through its service type.
-    if (/^\/services\/v2\/plans\/[^/]+\/plan_times$/u.test(url.pathname)) {
-      return new Response(null, { status: 302 });
-    }
     const resource = org.resources.get(url.pathname);
     if (resource !== undefined) {
       return Response.json({ data: resource });

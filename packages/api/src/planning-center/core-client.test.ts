@@ -15,7 +15,7 @@ import { PlanningCenterRatePacer } from "@pcobooster/api/planning-center/rate-pa
 import { PlanningCenterRequestAccounting } from "@pcobooster/api/planning-center/request-accounting";
 import { SEND_PERMIT_POLL_MS } from "@pcobooster/api/planning-center/send-lane";
 import { PLANNING_CENTER_USER_AGENT } from "@pcobooster/api/planning-center/user-agent";
-import { httpClientFor } from "@pcobooster/api/testing/http-client";
+import { anyAddressHttpClientFor } from "@pcobooster/api/testing/http-client";
 import { recordLogs } from "@pcobooster/api/testing/logs";
 import { testPlanningCenterToken } from "@pcobooster/api/testing/server";
 import type { JsonValue } from "@pcobooster/planning-center-models/json";
@@ -137,7 +137,7 @@ const titledSongsPageUrl = (offset: number) =>
 const basicClient = (fetch: FetchMock): PlanningCenterCoreClient =>
   createBasicPlanningCenterClient(
     testPlanningCenterToken,
-    httpClientFor(fetch)
+    anyAddressHttpClientFor(fetch)
   );
 
 const run = async <Value>(
@@ -191,7 +191,7 @@ describe(PlanningCenterCoreClient, () => {
     const fetch = fetchMock().mockResolvedValue(jsonResponse({ data: person }));
     const client = new PlanningCenterCoreClient(
       { kind: "bearer", accessToken: "selected-account-token" },
-      { httpClient: httpClientFor(fetch) }
+      { httpClient: anyAddressHttpClientFor(fetch) }
     );
     await run(client.fetch("/services/v2/people/1"));
     const headers = requestHeaders(fetch);
@@ -216,7 +216,7 @@ describe(PlanningCenterCoreClient, () => {
       () =>
         new PlanningCenterCoreClient(
           { kind: "bearer", accessToken },
-          { httpClient: httpClientFor(fetchMock()) }
+          { httpClient: anyAddressHttpClientFor(fetchMock()) }
         )
     ).toThrow("requires a non-empty access token");
   });
@@ -225,7 +225,7 @@ describe(PlanningCenterCoreClient, () => {
     const fetch = fetchMock().mockResolvedValue(jsonResponse({ data: person }));
     const client = createBasicPlanningCenterClient(
       { applicationId: "client", secret: "pat" },
-      httpClientFor(fetch)
+      anyAddressHttpClientFor(fetch)
     );
     await run(client.fetch("/services/v2/people/1"));
     expect(requestHeaders(fetch).get("Authorization")).toBe(
@@ -257,7 +257,7 @@ describe(PlanningCenterCoreClient, () => {
     const fetch = fetchMock().mockResolvedValue(jsonResponse({ data: person }));
     const client = new PlanningCenterCoreClient(
       { kind: "basic", applicationId: "demo", secret: "demo-pat" },
-      { httpClient: httpClientFor(fetch), readOnly: true }
+      { httpClient: anyAddressHttpClientFor(fetch), readOnly: true }
     );
 
     await expect(
@@ -286,7 +286,7 @@ describe(PlanningCenterCoreClient, () => {
     const fetch = fetchMock().mockResolvedValue(jsonResponse({ data: person }));
     const client = new PlanningCenterCoreClient(
       { kind: "basic", applicationId: "demo", secret: "demo-pat" },
-      { httpClient: httpClientFor(fetch), readOnly: true }
+      { httpClient: anyAddressHttpClientFor(fetch), readOnly: true }
     );
 
     await expect(
@@ -1100,7 +1100,7 @@ const withLimits =
 const pacedClient = (fetch: FetchMock): PlanningCenterCoreClient =>
   new PlanningCenterCoreClient(
     { kind: "bearer", accessToken: "paced-account-token" },
-    { httpClient: httpClientFor(fetch) }
+    { httpClient: anyAddressHttpClientFor(fetch) }
   );
 
 describe("Planning Center pacing and accounting", () => {
