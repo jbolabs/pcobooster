@@ -1,9 +1,9 @@
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 
 export const findIncluded = (
-  included: PCResource[] | undefined,
+  included: readonly PCResource[] | undefined,
   type: string,
-  id: string
+  id: string | undefined
 ): PCResource | undefined =>
   included?.find((item) => item.type === type && item.id === id);
 

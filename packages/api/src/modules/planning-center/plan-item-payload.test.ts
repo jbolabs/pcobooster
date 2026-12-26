@@ -192,6 +192,20 @@ describe("plan item payload helpers", () => {
     });
   });
 
+  it("takes a song's own order off when it is empty, and leaves it alone when unsent", () => {
+    expect([
+      buildPlanItemAttributes({
+        serviceTypeId: "service-1",
+        songId: "song-1",
+        customArrangementSequence: [],
+      }),
+      buildPlanItemAttributes({ serviceTypeId: "service-1", songId: "song-1" }),
+    ]).toStrictEqual([
+      { song_id: "song-1", custom_arrangement_sequence: [] },
+      { song_id: "song-1" },
+    ]);
+  });
+
   it("encodes header items explicitly and generic items implicitly", () => {
     expect(
       buildPlanItemAttributes({

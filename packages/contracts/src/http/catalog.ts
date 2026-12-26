@@ -222,6 +222,11 @@ export const catalog = planningCenterGroup(
     payload: Struct.omit(updatePlanInputSchema.fields, PLAN),
     success: planTitlesSchema,
   }),
+  /** Undoes `createPlan`: refused for a plan that is no longer new, or has someone on it. */
+  write.delete("deleteNewPlan", "/service-types/:serviceTypeId/plans/:planId", {
+    params: planInputSchema.fields,
+    success: Schema.Struct({ success: Schema.Literal(true) }),
+  }),
   /** In the church's own order; empty when the plan has no notes. */
   read("planNotes", "/service-types/:serviceTypeId/plans/:planId/notes", {
     params: planInputSchema.fields,

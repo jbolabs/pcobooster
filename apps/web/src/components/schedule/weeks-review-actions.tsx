@@ -50,10 +50,13 @@ const ROTATION_LABELS: Record<Rotation, string> = {
   month: "Same week each month",
 };
 
+const POSITION_VALUE = "position";
+
 /** Limits a review to one team; nothing to choose when there is only one. */
 export const ReviewTeamSelect = ({
   label,
   teamId,
+  position = null,
   teams,
   disabled,
   onChange,
@@ -61,6 +64,8 @@ export const ReviewTeamSelect = ({
   label: string;
   /** Every team when null. */
   teamId: string | null;
+  /** The one position it is limited to; a choice only until another is made. */
+  position?: { name: string } | null;
   teams: readonly { id: string; name: string }[];
   disabled: boolean;
   onChange: (teamId: string | null) => void;
@@ -69,12 +74,17 @@ export const ReviewTeamSelect = ({
     <NativeSelect
       aria-label={label}
       className="min-w-0 max-md:flex-2"
-      value={teamId ?? ""}
+      value={position === null ? (teamId ?? "") : POSITION_VALUE}
       disabled={disabled}
       onChange={(event) => {
         onChange(event.target.value || null);
       }}
     >
+      {position === null ? null : (
+        <NativeSelectOption value={POSITION_VALUE}>
+          {position.name}
+        </NativeSelectOption>
+      )}
       <NativeSelectOption value="">All teams</NativeSelectOption>
       {teams.map(({ id, name }) => (
         <NativeSelectOption key={id} value={id}>

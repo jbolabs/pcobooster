@@ -387,6 +387,25 @@ export class PlanningCenterPlansService {
       );
   }
 
+  deletePlan(
+    serviceTypeId: string,
+    planId: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(`/services/v2/service_types/${serviceTypeId}/plans/${planId}`, {
+        method: "DELETE",
+      })
+      .pipe(
+        Effect.asVoid,
+        // A failed answer can still have deleted it, so the ranges are read again either way.
+        Effect.ensuring(
+          Effect.sync(() => {
+            this.invalidatePlanRanges(serviceTypeId);
+          })
+        )
+      );
+  }
+
   /** The notes on the plan itself, oldest first, with the categories they are filed under. */
   getPlanNotes(
     serviceTypeId: string,

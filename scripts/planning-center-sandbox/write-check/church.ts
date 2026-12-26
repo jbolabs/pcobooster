@@ -354,6 +354,23 @@ export const awaitRequest = async (
   );
 };
 
+/**
+ * Puts a new request in the person's own schedule. A team that prepares its emails keeps requests
+ * out of it until someone sends them; this lets the request through without sending anything.
+ */
+export const releaseRequest = async (
+  context: CheckContext,
+  person: PersonName,
+  planPersonId: string
+): Promise<number> => {
+  await context.church.write(
+    "PATCH",
+    `${planPath(context)}/team_members/${planPersonId}`,
+    { type: "PlanPerson", attributes: { prepare_notification: false } }
+  );
+  return await awaitRequest(context, person, planPersonId);
+};
+
 export const unassign = async (
   context: CheckContext,
   person: PersonName,

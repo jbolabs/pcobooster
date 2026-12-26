@@ -1,5 +1,6 @@
 import {
   isSameSectionOrder,
+  ownSectionOrder,
   sectionChoices,
 } from "@pcobooster/planning-center-models/section-order";
 import { describe, expect, it } from "vitest";
@@ -45,5 +46,15 @@ describe(isSameSectionOrder, () => {
     expect(isSameSectionOrder(["Chorus"], ["Chorus 1"])).toBeTruthy();
     expect(isSameSectionOrder(["Chorus"], ["Chorus 2"])).toBeFalsy();
     expect(isSameSectionOrder(["Chorus"], ["Chorus", "Tag"])).toBeFalsy();
+  });
+});
+
+describe(ownSectionOrder, () => {
+  it("keeps an order only while it differs from the song's usual one", () => {
+    const usual = ["Verse 1", "Chorus 1", "Bridge"];
+    expect([
+      ownSectionOrder(["Verse", "Chorus"], usual),
+      ownSectionOrder(["Verse", "Chorus", "Bridge"], usual),
+    ]).toStrictEqual([["Verse", "Chorus"], []]);
   });
 });

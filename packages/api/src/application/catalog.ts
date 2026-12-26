@@ -10,6 +10,7 @@ import { OrganizationTimeZone } from "@pcobooster/api/application/planning-cente
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
 import { PlanningCenterPlans } from "@pcobooster/api/application/planning-center/plans";
 import { requestPresentationDependencies } from "@pcobooster/api/application/presentation";
+import { deleteNewPlan } from "@pcobooster/api/modules/planning-center/delete-new-plan";
 import {
   getAdjacentPlans,
   getPlanDetails,
@@ -114,6 +115,20 @@ export const createCatalogPlan = (
     const plansService = yield* PlanningCenterPlans;
     yield* ensureRequestIsOpen;
     return yield* createPlan(input, plansService);
+  }).pipe(withPlanningCenterFaults);
+
+export const deleteCatalogNewPlan = (
+  input: PlanInput
+): Effect.Effect<
+  { readonly success: true },
+  ApplicationFault,
+  PlanningCenterPlans | RequestContext
+> =>
+  Effect.gen(function* deletePlan() {
+    const plansService = yield* PlanningCenterPlans;
+    yield* ensureRequestIsOpen;
+    yield* deleteNewPlan(input, plansService);
+    return { success: true } as const;
   }).pipe(withPlanningCenterFaults);
 
 export const updateCatalogPlan = (

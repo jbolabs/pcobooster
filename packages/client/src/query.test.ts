@@ -83,6 +83,7 @@ describe(callForQuery, () => {
       | "candidateDetails"
       | "search"
       | "teamPositions"
+      | "positions"
       | "blockedTimes"
       | "pastPlans"
       | "blockouts"

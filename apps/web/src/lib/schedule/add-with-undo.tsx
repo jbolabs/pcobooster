@@ -1,3 +1,4 @@
+import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -46,13 +47,14 @@ const announceAdded = (
 /**
  * Adds someone to a position. It runs outside any component, because the row that was pressed
  * goes away as soon as its last open slot is filled. With `announce`, for a page that doesn't
- * list who is on a position, a toast names them and can take them off again.
+ * list who is on a position, a toast names them and can take them off again. Answers whether
+ * they were added.
  */
 export const addWithUndo = async (
   queryClient: QueryClient,
   input: AssignPersonInput,
   announce: boolean
-): Promise<void> => {
+): Promise<boolean> => {
   try {
     const { data } = await queryClient
       .getMutationCache()
@@ -61,11 +63,17 @@ export const addWithUndo = async (
     if (announce) {
       announceAdded(queryClient, input, data.id);
     }
+    return true;
   } catch (error) {
+    // Where the list shows them, it is already right.
+    if (error instanceof AlreadyScheduled && !announce) {
+      return true;
+    }
     toast.error(
       error instanceof Error
         ? formatScheduleClientError(error)
         : "Couldn’t schedule them."
     );
+    return false;
   }
 };

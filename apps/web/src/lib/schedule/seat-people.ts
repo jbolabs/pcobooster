@@ -58,7 +58,7 @@ export const seatPeopleQueryOptions = (
   seat: PickerSeat
 ) =>
   queryOptions({
-    queryKey: queryKeys.lineupCandidates([seatKey(seat)]),
+    queryKey: queryKeys.seatPeople(seatKey(seat)),
     queryFn: async () => await loadSeatPeople(queryClient, seat),
     // Its parts are cached and kept current by schedule writes; the combined list is not.
     gcTime: 0,

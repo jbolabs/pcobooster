@@ -100,7 +100,7 @@ export const WeeksScopeSelect = ({ scope }: { scope: string }) => {
   return (
     <NativeSelect
       aria-label="Show"
-      className="min-w-0 max-md:flex-1"
+      className="min-w-0 max-md:min-w-28 max-md:flex-1"
       value={scope}
       onChange={(event) => {
         void navigate({

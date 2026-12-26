@@ -6,11 +6,17 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftRight, CalendarPlus, CalendarSearch } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarPlus,
+  CalendarSearch,
+  UserPlus,
+} from "lucide-react";
 import { use, useState } from "react";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
 
+import { AddPersonDialog } from "@/components/schedule/add-person-dialog";
 import { MoreWeeksDialog } from "@/components/schedule/more-weeks-dialog";
 import { MovePositionItems } from "@/components/schedule/move-position-items";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
@@ -22,7 +28,7 @@ import { planSlotLink } from "@/lib/schedule-navigation";
 import { moveOnPlan } from "@/lib/schedule/move-on-plan";
 import { canReplaceOn } from "@/lib/schedule/upcoming";
 
-/** What to do about someone scheduled: change their status, replace or move them, or open their position. */
+/** What to do about someone scheduled, and about the position they are on. */
 export const WeeksPersonMenu = ({
   serviceTypeId,
   planId,
@@ -42,6 +48,7 @@ export const WeeksPersonMenu = ({
 }) => {
   const queryClient = useQueryClient();
   const [replacing, setReplacing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [addingWeeks, setAddingWeeks] = useState(false);
   const weeks = use(ShownWeeksContext);
   const { personId } = person;
@@ -99,6 +106,16 @@ export const WeeksPersonMenu = ({
             }}
           />
         ) : null}
+        {replaceable && team !== undefined ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              setAdding(true);
+            }}
+          >
+            <UserPlus className="size-3.5" aria-hidden />
+            Add another
+          </DropdownMenuItem>
+        ) : null}
         {canAddWeeks ? (
           <DropdownMenuItem
             onSelect={() => {
@@ -133,6 +150,9 @@ export const WeeksPersonMenu = ({
           person={person}
           seat={seat}
         />
+      ) : null}
+      {replaceable ? (
+        <AddPersonDialog open={adding} onOpenChange={setAdding} seat={seat} />
       ) : null}
       {canAddWeeks ? (
         <MoreWeeksDialog

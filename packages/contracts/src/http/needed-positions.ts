@@ -14,6 +14,10 @@ export const neededPositionsAdjustInputSchema = Schema.Struct({
   teamId: requiredId,
   positionName: requiredId,
   change: Schema.Literals(["add", "remove"]),
+  /** How many slots; one when absent. */
+  count: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))
+  ),
 });
 
 /** The position's open slots after the change. */
@@ -62,7 +66,7 @@ const PLAN = ["serviceTypeId", "planId"] as const;
 
 export const neededPositions = planningCenterGroup(
   "neededPositions",
-  /** One slot more or fewer: an action, so each call is its own adjustment. */
+  /** Slots more or fewer: an action, so each call is its own adjustment. */
   write.post(
     "adjust",
     "/service-types/:serviceTypeId/plans/:planId/needed-positions/adjustments",

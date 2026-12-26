@@ -61,6 +61,8 @@ const catalog: Calls<Services["catalog"]> = {
 const onPlan = { serviceTypeId: "1", planId: "2", personId: "3" };
 const onPerson = { personId: "3" };
 
+const position = { serviceTypeId: "1", positionId: "2" };
+
 const people: Calls<Services["people"]> = {
   getPerson: (service) => [service.getPerson("1")],
   searchPeopleByName: (service) => [service.searchPeopleByName("Avery")],
@@ -108,6 +110,16 @@ const people: Calls<Services["people"]> = {
   ],
   getPersonTeamPositionAssignments: (service) => [
     service.getPersonTeamPositionAssignments("1"),
+  ],
+  addPersonPosition: (service) => [service.addPersonPosition("1", position)],
+  updatePersonPosition: (service) => [
+    service.updatePersonPosition("1", position, {
+      schedulePreference: "Choose Weeks",
+      preferredWeeks: [1, 3],
+    }),
+  ],
+  removePersonPosition: (service) => [
+    service.removePersonPosition("1", position),
   ],
   answerSchedule: (service) => [
     service.answerSchedule("1", "accept", undefined, onPlan),
@@ -189,6 +201,7 @@ const plans: Calls<Services["plans"]> = {
   getPlanTemplates: (service) => [service.getPlanTemplates("1")],
   createPlan: (service) => [service.createPlan("1", "2026-05-01")],
   updatePlan: (service) => [service.updatePlan("1", "2", { title: "Easter" })],
+  deletePlan: (service) => [service.deletePlan("1", "2")],
   getPlanNotes: (service) => [service.getPlanNotes("1", "2")],
   getPlanTimes: (service) => [service.getPlanTimes("1", "2")],
   updatePlanTime: (service) => [

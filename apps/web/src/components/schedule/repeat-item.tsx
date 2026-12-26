@@ -156,7 +156,11 @@ export const RepeatItem = ({
           onClick={handleOpen}
         >
           <CalendarSync />
-          {label}
+          <span
+            className={shownIn === "bar" ? "@max-[32rem]:sr-only" : undefined}
+          >
+            {label}
+          </span>
         </Button>
       )}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>

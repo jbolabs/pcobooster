@@ -14,7 +14,6 @@ import { sandboxOrganization } from "../api";
 import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
 import {
   assign,
-  awaitRequest,
   CheckFailureError,
   closeSpots,
   expectSame,
@@ -24,6 +23,7 @@ import {
   openSpots,
   planParams,
   planPath,
+  releaseRequest,
   required,
   text,
   titlesInOrder,
@@ -338,6 +338,43 @@ const songFiles: Step = {
   },
 };
 
+const linkAddresses: Step = {
+  name: "Where does Planning Center keep a link’s address?",
+  run: async ({ church, scratch }) => {
+    const [song] = scratch.songs;
+    const path = `songs/${song.id}/arrangements/${song.arrangementId}/attachments`;
+    const found: string[] = [];
+    for (const [filename, link] of [
+      ["Plain", "https://example.com/demo"],
+      ["Video", "https://www.youtube.com/watch?v=jNQXAC9IVRw"],
+    ] as const) {
+      // eslint-disable-next-line no-await-in-loop -- The guard sends one request at a time.
+      const { status: code, data } = await church.write("POST", path, {
+        type: "Attachment",
+        attributes: { remote_link: link, filename },
+      });
+      if (data === null) {
+        found.push(`${filename}: refused (${code})`);
+      } else {
+        // eslint-disable-next-line no-await-in-loop -- As above.
+        const opened = await church.write("POST", `${path}/${data.id}/open`, {
+          type: "AttachmentActivity",
+        });
+        const facts = [
+          text(data, "pco_type"),
+          `remote_link ${text(data, "remote_link") || "empty"}`,
+          `linked_url ${text(data, "linked_url") || "empty"}`,
+          `open (${opened.status}) ${opened.data === null ? "nothing" : text(opened.data, "attachment_url") || "empty"}`,
+        ];
+        found.push(`${filename}: ${facts.join(", ")}`);
+        // eslint-disable-next-line no-await-in-loop -- As above.
+        await church.write("DELETE", `${path}/${data.id}`);
+      }
+    }
+    return answered(`${found.join(". ")}.`);
+  },
+};
+
 const runSheet: Step = {
   name: "Add, edit, move, delete and bring back items",
   run: async (context) => {
@@ -624,7 +661,7 @@ const answerRequests: Step = {
       // eslint-disable-next-line no-await-in-loop -- One person cannot hold both at once.
       const id = await assign(context, "jake", "Keys");
       // eslint-disable-next-line no-await-in-loop -- As above.
-      await awaitRequest(context, "jake", id);
+      await releaseRequest(context, "jake", id);
       // eslint-disable-next-line no-await-in-loop -- As above.
       await app.run((api) =>
         api.mySchedule.answer({
@@ -650,6 +687,7 @@ const blockDays: Step = {
   run: async (context) => {
     const { app, church, place } = context;
     const request = await assign(context, "jake", "Keys");
+    await releaseRequest(context, "jake", request);
     const blockout = await app.run((api) =>
       api.mySchedule.addBlockout({
         payload: {
@@ -723,6 +761,28 @@ const copyPlan: Step = {
   },
 };
 
+const undoNewPlan: Step = {
+  name: "Undo a plan that was just made",
+  run: async ({ app, church, place }) => {
+    const params = { serviceTypeId: place.serviceTypeId };
+    const plan = await app.run((api) =>
+      api.catalog.createPlan({ params, payload: { date: place.copyDay } })
+    );
+    await app.run((api) =>
+      api.catalog.deleteNewPlan({ params: { ...params, planId: plan.id } })
+    );
+    const left = await church.list(
+      `service_types/${place.serviceTypeId}/plans`
+    );
+    expectSame(
+      left.some(({ id }) => id === plan.id),
+      false,
+      "Plan still there"
+    );
+    return passed;
+  },
+};
+
 const templatePlan: Step = {
   name: "Make a plan from a template",
   run: async ({ app, church, place }) => {
@@ -764,16 +824,17 @@ const requestDelay: Step = {
     const id = await assign(context, "jake", "Keys");
     const path = `people/${sandboxPeople.jake}/schedules/${id}/accept`;
     const body = { type: "Schedule", attributes: {} };
+    const added = required(await member(context, id), "new request");
     const { status: early } = await church.write("POST", path, body);
     if (isOk(early)) {
       await unassign(context, "jake", id);
       return answered("At once.");
     }
-    const seconds = await awaitRequest(context, "jake", id);
+    const seconds = await releaseRequest(context, "jake", id);
     const { status: later } = await church.write("POST", path, body);
     await unassign(context, "jake", id);
     return answered(
-      `Answering at once: ${early}. In their schedule after ${seconds} s, answering then: ${later}.`
+      `Answering at once: ${early}. Waiting for its email: ${JSON.stringify(added.attributes.prepare_notification ?? null)}. Once released, in their schedule after ${seconds} s, answering then: ${later}.`
     );
   },
 };
@@ -1221,7 +1282,7 @@ const songDetails: Step = {
           keyId: firstKey,
           selectedLayoutId: null,
           length: 245,
-          customArrangementSequence: ["Verse 1", "Chorus 1"],
+          customArrangementSequence: ["Verse 1", "Verse 2"],
         },
       })
     );
@@ -1260,9 +1321,9 @@ const songDetails: Step = {
     };
     await expectSong(from, firstKey, `${MARK}, moved`, 245, [
       "Verse 1",
-      "Chorus 1",
+      "Verse 2",
     ]);
-    // What swapping in a song that has its own settings sends, as Undo does.
+    // What swapping in a song sends: the last one’s order must not stay.
     await app.run((api) =>
       api.planItems.update({
         params: { ...params, itemId: id },
@@ -1272,21 +1333,21 @@ const songDetails: Step = {
           arrangementId: to.arrangementId,
           keyId: secondKey,
           length: 300,
-          customArrangementSequence: ["Chorus 1"],
+          customArrangementSequence: [],
         },
       })
     );
-    await expectSong(to, secondKey, `${MARK}, swapped`, 300, ["Chorus 1"]);
+    await expectSong(to, secondKey, `${MARK}, swapped`, 300, []);
     // The order alone, as changing it for one plan sends it, leaves the rest as it was.
     await app.run((api) =>
       api.planItems.update({
         params: { ...params, itemId: id },
-        payload: { customArrangementSequence: ["Verse 1", "Chorus 1"] },
+        payload: { customArrangementSequence: ["Verse 2", "Verse 1"] },
       })
     );
     await expectSong(to, secondKey, `${MARK}, swapped`, 300, [
+      "Verse 2",
       "Verse 1",
-      "Chorus 1",
     ]);
     await app.run((api) =>
       api.planItems.delete({ params: { ...params, itemId: id } })
@@ -1315,7 +1376,7 @@ const swapKeeps: Step = {
     const key = await church.write(
       "POST",
       `songs/${from.id}/arrangements/${from.arrangementId}/keys`,
-      { type: "Key", attributes: { name: "Check", starting_key: "G" } }
+      { type: "Key", attributes: { name: "Check", starting_key: "D" } }
     );
     const person = await assign(context, "morgan", "Keys");
     const leader = await church.write("POST", `${path}/item_assignments`, {
@@ -1335,11 +1396,18 @@ const swapKeeps: Step = {
         item_note_category_id: category?.id ?? null,
       },
     });
+    const keyOf = (item: Parameters<typeof facts>[0]): string => {
+      const keyId = relatedId(item, "key");
+      if (keyId === undefined) {
+        return "none";
+      }
+      return keyId === key.data?.id ? "the first song’s" : "another";
+    };
     const facts = async (item: Awaited<ReturnType<typeof change>>["item"]) => {
       const notes = await church.list(`${path}/item_notes`);
       const read = await church.peek(`${path}?include=item_assignments`);
       return [
-        `key ${relatedId(item, "key") === undefined ? "none" : "set"}`,
+        `key ${keyOf(item)}`,
         `own sequence ${JSON.stringify(item.attributes.custom_arrangement_sequence ?? null)}`,
         `leaders ${read.rows.filter(({ type }) => type === "ItemAssignment").length}`,
         `notes ${notes.length}`,
@@ -1347,7 +1415,7 @@ const swapKeeps: Step = {
     };
     const start = await change({
       key_id: key.data?.id ?? null,
-      custom_arrangement_sequence: ["Verse 1", "Chorus 1"],
+      custom_arrangement_sequence: ["Verse 1", "Verse 2"],
     });
     const before = await facts(start.item);
     const swapped = await change({
@@ -1432,6 +1500,7 @@ const blockSomeoneElse: Step = {
     const { app, church, place } = context;
     const personId = sandboxPeople.morgan;
     const request = await assign(context, "morgan", "Keys");
+    await releaseRequest(context, "morgan", request);
     const blockout = await app.run((api) =>
       api.people.addBlockout({
         params: { personId },
@@ -1466,6 +1535,68 @@ const blockSomeoneElse: Step = {
     );
     await unassign(context, "morgan", request);
     expectSame(declined?.attributes.status, "D", "That day’s request");
+    return passed;
+  },
+};
+
+const personPositions: Step = {
+  name: "Give someone a position, choose their weeks, and take it back",
+  run: async ({ app, church, place }) => {
+    const personId = sandboxPeople.riley;
+    const positionId = sandboxPositions.vocals;
+    const held = async () => {
+      const list = await app.run((api) =>
+        api.people.positions({ params: { personId } })
+      );
+      return list.find((position) => position.positionId === positionId);
+    };
+    // Left as it was found if they already have it.
+    expectSame(
+      (await held()) === undefined,
+      true,
+      "Riley starts without Vocals"
+    );
+    const { serviceTypeId } = place;
+    const { id: assignmentId } = await app.run((api) =>
+      api.people.addPosition({
+        params: { personId },
+        payload: { serviceTypeId, positionId },
+      })
+    );
+    const path = `people/${personId}/person_team_position_assignments`;
+    const saved = await (async () => {
+      try {
+        await app.run((api) =>
+          api.people.updatePosition({
+            params: { personId, assignmentId },
+            payload: {
+              schedulePreference: "Choose Weeks",
+              preferredWeeks: [1, 3],
+            },
+          })
+        );
+        const now = await church.list(path);
+        return now.find(({ id }) => id === assignmentId);
+      } finally {
+        await app.run((api) =>
+          api.people.removePosition({ params: { personId, assignmentId } })
+        );
+      }
+    })();
+    const left = await church.list(path);
+    expectSame(
+      [
+        saved?.attributes.schedule_preference ?? null,
+        saved?.attributes.preferred_weeks ?? null,
+      ],
+      ["Choose Weeks", ["1", "3"]],
+      "How often"
+    );
+    expectSame(
+      left.some(({ id }) => id === assignmentId),
+      false,
+      "Position still theirs"
+    );
     return passed;
   },
 };
@@ -1640,6 +1771,7 @@ export const steps: readonly Step[] = [
   charts,
   songCredits,
   songFiles,
+  linkAddresses,
   runSheet,
   teamNote,
   status,
@@ -1649,6 +1781,7 @@ export const steps: readonly Step[] = [
   answerRequests,
   blockDays,
   copyPlan,
+  undoNewPlan,
   templatePlan,
   requestDelay,
   spotTime,
@@ -1666,6 +1799,7 @@ export const steps: readonly Step[] = [
   songLeader,
   positionLeads,
   blockSomeoneElse,
+  personPositions,
   reminders,
   lastSung,
   viewerReads,

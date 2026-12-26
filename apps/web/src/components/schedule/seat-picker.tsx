@@ -1,3 +1,4 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
@@ -22,9 +23,15 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSongsDone } from "@/hooks/use-songs-done";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
+import {
+  closeSpotsWithUndo,
+  noOneNeededLabel,
+  spotsToClose,
+} from "@/lib/schedule/close-spots-with-undo";
 import { seatPeopleQueryOptions } from "@/lib/schedule/seat-people";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { cn } from "@/lib/utils";
@@ -80,6 +87,7 @@ export const SeatPicker = ({
   label,
   note,
   announce = false,
+  canClose = false,
   size = "row",
   className,
   triggerProps,
@@ -93,6 +101,8 @@ export const SeatPicker = ({
   note?: ReactNode;
   /** Name who was added in a toast with Undo, where the page doesn't list them. */
   announce?: boolean;
+  /** Offer to need no one, where the row is the position's open spots. */
+  canClose?: boolean;
   size?: ComponentProps<typeof Item>["size"];
   className?: string;
   triggerProps?: ReturnType<GetIntentPrefetchProps<SlotRef>>;
@@ -101,7 +111,9 @@ export const SeatPicker = ({
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const searchLeaders = useLeaderSearch();
-  const { serviceTypeId, planId, position } = seat;
+  const orgTimeZone = useOrganizationTimeZone();
+  const { serviceTypeId, planId, dateKey, position } = seat;
+  const closing = canClose ? spotsToClose(position) : 0;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger
@@ -176,6 +188,28 @@ export const SeatPicker = ({
             See everyone
             <ChevronRight aria-hidden data-icon="inline-end" />
           </Link>
+          {closing === 0 ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOpen(false);
+                closeSpotsWithUndo(
+                  queryClient,
+                  { serviceTypeId, planId, position, count: closing },
+                  formatCalendarDateLabel(
+                    new Date(dateKey),
+                    orgTimeZone,
+                    "monthDay"
+                  )
+                );
+              }}
+            >
+              {noOneNeededLabel(position)}
+            </Button>
+          )}
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>

@@ -1,6 +1,9 @@
 import { sectionCode } from "@pcobooster/planning-center-models/chord-chart-lines";
 import { playedSequence } from "@pcobooster/planning-center-models/practice";
-import { isSameSectionOrder } from "@pcobooster/planning-center-models/section-order";
+import {
+  isSameSectionOrder,
+  ownSectionOrder,
+} from "@pcobooster/planning-center-models/section-order";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { ChevronsUpDown } from "lucide-react";
 
@@ -35,10 +38,11 @@ export const SectionOrderField = ({
     useDraftPopover<readonly SectionPlace[]>({
       value: played.map(sectionPlace),
       equals: (chosen) =>
-        // Planning Center can't take an empty order.
-        chosen.length === 0 || isSameSectionOrder(placeLabels(chosen), played),
+        // Taking every section out isn't asking for the usual order.
+        (chosen.length === 0 && usual.length > 0) ||
+        isSameSectionOrder(placeLabels(chosen), played),
       onPersist: (chosen) => {
-        onSave(placeLabels(chosen));
+        onSave(ownSectionOrder(placeLabels(chosen), usual));
       },
     });
   return (

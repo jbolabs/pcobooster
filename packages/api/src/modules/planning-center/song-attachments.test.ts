@@ -165,6 +165,18 @@ describe(toSongAttachment, () => {
     ]);
   });
 
+  it("opens a link where it goes, not at the song's page in Planning Center", () => {
+    const link = file("908", {
+      pco_type: "AttachmentLink",
+      linked_url:
+        "https://services.planningcenteronline.com/songs/1/arrangements/2",
+      remote_link: "https://example.com/demo",
+    });
+    expect(toSongAttachment(link, null)?.linkUrl).toBe(
+      "https://example.com/demo"
+    );
+  });
+
   it("reads a missing downloadable flag as allowed and a missing streamable one as not", () => {
     const bare = toSongAttachment(file("905", { filename: "a.pdf" }), null);
     expect([bare?.downloadable, bare?.streamable, bare?.name]).toStrictEqual([

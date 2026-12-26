@@ -137,7 +137,8 @@ export const WeeksTable = ({
   const teams = buildWeeksGrid(shown.map(({ groups }) => groups));
   const { foldedIds, setFolded } = useFoldedTeams();
   // A lineup under review has to be seen before it is added.
-  const canFold = fill?.reviewing !== true;
+  const isReviewing = fill?.reviewing === true;
+  const canFold = !isReviewing;
   const foldOf = (teamId: string) => {
     const folded = canFold && foldedIds.has(teamId);
     return {
@@ -238,10 +239,16 @@ export const WeeksTable = ({
                       serviceTypeId={serviceTypeId}
                       team={team}
                       weeks={weeks}
+                      onFillPosition={
+                        !isReviewing && canScheduleTeam(team.teamId)
+                          ? fill?.onFillPosition
+                          : undefined
+                      }
                       {...foldOf(team.teamId)}
                       renderCell={({
                         week,
                         position,
+                        unusedPosition,
                         conflicts,
                         awayIds,
                         cover,
@@ -251,6 +258,7 @@ export const WeeksTable = ({
                           serviceTypeId={serviceTypeId}
                           week={week}
                           position={position}
+                          unusedPosition={unusedPosition}
                           canSchedule={canScheduleTeam(team.teamId)}
                           conflicts={conflicts}
                           awayIds={awayIds}

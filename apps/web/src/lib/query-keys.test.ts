@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+
+import { queryKeys } from "@/lib/query-keys";
 
 const SOURCE_ROOT = path.join(import.meta.dirname, "..");
 const SOURCE_FILE = /\.(?:ts|tsx)$/u;
@@ -47,5 +50,22 @@ describe("query key families", () => {
     );
 
     expect(unknown).toStrictEqual([]);
+  });
+});
+
+describe("candidates for one open seat", () => {
+  it("keeps the picker’s, the lineup’s, and Weeks’ lists apart", () => {
+    const client = new QueryClient();
+    const seat = "30106:12:34";
+    client.setQueryData(queryKeys.seatPeople(seat), ["picker"]);
+    client.setQueryData(queryKeys.lineupCandidates([seat]), [["lineup"]]);
+    client.setQueryData(queryKeys.weeksCandidates([seat]), [{ week: 1 }]);
+
+    expect(client.getQueryData(queryKeys.seatPeople(seat))).toStrictEqual([
+      "picker",
+    ]);
+    expect(
+      client.getQueryData(queryKeys.lineupCandidates([seat]))
+    ).toStrictEqual([["lineup"]]);
   });
 });

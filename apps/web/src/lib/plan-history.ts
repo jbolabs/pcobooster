@@ -12,7 +12,6 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-order";
 import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
 import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
-import { playedSequence } from "@pcobooster/planning-center-models/practice";
 import { isSameSectionOrder } from "@pcobooster/planning-center-models/section-order";
 import type {
   PlanItem,
@@ -49,7 +48,7 @@ export type PlanChange =
   | { kind: "note"; note: NoteChange }
   /** Put a song in the item in place of the one it has. */
   | { kind: "song"; itemId: string; to: PlannedSong }
-  /** Play the song's sections in this order. */
+  /** Give the plan this order of the song's sections; empty follows the song's usual one. */
   | {
       kind: "order";
       itemId: string;
@@ -141,11 +140,11 @@ const orderStep = (
   change: Extract<PlanChange, { kind: "order" }>
 ): HistoryStep | null => {
   // Another song has its own sections.
-  const order =
-    item === undefined || item.song?.id !== change.songId
-      ? []
-      : playedSequence(item);
-  return order.length === 0 || isSameSectionOrder(order, change.order)
+  if (item === undefined || item.song?.id !== change.songId) {
+    return null;
+  }
+  const order = item.customArrangementSequence;
+  return isSameSectionOrder(order, change.order)
     ? null
     : { itemId: change.itemId, change, inverse: { ...change, order } };
 };

@@ -1,5 +1,6 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -21,93 +22,56 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { usePeopleSearch } from "@/hooks/use-people-search";
 import type { PeopleSearchResult } from "@/hooks/use-people-search";
-import { useSchedulePlanPerson } from "@/hooks/use-schedule-plan-person";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import type { LoadFailure } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
+import { addWithUndo } from "@/lib/schedule/add-with-undo";
+import { offerPosition } from "@/lib/schedule/offer-position";
+import type { AssignPersonInput } from "@/lib/schedule/plan-person-writes";
+
+type SomeoneElseSlot = AssignPersonInput["slot"] & {
+  readonly teamName: string;
+  readonly positionName: string;
+};
 
 interface SomeoneElseRowProps {
   /** A name nobody on the position has, which the search opens with. */
   missingName: string;
-  serviceTypeId?: string | null;
-  planId?: string | null;
-  teamId?: string | null;
-  positionId?: string | null;
-  teamName?: string | null;
-  positionName?: string | null;
-  onScheduleSuccess?: () => void;
-  onScheduleError?: (message: string) => void;
+  /** Null until a position is picked. */
+  slot: SomeoneElseSlot | null;
+  /** Who is in the position already; null when that isn’t known, or it has no list. */
+  memberIds: ReadonlySet<string> | null;
 }
 
 const PEOPLE_SEARCH_DEBOUNCE_MS = 150;
 
 const SomeoneElseResultRow = ({
   person,
-  serviceTypeId,
-  planId,
-  teamId,
-  positionId,
-  teamName,
-  positionName,
-  canSchedule,
-  onScheduleSuccess,
-  onOptimisticSchedule,
-  onScheduleError,
+  onChoose,
 }: {
   person: PeopleSearchResult;
-  serviceTypeId?: string | null;
-  planId?: string | null;
-  teamId?: string | null;
-  positionId?: string | null;
-  teamName?: string | null;
-  positionName?: string | null;
-  canSchedule: boolean;
-  onScheduleSuccess?: () => void;
-  onOptimisticSchedule?: () => void;
-  onScheduleError?: (message: string) => void;
-}) => {
-  const { isScheduling, handleSchedule } = useSchedulePlanPerson({
-    serviceTypeId,
-    planId,
-    teamId,
-    positionId,
-    teamName,
-    positionName,
-    canSchedule,
-    onOptimisticSchedule,
-    onScheduleSuccess,
-    onScheduleError,
-    oneOff: true,
-  });
-  const initials = getInitials(person.fullName);
-
-  return (
-    <CommandItem
-      value={person.id}
-      onSelect={() => {
-        handleSchedule(person);
-      }}
-      disabled={!canSchedule || isScheduling}
-    >
-      <Avatar className="size-8 shrink-0">
-        <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
-        <AvatarFallback>{initials}</AvatarFallback>
-      </Avatar>
-      <p className="min-w-0 flex-1 truncate text-sm font-medium">
-        <ReplayMask>{person.fullName}</ReplayMask>
-      </p>
-      {isScheduling ? (
-        <Spinner className="size-3.5" aria-hidden />
-      ) : (
-        <CalendarPlus className="size-3.5 opacity-70" aria-hidden />
-      )}
-    </CommandItem>
-  );
-};
+  onChoose: ((person: PeopleSearchResult) => void) | null;
+}) => (
+  <CommandItem
+    value={person.id}
+    onSelect={() => {
+      onChoose?.(person);
+    }}
+    disabled={onChoose === null}
+  >
+    <Avatar className="size-8 shrink-0">
+      <AvatarImage src={person.photoThumbnailUrl ?? undefined} alt="" />
+      <AvatarFallback>{getInitials(person.fullName)}</AvatarFallback>
+    </Avatar>
+    <p className="min-w-0 flex-1 truncate text-sm font-medium">
+      <ReplayMask>{person.fullName}</ReplayMask>
+    </p>
+    <CalendarPlus className="size-3.5 opacity-70" aria-hidden />
+  </CommandItem>
+);
 
 const SomeoneElseSearchContent = ({
   inputRef,
@@ -119,16 +83,7 @@ const SomeoneElseSearchContent = ({
   error,
   failure,
   results,
-  serviceTypeId,
-  planId,
-  teamId,
-  positionId,
-  teamName,
-  positionName,
-  canSchedule,
-  onScheduleSuccess,
-  onOptimisticSchedule,
-  onScheduleError,
+  onChoose,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
   query: string;
@@ -139,16 +94,7 @@ const SomeoneElseSearchContent = ({
   error: Error | null;
   failure: LoadFailure | null;
   results: PeopleSearchResult[];
-  serviceTypeId?: string | null;
-  planId?: string | null;
-  teamId?: string | null;
-  positionId?: string | null;
-  teamName?: string | null;
-  positionName?: string | null;
-  canSchedule: boolean;
-  onScheduleSuccess?: () => void;
-  onOptimisticSchedule?: () => void;
-  onScheduleError?: (message: string) => void;
+  onChoose: ((person: PeopleSearchResult) => void) | null;
 }) => {
   let searchContent: React.ReactNode;
   if (showPrompt) {
@@ -195,16 +141,7 @@ const SomeoneElseSearchContent = ({
           <SomeoneElseResultRow
             key={person.id}
             person={person}
-            serviceTypeId={serviceTypeId}
-            planId={planId}
-            teamId={teamId}
-            positionId={positionId}
-            teamName={teamName}
-            positionName={positionName}
-            canSchedule={canSchedule}
-            onScheduleSuccess={onScheduleSuccess}
-            onOptimisticSchedule={onOptimisticSchedule}
-            onScheduleError={onScheduleError}
+            onChoose={onChoose}
           />
         ))}
       </CommandGroup>
@@ -227,15 +164,10 @@ const SomeoneElseSearchContent = ({
 
 export const SomeoneElseRow = ({
   missingName,
-  serviceTypeId,
-  planId,
-  teamId,
-  positionId,
-  teamName,
-  positionName,
-  onScheduleSuccess,
-  onScheduleError,
+  slot,
+  memberIds,
 }: SomeoneElseRowProps) => {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -257,9 +189,6 @@ export const SomeoneElseRow = ({
   }, [open]);
 
   const search = usePeopleSearch(debouncedQuery);
-  const canSchedule = [serviceTypeId, planId, teamId, positionId].every(
-    (id) => id !== null && id !== undefined && id !== ""
-  );
   const searchResults = search.data ?? [];
   const normalizedQuery = query.trim();
   const normalizedDebouncedQuery = debouncedQuery.trim();
@@ -289,8 +218,22 @@ export const SomeoneElseRow = ({
     setOpen(nextOpen);
   };
 
-  const handleSuccess = () => {
-    onScheduleSuccess?.();
+  const handleChoose = (person: PeopleSearchResult) => {
+    if (slot === null) {
+      return;
+    }
+    closeSearch();
+    const schedule = async () => {
+      const added = await addWithUndo(
+        queryClient,
+        { slot, person, oneOff: true },
+        false
+      );
+      if (added && memberIds !== null && !memberIds.has(person.id)) {
+        offerPosition(queryClient, { person, position: slot });
+      }
+    };
+    void schedule();
   };
 
   return (
@@ -340,16 +283,7 @@ export const SomeoneElseRow = ({
           error={search.error}
           failure={loadFailureOf([search])}
           results={searchResults}
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          teamId={teamId}
-          positionId={positionId}
-          teamName={teamName}
-          positionName={positionName}
-          canSchedule={canSchedule}
-          onScheduleSuccess={handleSuccess}
-          onOptimisticSchedule={closeSearch}
-          onScheduleError={onScheduleError}
+          onChoose={slot === null ? null : handleChoose}
         />
       </ResponsivePopoverContent>
     </ResponsivePopover>

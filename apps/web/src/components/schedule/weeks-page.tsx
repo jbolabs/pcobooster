@@ -24,6 +24,7 @@ import {
   ReviewTeamSelect,
 } from "@/components/schedule/weeks-review-actions";
 import { WeeksTable } from "@/components/schedule/weeks-table";
+import type { FillPosition } from "@/components/schedule/weeks-team";
 import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
@@ -142,20 +143,30 @@ interface WeeksFill {
   weeks: readonly ReviewWeek[];
   /** The only team to fill; every team when null. */
   teamId: string | null;
+  /** The only position to fill; every one of the team's when null. */
+  position: FillPosition | null;
 }
 
 const seatsToFill = (fill: WeeksFill | null): readonly ReviewWeek[] => {
   if (fill === null) {
     return NOTHING_TO_REVIEW;
   }
-  const { weeks, teamId } = fill;
+  const { weeks, teamId, position } = fill;
   return teamId === null
     ? weeks
     : weeks.flatMap((week) => {
-        const seats = week.seats.filter((seat) => seat.teamId === teamId);
+        const seats = week.seats.filter(
+          (seat) =>
+            seat.teamId === teamId &&
+            (position === null || position.ids.has(seat.positionId))
+        );
         return seats.length === 0 ? [] : [{ ...week, seats }];
       });
 };
+
+/** Whether there are weeks and each shows the plan as it is now, not a saved copy. */
+const areCurrent = (weeks: readonly WeekPlan[]): boolean =>
+  weeks.length > 0 && weeks.every(({ current }) => current);
 
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
@@ -184,45 +195,60 @@ const WeeksHeader = ({
   onFill: () => void;
   onRepeat: () => void;
 }) => (
-  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+  // On a phone, two rows: whose weeks and what to do with them, then the views.
+  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-md:gap-2">
     <h1 className="sr-only">Weeks</h1>
-    <div className="flex min-w-0 items-center gap-2 max-md:w-full">
+    <div
+      className={
+        review === null
+          ? "flex min-w-0 items-center gap-2 max-md:contents"
+          : "flex min-w-0 items-center max-md:w-full"
+      }
+    >
       <WeeksScopeSelect scope={serviceTypeId} />
       {review === null ? (
-        <SetsLink serviceTypeId={serviceTypeId}>
-          <ListMusic aria-hidden />
-          Sets
-        </SetsLink>
+        <div className="max-md:order-2">
+          <SetsLink serviceTypeId={serviceTypeId}>
+            <ListMusic aria-hidden />
+            <span className="max-md:sr-only">Sets</span>
+          </SetsLink>
+        </div>
       ) : null}
     </div>
     {review ?? (
-      <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
+      <div className="flex flex-wrap items-center gap-2 max-md:contents">
         {canRepeat ? (
           <Button type="button" variant="secondary" onClick={onRepeat}>
             <Repeat aria-hidden />
             <span className="max-md:sr-only">Repeat</span>
           </Button>
         ) : null}
-        <OpenUsualSpots
-          serviceTypeId={serviceTypeId}
-          plans={emptyPlans}
-          place="weeks"
-        />
+        <div className="empty:hidden max-md:order-3">
+          <OpenUsualSpots
+            serviceTypeId={serviceTypeId}
+            plans={emptyPlans}
+            place="weeks"
+          />
+        </div>
         {openCount === 0 ? null : (
           <Button type="button" variant="secondary" onClick={onFill}>
-            <Sparkles aria-hidden />
+            <Sparkles aria-hidden className="max-md:hidden" />
             Fill {openCount}
             <span className="max-md:sr-only"> open</span>
           </Button>
         )}
         {view === "unanswered" ? null : (
-          <ShareWeeksButton
-            serviceTypeId={serviceTypeId}
-            view={view}
-            weeks={weeks}
-          />
+          <div className="empty:hidden max-[22rem]:order-2">
+            <ShareWeeksButton
+              serviceTypeId={serviceTypeId}
+              view={view}
+              weeks={weeks}
+            />
+          </div>
         )}
-        <WeeksViewTabs view={view} />
+        <div className="max-md:order-1">
+          <WeeksViewTabs view={view} />
+        </div>
       </div>
     )}
   </header>
@@ -282,10 +308,7 @@ export const WeeksPage = ({
   );
   const fillable = openWeeks(weeks, controls.canScheduleTeam);
   const canSchedule =
-    view === "positions" &&
-    weeks.length > 0 &&
-    weeks.every(({ current }) => current) &&
-    controls.schedule;
+    controls.schedule && view === "positions" && areCurrent(weeks);
   const seatsFor = (planId: string, position: TeamPosition | null) =>
     reviewWeeks
       .find((week) => week.planId === planId)
@@ -293,10 +316,14 @@ export const WeeksPage = ({
         ({ teamId, positionId }) =>
           teamId === position?.teamId && positionId === position.id
       ) ?? [];
-  const startFill = (teamId: string | null) => {
+  const canFill = canSchedule && !isCounting;
+  const startFill = (
+    teamId: string | null,
+    position: FillPosition | null = null
+  ) => {
     reset();
     review.reset();
-    setFilling({ weeks: fillable, teamId });
+    setFilling({ weeks: fillable, teamId, position });
   };
   const startRepeat = (choice: Pick<WeeksRepeat, "rotation" | "teamId">) => {
     reset();
@@ -316,7 +343,7 @@ export const WeeksPage = ({
         serviceTypeId={serviceTypeId}
         view={view}
         weeks={weeks}
-        openCount={canSchedule && !isCounting ? countSeats(fillable) : 0}
+        openCount={canFill ? countSeats(fillable) : 0}
         canRepeat={canSchedule}
         emptyPlans={emptyWeeks(weeks, canSchedule)}
         review={
@@ -335,6 +362,7 @@ export const WeeksPage = ({
                 <ReviewTeamSelect
                   label="Team to fill"
                   teamId={filling.teamId}
+                  position={filling.position}
                   teams={teamsIn(filling.weeks)}
                   disabled={adding !== null}
                   onChange={startFill}
@@ -418,6 +446,11 @@ export const WeeksPage = ({
               added,
               failures,
               adding,
+              onFillPosition: canFill
+                ? (position) => {
+                    startFill(position.teamId, position);
+                  }
+                : undefined,
             }}
           />
         </PersonHighlightProvider>

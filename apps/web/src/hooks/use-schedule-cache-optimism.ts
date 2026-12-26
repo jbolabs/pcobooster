@@ -51,6 +51,12 @@ export interface OptimisticScheduleSlot {
   positionId: string;
 }
 
+/** A slot with its names, where they are known. */
+export interface NamedScheduleSlot extends OptimisticScheduleSlot {
+  teamName?: string | null;
+  positionName?: string | null;
+}
+
 const OPTIMISTIC_PLAN_PERSON_ID_PREFIX = "optimistic:";
 
 /** Planning Center no longer has the plan person, so the lineup on screen is stale. */
@@ -808,9 +814,30 @@ const takeOpenSlot = (
             }),
       };
 
+/** The plan's teams with a slot's position among them, where its names are known. */
+const withSlot = (
+  groups: TeamPositionGroup[],
+  { teamId, positionId, teamName, positionName }: NamedScheduleSlot
+): TeamPositionGroup[] => {
+  const isThere = groups.some(({ positions }) =>
+    positions.some(({ id }) => id === positionId)
+  );
+  return isThere ||
+    !isNonEmptyString(teamName) ||
+    !isNonEmptyString(positionName)
+    ? groups
+    : addPosition(groups, {
+        teamId,
+        teamName,
+        name: positionName,
+        id: positionId,
+      }).groups;
+};
+
+/** Adds someone to a position, bringing it onto the plan when it isn't there. */
 export const optimisticallySchedulePerson = (
   queryClient: QueryClient,
-  slot: OptimisticScheduleSlot,
+  slot: NamedScheduleSlot,
   person: OptimisticSchedulePerson,
   planPersonId: string
 ): ScheduleMutationSnapshot => {
@@ -853,7 +880,7 @@ export const optimisticallySchedulePerson = (
   queryClient.setQueriesData<TeamPositionGroup[]>(
     { queryKey: ["team-positions", slot.serviceTypeId, slot.planId] },
     (groups) =>
-      groups?.map((group) =>
+      (groups === undefined ? groups : withSlot(groups, slot))?.map((group) =>
         group.teamId === slot.teamId
           ? {
               ...group,

@@ -46,13 +46,14 @@ import {
 import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useCreatePlans } from "@/hooks/use-create-plans";
+import { useCreatePlans, useTakeBackPlans } from "@/hooks/use-create-plans";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useEarlierPlans, usePlanTemplates } from "@/hooks/use-plan-sources";
 import { useUsualSpots } from "@/hooks/use-usual-spots";
 import { listNames } from "@/lib/list-names";
 import { planDayLabel, planDaysLabel } from "@/lib/plan-day-label";
 import { planSlotLink, planWorkspaceLink } from "@/lib/schedule-navigation";
+import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
 
 const PLAN_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
@@ -308,6 +309,11 @@ const sayUnfinished = (unfinishedDays: readonly string[], total: number) => {
   }
 };
 
+const undoButton = (handleUndo: () => void) => ({
+  duration: REMOVAL_UNDO_WINDOW_MS,
+  action: { label: "Undo", onClick: handleUndo },
+});
+
 const createLabel = (count: number, openingOn: number | null): string => {
   if (openingOn !== null) {
     return count > 1
@@ -345,6 +351,7 @@ const NewPlanForm = ({
     useEarlierPlans(serviceTypeId, choices.day);
   const templates = usePlanTemplates(serviceTypeId);
   const createPlans = useCreatePlans();
+  const takeBack = useTakeBackPlans();
   const usual = useUsualSpots(serviceTypeId, true);
   const [opensSpots, setOpensSpots] = useState(false);
   const createPlansOnce = useMutateOnce(createPlans);
@@ -406,11 +413,25 @@ const NewPlanForm = ({
           if (first === undefined) {
             return;
           }
-          if (created.length > 1) {
+          const undoable = undoButton(() => {
+            void takeBack(
+              serviceTypeId,
+              created.map(({ id: planId }, index) => ({
+                id: planId,
+                day: days[index] ?? day,
+              }))
+            );
+          });
+          if (unfinished.length === 0 && first.hasTimes) {
             // Said on its own, so it doesn't cover what is missing.
-            if (unfinished.length === 0) {
-              toast(`Created ${created.length} plans`);
-            }
+            toast(
+              created.length > 1
+                ? `Created ${created.length} plans`
+                : `Created ${planDayLabel(day)}`,
+              undoable
+            );
+          }
+          if (created.length > 1) {
             return;
           }
           if (first.hasTimes) {
@@ -421,7 +442,8 @@ const NewPlanForm = ({
           toast.info(
             days.length > 1
               ? "Only the first plan was made. Give it a time, then create the rest."
-              : "Add a time to put this plan on the calendar."
+              : "Add a time to put this plan on the calendar.",
+            undoable
           );
           void navigate(
             planSlotLink({

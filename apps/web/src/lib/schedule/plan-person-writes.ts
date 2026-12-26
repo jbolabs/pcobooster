@@ -27,6 +27,7 @@ import {
 import type {
   OptimisticPlanPersonStatusCode,
   OptimisticSchedulePerson,
+  NamedScheduleSlot,
   OptimisticScheduleSlot,
   ScheduleMutationInvalidateContext,
 } from "@/hooks/use-schedule-cache-optimism";
@@ -45,10 +46,7 @@ export const formatScheduleClientError = (error: Error): string => {
 };
 
 export interface AssignPersonInput {
-  slot: OptimisticScheduleSlot & {
-    teamName?: string | null;
-    positionName?: string | null;
-  };
+  slot: NamedScheduleSlot;
   person: OptimisticSchedulePerson;
   /** Someone who isn't on the position's roster. */
   oneOff?: boolean;

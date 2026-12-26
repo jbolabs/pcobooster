@@ -335,6 +335,7 @@ export const ServicesHome = () => {
         StickyHeaderComponent={PinnedHeader}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl {...pull} />}
         stickyHeaderIndices={stickyIndices}
         style={styles.scroll}

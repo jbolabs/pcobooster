@@ -213,6 +213,30 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.positions",
+    kind: "read",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.addPosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.updatePosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
+    tag: "people.removePosition",
+    kind: "write",
+    feature: "people",
+    planningCenter: true,
+  },
+  {
     tag: "people.mySchedule",
     kind: "read",
     feature: null,
@@ -256,6 +280,12 @@ const addedSinceCutover = [
   },
   {
     tag: "catalog.createPlan",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "catalog.deleteNewPlan",
     kind: "write",
     feature: null,
     planningCenter: true,
