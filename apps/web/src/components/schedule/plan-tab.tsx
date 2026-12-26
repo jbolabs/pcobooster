@@ -66,7 +66,10 @@ import {
   isOptimisticItemId,
   usePlanTabController,
 } from "@/hooks/use-plan-tab-controller";
-import type { AddedPlanItemKind } from "@/hooks/use-plan-tab-controller";
+import type {
+  AddedPlanItemKind,
+  RowRange,
+} from "@/hooks/use-plan-tab-controller";
 import { usePlanTimes } from "@/hooks/use-plan-times";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useRefusedText } from "@/hooks/use-refused-text";
@@ -289,11 +292,7 @@ const useSelectedRow = () => {
     ) => {
       if (replacedItemId === undefined) {
         select(itemId);
-        if (kind === "copy") {
-          // Out of the way of the copy, which is next dragged to its place.
-          setDetailsOpen(false);
-        }
-      } else if (kind === "song" || kind === "copy") {
+      } else if (kind === "song") {
         // Unless something else was selected meanwhile.
         setSelectedItemId((current) =>
           current === replacedItemId ? itemId : current
@@ -303,6 +302,24 @@ const useSelectedRow = () => {
         setTitleFocusItemId(itemId);
         setDetailsOpen(true);
       }
+    },
+    /** Selects every copy just made, then follows them to their saved ids. */
+    showCopies: ({ firstId, lastId }: RowRange, replaced?: RowRange) => {
+      const rangeEnd = firstId === lastId ? null : lastId;
+      if (replaced === undefined) {
+        select(firstId);
+        setRangeEndId(rangeEnd);
+        // Out of the way of the copies, which are next dragged to their place.
+        setDetailsOpen(false);
+        return;
+      }
+      // Unless something else was selected meanwhile.
+      setSelectedItemId((current) =>
+        current === replaced.firstId ? firstId : current
+      );
+      setRangeEndId((current) =>
+        current === replaced.lastId ? rangeEnd : current
+      );
     },
   };
 };
@@ -688,6 +705,7 @@ export const PlanTab = ({
     serviceTypeId,
     planId,
     onItemAdded: row.showAdded,
+    onRowsCopied: row.showCopies,
   });
   const { items, isLoading, planItemsQuery, saveItem } = controller;
   const refused = useRefusedText();
