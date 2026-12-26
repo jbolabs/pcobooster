@@ -106,7 +106,7 @@ const scheduledMarks: Record<
     dotClassName: "bg-status-confirmed-bright",
   },
   pending: {
-    text: "Unanswered",
+    text: "To answer",
     description: "waiting for your answer",
     className: "text-status-scheduled",
     dotClassName: "bg-status-scheduled-bright",

@@ -1,3 +1,4 @@
+import { planItemTitle } from "@pcobooster/planning-center-models/plan-item-labels";
 import { createOptimisticBasicPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ import {
   editorTitle,
   fitLabel,
   isCurrentKey,
-  itemTitle,
   keyedArrangements,
   rowFacts,
   lengthLabel,
@@ -32,7 +32,7 @@ describe("run sheet rules", () => {
       "3d ago",
       "2w ago",
     ]);
-    expect(itemTitle({ ...item, title: "" })).toBe("Untitled item");
+    expect(planItemTitle({ ...item, title: "" })).toBe("Untitled item");
     expect(editorTitle(item)).toBe("Item");
   });
 
@@ -144,7 +144,7 @@ describe("run sheet rules", () => {
   it("keeps tempo on a song's facts line and gives up only the arrangement name to a recent-play hint", () => {
     const tempo = {
       id: "a1",
-      name: "Default",
+      name: "Acoustic",
       sequence: [],
       length: null,
       bpm: 120,
@@ -176,7 +176,7 @@ describe("run sheet rules", () => {
     };
     const unnamed = {
       ...named,
-      arrangement: { ...tempo, name: "", archivedAt: null },
+      arrangement: { ...tempo, name: "Default Arrangement", archivedAt: null },
     };
     expect([
       rowFacts(named, options, false),
@@ -184,10 +184,10 @@ describe("run sheet rules", () => {
       rowFacts(unnamed, options, true),
       rowFacts(named, undefined, true),
     ]).toStrictEqual([
-      "Default · 120 bpm · 4/4",
-      "Default",
+      "Acoustic · 120 bpm · 4/4",
+      "Acoustic",
       "120 bpm · 4/4",
-      "Default",
+      "Acoustic",
     ]);
   });
 

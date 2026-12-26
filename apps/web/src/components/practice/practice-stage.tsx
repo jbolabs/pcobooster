@@ -7,6 +7,7 @@ import {
   sectionCode,
   sequenceSections,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
+import { arrangementLabelOf } from "@pcobooster/planning-center-models/plan-item-labels";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import {
   isChartMode,
@@ -183,7 +184,7 @@ const ChartSkeleton = () => (
 
 const songMeta = (item: PlanItem): string =>
   [
-    item.arrangement?.name,
+    arrangementLabelOf(item),
     item.length === null ? null : formatDuration(item.length),
   ]
     .filter((part) => part !== undefined && part !== null && part !== "")

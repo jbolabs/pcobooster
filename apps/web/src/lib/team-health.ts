@@ -562,8 +562,8 @@ export const describePersonSignal = (
     case "waiting": {
       const later = signal.pending > 1 ? ` (${signal.pending} open)` : "";
       return {
-        label: "No reply",
-        detail: `Hasn’t answered for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
+        label: "Pending",
+        detail: `Hasn’t responded for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
       };
     }
     case "declining": {
@@ -605,7 +605,7 @@ export const describePersonSignal = (
 const describeNote = (signal: PersonSignal) => {
   if (signal.kind === "waiting") {
     const later = signal.pending > 1 ? ` and ${signal.pending - 1} more` : "";
-    return `No reply for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}`;
+    return `Pending for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}`;
   }
   return signal.kind === "due"
     ? describeDue(signal)

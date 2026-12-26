@@ -392,8 +392,8 @@ describe(describePersonSignal, () => {
         pending: 2,
       })
     ).toStrictEqual({
-      label: "No reply",
-      detail: "Hasn’t answered for Sun, Sep 27 (2 open).",
+      label: "Pending",
+      detail: "Hasn’t responded for Sun, Sep 27 (2 open).",
     });
     expect(describeCadence(29)).toBe("about monthly");
   });
@@ -409,7 +409,7 @@ describe(personNotes, () => {
         { kind: "overloaded", basis: "recent", days: 6, teamPace: 4 },
       ])
     ).toStrictEqual([
-      "No reply for Sun, Sep 27 and 2 more",
+      "Pending for Sun, Sep 27 and 2 more",
       "Served 6 days in the last 30",
     ]);
     expect(

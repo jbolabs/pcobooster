@@ -89,6 +89,7 @@
     "./repeat-plan-item": "./src/repeat-plan-item.ts",
     "./repeat-plan-time": "./src/repeat-plan-time.ts",
     "./plan-titles": "./src/plan-titles.ts",
+    "./plan-item-labels": "./src/plan-item-labels.ts",
     "./plan-item-order": "./src/plan-item-order.ts",
     "./candidate-list": "./src/candidate-list.ts",
     "./candidate-summary": "./src/candidate-summary.ts",

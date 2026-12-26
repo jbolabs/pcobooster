@@ -392,7 +392,7 @@ const PositionRow = ({
             {person.name}
             {person.confirmed ? null : (
               <AppText color={colors.statusPendingText} font="meta">
-                {"  not confirmed"}
+                {"  pending"}
               </AppText>
             )}
           </AppText>

@@ -468,7 +468,7 @@ Kindle (G)
 Morning Light
 
 Band
-Keys: Ana Ruiz (not confirmed)
+Keys: Ana Ruiz (pending)
 Drums: 1 open
 
 Vocals

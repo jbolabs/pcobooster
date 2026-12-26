@@ -339,20 +339,16 @@ export const PersonDetailBody = ({
       </section>
 
       <aside className="flex flex-col gap-3">
-        <Panel>
-          <PanelHeading icon={<HeartHandshake />} title="Signals" />
-          <PanelBody>
-            <PanelSection>
-              {signals.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Nothing needs attention.
-                </p>
-              ) : (
+        {signals.length === 0 ? null : (
+          <Panel>
+            <PanelHeading icon={<HeartHandshake />} title="Signals" />
+            <PanelBody>
+              <PanelSection>
                 <PersonSignalList signals={signals} />
-              )}
-            </PanelSection>{" "}
-          </PanelBody>
-        </Panel>
+              </PanelSection>
+            </PanelBody>
+          </Panel>
+        )}
         <Panel>
           <PanelHeading
             icon={<CalendarOff />}
