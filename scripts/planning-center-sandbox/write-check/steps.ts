@@ -338,6 +338,43 @@ const songFiles: Step = {
   },
 };
 
+const linkAddresses: Step = {
+  name: "Where does Planning Center keep a link’s address?",
+  run: async ({ church, scratch }) => {
+    const [song] = scratch.songs;
+    const path = `songs/${song.id}/arrangements/${song.arrangementId}/attachments`;
+    const found: string[] = [];
+    for (const [filename, link] of [
+      ["Plain", "https://example.com/demo"],
+      ["Video", "https://www.youtube.com/watch?v=jNQXAC9IVRw"],
+    ] as const) {
+      // eslint-disable-next-line no-await-in-loop -- The guard sends one request at a time.
+      const { status: code, data } = await church.write("POST", path, {
+        type: "Attachment",
+        attributes: { remote_link: link, filename },
+      });
+      if (data === null) {
+        found.push(`${filename}: refused (${code})`);
+      } else {
+        // eslint-disable-next-line no-await-in-loop -- As above.
+        const opened = await church.write("POST", `${path}/${data.id}/open`, {
+          type: "AttachmentActivity",
+        });
+        const facts = [
+          text(data, "pco_type"),
+          `remote_link ${text(data, "remote_link") || "empty"}`,
+          `linked_url ${text(data, "linked_url") || "empty"}`,
+          `open (${opened.status}) ${opened.data === null ? "nothing" : text(opened.data, "attachment_url") || "empty"}`,
+        ];
+        found.push(`${filename}: ${facts.join(", ")}`);
+        // eslint-disable-next-line no-await-in-loop -- As above.
+        await church.write("DELETE", `${path}/${data.id}`);
+      }
+    }
+    return answered(`${found.join(". ")}.`);
+  },
+};
+
 const runSheet: Step = {
   name: "Add, edit, move, delete and bring back items",
   run: async (context) => {
@@ -1660,6 +1697,7 @@ export const steps: readonly Step[] = [
   charts,
   songCredits,
   songFiles,
+  linkAddresses,
   runSheet,
   teamNote,
   status,
