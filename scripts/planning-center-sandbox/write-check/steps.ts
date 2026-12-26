@@ -538,9 +538,6 @@ const adjustSpots: Step = {
   run: async (context) => {
     const { app, place } = context;
     await closeSpots(context, "Vocals");
-    if (!isOk(await openSpot(context, "Vocals"))) {
-      return skipped("the API could not open a first spot to change");
-    }
     const adjust = async (change: "add" | "remove", expected: number) => {
       const { openCount } = await app.run((api) =>
         api.neededPositions.adjust({
@@ -551,6 +548,7 @@ const adjustSpots: Step = {
       expectSame(openCount, expected, "Open spots pcobooster reports");
       expectSame(await openSpots(context, "Vocals"), expected, "Open spots");
     };
+    await adjust("add", 1);
     await adjust("add", 2);
     await adjust("remove", 1);
     await adjust("remove", 0);
