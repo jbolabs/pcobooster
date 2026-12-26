@@ -1,4 +1,8 @@
-import { closeSpots, openSpots } from "@pcobooster/client/open-spots";
+import {
+  closeSpots,
+  openSpots,
+  openSpotsOnPlans,
+} from "@pcobooster/client/open-spots";
 import { makeProductClient } from "@pcobooster/client/product-client";
 import { describe, expect, it } from "vitest";
 
@@ -66,6 +70,24 @@ describe(openSpots, () => {
       openedCount: 2,
       failed: [spots[10], spots[11]],
     });
+  });
+});
+
+describe(openSpotsOnPlans, () => {
+  it("goes on to the next plan, and says which didn't get every spot", async () => {
+    const { client, sent } = serverAnswering([
+      madeFor(["p1"], ["p2"]),
+      () => new Response(null, { status: 500 }),
+      madeFor(["p1", "p2"]),
+    ]);
+    await expect(
+      openSpotsOnPlans(client, {
+        serviceTypeId: "st",
+        planIds: ["a", "b", "c"],
+        spots: spots.slice(0, 2),
+      })
+    ).resolves.toStrictEqual(["a", "b"]);
+    expect(sent).toHaveLength(3);
   });
 });
 

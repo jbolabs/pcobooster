@@ -20,7 +20,9 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { OptimisticSchedulePerson } from "@/hooks/use-schedule-cache-optimism";
 import { ReplayMask } from "@/lib/replay-mask";
+import { addWithUndo } from "@/lib/schedule/add-with-undo";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
 import {
   replaceWithUndo,
@@ -33,11 +35,17 @@ export const ReplacePersonDialog = ({
   onOpenChange,
   person,
   seat,
+  onReplace,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  person: Pick<FilledPositionPerson, "name" | "personId" | "planPersonId">;
+  person: Pick<FilledPositionPerson, "name" | "personId"> & {
+    /** Null once they declined, so there is nobody to take off. */
+    planPersonId: string | null;
+  };
   seat: PickerSeat;
+  /** Hears who takes the spot, traded or not. */
+  onReplace?: (replacement: OptimisticSchedulePerson) => void;
 }) => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
@@ -60,39 +68,47 @@ export const ReplacePersonDialog = ({
       setTrading(false);
     }
   };
-  const replaced = {
-    planPersonId: person.planPersonId,
-    personId: personId ?? undefined,
-  };
+  const replaced =
+    person.planPersonId === null
+      ? null
+      : {
+          planPersonId: person.planPersonId,
+          personId: personId ?? undefined,
+        };
   const replace = (replacement: PersonWithAvailability) => {
     close(false);
-    replaceWithUndo(
-      queryClient,
-      { slot, person: replacement, replaced },
-      person.name
-    );
+    onReplace?.(replacement);
+    const input = { slot, person: replacement };
+    if (replaced === null) {
+      void addWithUndo(queryClient, input, true);
+      return;
+    }
+    replaceWithUndo(queryClient, { ...input, replaced }, person.name);
   };
-  const trade = (own: string, other: DateTrade) => {
+  // Only someone still on the plan has a date to give away.
+  const ownDate =
+    replaced !== null && isNonEmptyString(personId)
+      ? { personId, replaced }
+      : null;
+  const trade = (own: NonNullable<typeof ownDate>, other: DateTrade) => {
+    const replacement = {
+      id: other.person.personId,
+      fullName: other.person.name,
+      photoThumbnailUrl: other.person.photoThumbnailUrl,
+    };
     close(false);
+    onReplace?.(replacement);
     void tradeWithUndo(
       queryClient,
       {
-        first: {
-          slot,
-          person: {
-            id: other.person.personId,
-            fullName: other.person.name,
-            photoThumbnailUrl: other.person.photoThumbnailUrl,
-          },
-          replaced,
-        },
+        first: { slot, person: replacement, replaced: own.replaced },
         second: {
           slot: {
             ...slot,
             planId: other.planId,
             positionId: other.position.id,
           },
-          person: { id: own, fullName: person.name },
+          person: { id: own.personId, fullName: person.name },
           replaced: {
             planPersonId: other.person.planPersonId,
             personId: other.person.personId,
@@ -123,19 +139,19 @@ export const ReplacePersonDialog = ({
         <div className="max-md:px-1 md:-mx-3 md:-mt-3 md:-mb-3">
           {/* The list fills its parent, so this one is only as tall as the list. */}
           <div>
-            {trading && isNonEmptyString(personId) ? (
+            {trading && ownDate !== null ? (
               <DateTrades
                 seat={seat}
-                personId={personId}
+                personId={ownDate.personId}
                 onChoose={(other) => {
-                  trade(personId, other);
+                  trade(ownDate, other);
                 }}
               />
             ) : (
               <PickerChoices seat={seat} onChoose={replace} />
             )}
           </div>
-          {isNonEmptyString(personId) ? (
+          {ownDate === null ? null : (
             <div className="border-border/60 flex flex-col border-t p-1">
               <Button
                 type="button"
@@ -161,7 +177,7 @@ export const ReplacePersonDialog = ({
                 )}
               </Button>
             </div>
-          ) : null}
+          )}
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

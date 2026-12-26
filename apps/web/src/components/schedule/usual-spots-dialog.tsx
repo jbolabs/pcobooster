@@ -1,14 +1,11 @@
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import {
-  countSpots,
-  usualSpots,
-} from "@pcobooster/planning-center-models/usual-staffing";
+import { countSpots } from "@pcobooster/planning-center-models/usual-staffing";
 import type {
   UsualSpot,
   UsualSpots,
 } from "@pcobooster/planning-center-models/usual-staffing";
 import { ListPlus } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 
 import { PositionPickerIcon } from "@/components/schedule/position-picker-icon";
 import { Button } from "@/components/ui/button";
@@ -24,12 +21,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useOpenSpots } from "@/hooks/use-open-spots";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
-import { useServiceTypePositions } from "@/hooks/use-service-type-positions";
-import { useUsualStaffing } from "@/hooks/use-usual-staffing";
+import { useUsualSpots } from "@/hooks/use-usual-spots";
+import { listNames } from "@/lib/list-names";
 import { isUpcoming } from "@/lib/schedule/upcoming";
-
-const listNames = new Intl.ListFormat("en", { type: "conjunction" });
 
 const SpotRow = ({
   spot,
@@ -114,8 +108,7 @@ const UsualSpotsForm = ({
         <ResponsiveDialogTitle>Usual spots</ResponsiveDialogTitle>
         {splitTeamNames.length === 0 ? null : (
           <ResponsiveDialogDescription>
-            Leaves out {listNames.format(splitTeamNames)}, scheduled by service
-            time.
+            Leaves out {listNames(splitTeamNames)}, scheduled by service time.
           </ResponsiveDialogDescription>
         )}
       </ResponsiveDialogHeader>
@@ -161,23 +154,6 @@ const UsualSpotsForm = ({
   );
 };
 
-/** The spots recent plans filled; null until that is known, or when they say too little. */
-const useUsualSpots = (
-  serviceTypeId: string,
-  isWanted: boolean
-): UsualSpots | null => {
-  const { data: usual } = useUsualStaffing(serviceTypeId, isWanted);
-  const hasUsual = usual !== undefined && usual !== null;
-  const { data: all } = useServiceTypePositions(
-    serviceTypeId,
-    isWanted && hasUsual
-  );
-  return useMemo(
-    () => (hasUsual && all !== undefined ? usualSpots(usual, all) : null),
-    [all, hasUsual, usual]
-  );
-};
-
 /** On a plan with no positions, opens the ones recent plans filled, to review first. */
 export const UsualSpotsButton = ({
   groups,
@@ -190,13 +166,8 @@ export const UsualSpotsButton = ({
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
   const canOpen =
-    groups?.length === 0 &&
-    dateKey !== null &&
-    isUpcoming(dateKey) &&
-    // Someone who schedules only the teams they lead can't set up a whole plan.
-    abilities?.scheduleAllTeams === true;
+    groups?.length === 0 && dateKey !== null && isUpcoming(dateKey);
   const spots = useUsualSpots(serviceTypeId, canOpen);
   const count = countSpots(spots?.teams.flatMap((team) => team.spots) ?? []);
   const [open, setOpen] = useState(false);
@@ -205,7 +176,7 @@ export const UsualSpotsButton = ({
 
   return (
     <>
-      {canOpen && count > 0 ? (
+      {count > 0 ? (
         <Button
           type="button"
           className="flex-1 md:flex-none"
