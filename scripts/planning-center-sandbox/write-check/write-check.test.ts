@@ -61,6 +61,16 @@ describe("write check", () => {
         answer: "Yes. Open Keys spots: 1, 0 once scheduled, 1 once removed.",
       });
       expect(
+        named(
+          outcomes,
+          "Can someone move to another position on the same plan?"
+        )
+      ).toStrictEqual({
+        kind: "answered",
+        answer:
+          "Now on Guitar, keeping their answer (U). Open Guitar spots went from 1 to 0.",
+      });
+      expect(
         named(outcomes, "What can a Scheduled Viewer read?")
       ).toStrictEqual({
         kind: "answered",

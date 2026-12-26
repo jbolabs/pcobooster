@@ -339,6 +339,7 @@ const EditablePersonRow = ({
         planId={context.planId}
         teamId={slot.teamId}
         positionId={slot.positionId}
+        group={context.groups.find(({ teamId }) => teamId === slot.teamId)}
       />
     </>
   );

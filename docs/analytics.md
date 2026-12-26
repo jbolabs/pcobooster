@@ -62,6 +62,7 @@ The API mirrors every `activity_events` audit row to PostHog, keyed by the same 
 | `schedule assign attempted` | `schedule_attempt` | `success`, `status_code`, `error_code`, `service_type_id`, `plan_id`, `team_id`, `position_id`, `one_off` |
 | `schedule status changed` | `schedule_status_change` | Same as above plus `schedule_status` |
 | `schedule person removed` | `schedule_remove` | Same as assign |
+| `schedule person moved` | `schedule_move` | Same as assign |
 | `feedback submitted` | `feedback` row (see [Feedback](#feedback)) | `feedback_id`, `message`, `path`, `$session_id`; `$set` like `signed in` |
 | `$exception` | Unexpected API failure or provider-rejected write (see [Error tracking](#error-tracking)) | `$exception_list`, `$exception_fingerprint`, `error_code`, `path`, `method`, `request_id`, `procedure`; provider rejections also carry `provider_errors` |
 
