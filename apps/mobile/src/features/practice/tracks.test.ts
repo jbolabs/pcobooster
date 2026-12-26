@@ -72,4 +72,26 @@ describe(practiceTracks, () => {
       "Keys: Organ",
     ]);
   });
+
+  it("puts the reader's own part first and another key after its kind", () => {
+    const mix = { providerType: "AttachmentRehearsalMixV2" };
+    const tracks = practiceTracks(
+      [
+        file("Original Mix", mix),
+        file("Vocals: Alto", mix),
+        file("Demo in Bb.mp3"),
+        file("Morning Light - Alto.mp3"),
+        file("Morning Light - Tenor.mp3"),
+      ],
+      song,
+      new Set(["Vocals: Alto", "Morning Light - Alto.mp3"])
+    );
+    expect(tracks.map((track) => track.name)).toStrictEqual([
+      "Morning Light - Alto.mp3",
+      "Vocals: Alto",
+      "Morning Light - Tenor.mp3",
+      "Demo in Bb.mp3",
+      "Original Mix",
+    ]);
+  });
 });

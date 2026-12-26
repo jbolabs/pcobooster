@@ -1,12 +1,25 @@
 import {
+  byKey,
+  byOwnPart,
+  counterpartOf,
+  fileBelongsToItem,
+  NO_OTHER_KEYS,
+  NO_OWN_PART,
+  NO_VOICE_PARTS,
+} from "@pcobooster/client/song-files";
+import type {
+  FileOrder,
+  OtherKeys,
+  OwnPart,
+  VoiceParts,
+} from "@pcobooster/client/song-files";
+import {
   PLAN_FILE_LINK_TYPES,
   planFileDeclaresPdf,
   planFileIsUntyped,
 } from "@pcobooster/contracts/http/plan-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
-import { otherKeyInFileName } from "@pcobooster/planning-center-models/file-key";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import type { VoicePart } from "@pcobooster/planning-center-models/voice-part";
 
 /** `unknown`: Planning Center gives no type, so the viewer asks for a PDF and falls back to the link. */
 export type FileKind =
@@ -51,11 +64,6 @@ export const planFileKind = (file: PlanFile): FileKind => {
 /** The viewer asks the server for PDF bytes: declared PDFs, and files whose bytes may be one. */
 export const opensAsPdf = (file: PlanFile): boolean =>
   ["pdf", "unknown"].includes(planFileKind(file));
-export const fileBelongsToItem = (file: PlanFile, item: PlanItem): boolean =>
-  (file.ownerType === "Item" && file.ownerId === item.id) ||
-  (file.ownerType === "Song" && file.ownerId === item.song?.id) ||
-  (file.ownerType === "Arrangement" && file.ownerId === item.arrangement?.id) ||
-  (file.ownerType === "Key" && file.ownerId === item.key?.id);
 /**
  * The song items with nothing to practice from: no chart, recording or other file. None when
  * no song has any, because that church keeps its files somewhere else.
@@ -140,10 +148,6 @@ export const planFileSection = (file: PlanFile): FileSection => {
   return "other";
 };
 
-/** The voices each recording teaches, by file. */
-export type VoiceParts = ReadonlyMap<string, readonly VoicePart[]>;
-const NO_VOICE_PARTS: VoiceParts = new Map();
-
 /**
  * The file to open among `files`, given the one open before: the file itself, else (on
  * another song) the same part or chart by name ("Bass: Bass", "Lyrics"), else the same voice
@@ -158,22 +162,14 @@ export const continuingFile = (
   if (previous === undefined) {
     return null;
   }
-  const same = files.find((file) => file.id === previous.id);
-  if (same !== undefined) {
-    return same;
-  }
-  const byName = files.find((file) => file.name === previous.name);
-  if (byName !== undefined) {
-    return byName;
-  }
-  const voices = new Set(voiceParts.get(previous.id));
-  const sameVoice = files.find(
-    (file) =>
-      planFileSection(file) === planFileSection(previous) &&
-      voiceParts.get(file.id)?.some((voice) => voices.has(voice)) === true
+  const counterpart = counterpartOf(
+    files,
+    previous,
+    voiceParts,
+    (file) => planFileSection(file) === planFileSection(previous)
   );
-  if (sameVoice !== undefined) {
-    return sameVoice;
+  if (counterpart !== null) {
+    return counterpart;
   }
   if (!previous.providerType.startsWith("AttachmentChart")) {
     return null;
@@ -182,39 +178,6 @@ export const continuingFile = (
     files.find((file) => file.providerType === previous.providerType) ?? null
   );
 };
-
-/** Files whose name states another key than the one planned, with that key. */
-export type OtherKeys = ReadonlyMap<string, string>;
-const NO_OTHER_KEYS: OtherKeys = new Map();
-/** The recordings of the part the reader sings, by file. */
-export type OwnPart = ReadonlySet<string>;
-export const NO_OWN_PART: OwnPart = new Set();
-
-/**
- * The files named for a key none of their songs is planned in. Planning Center draws its own
- * charts, and a file attached to a key is that key's, so neither is judged by its name.
- */
-export const filesInOtherKeys = (
-  files: readonly PlanFile[],
-  items: readonly PlanItem[]
-): OtherKeys =>
-  new Map(
-    files.flatMap((file): [string, string][] => {
-      if (
-        file.ownerType === "Key" ||
-        file.providerType.startsWith("AttachmentChart")
-      ) {
-        return [];
-      }
-      const others = items.flatMap((item) =>
-        fileBelongsToItem(file, item)
-          ? [otherKeyInFileName(file.name, item.key)]
-          : []
-      );
-      const [other = null] = others;
-      return other === null || others.includes(null) ? [] : [[file.id, other]];
-    })
-  );
 
 /** Generated charts lead, chord before lyric; then other charts and uploads. */
 const chartRank = (file: PlanFile): number => {
@@ -228,16 +191,6 @@ const chartRank = (file: PlanFile): number => {
 };
 const byName = (left: PlanFile, right: PlanFile): number =>
   left.name.localeCompare(right.name, undefined, { numeric: true });
-type FileOrder = (left: PlanFile, right: PlanFile) => number;
-/** Files in the planned key, or naming none, before those in another. */
-const byKey =
-  (otherKeys: OtherKeys): FileOrder =>
-  (left, right) =>
-    Number(otherKeys.has(left.id)) - Number(otherKeys.has(right.id));
-export const byOwnPart =
-  (ownPart: OwnPart): FileOrder =>
-  (left, right) =>
-    Number(ownPart.has(right.id)) - Number(ownPart.has(left.id));
 const sectionOrderOf = (
   section: FileSection,
   otherKeys: OtherKeys,

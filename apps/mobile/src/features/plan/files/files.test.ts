@@ -1,4 +1,5 @@
 import { makeProductClient } from "@pcobooster/client/product-client";
+import { filesInOtherKeys } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   PLAN_FILE_SAMPLES,
@@ -10,7 +11,12 @@ import { describe, expect, it } from "vitest";
 
 import { makeFixtureFetch } from "../../../harness/fixture-transport";
 import type { PreviewFiles } from "../../songs/previews";
-import { groupPlanFiles, planFileKind, planFileLook } from "./model";
+import {
+  groupPlanFiles,
+  planFileDetail,
+  planFileKind,
+  planFileLook,
+} from "./model";
 import { planFileRead, planFilesRead } from "./reads";
 
 const ids = { serviceTypeId: "1101", planId: "881261004" };
@@ -58,6 +64,30 @@ describe("native plan preparation", () => {
     ]);
     expect(result.hasNextPage).toBeFalsy();
     observer.destroy();
+  });
+
+  it("puts another key and the reader's part in order without mixing file kinds", async () => {
+    const plan = { serviceTypeId: "1101", planId: "881261011" };
+    const { client } = context();
+    const [items, page] = await Promise.all([
+      client.run((api) => api.planItems.list({ params: plan })),
+      client.run((api) => api.planFiles.list({ params: plan, query: {} })),
+    ]);
+    const [gloryRising] = groupPlanFiles(page.files, items, new Set(["89005"]));
+    const otherKeys = filesInOtherKeys(page.files, items);
+    expect(
+      gloryRising?.files.map((entry) => [
+        entry.name,
+        planFileDetail(entry, otherKeys),
+      ])
+    ).toStrictEqual([
+      ["Glory Rising in A", "PDF"],
+      ["Glory Rising in G", "PDF · In G"],
+      ["Glory Rising - Alto", "Audio"],
+      ["Glory Rising - Soprano", "Audio"],
+      ["Glory Rising - Tenor", "Audio"],
+      ["Glory Rising - Demo in G", "Audio · In G"],
+    ]);
   });
 
   it("keeps two identically titled items separate and plan files first", () => {
