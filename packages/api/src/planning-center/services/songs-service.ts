@@ -226,6 +226,39 @@ export class PlanningCenterSongsService {
       .pipe(Effect.map(({ data, next }) => ({ data, next })));
   }
 
+  /** Uploads a file, then attaches it where `attachmentsPath` lists files. */
+  createAttachment(
+    attachmentsPath: string,
+    file: File
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    const { core } = this;
+    return core.uploadFile(file).pipe(
+      Effect.flatMap((uploadId) =>
+        core.fetch(attachmentsPath, {
+          method: "POST",
+          body: {
+            data: {
+              type: "Attachment",
+              attributes: {
+                file_upload_identifier: uploadId,
+                filename: file.name,
+              },
+            },
+          },
+        })
+      ),
+      Effect.map((response) => response.data)
+    );
+  }
+
+  deleteAttachment(
+    attachmentPath: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return Effect.asVoid(
+      this.core.request(attachmentPath, { method: "DELETE" })
+    );
+  }
+
   /**
    * A short-lived URL for an attachment: a chart Services renders, such as
    * `chord_chart-{keyId}--` on a key or `lyric_chart-{arrangementId}` on an arrangement, or a

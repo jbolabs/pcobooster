@@ -1,5 +1,5 @@
 /** The organization's song catalog, history, and options. */
-import { read } from "@pcobooster/contracts/http/endpoint";
+import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import {
   mutableArray,
@@ -94,6 +94,34 @@ export const songAttachmentsInputSchema = Schema.Struct({
 
 /** Which of Planning Center's own chart renders a file is: a key's chord chart, or the lyrics sheet. */
 export const SONG_CHART_RENDERS = ["chord", "lyrics"] as const;
+
+/** The largest file a person can add. Longer recordings go in Planning Center itself. */
+export const MAX_SONG_FILE_MB = 25;
+export const MAX_SONG_FILE_BYTES = MAX_SONG_FILE_MB * 1024 * 1024;
+
+/** Planning Center's own limit on a file's name. */
+export const MAX_FILE_NAME_LENGTH = 255;
+
+export const songAttachmentAddInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  /** The key the file is for; absent for every key. */
+  keyId: Schema.optional(requiredId),
+  /** With its extension, which is how Planning Center knows what the file is. */
+  filename: Schema.Trim.check(
+    Schema.isNonEmpty(),
+    Schema.isMaxLength(MAX_FILE_NAME_LENGTH)
+  ),
+  /** The browser's MIME type, when it knows one. */
+  contentType: Schema.optional(Schema.String.check(Schema.isMaxLength(255))),
+});
+
+export const songAttachmentRemoveInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  attachmentId: requiredId,
+  keyId: Schema.optional(requiredId),
+});
 
 /** A file attached to an arrangement or one of its keys, Planning Center's chart renders included. */
 export const songAttachmentSchema = Schema.Struct({
@@ -192,6 +220,38 @@ export const songs = planningCenterGroup(
     {
       params: songAttachmentsInputSchema.fields,
       success: songAttachmentsSchema,
+      feature: "chordCharts",
+    }
+  ),
+  write.file(
+    "addAttachment",
+    "/songs/:songId/arrangements/:arrangementId/attachments",
+    {
+      params: Struct.pick(songAttachmentAddInputSchema.fields, [
+        "songId",
+        "arrangementId",
+      ]),
+      query: Struct.pick(songAttachmentAddInputSchema.fields, [
+        "keyId",
+        "filename",
+        "contentType",
+      ]),
+      maxBytes: MAX_SONG_FILE_BYTES,
+      success: songAttachmentSchema,
+      feature: "chordCharts",
+    }
+  ),
+  write.delete(
+    "removeAttachment",
+    "/songs/:songId/arrangements/:arrangementId/attachments/:attachmentId",
+    {
+      params: Struct.pick(songAttachmentRemoveInputSchema.fields, [
+        "songId",
+        "arrangementId",
+        "attachmentId",
+      ]),
+      query: Struct.pick(songAttachmentRemoveInputSchema.fields, ["keyId"]),
+      success: Schema.Void,
       feature: "chordCharts",
     }
   ),

@@ -235,6 +235,24 @@ const songs: Calls<Services["songs"]> = {
       "/services/v2/songs/1/arrangements/2/keys/3/attachments"
     ),
   ],
+  createAttachment: (service) => [
+    service.createAttachment(
+      "/services/v2/songs/1/arrangements/2/attachments",
+      new File(["%PDF-"], "Lead sheet.pdf")
+    ),
+    service.createAttachment(
+      "/services/v2/songs/1/arrangements/2/keys/3/attachments",
+      new File(["%PDF-"], "Lead sheet.pdf")
+    ),
+  ],
+  deleteAttachment: (service) => [
+    service.deleteAttachment(
+      "/services/v2/songs/1/arrangements/2/attachments/4"
+    ),
+    service.deleteAttachment(
+      "/services/v2/songs/1/arrangements/2/keys/3/attachments/4"
+    ),
+  ],
   openChartAttachment: (service) => [
     service.openChartAttachment("/services/v2/songs/1/attachments/4"),
     service.openChartAttachment(
@@ -274,6 +292,11 @@ describe("the addresses the services ask Planning Center for", () => {
           new URL(url).pathname
         );
         sent.add(`${method} ${address?.path}`);
+        if (address?.path === "/v2/files") {
+          return Response.json({
+            data: [{ type: "File", id: "us1-1620", attributes: {} }],
+          });
+        }
         return await Promise.resolve(
           Response.json({ errors: [{ title: "Not found" }] }, { status: 404 })
         );

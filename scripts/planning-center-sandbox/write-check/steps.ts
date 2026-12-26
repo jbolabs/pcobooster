@@ -225,6 +225,37 @@ const charts: Step = {
   },
 };
 
+const songFiles: Step = {
+  name: "Add a file to a song for every key, and remove it",
+  run: async ({ app, church, scratch }) => {
+    const [song] = scratch.songs;
+    const params = { songId: song.id, arrangementId: song.arrangementId };
+    const path = `songs/${song.id}/arrangements/${song.arrangementId}/attachments`;
+    const added = await app.run((api) =>
+      api.songs.addAttachment({
+        params,
+        query: { filename: "Lead sheet.txt", contentType: "text/plain" },
+        payload: new TextEncoder().encode("Verse 1"),
+      })
+    );
+    const names = async () => {
+      const files = await church.list(path);
+      return files.flatMap(({ attributes: { filename } }) =>
+        filename === "Lead sheet.txt" ? [filename] : []
+      );
+    };
+    expectSame(await names(), ["Lead sheet.txt"], "Files");
+    await app.run((api) =>
+      api.songs.removeAttachment({
+        params: { ...params, attachmentId: added.id },
+        query: {},
+      })
+    );
+    expectSame(await names(), [], "Files after removing it");
+    return passed;
+  },
+};
+
 const runSheet: Step = {
   name: "Add, edit, move, delete and bring back items",
   run: async (context) => {
@@ -1527,6 +1558,7 @@ export const steps: readonly Step[] = [
   planTimes,
   timeAssignments,
   charts,
+  songFiles,
   runSheet,
   teamNote,
   status,

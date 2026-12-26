@@ -608,3 +608,22 @@ export const planningCenterArrangementUrl = (
   arrangementId: string
 ): string =>
   `${planningCenterSongUrl(songId)}/arrangements/${encodeURIComponent(arrangementId)}`;
+
+/**
+ * `name`, or "name (2)" and on when Planning Center already has a file called that in the same
+ * place, which it refuses.
+ */
+export const unusedFileName = (
+  name: string,
+  taken: readonly string[]
+): string => {
+  const used = new Set(taken.map((other) => other.toLowerCase()));
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : "";
+  let candidate = name;
+  for (let copy = 2; used.has(candidate.toLowerCase()); copy += 1) {
+    candidate = `${stem} (${copy})${extension}`;
+  }
+  return candidate;
+};

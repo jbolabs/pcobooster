@@ -25,6 +25,7 @@ import {
   sungInPastYearLabel,
   songFacts,
   songFileGroups,
+  unusedFileName,
   songNotes,
   songPageSelection,
   splitSongHistory,
@@ -536,5 +537,21 @@ describe(addableKeys, () => {
     expect(groups[0].keys.filter(({ taken }) => taken)).toStrictEqual([
       { name: "Em", taken: true },
     ]);
+  });
+});
+
+describe(unusedFileName, () => {
+  it.each([
+    ["Lead sheet.pdf", [], "Lead sheet.pdf"],
+    ["Lead sheet.pdf", ["lead sheet.PDF"], "Lead sheet (2).pdf"],
+    [
+      "Lead sheet.pdf",
+      ["Lead sheet.pdf", "Lead sheet (2).pdf"],
+      "Lead sheet (3).pdf",
+    ],
+    ["Click", ["Click"], "Click (2)"],
+    [".notes", [".notes"], ".notes (2)"],
+  ])("names %s beside %j as %s", (name, taken, expected) => {
+    expect(unusedFileName(name, taken)).toBe(expected);
   });
 });
