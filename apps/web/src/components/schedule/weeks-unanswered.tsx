@@ -7,6 +7,7 @@ import type {
   UnansweredPerson,
   UnansweredRequest,
 } from "@pcobooster/planning-center-models/people-to-check";
+import { unansweredText } from "@pcobooster/planning-center-models/unanswered-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -31,7 +32,6 @@ import { usePlanControls } from "@/hooks/use-planning-center-access";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { answerAllWithUndo } from "@/lib/schedule/answer-all";
-import { unansweredText } from "@/lib/schedule/unanswered-text";
 
 interface Week {
   readonly dateKey: string;

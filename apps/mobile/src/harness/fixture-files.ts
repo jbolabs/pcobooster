@@ -69,6 +69,7 @@ import planTimesList from "./fixtures/planTimes.list.json";
 import planTimesUpdate from "./fixtures/planTimes.update.json";
 import scheduleAssign from "./fixtures/schedule.assign.json";
 import scheduleRemove from "./fixtures/schedule.remove.json";
+import scheduleTrade from "./fixtures/schedule.trade.json";
 import scheduleUpdateStatus from "./fixtures/schedule.updateStatus.json";
 import sessionStatus from "./fixtures/session.status.json";
 import songsAttachmentLink from "./fixtures/songs.attachmentLink.json";
@@ -188,6 +189,7 @@ export const fixtureFiles = {
   "planTimes.update": planTimesUpdate,
   "schedule.assign": scheduleAssign,
   "schedule.remove": scheduleRemove,
+  "schedule.trade": scheduleTrade,
   "schedule.updateStatus": scheduleUpdateStatus,
   "session.status": sessionStatus,
   "songs.attachmentLink": songsAttachmentLink,

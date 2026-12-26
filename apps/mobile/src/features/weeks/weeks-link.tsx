@@ -7,18 +7,53 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
 import type { ServicesAgenda } from "../services/use-services-agenda";
-import { weeksHref, weeksTestIds } from "./routes";
+import { unansweredHref, weeksHref, weeksTestIds } from "./routes";
 
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.md, marginHorizontal: Spacing.lg },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: Spacing.md,
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
+  title: { flex: 1 },
 });
+
+/** A row on its own that opens another screen. */
+const LinkCard = ({
+  title,
+  href,
+  testID,
+}: {
+  title: string;
+  href: string;
+  testID: string;
+}) => {
+  const router = useRouter();
+  return (
+    <SurfaceCard padding="none" style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          router.push(href);
+        }}
+        style={({ pressed }) => [
+          styles.row,
+          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
+        ]}
+        testID={testID}
+      >
+        <AppText font="rowTitle" style={styles.title}>
+          {title}
+        </AppText>
+        <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+      </Pressable>
+    </SurfaceCard>
+  );
+};
 
 /** The way to who serves over the coming weeks, above the plans themselves. */
 export const WeeksLink = ({
@@ -26,27 +61,29 @@ export const WeeksLink = ({
 }: {
   agenda: Pick<ServicesAgenda, "selectedIds" | "serviceTypes">;
 }) => {
-  const router = useRouter();
   const serviceType = serviceTypes.all.find(({ id }) => selectedIds.has(id));
-  if (serviceType === undefined) {
-    return null;
-  }
-  return (
-    <SurfaceCard padding="none" style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          router.push(weeksHref(serviceType.id));
-        }}
-        style={({ pressed }) => [
-          styles.row,
-          pressed ? { backgroundColor: colors.surfaceHighlight } : null,
-        ]}
-        testID={weeksTestIds.link}
-      >
-        <AppText font="rowTitle">Weeks</AppText>
-        <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
-      </Pressable>
-    </SurfaceCard>
+  return serviceType === undefined ? null : (
+    <LinkCard
+      href={weeksHref(serviceType.id)}
+      testID={weeksTestIds.link}
+      title="Weeks"
+    />
   );
 };
+
+/** The way from the weeks to who hasn’t responded; nothing once everyone has. */
+export const UnansweredLink = ({
+  serviceTypeId,
+  count,
+}: {
+  serviceTypeId: string;
+  /** How many people that is. */
+  count: number;
+}) =>
+  count === 0 ? null : (
+    <LinkCard
+      href={unansweredHref(serviceTypeId)}
+      testID={weeksTestIds.unansweredLink}
+      title={`${count === 1 ? "1 person hasn’t" : `${count} people haven’t`} responded`}
+    />
+  );

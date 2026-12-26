@@ -1,5 +1,7 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { unansweredPeople } from "@pcobooster/planning-center-models/people-to-check";
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
+import type { WeeksGridTeam } from "@pcobooster/planning-center-models/weeks-grid";
 import type { NativeStackHeaderItem } from "expo-router";
 import { Stack } from "expo-router";
 import {
@@ -23,10 +25,14 @@ import { ReadStatus } from "../plan/read-status";
 import { weeksTestIds } from "./routes";
 import { useWeeks } from "./use-weeks";
 import type { Week, WeeksModel } from "./use-weeks";
+import { UnansweredLink } from "./weeks-link";
 import { WEEK_COLUMN_WIDTH, WeeksTeam } from "./weeks-team";
 
 /** A date has to stay inside its narrow column, so it grows less than the names do. */
 const DATE_MAX_SCALE = 1.2;
+
+/** The list’s first row, which stays at the top. */
+const DATES = "dates";
 
 const styles = StyleSheet.create({
   // Keeps the marks near the names on iPad.
@@ -159,6 +165,10 @@ export const WeeksScreen = () => {
   const { serviceTypeId, serviceTypes, weeks } = model;
   const serviceType = serviceTypes.find(({ id }) => id === serviceTypeId);
   const teams = buildWeeksGrid(weeks.map(({ groups }) => groups));
+  const rows: (typeof DATES | WeeksGridTeam)[] = [DATES, ...teams];
+  const { asked } = unansweredPeople(
+    weeks.map(({ plan, groups }) => ({ planId: plan.id, groups: groups ?? [] }))
+  );
   const placeholder = weeksPlaceholder(model, teams.length);
   const refreshControl = <RefreshControl {...pull} />;
   return (
@@ -172,23 +182,35 @@ export const WeeksScreen = () => {
       />
       {placeholder === null ? (
         <FlatList
-          ListHeaderComponent={<Dates weeks={weeks} />}
+          ListHeaderComponent={
+            <UnansweredLink
+              count={asked.length}
+              serviceTypeId={serviceTypeId}
+            />
+          }
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
-          data={teams}
+          data={rows}
           // Who is away is read when a team's card is made, so make only what is near the screen.
-          initialNumToRender={2}
-          keyExtractor={({ teamId }) => `${serviceTypeId}:${teamId}`}
+          initialNumToRender={3}
+          keyExtractor={(row) =>
+            row === DATES ? "dates" : `${serviceTypeId}:${row.teamId}`
+          }
           refreshControl={refreshControl}
-          renderItem={({ item }) => (
-            <WeeksTeam
-              serviceTypeId={serviceTypeId}
-              teamId={item.teamId}
-              teamName={item.teamName}
-              weeks={weeks}
-            />
-          )}
-          stickyHeaderIndices={[0]}
+          renderItem={({ item }) =>
+            item === DATES ? (
+              <Dates weeks={weeks} />
+            ) : (
+              <WeeksTeam
+                serviceTypeId={serviceTypeId}
+                teamId={item.teamId}
+                teamName={item.teamName}
+                weeks={weeks}
+              />
+            )
+          }
+          // The dates, counting the header above them.
+          stickyHeaderIndices={[1]}
           testID={weeksTestIds.screen}
           windowSize={3}
         />

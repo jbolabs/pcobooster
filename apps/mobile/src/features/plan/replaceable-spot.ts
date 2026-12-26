@@ -1,4 +1,5 @@
 import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
+import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type {
   TeamPosition,
   TeamPositionGroup,
@@ -10,6 +11,21 @@ export interface FilledSpot {
   position: TeamPosition;
   teamName: string;
 }
+
+/** A spot as the seat it would be if it were open, to find who could take it. */
+export const filledSeat = (
+  planId: string,
+  position: TeamPosition,
+  teamName: string
+): OpenRosterSeat => ({
+  key: JSON.stringify([planId, position.teamId, position.id]),
+  planId,
+  teamId: position.teamId,
+  teamName,
+  positionId: position.id,
+  positionName: position.name,
+  timePreferenceOptionId: position.timePreferenceOptionId ?? null,
+});
 
 /** The spot when its plan is still ahead and its position has a roster to choose from. */
 export const replaceableSpot = (
