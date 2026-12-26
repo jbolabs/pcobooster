@@ -41,7 +41,8 @@ export interface ScheduleAssignmentPreparation {
   };
 }
 
-const forgetPerson = (
+/** After a write that changes someone’s schedule, so their page is read again. */
+export const forgetPerson = (
   personId: string | undefined
 ): Effect.Effect<void, never, PlanningCenterPeople | Server> =>
   Effect.gen(function* forgetDetail() {

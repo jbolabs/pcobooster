@@ -1,6 +1,7 @@
 /** Candidates, availability, schedule history, and the People dashboard. */
-import { read } from "@pcobooster/contracts/http/endpoint";
+import { read, write } from "@pcobooster/contracts/http/endpoint";
 import { planningCenterGroup } from "@pcobooster/contracts/http/group";
+import { blockDaysInputSchema } from "@pcobooster/contracts/http/my-schedule";
 import {
   blockedTimesBatchSchema,
   blockoutSchema,
@@ -182,6 +183,19 @@ export const people = planningCenterGroup(
   read("blockouts", "/people/:personId/blockouts", {
     params: peopleBlockoutsInputSchema.fields,
     success: mutableArray(blockoutSchema),
+  }),
+  /**
+   * For someone who can’t do it themselves. Planning Center asks for Scheduler access or higher,
+   * and also declines their unanswered requests on these days.
+   */
+  write.post("addBlockout", "/people/:personId/blockouts", {
+    params: peopleBlockoutsInputSchema.fields,
+    payload: blockDaysInputSchema.fields,
+    success: blockoutSchema,
+  }),
+  write.delete("removeBlockout", "/people/:personId/blockouts/:blockoutId", {
+    params: { ...peopleBlockoutsInputSchema.fields, blockoutId: requiredId },
+    success: Schema.Struct({ success: Schema.Literal(true) }),
   }),
   read("dashboardRoster", "/people/roster", {
     success: peopleDashboardRosterSchema,

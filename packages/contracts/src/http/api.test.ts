@@ -195,6 +195,18 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "people.addBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "people.removeBlockout",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "people.teamPositions",
     kind: "read",
     feature: "people",

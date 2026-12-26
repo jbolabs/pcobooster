@@ -1,18 +1,13 @@
-import { failureMessage } from "@pcobooster/client/product-client";
 import type {
   MyBlockout,
-  MyBlockoutInput,
+  BlockDaysInput,
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
 import {
   blockoutEffects,
   formatDaySpan,
 } from "@pcobooster/planning-center-models/my-schedule";
-import {
-  useMutation,
-  useMutationState,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -20,21 +15,16 @@ import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { myScheduledServicesKey } from "@/hooks/use-my-scheduled-services";
 import { settleScheduleMutationQueries } from "@/hooks/use-schedule-cache-optimism";
 import {
+  reportUnsaved,
+  useUnblockWithUndo,
+} from "@/hooks/use-unblock-with-undo";
+import {
   dismissFailedSave,
   isWorthRetrying,
   showFailedSave,
 } from "@/lib/failed-save-toast";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { productClient } from "@/product-client";
-
-const unblockMutationKey = ["my-schedule-unblock"];
-
-const reportFailure = (error: Error) => {
-  toast.error(
-    failureMessage(error, "Planning Center didn’t save that. Try again.")
-  );
-};
 
 const updateEntries = (
   queryClient: QueryClient,
@@ -113,7 +103,7 @@ export const useAddBlockouts = (
   const addInTurn = async ([
     next,
     ...rest
-  ]: readonly MyBlockoutInput[]): Promise<void> => {
+  ]: readonly BlockDaysInput[]): Promise<void> => {
     if (next === undefined) {
       return;
     }
@@ -136,7 +126,7 @@ export const useAddBlockouts = (
     },
     onError: (error, spans) => {
       if (form === "open") {
-        reportFailure(error);
+        reportUnsaved(error);
         return;
       }
       toast.error(`Couldn’t block ${spans.map(formatDaySpan).join(", ")}.`, {
@@ -216,51 +206,17 @@ export const useAnswerRequest = (orgTimeZone: string) => {
   return mutation;
 };
 
-/** Blockouts taken off the page whose removal can still be undone, or isn't saved yet. */
-export const useUnblockingIds = (): ReadonlySet<string> =>
-  new Set(
-    useMutationState({
-      filters: { mutationKey: unblockMutationKey, status: "pending" },
-      select: ({ state }) => String(state.variables),
-    })
+/** Unblocks the signed-in person's own days. */
+export const useUnblockMeWithUndo = () => {
+  const unblock = useUnblockWithUndo(
+    queryKeys.myBlockouts(),
+    async (blockoutId) => {
+      await productClient.run((api) =>
+        api.mySchedule.removeBlockout({ params: { blockoutId } })
+      );
+    }
   );
-
-/** Unblocks days on screen now, and in Planning Center once the undo window passes. */
-export const useUnblockWithUndo = () => {
-  const queryClient = useQueryClient();
-  const queryKey = queryKeys.myBlockouts();
-  return ({ id, ...days }: MyBlockout) => {
-    holdWithUndo(
-      `blockout:${id}`,
-      `Unblocked ${formatDaySpan(days)}`,
-      async (undone) => {
-        const removal = queryClient.getMutationCache().build(queryClient, {
-          mutationKey: unblockMutationKey,
-          mutationFn: async (blockoutId: string) => {
-            if (await undone) {
-              return;
-            }
-            await productClient.run((api) =>
-              api.mySchedule.removeBlockout({ params: { blockoutId } })
-            );
-            await queryClient.cancelQueries({ queryKey });
-            queryClient.setQueryData<MyBlockout[]>(queryKey, (current) =>
-              current?.filter((blockout) => blockout.id !== blockoutId)
-            );
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.allBlockouts(),
-            });
-          },
-        });
-        try {
-          await removal.execute(id);
-        } catch (error) {
-          reportFailure(
-            error instanceof Error ? error : new Error("Unknown failure")
-          );
-          void queryClient.invalidateQueries({ queryKey });
-        }
-      }
-    );
+  return (blockout: MyBlockout) => {
+    unblock(blockout, formatDaySpan(blockout));
   };
 };

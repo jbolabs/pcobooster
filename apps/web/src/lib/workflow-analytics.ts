@@ -8,6 +8,8 @@ const OPERATIONS = new Set([
   "schedule.remove",
   "schedule.updateStatus",
   "schedule.move",
+  "people.addBlockout",
+  "people.removeBlockout",
   "planItems.create",
   "planItems.update",
   "planItems.delete",

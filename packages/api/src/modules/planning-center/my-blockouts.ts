@@ -5,7 +5,7 @@ import type {
   MyBlockout,
   MyBlockoutDate,
   MyBlockoutDatesPage,
-  MyBlockoutInput,
+  BlockDaysInput,
   MyBlockoutsPage,
 } from "@pcobooster/contracts/http/my-schedule";
 import {
@@ -137,9 +137,9 @@ export const getMyBlockoutDatesPage = (
   );
 
 /** Blocks whole days: midnight on the first to 23:59:59 on the last, in the organization's zone. */
-export const addMyBlockout = (
+export const addWholeDayBlockout = (
   personId: string,
-  { startDay, endDay, reason }: MyBlockoutInput,
+  { startDay, endDay, reason }: BlockDaysInput,
   orgTimeZone: string,
   people: Pick<PlanningCenterPeopleService, "createPersonBlockout">
 ): Effect.Effect<MyBlockout, PlanningCenterError> => {
