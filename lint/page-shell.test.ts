@@ -123,7 +123,7 @@ const panelScrollers = new Map([
     "the popover's list of open positions",
   ],
   [
-    "apps/web/src/components/songs/add-to-plan-button.tsx",
+    "apps/web/src/components/schedule/upcoming-plan-picker.tsx",
     "the popover's list of upcoming plans",
   ],
   [

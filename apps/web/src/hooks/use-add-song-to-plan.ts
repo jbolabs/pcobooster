@@ -50,7 +50,7 @@ type AddResult =
   | { readonly kind: "ask"; readonly services: readonly PlanService[] };
 
 /** The plan's services, or none when it can't be read: adding the song then says what's wrong. */
-const servicesToAsk = async (
+export const servicesToAsk = async (
   queryClient: QueryClient,
   { serviceTypeId, planId }: ServicePlanRow,
   timeZone: string

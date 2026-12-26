@@ -71,6 +71,7 @@ import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
 import { songItemsOf } from "@/lib/plan-file-dialog";
+import type { SongMove } from "@/lib/plan-history";
 import { runQuietly } from "@/lib/run-quietly";
 import {
   restrictToVerticalAxis,
@@ -280,6 +281,34 @@ const useSongPicker = (
           ? controller.addSongToPlan(song, isNew, songPlace)
           : controller.swapSong(swapItemId, song, isNew));
       });
+    },
+  };
+};
+
+/** Takes rows off the plan right away; the toast can bring them back. */
+const takingRowsOff = (
+  {
+    items,
+    removeItem,
+    moveSong,
+  }: Pick<
+    ReturnType<typeof usePlanTabController>,
+    "items" | "removeItem" | "moveSong"
+  >,
+  onTakenOff: (itemId: string, neighborId: string | null) => void
+) => {
+  const takenOff = (itemId: string) => {
+    const index = items.findIndex(({ id }) => id === itemId);
+    onTakenOff(itemId, (items[index + 1] ?? items[index - 1])?.id ?? null);
+  };
+  return {
+    handleRemove: (itemId: string) => {
+      removeItem(itemId);
+      takenOff(itemId);
+    },
+    handleMoveSong: (itemId: string, to: SongMove) => {
+      moveSong(itemId, to);
+      takenOff(itemId);
     },
   };
 };
@@ -591,17 +620,16 @@ export const PlanTab = ({
       focusRow(selectedItemId);
     }
   };
-  /** Takes the item off right away; the toast can bring it back. */
-  const handleRemove = (itemId: string) => {
-    const index = items.findIndex((item) => item.id === itemId);
-    const neighbor = items[index + 1] ?? items[index - 1] ?? null;
-    controller.removeItem(itemId);
-    if (selectedItemId === itemId) {
-      // Showing the neighbor's details would put its Remove button under a second tap.
-      setDetailsOpen(false);
-      selectAndFocus(neighbor?.id ?? null);
+  const { handleRemove, handleMoveSong } = takingRowsOff(
+    controller,
+    (itemId, neighborId) => {
+      if (selectedItemId === itemId) {
+        // Showing the neighbor's details would put its Remove button under a second tap.
+        setDetailsOpen(false);
+        selectAndFocus(neighborId);
+      }
     }
-  };
+  );
 
   const drag = usePlanBuilderDrag({
     items,
@@ -718,6 +746,7 @@ export const PlanTab = ({
           handlers.onChangeKey(item, arrangement, key);
         }}
         onSwapSong={openSongPicker}
+        onMoveSong={handleMoveSong}
         onRemove={handleRemove}
         onOpenFile={fileDialog.openFor(detailItem.id)}
         onClose={closeDetails}
