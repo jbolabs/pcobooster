@@ -1,0 +1,74 @@
+import type {
+  PeopleDashboardMonth,
+  PeopleDashboardMonthDay,
+} from "@pcobooster/contracts/http/people-schemas";
+import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
+import {
+  monthKeyOf,
+  shiftMonth,
+} from "@pcobooster/planning-center-models/my-schedule";
+import type {
+  DaySpan,
+  MyScheduleStatus,
+} from "@pcobooster/planning-center-models/my-schedule";
+
+import { isConfirmedStatus } from "@/components/people/calendar";
+import { parsePlanRoute } from "@/lib/app-routes";
+
+/** Planning Center’s plans rarely reach further, and a mistyped year must not read for ever. */
+const MAX_MONTHS = 12;
+
+/** The months a span touches, soonest first. */
+export const monthsOfSpan = ({ startDay, endDay }: DaySpan): string[] => {
+  const last = monthKeyOf(endDay);
+  const months: string[] = [];
+  let month = monthKeyOf(startDay);
+  while (month <= last && months.length < MAX_MONTHS) {
+    months.push(month);
+    month = shiftMonth(month, 1);
+  }
+  return months;
+};
+
+/** One service someone is on, as far as blocking its day goes. */
+export interface PersonService {
+  readonly id: string;
+  readonly planId: string;
+  readonly serviceTypeName: string;
+  readonly status: MyScheduleStatus;
+  readonly sortDate: Date;
+  readonly serviceTimes: readonly Date[];
+}
+
+/** The services someone is on in a month they haven’t declined, each at noon on its day. */
+export const servicesInMonth = (
+  month: PeopleDashboardMonth,
+  monthDays: readonly PeopleDashboardMonthDay[],
+  orgTimeZone: string
+): PersonService[] => {
+  const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, "0")}`;
+  return monthDays.flatMap((entry, index) => {
+    if (entry.kind !== "service") {
+      return [];
+    }
+    const id = `${monthKey}:${index}`;
+    const plan =
+      entry.planUrl === undefined ? null : parsePlanRoute(entry.planUrl);
+    return [
+      {
+        id,
+        planId: plan?.planId ?? id,
+        serviceTypeName: entry.serviceTypeName ?? "Service",
+        status: isConfirmedStatus(entry.status) ? "confirmed" : "pending",
+        sortDate: new Date(
+          zonedWallTimeToUtcIso(
+            `${monthKey}-${String(entry.day).padStart(2, "0")}`,
+            "12:00",
+            orgTimeZone
+          )
+        ),
+        serviceTimes: [],
+      },
+    ];
+  });
+};

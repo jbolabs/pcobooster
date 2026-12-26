@@ -1,4 +1,8 @@
 import {
+  addPersonBlockout,
+  removePersonBlockout,
+} from "@pcobooster/api/application/my-schedule";
+import {
   getMyPastYear,
   getPeoplePastPlans,
   getMyScheduledPlans,
@@ -35,6 +39,12 @@ export const PeopleHandlers = HttpApiBuilder.group(
       .handle("blockedTimes", ({ query }) => getPeopleBlockedTimes(query))
       .handle("search", ({ query }) => getPeopleSearch(query))
       .handle("blockouts", ({ params }) => getPeopleBlockouts(params))
+      .handle("addBlockout", ({ params, payload }) =>
+        addPersonBlockout(params.personId, payload)
+      )
+      .handle("removeBlockout", ({ params }) =>
+        removePersonBlockout(params.personId, params.blockoutId)
+      )
       .handle("dashboardRoster", () => getPeopleDashboardRoster())
       .handle("dashboardActivity", ({ query }) =>
         getPeopleDashboardActivity(query)

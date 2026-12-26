@@ -1,8 +1,10 @@
+import type { BlockDaysInput } from "@pcobooster/contracts/http/my-schedule";
 import { spanDayCount } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import type { UseMutationResult } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
 
-import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -15,22 +17,28 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
-import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useAddBlockouts } from "@/hooks/use-my-schedule-mutations";
+
+interface BlockDaysProps {
+  heading: ReactNode;
+  reasonPlaceholder: string;
+  todayKey: string;
+  addBlockouts: UseMutationResult<unknown, Error, readonly BlockDaysInput[]>;
+  /** What Planning Center does to the schedule because of these days. */
+  renderEffects: (span: DaySpan) => ReactNode;
+}
 
 const BlockDaysForm = ({
   span,
+  heading,
+  reasonPlaceholder,
   todayKey,
-  entries,
-  orgTimeZone,
+  addBlockouts,
+  renderEffects,
   reason,
   onReasonChange,
   onFinish,
-}: {
+}: BlockDaysProps & {
   span: DaySpan;
-  todayKey: string;
-  entries: readonly MyScheduleEntry[];
-  orgTimeZone: string;
   reason: string;
   onReasonChange: (reason: string) => void;
   /** Cancelled or saved, so nothing typed is worth keeping. */
@@ -39,7 +47,6 @@ const BlockDaysForm = ({
   const [startDay, setStartDay] = useState(span.startDay);
   const [endDay, setEndDay] = useState(span.endDay);
   const id = useId();
-  const addBlockouts = useAddBlockouts(orgTimeZone);
   const addBlockoutsOnce = useMutateOnce(addBlockouts);
   const valid = startDay >= todayKey && endDay >= startDay;
   const days = valid ? spanDayCount({ startDay, endDay }) : 0;
@@ -58,7 +65,7 @@ const BlockDaysForm = ({
       }}
     >
       <ResponsiveDialogHeader>
-        <ResponsiveDialogTitle>Block days</ResponsiveDialogTitle>
+        <ResponsiveDialogTitle>{heading}</ResponsiveDialogTitle>
       </ResponsiveDialogHeader>
       <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
         <div className="grid grid-cols-2 gap-3 max-[22rem]:grid-cols-1">
@@ -101,17 +108,13 @@ const BlockDaysForm = ({
             maxLength={255}
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="Optional, your leaders see it"
+            placeholder={reasonPlaceholder}
             onChange={(event) => {
               onReasonChange(event.target.value);
             }}
           />
         </Field>
-        <BlockoutEffects
-          spans={[{ startDay, endDay }]}
-          entries={entries}
-          orgTimeZone={orgTimeZone}
-        />
+        {valid ? renderEffects({ startDay, endDay }) : null}
       </div>
       <ResponsiveDialogFooter>
         <Button type="button" variant="outline" onClick={onFinish}>
@@ -131,12 +134,9 @@ export const BlockDaysDialog = ({
   span,
   onClose,
   ...props
-}: {
+}: BlockDaysProps & {
   /** The days picked, or `null` while closed. */
   span: DaySpan | null;
-  todayKey: string;
-  entries: readonly MyScheduleEntry[];
-  orgTimeZone: string;
   onClose: () => void;
 }) => {
   // Kept when a press outside closes the dialog.

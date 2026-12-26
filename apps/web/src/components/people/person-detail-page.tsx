@@ -30,6 +30,7 @@ import {
   usePersonDashboardContext,
 } from "@/hooks/use-people-dashboard-person";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
+import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
 import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -153,6 +154,7 @@ export const PersonDetailPage = ({
   personId: string;
   month: string | null;
 }) => {
+  useSendHeldRemovals();
   const { data, error, isFetching, isPlaceholderData, refetch } =
     usePeopleDashboardPerson(personId, month);
   const blockouts = usePersonBlockouts(personId);

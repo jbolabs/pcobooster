@@ -24,7 +24,7 @@ export const myScheduleAnswerInputSchema = Schema.Struct({
   planId: requiredId,
 });
 
-export const myBlockoutInputSchema = Schema.Struct({
+export const blockDaysInputSchema = Schema.Struct({
   /** Whole organization calendar days, both included. */
   startDay: calendarDate,
   endDay: calendarDate,
@@ -85,7 +85,7 @@ export const mySchedule = planningCenterGroup(
   }),
   /** Planning Center also declines the person's unanswered requests on these days. */
   write.post("addBlockout", "/me/blockouts", {
-    payload: myBlockoutInputSchema.fields,
+    payload: blockDaysInputSchema.fields,
     success: myBlockoutSchema,
   }),
   write.delete("removeBlockout", "/me/blockouts/:blockoutId", {
@@ -95,7 +95,7 @@ export const mySchedule = planningCenterGroup(
 );
 
 export type MyScheduleAnswerInput = typeof myScheduleAnswerInputSchema.Type;
-export type MyBlockoutInput = typeof myBlockoutInputSchema.Type;
+export type BlockDaysInput = typeof blockDaysInputSchema.Type;
 export type MyBlockout = typeof myBlockoutSchema.Type;
 export type MyBlockoutDate = typeof myBlockoutDateSchema.Type;
 export type MyBlockoutsPage = typeof myBlockoutsPageSchema.Type;

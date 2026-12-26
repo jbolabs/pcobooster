@@ -8,8 +8,8 @@ import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
-import { useUnblockingIds } from "@/hooks/use-my-schedule-mutations";
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
+import { useUnblockingIds } from "@/hooks/use-unblock-with-undo";
 import { queryKeys } from "@/lib/query-keys";
 import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";

@@ -1,6 +1,6 @@
 /** The fixture person's own schedule: answers and blocked days survive refetches. */
 import {
-  myBlockoutInputSchema,
+  blockDaysInputSchema,
   myBlockoutSchema,
   myBlockoutsPageSchema,
   myScheduleAnswerInputSchema,
@@ -24,7 +24,7 @@ const decodeAnswer = Schema.decodeUnknownSync(
   Schema.toCodecJson(myScheduleAnswerInputSchema)
 );
 const decodeBlockout = Schema.decodeUnknownSync(
-  Schema.toCodecJson(myBlockoutInputSchema)
+  Schema.toCodecJson(blockDaysInputSchema)
 );
 const decodeRemoval = Schema.decodeUnknownSync(
   Schema.Struct({ blockoutId: Schema.String })

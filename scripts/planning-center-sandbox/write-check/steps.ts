@@ -6,10 +6,7 @@
  */
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { servicesPermissionLevelSchema } from "@pcobooster/planning-center-models/access";
-import {
-  addCalendarDaysToDayKey,
-  zonedWallTimeToUtcIso,
-} from "@pcobooster/planning-center-models/calendar";
+import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
@@ -905,25 +902,41 @@ const positionLeads: Step = {
 };
 
 const blockSomeoneElse: Step = {
-  name: "Can a leader block a day for someone else?",
-  run: async ({ church, place }) => {
-    const path = `people/${sandboxPeople.casey}/blockouts`;
-    const { status: code, data } = await church.write("POST", path, {
-      type: "Blockout",
-      attributes: {
-        reason: `${MARK}, away`,
-        starts_at: minutes(place.day, "00:00"),
-        ends_at: minutes(addCalendarDaysToDayKey(place.day, 1), "00:00"),
-        share: false,
-      },
-    });
-    if (data === null) {
-      return answered(`No. Planning Center answered ${code}.`);
-    }
-    const removed = await church.write("DELETE", `${path}/${data.id}`);
-    return answered(
-      `Yes for an administrator${isOk(removed.status) ? ", who can also remove it" : `, but removing it answered ${removed.status}`}. A team leader with less access needs their own login to try.`
+  name: "Block a day for someone else, and unblock it",
+  run: async ({ app, church, place }) => {
+    const personId = sandboxPeople.casey;
+    const blockout = await app.run((api) =>
+      api.people.addBlockout({
+        params: { personId },
+        payload: {
+          startDay: place.day,
+          endDay: place.day,
+          reason: `${MARK}, away`,
+        },
+      })
     );
+    const path = `people/${personId}/blockouts`;
+    const saved = required(
+      await church.get(`${path}/${blockout.id}`),
+      "blockout"
+    );
+    expectSame(
+      [instant(text(saved, "starts_at")), text(saved, "reason")],
+      [instant(minutes(place.day, "00:00")), `${MARK}, away`],
+      "Blocked day"
+    );
+    await app.run((api) =>
+      api.people.removeBlockout({
+        params: { personId, blockoutId: blockout.id },
+      })
+    );
+    const left = await church.list(path);
+    expectSame(
+      left.some(({ id }) => id === blockout.id),
+      false,
+      "Blockout still there"
+    );
+    return passed;
   },
 };
 

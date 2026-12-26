@@ -19,6 +19,7 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
   MySchedulePageSkeleton,
@@ -39,7 +40,10 @@ import {
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useUnblockWithUndo } from "@/hooks/use-my-schedule-mutations";
+import {
+  useAddBlockouts,
+  useUnblockMeWithUndo,
+} from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
@@ -67,7 +71,7 @@ const Section = ({
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
-  const unblock = useUnblockWithUndo();
+  const unblock = useUnblockMeWithUndo();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const days = formatDaySpan(blockout);
   const detail = [
@@ -122,6 +126,7 @@ export const MySchedulePage = () => {
     blockouts,
     blockedDates,
   } = useMySchedule();
+  const addBlockouts = useAddBlockouts(orgTimeZone);
   const [month, setMonth] = useKeptState("mySchedule.month", () =>
     monthKeyOf(todayKey)
   );
@@ -292,9 +297,17 @@ export const MySchedulePage = () => {
       </div>
       <BlockDaysDialog
         span={picked}
+        heading="Block days"
+        reasonPlaceholder="Optional, your leaders see it"
         todayKey={todayKey}
-        entries={entries}
-        orgTimeZone={orgTimeZone}
+        addBlockouts={addBlockouts}
+        renderEffects={(span) => (
+          <BlockoutEffects
+            spans={[span]}
+            entries={entries}
+            orgTimeZone={orgTimeZone}
+          />
+        )}
         onClose={closeDialog}
       />
     </PageShell>

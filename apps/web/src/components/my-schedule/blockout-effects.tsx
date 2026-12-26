@@ -6,7 +6,7 @@ import {
 } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 
-import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
+import type { PersonService } from "@/lib/person-services";
 
 const EffectList = ({
   title,
@@ -14,7 +14,7 @@ const EffectList = ({
   orgTimeZone,
 }: {
   title: string;
-  entries: readonly MyScheduleEntry[];
+  entries: readonly PersonService[];
   orgTimeZone: string;
 }) =>
   entries.length === 0 ? null : (
@@ -39,11 +39,14 @@ export const BlockoutEffects = ({
   spans,
   entries,
   orgTimeZone,
+  who = "You",
 }: {
   /** Stretches that share no days. */
   spans: readonly DaySpan[];
-  entries: readonly MyScheduleEntry[];
+  entries: readonly PersonService[];
   orgTimeZone: string;
+  /** Whose days they are. */
+  who?: "You" | "They";
 }) => {
   const effects = spans.map((span) =>
     blockoutEffects(span, entries, orgTimeZone)
@@ -63,7 +66,7 @@ export const BlockoutEffects = ({
         orgTimeZone={orgTimeZone}
       />
       <EffectList
-        title="You’ll still be serving"
+        title={`${who}’ll still be serving`}
         entries={joinPositions(effects.flatMap((effect) => effect.kept)).map(
           ({ service }) => service
         )}
