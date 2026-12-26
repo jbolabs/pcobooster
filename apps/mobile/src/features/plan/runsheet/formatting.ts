@@ -90,7 +90,8 @@ export const rowFacts = (
     )
   );
   const parts = [name, tempo].filter((part) => part !== "");
-  return (besideHint && parts.length > 1 ? [tempo] : parts).join(" · ");
+  // The first alone, so opening a song, which reads its tempo, doesn't change its row.
+  return (besideHint ? parts.slice(0, 1) : parts).join(" · ");
 };
 /** Where "Add to section" inserts: after the section's last created item, else after its header. */
 export const sectionEnd = (items: PlanItem[], headerId: string): string => {

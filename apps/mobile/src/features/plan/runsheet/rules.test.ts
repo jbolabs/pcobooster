@@ -185,7 +185,7 @@ describe("run sheet rules", () => {
       rowFacts(named, undefined, true),
     ]).toStrictEqual([
       "Default · 120 bpm · 4/4",
-      "120 bpm · 4/4",
+      "Default",
       "120 bpm · 4/4",
       "Default",
     ]);
