@@ -378,6 +378,8 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
     }
     if (row.type === "Attachment" && isString(row.attributes.remote_link)) {
       row.attributes.pco_type = "AttachmentLink";
+      row.attributes.linked_url =
+        "https://services.planningcenteronline.com/songs/1/arrangements/1";
     }
     if (row.type === "Blockout") {
       for (const request of all(

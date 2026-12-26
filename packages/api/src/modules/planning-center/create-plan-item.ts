@@ -54,9 +54,17 @@ export const prepareCreatePlanItem = (
     (resolvedInput) => ({
       serviceTypeId: input.serviceTypeId,
       planId: input.planId,
-      attributes: buildPlanItemAttributes(resolvedInput, {
-        defaultServicePosition: "during",
-      }),
+      attributes: buildPlanItemAttributes(
+        {
+          ...resolvedInput,
+          // A new item has no order of its own to take off.
+          customArrangementSequence:
+            resolvedInput.customArrangementSequence?.length === 0
+              ? undefined
+              : resolvedInput.customArrangementSequence,
+        },
+        { defaultServicePosition: "during" }
+      ),
     })
   );
 
