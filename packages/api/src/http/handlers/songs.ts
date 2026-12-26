@@ -1,10 +1,12 @@
 import {
   addChordChartSong,
+  addKeyToArrangement,
   commitChordChartSave,
   createChordChart,
   prepareChordChartSave,
   readChordChartPdf,
   readChordChartSong,
+  saveArrangementDetails,
   searchChordChartLyrics,
 } from "@pcobooster/api/application/chord-charts";
 import {
@@ -46,6 +48,12 @@ export const SongHandlers = Layer.mergeAll(
           prepareChordChartSave({ ...params, ...payload }),
           commitChordChartSave
         )
+      )
+      .handle("updateDetails", ({ params, payload }) =>
+        saveArrangementDetails({ ...params, ...payload })
+      )
+      .handle("addKey", ({ params, payload }) =>
+        addKeyToArrangement({ ...params, ...payload })
       )
       .handle("create", ({ params, payload }) =>
         createChordChart({ ...params, ...payload })

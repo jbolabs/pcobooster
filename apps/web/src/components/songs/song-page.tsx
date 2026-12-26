@@ -5,11 +5,9 @@ import type {
 import type { SongHistoryEntry } from "@pcobooster/contracts/http/songs";
 import {
   chartActionLabel,
-  formatLength,
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
-  keyContextLabel,
   planningCenterArrangementUrl,
   planningCenterSongUrl,
   serviceTypeLabel,
@@ -46,7 +44,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { PageShell } from "@/components/page-shell";
+import { AddKeyButton } from "@/components/songs/add-key-button";
 import { AddToPlanButton } from "@/components/songs/add-to-plan-button";
+import { ArrangementStats } from "@/components/songs/arrangement-stats";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import { ClickButton } from "@/components/songs/click-button";
 import {
@@ -65,13 +65,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemMedia } from "@/components/ui/item";
-import { Metric } from "@/components/ui/metric";
-import {
-  Panel,
-  PanelBody,
-  PanelCells,
-  PanelHeading,
-} from "@/components/ui/panel";
+import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useShownSong, useSongTitle } from "@/hooks/use-chord-chart-song";
@@ -93,8 +87,6 @@ const UPCOMING_PREVIEW_ROWS = 3;
 const PAST_PREVIEW_ROWS = 5;
 /** Files shown before "Show all", so a key's stems don't push the schedule off the screen. */
 const FILE_PREVIEW_ROWS = 6;
-/** What a number shows when Planning Center doesn't set it, as on a person's page. */
-const UNSET = "-";
 
 /** "Chart in G": the song's main action, to Planning Center's chart in the chosen key. */
 const ChartLink = ({
@@ -159,39 +151,6 @@ const RowsSkeleton = ({ label }: { label: string }) => (
     ))}
   </output>
 );
-
-/** Key, tempo, meter, and length, always all four, so arrangements read the same way. */
-const ArrangementStats = ({
-  arrangement,
-  chartKey,
-}: {
-  arrangement: ChordChartArrangement;
-  chartKey: KeyOption | null;
-}) => {
-  const meter = arrangement.meter?.trim() ?? "";
-  const length =
-    arrangement.length === null ? null : formatLength(arrangement.length);
-  return (
-    <Panel>
-      <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
-        <Metric
-          label="Key"
-          value={chartKey === null ? UNSET : keyContextLabel(chartKey)}
-        />
-        <Metric
-          label="Tempo"
-          value={
-            arrangement.bpm === null || arrangement.bpm <= 0
-              ? UNSET
-              : `${arrangement.bpm} bpm`
-          }
-        />
-        <Metric label="Meter" value={meter === "" ? UNSET : meter} />
-        <Metric label="Length" value={length ?? UNSET} />
-      </PanelCells>
-    </Panel>
-  );
-};
 
 /** The arrangement's sections in order; one without a sequence takes no room. */
 const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
@@ -760,7 +719,7 @@ const SongBody = ({
   song: ChordChartSong;
   selection: SongPageSelection<ChordChartArrangement>;
   show: (search: SongPageSearch) => void;
-  /** Starts a new arrangement; absent for people who can't create one. */
+  /** Starts a new arrangement; absent for people who can't edit songs. */
   onCreate: (() => void) | undefined;
   now: Date;
 }) => {
@@ -796,6 +755,16 @@ const SongBody = ({
           keyId={chartKey?.id ?? null}
           onShow={show}
         />
+        {onCreate === undefined || arrangement.archived ? null : (
+          <AddKeyButton
+            key={arrangement.id}
+            songId={song.id}
+            arrangement={arrangement}
+            onAdded={(added) => {
+              show({ arrangement: arrangement.id, key: added.id });
+            }}
+          />
+        )}
         <div className="max-md:hidden">{clickButton}</div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 md:hidden">
@@ -811,7 +780,11 @@ const SongBody = ({
       <SongPageLayout
         main={
           <>
-            <ArrangementStats arrangement={arrangement} chartKey={chartKey} />
+            <ArrangementStats
+              songId={song.id}
+              arrangement={arrangement}
+              chartKey={chartKey}
+            />
             <FilesCard
               key={arrangement.id}
               songId={song.id}

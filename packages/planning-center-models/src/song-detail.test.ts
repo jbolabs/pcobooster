@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   activeFirst,
+  addableKeys,
   arrangementFacts,
   arrangementFactsLine,
   arrangementPickerDetail,
@@ -510,5 +511,30 @@ describe("credits, files, and notes", () => {
       { source: "Song", text: "Written for Easter" },
     ]);
     expect(songNotes(null, { notes: "  " })).toStrictEqual([]);
+  });
+});
+
+const names = (group: { readonly keys: readonly { name: string }[] }) =>
+  group.keys.map(({ name }) => name);
+
+describe(addableKeys, () => {
+  it("offers majors and minors to an arrangement without keys", () => {
+    const groups = addableKeys([]);
+
+    expect(groups).toHaveLength(2);
+    expect(names(groups[0])).toContain("Bb");
+    expect(names(groups[1])).toContain("F#m");
+  });
+
+  it("offers only the kind an arrangement has, with its own keys taken", () => {
+    const groups = addableKeys([
+      { id: "1", name: "Sarah", startingKey: "Em", endingKey: null },
+      { id: "2", name: "", startingKey: "Am", endingKey: "Bm" },
+    ]);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].keys.filter(({ taken }) => taken)).toStrictEqual([
+      { name: "Em", taken: true },
+    ]);
   });
 });

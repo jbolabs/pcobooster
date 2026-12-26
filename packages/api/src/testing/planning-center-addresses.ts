@@ -168,6 +168,7 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   write("POST", `${SONG}/attachments/{attachment}/open`),
   write("POST", `${SONG}/arrangements`, { include: ["keys"] }),
   write("PATCH", ARRANGEMENT, { include: ["keys"] }),
+  write("POST", `${ARRANGEMENT}/keys`),
   write("POST", `${ARRANGEMENT}/attachments/{attachment}/open`),
   write("POST", `${ARRANGEMENT}/keys/{key}/attachments/{attachment}/open`),
 ];
