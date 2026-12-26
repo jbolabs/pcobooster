@@ -24,14 +24,17 @@ const song = (
 
 describe(toSongLibraryEntries, () => {
   it("keeps visible songs in catalog order with their dates", () => {
-    const entries = toSongLibraryEntries([
-      song("a", {
-        last_scheduled_at: "2026-08-01T00:00:00Z",
-        created_at: "2020-01-01T00:00:00Z",
-      }),
-      song("hidden", { hidden: true }),
-      song("b", { last_scheduled_at: null, created_at: "not a date" }),
-    ]);
+    const entries = toSongLibraryEntries(
+      [
+        song("a", {
+          last_scheduled_at: "2026-08-01T00:00:00Z",
+          created_at: "2020-01-01T00:00:00Z",
+        }),
+        song("hidden", { hidden: true }),
+        song("b", { last_scheduled_at: null, created_at: "not a date" }),
+      ],
+      "visible"
+    );
 
     expect(entries).toStrictEqual([
       {
@@ -55,6 +58,21 @@ describe(toSongLibraryEntries, () => {
 });
 
 describe(getSongLibrary, () => {
+  it("lists hidden songs apart from the rest", async () => {
+    const library = await Effect.runPromise(
+      getSongLibrary({
+        cacheScope: "scope-1",
+        songsService: {
+          getSongsCatalogCached: () =>
+            Effect.succeed([song("a"), song("b", { hidden: true }), song("c")]),
+        },
+      })
+    );
+
+    expect(library.songs.map(({ id }) => id)).toStrictEqual(["a", "c"]);
+    expect(library.hidden?.map(({ id }) => id)).toStrictEqual(["b"]);
+  });
+
   it("reads the cached catalog for the caller's scope", async () => {
     const getSongsCatalogCached = vi.fn<
       (cacheKey: string) => Effect.Effect<PCResource[]>

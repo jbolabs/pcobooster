@@ -33,9 +33,11 @@ export const songLibraryEntrySchema = Schema.Struct({
 /** Every visible song in the organization's library, A to Z. */
 export const songLibrarySchema = Schema.Struct({
   songs: mutableArray(songLibraryEntrySchema),
+  /** Songs taken out of search and the library, which keep their history. */
+  hidden: Schema.optional(mutableArray(songLibraryEntrySchema)),
   /**
    * The catalog read stopped at its page limit, so songs later in the alphabet are missing.
-   * Hidden songs count toward the limit but aren't listed.
+   * Hidden songs count toward the limit too.
    */
   truncated: Schema.Boolean,
 });

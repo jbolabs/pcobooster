@@ -1,4 +1,7 @@
-import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
+import type {
+  SongLibrary,
+  SongLibraryEntry,
+} from "@pcobooster/contracts/http/songs";
 import { scoreSongSearch } from "@pcobooster/planning-center-models/song-search";
 
 /** Which songs the library lists; the `unused` filters reach back whole calendar months. */
@@ -8,6 +11,7 @@ export const songLibraryFilters = [
   { value: "unused-12", label: "Unused 1+ year", months: 12 },
   { value: "unused-24", label: "Unused 2+ years", months: 24 },
   { value: "never", label: "Never scheduled" },
+  { value: "hidden", label: "Hidden" },
 ] as const;
 
 export type SongLibraryFilter = (typeof songLibraryFilters)[number]["value"];
@@ -109,6 +113,29 @@ export interface SongLibraryView {
   /** A search ranks matches by relevance instead of `sort`. */
   readonly query: string;
 }
+
+/** The library with a song hidden, or shown again. Unchanged when it doesn't have the song. */
+export const withSongHidden = (
+  library: SongLibrary,
+  songId: string,
+  hidden: boolean
+): SongLibrary => {
+  const hiddenSongs = library.hidden ?? [];
+  const from = hidden ? library.songs : hiddenSongs;
+  const song = from.find(({ id }) => id === songId);
+  if (song === undefined) {
+    return library;
+  }
+  const without = from.filter((other) => other !== song);
+  const withSong = [...(hidden ? hiddenSongs : library.songs), song].toSorted(
+    byTitle
+  );
+  return {
+    ...library,
+    songs: hidden ? without : withSong,
+    hidden: hidden ? withSong : without,
+  };
+};
 
 /** The songs a library view lists, in the order it lists them. */
 export const selectSongLibrary = (
