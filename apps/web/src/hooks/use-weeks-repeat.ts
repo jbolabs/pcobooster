@@ -3,6 +3,7 @@ import { withPosition } from "@pcobooster/planning-center-models/add-position";
 import {
   addCalendarDaysToDayKey,
   formatCalendarDayInTimeZone,
+  orgCalendarDaysBetween,
 } from "@pcobooster/planning-center-models/calendar";
 import type { EarlierPerson } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { earlierTeamSeats } from "@pcobooster/planning-center-models/open-seats";
@@ -23,6 +24,7 @@ import { usePastPlans } from "@/hooks/use-plan-sources";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
+import { currentDate } from "@/lib/clock";
 import { createSavedAnswerCache } from "@/lib/saved-answer-cache";
 
 const savedRotation = createSavedAnswerCache(
@@ -73,13 +75,25 @@ export const useWeeksRepeat = (
   const [first] = weeks;
   const dayOf = (dateKey: string) =>
     formatCalendarDayInTimeZone(new Date(dateKey), orgTimeZone);
+  // Turns between now and the first week haven't happened, so it looks back past them too.
+  const reachWeeks =
+    ROTATION_REACH_WEEKS +
+    (first === undefined
+      ? 0
+      : Math.floor(
+          orgCalendarDaysBetween(
+            currentDate(),
+            new Date(first.dateKey),
+            orgTimeZone
+          ) / DAYS_IN_WEEK
+        ));
   const { history, pastPlans } = usePastPlans(
     serviceTypeId,
     first === undefined
       ? null
       : addCalendarDaysToDayKey(
           dayOf(first.dateKey),
-          -ROTATION_REACH_WEEKS * DAYS_IN_WEEK
+          -reachWeeks * DAYS_IN_WEEK
         )
   );
   const sources =
@@ -89,7 +103,8 @@ export const useWeeksRepeat = (
           const source = rotationSource(
             { plan, day: dayOf(dateKey) },
             pastPlans,
-            repeat.rotation
+            repeat.rotation,
+            reachWeeks
           );
           return source === null ? [] : [{ planId: plan.id, source }];
         });

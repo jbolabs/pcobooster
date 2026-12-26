@@ -29,8 +29,8 @@ const SUNDAYS = [
   "2026-10-04",
 ].map((day) => plan(day));
 
-const sourceDay = (day: string, rotation: Rotation) =>
-  rotationSource(plan(day), SUNDAYS, rotation)?.day ?? null;
+const sourceDay = (day: string, rotation: Rotation, reachWeeks?: number) =>
+  rotationSource(plan(day), SUNDAYS, rotation, reachWeeks)?.day ?? null;
 
 describe(rotationSource, () => {
   it("finds the plan a whole turn earlier", () => {
@@ -44,6 +44,14 @@ describe(rotationSource, () => {
   it("goes back another turn when the last one is still ahead or had no plan", () => {
     // Two weeks before January 10 is December 27, which isn't among the past plans.
     expect(sourceDay("2027-01-10", "2")).toBe("2026-12-13");
+  });
+
+  it("reaches back over the turns still ahead for a day months away", () => {
+    // Four turns of four weeks before March 28 is December 6; the three between are still ahead.
+    expect({
+      usual: sourceDay("2027-03-28", "4"),
+      further: sourceDay("2027-03-28", "4", 24),
+    }).toStrictEqual({ usual: null, further: "2026-12-06" });
   });
 
   it("follows the Sunday of the month, whatever the weeks between", () => {
