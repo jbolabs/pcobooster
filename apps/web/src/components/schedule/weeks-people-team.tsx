@@ -309,11 +309,16 @@ export const WeeksPeopleTeam = ({
   teamId,
   teamName,
   weeks,
+  folded,
+  onFold,
 }: {
   serviceTypeId: string;
   teamId: string;
   teamName: string;
   weeks: readonly WeekPlan[];
+  folded: boolean;
+  /** Folds the team or opens it again; absent while it has to stay open. */
+  onFold: (() => void) | undefined;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
   const { canScheduleTeam } = usePlanControls(serviceTypeId);
@@ -322,19 +327,20 @@ export const WeeksPeopleTeam = ({
     serviceTypeId,
     teamId,
     weeks,
-    onScreen: beenOnScreen,
+    onScreen: beenOnScreen && !folded,
   });
   // Only whoever schedules this team is offered its open positions. Who can take what waits for who is away, so nobody is offered a week they can't make.
   const positions = useQuery({
     ...teamPositionPeopleQueryOptions(teamId),
     enabled:
+      !folded &&
       canScheduleTeam(teamId) &&
       query.data !== undefined &&
       query.data !== null,
   });
   const tiredness = useTeamTiredness(
     query.data?.members ?? NO_MEMBERS,
-    positions.data !== undefined
+    !folded && positions.data !== undefined
   );
   // Its place is held, so rows don't move under a finger as scores arrive.
   const tirednessWaits =
@@ -380,10 +386,12 @@ export const WeeksPeopleTeam = ({
         teamId={teamId}
         teamName={teamName}
         weeks={weeks}
+        folded={folded}
+        onFold={onFold}
         query={query}
         openingsQuery={positions}
       />
-      {rows.map(({ person, served, cells }) => {
+      {(folded ? [] : rows).map(({ person, served, cells }) => {
         const positionIds = new Set(
           !canScheduleTeam(teamId) ||
             query.data === undefined ||

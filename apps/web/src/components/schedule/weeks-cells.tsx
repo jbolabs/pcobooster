@@ -35,6 +35,7 @@ import {
 } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { WeekCountsLine } from "@/components/schedule/week-counts";
 import { DraggablePerson, WeekDrop } from "@/components/schedule/weeks-drag";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import {
@@ -386,15 +387,7 @@ export const WeekHeading = ({
         </span>
         <span className="text-muted-foreground min-h-4 text-xs font-normal tabular-nums">
           {week.failed ? "Didn’t load" : null}
-          {counts !== null && counts.open > 0 ? (
-            <span className="text-status-declined">{counts.open} open</span>
-          ) : null}
-          {counts !== null && counts.open > 0 && counts.pending > 0
-            ? " · "
-            : null}
-          {counts !== null && counts.pending > 0
-            ? `${counts.pending} pending`
-            : null}
+          {counts === null ? null : <WeekCountsLine counts={counts} />}
         </span>
       </span>
     </Item>
