@@ -20,8 +20,11 @@ appId: com.pcobooster.ios
     timeout: 30000
 - takeScreenshot: search-song-destination
 - tapOn: "Search"
-- assertVisible:
-    id: "search-input"
+# Search comes back to the same place in its results, below the field.
+- scrollUntilVisible:
+    element:
+      id: "search-input"
+    direction: UP
 # One-character People searches show guidance rather than an empty loading state.
 - tapOn:
     id: "search-input"
