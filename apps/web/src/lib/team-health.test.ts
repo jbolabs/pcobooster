@@ -8,8 +8,8 @@ import {
   checkInReasons,
   computeMemberPaces,
   computeTeamHealth,
-  describeCadence,
   describePersonSignal,
+  describeTeamLoad,
   dueThresholdDays,
   heavyThirtyDayLoad,
   personNotes,
@@ -385,7 +385,21 @@ describe(describePersonSignal, () => {
       label: "Pending",
       detail: "Hasn’t responded for Sun, Sep 27 (2 open).",
     });
-    expect(describeCadence(29)).toBe("about monthly");
+  });
+});
+
+describe(describeTeamLoad, () => {
+  it("compares a heavy load with the team, and leaves out counts already shown", () => {
+    expect(
+      describeTeamLoad([
+        { kind: "overloaded", basis: "team-pace", days: 9, teamPace: 4 },
+      ])
+    ).toBe("Served 9 days in 90 (team median 4)");
+    expect(
+      describeTeamLoad([
+        { kind: "overloaded", basis: "recent", days: 6, teamPace: 4 },
+      ])
+    ).toBeNull();
   });
 });
 

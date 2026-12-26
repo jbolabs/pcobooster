@@ -7,6 +7,7 @@ import {
   formatCalendarDateLabel,
   orgCalendarDaysRefMinusItem,
 } from "@pcobooster/planning-center-models/calendar";
+import { describeCadence } from "@pcobooster/planning-center-models/serving-summary";
 import {
   measureTiredness,
   summarizeTeamTiredness,
@@ -404,20 +405,8 @@ export const formatWeekdayDayKey = (dayKey: string) =>
     "weekdayMonthDay"
   );
 
-/** "every week", "every 3 weeks", "about monthly" for a typical gap in days. */
-export const describeCadence = (typicalGapDays: number) => {
-  const weeks = Math.max(1, Math.round(typicalGapDays / 7));
-  if (weeks === 1) {
-    return "every week";
-  }
-  if (weeks === 4) {
-    return "about monthly";
-  }
-  return `every ${weeks} weeks`;
-};
-
 /** "3 weeks ago", "yesterday" for a count of days. */
-export const describeDaysAgo = (days: number) => {
+const describeDaysAgo = (days: number) => {
   if (days <= 0) {
     return "today";
   }
@@ -475,6 +464,21 @@ const describeOverload = (
     label: "Heavy load",
     detail: `Served ${reason.days} days in 90${pace}.`,
   };
+};
+
+/**
+ * A heavy load the numbers beside it don't already say: how it compares with their team, as in
+ * "Served 9 days in 90 (team median 4)".
+ */
+export const describeTeamLoad = (
+  signals: readonly PersonSignal[]
+): string | null => {
+  const load = signals.find(
+    (signal) => signal.kind === "overloaded" && signal.basis === "team-pace"
+  );
+  return load?.kind === "overloaded"
+    ? describeOverload(load).detail.replace(/\.$/u, "")
+    : null;
 };
 
 /** A short label and a sentence for a person's signal. */

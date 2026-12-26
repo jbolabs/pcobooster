@@ -106,6 +106,21 @@ describe(describeTiredness, () => {
       "Serving 1 day in the 4 weeks after",
     ]);
   });
+
+  it("speaks of the last and next weeks around today", () => {
+    expect(
+      describeTiredness([...services(-7, 0, 7), ...rehearsals(-10, 9)], "today")
+    ).toStrictEqual([
+      "Served 1 day in the last 4 weeks",
+      "Rehearsed 1 other day in the last 4 weeks",
+      "On a plan today",
+      "Serving 1 day in the next 4 weeks",
+      "Rehearsing 1 other day in the next 4 weeks",
+    ]);
+    expect(describeTiredness([], "today")).toStrictEqual([
+      "Nothing scheduled in the last or next 4 weeks",
+    ]);
+  });
 });
 
 const team = (...scores: (number | undefined)[]) =>

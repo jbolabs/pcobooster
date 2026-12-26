@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const metricKeys = ["served-30", "served-90", "scheduled-30", "declined"];
+const metricKeys = ["tiredness", "served", "scheduled", "declined"];
 
 export const DetailRowsSkeleton = ({ rows }: { rows: number }) => (
   <div className="flex flex-col gap-2">
@@ -31,6 +31,7 @@ export const PersonDetailBodySkeleton = () => (
             <li key={key} className="px-3.5 py-3">
               <Skeleton variant="text" className="h-3 w-20" />
               <Skeleton variant="text" className="mt-2 h-4 w-6" />
+              <Skeleton variant="text" className="mt-2 h-3 w-24" />
             </li>
           ))}
         </PanelCells>
@@ -60,7 +61,7 @@ export const PersonDetailBodySkeleton = () => (
       </Panel>
     </section>
     <aside className="flex flex-col gap-3">
-      {["signals", "blockouts", "rotation"].map((key) => (
+      {["blockouts", "positions"].map((key) => (
         <Panel key={key}>
           <PanelHeader>
             <div className="pl-2">

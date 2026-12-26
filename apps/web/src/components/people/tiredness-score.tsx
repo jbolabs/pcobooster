@@ -26,7 +26,7 @@ export const TirednessScore = ({ days }: { days: TirednessDays }) => {
     <HoverLabel
       label={
         <span className="flex flex-col gap-0.5">
-          {describeTiredness(days, "On a plan today").map((line) => (
+          {describeTiredness(days, "today").map((line) => (
             <span key={line}>{line}</span>
           ))}
         </span>

@@ -4,14 +4,15 @@ import type {
   PeopleDashboardMonth,
   PeopleDashboardMonthDay,
   PeopleDashboardPersonDetail,
-  ServingRhythm,
 } from "@pcobooster/contracts/http/people-schemas";
 import { blockoutsByDay as groupBlockoutsByDay } from "@pcobooster/planning-center-models/blockouts";
-import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
+import {
+  describeLastServed,
+  describeNextServing,
+} from "@pcobooster/planning-center-models/serving-summary";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
-import type { ReactNode } from "react";
 
 import { BlockPersonDays } from "@/components/people/block-person-days";
 import { formatWeekday } from "@/components/people/calendar";
@@ -19,12 +20,11 @@ import { CommitmentStatus } from "@/components/people/commitment-status";
 import { PersonBlockouts } from "@/components/people/person-blockouts";
 import { PersonMonthCalendar } from "@/components/people/person-month-calendar";
 import { PersonPositions } from "@/components/people/person-positions";
-import { PersonSignalList } from "@/components/people/person-signal";
 import {
   CommitmentEntryText,
   CommitmentLegend,
 } from "@/components/people/shared-components";
-import { TirednessScore } from "@/components/people/tiredness-score";
+import { TirednessMetric } from "@/components/people/tiredness-metric";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Metric } from "@/components/ui/metric";
 import {
@@ -37,12 +37,6 @@ import {
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
 import { useCanSchedule } from "@/hooks/use-person-openings";
-import {
-  describeCadence,
-  describeDaysAgo,
-  formatWeekdayDayKey,
-} from "@/lib/team-health";
-import type { PersonSignal } from "@/lib/team-health";
 
 const countLabel = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
@@ -161,81 +155,26 @@ const MonthNavigation = ({
   </div>
 );
 
-const RotationRow = ({
-  label,
-  children,
+const ServingNumbers = ({
+  person: { rhythm, tirednessDays },
+  teamLoad,
 }: {
-  label: string;
-  children: ReactNode;
+  person: PeopleDashboardPerson;
+  teamLoad: string | null;
 }) => (
-  <div className="flex items-baseline justify-between gap-3 px-3.5 py-2.5">
-    <dt className="text-muted-foreground text-sm">{label}</dt>
-    <dd className="text-right text-sm tabular-nums">{children}</dd>
-  </div>
-);
-
-const Rotation = ({
-  rhythm,
-  tirednessDays,
-  todayKey,
-}: {
-  rhythm: ServingRhythm;
-  tirednessDays: PeopleDashboardPerson["tirednessDays"];
-  todayKey: string;
-}) => (
-  <dl className="divide-hairline flex flex-col divide-y">
-    <RotationRow label="Tiredness">
-      <TirednessScore days={tirednessDays} />
-    </RotationRow>
-    <RotationRow label="Last served">
-      {rhythm.lastServedOn === null ? (
-        <span className="text-muted-foreground">Not in 6 months</span>
-      ) : (
-        <>
-          {formatWeekdayDayKey(rhythm.lastServedOn)}
-          <span className="text-muted-foreground block text-xs">
-            {describeDaysAgo(
-              orgCalendarDaysRefMinusItem(rhythm.lastServedOn, todayKey)
-            )}
-          </span>
-        </>
-      )}
-    </RotationRow>
-    <RotationRow label="Next serving">
-      {rhythm.nextServingOn === null ? (
-        <span className="text-muted-foreground">Not scheduled</span>
-      ) : (
-        formatWeekdayDayKey(rhythm.nextServingOn)
-      )}
-    </RotationRow>
-    <RotationRow label="Usually serves">
-      {rhythm.typicalGapDays === null ? (
-        <span className="text-muted-foreground">Not enough history</span>
-      ) : (
-        <span className="block first-letter:uppercase">
-          {describeCadence(rhythm.typicalGapDays)}
-        </span>
-      )}
-    </RotationRow>
-  </dl>
-);
-
-/** One-directional counts: served looks back, scheduled looks ahead. */
-const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
   // Sized by the page's own width (the inset is a container), so an open sidebar counts.
   <Panel>
     <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
+      <TirednessMetric days={tirednessDays} teamLoad={teamLoad} />
       <Metric
         label="Served, last 30 days"
         value={String(rhythm.servedDays30)}
-      />
-      <Metric
-        label="Served, last 90 days"
-        value={String(rhythm.servedDays90)}
+        details={describeLastServed(rhythm)}
       />
       <Metric
         label="Scheduled, next 30 days"
         value={String(rhythm.upcomingDays30)}
+        details={describeNextServing(rhythm)}
       />
       <Metric
         label="Declined, last 6 months"
@@ -251,14 +190,14 @@ const ServingNumbers = ({ rhythm }: { rhythm: ServingRhythm }) => (
 
 export const PersonDetailBody = ({
   data,
-  signals,
+  teamLoad,
   blockouts,
   todayKey,
   isPlaceholderData,
 }: {
   data: PeopleDashboardPersonDetail;
-  /** The dashboard's signals for this person, from the same rules and rhythm. */
-  signals: readonly PersonSignal[];
+  /** How their load compares with their team's, when it is heavy. */
+  teamLoad: string | null;
   blockouts: PersonBlockoutsQuery;
   todayKey: string;
   isPlaceholderData: boolean;
@@ -277,7 +216,7 @@ export const PersonDetailBody = ({
       aria-busy={isPlaceholderData}
     >
       <section className="flex min-w-0 flex-col gap-3">
-        <ServingNumbers rhythm={person.rhythm} />
+        <ServingNumbers person={person} teamLoad={teamLoad} />
         <Panel>
           <PanelHeading
             title={month.label}
@@ -331,16 +270,6 @@ export const PersonDetailBody = ({
       </section>
 
       <aside className="flex flex-col gap-3">
-        {signals.length === 0 ? null : (
-          <Panel>
-            <PanelHeading title="Signals" />
-            <PanelBody>
-              <PanelSection>
-                <PersonSignalList signals={signals} />
-              </PanelSection>
-            </PanelBody>
-          </Panel>
-        )}
         <Panel>
           <PanelHeading
             title="Blockouts"
@@ -364,16 +293,6 @@ export const PersonDetailBody = ({
                 todayKey={todayKey}
               />
             </PanelSection>{" "}
-          </PanelBody>
-        </Panel>
-        <Panel>
-          <PanelHeading title="Rotation" />
-          <PanelBody>
-            <Rotation
-              rhythm={person.rhythm}
-              tirednessDays={person.tirednessDays}
-              todayKey={todayKey}
-            />
           </PanelBody>
         </Panel>
         <PersonPositions personId={person.id} />

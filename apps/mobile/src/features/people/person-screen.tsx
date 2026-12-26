@@ -351,7 +351,7 @@ const Rotation = ({
       />
       <Fact label="Served, last 90 days" value={String(rhythm.servedDays90)} />
       <Fact
-        detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
+        detail={describeTiredness(tirednessDays, "today").join("\n")}
         label="Tiredness"
         value={describePersonTiredness(tirednessDays)}
       />

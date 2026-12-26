@@ -35,7 +35,7 @@ import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
 import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
-import { personSignals } from "@/lib/team-health";
+import { describeTeamLoad, personSignals } from "@/lib/team-health";
 
 const PlanningCenterPersonLink = ({ personId }: { personId: string }) => (
   <HoverLabel
@@ -163,8 +163,11 @@ export const PersonDetailPage = ({
   const orgTimeZone = useOrganizationTimeZone();
   const todayKey = formatCalendarDayInTimeZone(currentDate(), orgTimeZone);
   const rhythm = data?.person.rhythm ?? null;
-  const signals = useMemo(
-    () => (rhythm === null ? [] : personSignals(rhythm, todayKey, teamPace)),
+  const teamLoad = useMemo(
+    () =>
+      rhythm === null
+        ? null
+        : describeTeamLoad(personSignals(rhythm, todayKey, teamPace)),
     [rhythm, teamPace, todayKey]
   );
 
@@ -244,7 +247,7 @@ export const PersonDetailPage = ({
       )}
       <PersonDetailBody
         data={data}
-        signals={signals}
+        teamLoad={teamLoad}
         blockouts={blockouts}
         todayKey={todayKey}
         isPlaceholderData={isPlaceholderData}
