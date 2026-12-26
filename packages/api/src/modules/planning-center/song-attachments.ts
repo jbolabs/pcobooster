@@ -130,7 +130,7 @@ export const storedFileKind = (
  * Only https addresses with a host and no embedded user name or password leave the server as
  * links: a link carries no credentials but its own signature.
  */
-const secureLink = (value: string | null): string | null => {
+export const secureLink = (value: string | null): string | null => {
   if (value === null || !URL.canParse(value)) {
     return null;
   }
@@ -202,7 +202,7 @@ export const toSongAttachment = (
   };
 };
 
-const arrangementPath = (songId: string, arrangementId: string) =>
+export const arrangementPath = (songId: string, arrangementId: string) =>
   `/services/v2/songs/${songId}/arrangements/${arrangementId}`;
 
 const belongsTo = (key: PCResource, arrangementId: string): boolean => {
