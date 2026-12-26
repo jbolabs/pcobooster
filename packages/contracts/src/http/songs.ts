@@ -116,6 +116,22 @@ export const songAttachmentAddInputSchema = Schema.Struct({
   contentType: Schema.optional(Schema.String.check(Schema.isMaxLength(255))),
 });
 
+/** Planning Center's own limit on a link. */
+export const MAX_LINK_LENGTH = 255;
+
+export const songLinkAddInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  /** The key the link is for; absent for every key. */
+  keyId: Schema.optional(requiredId),
+  /** Clients open https links only. */
+  url: Schema.Trim.check(
+    Schema.isPattern(/^https:\/\/[^/]/u),
+    Schema.isMaxLength(MAX_LINK_LENGTH)
+  ),
+  name: songAttachmentAddInputSchema.fields.filename,
+});
+
 export const songAttachmentRemoveInputSchema = Schema.Struct({
   songId: requiredId,
   arrangementId: requiredId,
@@ -241,6 +257,19 @@ export const songs = planningCenterGroup(
       feature: "chordCharts",
     }
   ),
+  write.post("addLink", "/songs/:songId/arrangements/:arrangementId/links", {
+    params: Struct.pick(songLinkAddInputSchema.fields, [
+      "songId",
+      "arrangementId",
+    ]),
+    payload: Struct.pick(songLinkAddInputSchema.fields, [
+      "keyId",
+      "url",
+      "name",
+    ]),
+    success: songAttachmentSchema,
+    feature: "chordCharts",
+  }),
   write.delete(
     "removeAttachment",
     "/songs/:songId/arrangements/:arrangementId/attachments/:attachmentId",

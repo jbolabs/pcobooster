@@ -313,6 +313,12 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "songs.addLink",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
     tag: "songs.removeAttachment",
     kind: "write",
     feature: "chordCharts",

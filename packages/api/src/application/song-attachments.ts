@@ -6,6 +6,7 @@ import {
 import { PlanningCenterSongs } from "@pcobooster/api/application/planning-center/songs";
 import {
   addSongAttachment,
+  addSongLink,
   getSongAttachmentLink,
   getSongAttachments,
   removeSongAttachment,
@@ -18,6 +19,7 @@ import type {
   SongAttachmentRemoveInput,
   SongAttachments,
   SongAttachmentsInput,
+  SongLinkAddInput,
 } from "@pcobooster/api/modules/planning-center/song-attachments";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { MAX_SONG_FILE_MB } from "@pcobooster/contracts/http/songs";
@@ -79,6 +81,14 @@ export const addFileToSong = (
       )
     );
     return yield* addSongAttachment(input, bytes, songsService);
+  }).pipe(editDenied, withPlanningCenterFaults);
+
+export const addLinkToSong = (
+  input: SongLinkAddInput
+): Effect.Effect<SongAttachment, ApplicationFault, PlanningCenterSongs> =>
+  Effect.gen(function* addLink() {
+    const songsService = yield* PlanningCenterSongs;
+    return yield* addSongLink(input, songsService);
   }).pipe(editDenied, withPlanningCenterFaults);
 
 export const removeFileFromSong = (

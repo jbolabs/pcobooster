@@ -148,6 +148,36 @@ describe("files on a song", () => {
     expect(sent).toStrictEqual([]);
   });
 
+  it("attaches a link to one key without fetching it", async () => {
+    const { client, sent } = setup();
+    await client.run((api) =>
+      api.songs.addLink({
+        params,
+        payload: {
+          keyId: "3",
+          url: "https://youtu.be/abc123DEF45",
+          name: "YouTube",
+        },
+      })
+    );
+    expect(sent).toStrictEqual([
+      [
+        "POST",
+        "https://api.planningcenteronline.com/services/v2/songs/1/arrangements/2/keys/3/attachments",
+        "Bearer files-test-token",
+        {
+          data: {
+            type: "Attachment",
+            attributes: {
+              remote_link: "https://youtu.be/abc123DEF45",
+              filename: "YouTube",
+            },
+          },
+        },
+      ],
+    ]);
+  });
+
   it("removes a file from every key", async () => {
     const { client, sent } = setup();
     await client.run((api) =>

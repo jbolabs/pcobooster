@@ -6,11 +6,12 @@ import {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { cn } from "cn";
-import { Paperclip, Plus } from "lucide-react";
+import { Link2, Paperclip, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
+import { AddLinkDialog } from "@/components/songs/add-link-dialog";
 import {
   PlanningCenterLink,
   RowGroup,
@@ -29,10 +30,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import {
+  AddingFile,
   useAddSongFiles,
   useRemoveSongFile,
   useRemovingFileIds,
 } from "@/hooks/use-edit-song-files";
+import type { FileTarget } from "@/hooks/use-edit-song-files";
 import {
   useOpenSongAttachment,
   useSongAttachments,
@@ -43,38 +46,23 @@ import { readFailureOf } from "@/lib/load-failure";
 /** Files shown before "Show all", so a key's stems don't push the schedule off the screen. */
 const FILE_PREVIEW_ROWS = 6;
 
-/** Whom a new file is for: every key, or the one the page shows. */
-interface FileTarget {
-  readonly keyId: string | null;
-  readonly label: string;
-}
-
 const EVERY_KEY: FileTarget = { keyId: null, label: "Every key" };
-
-const ADD_LABEL = (
-  <>
-    <Plus aria-hidden />
-    Add
-  </>
-);
 
 type AddFiles = (files: readonly File[], keyId: string | null) => void;
 
-/** Asks which keys the files are for only when the arrangement has more than one. */
-const AddFilesButton = ({
+/** Adds files, asking which keys they are for when the arrangement has more than one, or a link. */
+const AddButton = ({
   targets,
   onAdd,
+  onAddLink,
 }: {
   targets: readonly FileTarget[];
   onAdd: AddFiles;
+  onAddLink: React.ComponentProps<typeof AddLinkDialog>["onAdd"];
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const target = useRef(EVERY_KEY);
-  const choose = (next: FileTarget) => {
-    target.current = next;
-    input.current?.click();
-  };
-  const [only] = targets;
+  const [linking, setLinking] = useState(false);
   return (
     <>
       <Input
@@ -89,38 +77,44 @@ const AddFilesButton = ({
           event.target.value = "";
         }}
       />
-      {targets.length === 1 && only !== undefined ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label="Add files"
-          onClick={() => {
-            choose(only);
-          }}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="ghost" size="sm" aria-label="Add files" />}
         >
-          {ADD_LABEL}
-        </Button>
-      ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="ghost" size="sm" aria-label="Add files" />}
+          <Plus aria-hidden />
+          Add
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {targets.map((option) => (
+            <DropdownMenuItem
+              key={option.label}
+              onClick={() => {
+                target.current = option;
+                input.current?.click();
+              }}
+            >
+              <Paperclip aria-hidden />
+              {targets.length === 1
+                ? "Files"
+                : `Files for ${option.keyId === null ? "every key" : option.label}`}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem
+            onClick={() => {
+              setLinking(true);
+            }}
           >
-            {ADD_LABEL}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {targets.map((option) => (
-              <DropdownMenuItem
-                key={option.label}
-                onClick={() => {
-                  choose(option);
-                }}
-              >
-                {option.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+            <Link2 aria-hidden />
+            Link
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AddLinkDialog
+        open={linking}
+        onOpenChange={setLinking}
+        targets={targets}
+        onAdd={onAddLink}
+      />
     </>
   );
 };
@@ -227,7 +221,7 @@ export const FilesCard = ({
 }) => {
   const files = useSongAttachments(songId, arrangement.id);
   const openAttachment = useOpenSongAttachment(songId, arrangement.id);
-  const { adding, add } = useAddSongFiles(songId, arrangement.id);
+  const { adding, add, addLink } = useAddSongFiles(songId, arrangement.id);
   const remove = useRemoveSongFile(songId, arrangement.id);
   const removing = useRemovingFileIds();
   const canEdit =
@@ -264,7 +258,7 @@ export const FilesCard = ({
               previewRows={FILE_PREVIEW_ROWS}
               rowKey={({ id }) => id}
               renderRow={(row) =>
-                "file" in row ? (
+                row instanceof AddingFile ? (
                   <AddingFileRow name={row.name} />
                 ) : (
                   <SongFileRow
@@ -301,7 +295,9 @@ export const FilesCard = ({
       label="Files"
       icon={Paperclip}
       action={
-        canEdit ? <AddFilesButton targets={targets} onAdd={add} /> : undefined
+        canEdit ? (
+          <AddButton targets={targets} onAdd={add} onAddLink={addLink} />
+        ) : undefined
       }
     >
       {body}

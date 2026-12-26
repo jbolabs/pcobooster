@@ -246,6 +246,12 @@ const songs: Calls<Services["songs"]> = {
       new File(["%PDF-"], "Lead sheet.pdf")
     ),
   ],
+  createLink: (service) => [
+    service.createLink("/services/v2/songs/1/arrangements/2/attachments", {
+      url: "https://example.com/a",
+      name: "Demo",
+    }),
+  ],
   deleteAttachment: (service) => [
     service.deleteAttachment(
       "/services/v2/songs/1/arrangements/2/attachments/4"

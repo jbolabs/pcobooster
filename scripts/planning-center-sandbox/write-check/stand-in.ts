@@ -376,6 +376,9 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       const position = find("TeamPosition", linkId(row, "team_position") ?? "");
       row.attributes.team_position_name = position?.attributes.name ?? null;
     }
+    if (row.type === "Attachment" && isString(row.attributes.remote_link)) {
+      row.attributes.pco_type = "AttachmentLink";
+    }
     if (row.type === "Blockout") {
       for (const request of all(
         "PlanPerson",
