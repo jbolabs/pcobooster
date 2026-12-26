@@ -11,6 +11,8 @@ import { sharedReads, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
+import { GlassButtonStack } from "../../components/glass-button";
+import type { GlassAction } from "../../components/glass-button";
 import { PersonAvatar } from "../../components/person-avatar";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
@@ -18,6 +20,7 @@ import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, scheduleStatuses } from "../../design/status";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "./access";
@@ -58,6 +61,8 @@ const PersonEditor = ({
 
   const [status, setStatus] = useState(() => personStatus(person));
   const [replacing, setReplacing] = useState(false);
+  // Pinned buttons would cover the window at the largest sizes, so there they scroll with it.
+  const isStacked = useAccessibilityTextSize();
   const writer = usePlanWriter(ids);
   const offerUndo = useOfferUndo();
   const router = useRouter();
@@ -124,6 +129,26 @@ const PersonEditor = ({
       </>
     );
   }
+  const actions: GlassAction[] = [
+    ...(spot === undefined
+      ? []
+      : [
+          {
+            title: "Replace",
+            role: "secondary" as const,
+            systemImage: "arrow.left.arrow.right" as const,
+            onPress: () => {
+              setReplacing(true);
+            },
+          },
+        ]),
+    {
+      title: "Unschedule",
+      role: "destructive",
+      systemImage: "trash",
+      onPress: remove,
+    },
+  ];
   return (
     <View
       collapsable={false}
@@ -230,31 +255,11 @@ const PersonEditor = ({
             </AppText>
           )}
         </SurfaceCard>
+        {canSchedule && isStacked ? (
+          <GlassButtonStack actions={actions} />
+        ) : null}
       </ScrollView>
-      {canSchedule ? (
-        <BottomActionBar
-          actions={[
-            ...(spot === undefined
-              ? []
-              : [
-                  {
-                    title: "Replace",
-                    role: "secondary" as const,
-                    systemImage: "arrow.left.arrow.right" as const,
-                    onPress: () => {
-                      setReplacing(true);
-                    },
-                  },
-                ]),
-            {
-              title: "Unschedule",
-              role: "destructive",
-              systemImage: "trash",
-              onPress: remove,
-            },
-          ]}
-        />
-      ) : null}
+      {canSchedule && !isStacked ? <BottomActionBar actions={actions} /> : null}
     </View>
   );
 };

@@ -6,6 +6,7 @@ appId: com.pcobooster.ios
     timeout: 60000
 - tapOn: "Frankie Turner, Status: Confirmed"
 - assertVisible: "Unschedule"
+- waitForAnimationToEnd
 - takeScreenshot: replace-person
 - tapOn: "Replace"
 - extendedWaitUntil:
