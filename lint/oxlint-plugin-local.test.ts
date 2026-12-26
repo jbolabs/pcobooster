@@ -11,6 +11,7 @@ import {
   menuLabelInsideGroupRule,
   noOverlaySectionBorderRule,
   noPopoverContentPaddingRule,
+  noFadedBorderRule,
   noTransitionColorsRule,
   noAnimateSpinRule,
   preferSharedControlsRule,
@@ -249,6 +250,33 @@ ruleTester.run(
         name: "conditional class inside cn",
         code: `<Icon className={cn("size-4", busy && "animate-spin")} />`,
         errors: [{ messageId: "animateSpin" }],
+      },
+    ],
+  }
+);
+
+ruleTester.run(
+  "no-faded-border",
+  noFadedBorderRule as Parameters<typeof ruleTester.run>[1],
+  {
+    valid: [
+      { name: "the shared line", code: `<ul className="divide-hairline" />` },
+      { name: "a control's edge", code: `<div className="border-border" />` },
+      {
+        name: "a status edge",
+        code: `<div className="border-status-info/30" />`,
+      },
+    ],
+    invalid: [
+      {
+        name: "thinned border",
+        code: `<li className="border-border/50 border-b" />`,
+        errors: [{ messageId: "fadedBorder" }],
+      },
+      {
+        name: "behind a variant, in a cva string",
+        code: `const row = cva("flex *:divide-border/40");`,
+        errors: [{ messageId: "fadedBorder" }],
       },
     ],
   }

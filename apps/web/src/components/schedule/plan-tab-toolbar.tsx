@@ -4,6 +4,7 @@ import { CopyPlus, Music2, Plus, Trash2, Type, Undo2, X } from "lucide-react";
 import { RepeatItem } from "@/components/schedule/repeat-item";
 import { ShortcutButton } from "@/components/schedule/shortcut-button";
 import { Button } from "@/components/ui/button";
+import { FloatingBar } from "@/components/ui/floating-bar";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 
@@ -218,12 +219,7 @@ export const PlanTabToolbar = ({
   const isNewPress = useDoubleClickGuard();
   return (
     <div className="@container pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-2 max-md:fixed max-md:bottom-[calc(env(safe-area-inset-bottom)+1rem)]">
-      <div
-        role="toolbar"
-        aria-label="Edit plan"
-        data-plan-toolbar
-        className="bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 pointer-events-auto flex items-center gap-1 rounded-full p-1 shadow-lg ring-1 @max-[17rem]:gap-0"
-      >
+      <FloatingBar role="toolbar" aria-label="Edit plan" data-plan-toolbar>
         {firstRow === undefined || secondRow === undefined ? (
           <AddActions
             {...addActions}
@@ -253,7 +249,7 @@ export const PlanTabToolbar = ({
             onClear={onClear}
           />
         )}
-      </div>
+      </FloatingBar>
     </div>
   );
 };

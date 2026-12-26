@@ -78,14 +78,14 @@ export const WeeksTeam = ({
       <tr key={usuallyOpen ? `${row.key}:usually-open` : row.key}>
         <th
           scope="row"
-          className={`${positionColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
+          className={`${positionColumnClassName} bg-card border-hairline border-t py-3.5 text-sm font-medium`}
         >
           {row.positionName}
         </th>
         {weeks.map((week, index) => (
           <td
             key={week.plan.id}
-            className={`${weekColumnClassName} border-border/60 border-t py-1`}
+            className={`${weekColumnClassName} border-hairline border-t py-1`}
           >
             {renderCell({
               week,
@@ -123,7 +123,7 @@ export const WeeksTeam = ({
         <tr>
           <td
             colSpan={weeks.length + 1}
-            className="border-border/60 border-t py-1"
+            className="border-hairline border-t py-1"
           >
             <div className="sticky left-0 w-fit px-1">
               <UsuallyOpenToggle

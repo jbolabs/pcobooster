@@ -114,7 +114,7 @@ const Choices = ({
         )}
       </div>
       {ownDate === null ? null : (
-        <div className="border-border/60 flex flex-col border-t p-1">
+        <div className="border-hairline flex flex-col border-t p-1">
           <Button
             type="button"
             variant="ghost"

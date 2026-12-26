@@ -52,14 +52,14 @@ export const PracticeSetlist = ({
       {groups.map((group) => (
         <section
           key={group.header?.id ?? "before-first-header"}
-          className="not-first:border-border/60 flex flex-col not-first:border-t"
+          className="not-first:border-hairline flex flex-col not-first:border-t"
         >
           {group.header === null ? null : (
             <h2 className="bg-muted/40 flex min-h-10 items-center px-3.5 text-sm font-semibold">
               <span className="truncate">{group.header.title}</span>
             </h2>
           )}
-          <ul className="divide-border/60 not-first:border-border/60 flex flex-col divide-y not-first:border-t">
+          <ul className="divide-hairline not-first:border-hairline flex flex-col divide-y not-first:border-t">
             {group.items.map((item) => {
               const number = numbers.get(item.id);
               const key = rowKey(item);
@@ -118,7 +118,7 @@ export const PracticeSetlist = ({
       ))}
       <RemovedSongs
         songs={removedSongs(seen)}
-        className="border-border/60 border-t px-3.5 py-2.5"
+        className="border-hairline border-t px-3.5 py-2.5"
       />
     </Panel>
   );

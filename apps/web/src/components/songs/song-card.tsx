@@ -72,13 +72,13 @@ export const RowGroup = <Row,>({
         {label}
       </h3>
       <div className="flex min-w-0 flex-col items-start">
-        <ul className="divide-border/60 flex w-full min-w-0 flex-col divide-y">
+        <ul className="divide-hairline flex w-full min-w-0 flex-col divide-y">
           {shown.map((row) => (
             <li key={rowKey(row)}>{renderRow(row)}</li>
           ))}
         </ul>
         {capped ? (
-          <div className="border-border/60 w-full border-t px-1.5 py-1.5">
+          <div className="border-hairline w-full border-t px-1.5 py-1.5">
             <Button
               type="button"
               variant="ghost"

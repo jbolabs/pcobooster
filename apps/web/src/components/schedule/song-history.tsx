@@ -101,7 +101,7 @@ const HistoryRow = ({
             }}
             className={cn(
               historyRowClassName,
-              "hover:bg-muted focus-visible:ring-ring/50 -mx-1.5 rounded-md px-1.5 outline-none focus-visible:ring-2"
+              "hover:bg-muted focus-visible:ring-ring/50 -mx-1.5 rounded-lg px-1.5 outline-none focus-visible:ring-2"
             )}
             onClick={onOpenPlan}
           />

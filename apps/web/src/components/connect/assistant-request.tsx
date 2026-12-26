@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { EntryHeading } from "@/components/entry-heading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -51,18 +52,13 @@ export const AssistantRequest = ({
     <Card>
       <CardContent>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5 text-center">
-            <h1 className="font-heading text-xl font-semibold tracking-tight text-balance">
-              Connect {name}
-            </h1>
-            <p className="text-muted-foreground text-pretty">
-              It can read songs, their files, and service plans at{" "}
-              <span className="text-foreground">
-                {organizationName ?? "your church"}
-              </span>
-              . It can’t see your team or change anything.
-            </p>
-          </div>
+          <EntryHeading title={`Connect ${name}`}>
+            It can read songs, their files, and service plans at{" "}
+            <span className="text-foreground">
+              {organizationName ?? "your church"}
+            </span>
+            . It can’t see your team or change anything.
+          </EntryHeading>
 
           {failed ? (
             <p

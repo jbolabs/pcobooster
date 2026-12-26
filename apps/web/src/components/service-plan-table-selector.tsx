@@ -241,7 +241,7 @@ const PlanAgendaDay = ({
   return (
     <li data-tour="plan" className="flex">
       <PlanDay date={day.date} orgTimeZone={orgTimeZone} isToday={isToday} />
-      <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
+      <ul className="divide-hairline flex min-w-0 flex-1 flex-col divide-y">
         {day.rows.map((row) => (
           <li
             key={`${row.serviceTypeId}:${row.planId}`}

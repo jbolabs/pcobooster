@@ -148,7 +148,7 @@ const LeftSpots = ({
   );
   return (
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain max-md:px-4 md:max-h-[60dvh]">
-      <ul className="divide-border/60 flex flex-col divide-y">
+      <ul className="divide-hairline flex flex-col divide-y">
         {shown.map(({ row, name }) => (
           <SpotItem
             key={row.key}

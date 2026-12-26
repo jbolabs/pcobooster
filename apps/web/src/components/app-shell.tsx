@@ -138,7 +138,7 @@ const AppInsetChromeHeader = ({ children }: { children: ReactNode }) => {
     <header
       className={cn(
         APP_CHROME_ROW,
-        "border-border/50 border-b max-md:hidden",
+        "border-hairline border-b max-md:hidden",
         alignWithPageContent ? "px-3 sm:px-4" : "px-2"
       )}
     >

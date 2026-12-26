@@ -35,7 +35,7 @@ const NoWeekPositions = ({ weeks }: { weeks: readonly WeekPlan[] }) =>
       <tr>
         <td
           colSpan={weeks.length + 1}
-          className="text-muted-foreground border-border/60 border-t px-3.5 py-3 text-sm"
+          className="text-muted-foreground border-hairline border-t px-3.5 py-3 text-sm"
         >
           <span className="sticky left-3.5">No positions yet</span>
         </td>
@@ -180,7 +180,7 @@ export const WeeksTable = ({
             weeks={weeks}
             disabled={fill?.reviewing === true}
           >
-            <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
+            <div className="bg-card border-hairline w-fit overflow-clip rounded-xl border">
               <table
                 ref={tableRef}
                 // Focus moved by key stops clear of the pinned dates and names.

@@ -2,6 +2,7 @@ import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-d
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { PageTitle } from "@/components/page-title";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { HoverLabel } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,9 +34,7 @@ export const SongPageHeader = ({
       <SongPageHeaderSkeleton />
     ) : (
       <div className="min-w-0">
-        <h1 className="line-clamp-2 text-xl font-semibold tracking-tight wrap-break-word md:text-2xl">
-          {title}
-        </h1>
+        <PageTitle>{title}</PageTitle>
         {credits.length === 0 ? null : (
           <p className="text-muted-foreground text-sm wrap-break-word">
             {credits.map((part, index) => (

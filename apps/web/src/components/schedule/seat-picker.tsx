@@ -156,7 +156,7 @@ export const SeatPicker = ({
             );
           }}
         />
-        <div className="border-border/60 flex flex-col border-t p-1 pointer-coarse:gap-1">
+        <div className="border-hairline flex flex-col border-t p-1 pointer-coarse:gap-1">
           {mayLeadSongs(position.name, position.teamName ?? "") ? (
             <Button
               type="button"

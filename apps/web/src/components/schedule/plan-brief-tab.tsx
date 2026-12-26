@@ -409,7 +409,7 @@ const Order = ({
     <ol
       className={cn(
         "grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4",
-        surface === "screen" ? "divide-border/60 divide-y" : "gap-y-2"
+        surface === "screen" ? "divide-hairline divide-y" : "gap-y-2"
       )}
     >
       {items.map((item) => (
@@ -471,7 +471,7 @@ const ScreenOrder = ({
       />
       <RemovedSongs
         songs={removedSongs(seen)}
-        className="border-border/60 border-t px-3.5 py-2.5"
+        className="border-hairline border-t px-3.5 py-2.5"
       />
     </div>
   );
@@ -513,7 +513,7 @@ const Teams = ({
     <div
       className={cn(
         "flex flex-col",
-        surface === "screen" ? "divide-border/60 divide-y" : "gap-4"
+        surface === "screen" ? "divide-hairline divide-y" : "gap-4"
       )}
     >
       {teams.map((team) => (
@@ -521,7 +521,7 @@ const Teams = ({
           <h3
             className={cn(
               groupTitleClassName[surface],
-              surface === "screen" ? "border-border/60 border-b" : "mb-1"
+              surface === "screen" ? "border-hairline border-b" : "mb-1"
             )}
           >
             {team.name}

@@ -12,6 +12,11 @@ const panelVariants = cva(
       variant: {
         /** Dense working panels, such as the lineup's teams. */
         default: "bg-card shadow-xs",
+        /**
+         * A working surface beside another, such as the chart editor’s two sides. Inside a
+         * `group/panes` marked `data-to-edge` it runs off the bottom of the page like a list.
+         */
+        pane: "bg-card min-h-0 flex-1 shadow-xs group-data-to-edge/panes:md:rounded-b-none",
         /** Picked up and following the pointer, such as a team being dragged. */
         lifted: "bg-muted/80 shadow-2xl",
       },
@@ -43,12 +48,22 @@ const Panel = ({
     state: { slot: "panel", variant },
   });
 
-/** The panel's tinted top row: a title, or a trigger row that holds one. */
-const PanelHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
+/**
+ * The panel's tinted top row: a title, or a trigger row that holds one. `tools` holds controls
+ * for what is under it, and wraps when they don’t fit.
+ */
+const PanelHeader = ({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"div"> & { variant?: "default" | "tools" }) => (
   <div
     data-slot="panel-header"
     className={cn(
-      "bg-muted/40 flex min-h-12 items-center gap-0.5 px-1.5 py-1.5",
+      "bg-muted/40 flex min-h-12 items-center px-1.5",
+      variant === "tools"
+        ? "border-hairline shrink-0 flex-wrap gap-1 border-b py-1 pointer-coarse:min-h-13"
+        : "gap-0.5 py-1.5",
       className
     )}
     {...props}
@@ -118,7 +133,7 @@ const PanelCells = ({ className, ...props }: React.ComponentProps<"ul">) => (
   <ul
     data-slot="panel-cells"
     className={cn(
-      "*:border-border/60 -mr-px -mb-px grid grid-cols-1 *:border-r *:border-b",
+      "*:border-hairline -mr-px -mb-px grid grid-cols-1 *:border-r *:border-b",
       className
     )}
     {...props}
@@ -136,7 +151,7 @@ const PanelBody = ({
     props: mergeProps<"div">(
       {
         className: cn(
-          "border-border/60 divide-border/60 flex flex-col divide-y border-t",
+          "border-hairline divide-hairline flex flex-col divide-y border-t",
           className
         ),
       },

@@ -426,7 +426,7 @@ export const PeopleTable = ({
         </PanelBody>
       </div>
       {overflows ? (
-        <div className="border-border/60 border-t px-1.5 py-1.5">
+        <div className="border-hairline border-t px-1.5 py-1.5">
           <Button
             variant="ghost"
             size="xs"
@@ -439,7 +439,7 @@ export const PeopleTable = ({
         </div>
       ) : null}
       {footer === undefined ? null : (
-        <div className="border-border/60 text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3.5 py-2 text-xs">
+        <div className="border-hairline text-muted-foreground flex flex-wrap items-center gap-x-1 border-t px-3.5 py-2 text-xs">
           {footer}
         </div>
       )}

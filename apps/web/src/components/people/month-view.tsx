@@ -124,7 +124,7 @@ const DayPeople = ({
       Number(b.marker.kind === "rehearsal")
   );
   return (
-    <ul className="divide-border/60 flex flex-col divide-y">
+    <ul className="divide-hairline flex flex-col divide-y">
       {ordered.map(({ person, marker }) => (
         <li key={person.id}>
           <PersonRowButton person={person} size="flush" {...callbacks}>
@@ -341,7 +341,7 @@ const MatrixDay = ({
   if (marker === null) {
     return (
       <div className="flex justify-center py-2 md:px-2">
-        <span aria-hidden className="bg-border/60 size-2 rounded-full" />
+        <span aria-hidden className="bg-border size-2 rounded-full" />
       </div>
     );
   }
@@ -473,7 +473,7 @@ const PeopleMonthMatrix = ({
             <div
               className={cn(
                 matrixGridClassName,
-                "bg-card border-border/60 text-muted-foreground sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 border-b text-xs font-medium md:-top-4"
+                "bg-card border-hairline text-muted-foreground sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 border-b text-xs font-medium md:-top-4"
               )}
             >
               <div className="px-3.5 py-2">Person</div>
@@ -489,7 +489,7 @@ const PeopleMonthMatrix = ({
                 </div>
               ))}
             </div>
-            <div className="divide-border/60 divide-y">
+            <div className="divide-hairline divide-y">
               {scheduled.map((person) => (
                 <div
                   key={person.id}

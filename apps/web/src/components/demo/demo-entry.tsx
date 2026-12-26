@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 
 import { BrandRocketLogo } from "@/components/brand-rocket-logo";
+import { EntryHeading } from "@/components/entry-heading";
 import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -22,6 +23,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
+import { Wordmark } from "@/components/wordmark";
 import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { DEFAULT_SIGN_IN_RETURN_PATH } from "@/lib/auth-redirect";
 import { ROCKET_ANIMATION } from "@/lib/brand-rocket-animation";
@@ -52,15 +54,10 @@ const InactiveDemoCard = () => (
   <Card className="w-full">
     <CardContent>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1.5 text-center">
-          <h1 className="font-heading text-xl font-semibold tracking-tight">
-            This demo link isn’t active
-          </h1>
-          <p className="text-muted-foreground text-pretty">
-            Ask whoever shared it for a new link, or sign in with your own
-            Planning Center account.
-          </p>
-        </div>
+        <EntryHeading title="This demo link isn’t active">
+          Ask whoever shared it for a new link, or sign in with your own
+          Planning Center account.
+        </EntryHeading>
         <Link
           to="/auth"
           className={buttonVariants({ size: "lg", className: "w-full" })}
@@ -82,16 +79,11 @@ const WelcomeCard = ({
   <Card className="w-full">
     <CardContent>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1.5 text-center">
-          <h1 className="font-heading text-xl font-semibold tracking-tight">
-            Welcome to the demo
-          </h1>
-          <p className="text-muted-foreground text-pretty">
-            This is the real app, running on a real church’s Planning Center.
-            People’s names and photos are swapped for fictional ones, and
-            nothing you change is saved.
-          </p>
-        </div>
+        <EntryHeading title="Welcome to the demo">
+          This is the real app, running on a real church’s Planning Center.
+          People’s names and photos are swapped for fictional ones, and nothing
+          you change is saved.
+        </EntryHeading>
 
         <ItemGroup>
           {highlights.map((highlight) => (
@@ -180,7 +172,7 @@ export const DemoEntry = ({ demoKey }: { demoKey: string }) => {
       <div className="auth-stagger flex w-full max-w-md flex-col items-center gap-6">
         <div className="flex items-center gap-2.5">
           <span className="text-2xl tracking-tight">
-            <strong className="font-bold">PCO</strong>Booster
+            <Wordmark />
           </span>
           <div
             aria-hidden

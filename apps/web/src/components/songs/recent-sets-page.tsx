@@ -71,7 +71,7 @@ const SetSongs = ({
       <li
         key={item.id}
         className={cn(
-          "relative -mx-2 flex items-baseline gap-3 rounded-md px-2 py-1 text-sm",
+          "relative -mx-2 flex items-baseline gap-3 rounded-lg px-2 py-1 text-sm",
           item.song !== null && item.song.id === pointed.songId && "bg-muted"
         )}
         onPointerEnter={() => {

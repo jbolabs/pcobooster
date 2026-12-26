@@ -137,7 +137,7 @@ const AccessReviewDialog = ({
             </p>
           )}
           {status === "ready" ? (
-            <ul className="divide-border/60 -my-1 divide-y">
+            <ul className="divide-hairline -my-1 divide-y">
               {features.map((entry) => (
                 <FeatureAccessRow key={entry.feature} entry={entry} />
               ))}
