@@ -1,4 +1,5 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -278,6 +279,34 @@ const missingNameOf = (
     ? ""
     : filter;
 
+/** Null for a position without a list, or one that didn’t load. */
+const memberIdsOf = (
+  list: PositionCandidateList | null
+): ReadonlySet<string> | null =>
+  list?.people === undefined ? null : new Set(list.people.map(({ id }) => id));
+
+const slotOf = ({
+  serviceTypeId,
+  planId,
+  teamId,
+  positionId,
+  teamName = "",
+  positionName = "",
+}: {
+  serviceTypeId: string | null;
+  planId: string | null;
+  teamId: string | null;
+  positionId: string | null;
+  teamName?: string;
+  positionName?: string;
+}) =>
+  isNonEmptyString(serviceTypeId) &&
+  isNonEmptyString(planId) &&
+  isNonEmptyString(teamId) &&
+  isNonEmptyString(positionId)
+    ? { serviceTypeId, planId, teamId, positionId, teamName, positionName }
+    : null;
+
 const SchedulePeopleList = ({
   groups,
   onSelectSlot,
@@ -432,14 +461,15 @@ const SchedulePeopleList = ({
                 ...offRosterFilled.map((person) => person.name),
               ]
             )}
-            serviceTypeId={selectedServiceTypeId}
-            planId={selectedPlanId}
-            teamId={selectedTeam}
-            positionId={selectedPosition}
-            teamName={teamName}
-            positionName={positionName}
-            onScheduleSuccess={onScheduleSuccess}
-            onScheduleError={onScheduleError}
+            slot={slotOf({
+              serviceTypeId: selectedServiceTypeId,
+              planId: selectedPlanId,
+              teamId: selectedTeam,
+              positionId: selectedPosition,
+              teamName,
+              positionName,
+            })}
+            memberIds={memberIdsOf(candidateList)}
           />
         </ItemList>
       </section>

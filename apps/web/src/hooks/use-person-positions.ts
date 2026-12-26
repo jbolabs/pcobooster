@@ -4,6 +4,7 @@ import type {
   PositionPreference,
 } from "@pcobooster/contracts/http/people-schemas";
 import {
+  mutationOptions,
   useMutation,
   useMutationState,
   useQuery,
@@ -75,9 +76,11 @@ export type NewPersonPosition = Omit<
   "id" | "schedulePreference" | "preferredWeeks"
 >;
 
-export const useAddPersonPosition = (personId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
+export const addPersonPositionOptions = (
+  queryClient: QueryClient,
+  personId: string
+) =>
+  mutationOptions({
     mutationFn: async ({ serviceTypeId, positionId }: NewPersonPosition) =>
       await productClient.run((api) =>
         api.people.addPosition({
@@ -113,7 +116,9 @@ export const useAddPersonPosition = (personId: string) => {
       refreshPositions(queryClient, personId);
     },
   });
-};
+
+export const useAddPersonPosition = (personId: string) =>
+  useMutation(addPersonPositionOptions(useQueryClient(), personId));
 
 export const useUpdatePersonPosition = (personId: string) => {
   const queryClient = useQueryClient();
