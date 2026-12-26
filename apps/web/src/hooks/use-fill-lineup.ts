@@ -138,10 +138,7 @@ export const useFillLineup = ({
       return;
     }
     onFilled();
-    // Someone can take two seats.
-    const count =
-      new Set(people.map(({ personId }) => personId)).size || added.size;
-    toast(`Added ${count} ${count === 1 ? "person" : "people"}`, {
+    toast(`Filled ${added.size} ${added.size === 1 ? "spot" : "spots"}`, {
       duration: REMOVAL_UNDO_WINDOW_MS,
       action:
         people.length === 0

@@ -1,17 +1,60 @@
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { ROTATIONS } from "@pcobooster/planning-center-models/rotation";
 import type { Rotation } from "@pcobooster/planning-center-models/rotation";
 import type { ReactNode } from "react";
 
+import { ShellStatus } from "@/components/shell-status";
+import { SidebarChromeTrigger } from "@/components/sidebar-chrome-trigger";
 import { Button } from "@/components/ui/button";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import type { WeekPlan } from "@/hooks/use-weeks";
 import type { WeeksRepeat } from "@/hooks/use-weeks-repeat";
 
-/** What a review can do; its choices come first when earlier teams are coming back. */
-export const ReviewActions = ({
+/** Which weeks these are, now that the choice of service type is put away. */
+const ReviewScope = ({
+  serviceTypeName,
+  weeks,
+}: {
+  serviceTypeName: string | undefined;
+  weeks: readonly WeekPlan[];
+}) => {
+  const timeZone = useOrganizationTimeZone();
+  const days = [
+    ...new Set(
+      [weeks.at(0), weeks.at(-1)].flatMap((week) =>
+        week === undefined
+          ? []
+          : [
+              formatCalendarDateLabel(
+                new Date(week.dateKey),
+                timeZone,
+                "monthDay"
+              ),
+            ]
+      )
+    ),
+  ];
+  return (
+    <p className="text-muted-foreground truncate text-sm">
+      {serviceTypeName}
+      <span className="max-md:hidden">
+        {serviceTypeName === undefined ? null : " · "}
+        {days.join(" to ")}
+      </span>
+    </p>
+  );
+};
+
+/** Takes the place of the page's header while people are being chosen, so only that is on offer. */
+export const ReviewHeader = ({
+  title,
+  serviceTypeName,
+  weeks,
   adding,
   added,
   picked,
@@ -20,26 +63,56 @@ export const ReviewActions = ({
   onAdd,
   children,
 }: {
+  title: string;
+  serviceTypeName: string | undefined;
+  /** The weeks people are being chosen for. */
+  weeks: readonly WeekPlan[];
   adding: boolean;
   added: number;
   picked: number;
   remaining: number;
   onCancel: () => void;
   onAdd: () => void;
+  /** What the suggestions are limited to. */
   children: ReactNode;
 }) => (
-  <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-end">
-    {children}
-    <Button type="button" variant="ghost" disabled={adding} onClick={onCancel}>
-      Cancel
-    </Button>
-    <Button type="button" disabled={adding || remaining === 0} onClick={onAdd}>
-      {adding ? <Spinner /> : null}
-      {adding
-        ? `Adding ${added + 1} of ${picked}`
-        : `Add ${remaining || ""}`.trim()}
-    </Button>
-  </div>
+  <>
+    <header className="flex shrink-0 items-center gap-2 md:min-h-9">
+      <div className="contents max-md:hidden">
+        <SidebarChromeTrigger when="inset" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-xl leading-tight font-semibold tracking-tight">
+          {title}
+        </h1>
+        <ReviewScope serviceTypeName={serviceTypeName} weeks={weeks} />
+      </div>
+      <div className="contents max-md:hidden">
+        <ShellStatus />
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={adding}
+        onClick={onCancel}
+      >
+        Cancel
+      </Button>
+      <Button
+        type="button"
+        disabled={adding || remaining === 0}
+        onClick={onAdd}
+      >
+        {adding ? <Spinner /> : null}
+        {adding
+          ? `Adding ${added + 1} of ${picked}`
+          : `Add ${remaining || ""}`.trim()}
+      </Button>
+    </header>
+    <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
+      {children}
+    </div>
+  </>
 );
 
 const ROTATION_LABELS: Record<Rotation, string> = {
@@ -110,11 +183,6 @@ export const RepeatChoices = ({
   onChange: (change: Partial<WeeksRepeat>) => void;
 }) => (
   <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
-    {isEmpty ? (
-      <span className="text-muted-foreground px-2 text-sm">
-        No one to bring back
-      </span>
-    ) : null}
     <ReviewTeamSelect
       label="Team to repeat"
       teamId={teamId}
@@ -142,5 +210,10 @@ export const RepeatChoices = ({
         </NativeSelectOption>
       ))}
     </NativeSelect>
+    {isEmpty ? (
+      <span className="text-muted-foreground px-2 text-sm">
+        No one to bring back
+      </span>
+    ) : null}
   </div>
 );
