@@ -2,7 +2,7 @@
 
 A person can connect the AI assistant they already use to pcobooster.com and ask it about their church's songs and sets. pcobooster.com runs no model and pays for none: the assistant supplies the understanding, and `/mcp` supplies focused, read-only tools over live Planning Center data (the [Model Context Protocol](https://modelcontextprotocol.io)).
 
-The `assistant` [feature flag](environment.md#feature-flags) gates the endpoint, the `/connect` page, and its menu link.
+The `assistant` [feature flag](environment.md#feature-flags) gates the endpoint and the `/connect` page. It is on for everyone, but not announced yet: no menu, page, or email links to `/connect`, so people arrive with the connector address or from their assistant.
 
 ## Tools
 

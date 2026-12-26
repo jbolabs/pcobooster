@@ -1,5 +1,4 @@
 import {
-  AiChat02Icon,
   CalendarAdd01Icon,
   ComputerIcon,
   HelpCircleIcon,
@@ -29,7 +28,6 @@ import { planViewIcons } from "@/components/plan-view-icons";
 import { useTheme } from "@/components/theme-provider";
 import { useSidebar } from "@/components/ui/sidebar";
 import { signOutLabel, useAccountPanel } from "@/hooks/use-account-panel";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import {
@@ -267,8 +265,6 @@ const themeActions = [
 
 /** Settings and account actions; they appear once someone types for them. */
 export const useSettingActions = (): readonly PaletteAction[] => {
-  const navigate = useNavigate();
-  const assistantEnabled = useFeatureEnabled("assistant");
   const { theme, setTheme } = useTheme();
   const { toggleSidebar, isMobile } = useSidebar();
   const { openShortcuts } = useCommandPalette();
@@ -338,17 +334,6 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         },
       }
     );
-  }
-  if (assistantEnabled && !demo) {
-    actions.push({
-      id: "assistants",
-      label: "AI assistants",
-      keywords: "connect claude chatgpt mcp",
-      icon: AiChat02Icon,
-      run: () => {
-        void navigate({ to: "/connect" });
-      },
-    });
   }
   actions.push({
     id: "sign-out",
