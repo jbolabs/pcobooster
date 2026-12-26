@@ -4,7 +4,6 @@ import type {
   Plan,
   ServiceType,
 } from "@pcobooster/planning-center-models/types";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
@@ -58,6 +57,7 @@ import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePageHotkey } from "@/hooks/use-page-hotkey";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
@@ -274,10 +274,8 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
   const onRequest = (direction: PlanDirection) => () => {
     void step(direction);
   };
-  useHotkey(PREVIOUS_PLAN_HOTKEY, onRequest("previous"), {
-    ignoreInputs: true,
-  });
-  useHotkey(NEXT_PLAN_HOTKEY, onRequest("next"), { ignoreInputs: true });
+  usePageHotkey(PREVIOUS_PLAN_HOTKEY, onRequest("previous"));
+  usePageHotkey(NEXT_PLAN_HOTKEY, onRequest("next"));
 
   return {
     isEnd: (direction: PlanDirection) => ends.has(endKey(direction)),
