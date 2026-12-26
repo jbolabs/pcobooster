@@ -1,15 +1,16 @@
-import { useHeaderHeight } from "expo-router/react-navigation";
-import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAnimatedHeaderHeight } from "expo-router/native-stack";
+import { useMemo } from "react";
+import { Animated, StyleSheet } from "react-native";
 
 import { colors } from "../design/colors";
 
-/** iOS's bar of round buttons, without the large title and search field that open below it. */
-const BAR_HEIGHT = 54;
+/** Taller than any header, so moving it up leaves exactly the header's height on screen. */
+const BACKING_HEIGHT = 480;
 
 const styles = StyleSheet.create({
   backing: {
     backgroundColor: colors.surfaceCanvas,
+    height: BACKING_HEIGHT,
     left: 0,
     position: "absolute",
     right: 0,
@@ -19,18 +20,19 @@ const styles = StyleSheet.create({
 
 /**
  * The canvas behind a header that content scrolls under, so rows don't show through it or the
- * clock. Render it after the screen: iOS collapses a large title with the first scroll view.
+ * clock. It follows the header natively as its large title and search field come and go. Render it
+ * after the screen: iOS collapses a large title with the first scroll view.
  */
 export const HeaderBacking = () => {
-  const headerHeight = useHeaderHeight();
-  const insets = useSafeAreaInsets();
+  const headerHeight = useAnimatedHeaderHeight();
+  const translateY = useMemo(
+    () => Animated.subtract(headerHeight, BACKING_HEIGHT),
+    [headerHeight]
+  );
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[
-        styles.backing,
-        { height: Math.min(headerHeight, insets.top + BAR_HEIGHT) },
-      ]}
+      style={[styles.backing, { transform: [{ translateY }] }]}
     />
   );
 };
