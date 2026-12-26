@@ -59,6 +59,7 @@ import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { PlanItemFacts } from "@/components/schedule/plan-item-facts";
 import { RepeatItem } from "@/components/schedule/repeat-item";
+import { SectionOrderField } from "@/components/schedule/section-order-field";
 import { SongHistory } from "@/components/schedule/song-history";
 import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
@@ -96,6 +97,7 @@ import { useSavedField } from "@/hooks/use-saved-field";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
+import type { SetOrderInput } from "@/hooks/use-set-item-order";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
 import { currentDate } from "@/lib/clock";
@@ -135,6 +137,7 @@ interface PlanItemPaneProps {
   refused: RefusedText;
   onSetNote: (input: SetNoteInput) => Promise<void>;
   onSetLeader: (input: SetLeaderInput) => Promise<void>;
+  onSetOrder: (input: SetOrderInput) => Promise<void>;
   onChangeKey: (
     item: PlanItem,
     arrangement: ArrangementOption,
@@ -996,6 +999,7 @@ const EditFields = ({
   onSave,
   refused,
   onSetNote,
+  onSetOrder,
   onChangeKey,
   write,
   onSaveNotes: saveNotes,
@@ -1010,6 +1014,7 @@ const EditFields = ({
   | "onSave"
   | "refused"
   | "onSetNote"
+  | "onSetOrder"
   | "onChangeKey"
 > & {
   write: (patch: Partial<DraftState>, length?: number | null) => Promise<void>;
@@ -1040,6 +1045,16 @@ const EditFields = ({
           onChangeKey={onChangeKey}
         />
       ) : null}
+      {item.arrangement === null ? null : (
+        <SectionOrderField
+          item={item}
+          onSave={(order) => {
+            runQuietly(async () => {
+              await onSetOrder({ itemId: item.id, order });
+            });
+          }}
+        />
+      )}
       {item.itemType === "header" ? null : (
         <TimingFields
           item={item}
@@ -1095,6 +1110,7 @@ export const PlanItemPane = ({
   onSave,
   refused,
   onSetNote,
+  onSetOrder,
   onSetLeader,
   onChangeKey,
   onSwapSong,
@@ -1181,6 +1197,7 @@ export const PlanItemPane = ({
               onSave={onSave}
               refused={refused}
               onSetNote={onSetNote}
+              onSetOrder={onSetOrder}
               onChangeKey={onChangeKey}
               write={write}
               onSaveNotes={(text) => {

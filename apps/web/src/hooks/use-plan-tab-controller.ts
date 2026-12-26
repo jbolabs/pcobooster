@@ -25,6 +25,7 @@ import {
   suggestedPlannedSong,
 } from "@pcobooster/planning-center-models/planned-song";
 import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import { playedSequence } from "@pcobooster/planning-center-models/practice";
 import type {
   PlanItem,
   SongCatalogEntry,
@@ -58,6 +59,8 @@ import { useSetItemLeader } from "@/hooks/use-set-item-leader";
 import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
+import { useSetItemOrder } from "@/hooks/use-set-item-order";
+import type { SetOrderInput } from "@/hooks/use-set-item-order";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
 import {
   dismissFailedSave,
@@ -165,6 +168,7 @@ export const usePlanTabController = ({
     history.canUndo
   );
   const { mutateAsync: writeNote } = useSetItemNote(serviceTypeId, planId);
+  const { mutateAsync: writeOrder } = useSetItemOrder(serviceTypeId, planId);
   const { mutateAsync: writeLeader } = useSetItemLeader(serviceTypeId, planId);
   const pendingDeletes = useRef(new Map<string, PendingDelete>());
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(
@@ -932,6 +936,11 @@ export const usePlanTabController = ({
     await writeNote(input);
   };
 
+  const setOrder = async (input: SetOrderInput) => {
+    await commitPendingDeletes();
+    await writeOrder(input);
+  };
+
   const setLeader = async (input: SetLeaderInput) => {
     await commitPendingDeletes();
     await writeLeader(input);
@@ -991,6 +1000,10 @@ export const usePlanTabController = ({
       }
       case "song": {
         await writeSong(change.itemId, change.to);
+        return;
+      }
+      case "order": {
+        await setOrder(change);
         return;
       }
       case "leader": {
@@ -1120,6 +1133,21 @@ export const usePlanTabController = ({
         { kind: "note", note: { ...input, content: noteContent(item, input) } },
         async () => {
           await setNote(input);
+        }
+      );
+    },
+    handleSetOrder: async ({ itemId, order }: SetOrderInput) => {
+      const item = items.find((candidate) => candidate.id === itemId);
+      const before = item === undefined ? [] : playedSequence(item);
+      if (before.length === 0) {
+        // Planning Center can't go back to no order at all.
+        await setOrder({ itemId, order });
+        return;
+      }
+      await writeUndoable(
+        { kind: "order", itemId, songId: item?.song?.id, order: before },
+        async () => {
+          await setOrder({ itemId, order });
         }
       );
     },

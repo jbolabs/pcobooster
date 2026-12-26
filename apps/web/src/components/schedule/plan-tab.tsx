@@ -859,6 +859,7 @@ export const PlanTab = ({
         refused={refused}
         onSetNote={controller.handleSetNote}
         onSetLeader={controller.handleSetLeader}
+        onSetOrder={controller.handleSetOrder}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}

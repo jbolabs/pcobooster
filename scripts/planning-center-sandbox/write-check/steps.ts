@@ -1166,6 +1166,17 @@ const songDetails: Step = {
       })
     );
     await expectSong(to, secondKey, `${MARK}, swapped`, 300, ["Chorus 1"]);
+    // The order alone, as changing it for one plan sends it, leaves the rest as it was.
+    await app.run((api) =>
+      api.planItems.update({
+        params: { ...params, itemId: id },
+        payload: { customArrangementSequence: ["Verse 1", "Chorus 1"] },
+      })
+    );
+    await expectSong(to, secondKey, `${MARK}, swapped`, 300, [
+      "Verse 1",
+      "Chorus 1",
+    ]);
     await app.run((api) =>
       api.planItems.delete({ params: { ...params, itemId: id } })
     );
