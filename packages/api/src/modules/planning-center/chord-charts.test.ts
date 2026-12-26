@@ -1,4 +1,5 @@
 import {
+  addArrangementKey,
   CHORD_CHART_PDF_MAX_BYTES,
   buildChordChartAttributes,
   commitChordChartUpdate,
@@ -7,6 +8,7 @@ import {
   getChordChartPdf,
   getChordChartSong,
   prepareChordChartUpdate,
+  updateArrangementDetails,
 } from "@pcobooster/api/modules/planning-center/chord-charts";
 import type { ChordChartSongsService } from "@pcobooster/api/modules/planning-center/chord-charts";
 import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
@@ -84,6 +86,10 @@ const createSongs = () => {
     createArrangement: vi.fn<ChordChartSongsService["createArrangement"]>(
       (_songId, attributes) =>
         Effect.succeed({ data: arrangement(attributes), included: [] })
+    ),
+    createKey: vi.fn<ChordChartSongsService["createKey"]>(
+      (_songId, _arrangementId, attributes) =>
+        Effect.succeed({ id: "key-2", type: "Key", attributes })
     ),
     createSong: vi.fn<ChordChartSongsService["createSong"]>((attributes) =>
       Effect.succeed({ id: "song-2", type: "Song", attributes })
@@ -305,6 +311,49 @@ describe(prepareChordChartUpdate, () => {
       chord_chart: "CHORUS\n[C]New",
       chord_chart_key: "C",
       chord_chart_columns: 1,
+    });
+  });
+});
+
+const target = { songId: "song-1", arrangementId: "arr-1" };
+
+describe(updateArrangementDetails, () => {
+  it("changes only the numbers sent and answers with the arrangement as saved", async () => {
+    const songs = createSongs();
+
+    const saved = await Effect.runPromise(
+      updateArrangementDetails({ ...target, bpm: 68.5 }, songs)
+    );
+
+    expect(saved).toMatchObject({ bpm: 68.5, meter: "4/4", length: 253 });
+    expect(songs.updateArrangement).toHaveBeenCalledWith("song-1", "arr-1", {
+      bpm: 68.5,
+    });
+  });
+
+  it("reads a length of 0 as cleared", async () => {
+    const saved = await Effect.runPromise(
+      updateArrangementDetails(
+        { ...target, meter: "6/8", length: 0 },
+        createSongs()
+      )
+    );
+
+    expect(saved).toMatchObject({ bpm: 72, meter: "6/8", length: null });
+  });
+});
+
+describe(addArrangementKey, () => {
+  it("answers with the new key", async () => {
+    const added = await Effect.runPromise(
+      addArrangementKey({ ...target, startingKey: "Bb" }, createSongs())
+    );
+
+    expect(added).toStrictEqual({
+      id: "key-2",
+      name: "Bb",
+      startingKey: "Bb",
+      endingKey: null,
     });
   });
 });

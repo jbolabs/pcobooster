@@ -18,6 +18,8 @@ import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { ExternalServiceFailure } from "@pcobooster/contracts/faults/external-service-failure";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
+  ArrangementDetailsInput,
+  ArrangementKeyInput,
   ChordChartArrangement,
   ChordChartCreateInput,
   ChordChartLayout,
@@ -50,6 +52,7 @@ export type ChordChartSongsService = Pick<
   | "getArrangement"
   | "updateArrangement"
   | "createArrangement"
+  | "createKey"
   | "createSong"
   | "openChartAttachment"
 >;
@@ -294,6 +297,36 @@ export const createChordChartArrangement = (
   Effect.map(
     songs.createArrangement(input.songId, buildChordChartAttributes(input)),
     normalizeArrangementResponse
+  );
+
+/** Writes only the numbers sent, so an edit made meanwhile in Services is kept. */
+export const updateArrangementDetails = (
+  { songId, arrangementId, bpm, meter, length }: ArrangementDetailsInput,
+  songs: Pick<ChordChartSongsService, "updateArrangement">
+): Effect.Effect<ChordChartArrangement, PlanningCenterError> => {
+  const attributes: JsonObject = {};
+  if (bpm !== undefined) {
+    attributes.bpm = bpm;
+  }
+  if (meter !== undefined) {
+    attributes.meter = meter;
+  }
+  if (length !== undefined) {
+    attributes.length = length;
+  }
+  return Effect.map(
+    songs.updateArrangement(songId, arrangementId, attributes),
+    normalizeArrangementResponse
+  );
+};
+
+export const addArrangementKey = (
+  { songId, arrangementId, startingKey }: ArrangementKeyInput,
+  songs: Pick<ChordChartSongsService, "createKey">
+): Effect.Effect<KeyOption, PlanningCenterError> =>
+  Effect.map(
+    songs.createKey(songId, arrangementId, { starting_key: startingKey }),
+    normalizeKeyOption
   );
 
 const DEFAULT_ARRANGEMENT_NAME = "Default";

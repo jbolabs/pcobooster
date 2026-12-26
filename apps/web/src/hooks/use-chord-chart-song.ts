@@ -1,8 +1,10 @@
+import { failureMessage } from "@pcobooster/client/product-client";
 import { callForQuery } from "@pcobooster/client/query";
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
+  ArrangementDetailsInput,
   ChordChartSong,
   ChordChartArrangement,
   ChordChartCreateInput,
@@ -15,14 +17,26 @@ import type {
 import type { SongLibrary } from "@pcobooster/contracts/http/songs";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import type {
+  QueryClient,
+  QueryFunctionContext,
+  UseMutationOptions,
+} from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { toast } from "sonner";
 
 import { useQueryCacheValue } from "@/hooks/use-query-cache-value";
 import { useSavedPlaceholder } from "@/hooks/use-saved-placeholder";
+import {
+  dismissFailedSave,
+  retryMutation,
+  showFailedSave,
+} from "@/lib/failed-save-toast";
 import { queryKeys } from "@/lib/query-keys";
 import { savedSongs } from "@/lib/song-page-cache";
 import {
+  rememberAddedKey,
   rememberWrittenArrangement,
   settleSongCreation,
 } from "@/lib/song-query-state";
@@ -140,6 +154,102 @@ export const useSaveChordChart = (songId: string) => {
       ),
     onSuccess: (arrangement) => {
       rememberWrittenArrangement(queryClient, songId, arrangement);
+    },
+  });
+};
+
+type ArrangementDetails = Pick<
+  ArrangementDetailsInput,
+  "bpm" | "length" | "meter"
+>;
+
+const DETAIL_NAMES = { bpm: "tempo", meter: "meter", length: "length" };
+
+const detailName = (change: ArrangementDetails): string =>
+  Object.entries(DETAIL_NAMES).find(([detail]) => detail in change)?.[1] ??
+  "change";
+
+const arrangementDetailsMutation = (
+  queryClient: QueryClient,
+  songId: string,
+  arrangementId: string,
+  setUnsaved: Dispatch<SetStateAction<readonly ArrangementDetails[]>>
+): UseMutationOptions<ChordChartArrangement, Error, ArrangementDetails> => {
+  const fieldOf = (change: ArrangementDetails) =>
+    `arrangement-${arrangementId}-${detailName(change)}`;
+  return {
+    scope: { id: `arrangement-details-${arrangementId}` },
+    mutationFn: async (change) =>
+      await productClient.run((api) =>
+        api.chordCharts.updateDetails({
+          params: { songId, arrangementId },
+          payload: change,
+        })
+      ),
+    onMutate: (change) => {
+      dismissFailedSave(fieldOf(change));
+      setUnsaved((current) => [...current, change]);
+    },
+    onSuccess: (saved) => {
+      rememberWrittenArrangement(queryClient, songId, saved);
+    },
+    onError: (error, change) => {
+      showFailedSave({
+        field: fieldOf(change),
+        name: `the ${detailName(change)}`,
+        error,
+        onRetry: () => {
+          void retryMutation(
+            queryClient,
+            arrangementDetailsMutation(
+              queryClient,
+              songId,
+              arrangementId,
+              setUnsaved
+            ),
+            change
+          );
+        },
+      });
+    },
+    onSettled: (_saved, _error, change) => {
+      setUnsaved((current) => current.filter((other) => other !== change));
+    },
+  };
+};
+
+/** Saves an arrangement's tempo, meter or length, shown at once and in turn. */
+export const useSaveArrangementDetails = (
+  songId: string,
+  arrangement: ChordChartArrangement
+) => {
+  const queryClient = useQueryClient();
+  const [unsaved, setUnsaved] = useState<readonly ArrangementDetails[]>([]);
+  const { mutate } = useMutation(
+    arrangementDetailsMutation(queryClient, songId, arrangement.id, setUnsaved)
+  );
+  const shown = { ...arrangement };
+  for (const change of unsaved) {
+    Object.assign(shown, change);
+  }
+  return { shown, save: mutate };
+};
+
+export const useAddArrangementKey = (songId: string, arrangementId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (startingKey: string) =>
+      await productClient.run((api) =>
+        api.chordCharts.addKey({
+          params: { songId, arrangementId },
+          payload: { startingKey },
+        })
+      ),
+    onSuccess: (key) => {
+      rememberAddedKey(queryClient, songId, arrangementId, key);
+    },
+    onError: (error) => {
+      toast.error(failureMessage(error, "Couldn’t add the key."));
     },
   });
 };

@@ -3,6 +3,7 @@ import {
   formatNearbyDateLabel,
   orgCalendarDaysBetween,
 } from "./calendar";
+import { CHORD_CHART_KEYS, parseKey } from "./chord-chart-chords";
 import { formatCompactDays } from "./song-library";
 import type { ArrangementOption, KeyOption } from "./types";
 
@@ -348,6 +349,39 @@ export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === key.startingKey
     ? null
     : `Ends in ${key.endingKey}`;
+
+export interface AddableKey {
+  readonly name: string;
+  /** Whether the arrangement already has it, which Planning Center allows once. */
+  readonly taken: boolean;
+}
+
+/**
+ * The keys to offer for an arrangement, majors then minors. Planning Center makes an
+ * arrangement's other keys minor when a minor one is added (and major for a major one), so an
+ * arrangement with keys is offered only its own kind.
+ */
+export const addableKeys = (
+  keys: readonly KeyOption[]
+): { readonly keys: readonly AddableKey[] }[] => {
+  const present = new Set<string>();
+  let isMinor: boolean | null = null;
+  for (const key of keys) {
+    const parsed = parseKey(key.startingKey);
+    if (parsed !== null) {
+      isMinor ??= parsed.minor;
+      if (keyEndingLabel(key) === null) {
+        present.add(parsed.name);
+      }
+    }
+  }
+  const kinds = isMinor === null ? [false, true] : [isMinor];
+  return kinds.map((minor) => ({
+    keys: CHORD_CHART_KEYS.flatMap((name) =>
+      name.endsWith("m") === minor ? [{ name, taken: present.has(name) }] : []
+    ),
+  }));
+};
 
 /** The chosen key on the chart: "G", or "G → A" when it ends somewhere else. */
 export const keyContextLabel = (key: KeyOption): string => {

@@ -2,6 +2,7 @@ import type {
   ChordChartArrangement,
   ChordChartSongOutput,
 } from "@pcobooster/contracts/http/chord-charts";
+import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
@@ -59,6 +60,35 @@ export const rememberWrittenArrangement = (
   });
   void queryClient.invalidateQueries({
     queryKey: queryKeys.songHistory(songId),
+  });
+  // Planning Center passes a new length, or an arrangement's first key, on to plans.
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.planItems(null, null)[0]],
+  });
+};
+
+/** The same after a key was added, whose files (its chart) Planning Center makes too. */
+export const rememberAddedKey = (
+  queryClient: QueryClient,
+  songId: string,
+  arrangementId: string,
+  key: KeyOption
+) => {
+  const arrangement = queryClient
+    .getQueryData<ChordChartSongOutput>(queryKeys.chordChartSong(songId))
+    ?.arrangements.find(({ id }) => id === arrangementId);
+  if (arrangement !== undefined) {
+    rememberWrittenArrangement(queryClient, songId, {
+      ...arrangement,
+      keys: [...arrangement.keys, key],
+    });
+  }
+  // Its other keys, and the version a chart edit starts from, may have changed with it.
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.chordChartSong(songId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.songAttachments(songId, arrangementId),
   });
 };
 

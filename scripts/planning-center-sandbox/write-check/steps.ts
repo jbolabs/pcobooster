@@ -164,7 +164,7 @@ const timeAssignments: Step = {
 };
 
 const charts: Step = {
-  name: "Save a chart, and refuse to overwrite a newer one",
+  name: "Save a chart, its tempo, meter, length and a key, and refuse to overwrite a newer one",
   run: async ({ app, church, scratch }) => {
     const [song] = scratch.songs;
     const created = await app.run((api) =>
@@ -194,6 +194,23 @@ const charts: Step = {
       "Chart"
     );
     expectSame(saved.attributes.chord_chart_key, "G", "Chart’s key");
+    await app.run((api) =>
+      api.chordCharts.updateDetails({
+        params,
+        payload: { bpm: 68.5, meter: "6/8", length: 275 },
+      })
+    );
+    await app.run((api) =>
+      api.chordCharts.updateDetails({ params, payload: { length: 0 } })
+    );
+    const key = await app.run((api) =>
+      api.chordCharts.addKey({ params, payload: { startingKey: "Bb" } })
+    );
+    const timed = required(await church.get(path), "arrangement");
+    expectSame(timed.attributes.bpm, 68.5, "Tempo");
+    expectSame(timed.attributes.meter, "6/8", "Meter");
+    expectSame(timed.attributes.length ?? 0, 0, "Cleared length");
+    expectSame(key.startingKey, "Bb", "New key");
     try {
       await save("2000-01-01T00:00:00Z");
     } catch (error) {

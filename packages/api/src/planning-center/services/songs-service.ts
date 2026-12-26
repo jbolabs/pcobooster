@@ -166,6 +166,22 @@ export class PlanningCenterSongsService {
       );
   }
 
+  createKey(
+    songId: string,
+    arrangementId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(
+        `/services/v2/songs/${songId}/arrangements/${arrangementId}/keys`,
+        {
+          method: "POST",
+          body: { data: { type: "Key", attributes } },
+        }
+      )
+      .pipe(Effect.map((response) => response.data));
+  }
+
   createArrangement(
     songId: string,
     attributes: JsonObject
