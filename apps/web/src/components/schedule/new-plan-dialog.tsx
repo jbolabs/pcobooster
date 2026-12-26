@@ -191,7 +191,7 @@ const NewPlanForm = ({
         serviceTypeId,
         dates: days,
         source: source.kind === "blank" ? undefined : source,
-        spots: opensSpots && count > 1 ? spotsOf(usual) : [],
+        spots: opensSpots ? spotsOf(usual) : [],
       },
       {
         onSuccess: ({ created, error, unfinished }) => {
@@ -341,7 +341,8 @@ const NewPlanForm = ({
             setChoices((current) => ({ ...current, source: nextSource }));
           }}
         />
-        {count > 1 ? (
+        {/* One plan is offered its spots on its Lineup, unless it is the last of several. */}
+        {count > 1 || opensSpots ? (
           <UsualSpotsField
             id={`${id}-spots`}
             usual={usual}

@@ -2,32 +2,36 @@ appId: com.pcobooster.ios
 ---
 - tapOn: "New plan"
 - extendedWaitUntil:
-    visible: "Suggested"
+    visible:
+      id: "new-plan-create"
+      enabled: true
     timeout: 20000
-- assertVisible: "Blank plan"
+- assertNotVisible: "Open .* usual .*"
 - takeScreenshot: new-plan
-# A search leaves nothing chosen, so nothing can be created until a match is picked.
+- tapOn:
+    id: "new-plan-source"
+- assertVisible: "Suggested"
+- assertVisible: "Blank plan"
+- takeScreenshot: new-plan-sources
+# Going back changes nothing and gives the sheet its own title and close button again.
+- tapOn: "Back"
+- assertVisible: "Close"
+- assertVisible: "New plan"
+- tapOn:
+    id: "new-plan-source"
 - tapOn:
     id: "new-plan-search"
 - inputText: "easter"
 - assertNotVisible: "Suggested"
-- assertVisible:
-    id: "new-plan-create"
-    enabled: false
 - takeScreenshot: new-plan-search
 # The list must hold still while the keyboard is up, or this tap misses.
 - tapOn: "Easter Sunday, .*"
-- assertVisible:
-    text: "Easter Sunday, .*"
-    selected: true
-- assertVisible:
-    id: "new-plan-create"
-    enabled: true
+- assertVisible: "Start from, Easter Sunday"
+- takeScreenshot: new-plan-easter
 - tapOn:
-    id: "new-plan-search"
-- eraseText
-- hideKeyboard
+    id: "new-plan-source"
 - tapOn: "Blank plan"
+- assertVisible: "Start from, Blank plan"
 - tapOn:
     id: "new-plan-create"
 - extendedWaitUntil:
