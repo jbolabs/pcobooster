@@ -128,7 +128,7 @@ const followUpLists = (
       },
       {
         key: "due",
-        title: "Due for a slot",
+        title: "Due to serve",
         rows: due,
       },
       {

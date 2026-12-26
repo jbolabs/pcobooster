@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 
 const STATUS_META: Record<CandidateStatus, { label: string }> = {
   confirmed: { label: "Confirmed" },
-  scheduled: { label: "On slot" },
+  scheduled: { label: "Pending" },
   declined: { label: "Declined" },
   blocked: { label: "Blocked" },
   available: { label: "" },
@@ -224,15 +224,16 @@ const ServedAndSongs = ({
   personId: string;
   songsDone: SongsDone;
 }) => (
-  <div className="flex">
+  // On the smallest phones the songs take a line of their own.
+  <div className="flex max-[22rem]:flex-wrap">
     {first === undefined ? null : (
-      <span className="min-w-0 truncate">{first}</span>
+      <span className="min-w-0 truncate max-[22rem]:w-full">{first}</span>
     )}
     <SongsDoneSlot personId={personId} songsDone={songsDone}>
       {(songs) => (
         <>
           {first === undefined ? null : (
-            <span className="whitespace-pre"> · </span>
+            <span className="whitespace-pre max-[22rem]:hidden"> · </span>
           )}
           <SongsDoneMark songs={songs} />
         </>
