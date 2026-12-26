@@ -19,8 +19,10 @@ appId: com.pcobooster.ios
     centerElement: true
 - tapOn:
     id: "my-schedule-more-71000001"
-- assertVisible: "Decline"
-- takeScreenshot: my-schedule-menu
+- tapOn:
+    id: "my-schedule-decline-71000001"
+- assertVisible: "Decline Sunday Gathering?"
+- takeScreenshot: my-schedule-menu-decline
 - tapOn: "Cancel"
 - scrollUntilVisible:
     element:

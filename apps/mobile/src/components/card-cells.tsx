@@ -9,6 +9,8 @@ import { Glyph } from "./glyph";
 /** Cells wrap to a new row below these widths, which grow with the text size. */
 const CELL_MIN_WIDTH = { regular: 132, compact: 104 } as const;
 
+const CHEVRON_SIZE = 13;
+
 const styles = StyleSheet.create({
   cell: {
     borderColor: colors.hairlineSubtle,
@@ -101,7 +103,7 @@ export const CardCell = ({
         {onPress === undefined ? null : (
           <Glyph
             color={colors.inkTertiary}
-            size={13}
+            size={CHEVRON_SIZE * Math.max(1, fontScale)}
             symbol={expanded ? "chevronUp" : "chevronDown"}
             weight="semibold"
           />

@@ -1,3 +1,11 @@
+import { Button, Host, Image, Menu } from "@expo/ui/swift-ui";
+import {
+  accessibilityIdentifier,
+  accessibilityLabel,
+  font,
+  foregroundStyle,
+  frame,
+} from "@expo/ui/swift-ui/modifiers";
 import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
@@ -8,10 +16,13 @@ import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overvie
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { showActionSheet } from "../../components/action-sheet";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
-import { colors } from "../../design/colors";
+import {
+  colors,
+  resolvedTokenColor,
+  useColorVariant,
+} from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
@@ -19,6 +30,8 @@ import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import type { MyScheduleModel } from "./use-my-schedule";
 import { useRowTimes } from "./use-row-times";
+
+const destructive = { role: "destructive" } as const;
 
 const styles = StyleSheet.create({
   actions: {
@@ -49,8 +62,11 @@ const styles = StyleSheet.create({
   textStacked: { gap: Spacing.xxs },
 });
 
-/** Everything but the answer to a request: rarely needed, so one button holds it. */
-const MoreButton = ({
+/**
+ * Everything but the answer to a request: rarely needed, so one button holds it. The system's menu
+ * opens beside its row, which says what would be declined.
+ */
+const MoreMenu = ({
   entry,
   onDecline,
   onSeparate,
@@ -61,40 +77,49 @@ const MoreButton = ({
   /** Gives each position its own row; null with one position. */
   onSeparate: (() => void) | null;
 }) => {
-  const isAccessibilitySize = useIsAccessibilitySize();
-  const choices = [
-    ...(onDecline === null ? [] : [{ title: "Decline", choose: onDecline }]),
-    ...(onSeparate === null
-      ? []
-      : [
-          {
-            title:
-              onDecline === null ? "Answer separately" : "Decline separately",
-            choose: onSeparate,
-          },
-        ]),
-  ];
-  return choices.length === 0 ? null : (
-    <PillButton
-      // The round button keeps its size as text grows, so large text gets a word.
-      iconOnly={!isAccessibilitySize}
-      kind="secondary"
-      onPress={() => {
-        showActionSheet(
-          {
-            cancelButtonIndex: choices.length,
-            options: [...choices.map(({ title }) => title), "Cancel"],
-          },
-          (index) => {
-            choices[index]?.choose();
-          }
-        );
-      }}
-      size={onDecline === null ? "regular" : "small"}
-      symbol={isAccessibilitySize ? undefined : "more"}
-      testID={myScheduleTestIds.more(entry.id)}
-      title={isAccessibilitySize ? "More" : `More for ${entry.serviceTypeName}`}
-    />
+  const variant = useColorVariant();
+  return onDecline === null && onSeparate === null ? null : (
+    <Host matchContents>
+      <Menu
+        label={
+          <Image
+            modifiers={[
+              frame({
+                alignment: "trailing",
+                minHeight: Metrics.minimumTapTarget,
+                minWidth: Metrics.minimumTapTarget,
+              }),
+              font({ textStyle: "body", weight: "semibold" }),
+              foregroundStyle(resolvedTokenColor("inkSecondary", variant)),
+            ]}
+            systemName="ellipsis"
+          />
+        }
+        modifiers={[
+          accessibilityLabel(`More for ${entry.serviceTypeName}`),
+          accessibilityIdentifier(myScheduleTestIds.more(entry.id)),
+        ]}
+      >
+        {onSeparate === null ? null : (
+          <Button
+            label={
+              onDecline === null ? "Answer separately" : "Decline separately"
+            }
+            onPress={onSeparate}
+          />
+        )}
+        {onDecline === null ? null : (
+          <Button
+            {...destructive}
+            label="Decline"
+            modifiers={[
+              accessibilityIdentifier(myScheduleTestIds.decline(entry.id)),
+            ]}
+            onPress={onDecline}
+          />
+        )}
+      </Menu>
+    </Host>
   );
 };
 
@@ -136,7 +161,7 @@ export const ScheduleEntryRow = ({
   ];
   const isJoined = positions.length > 1;
   const more = (
-    <MoreButton
+    <MoreMenu
       entry={entry}
       onDecline={isPending ? null : onDecline}
       onSeparate={isJoined ? onSeparate : null}

@@ -130,6 +130,8 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
+    // A row of its own among the figures at large text.
+    width: "100%",
   },
   row: {
     borderTopColor: colors.hairlineSubtle,
@@ -204,7 +206,11 @@ const ServingNumbers = ({
   teamLoad: string | null;
 }) => {
   const [showsReasons, setShowsReasons] = useState(false);
+  const stacked = useAccessibilityTextSize();
   const score = measureTiredness(tirednessDays);
+  const reasons = showsReasons ? (
+    <TirednessReasons days={tirednessDays} teamLoad={teamLoad} />
+  ) : null;
   return (
     <SurfaceCard padding="none" style={styles.card}>
       <CardCells>
@@ -217,6 +223,8 @@ const ServingNumbers = ({
           testID={peopleTestIds.tiredness}
           value={`${score} ${TIREDNESS_LABELS[tirednessLevel(score)]}`}
         />
+        {/* One figure to a row there, so the reasons fit right under theirs. */}
+        {stacked ? reasons : null}
         <CardCell
           caption={describeLastServed(rhythm).join("\n")}
           label="Served, last 30 days"
@@ -236,9 +244,7 @@ const ServingNumbers = ({
           }
         />
       </CardCells>
-      {showsReasons ? (
-        <TirednessReasons days={tirednessDays} teamLoad={teamLoad} />
-      ) : null}
+      {stacked ? null : reasons}
     </SurfaceCard>
   );
 };
