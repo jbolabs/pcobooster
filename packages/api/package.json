@@ -13,27 +13,27 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.10",
-    "@better-auth/core": "1.7.10",
-    "@better-auth/mcp": "1.7.10",
-    "@better-auth/oauth-provider": "1.7.10",
+    "@better-auth/cimd": "1.7.31",
+    "@better-auth/core": "1.7.31",
+    "@better-auth/mcp": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.31",
     "@hyzyla/pdfium": "3.0.1",
     "@modelcontextprotocol/server": "2.6.0",
     "@pcobooster/contracts": "workspace:*",
     "@pcobooster/planning-center-models": "workspace:*",
     "@pcobooster/presentation-mode": "workspace:*",
-    "better-auth": "1.7.10",
+    "better-auth": "1.7.31",
     "drizzle-orm": "1.0.0-rc.5-ab785fc",
     "effect": "4.2.2",
     "unpdf": "3.1.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261016.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@pcobooster/config": "workspace:*",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "drizzle-kit": "1.0.0-rc.5",
-    "miniflare": "5.20260921.0-alpha",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "miniflare": "5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
