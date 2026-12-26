@@ -4,11 +4,13 @@ import {
   TRANSPOSING_INSTRUMENTS,
 } from "@pcobooster/planning-center-models/practice";
 import type { TransposingInstrument } from "@pcobooster/planning-center-models/practice";
+import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronDown, Printer } from "lucide-react";
+import { ChevronDown, ListMusic } from "lucide-react";
 import { useState } from "react";
 
 import { PrintedPages } from "@/components/printed-pages";
+import { useCopySetList } from "@/components/schedule/copy-set-list";
 import { SetList, SongSheet } from "@/components/schedule/set-pages";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,14 +25,17 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSetCharts } from "@/hooks/use-set-charts";
 
 /**
- * Prints, or saves as one PDF, the set list and every song's chart: in one click for the band,
- * in the plan's keys, or from the menu beside it in the keys a B♭ or E♭ instrument reads.
+ * What a plan's set list becomes: a message for the band, or the list and every song's chart on
+ * paper or in one PDF, in the plan's keys or those a B♭ or E♭ instrument reads.
  */
-export const PrintSetButton = ({
+export const SetListMenu = ({
   items,
+  lengths,
   planDate,
 }: {
   items: readonly PlanItem[];
+  /** The plan's services, with what each holds. */
+  lengths: readonly ServiceLength[];
   planDate: Date | null;
 }) => {
   const enabled = useFeatureEnabled("chordCharts");
@@ -41,53 +46,61 @@ export const PrintSetButton = ({
     setInstrument(target);
     void load();
   };
-  if (!enabled || !items.some((item) => item.song !== null)) {
+  const { copied, copy } = useCopySetList({ lengths, planDate });
+  const canPrint = enabled && items.some((item) => item.song !== null);
+  if (!canPrint && copy === null) {
     return null;
   }
   return (
     <>
-      <div className="flex items-center">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={loading}
-          onClick={() => {
-            print();
-          }}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={loading}
+            />
+          }
         >
-          {loading ? <Spinner /> : <Printer />}
-          Print charts
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="-ml-2"
-                disabled={loading}
-                aria-label="Print charts for an instrument"
-              />
-            }
+          {/* A phone has room for the icon only. */}
+          {loading ? <Spinner /> : <ListMusic className="sm:hidden" />}
+          <span
+            aria-live="polite"
+            className={copied ? undefined : "max-sm:sr-only"}
           >
-            <ChevronDown />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            {TRANSPOSING_INSTRUMENTS.map((name) => (
+            {copied ? "Copied" : "Set list"}
+          </span>
+          <ChevronDown data-icon="inline-end" className="max-sm:hidden" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          {copy === null ? null : (
+            <DropdownMenuItem onClick={copy}>Copy set list</DropdownMenuItem>
+          )}
+          {canPrint ? (
+            <>
               <DropdownMenuItem
-                key={name}
                 onClick={() => {
-                  print(name);
+                  print();
                 }}
               >
-                {`For ${INSTRUMENT_NAMES[name]}s`}
+                Print charts
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              {TRANSPOSING_INSTRUMENTS.map((name) => (
+                <DropdownMenuItem
+                  key={name}
+                  onClick={() => {
+                    print(name);
+                  }}
+                >
+                  {`Print charts for ${INSTRUMENT_NAMES[name]}s`}
+                </DropdownMenuItem>
+              ))}
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {charts === null ? null : (
         <PrintedPages onPrinted={clear}>
           <SetList

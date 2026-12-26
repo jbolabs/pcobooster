@@ -1,7 +1,7 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { CopyPlus, Music2, Plus, Trash2, Type, Undo2, X } from "lucide-react";
 
-import { RepeatItem } from "@/components/schedule/repeat-item";
+import { RepeatRowsButton } from "@/components/schedule/repeat-item";
 import { ShortcutButton } from "@/components/schedule/shortcut-button";
 import { Button } from "@/components/ui/button";
 import { FloatingBar } from "@/components/ui/floating-bar";
@@ -77,9 +77,8 @@ const SelectionActions = ({
       {/* A phone has room for the icons only. */}
       <span className="@max-[32rem]:sr-only">Duplicate</span>
     </ShortcutButton>
-    <RepeatItem
-      shownIn="bar"
-      item={firstRow}
+    <RepeatRowsButton
+      firstRow={firstRow}
       rowIds={selectedRows.map(({ id }) => id)}
       serviceTypeId={serviceTypeId}
       planId={planId}

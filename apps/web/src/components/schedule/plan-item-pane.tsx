@@ -1,5 +1,4 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
-import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import { ranLabel } from "@pcobooster/planning-center-models/plan-item-cues";
@@ -34,17 +33,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { isOffUsualLength } from "@pcobooster/planning-center-models/usual-length";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeftRight,
-  CalendarArrowUp,
-  CopyPlus,
-  ChevronRight,
-  ExternalLink,
-  Music,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -54,12 +43,10 @@ import { ItemLeaderField } from "@/components/schedule/item-leader-field";
 import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { ItemMissingSections } from "@/components/schedule/missing-sections";
-import { MoveSongPopover } from "@/components/schedule/move-song-popover";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { PlanItemFacts } from "@/components/schedule/plan-item-facts";
-import { RepeatItem } from "@/components/schedule/repeat-item";
-import { SectionOrderField } from "@/components/schedule/section-order-field";
+import { PlanItemMenu } from "@/components/schedule/plan-item-menu";
 import { SongHistory } from "@/components/schedule/song-history";
 import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
@@ -70,7 +57,6 @@ import {
   CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -86,21 +72,16 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
-import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { RefusedText } from "@/hooks/use-refused-text";
 import { useSavedField } from "@/hooks/use-saved-field";
-import { useServiceTypes } from "@/hooks/use-service-types";
 import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import type { SetOrderInput } from "@/hooks/use-set-item-order";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
-import { currentDate } from "@/lib/clock";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import type { LoadFailure } from "@/lib/load-failure";
@@ -201,43 +182,23 @@ const TitleField = ({
   );
 };
 
-/** Takes a song that wasn't sung yet to another day, from the button the layout has room for. */
-const MoveSong = ({
-  item,
-  serviceTypeId,
-  planId,
-  planDate,
-  onMoveSong,
-  trigger,
-}: Pick<
-  PlanItemPaneProps,
-  "item" | "serviceTypeId" | "planId" | "planDate" | "onMoveSong"
-> & {
-  trigger: ReactNode;
-}) => {
-  const { data: serviceTypes } = useServiceTypes();
-  const timeZone = useOrganizationTimeZone();
-  const serviceType = serviceTypes?.find(({ id }) => id === serviceTypeId);
-  if (
-    serviceType === undefined ||
-    planId === null ||
-    item.song === null ||
-    orgCalendarDaysBetween(planDate, currentDate(), timeZone) > 0
-  ) {
-    return null;
-  }
-  return (
-    <MoveSongPopover
-      songId={item.song.id}
-      serviceType={serviceType}
-      planId={planId}
-      trigger={trigger}
-      onMove={(to) => {
-        onMoveSong(item.id, to);
-      }}
-    />
+const PlanningCenterSongButton = ({ song }: Pick<PlanItem, "song">) =>
+  song === null ? null : (
+    <HoverLabel
+      label="Open in Planning Center"
+      trigger={
+        <a
+          href={planningCenterSongUrl(song.id)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open in Planning Center"
+          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        />
+      }
+    >
+      <ExternalLink />
+    </HoverLabel>
   );
-};
 
 const PaneHeader = ({
   item,
@@ -245,32 +206,15 @@ const PaneHeader = ({
   focusTitle,
   refusedTitle,
   onSaveTitle,
-  onSwapSong,
-  onDuplicate,
-  onRemove,
   onClose,
-  section,
   inSheet,
-  ...move
-}: Pick<
-  PlanItemPaneProps,
-  | "item"
-  | "canEdit"
-  | "focusTitle"
-  | "serviceTypeId"
-  | "planId"
-  | "planDate"
-  | "onSwapSong"
-  | "onMoveSong"
-  | "onDuplicate"
-  | "onRemove"
-  | "onClose"
-  | "section"
-> & {
-  refusedTitle: string | undefined;
-  onSaveTitle: (title: string) => void;
-  inSheet: boolean;
-}) => (
+  ...actions
+}: ComponentProps<typeof PlanItemMenu> &
+  Pick<PlanItemPaneProps, "canEdit" | "focusTitle" | "onClose"> & {
+    refusedTitle: string | undefined;
+    onSaveTitle: (title: string) => void;
+    inSheet: boolean;
+  }) => (
   <CardHeader>
     {item.song ? (
       <>
@@ -303,117 +247,13 @@ const PaneHeader = ({
         )}
       </CardTitle>
     )}
-    {inSheet ? null : (
-      <CardAction className="flex items-center">
-        {item.song ? (
-          <HoverLabel
-            label="Open in Planning Center"
-            trigger={
-              <a
-                href={planningCenterSongUrl(item.song.id)}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Open in Planning Center"
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "icon-sm",
-                })}
-              />
-            }
-          >
-            <ExternalLink />
-          </HoverLabel>
-        ) : null}
-        {canEdit && item.song ? (
-          <HoverLabel
-            label="Swap song"
-            trigger={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Swap song"
-                onClick={() => {
-                  onSwapSong(item.id);
-                }}
-              />
-            }
-          >
-            <ArrowLeftRight />
-          </HoverLabel>
-        ) : null}
-        {canEdit ? (
-          <MoveSong
-            item={item}
-            {...move}
-            trigger={
-              <HoverLabel
-                label="Move to another day"
-                trigger={
-                  <ResponsivePopoverTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Move to another day"
-                      />
-                    }
-                  />
-                }
-              >
-                <CalendarArrowUp />
-              </HoverLabel>
-            }
-          />
-        ) : null}
-        {canEdit ? (
-          <RepeatItem
-            item={item}
-            serviceTypeId={move.serviceTypeId}
-            planId={move.planId}
-            isSection={section !== null}
-            shownIn="pane"
-          />
-        ) : null}
-        {canEdit ? (
-          <HoverLabel
-            label={section === null ? "Duplicate" : "Duplicate section"}
-            trigger={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={
-                  section === null ? "Duplicate" : "Duplicate section"
-                }
-                onClick={() => {
-                  onDuplicate(item.id);
-                }}
-              />
-            }
-          >
-            <CopyPlus />
-          </HoverLabel>
-        ) : null}
-        {canEdit ? (
-          <HoverLabel
-            label="Remove"
-            trigger={
-              <Button
-                type="button"
-                variant="ghost-destructive"
-                size="icon-sm"
-                aria-label={`Remove ${item.title || "this item"}`}
-                onClick={() => {
-                  onRemove(item.id);
-                }}
-              />
-            }
-          >
-            <Trash2 />
-          </HoverLabel>
-        ) : null}
+    <CardAction className="flex items-center">
+      {canEdit ? (
+        <PlanItemMenu key={item.id} item={item} {...actions} />
+      ) : (
+        <PlanningCenterSongButton song={item.song} />
+      )}
+      {inSheet ? null : (
         <HoverLabel
           label="Close"
           trigger={
@@ -428,158 +268,10 @@ const PaneHeader = ({
         >
           <X />
         </HoverLabel>
-      </CardAction>
-    )}
+      )}
+    </CardAction>
   </CardHeader>
 );
-
-/** On a phone, the pane's actions as full-width buttons at the bottom of the sheet. */
-const SheetActions = ({
-  item,
-  canEdit,
-  onSwapSong,
-  onDuplicate,
-  onRemove,
-  section,
-  ...move
-}: Pick<
-  PlanItemPaneProps,
-  | "item"
-  | "canEdit"
-  | "serviceTypeId"
-  | "planId"
-  | "planDate"
-  | "onSwapSong"
-  | "onMoveSong"
-  | "onDuplicate"
-  | "onRemove"
-  | "section"
->) => {
-  const songsEnabled = useFeatureEnabled("chordCharts");
-  return item.song === null && !canEdit ? null : (
-    <CardFooter>
-      <div className="flex w-full flex-col gap-2">
-        {item.song ? (
-          <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {songsEnabled ? (
-              <Link
-                to="/songs/$songId"
-                params={{ songId: item.song.id }}
-                search={{
-                  arrangement: item.arrangement?.id,
-                  key: item.key?.id,
-                }}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "h-11 w-full",
-                })}
-                aria-label="Open song"
-              >
-                <Music />
-                Open
-              </Link>
-            ) : null}
-            {canEdit ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full"
-                aria-label="Swap song"
-                onClick={() => {
-                  onSwapSong(item.id);
-                }}
-              >
-                <ArrowLeftRight />
-                Swap
-              </Button>
-            ) : null}
-            {canEdit ? (
-              <MoveSong
-                item={item}
-                {...move}
-                trigger={
-                  <ResponsivePopoverTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 w-full"
-                        aria-label="Move to another day"
-                      />
-                    }
-                  >
-                    <CalendarArrowUp />
-                    Move
-                  </ResponsivePopoverTrigger>
-                }
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {item.song ? (
-          <a
-            href={planningCenterSongUrl(item.song.id)}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "h-auto min-h-11 w-full whitespace-normal"
-            )}
-          >
-            <ExternalLink />
-            Open in Planning Center
-          </a>
-        ) : null}
-        {canEdit ? (
-          <RepeatItem
-            shownIn="sheet"
-            item={item}
-            serviceTypeId={move.serviceTypeId}
-            planId={move.planId}
-            isSection={section !== null}
-          />
-        ) : null}
-        {canEdit ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full"
-            onClick={() => {
-              onDuplicate(item.id);
-            }}
-          >
-            <CopyPlus />
-            {section === null ? "Duplicate" : "Duplicate section"}
-          </Button>
-        ) : null}
-        {canEdit ? (
-          <Button
-            type="button"
-            variant="destructive"
-            className="h-11 w-full"
-            onClick={() => {
-              onRemove(item.id);
-            }}
-          >
-            <Trash2 />
-            Remove
-          </Button>
-        ) : null}
-        {canEdit && section !== null ? (
-          <Button
-            type="button"
-            variant="destructive"
-            className="h-11 w-full"
-            onClick={section.handleRemove}
-          >
-            <Trash2 />
-            Remove section
-          </Button>
-        ) : null}
-      </div>
-    </CardFooter>
-  );
-};
 
 /** The song's saved arrangement and key, while what else it could use is unknown. */
 const SavedSongFields = ({
@@ -999,10 +691,10 @@ const EditFields = ({
   onSave,
   refused,
   onSetNote,
-  onSetOrder,
   onChangeKey,
   write,
   onSaveNotes: saveNotes,
+  leader,
 }: Pick<
   PlanItemPaneProps,
   | "item"
@@ -1014,11 +706,11 @@ const EditFields = ({
   | "onSave"
   | "refused"
   | "onSetNote"
-  | "onSetOrder"
   | "onChangeKey"
 > & {
   write: (patch: Partial<DraftState>, length?: number | null) => Promise<void>;
   onSaveNotes: (text: string) => void;
+  leader: ReactNode;
 }) => {
   const songOptions = useSongOptions(item.song?.id ?? null, serviceTypeId);
   const refusedNotes = refused.textOf(item.id, "description", item.description);
@@ -1045,16 +737,6 @@ const EditFields = ({
           onChangeKey={onChangeKey}
         />
       ) : null}
-      {item.arrangement === null ? null : (
-        <SectionOrderField
-          item={item}
-          onSave={(order) => {
-            runQuietly(async () => {
-              await onSetOrder({ itemId: item.id, order });
-            });
-          }}
-        />
-      )}
       {item.itemType === "header" ? null : (
         <TimingFields
           item={item}
@@ -1078,6 +760,7 @@ const EditFields = ({
         />
         <NotSaved text={refusedNotes} onRetry={saveNotes} />
       </Field>
+      {leader}
       {serviceTypeId === null || planId === null ? null : (
         <TeamNoteFields
           item={item}
@@ -1151,6 +834,14 @@ export const PlanItemPane = ({
     });
   };
 
+  const leader = (
+    <Leader
+      item={item}
+      teamPositionsQuery={teamPositionsQuery}
+      canEdit={canEdit}
+      onSetLeader={onSetLeader}
+    />
+  );
   return (
     <Card
       ref={paneRef}
@@ -1170,6 +861,11 @@ export const PlanItemPane = ({
         serviceTypeId={serviceTypeId}
         planId={planId}
         planDate={planDate}
+        onSetOrder={(order) => {
+          runQuietly(async () => {
+            await onSetOrder({ itemId: item.id, order });
+          });
+        }}
         onSwapSong={onSwapSong}
         onMoveSong={onMoveSong}
         onDuplicate={onDuplicate}
@@ -1180,12 +876,6 @@ export const PlanItemPane = ({
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-4 pointer-coarse:pt-2">
-          <Leader
-            item={item}
-            teamPositionsQuery={teamPositionsQuery}
-            canEdit={canEdit}
-            onSetLeader={onSetLeader}
-          />
           {canEdit ? (
             <EditFields
               item={item}
@@ -1197,15 +887,18 @@ export const PlanItemPane = ({
               onSave={onSave}
               refused={refused}
               onSetNote={onSetNote}
-              onSetOrder={onSetOrder}
               onChangeKey={onChangeKey}
               write={write}
               onSaveNotes={(text) => {
                 saveText("description", text);
               }}
+              leader={leader}
             />
           ) : (
-            <PlanItemFacts item={item} />
+            <>
+              <PlanItemFacts item={item} />
+              {leader}
+            </>
           )}
           {serviceTypeId === null ||
           planId === null ||
@@ -1228,33 +921,8 @@ export const PlanItemPane = ({
               />
             </>
           ) : null}
-          {canEdit && section !== null && !inSheet ? (
-            <Button
-              type="button"
-              variant="ghost-destructive"
-              className="self-start"
-              onClick={section.handleRemove}
-            >
-              <Trash2 />
-              Remove section
-            </Button>
-          ) : null}
         </div>
       </CardContent>
-      {inSheet ? (
-        <SheetActions
-          item={item}
-          canEdit={canEdit}
-          serviceTypeId={serviceTypeId}
-          planId={planId}
-          planDate={planDate}
-          onSwapSong={onSwapSong}
-          onMoveSong={onMoveSong}
-          onDuplicate={onDuplicate}
-          onRemove={onRemove}
-          section={section}
-        />
-      ) : null}
     </Card>
   );
 };
