@@ -2,7 +2,11 @@ import {
   teamPositionGroupSchema,
   teamPositionsInputSchema,
 } from "@pcobooster/contracts/http/catalog";
-import { neededPositionsAdjustInputSchema } from "@pcobooster/contracts/http/needed-positions";
+import {
+  neededPositionsAdjustInputSchema,
+  neededPositionsCloseInputSchema,
+  neededPositionsOpenInputSchema,
+} from "@pcobooster/contracts/http/needed-positions";
 import {
   peopleDashboardPersonDetailSchema,
   planWindowHistoryBatchSchema,
@@ -15,7 +19,10 @@ import {
   scheduleUpdateStatusInputSchema,
 } from "@pcobooster/contracts/http/schedule";
 import { addPosition } from "@pcobooster/planning-center-models/add-position";
-import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import type {
+  TeamPosition,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import { Schema } from "effect";
 import type { Json } from "effect/Schema";
 
@@ -48,6 +55,7 @@ import type {
   CandidatesData,
   HistoryData,
 } from "../features/plan/schedule-optimism";
+import positionFixtures from "./fixtures/catalog.positions.json";
 import serviceTypeFixtures from "./fixtures/catalog.serviceTypes.json";
 import candidateFixtures from "./fixtures/people.positionCandidates.json";
 import searchFixtures from "./fixtures/people.search.json";
@@ -182,6 +190,24 @@ type FixtureEdit =
       positionName: string;
     };
 
+const teamNames = new Map(
+  positionFixtures.cases.flatMap(({ output }) =>
+    output.map(({ teamId, teamName }) => [teamId, teamName] as const)
+  )
+);
+const openedId = (positionId: string): string => `fixture-open-${positionId}`;
+const editPosition = (
+  groups: readonly TeamPositionGroup[],
+  positionId: string,
+  edit: (position: TeamPosition) => TeamPosition
+): TeamPositionGroup[] =>
+  groups.map((group) => ({
+    ...group,
+    positions: group.positions.map((position) =>
+      position.id === positionId ? edit(position) : position
+    ),
+  }));
+
 /** Per-client fixture state: writes survive refetches, and never leave the device. */
 export const makeFixtureRoster = () => {
   let account = "";
@@ -301,6 +327,84 @@ export const makeFixtureRoster = () => {
       )
     );
     return { success: true, data: { id } };
+  };
+  const adjustFixtureSpots = (payload: Json, fixture: Json): Json => {
+    const input = Schema.decodeUnknownSync(neededPositionsAdjustInputSchema)(
+      payload
+    );
+    const key = keyFor(input.serviceTypeId, input.planId, account);
+    const groups = rosters.get(key) ?? [];
+    const position = groups
+      .find((group) => group.teamId === input.teamId)
+      ?.positions.find((candidate) => candidate.name === input.positionName);
+    if (position === undefined) {
+      return fixture;
+    }
+    const changed = adjustOpenSlots(
+      groups,
+      input.teamId,
+      position.id,
+      input.change
+    );
+    rosters.set(key, changed);
+    return {
+      openCount: openSlots(
+        changed
+          .find((group) => group.teamId === input.teamId)
+          ?.positions.find((candidate) => candidate.id === position.id) ??
+          position
+      ),
+    };
+  };
+  const openFixtureSpots = (payload: Json): Json => {
+    const input = Schema.decodeUnknownSync(neededPositionsOpenInputSchema)(
+      payload
+    );
+    const key = keyFor(input.serviceTypeId, input.planId, account);
+    let groups = rosters.get(key) ?? [];
+    for (const {
+      teamId,
+      positionId,
+      positionName,
+      quantity,
+    } of input.positions) {
+      ({ groups } = addPosition(groups, {
+        teamId,
+        teamName: teamNames.get(teamId) ?? "",
+        name: positionName,
+        id: positionId,
+      }));
+      groups = editPosition(groups, positionId, (position) => ({
+        ...position,
+        neededCount: quantity,
+        neededPositionId: openedId(positionId),
+      }));
+    }
+    rosters.set(key, groups);
+    return {
+      opened: input.positions.map(({ positionId }) => ({
+        id: openedId(positionId),
+        positionId,
+      })),
+      failedPositionIds: [],
+    };
+  };
+  const closeFixtureSpots = (payload: Json): Json => {
+    const input = Schema.decodeUnknownSync(neededPositionsCloseInputSchema)(
+      payload
+    );
+    const key = keyFor(input.serviceTypeId, input.planId, account);
+    const closed = new Set(input.neededPositionIds);
+    rosters.set(
+      key,
+      (rosters.get(key) ?? []).flatMap((group) => {
+        const positions = group.positions.filter(
+          ({ neededPositionId = "" }) => !closed.has(neededPositionId)
+        );
+        return positions.length === 0 ? [] : [{ ...group, positions }];
+      })
+    );
+    return { closed: closed.size };
   };
   const mutateStatus = (
     tag: "schedule.updateStatus" | "schedule.remove",
@@ -463,33 +567,14 @@ export const makeFixtureRoster = () => {
       mutateTime(tag, payload);
       return fixture;
     }
+    if (tag === "neededPositions.open") {
+      return openFixtureSpots(payload);
+    }
+    if (tag === "neededPositions.close") {
+      return closeFixtureSpots(payload);
+    }
     if (tag === "neededPositions.adjust") {
-      const input = Schema.decodeUnknownSync(neededPositionsAdjustInputSchema)(
-        payload
-      );
-      const key = keyFor(input.serviceTypeId, input.planId, account);
-      const groups = rosters.get(key) ?? [];
-      const position = groups
-        .find((group) => group.teamId === input.teamId)
-        ?.positions.find((candidate) => candidate.name === input.positionName);
-      if (position === undefined) {
-        return fixture;
-      }
-      const changed = adjustOpenSlots(
-        groups,
-        input.teamId,
-        position.id,
-        input.change
-      );
-      rosters.set(key, changed);
-      return {
-        openCount: openSlots(
-          changed
-            .find((group) => group.teamId === input.teamId)
-            ?.positions.find((candidate) => candidate.id === position.id) ??
-            position
-        ),
-      };
+      return adjustFixtureSpots(payload, fixture);
     }
     if (tag === "schedule.updateStatus" || tag === "schedule.remove") {
       mutateStatus(tag, payload);

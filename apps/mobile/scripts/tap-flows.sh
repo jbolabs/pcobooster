@@ -23,7 +23,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 case "$suite" in
-  session) defaults=(demo-link switch-account sign-out services-filter new-plan account-actions feedback) ;;
+  session) defaults=(demo-link switch-account sign-out services-filter new-plan usual-spots account-actions feedback) ;;
   features) defaults=(people-detail songs-library search-navigation) ;;
   plan) defaults=(runsheet-edit runsheet-song runsheet-menus times-edit times-assign times-create plan-content-navigation plan-brief assign-gestures) ;;
   *) echo "Unknown suite: $suite" >&2; exit 64 ;;

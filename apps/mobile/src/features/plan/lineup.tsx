@@ -13,6 +13,7 @@ import { PillButton } from "../../components/pill-button";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { AddPositionSheet } from "../assign/add-position-sheet";
 import type { RosterAccess } from "./access";
 import { EarlierTeamButton } from "./earlier-team";
@@ -25,6 +26,7 @@ import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
 import { useRosterConflicts } from "./use-roster-conflicts";
+import { UsualSpotsButton } from "./usual-spots";
 import { useUsualGroups } from "./usual-staffing";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
@@ -78,6 +80,8 @@ export const PlanLineup = ({
   const router = useRouter();
   const navigationPath = useNavigationPath();
   const [addingTeam, setAddingTeam] = useState(false);
+  /** Only a full-width button has room for a second line. */
+  const isLargeText = useAccessibilityTextSize();
   const [focus, setFocus] = useState<LineupFocus | null>(null);
   const groups = query.data;
   const conflicts = useRosterConflicts(ids, groups);
@@ -103,14 +107,14 @@ export const PlanLineup = ({
   const schedulesWholePlan = canSchedule && notice === null;
   const addTeam = canSchedule ? (
     <PillButton
-      kind={groups.length === 0 ? "primary" : "secondary"}
+      kind="secondary"
       onPress={() => {
         setAddingTeam(true);
       }}
       symbol="add"
       testID="lineup-add-team"
       title="Add team"
-      wide={groups.length > 0}
+      wide={groups.length > 0 || isLargeText}
     />
   ) : undefined;
   const addTeamSheet = addingTeam ? (
@@ -136,15 +140,22 @@ export const PlanLineup = ({
           actions={
             addTeam === undefined ? undefined : (
               <>
-                {addTeam}
                 {schedulesWholePlan ? (
-                  <EarlierTeamButton
-                    ids={ids}
-                    date={date}
-                    groups={groups}
-                    wide={false}
-                  />
+                  <>
+                    <UsualSpotsButton
+                      ids={ids}
+                      date={date}
+                      wide={isLargeText}
+                    />
+                    <EarlierTeamButton
+                      ids={ids}
+                      date={date}
+                      groups={groups}
+                      wide={isLargeText}
+                    />
+                  </>
                 ) : null}
+                {addTeam}
               </>
             )
           }

@@ -1,51 +1,10 @@
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { Switch, View } from "react-native";
 
-import { AppText } from "../../../design/app-text";
-import { colors } from "../../../design/colors";
+import { SwitchRow } from "../../../components/switch-row";
 import { EditorSection, EditorSheet } from "../editor-sheet";
 import { personStatus } from "../roster";
 import { toggleId } from "./logic";
-
-const AssignmentToggle = ({
-  name,
-  detail,
-  selected,
-  disabled,
-  onToggle,
-}: {
-  name: string;
-  detail?: string;
-  selected: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-}) => (
-  <View
-    style={{
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      minHeight: 44,
-    }}
-  >
-    <View style={{ flex: 1 }}>
-      <AppText font="rowTitle">{name}</AppText>
-      {detail === undefined ? null : (
-        <AppText font="meta" color={colors.inkSecondary}>
-          {detail}
-        </AppText>
-      )}
-    </View>
-    <Switch
-      accessibilityLabel={name}
-      style={{ alignSelf: "center" }}
-      value={selected}
-      disabled={disabled}
-      onValueChange={onToggle}
-    />
-  </View>
-);
 
 export const TimeAssignmentPicker = ({
   groups,
@@ -85,7 +44,7 @@ export const TimeAssignmentPicker = ({
   return (
     <EditorSheet title="Assignments" onClose={onClose}>
       <EditorSection title="Teams">
-        <AssignmentToggle
+        <SwitchRow
           name="All teams"
           selected={
             groups.length > 0 &&
@@ -101,7 +60,7 @@ export const TimeAssignmentPicker = ({
           }}
         />
         {groups.map((group) => (
-          <AssignmentToggle
+          <SwitchRow
             key={group.teamId}
             name={group.teamName}
             selected={teamIds.has(group.teamId)}
@@ -118,7 +77,7 @@ export const TimeAssignmentPicker = ({
       {positionGroups.map((group) => (
         <EditorSection key={group.teamId} title={group.teamName}>
           {group.positions.map((position) => (
-            <AssignmentToggle
+            <SwitchRow
               key={position.id}
               name={position.name}
               selected={positionIds.has(position.id)}
@@ -138,7 +97,7 @@ export const TimeAssignmentPicker = ({
       ))}
       <EditorSection title="People">
         {people.map(({ person, detail }) => (
-          <AssignmentToggle
+          <SwitchRow
             key={person.planPersonId}
             name={person.name}
             detail={detail}
