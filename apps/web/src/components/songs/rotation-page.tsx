@@ -1,10 +1,14 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { nearestDates } from "@pcobooster/planning-center-models/song-rotation";
 import type { SongRotation } from "@pcobooster/planning-center-models/song-rotation";
+import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
+import { AddSongFromList } from "@/components/songs/add-song-from-list";
+import { RotationAdd } from "@/components/songs/rotation-add";
 import { ServiceTypeSongsPage } from "@/components/songs/service-type-songs-page";
 import { SongLink } from "@/components/songs/song-link";
 import {
@@ -15,7 +19,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useKeptState } from "@/hooks/use-kept-state";
+import { usePlansToAddTo } from "@/hooks/use-plans-to-add-to";
 import { useSongRotation } from "@/hooks/use-song-rotation";
+import { currentDate } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 
 const cellClassName =
@@ -58,14 +64,18 @@ const RotationTable = ({
   rotation: { services, upcomingCount, rows },
   timeZone,
   isReading,
+  addTo,
   onShowEarlier,
 }: {
   serviceTypeId: string;
+  /** The service type, when the person can add songs to its plans. */
+  addTo: ServiceType | null;
   rotation: SongRotation;
   timeZone: string;
   isReading: boolean;
   onShowEarlier: () => void;
 }) => {
+  const now = useMemo(() => currentDate(), []);
   const pastCount = services.length - upcomingCount;
   const earliest = services.slice(upcomingCount).at(-1);
   const since =
@@ -99,6 +109,11 @@ const RotationTable = ({
             >
               Played
             </th>
+            {addTo === null ? null : (
+              <th scope="col" className="md:hidden">
+                <span className="sr-only">Add</span>
+              </th>
+            )}
             {upcomingCount === 0 ? null : (
               <th
                 colSpan={upcomingCount}
@@ -176,7 +191,17 @@ const RotationTable = ({
               >
                 {row.playedCount}
               </td>
-              {services.map(({ id }, index) => {
+              {addTo === null ? null : (
+                <td className={cn(cellClassName, "pr-2 md:hidden")}>
+                  <AddSongFromList
+                    song={{ id: row.songId, title: row.title, author: "" }}
+                    serviceTypes={[addTo]}
+                    now={now}
+                  />
+                </td>
+              )}
+              {services.map((plan, index) => {
+                const { id } = plan;
                 const keys = row.cells[index] ?? null;
                 return (
                   <td
@@ -186,6 +211,16 @@ const RotationTable = ({
                     className={cn(cellClassName, dateClassName, lineAt(index))}
                   >
                     {keys === null ? null : <KeyCell keys={keys} />}
+                    {keys === null &&
+                    addTo !== null &&
+                    index < upcomingCount ? (
+                      <RotationAdd
+                        song={{ id: row.songId, title: row.title }}
+                        plan={plan}
+                        serviceTypeId={serviceTypeId}
+                        timeZone={timeZone}
+                      />
+                    ) : null}
                   </td>
                 );
               })}
@@ -201,6 +236,8 @@ const ServiceTypeRotation = ({ serviceTypeId }: { serviceTypeId: string }) => {
   const [pages, setPages] = useKeptState("songs.rotation", () => 1);
   const { rotation, timeZone, isReading, error, isRetrying, retry } =
     useSongRotation(serviceTypeId, pages);
+  const addTo =
+    usePlansToAddTo().find(({ id }) => id === serviceTypeId) ?? null;
   const showEarlier = () => {
     setPages((current) => current + 1);
   };
@@ -244,6 +281,7 @@ const ServiceTypeRotation = ({ serviceTypeId }: { serviceTypeId: string }) => {
                 rotation={rotation}
                 timeZone={timeZone}
                 isReading={isReading}
+                addTo={addTo}
                 onShowEarlier={showEarlier}
               />
               <div className="flex justify-center pt-3 md:hidden">

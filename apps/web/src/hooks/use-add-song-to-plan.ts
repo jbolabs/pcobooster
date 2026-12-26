@@ -52,7 +52,7 @@ type AddResult =
 /** The plan's services, or none when it can't be read: adding the song then says what's wrong. */
 export const servicesToAsk = async (
   queryClient: QueryClient,
-  { serviceTypeId, planId }: ServicePlanRow,
+  { serviceTypeId, planId }: Pick<ServicePlanRow, "serviceTypeId" | "planId">,
   timeZone: string
 ) => {
   try {
