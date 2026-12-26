@@ -57,6 +57,7 @@ import { MoveSongPopover } from "@/components/schedule/move-song-popover";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { PlanItemFacts } from "@/components/schedule/plan-item-facts";
+import { RepeatItem } from "@/components/schedule/repeat-item";
 import { SongHistory } from "@/components/schedule/song-history";
 import { TeamNoteFields } from "@/components/schedule/team-note-fields";
 import { SongLink } from "@/components/songs/song-link";
@@ -355,6 +356,14 @@ const PaneHeader = ({
           />
         ) : null}
         {canEdit ? (
+          <RepeatItem
+            item={item}
+            serviceTypeId={move.serviceTypeId}
+            planId={move.planId}
+            inSheet={false}
+          />
+        ) : null}
+        {canEdit ? (
           <HoverLabel
             label="Remove"
             trigger={
@@ -483,6 +492,14 @@ const SheetActions = ({
             <ExternalLink />
             Open in Planning Center
           </a>
+        ) : null}
+        {canEdit ? (
+          <RepeatItem
+            inSheet
+            item={item}
+            serviceTypeId={move.serviceTypeId}
+            planId={move.planId}
+          />
         ) : null}
         {canEdit ? (
           <Button

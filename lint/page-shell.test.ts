@@ -147,7 +147,7 @@ const panelScrollers = new Map([
     "the dialog's list of pasted songs",
   ],
   [
-    "apps/web/src/components/schedule/repeat-time-dialog.tsx",
+    "apps/web/src/components/schedule/later-plans-form.tsx",
     "the dialog's list of plans",
   ],
   [

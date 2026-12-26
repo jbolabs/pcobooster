@@ -24,6 +24,7 @@ import { movedSongItem, newSongItem, songItemAgain } from "@/lib/new-song-item";
 import { placeAddedSongs } from "@/lib/place-added-songs";
 import type { SongMove } from "@/lib/plan-history";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
+import { copyTeamNotes, deletePlanItem } from "@/lib/plan-item-writes";
 import {
   applyPlanItemsOptimisticUpdate,
   changePlanItems,
@@ -129,60 +130,6 @@ const optimisticItemOf = ({
       };
 };
 
-/** Whether the item was removed. */
-const deleteItem = async (set: SetAddress, itemId: string) => {
-  try {
-    await productClient.run((api) =>
-      api.planItems.delete({
-        params: {
-          itemId,
-          serviceTypeId: set.serviceTypeId,
-          planId: set.planId,
-        },
-      })
-    );
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** Puts a moved song's team notes on it; without all of them the copy is taken back. */
-const bringNotes = async (
-  set: SetAddress,
-  itemId: string,
-  { notes = [] }: SungItem
-) => {
-  const written = notes.filter(({ content }) => content.trim() !== "");
-  if (written.length === 0) {
-    return;
-  }
-  const params = { serviceTypeId: set.serviceTypeId, planId: set.planId };
-  try {
-    const categories = await productClient.run((api) =>
-      api.planItems.noteCategories({
-        params: { serviceTypeId: set.serviceTypeId },
-      })
-    );
-    for (const { category, content } of written) {
-      const found = categories.find(({ name }) => name === category);
-      if (found === undefined) {
-        throw new Error(`No note category is named ${category}.`);
-      }
-      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
-      await productClient.run((api) =>
-        api.planItems.setNote({
-          params: { ...params, itemId, categoryId: found.id },
-          payload: { content },
-        })
-      );
-    }
-  } catch (error) {
-    await deleteItem(set, itemId);
-    throw error;
-  }
-};
-
 const payloadFor = async (
   queryClient: QueryClient,
   serviceTypeId: string,
@@ -220,7 +167,12 @@ const saveSong = async (
       })
     );
     if (earlier !== null && isMove) {
-      await bringNotes(set, created.id, earlier);
+      try {
+        await copyTeamNotes(set, created.id, earlier);
+      } catch (error) {
+        await deletePlanItem(set, created.id);
+        throw error;
+      }
     }
     const { item } = await confirmPlanItemCreation({
       queryClient,
@@ -254,7 +206,7 @@ const removeAdded = async (
   const kept: PlanItem[] = [];
   for (const item of added) {
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
-    if (!(await deleteItem(set, item.id))) {
+    if (!(await deletePlanItem(set, item.id))) {
       kept.push(item);
       changePlanItems(queryClient, queryKey, (current = []) =>
         insertPlanItem(current, item)
