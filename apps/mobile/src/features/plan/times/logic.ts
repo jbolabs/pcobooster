@@ -35,19 +35,12 @@ const counted = (count: number, one: string, many: string): string | null =>
 export const assignmentSummary = (
   draft: Pick<
     EditablePlanTime,
-    | "assignedNeededPositionIds"
-    | "assignedPlanPersonIds"
-    | "assignedPositionIds"
-    | "assignedTeamIds"
+    "assignedPlanPersonIds" | "assignedPositionIds" | "assignedTeamIds"
   >
 ): string => {
   const parts = [
     counted(draft.assignedTeamIds.length, "team", "teams"),
-    counted(
-      draft.assignedPositionIds.length + draft.assignedNeededPositionIds.length,
-      "position",
-      "positions"
-    ),
+    counted(draft.assignedPositionIds.length, "position", "positions"),
     counted(draft.assignedPlanPersonIds.length, "person", "people"),
   ].filter((part) => part !== null);
   return parts.length === 0 ? "No one yet" : parts.join(", ");
@@ -360,7 +353,6 @@ export const timeDraftChanged = (
   return [
     [left.assignedTeamIds, right.assignedTeamIds],
     [left.assignedPositionIds, right.assignedPositionIds],
-    [left.assignedNeededPositionIds, right.assignedNeededPositionIds],
     [left.assignedPlanPersonIds, right.assignedPlanPersonIds],
   ].some(([before, after]) => {
     const values = new Set(before);

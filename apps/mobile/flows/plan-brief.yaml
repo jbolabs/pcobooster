@@ -10,9 +10,16 @@ appId: com.pcobooster.ios
       id: "plan-brief"
     timeout: 30000
 - takeScreenshot: plan-brief
+- assertVisible: "Parking.*"
 - scrollUntilVisible:
     element:
-      text: ".*Morning Light.*"
+      id: "rehearse-88126100406"
+    centerElement: true
+- assertVisible: "Open Doors.*New to 2 of 6.*"
+- tapOn:
+    id: "rehearse-88126100406"
+- assertVisible: "Not scheduled to play or sing it in a year.*Logan Archer.*"
+- takeScreenshot: plan-brief-rehearse
 - tapOn: "Share the brief"
 - tapOn: "Share as PDF"
 - extendedWaitUntil:

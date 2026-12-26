@@ -11,7 +11,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Trash2 } from "lucide-react";
+import { ArrowLeftRight, CircleAlert, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import {
@@ -21,7 +21,9 @@ import {
 } from "@/components/schedule/plan-person-status";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { formatPlanTimeRangeLabel } from "@/components/schedule/plan-time-display";
+import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
 import { SchedulingNotificationNote } from "@/components/schedule/scheduling-notification-mark";
+import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,7 @@ import {
   moveWithUndo,
   unscheduleWithUndo,
 } from "@/lib/schedule/unschedule-with-undo";
+import { canReplaceOn } from "@/lib/schedule/upcoming";
 
 interface PlanPersonEditDialogProps {
   person: FilledPositionPerson;
@@ -68,6 +71,8 @@ interface PlanPersonEditDialogProps {
   positionId: string;
   /** Their team as the plan has it, for moving them to another of its positions. */
   group?: TeamPositionGroup;
+  /** Their spot, to choose someone else for; null where nobody can be chosen in place. */
+  seat: PickerSeat | null;
 }
 
 const formatPlanTimeScheduleLabel = (
@@ -283,6 +288,7 @@ const PlanPersonEditDialogBody = ({
   positionId,
   canEditTimes,
   onChange,
+  onReplace,
   onUnschedule,
 }: Pick<
   PlanPersonEditDialogProps,
@@ -297,6 +303,8 @@ const PlanPersonEditDialogBody = ({
   draft: AssignmentDraft;
   canEditTimes: boolean;
   onChange: (draft: AssignmentDraft) => void;
+  /** Absent where nobody can be chosen in place. */
+  onReplace?: () => void;
   onUnschedule: () => void;
 }) => {
   const timeZone = useOrganizationTimeZone();
@@ -369,6 +377,17 @@ const PlanPersonEditDialogBody = ({
           <Trash2 className="size-4" aria-hidden />
           Unschedule
         </Button>
+        {onReplace === undefined ? null : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onReplace}
+          >
+            <ArrowLeftRight className="size-4" aria-hidden />
+            Replace
+          </Button>
+        )}
       </ResponsiveDialogFooter>
     </ResponsiveDialogContent>
   );
@@ -385,6 +404,7 @@ export const PlanPersonEditDialog = ({
   teamId,
   positionId,
   group,
+  seat,
   ...details
 }: PlanPersonEditDialogProps) => {
   const queryClient = useQueryClient();
@@ -395,6 +415,8 @@ export const PlanPersonEditDialog = ({
   };
   /** Null until something is changed. */
   const [draft, setDraft] = useState<AssignmentDraft | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const replaceable = seat !== null && canReplaceOn(seat);
   const { personId, planPersonId } = person;
   const context = {
     serviceTypeId,
@@ -451,41 +473,60 @@ export const PlanPersonEditDialog = ({
   };
 
   return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (nextOpen) {
-          onOpenChange(true);
-        } else {
-          closeAndSave();
-        }
-      }}
-    >
-      {open ? (
-        <PlanPersonEditDialogBody
-          {...details}
-          person={person}
-          planTimes={planTimes}
-          draft={draft ?? saved}
-          positionId={positionId}
-          team={
-            timesOwner === null || group === undefined
-              ? null
-              : { serviceTypeId: timesOwner.serviceTypeId, group }
+    <>
+      <ResponsiveDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            onOpenChange(true);
+          } else {
+            closeAndSave();
           }
-          canEditTimes={timesOwner !== null}
-          onChange={setDraft}
-          onUnschedule={() => {
-            onOpenChange(false);
-            setDraft(null);
-            unscheduleWithUndo(
-              queryClient,
-              { planPersonId, context },
-              person.name
-            );
-          }}
+        }}
+      >
+        {open ? (
+          <PlanPersonEditDialogBody
+            {...details}
+            person={person}
+            planTimes={planTimes}
+            draft={draft ?? saved}
+            positionId={positionId}
+            team={
+              timesOwner === null || group === undefined
+                ? null
+                : { serviceTypeId: timesOwner.serviceTypeId, group }
+            }
+            canEditTimes={timesOwner !== null}
+            onChange={setDraft}
+            onReplace={
+              // Someone about to move leaves this spot anyway.
+              replaceable && (draft?.moveTo ?? null) === null
+                ? () => {
+                    closeAndSave();
+                    setReplacing(true);
+                  }
+                : undefined
+            }
+            onUnschedule={() => {
+              onOpenChange(false);
+              setDraft(null);
+              unscheduleWithUndo(
+                queryClient,
+                { planPersonId, context },
+                person.name
+              );
+            }}
+          />
+        ) : null}
+      </ResponsiveDialog>
+      {replaceable ? (
+        <ReplacePersonDialog
+          open={replacing}
+          onOpenChange={setReplacing}
+          person={person}
+          seat={seat}
         />
       ) : null}
-    </ResponsiveDialog>
+    </>
   );
 };

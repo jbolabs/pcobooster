@@ -6,7 +6,6 @@ import type {
 export interface TimeAssignmentValue {
   teamIds: string[];
   positionIds: string[];
-  neededPositionIds: string[];
   planPersonIds: string[];
 }
 
@@ -16,7 +15,6 @@ interface PositionOption {
   teamName: string;
   teamId: string;
   source: "team_position" | "needed_position" | "plan_member" | "custom";
-  neededPositionId?: string;
   filledPeople: FilledPositionPerson[];
 }
 
@@ -30,7 +28,6 @@ export const buildPositionOptions = (
       teamName: group.teamName,
       teamId: group.teamId,
       source: position.source ?? "team_position",
-      neededPositionId: position.neededPositionId,
       filledPeople: position.filledPeople ?? [],
     }))
   );
@@ -54,8 +51,7 @@ export const timeAssignmentLabel = (
 ): string | null => {
   const positions = buildPositionOptions(groups);
   const memberRows = buildMemberRows(positions);
-  const positionCount =
-    value.positionIds.length + value.neededPositionIds.length;
+  const positionCount = value.positionIds.length;
   const count =
     value.teamIds.length + positionCount + value.planPersonIds.length;
   if (count === 0) {
@@ -76,13 +72,10 @@ export const timeAssignmentLabel = (
   const firstPosition = positions.find(
     (position) => position.id === value.positionIds[0]
   )?.name;
-  const firstNeeded = positions.find(
-    (position) => position.neededPositionId === value.neededPositionIds[0]
-  )?.name;
   const firstPerson = memberRows.find(
     (person) => person.planPersonId === value.planPersonIds[0]
   )?.name;
-  const first = firstTeam ?? firstPosition ?? firstNeeded ?? firstPerson;
+  const first = firstTeam ?? firstPosition ?? firstPerson;
   if (count === 1 && first !== undefined && first !== "") {
     return first;
   }

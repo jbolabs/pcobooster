@@ -1,5 +1,6 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import type { SongNewcomers } from "@pcobooster/planning-center-models/song-newcomers";
 import type {
   PlanItem,
   PlanItemServicePosition,
@@ -26,6 +27,7 @@ import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
 import { editorTitle } from "./formatting";
 import { ItemDraft } from "./item-draft";
+import { NewcomersSection } from "./newcomers-section";
 import { songReads } from "./reads";
 import { SongFields } from "./song-fields";
 import { SongHistory, usePlanDate } from "./song-history";
@@ -38,6 +40,7 @@ const inputStyle = { color: colors.ink, fontSize: 17, minHeight: 32 } as const;
 
 export const ItemEditor = ({
   item,
+  newcomers,
   ids,
   writer,
   canEdit,
@@ -46,6 +49,8 @@ export const ItemEditor = ({
   onReplace,
 }: {
   item: PlanItem;
+  /** Who of its players is new to it. */
+  newcomers: SongNewcomers | undefined;
   ids: PlanIds;
   writer: PlanContentWriter;
   canEdit: boolean;
@@ -219,6 +224,7 @@ export const ItemEditor = ({
           </EditorSection>
         </>
       )}
+      <NewcomersSection newcomers={newcomers} />
       {item.itemType === "header" ? null : (
         <EditorSection title="Timing">
           <TextInput

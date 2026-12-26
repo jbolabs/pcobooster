@@ -37,10 +37,11 @@ import { isPlaceholderId } from "../placeholder-ids";
 import type { PlanToolbar } from "../plan-toolbar";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
+import { useSongNewcomers } from "../use-song-newcomers";
 import { itemTitle, sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
-import { RemovedSongsRow, RunSheetRow } from "./rows";
+import { NewToEverySongRow, RemovedSongsRow, RunSheetRow } from "./rows";
 import { SongPalette } from "./song-palette";
 import { RunSheetEmptyCard, RunSheetSkeleton } from "./states";
 import { SummaryRow } from "./summary-row";
@@ -104,6 +105,7 @@ export const PlanRunSheet = ({
   } = useRunSheet(ids, toolbar !== null);
   const savedSet = useSavedSet(ids, items);
   const planDate = plan.data?.sortDate ?? null;
+  const newcomers = useSongNewcomers(ids, plan.data, items);
   const earlierPlays = useEarlierPlays(items, planDate, access.canEdit);
   if (query.data === undefined) {
     return query.error === null ? (
@@ -205,12 +207,14 @@ export const PlanRunSheet = ({
                   recent={insights.recentPlays.get(item.id) ?? null}
                   change={itemChangeNote(item, seen)}
                   isNew={insights.newSongs.has(item.id)}
+                  newcomers={newcomers.bySong.get(item.id)}
                   transition={insights.transitions.get(item.id)}
                   actions={actions}
                 />
               )}
             </List.ForEach>
             <RemovedSongsRow songs={removedSongs(seen)} />
+            <NewToEverySongRow people={newcomers.toEverySong} />
           </Section>
         </List>
       </Host>
@@ -251,6 +255,7 @@ export const PlanRunSheet = ({
         <ItemEditor
           key={selection.id}
           item={selection}
+          newcomers={newcomers.bySong.get(selection.id)}
           ids={ids}
           writer={writer}
           canEdit={access.canEdit}

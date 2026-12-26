@@ -83,13 +83,13 @@ const PersonName = ({
 
 const Assignment = ({
   serviceTypeId,
-  planId,
+  week,
   assignment: { onTeam, person, position, teamName },
   conflict,
   canSchedule,
 }: {
   serviceTypeId: string;
-  planId: string;
+  week: WeekPlan;
   assignment: WeekAssignment;
   conflict: RosterConflict | undefined;
   canSchedule: boolean;
@@ -118,7 +118,8 @@ const Assignment = ({
   return (
     <WeeksPersonMenu
       serviceTypeId={serviceTypeId}
-      planId={planId}
+      planId={week.plan.id}
+      dateKey={week.dateKey}
       position={position}
       person={person}
       trigger={
@@ -169,7 +170,7 @@ const PersonCell = ({
         <Assignment
           key={assignment.person.planPersonId}
           serviceTypeId={serviceTypeId}
-          planId={week.plan.id}
+          week={week}
           assignment={assignment}
           conflict={conflict}
           canSchedule={canScheduleTeam(assignment.position.teamId)}

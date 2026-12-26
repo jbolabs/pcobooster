@@ -76,20 +76,13 @@ const editTimeAssignments = (
   input: typeof planTimesUpdateInputSchema.Type,
   removed: boolean
 ): TeamPositionGroup[] => {
-  const assignedSlots = new Set(input.assignedNeededPositionIds);
-  const clearedSlots = new Set(input.clearedNeededPositionIds);
   const assignedPeople = new Set(input.assignedPlanPersonIds);
   const clearedPeople = new Set(input.clearedPlanPersonIds);
   return groups.map((group) => ({
     ...group,
     positions: group.positions.map((position) => {
       let { timeId } = position;
-      if (assignedSlots.has(position.neededPositionId ?? "")) {
-        timeId = input.planTimeId;
-      } else if (
-        clearedSlots.has(position.neededPositionId ?? "") ||
-        (removed && timeId === input.planTimeId)
-      ) {
+      if (removed && timeId === input.planTimeId) {
         timeId = null;
       }
       return {

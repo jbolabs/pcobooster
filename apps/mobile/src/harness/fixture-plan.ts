@@ -38,6 +38,11 @@ const timesCodec = Schema.toCodecJson(
 const itemCodec = Schema.toCodecJson(planItemSchema);
 const timeCodec = Schema.toCodecJson(planTimeSchema);
 const optionsCodec = Schema.toCodecJson(songOptionSetSchema);
+/** Plan item procedures that edits to a plan don't change. */
+const SAME_FOR_EVERY_PLAN: ReadonlySet<string> = new Set([
+  "planItems.noteCategories",
+  "planItems.pastSongs",
+]);
 const toJson = Schema.decodeUnknownSync(Schema.Json);
 
 interface FixtureContext {
@@ -274,7 +279,7 @@ export const makeFixturePlan = (
     account: string
   ): Json => {
     if (
-      tag === "planItems.noteCategories" ||
+      SAME_FOR_EVERY_PLAN.has(tag) ||
       (!tag.startsWith("planItems.") && !tag.startsWith("planTimes."))
     ) {
       return fallback;

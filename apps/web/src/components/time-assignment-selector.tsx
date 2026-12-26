@@ -65,6 +65,11 @@ export const TimeAssignmentSelector = ({
   const [open, setOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const positions = useMemo(() => buildPositionOptions(groups), [groups]);
+  // Planning Center can't give an open spot a time once it exists, so only team positions show.
+  const teamPositions = useMemo(
+    () => positions.filter(({ source }) => source === "team_position"),
+    [positions]
+  );
   // Without the plan's teams there is no telling who is assigned, so it doesn't say.
   const label = known
     ? (timeAssignmentLabel(groups, value) ?? "No assignments")
@@ -77,10 +82,6 @@ export const TimeAssignmentSelector = ({
     () => new Set(value.positionIds),
     [value.positionIds]
   );
-  const selectedNeededPositionIds = useMemo(
-    () => new Set(value.neededPositionIds),
-    [value.neededPositionIds]
-  );
   const selectedPlanPersonIds = useMemo(
     () => new Set(value.planPersonIds),
     [value.planPersonIds]
@@ -91,7 +92,6 @@ export const TimeAssignmentSelector = ({
   const hasSelection =
     value.teamIds.length > 0 ||
     value.positionIds.length > 0 ||
-    value.neededPositionIds.length > 0 ||
     value.planPersonIds.length > 0;
 
   const setTeams = (teamIds: string[]) => {
@@ -99,9 +99,6 @@ export const TimeAssignmentSelector = ({
   };
   const setPositions = (positionIds: string[]) => {
     onChange({ ...value, positionIds: unique(positionIds) });
-  };
-  const setNeededPositions = (neededPositionIds: string[]) => {
-    onChange({ ...value, neededPositionIds: unique(neededPositionIds) });
   };
   const setPlanPeople = (planPersonIds: string[]) => {
     onChange({ ...value, planPersonIds: unique(planPersonIds) });
@@ -166,7 +163,6 @@ export const TimeAssignmentSelector = ({
                 onChange({
                   teamIds: [],
                   positionIds: [],
-                  neededPositionIds: [],
                   planPersonIds: [],
                 });
               }}
@@ -212,44 +208,22 @@ export const TimeAssignmentSelector = ({
               </CommandGroup>
             ) : null}
 
-            {positions.length > 0 ? (
+            {teamPositions.length > 0 ? (
               <CommandGroup heading="Positions">
-                <ScreenfulFirst items={positions} count={ROWS_ON_SCREEN}>
+                <ScreenfulFirst items={teamPositions} count={ROWS_ON_SCREEN}>
                   {(position) => {
-                    const { neededPositionId } = position;
-                    const isNeeded =
-                      position.source === "needed_position" &&
-                      neededPositionId !== undefined &&
-                      neededPositionId !== "";
-                    const selected =
-                      isNeeded && neededPositionId !== undefined
-                        ? selectedNeededPositionIds.has(neededPositionId)
-                        : selectedPositionIds.has(position.id);
+                    const selected = selectedPositionIds.has(position.id);
 
                     return (
                       <SelectionPickerCommandItem
-                        key={`${position.source}:${position.id}`}
+                        key={position.id}
                         selected={selected}
                         value={`${position.teamName} ${position.name} ${position.id}`}
                         onSelect={() => {
-                          if (isNeeded && neededPositionId !== undefined) {
-                            setNeededPositions(
-                              toggleId(
-                                value.neededPositionIds,
-                                neededPositionId
-                              )
-                            );
-                            return;
-                          }
-                          if (position.source === "team_position") {
-                            setPositions(
-                              toggleId(value.positionIds, position.id)
-                            );
-                          }
+                          setPositions(
+                            toggleId(value.positionIds, position.id)
+                          );
                         }}
-                        disabled={
-                          position.source !== "team_position" && !isNeeded
-                        }
                       >
                         <SelectionPickerCheckbox selected={selected} />
                         <PositionPickerIcon

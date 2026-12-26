@@ -1,3 +1,4 @@
+import type { PlanNoteCategory } from "@pcobooster/contracts/http/catalog";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { briefStartLabel } from "@pcobooster/planning-center-models/plan-brief";
 import type {
@@ -10,6 +11,9 @@ import {
   formatDuration,
   formatTimeOfDay,
 } from "@pcobooster/planning-center-models/plan-overview";
+import { rehearseReasons } from "@pcobooster/planning-center-models/rehearse-first";
+import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
 
 import { displayKey } from "../../../lib/song-keys";
 
@@ -22,11 +26,17 @@ export interface Brief {
   readonly clock: string | null;
   readonly times: readonly BriefTime[];
   readonly order: readonly BriefItem[];
+  /** Null when they couldn’t be read, which the paper says, so it never looks like none. */
+  readonly notes: readonly PlanNoteCategory[] | null;
+  readonly rehearsal: Rehearsal | null;
   readonly teams: readonly BriefTeam[];
 }
 
 export const openLabel = (count: number): string =>
   count === 1 ? "Open" : `${count} open`;
+
+export const notedTeams = (teams: readonly string[]): string =>
+  `For ${teams.join(", ")}`;
 
 /** A key or a key change ("Bb to C"), with each key in it written by `write`. */
 export const eachKey = (
@@ -133,6 +143,46 @@ const teamsHtml = (teams: readonly BriefTeam[]): string =>
         )
         .join("");
 
+const notesHtml = (notes: Brief["notes"]): string => {
+  const written =
+    notes === null
+      ? line("p", "quiet", "Couldn’t load the notes")
+      : notes
+          .map(
+            ({ name, notes: own }) =>
+              `<div class="note">${line("b", "", name)}${own
+                .map(
+                  ({ content, teams }) =>
+                    line("p", "lines", content) +
+                    line(
+                      "p",
+                      "small quiet",
+                      teams.length === 0 ? null : notedTeams(teams)
+                    )
+                )
+                .join("")}</div>`
+          )
+          .join("");
+  return written === "" ? "" : `<h2 class="next">Notes</h2>${written}`;
+};
+
+/** Why each song needs the time. The page goes to other people, so nothing names who is new. */
+const rehearseHtml = (rehearsal: Rehearsal | null): string =>
+  rehearsal === null
+    ? ""
+    : `<div><h2>Rehearse first</h2>${rehearsal.songs
+        .map(
+          (song) =>
+            `<div class="note"><p>${line("b", "", song.title)} ${line("b", "key", song.key === null ? null : eachKey(song.key, displayKey))}</p>${line("p", "small quiet", rehearseReasons(song))}</div>`
+        )
+        .join("")}${line(
+        "p",
+        "small quiet",
+        rehearsal.newToEverySong.length === 0
+          ? null
+          : newToEverySongLabel(rehearsal.newToEverySong.length)
+      )}</div>`;
+
 /** Sizes are in `em`, so the one size set on the body scales the whole page. */
 const styles = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -158,6 +208,8 @@ b { font-weight: 600; }
 .position { flex: none; overflow-wrap: anywhere; width: 36%; }
 .day { color: #626a65; font-size: .85em; font-weight: 500; margin-top: .4em; }
 .key { margin-left: .3em; }
+.next { margin-top: 1.4em; }
+.note { break-inside: avoid; overflow-wrap: anywhere; padding: .18em 0; }
 .nowrap { white-space: nowrap; }
 .team { break-inside: avoid; }
 `;
@@ -184,8 +236,8 @@ export const briefPageHtml = (
 ${line("h1", "", brief.title)}
 ${line("p", "quiet", brief.detail)}
 <div class="columns">
-<div class="side"><div><h2>Times</h2>${timesHtml(brief.times, timeZone)}</div><div><h2>Team</h2>${teamsHtml(brief.teams)}</div></div>
-<div class="order"><h2>Order${line("span", "clock quiet", brief.clock)}</h2>${order}</div>
+<div class="side"><div><h2>Times</h2>${timesHtml(brief.times, timeZone)}</div>${rehearseHtml(brief.rehearsal)}<div><h2>Team</h2>${teamsHtml(brief.teams)}</div></div>
+<div class="order"><h2>Order${line("span", "clock quiet", brief.clock)}</h2>${order}${notesHtml(brief.notes)}</div>
 </div>
 </body>
 </html>`;

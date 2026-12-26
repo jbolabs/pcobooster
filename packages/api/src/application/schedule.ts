@@ -18,6 +18,7 @@ import {
 import type { PlanPersonLocation } from "@pcobooster/api/planning-center/services/people-service";
 import { Server } from "@pcobooster/api/server";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
+import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import type {
@@ -73,96 +74,6 @@ export const prepareScheduledPerson = (
   }).pipe(withPlanningCenterFaults);
 
 /**
- * This phase begins at the provider-write boundary. The transport executes it
- * without request-driven interruption so the audit observes its actual result.
- */
-export const commitScheduledPerson = (
-  input: ScheduleAssignInput,
-  preparation: ScheduleAssignmentPreparation
-): Effect.Effect<
-  { readonly success: true; readonly data: { readonly id: string } },
-  ApplicationFault,
-  | PlanningCenterAccess
-  | PlanningCenterCatalog
-  | PlanningCenterPeople
-  | RequestContext
-  | Server
-> =>
-  Effect.gen(function* commitPerson() {
-    const access = yield* PlanningCenterAccess;
-    const peopleService = yield* PlanningCenterPeople;
-    const catalogService = yield* PlanningCenterCatalog;
-    yield* ensureRequestIsOpen;
-    // The scheduling transport does not interrupt this provider mutation,
-    // so its outcome is audited accurately.
-    const created = yield* peopleService
-      .createPlanPerson(
-        input.serviceTypeId,
-        input.personId,
-        input.planId,
-        input.teamId,
-        preparation.target.positionName
-      )
-      .pipe(
-        Effect.catch((error) => {
-          if (
-            error.message.includes(
-              "has already been scheduled for this position"
-            )
-          ) {
-            peopleService.invalidateScheduleReadCaches(input);
-            catalogService.invalidateNeededPositionsCache(
-              input.serviceTypeId,
-              input.planId
-            );
-            peopleService.invalidatePlanWindowRosters();
-            return Effect.fail(
-              new AlreadyScheduled({
-                message:
-                  "Person is already scheduled for this selected plan/team/position",
-                details: access.presentation ? undefined : error.message,
-              })
-            );
-          }
-          return Effect.fail(planningCenterFault(error));
-        })
-      );
-
-    peopleService.invalidateScheduleReadCaches(input);
-    catalogService.invalidateNeededPositionsCache(
-      input.serviceTypeId,
-      input.planId
-    );
-    peopleService.invalidatePlanWindowRosters();
-    yield* forgetPerson(input.personId);
-    const name = created.attributes.team_position_name;
-    const createdPositionName = isString(name) ? name : "";
-
-    if (!matchesScheduleTarget(preparation.target, createdPositionName)) {
-      return yield* Effect.fail(
-        new PositionMismatch({
-          message:
-            "PlanPerson was created but did not match selected team/position. Please check split-team/time settings in Planning Center.",
-          details: {
-            selected: {
-              teamId: input.teamId,
-              teamName: preparation.target.teamName,
-              positionId: input.positionId,
-              positionName: preparation.target.positionName,
-            },
-            created: {
-              planPersonId: created.id,
-              teamPositionName: createdPositionName,
-            },
-          },
-        })
-      );
-    }
-
-    return { success: true as const, data: { id: created.id } };
-  });
-
-/**
  * Someone else may have removed the plan person in Planning Center since the lineup loaded.
  * That is a stale lineup, not a provider outage.
  */
@@ -215,6 +126,116 @@ export const removeScheduledPerson = (
     yield* forgetPerson(input.personId);
     return { success: true as const };
   }).pipe(withPlanningCenterFaults);
+
+/** Says that a replacement got halfway, since the person it replaced is already off the plan. */
+const replacementNotAdded = (cause: ApplicationFault): Conflict =>
+  new Conflict({
+    message:
+      `They were taken off, but the new person couldn’t be added. ${cause.message}`.trim(),
+    reason: "replacement-not-added",
+  });
+
+/**
+ * This phase begins at the provider-write boundary. The transport executes it
+ * without request-driven interruption so the audit observes its actual result. Someone being
+ * replaced comes off first, which reopens their spot for the new person to fill.
+ */
+export const commitScheduledPerson = (
+  input: ScheduleAssignInput,
+  preparation: ScheduleAssignmentPreparation
+): Effect.Effect<
+  { readonly success: true; readonly data: { readonly id: string } },
+  ApplicationFault,
+  | PlanningCenterAccess
+  | PlanningCenterCatalog
+  | PlanningCenterPeople
+  | RequestContext
+  | Server
+> =>
+  Effect.gen(function* commitPerson() {
+    const access = yield* PlanningCenterAccess;
+    const peopleService = yield* PlanningCenterPeople;
+    const catalogService = yield* PlanningCenterCatalog;
+    yield* ensureRequestIsOpen;
+    const { replaces } = input;
+    if (replaces !== undefined) {
+      yield* removeScheduledPerson({
+        ...replaces,
+        serviceTypeId: input.serviceTypeId,
+        planId: input.planId,
+      });
+    }
+    // The scheduling transport does not interrupt this provider mutation,
+    // so its outcome is audited accurately.
+    const created = yield* peopleService
+      .createPlanPerson(
+        input.serviceTypeId,
+        input.personId,
+        input.planId,
+        input.teamId,
+        preparation.target.positionName
+      )
+      .pipe(
+        Effect.catch((error) => {
+          if (
+            error.message.includes(
+              "has already been scheduled for this position"
+            )
+          ) {
+            peopleService.invalidateScheduleReadCaches(input);
+            catalogService.invalidateNeededPositionsCache(
+              input.serviceTypeId,
+              input.planId
+            );
+            peopleService.invalidatePlanWindowRosters();
+            return Effect.fail(
+              new AlreadyScheduled({
+                message:
+                  "Person is already scheduled for this selected plan/team/position",
+                details: access.presentation ? undefined : error.message,
+              })
+            );
+          }
+          const fault = planningCenterFault(error);
+          return Effect.fail(
+            replaces === undefined ? fault : replacementNotAdded(fault)
+          );
+        })
+      );
+
+    peopleService.invalidateScheduleReadCaches(input);
+    catalogService.invalidateNeededPositionsCache(
+      input.serviceTypeId,
+      input.planId
+    );
+    peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(input.personId);
+    const name = created.attributes.team_position_name;
+    const createdPositionName = isString(name) ? name : "";
+
+    if (!matchesScheduleTarget(preparation.target, createdPositionName)) {
+      return yield* Effect.fail(
+        new PositionMismatch({
+          message:
+            "PlanPerson was created but did not match selected team/position. Please check split-team/time settings in Planning Center.",
+          details: {
+            selected: {
+              teamId: input.teamId,
+              teamName: preparation.target.teamName,
+              positionId: input.positionId,
+              positionName: preparation.target.positionName,
+            },
+            created: {
+              planPersonId: created.id,
+              teamPositionName: createdPositionName,
+            },
+          },
+        })
+      );
+    }
+
+    return { success: true as const, data: { id: created.id } };
+  });
 
 export const updateScheduledPersonStatus = (
   input: ScheduleUpdateStatusInput

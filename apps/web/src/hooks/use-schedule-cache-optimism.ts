@@ -616,6 +616,17 @@ const removeFilledPerson = (
   return recalculateFilledCounts({ ...position, filledPeople });
 };
 
+/** Takes someone off a position, which reopens their spot in Planning Center. */
+const vacateSpot = (
+  position: TeamPosition,
+  planPersonId: string
+): TeamPosition => {
+  const vacated = removeFilledPerson(position, planPersonId);
+  return vacated === position
+    ? position
+    : { ...vacated, neededCount: (position.neededCount ?? 0) + 1 };
+};
+
 const updateFilledPersonStatus = (
   position: TeamPosition,
   planPersonId: string,
@@ -1004,7 +1015,7 @@ export const optimisticallyUnschedulePlanPerson = (
       groups?.map((group) => ({
         ...group,
         positions: group.positions.map((position) =>
-          removeFilledPerson(position, planPersonId)
+          vacateSpot(position, planPersonId)
         ),
       }))
   );

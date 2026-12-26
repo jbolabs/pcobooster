@@ -6,6 +6,7 @@ import catalogCreatePlan from "./fixtures/catalog.createPlan.json";
 import catalogOrganization from "./fixtures/catalog.organization.json";
 import catalogPlan from "./fixtures/catalog.plan.json";
 import catalogPlanHistory from "./fixtures/catalog.planHistory.json";
+import catalogPlanNotes from "./fixtures/catalog.planNotes.json";
 import catalogPlans from "./fixtures/catalog.plans.json";
 import catalogPlanTemplates from "./fixtures/catalog.planTemplates.json";
 import catalogPlanWindow from "./fixtures/catalog.planWindow.json";
@@ -39,6 +40,7 @@ import peopleDashboardRoster from "./fixtures/people.dashboardRoster.json";
 import peopleMyPastYear from "./fixtures/people.myPastYear.json";
 import peopleMySchedule from "./fixtures/people.mySchedule.json";
 import peopleMyScheduledPlans from "./fixtures/people.myScheduledPlans.json";
+import peoplePastPlans from "./fixtures/people.pastPlans.json";
 import peoplePlanWindowHistory from "./fixtures/people.planWindowHistory.json";
 import peoplePositionCandidates from "./fixtures/people.positionCandidates.json";
 import peopleSearch from "./fixtures/people.search.json";
@@ -54,6 +56,7 @@ import planItemsCreate from "./fixtures/planItems.create.json";
 import planItemsDelete from "./fixtures/planItems.delete.json";
 import planItemsList from "./fixtures/planItems.list.json";
 import planItemsNoteCategories from "./fixtures/planItems.noteCategories.json";
+import planItemsPastSongs from "./fixtures/planItems.pastSongs.json";
 import planItemsReorder from "./fixtures/planItems.reorder.json";
 import planItemsSetNote from "./fixtures/planItems.setNote.json";
 import planItemsUpdate from "./fixtures/planItems.update.json";
@@ -110,6 +113,7 @@ export const fixtureFiles = {
   "catalog.planHistory": catalogPlanHistory,
   "catalog.planTemplates": catalogPlanTemplates,
   "catalog.planWindow": catalogPlanWindow,
+  "catalog.planNotes": catalogPlanNotes,
   "catalog.plans": catalogPlans,
   "catalog.positions": catalogPositions,
   "catalog.serviceTypes": catalogServiceTypes,
@@ -141,6 +145,7 @@ export const fixtureFiles = {
   "people.myPastYear": peopleMyPastYear,
   "people.mySchedule": peopleMySchedule,
   "people.myScheduledPlans": peopleMyScheduledPlans,
+  "people.pastPlans": peoplePastPlans,
   "people.planWindowHistory": peoplePlanWindowHistory,
   "people.positionCandidates": peoplePositionCandidates,
   "people.search": peopleSearch,
@@ -149,6 +154,7 @@ export const fixtureFiles = {
   "planItems.delete": planItemsDelete,
   "planItems.list": planItemsList,
   "planItems.noteCategories": planItemsNoteCategories,
+  "planItems.pastSongs": planItemsPastSongs,
   "planItems.reorder": planItemsReorder,
   "planItems.setNote": planItemsSetNote,
   "planItems.update": planItemsUpdate,
