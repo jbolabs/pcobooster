@@ -14,7 +14,7 @@ appId: com.pcobooster.ios
     notVisible:
       id: "new-plan"
     timeout: 20000
-- tapOn: "Lineup"
+- tapOn: "Teams"
 - extendedWaitUntil:
     visible: "Open 19 usual spots"
     timeout: 20000
@@ -36,8 +36,18 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "No positions yet"
     timeout: 20000
-# The same spots, opened while the plan is made.
-- tapOn: "Services"
+# The same spots, opened while the plan is made. The fixture gives every new plan the same id, so
+# this starts over: the plan above is still cached as empty.
+- launchApp:
+    arguments:
+      PCOBMock: "YES"
+      PCOBFixedNow: "YES"
+      PCOBFeatures: "all"
+      PCOBMockLatency: "0"
+      PCOBMockSession: "signedIn"
+- extendedWaitUntil:
+    visible: "New plan"
+    timeout: 60000
 - tapOn: "New plan"
 - extendedWaitUntil:
     visible:
@@ -53,7 +63,7 @@ appId: com.pcobooster.ios
     notVisible:
       id: "new-plan"
     timeout: 20000
-- tapOn: "Lineup"
+- tapOn: "Teams"
 - extendedWaitUntil:
     visible: "Fill .* open positions"
     timeout: 20000

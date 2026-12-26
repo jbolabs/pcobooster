@@ -104,9 +104,11 @@ const UsualSpotsSheet = ({
 export const UsualSpotsButton = ({
   ids,
   date,
+  wide,
 }: {
   ids: PlanIds;
   date: Date | undefined;
+  wide: boolean;
 }) => {
   const clock = useClock();
   const isUpcoming =
@@ -122,6 +124,7 @@ export const UsualSpotsButton = ({
           title={`Open ${count} usual ${count === 1 ? "spot" : "spots"}`}
           symbol="reasonFresh"
           kind="primary"
+          wide={wide}
           testID="usual-spots"
           onPress={() => {
             setReview(usual);

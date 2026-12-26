@@ -37,6 +37,7 @@ import { initialWindowMetrics } from "react-native-safe-area-context";
 import { failureMessage, useProductClient } from "../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
+import { EdgeFade } from "../../components/edge-fade";
 import { EmptyState } from "../../components/empty-state";
 import { FieldRow, MenuRow } from "../../components/menu-row";
 import { SurfaceCard } from "../../components/surface-card";
@@ -80,7 +81,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   section: { gap: Spacing.sm },
-  spots: { paddingHorizontal: Spacing.xl },
+  /** In line with the rows inside the cards. */
+  spots: { paddingHorizontal: Spacing.lg * 2 },
 });
 
 /** What the person chose; what they leave alone follows the service type and date. */
@@ -164,6 +166,7 @@ const UsualSpotsField = ({
   }
   return (
     <View style={styles.spots}>
+      <EdgeFade edge="above" />
       <SwitchRow
         name={`Open ${count} usual ${count === 1 ? "spot" : "spots"}`}
         detail={leftOutNote(usual) ?? undefined}
@@ -321,7 +324,7 @@ const NewPlanForm = ({
         created.length === 1
           ? "Couldn’t open every spot."
           : `Couldn’t open every spot on ${planDaysLabel(unfinishedDays)}.`,
-        { detail: "Add the rest from Lineup." }
+        { detail: "Add the rest from Teams." }
       );
     }
     if (error !== null) {
