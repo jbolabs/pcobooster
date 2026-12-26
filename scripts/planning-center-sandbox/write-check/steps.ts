@@ -1320,12 +1320,12 @@ const songDetails: Step = {
     await app.run((api) =>
       api.planItems.update({
         params: { ...params, itemId: id },
-        payload: { customArrangementSequence: ["Verse 1", "Chorus 1"] },
+        payload: { customArrangementSequence: ["Verse 2", "Verse 1"] },
       })
     );
     await expectSong(to, secondKey, `${MARK}, swapped`, 300, [
+      "Verse 2",
       "Verse 1",
-      "Chorus 1",
     ]);
     await app.run((api) =>
       api.planItems.delete({ params: { ...params, itemId: id } })
@@ -1374,11 +1374,18 @@ const swapKeeps: Step = {
         item_note_category_id: category?.id ?? null,
       },
     });
+    const keyOf = (item: Parameters<typeof facts>[0]): string => {
+      const keyId = relatedId(item, "key");
+      if (keyId === undefined) {
+        return "none";
+      }
+      return keyId === key.data?.id ? "the first song’s" : "another";
+    };
     const facts = async (item: Awaited<ReturnType<typeof change>>["item"]) => {
       const notes = await church.list(`${path}/item_notes`);
       const read = await church.peek(`${path}?include=item_assignments`);
       return [
-        `key ${relatedId(item, "key") === undefined ? "none" : "set"}`,
+        `key ${keyOf(item)}`,
         `own sequence ${JSON.stringify(item.attributes.custom_arrangement_sequence ?? null)}`,
         `leaders ${read.rows.filter(({ type }) => type === "ItemAssignment").length}`,
         `notes ${notes.length}`,
@@ -1386,7 +1393,7 @@ const swapKeeps: Step = {
     };
     const start = await change({
       key_id: key.data?.id ?? null,
-      custom_arrangement_sequence: ["Verse 1", "Chorus 1"],
+      custom_arrangement_sequence: ["Verse 1", "Verse 2"],
     });
     const before = await facts(start.item);
     const swapped = await change({
