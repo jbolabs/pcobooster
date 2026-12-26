@@ -15,15 +15,11 @@ const foldedIn = (raw: string | null): ReadonlySet<string> =>
 export const useFoldedTeams = () => {
   const [raw, setRaw] = useBrowserStorage(STORAGE_KEY);
   const foldedIds = useMemo(() => foldedIn(raw), [raw]);
-  const setFolded = (teamIds: readonly string[], folded: boolean) => {
-    const current = foldedIn(readBrowserStorage(STORAGE_KEY));
-    const changed = new Set(teamIds);
-    setRaw(
-      stored.stringify([
-        ...[...current].filter((id) => !changed.has(id)),
-        ...(folded ? teamIds : []),
-      ]) ?? null
+  const setFolded = (teamId: string, folded: boolean) => {
+    const others = [...foldedIn(readBrowserStorage(STORAGE_KEY))].filter(
+      (id) => id !== teamId
     );
+    setRaw(stored.stringify(folded ? [...others, teamId] : others) ?? null);
   };
   return { foldedIds, setFolded };
 };

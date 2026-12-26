@@ -704,7 +704,7 @@ export const SongsCard = ({
         }
         action={
           <div className="flex pointer-coarse:gap-1.5">
-            <SetsLink serviceTypeId={plan.serviceTypeId} size="sm">
+            <SetsLink serviceTypeId={plan.serviceTypeId}>
               Sets
               <ChevronRight
                 className="size-4"
