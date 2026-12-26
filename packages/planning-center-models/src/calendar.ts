@@ -67,6 +67,8 @@ const calendarDateLabelOptions = {
   monthShort: { month: "short" },
   /** "Wed" */
   weekday: { weekday: "short" },
+  /** "Wednesday" */
+  weekdayLong: { weekday: "long" },
   /** "9" */
   dayOfMonth: { day: "numeric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;

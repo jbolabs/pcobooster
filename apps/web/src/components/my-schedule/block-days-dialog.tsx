@@ -1,6 +1,20 @@
 import type { BlockDaysInput } from "@pcobooster/contracts/http/my-schedule";
-import { spanDayCount } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  addCalendarDaysToDayKey,
+  formatCalendarDateLabel,
+} from "@pcobooster/planning-center-models/calendar";
+import {
+  isFullyBlocked,
+  spanDayCount,
+} from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
+import {
+  MAX_REPEAT_DAYS,
+  MAX_REPEATED_SPAN,
+  repeatDays,
+  weekdayOfMonthLabel,
+} from "@pcobooster/planning-center-models/repeat-days";
+import type { RepeatEvery } from "@pcobooster/planning-center-models/repeat-days";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -8,6 +22,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -22,17 +40,106 @@ interface BlockDaysProps {
   heading: ReactNode;
   reasonPlaceholder: string;
   todayKey: string;
+  /** Days blocked so far, which a repeat passes over. */
+  blocked: readonly DaySpan[];
   addBlockouts: UseMutationResult<unknown, Error, readonly BlockDaysInput[]>;
   /** What Planning Center does to the schedule because of these days. */
-  renderEffects: (span: DaySpan) => ReactNode;
-  onBlocked?: (span: DaySpan) => void;
+  renderEffects: (spans: readonly DaySpan[]) => ReactNode;
+  onBlocked?: (spans: readonly DaySpan[]) => void;
 }
+
+/** How far a repeat goes until someone says otherwise. */
+const USUAL_REPEAT_DAYS = 13 * 7;
+
+const REPEATS = ["week", "twoWeeks", "month"] as const satisfies RepeatEvery[];
+
+const repeatLabel = (every: RepeatEvery, startDay: string): string => {
+  if (every === "month") {
+    return `Every ${weekdayOfMonthLabel(startDay)}`;
+  }
+  return every === "week" ? "Every week" : "Every 2 weeks";
+};
+
+interface Repeat {
+  readonly every: RepeatEvery | null;
+  /** Null until someone picks a day. */
+  readonly untilDay: string | null;
+}
+
+const untilDayOf = ({ untilDay }: Repeat, startDay: string): string =>
+  untilDay ?? addCalendarDaysToDayKey(startDay, USUAL_REPEAT_DAYS);
+
+/** Whether the same days are away again, and until when. */
+const RepeatFields = ({
+  id,
+  startDay,
+  repeat,
+  onChange,
+}: {
+  id: string;
+  startDay: string;
+  repeat: Repeat;
+  onChange: (repeat: Repeat) => void;
+}) => (
+  <div className="grid grid-cols-2 gap-3 max-[22rem]:grid-cols-1">
+    <Field>
+      <FieldLabel htmlFor={`${id}-repeat`}>Repeat</FieldLabel>
+      <NativeSelect
+        id={`${id}-repeat`}
+        className="w-full"
+        value={repeat.every ?? ""}
+        onChange={(event) => {
+          const { value } = event.target;
+          onChange({
+            ...repeat,
+            every: REPEATS.find((every) => every === value) ?? null,
+          });
+        }}
+      >
+        <NativeSelectOption value="">Never</NativeSelectOption>
+        {REPEATS.map((every) => (
+          <NativeSelectOption key={every} value={every}>
+            {repeatLabel(every, startDay)}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </Field>
+    {repeat.every === null ? null : (
+      <Field>
+        <FieldLabel htmlFor={`${id}-until`}>Until</FieldLabel>
+        <Input
+          id={`${id}-until`}
+          type="date"
+          required
+          min={startDay}
+          max={addCalendarDaysToDayKey(startDay, MAX_REPEAT_DAYS)}
+          value={untilDayOf(repeat, startDay)}
+          onChange={(event) => {
+            onChange({ ...repeat, untilDay: event.target.value });
+          }}
+        />
+      </Field>
+    )}
+  </div>
+);
+
+const datesOf = (spans: readonly DaySpan[]): string =>
+  spans
+    .map(({ startDay }) =>
+      formatCalendarDateLabel(
+        new Date(`${startDay}T12:00:00Z`),
+        "UTC",
+        "monthDay"
+      )
+    )
+    .join(", ");
 
 const BlockDaysForm = ({
   span,
   heading,
   reasonPlaceholder,
   todayKey,
+  blocked,
   addBlockouts,
   renderEffects,
   onBlocked,
@@ -51,20 +158,42 @@ const BlockDaysForm = ({
   const id = useId();
   const addBlockoutsOnce = useMutateOnce(addBlockouts);
   const valid = startDay >= todayKey && endDay >= startDay;
-  const days = valid ? spanDayCount({ startDay, endDay }) : 0;
+  const [repeat, setRepeat] = useState<Repeat>({ every: null, untilDay: null });
+  const canRepeat =
+    valid && spanDayCount({ startDay, endDay }) <= MAX_REPEATED_SPAN;
+  const every = canRepeat ? repeat.every : null;
+  // A date that was saved before another was refused isn't sent again.
+  const chosen: readonly DaySpan[] =
+    every === null
+      ? [{ startDay, endDay }]
+      : repeatDays(
+          { startDay, endDay },
+          every,
+          untilDayOf(repeat, startDay)
+        ).filter((repeated) => !isFullyBlocked(repeated, blocked));
+  // What is being sent holds still while its dates turn into blocked ones.
+  const spans = addBlockouts.isPending ? addBlockouts.variables : chosen;
+  let days = 0;
+  for (const sent of valid ? spans : []) {
+    days += spanDayCount(sent);
+  }
 
   return (
     <form
       className="flex min-h-0 flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid) {
+        if (days > 0) {
           addBlockoutsOnce(
-            [{ startDay, endDay, reason: reason.trim() || undefined }],
+            spans.map((sent) => ({
+              startDay: sent.startDay,
+              endDay: sent.endDay,
+              reason: reason.trim() || undefined,
+            })),
             {
               onSuccess: () => {
                 onFinish();
-                onBlocked?.({ startDay, endDay });
+                onBlocked?.(spans);
               },
             }
           );
@@ -107,6 +236,19 @@ const BlockDaysForm = ({
             />
           </Field>
         </div>
+        {canRepeat ? (
+          <RepeatFields
+            id={id}
+            startDay={startDay}
+            repeat={repeat}
+            onChange={setRepeat}
+          />
+        ) : null}
+        {every === null ? null : (
+          <p className="text-muted-foreground -mt-1 text-sm text-pretty tabular-nums">
+            {spans.length === 0 ? "Blocked already" : datesOf(spans)}
+          </p>
+        )}
         <Field>
           <FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
           <Input
@@ -121,13 +263,13 @@ const BlockDaysForm = ({
             }}
           />
         </Field>
-        {valid ? renderEffects({ startDay, endDay }) : null}
+        {days > 0 ? renderEffects(spans) : null}
       </div>
       <ResponsiveDialogFooter>
         <Button type="button" variant="outline" onClick={onFinish}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!valid || addBlockouts.isPending}>
+        <Button type="submit" disabled={days === 0 || addBlockouts.isPending}>
           {addBlockouts.isPending ? <Spinner /> : null}
           {days > 1 ? `Block ${days} days` : "Block day"}
         </Button>
