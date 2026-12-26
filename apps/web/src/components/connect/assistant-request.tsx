@@ -56,7 +56,7 @@ export const AssistantRequest = ({
               Connect {name}
             </h1>
             <p className="text-muted-foreground text-pretty">
-              It can read songs and service plans at{" "}
+              It can read songs, their files, and service plans at{" "}
               <span className="text-foreground">
                 {organizationName ?? "your church"}
               </span>

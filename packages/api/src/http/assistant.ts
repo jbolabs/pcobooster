@@ -9,12 +9,16 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import {
   findPlans,
   findPlansInput,
+  findSongFiles,
+  openSongFile,
   readSongDetails,
+  readSongFileInput,
   reviewPlanSet,
   reviewSetInput,
   searchSongs,
   searchSongsInput,
   songDetailsInput,
+  songFilesInput,
 } from "@pcobooster/api/application/assistant-tools";
 import {
   createRequestContext,
@@ -66,7 +70,7 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 const INSTRUCTIONS =
-  "Songs and service plans from this church's Planning Center, for choosing and reviewing worship sets. Start with search_songs: turn a theme, mood, or passage into many words and song titles you know, search them together, then judge the results yourself. Use song_details on a short list before recommending. Everything is read-only, and nothing here says who is on a team.";
+  "Songs and service plans from this church's Planning Center, for choosing and reviewing worship sets. Start with search_songs: turn a theme, mood, or passage into many words and song titles you know, search them together, then judge the results yourself. Use song_details on a short list before recommending. When a song has no typed lyrics, look for its chart with song_files and read it with read_song_file. Everything is read-only, and nothing here says who is on a team.";
 
 const UNEXPECTED_MESSAGE = "Something went wrong. Try again.";
 const BEARER = /^Bearer (?<token>\S+)$/iu;
@@ -163,11 +167,33 @@ const createServer = (
     {
       title: "Read song details",
       description:
-        "For a few songs: how often and in which keys each was used over the past year, where it is already planned, and its arrangements with key, tempo, length, sequence, and optionally lyrics.",
+        "For a few songs: how often and in which keys each was used over the past year, where it is already planned, and its arrangements with key, tempo, length, sequence, and optionally the lyrics typed into Planning Center. A song without them may have a chart in song_files.",
       inputSchema: toolInput(songDetailsInput),
       annotations: readOnly,
     },
     async (input) => await run("song_details", readSongDetails(input))
+  );
+  server.registerTool(
+    "song_files",
+    {
+      title: "List a song's files",
+      description:
+        "The files attached to a song, its arrangements, and their keys, such as chord charts and recordings, and which of them read_song_file can read.",
+      inputSchema: toolInput(songFilesInput),
+      annotations: readOnly,
+    },
+    async (input) => await run("song_files", findSongFiles(input))
+  );
+  server.registerTool(
+    "read_song_file",
+    {
+      title: "Read a song's file",
+      description:
+        "The words and chords in one of a song's PDFs or plain text files. Scanned pages have no text to read.",
+      inputSchema: toolInput(readSongFileInput),
+      annotations: readOnly,
+    },
+    async (input) => await run("read_song_file", openSongFile(input))
   );
   server.registerTool(
     "find_plans",
