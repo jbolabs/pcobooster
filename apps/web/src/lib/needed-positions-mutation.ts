@@ -13,33 +13,20 @@ interface NeededPositionEdit {
   change: "add" | "remove";
 }
 
-export const neededPositionsMutationOptions = (
+const planMutationKey = (serviceTypeId: string, planId: string) =>
+  [...scheduleMutationKey, "needed-positions", serviceTypeId, planId] as const;
+
+/** Changes a position's open slots on screen; returns by how many, to take back on failure. */
+const updateOpenSlots = (
   queryClient: QueryClient,
-  serviceTypeId: string,
-  planId: string,
-  adjust: (edit: NeededPositionEdit) => Promise<{ openCount: number }>,
-  {
-    onError: showFailure,
-    onClosed,
-  }: {
-    onError: (error: Error) => void;
-    /** The position's last open slot was removed. */
-    onClosed: (position: TeamPosition) => void;
-  }
-) => {
-  const queryKey = queryKeys.teamPositions(serviceTypeId, planId, null);
-  const mutationKey = [
-    ...scheduleMutationKey,
-    "needed-positions",
-    serviceTypeId,
-    planId,
-  ] as const;
-  const updatePosition = (
-    position: NeededPositionEdit["position"],
-    update: (open: number) => number
-  ) => {
-    let delta = 0;
-    queryClient.setQueryData<TeamPositionGroup[]>(queryKey, (groups) =>
+  { serviceTypeId, planId }: { serviceTypeId: string; planId: string },
+  position: Pick<TeamPosition, "id" | "teamId">,
+  update: (open: number) => number
+): number => {
+  let delta = 0;
+  queryClient.setQueryData<TeamPositionGroup[]>(
+    queryKeys.teamPositions(serviceTypeId, planId, null),
+    (groups) =>
       groups?.map((group) =>
         group.teamId === position.teamId
           ? {
@@ -56,9 +43,98 @@ export const neededPositionsMutationOptions = (
             }
           : group
       )
-    );
-    return delta;
+  );
+  return delta;
+};
+
+/** Reads the plan again once its last open-slot change is saved. */
+const settleOpenSlots = async (
+  queryClient: QueryClient,
+  { serviceTypeId, planId }: { serviceTypeId: string; planId: string }
+): Promise<void> => {
+  savedTeamPositions.clear();
+  const mutationKey = planMutationKey(serviceTypeId, planId);
+  if (queryClient.isMutating({ mutationKey }) === 1) {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.teamPositions(serviceTypeId, planId, null),
+    });
+  }
+};
+
+export interface CloseSpotsInput {
+  serviceTypeId: string;
+  planId: string;
+  position: TeamPosition;
+  /** How many open slots to close. */
+  count: number;
+}
+
+/**
+ * Closes a position's open slots on screen at once, and opens them again there if Planning
+ * Center refuses or it was undone; nothing is written until `undone` settles.
+ */
+export const closeSpotsMutationOptions = (
+  queryClient: QueryClient,
+  { serviceTypeId, planId }: Pick<CloseSpotsInput, "serviceTypeId" | "planId">,
+  undone: Promise<boolean>,
+  close: (input: CloseSpotsInput) => Promise<{ openCount: number }>
+) => {
+  const plan = { serviceTypeId, planId };
+  const reopen = (position: TeamPosition, delta: number) => {
+    updateOpenSlots(queryClient, plan, position, (open) => open - delta);
   };
+  return mutationOptions({
+    mutationKey: planMutationKey(serviceTypeId, planId),
+    mutationFn: async (input: CloseSpotsInput) =>
+      (await undone) ? null : await close(input),
+    onMutate: async ({ position, count }) => {
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.teamPositions(serviceTypeId, planId, null),
+      });
+      return {
+        delta: updateOpenSlots(
+          queryClient,
+          plan,
+          position,
+          (open) => open - count
+        ),
+      };
+    },
+    onError: (_error, { position }, context) => {
+      reopen(position, context?.delta ?? 0);
+    },
+    onSuccess: (result, { position }, { delta }) => {
+      if (result === null) {
+        reopen(position, delta);
+      }
+    },
+    onSettled: async () => {
+      await settleOpenSlots(queryClient, plan);
+    },
+  });
+};
+
+export const neededPositionsMutationOptions = (
+  queryClient: QueryClient,
+  serviceTypeId: string,
+  planId: string,
+  adjust: (edit: NeededPositionEdit) => Promise<{ openCount: number }>,
+  {
+    onError: showFailure,
+    onClosed,
+  }: {
+    onError: (error: Error) => void;
+    /** The position's last open slot was removed. */
+    onClosed: (position: TeamPosition) => void;
+  }
+) => {
+  const queryKey = queryKeys.teamPositions(serviceTypeId, planId, null);
+  const mutationKey = planMutationKey(serviceTypeId, planId);
+  const plan = { serviceTypeId, planId };
+  const updatePosition = (
+    position: NeededPositionEdit["position"],
+    update: (open: number) => number
+  ) => updateOpenSlots(queryClient, plan, position, update);
   return mutationOptions({
     mutationKey,
     scope: { id: `needed-positions:${serviceTypeId}:${planId}` },
@@ -85,10 +161,7 @@ export const neededPositionsMutationOptions = (
       }
     },
     onSettled: async () => {
-      savedTeamPositions.clear();
-      if (queryClient.isMutating({ mutationKey }) === 1) {
-        await queryClient.invalidateQueries({ queryKey });
-      }
+      await settleOpenSlots(queryClient, plan);
     },
   });
 };

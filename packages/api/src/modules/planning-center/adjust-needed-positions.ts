@@ -25,6 +25,8 @@ export interface AdjustNeededPositionsInput {
   teamId: string;
   positionName: string;
   change: "add" | "remove";
+  /** How many slots; one when absent. */
+  count?: number;
 }
 
 export const quantityOf = (record: PCResource): number => {
@@ -47,9 +49,15 @@ const slotKeyBy = (
 export const slotKeyOf = (record: PCResource): string | null =>
   slotKeyBy(record, "team_position_name");
 
-/** Opens the first spot of a position that has none on this plan. */
-const openFirstSpot = (
-  { serviceTypeId, planId, teamId, positionName }: AdjustNeededPositionsInput,
+/** Opens the first spots of a position that has none on this plan. */
+const openFirstSpots = (
+  {
+    serviceTypeId,
+    planId,
+    teamId,
+    positionName,
+    count = 1,
+  }: AdjustNeededPositionsInput,
   { catalogService }: NeededPositionsDependencies
 ): Effect.Effect<{ openCount: number }, PlanningCenterError | InvalidInput> =>
   Effect.gen(function* openFirst() {
@@ -78,16 +86,16 @@ const openFirstSpot = (
     yield* catalogService.createServiceTypePlanNeededPosition(
       serviceTypeId,
       planId,
-      { teamId, positionId: position.id, quantity: 1 }
+      { teamId, positionId: position.id, quantity: count }
     );
-    return { openCount: 1 };
+    return { openCount: count };
   });
 
 /**
- * Adds or removes one open slot for a position. Planning Center keeps open slots as
- * needed-position records (one per time or time preference), so this changes the first
- * record when adding and the last when removing, deleting a record whose last slot goes.
- * Adding to a position without a record makes its first one.
+ * Adds or removes a position's open slots. Planning Center keeps them as needed-position
+ * records (one per time or time preference), so this adds to the first record and removes from
+ * the last back, deleting each record whose last slot goes. Adding to a position without a
+ * record makes its first one.
  */
 export const adjustNeededPositions = (
   input: AdjustNeededPositionsInput,
@@ -95,7 +103,7 @@ export const adjustNeededPositions = (
 ): Effect.Effect<{ openCount: number }, PlanningCenterError | InvalidInput> =>
   Effect.gen(function* adjustOpenSlots() {
     const { catalogService } = dependencies;
-    const { serviceTypeId, planId } = input;
+    const { serviceTypeId, planId, count = 1 } = input;
     // Read fresh: a cached count could have been changed in Planning Center since.
     catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
     const { data } =
@@ -112,24 +120,40 @@ export const adjustNeededPositions = (
       0
     );
 
-    const target = input.change === "add" ? records[0] : records.at(-1);
-    if (target === undefined) {
-      return input.change === "add"
-        ? yield* openFirstSpot(input, dependencies)
-        : { openCount };
+    if (input.change === "add") {
+      const [first] = records;
+      if (first === undefined) {
+        return yield* openFirstSpots(input, dependencies);
+      }
+      yield* catalogService.updateServiceTypePlanNeededPositionQuantity(
+        serviceTypeId,
+        planId,
+        first.id,
+        quantityOf(first) + count
+      );
+      return { openCount: openCount + count };
     }
-    const nextQuantity = quantityOf(target) + (input.change === "add" ? 1 : -1);
-    yield* nextQuantity > 0
-      ? catalogService.updateServiceTypePlanNeededPositionQuantity(
-          serviceTypeId,
-          planId,
-          target.id,
-          nextQuantity
-        )
-      : catalogService.deleteServiceTypePlanNeededPosition(
-          serviceTypeId,
-          planId,
-          target.id
-        );
-    return { openCount: openCount + (input.change === "add" ? 1 : -1) };
+
+    let left = count;
+    for (const record of records.toReversed()) {
+      if (left === 0) {
+        break;
+      }
+      const removed = Math.min(left, quantityOf(record));
+      const quantity = quantityOf(record) - removed;
+      left -= removed;
+      yield* quantity > 0
+        ? catalogService.updateServiceTypePlanNeededPositionQuantity(
+            serviceTypeId,
+            planId,
+            record.id,
+            quantity
+          )
+        : catalogService.deleteServiceTypePlanNeededPosition(
+            serviceTypeId,
+            planId,
+            record.id
+          );
+    }
+    return { openCount: openCount - (count - left) };
   });
