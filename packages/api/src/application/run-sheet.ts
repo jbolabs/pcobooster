@@ -19,6 +19,7 @@ import { getPastSongs } from "@pcobooster/api/modules/planning-center/get-past-s
 import { getPlanItems } from "@pcobooster/api/modules/planning-center/get-plan-items";
 import { getPlanLive } from "@pcobooster/api/modules/planning-center/get-plan-live";
 import { getSongOptions } from "@pcobooster/api/modules/planning-center/get-song-options";
+import { setPlanItemLeader } from "@pcobooster/api/modules/planning-center/plan-item-leaders";
 import {
   getNoteCategories,
   setPlanItemNote,
@@ -58,6 +59,7 @@ import type {
   PlanItemsDeleteInput,
   PlanItemsListInput,
   PlanItemsReorderInput,
+  PlanItemsSetLeaderInput,
   PlanItemsSetNoteInput,
   PlanItemsUpdateInput,
 } from "@pcobooster/contracts/http/plan-items";
@@ -79,6 +81,7 @@ import type {
 } from "@pcobooster/contracts/http/songs";
 import type {
   PlanItem,
+  PlanItemLeader,
   PlanItemNote,
   PlanTime,
   SongCatalogEntry,
@@ -257,6 +260,19 @@ export const setRunSheetItemNote = (
     const planItemsService = yield* PlanningCenterPlanItems;
     yield* ensureRequestIsOpen;
     return yield* setPlanItemNote(input, planItemsService);
+  }).pipe(withPlanningCenterFaults);
+
+export const setRunSheetItemLeader = (
+  input: PlanItemsSetLeaderInput
+): Effect.Effect<
+  PlanItemLeader[],
+  ApplicationFault,
+  PlanningCenterPlanItems | RequestContext
+> =>
+  Effect.gen(function* setItemLeader() {
+    const planItemsService = yield* PlanningCenterPlanItems;
+    yield* ensureRequestIsOpen;
+    return yield* setPlanItemLeader(input, planItemsService);
   }).pipe(withPlanningCenterFaults);
 
 export const reorderRunSheetItems = (

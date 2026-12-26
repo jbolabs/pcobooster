@@ -326,6 +326,22 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     return true;
   };
 
+  /** Unlike notes, assignments are found through their item's own list. */
+  const assign = (row: Row): void => {
+    const { assignable_type: type, assignable_id: id } = row.attributes;
+    const item = find("Item", linkId(row, "item") ?? "");
+    if (item === undefined || !isString(type) || !isString(id)) {
+      return;
+    }
+    row.relationships.assignable = { data: { type, id } };
+    item.relationships.item_assignments = {
+      data: [
+        ...identifiers(item.relationships.item_assignments?.data),
+        ref(row),
+      ],
+    };
+  };
+
   const finishNew = (row: Row): void => {
     const planId = linkId(row, "plan");
     if (row.type === "Item") {
@@ -339,6 +355,9 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
         song.attributes.last_scheduled_at =
           find("Plan", planId ?? "")?.attributes.sort_date ?? null;
       }
+    }
+    if (row.type === "ItemAssignment") {
+      assign(row);
     }
     if (row.type === "PlanPerson") {
       row.relationships.times = {

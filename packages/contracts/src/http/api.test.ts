@@ -267,6 +267,12 @@ const addedSinceCutover = [
     feature: null,
     planningCenter: true,
   },
+  {
+    tag: "planItems.setLeader",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
   { tag: "planFiles.list", kind: "read", feature: null, planningCenter: true },
   { tag: "planFiles.open", kind: "read", feature: null, planningCenter: true },
   {

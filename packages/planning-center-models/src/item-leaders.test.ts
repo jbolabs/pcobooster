@@ -1,4 +1,8 @@
-import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
+import {
+  itemLeaders,
+  leaderChoices,
+  withLeader,
+} from "@pcobooster/planning-center-models/item-leaders";
 import type {
   FilledPositionPerson,
   PlanItem,
@@ -116,5 +120,119 @@ describe(itemLeaders, () => {
         [band]
       )
     ).toStrictEqual([{ name: "Sam Rivera", status: "scheduled" }]);
+  });
+});
+
+const wayMaker = {
+  id: "way-maker",
+  title: "Way Maker",
+  author: "",
+  themes: "",
+  lastScheduledAt: null,
+};
+const day: TeamPositionGroup[] = [
+  {
+    teamId: "tech",
+    teamName: "Production",
+    positions: [
+      {
+        id: "sound",
+        name: "Sound",
+        teamId: "tech",
+        filledPeople: [
+          scheduled("ada", "Ada Park"),
+          scheduled("joe", "Joe Ito"),
+        ],
+      },
+    ],
+  },
+  band,
+];
+
+const shown = (item: PlanItem) => {
+  const { likely, others } = leaderChoices(item, day);
+  const row = ({ name, position, leads }: (typeof likely)[number]) =>
+    `${name ?? "someone away"}, ${position ?? "no position"}${leads ? ", leads" : ""}`;
+  return { likely: likely.map(row), others: others.map(row) };
+};
+
+describe(leaderChoices, () => {
+  it("offers a song to whoever leads or sings first, and each person once", () => {
+    expect(
+      shown({ ...songLedBy({ kind: "person", id: "lee" }), song: wayMaker })
+    ).toStrictEqual({
+      likely: [
+        "Sam Rivera, Worship Leader",
+        "Ada Park, Vocals",
+        "Lee Cho, Vocals, leads",
+      ],
+      others: ["Joe Ito, Sound"],
+    });
+  });
+
+  it("puts the worship leader ahead of the singers", () => {
+    const [team] = [band].map((group) => ({
+      ...group,
+      positions: group.positions.toReversed(),
+    }));
+
+    expect(
+      leaderChoices(
+        { ...songLedBy(), song: wayMaker },
+        team === undefined ? [] : [team]
+      ).likely.map(({ name }) => name)
+    ).toStrictEqual(["Sam Rivera", "Ada Park", "Lee Cho"]);
+  });
+
+  it("offers anything else to everyone alike", () => {
+    expect(shown(songLedBy())).toStrictEqual({
+      likely: [
+        "Ada Park, Sound",
+        "Joe Ito, Sound",
+        "Sam Rivera, Worship Leader",
+        "Lee Cho, Vocals",
+      ],
+      others: [],
+    });
+  });
+
+  it("ends with leaders who can't, so they can be taken off", () => {
+    const { likely } = leaderChoices(
+      {
+        ...songLedBy(
+          { kind: "person", id: "gone" },
+          { kind: "person", id: "kim" },
+          { kind: "position", id: "choir" }
+        ),
+        song: wayMaker,
+      },
+      day
+    );
+
+    expect(
+      likely.slice(-3).map(({ name, status }) => [name, status])
+    ).toStrictEqual([
+      [null, "away"],
+      ["Kim Diaz", "declined"],
+      ["Choir Director", "open"],
+    ]);
+  });
+});
+
+describe(withLeader, () => {
+  const sam = { kind: "person", id: "sam" } as const;
+  const lee = { kind: "person", id: "lee" } as const;
+
+  it("adds a leader once and leaves the others", () => {
+    expect(withLeader(songLedBy(lee, sam), sam, true).leaders).toStrictEqual([
+      lee,
+      sam,
+    ]);
+  });
+
+  it("takes one leader off and leaves the others", () => {
+    expect(withLeader(songLedBy(lee, sam), sam, false).leaders).toStrictEqual([
+      lee,
+    ]);
   });
 });

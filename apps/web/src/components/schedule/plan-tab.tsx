@@ -713,6 +713,7 @@ export const PlanTab = ({
         onSave={saveItem}
         refused={refused}
         onSetNote={controller.handleSetNote}
+        onSetLeader={controller.handleSetLeader}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
