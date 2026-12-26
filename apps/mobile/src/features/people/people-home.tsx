@@ -7,6 +7,7 @@ import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
+import { searchHint } from "../../app-shell/search-hint";
 import {
   NothingSelected,
   TwoPane,
@@ -420,7 +421,10 @@ export const PeopleHome = () => {
           // A title that collapsed with the list would move the detail beside it.
           headerLargeTitleEnabled: !beside,
           headerSearchBarOptions: {
-            placeholder: "Search people, teams, or roles",
+            placeholder: searchHint(
+              "Search people",
+              "Search people, teams, or roles"
+            ),
             hideWhenScrolling: true,
             onChangeText: (event) => {
               model.setSearchText(event.nativeEvent.text);

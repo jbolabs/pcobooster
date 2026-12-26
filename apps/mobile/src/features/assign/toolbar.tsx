@@ -20,6 +20,7 @@ import {
   lineLimit,
   menuIndicator,
   menuStyle,
+  minimumScaleFactor,
 } from "@expo/ui/swift-ui/modifiers";
 // SwiftUI's own name (`shapes`), read as a member.
 import * as SwiftUIModifiers from "@expo/ui/swift-ui/modifiers";
@@ -27,8 +28,10 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import type { NativeStackNavigationOptions } from "expo-router";
 import { Stack, useNavigation } from "expo-router";
 import { useEffect, useRef } from "react";
+import { useWindowDimensions } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 
+import { isPad } from "../../app-shell/is-pad";
 import {
   colors,
   resolvedTokenColor,
@@ -39,6 +42,9 @@ import type { ResolvedSlot } from "./presentation";
 
 const TITLE_WIDTH = 200;
 const TITLE_HEIGHT = 40;
+/** Back and the two buttons, and on iPad the window's own controls beside Back. */
+const BESIDE_TITLE = isPad ? 256 : 192;
+const SMALLEST_TITLE_SCALE = 0.8;
 
 interface TitleMenuProps {
   title: string;
@@ -75,9 +81,11 @@ const TitleMenu = ({
   const variant = useColorVariant();
   const ink = resolvedTokenColor("ink", variant);
   const secondary = resolvedTokenColor("inkSecondary", variant);
+  const window = useWindowDimensions();
+  const width = Math.min(TITLE_WIDTH, window.width - BESIDE_TITLE);
   // A fixed frame: the header lays out its title before SwiftUI can report a size.
   return (
-    <Host style={{ width: TITLE_WIDTH, height: TITLE_HEIGHT }}>
+    <Host style={{ width, height: TITLE_HEIGHT }}>
       <Menu
         modifiers={[
           menuStyle("button"),
@@ -89,7 +97,7 @@ const TitleMenu = ({
         label={
           <VStack
             spacing={1}
-            modifiers={[frame({ width: TITLE_WIDTH, height: TITLE_HEIGHT })]}
+            modifiers={[frame({ width, height: TITLE_HEIGHT })]}
           >
             <HStack spacing={8}>
               <Text
@@ -97,6 +105,7 @@ const TitleMenu = ({
                   font({ textStyle: "subheadline", weight: "semibold" }),
                   foregroundStyle(ink),
                   lineLimit(1),
+                  minimumScaleFactor(SMALLEST_TITLE_SCALE),
                 ]}
               >
                 {title}

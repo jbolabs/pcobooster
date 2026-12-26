@@ -12,6 +12,7 @@ import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
+import { searchHint } from "../../app-shell/search-hint";
 import { NothingSelected, TwoPane } from "../../app-shell/two-pane";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
@@ -433,7 +434,10 @@ export const SongsHome = () => {
           headerLargeTitleEnabled: !model.beside,
           headerSearchBarOptions: showsControls
             ? {
-                placeholder: "Search songs, writers, or themes",
+                placeholder: searchHint(
+                  "Search songs",
+                  "Search songs, writers, or themes"
+                ),
                 hideWhenScrolling: false,
                 onChangeText: (event) => {
                   model.setSearchText(event.nativeEvent.text);
