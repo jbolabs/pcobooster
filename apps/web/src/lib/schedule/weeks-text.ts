@@ -1,11 +1,16 @@
 import type { PaperCell, PaperTeam } from "@/lib/schedule/weeks-paper";
 import type { WeeksGridView } from "@/lib/weeks-view";
 
-const cellText = ({ entries, open }: PaperCell): string =>
-  [
-    ...entries.map(({ text, confirmed }) => (confirmed ? text : `${text}?`)),
+const entryTexts = ({ entries }: PaperCell): string[] =>
+  entries.map(({ text, confirmed }) => (confirmed ? text : `${text}?`));
+
+const cellText = (cell: PaperCell): string => {
+  const { open } = cell;
+  return [
+    ...entryTexts(cell),
     ...(open === 0 ? [] : [open === 1 ? "open" : `${open} open`]),
   ].join(", ");
+};
 
 /** What a team's rows say about one week: "Keys: Eden Brooks?, 2 open". */
 const weekLines = ({ rows }: PaperTeam, week: number): string[] =>
@@ -24,7 +29,8 @@ const personLines = (
     ({ label, cells }) =>
       `${label}: ${cells
         .flatMap((cell, week) => {
-          const text = cellText(cell);
+          // A position on another team has a comma in it already.
+          const text = entryTexts(cell).join(" and ");
           return text === "" ? [] : [`${dateLabels[week] ?? ""} (${text})`];
         })
         .join(", ")}`

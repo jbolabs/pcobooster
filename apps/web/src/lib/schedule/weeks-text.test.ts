@@ -67,12 +67,12 @@ Keys: open`
 
   it("gives each person a line with their dates in the People view", () => {
     const people = team("Band", {
-      Ana: [cell(["Drums?"]), cell([])],
+      Ana: [cell(["Drums?", "Alto, Vocals"]), cell([])],
       Zoe: [cell(["Keys"]), cell(["Keys?"])],
     });
     expect(weeksText("people", [people], DATES)).toBe(
       `Band
-Ana: Sun, Jan 3 (Drums?)
+Ana: Sun, Jan 3 (Drums? and Alto, Vocals)
 Zoe: Sun, Jan 3 (Keys), Sun, Jan 10 (Keys?)`
     );
   });
