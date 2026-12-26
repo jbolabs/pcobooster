@@ -35,12 +35,12 @@ appId: com.pcobooster.ios
     notVisible: "Suggested lineup"
     timeout: 30000
 - assertVisible: "Fill 1 open"
-- assertVisible: "Added 3 people. Undo"
+- assertVisible: "Filled 3 spots. Undo"
 - takeScreenshot: lineup-added
 - tapOn:
     id: "undo"
 - extendedWaitUntil:
-    notVisible: "Added 3 people. Undo"
+    notVisible: "Filled 3 spots. Undo"
     timeout: 30000
 # Their spots open again, as they do in Planning Center.
 - extendedWaitUntil:

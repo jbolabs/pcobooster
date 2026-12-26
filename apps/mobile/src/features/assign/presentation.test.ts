@@ -11,6 +11,7 @@ import {
   allSlots,
   assignFailureMessage,
   emptyCandidatesMessage,
+  openFacts,
   openLabel,
   someoneElseDisabledReason,
   candidatePresentation,
@@ -318,6 +319,21 @@ describe("Swift Assign presentation rules", () => {
       openLabel({ ...position, neededCount: 1, filledConfirmedCount: 1 }),
       openLabel({ ...position, neededCount: 3 }),
     ]).toStrictEqual(["No one yet", "Filled", "1 open", "3 open"]);
+  });
+
+  it("names spots usually left open apart from the ones still open", () => {
+    const [position] = groups[0].positions;
+    expect([
+      openFacts({ ...position, neededCount: 0 }),
+      openFacts({ ...position, neededCount: 3 }),
+      openFacts({ ...position, neededCount: 1, usuallyOpenCount: 2 }),
+      openFacts({ ...position, neededCount: 0, usuallyOpenCount: 2 }),
+    ]).toStrictEqual([
+      [],
+      ["3 open"],
+      ["1 open", "2 usually left open"],
+      ["2 usually left open"],
+    ]);
   });
 
   it("explains why Someone else is off and what an empty roster means", () => {
