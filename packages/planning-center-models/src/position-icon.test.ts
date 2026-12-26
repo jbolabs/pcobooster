@@ -51,7 +51,7 @@ describe(resolvePositionIconId, () => {
     expect(resolvePositionIconId("Team Member", "Audio/Visual")).toBe("camera");
   });
 
-  it("falls back to music-note for unknown labels", () => {
-    expect(resolvePositionIconId("Greeter", "Hospitality")).toBe("music-note");
+  it("shows people for a role outside music and media", () => {
+    expect(resolvePositionIconId("Greeter", "Hospitality")).toBe("people");
   });
 });

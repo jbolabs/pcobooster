@@ -1,6 +1,7 @@
 import { useSearch } from "@tanstack/react-router";
 
 import { PageShell } from "@/components/page-shell";
+import { SectionHeader } from "@/components/section-header";
 import {
   Panel,
   PanelBody,
@@ -67,7 +68,7 @@ export const PersonLineSkeletonList = ({
 );
 
 /** The page's name, for screen readers: the app header already shows it. */
-export const PeopleTitle = () => <h1 className="sr-only">People</h1>;
+export const PeopleTitle = () => <SectionHeader title="People" />;
 
 /** Before any activity loads: the month's shape with placeholders. */
 export const MonthViewSkeleton = () => (

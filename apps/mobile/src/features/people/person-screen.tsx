@@ -6,8 +6,15 @@ import {
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
 import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
-import { describeTiredness } from "@pcobooster/planning-center-models/tiredness";
+import {
+  describeTiredness,
+  measureTiredness,
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -15,6 +22,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 import { usePullToRefresh } from "../../app-shell/connection";
@@ -42,10 +50,9 @@ import type { PlanIds } from "../plan/reads";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
 import { AnswerMenu } from "./answer-menu";
 import type { CommitmentChange } from "./commitment-answers";
-import { SEPARATOR } from "./dashboard";
-import { SignalChips } from "./people-row";
 import {
   commitmentGroups,
+  commitmentLines,
   commitmentPlan,
   describeAssignment,
   describeCommitment,
@@ -71,6 +78,8 @@ import type { PersonDetailModel } from "./use-person-detail";
 const capitalized = (text: string): string =>
   `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
+/** Fits "Wed, Sep 30" at the default text size. */
+const DAY_WIDTH = 86;
 const DIMMED_OPACITY = 0.55;
 
 const styles = StyleSheet.create({
@@ -135,17 +144,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   heading: { paddingHorizontal: Spacing.lg },
-  headerText: { flex: 1, gap: Spacing.sm },
+  headerText: { flex: 1, gap: Spacing.xxs },
   message: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   pressed: { backgroundColor: colors.surfaceHighlight },
+  dated: {
+    alignItems: "baseline",
+    flex: 1,
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  datedStacked: { flexDirection: "column", gap: Spacing.xxs },
   opens: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
   opensText: { flex: 1, gap: Spacing.xxs },
-  /** Reads as part of the fact above it. */
-  reasons: {
-    marginTop: -Spacing.sm,
-    paddingBottom: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-  },
   row: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -257,39 +267,35 @@ const Fact = ({
 const ServingNumbers = ({
   rhythm,
   tirednessDays,
-}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => (
-  <Card title="Serving">
-    <Fact
-      label="Tiredness today"
-      value={describePersonTiredness(tirednessDays)}
-    />
-    <AppText color={colors.inkSecondary} font="meta" style={styles.reasons}>
-      {describeTiredness(tirednessDays, "On a plan today").join("\n")}
-    </AppText>
-    <CardCells>
-      <CardCell
-        label="Served, last 30 days"
-        value={String(rhythm.servedDays30)}
-      />
-      <CardCell
-        label="Served, last 90 days"
-        value={String(rhythm.servedDays90)}
-      />
-      <CardCell
-        label="Scheduled, next 30 days"
-        value={String(rhythm.upcomingDays30)}
-      />
-      <CardCell
-        label="Declined, last 6 months"
-        value={
-          rhythm.requests180 === 0
-            ? "No requests"
-            : `${rhythm.declined180} of ${rhythm.requests180}`
-        }
-      />
-    </CardCells>
-  </Card>
-);
+}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => {
+  const score = measureTiredness(tirednessDays);
+  return (
+    <SurfaceCard padding="none" style={styles.card}>
+      <CardCells>
+        <CardCell
+          label="Tiredness"
+          value={`${score} ${TIREDNESS_LABELS[tirednessLevel(score)]}`}
+        />
+        <CardCell
+          label="Served, last 30 days"
+          value={String(rhythm.servedDays30)}
+        />
+        <CardCell
+          label="Scheduled, next 30 days"
+          value={String(rhythm.upcomingDays30)}
+        />
+        <CardCell
+          label="Declined, last 6 months"
+          value={
+            rhythm.requests180 === 0
+              ? "No requests"
+              : `${rhythm.declined180} of ${rhythm.requests180}`
+          }
+        />
+      </CardCells>
+    </SurfaceCard>
+  );
+};
 
 /** When they last served, when they serve next (opening that plan when this month holds it), and how often. */
 const Rotation = ({
@@ -301,7 +307,7 @@ const Rotation = ({
   todayKey: string;
   onOpenPlan: (plan: PlanIds) => void;
 }) => {
-  const { rhythm, monthDays } = detail.person;
+  const { rhythm, monthDays, tirednessDays } = detail.person;
   const next = nextServingPlan(rhythm.nextServingOn, detail.month, monthDays);
   return (
     <Card title="Rotation">
@@ -343,6 +349,12 @@ const Rotation = ({
             : capitalized(describeCadence(rhythm.typicalGapDays))
         }
       />
+      <Fact label="Served, last 90 days" value={String(rhythm.servedDays90)} />
+      <Fact
+        detail={describeTiredness(tirednessDays, "On a plan today").join("\n")}
+        label="Tiredness"
+        value={describePersonTiredness(tirednessDays)}
+      />
     </Card>
   );
 };
@@ -364,7 +376,9 @@ const CommitmentRow = ({
   onChange: ((change: CommitmentChange) => void) | null;
 }) => {
   const stacked = useAccessibilityTextSize();
+  const { fontScale } = useWindowDimensions();
   const plan = commitmentPlan(entry);
+  const { title, detail } = commitmentLines(entry, isBlocked);
   const text =
     onChange === null ? describeCommitment(entry) : describeAssignment(entry);
   return (
@@ -391,17 +405,33 @@ const CommitmentRow = ({
           pressed ? styles.pressed : null,
         ]}
       >
-        <View style={styles.opensText}>
+        <View
+          key={stacked ? "stacked" : "beside"}
+          style={[styles.dated, stacked ? styles.datedStacked : null]}
+        >
           <AppText
-            color={isPast ? colors.inkSecondary : colors.ink}
-            font="rowTitleEmphasized"
+            color={colors.inkSecondary}
+            font="rowDetail"
+            style={
+              stacked ? null : { width: DAY_WIDTH * Math.max(1, fontScale) }
+            }
             tabular
           >
             {day}
           </AppText>
-          <AppText color={colors.inkSecondary} font="meta">
-            {isBlocked ? `${text}${SEPARATOR}Blocked out` : text}
-          </AppText>
+          <View style={stacked ? null : styles.opensText}>
+            <AppText
+              color={isPast ? colors.inkSecondary : colors.ink}
+              font="rowTitle"
+            >
+              {title}
+            </AppText>
+            {detail === "" ? null : (
+              <AppText color={colors.inkSecondary} font="meta">
+                {detail}
+              </AppText>
+            )}
+          </View>
         </View>
         {plan === null || onChange !== null ? null : <Chevron />}
       </Pressable>
@@ -670,21 +700,6 @@ const Loaded = ({
   const name = model.name ?? detail.person.name;
   return (
     <>
-      <View accessible style={styles.header}>
-        <PersonAvatar
-          name={name}
-          photoUrl={detail.person.photoThumbnailUrl}
-          size="hero"
-        />
-        <View style={styles.headerText}>
-          {model.subtitle === "" ? null : (
-            <AppText color={colors.inkSecondary} font="rowDetail">
-              {model.subtitle}
-            </AppText>
-          )}
-          <SignalChips signals={model.signals} />
-        </View>
-      </View>
       <View style={styles.heading}>
         <SchedulePersonButton detail={detail} model={model} name={name} />
       </View>
@@ -768,26 +783,70 @@ const Body = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
-/** The person, scrolling. `heading` names them where no bar does. */
+/** Their face and name, then their teams and roles. */
+const PersonHeading = ({
+  model,
+  name,
+}: {
+  model: PersonDetailModel;
+  name: string;
+}) => (
+  <View style={styles.header}>
+    <PersonAvatar
+      name={name}
+      photoUrl={model.detail?.person.photoThumbnailUrl}
+      size="hero"
+    />
+    <View style={styles.headerText}>
+      <AppText accessibilityRole="header" font="heroTitle">
+        {name}
+      </AppText>
+      {model.subtitle === "" ? null : (
+        <AppText color={colors.inkSecondary} font="rowDetail">
+          {model.subtitle}
+        </AppText>
+      )}
+    </View>
+  </View>
+);
+
+/** How far down the page their name ends. */
+const HEADING_NAME_BOTTOM = 48;
+
+/** The person, scrolling. */
 const PersonBody = ({
   model,
   personId,
-  heading,
+  onHeadingHidden,
 }: {
   model: PersonDetailModel;
   personId: string;
-  heading?: ReactNode;
+  /** Told when their name scrolls under the header, and when it comes back. */
+  onHeadingHidden?: (isHidden: boolean) => void;
 }) => {
+  const headerHeight = useHeaderHeight();
   const pull = usePullToRefresh(model.refresh);
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
+      onScroll={
+        onHeadingHidden === undefined
+          ? undefined
+          : ({ nativeEvent }) => {
+              onHeadingHidden(
+                nativeEvent.contentOffset.y + headerHeight > HEADING_NAME_BOTTOM
+              );
+            }
+      }
       refreshControl={<RefreshControl {...pull} />}
+      scrollEventThrottle={32}
       style={styles.scroll}
       testID={peopleTestIds.person(personId)}
     >
-      {heading}
+      {model.name === null ? null : (
+        <PersonHeading model={model} name={model.name} />
+      )}
       <Body model={model} />
     </ScrollView>
   );
@@ -796,21 +855,7 @@ const PersonBody = ({
 /** A person beside the list on iPad. Mount it with the person's id as its key. */
 export const PersonPane = ({ personId }: { personId: string }) => {
   const model = usePersonDetail(personId, null);
-  return (
-    <PersonBody
-      heading={
-        model.name === null ? null : (
-          <View style={styles.heading}>
-            <AppText accessibilityRole="header" font="heroTitle">
-              {model.name}
-            </AppText>
-          </View>
-        )
-      }
-      model={model}
-      personId={personId}
-    />
-  );
+  return <PersonBody model={model} personId={personId} />;
 };
 
 /**
@@ -827,14 +872,14 @@ export const PersonScreen = () => {
   const model = usePersonDetail(personId, parseMonthParam(params.month));
   const openPlanningCenter = useOpenPlanningCenterPerson();
   const title = model.name ?? "";
+  const [isHeadingHidden, setIsHeadingHidden] = useState(false);
   return (
     <>
       <Stack.Screen
         options={{
           title,
-          headerLargeTitleEnabled: true,
-          headerTitleStyle: { color: colors.ink },
-          headerLargeTitleStyle: { color: colors.ink },
+          // The page itself leads with their name, so the header takes over once it's gone.
+          headerTitle: isHeadingHidden ? title : "",
           unstable_headerRightItems: () => [
             {
               type: "button",
@@ -858,7 +903,11 @@ export const PersonScreen = () => {
           />
         </View>
       ) : (
-        <PersonBody model={model} personId={personId} />
+        <PersonBody
+          model={model}
+          onHeadingHidden={setIsHeadingHidden}
+          personId={personId}
+        />
       )}
     </>
   );

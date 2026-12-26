@@ -1,5 +1,4 @@
 import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
-import { ListMusic } from "lucide-react";
 
 import { EditSequence } from "@/components/songs/edit-sequence";
 import { SectionCard } from "@/components/songs/song-card";
@@ -26,7 +25,6 @@ export const SequenceCard = ({
   return (
     <SectionCard
       label="Sequence"
-      icon={ListMusic}
       action={
         canEdit ? (
           <EditSequence

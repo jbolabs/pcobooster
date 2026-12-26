@@ -51,12 +51,12 @@ export const PersonMonthCalendar = ({
   );
   return (
     <div>
-      <div className="text-muted-foreground grid grid-cols-7 gap-0.5 pb-1.5 text-center text-xs">
+      <div className="text-muted-foreground grid grid-cols-7 gap-1 pb-1.5 text-center text-xs">
         {weekDayNames.map((dayName) => (
           <div key={dayName}>{dayName.slice(0, 2)}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-0.5">
+      <div className="grid grid-cols-7 gap-1">
         {calendarCells.map((cell) => {
           if (cell.day === null) {
             return (

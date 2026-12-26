@@ -2,8 +2,7 @@ appId: com.pcobooster.ios
 ---
 # A song opened from a set shows the chart in that plan's key, not the arrangement's first.
 - tapOn: "Songs"
-- tapOn:
-    id: "songs-sets"
+- tapOn: "Sets"
 - scrollUntilVisible:
     element:
       id: "set-song-88126091304"

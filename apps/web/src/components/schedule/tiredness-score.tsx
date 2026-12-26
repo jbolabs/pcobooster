@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 const tirednessText: Record<TirednessLevel, string> = {
   rested: "text-foreground",
-  busy: "text-status-scheduled",
-  tired: "text-status-declined",
+  busy: "text-foreground",
+  tired: "text-foreground",
 };
 
 /** How tired someone is, 0 to 100, and the word for it. */

@@ -4,7 +4,6 @@ import type {
 } from "@pcobooster/contracts/http/chord-charts";
 import { songNotes } from "@pcobooster/planning-center-models/song-detail";
 import type { SongNote } from "@pcobooster/planning-center-models/song-detail";
-import { NotebookText } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { EditNotes } from "@/components/songs/edit-notes";
@@ -96,7 +95,6 @@ export const NoteCards = ({
         <SectionCard
           key={`${note.source}-${note.text}`}
           label={`${note.source} notes`}
-          icon={NotebookText}
           action={note.source === "Arrangement" ? edit : undefined}
         >
           <NoteText note={note} />

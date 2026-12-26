@@ -4,6 +4,7 @@ import {
   background,
   environment,
   listSectionMargins,
+  listSectionSpacing,
   listStyle,
   refreshable,
   scrollContentBackground,
@@ -145,6 +146,7 @@ export const PlanRunSheet = ({
         <List
           modifiers={[
             listStyle("insetGrouped"),
+            listSectionSpacing(0),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             environment("editMode", reordering ? "active" : "inactive"),
@@ -158,7 +160,7 @@ export const PlanRunSheet = ({
             <NativeLabel font="meta">{access.notice}</NativeLabel>
           )}
           <Section
-            modifiers={[listSectionMargins({ edges: "top", length: 16 })]}
+            modifiers={[listSectionMargins({ edges: "top", length: 8 })]}
           >
             <SummaryRow
               items={items}
@@ -166,6 +168,10 @@ export const PlanRunSheet = ({
               plan={plan.data}
               savedSet={savedSet}
             />
+          </Section>
+          <Section
+            modifiers={[listSectionMargins({ edges: "top", length: 8 })]}
+          >
             <List.ForEach
               data={items}
               keyExtractor={(item) => item.id}

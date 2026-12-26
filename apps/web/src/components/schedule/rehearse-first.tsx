@@ -1,7 +1,6 @@
 import { rehearseReasons } from "@pcobooster/planning-center-models/rehearse-first";
 import type { Rehearsal } from "@pcobooster/planning-center-models/rehearse-first";
 import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
-import { Drum } from "lucide-react";
 
 import {
   NewToEverySongMark,
@@ -67,7 +66,7 @@ export const RehearsePanel = ({
 }) =>
   rehearsal === null ? null : (
     <Panel>
-      <PanelHeading icon={<Drum />} title="Rehearse first" />
+      <PanelHeading title="Rehearse first" />
       <PanelBody>
         <PanelSection>
           <RehearseList rehearsal={rehearsal} surface="screen" />

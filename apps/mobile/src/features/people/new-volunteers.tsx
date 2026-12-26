@@ -19,7 +19,7 @@ import { assignHref } from "../plan/reads";
 import { SEPARATOR } from "./dashboard";
 import { useOpenPerson } from "./person-selection";
 import { peopleTestIds } from "./routes";
-import { formatDayKey, formatWeekdayDayKey } from "./team-health";
+import { formatWeekdayDayKey } from "./team-health";
 import { useNextOpenPlan } from "./use-new-volunteers";
 import type { NewVolunteer } from "./use-new-volunteers";
 
@@ -28,30 +28,33 @@ const SHOWN_AT_FIRST = 3;
 const AVATAR_INSET = Spacing.lg + 32 + Spacing.md;
 
 const styles = StyleSheet.create({
-  /** Under the text, so a long name or a large text size never squeezes it. */
-  action: {
-    alignItems: "flex-start",
+  action: { paddingRight: Spacing.lg },
+  /** Under the text at large text sizes, which it would squeeze. */
+  actionWide: {
+    alignItems: "stretch",
     paddingBottom: Spacing.md,
-    paddingLeft: AVATAR_INSET,
-    paddingRight: Spacing.lg,
+    paddingLeft: Spacing.lg,
   },
-  actionWide: { alignItems: "stretch", paddingLeft: Spacing.lg },
   card: { marginHorizontal: Spacing.lg },
   highlighted: { backgroundColor: colors.surfaceHighlight },
   more: { alignItems: "flex-start", paddingHorizontal: Spacing.lg },
   person: {
     alignItems: "center",
     flexDirection: "row",
+    flexGrow: 1,
+    flexShrink: 1,
     gap: Spacing.md,
     minHeight: Metrics.minimumTapTarget + Spacing.sm,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + 2,
   },
+  row: { alignItems: "center", flexDirection: "row" },
+  rowStacked: { alignItems: "stretch", flexDirection: "column" },
   section: { gap: Spacing.sm },
   text: { flex: 1, gap: Spacing.xxs },
 });
 
-/** Opens Assign at their position on the next date they can serve, or says there is none. */
+/** Opens Assign at their position on the next date they can serve; nothing without one. */
 const ScheduleButton = ({
   volunteer: { member, position },
   serviceTypeId,
@@ -64,19 +67,13 @@ const ScheduleButton = ({
   const zone = useOrgTimeZone();
   const largeText = useIsAccessibilitySize();
   const plan = useNextOpenPlan(member, serviceTypeId);
-  if (plan === undefined) {
+  if (plan === undefined || plan === null) {
     return null;
-  }
-  if (plan === null) {
-    return (
-      <AppText color={colors.inkSecondary} font="meta">
-        No open date in the next 30 days
-      </AppText>
-    );
   }
   return (
     <PillButton
-      kind="outline"
+      accessibilityHint={`On ${formatCalendarDateLabel(plan.sortDate, zone, "weekdayMonthDay")}`}
+      kind="secondary"
       onPress={() => {
         router.push(
           navigationPath(
@@ -88,10 +85,9 @@ const ScheduleButton = ({
           )
         );
       }}
-      size="small"
       testID={peopleTestIds.scheduleNew(member.id)}
+      title="Schedule"
       wide={largeText}
-      title={`Schedule ${formatCalendarDateLabel(plan.sortDate, zone, "monthDay")}`}
     />
   );
 };
@@ -107,14 +103,12 @@ const VolunteerRow = ({
   const largeText = useIsAccessibilitySize();
   const {
     member,
-    joinedOn,
     nextServingOn,
     position: { serviceTypeId },
   } = volunteer;
   const selected = selectedId === member.id;
-  const serving = describeNewVolunteer(volunteer);
-  const dates = [
-    `Joined ${formatDayKey(joinedOn)}`,
+  const line = [
+    describeNewVolunteer(volunteer),
     nextServingOn === null
       ? null
       : `Next ${formatWeekdayDayKey(nextServingOn)}`,
@@ -126,37 +120,45 @@ const VolunteerRow = ({
       {separated ? (
         <Hairline color={colors.hairlineSubtle} inset={AVATAR_INSET} />
       ) : null}
-      <Pressable
-        accessibilityHint="Shows their serving, month, and blockouts"
-        accessibilityLabel={`${member.name}, ${serving}, ${dates}`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={() => {
-          open(member.id);
-        }}
-        style={({ pressed }) => [
-          styles.person,
-          pressed ? styles.highlighted : null,
-        ]}
+      <View
+        key={largeText ? "stacked" : "beside"}
+        style={[styles.row, largeText ? styles.rowStacked : null]}
       >
-        <PersonAvatar name={member.name} photoUrl={member.photoThumbnailUrl} />
-        <View style={styles.text}>
-          <AppText color={colors.ink} font="rowTitleEmphasized">
-            {member.name}
-          </AppText>
-          <AppText color={colors.inkSecondary} font="meta">
-            {serving}
-          </AppText>
-          <AppText color={colors.inkSecondary} font="meta" tabular>
-            {dates}
-          </AppText>
-        </View>
-      </Pressable>
-      {nextServingOn === null && serviceTypeId !== null ? (
-        <View style={[styles.action, largeText ? styles.actionWide : null]}>
-          <ScheduleButton serviceTypeId={serviceTypeId} volunteer={volunteer} />
-        </View>
-      ) : null}
+        <Pressable
+          accessibilityHint="Shows their serving, month, and blockouts"
+          accessibilityLabel={`${member.name}, ${line}`}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          onPress={() => {
+            open(member.id);
+          }}
+          style={({ pressed }) => [
+            styles.person,
+            pressed ? styles.highlighted : null,
+          ]}
+        >
+          <PersonAvatar
+            name={member.name}
+            photoUrl={member.photoThumbnailUrl}
+          />
+          <View style={styles.text}>
+            <AppText color={colors.ink} font="rowTitle">
+              {member.name}
+            </AppText>
+            <AppText color={colors.inkSecondary} font="meta" tabular>
+              {line}
+            </AppText>
+          </View>
+        </Pressable>
+        {nextServingOn === null && serviceTypeId !== null ? (
+          <View style={[styles.action, largeText ? styles.actionWide : null]}>
+            <ScheduleButton
+              serviceTypeId={serviceTypeId}
+              volunteer={volunteer}
+            />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 };

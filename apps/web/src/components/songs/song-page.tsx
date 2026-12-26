@@ -21,7 +21,7 @@ import type {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, FileMusic } from "lucide-react";
+import { FileMusic } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -240,12 +240,7 @@ const ScheduleCard = ({
       );
   }
   return (
-    <SectionCard
-      label="Schedule"
-      icon={CalendarDays}
-      summary={summary}
-      action={action}
-    >
+    <SectionCard label="Schedule" summary={summary} action={action}>
       {body}
     </SectionCard>
   );

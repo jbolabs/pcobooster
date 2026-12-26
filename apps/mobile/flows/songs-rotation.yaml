@@ -2,9 +2,8 @@ appId: com.pcobooster.ios
 ---
 # Rotation against fixtures: songs by how often they were played, each one a tap away.
 - tapOn: "Songs"
-- tapOn:
-    id: "songs-rotation"
-- assertVisible: "Since .*, times played"
+- tapOn: "Rotation"
+- assertVisible: ".*since .*, times played|Since .*, times played"
 - takeScreenshot: songs-rotation
 - scrollUntilVisible:
     element:
@@ -13,3 +12,9 @@ appId: com.pcobooster.ios
     id: "rotation-earlier"
 - assertVisible:
     id: "rotation-list"
+- scrollUntilVisible:
+    element: "Search songs"
+    direction: UP
+- tapOn: "Search songs"
+- inputText: "zzz"
+- assertVisible: "No songs match.*"

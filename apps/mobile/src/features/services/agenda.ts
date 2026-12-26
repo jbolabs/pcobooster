@@ -93,31 +93,6 @@ export const visibleRows = ({
   );
 };
 
-/** Upcoming plans the signed-in person is on, within the window ("Your services"). */
-export const myRows = ({
-  upcoming,
-  window,
-  myPlanIds,
-  timeZone,
-  now,
-}: {
-  readonly upcoming: readonly ServicePlanRow[];
-  readonly window: ServicesWindow;
-  readonly myPlanIds: ReadonlySet<string>;
-  readonly timeZone: string;
-  readonly now: Date;
-}): ServicePlanRow[] => {
-  const range = windowRange[window];
-  if (range === null) {
-    return [];
-  }
-  return upcoming.filter(
-    (row) =>
-      myPlanIds.has(row.planId) &&
-      isInDateWindow(row.sortDate, range, timeZone, now)
-  );
-};
-
 const INLINE_NAME_LIMIT = 2;
 
 /** "All service types", one or two names, or "3 service types" (the web's filter label). */

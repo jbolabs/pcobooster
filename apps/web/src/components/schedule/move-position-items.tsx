@@ -48,7 +48,7 @@ export const MovePositionItems = ({
           >
             <span className="min-w-0 flex-1">{target.name}</span>
             {target.openCount === 0 ? null : (
-              <span className="text-status-declined shrink-0 text-xs tabular-nums">
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 {target.openCount} open
               </span>
             )}

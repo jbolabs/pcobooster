@@ -6,10 +6,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { serviceRanLength } from "@pcobooster/planning-center-models/plan-item-cues";
-import {
-  formatTimeOfDay,
-  summarizeOrder,
-} from "@pcobooster/planning-center-models/plan-overview";
+import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { serviceLengths } from "@pcobooster/planning-center-models/service-parts";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { Plan, PlanItem } from "@pcobooster/planning-center-models/types";
@@ -18,12 +15,6 @@ import type { ReactNode } from "react";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
-import { CARD_HEADER_TINT } from "../../../components/card-header";
-import {
-  resolvedTokenColor,
-  tintedTokenColor,
-  useColorVariant,
-} from "../../../design/colors";
 import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { offlineLabel } from "../../practice/offline-label";
@@ -31,7 +22,7 @@ import type { SavedSetControls } from "../../practice/use-saved-set";
 import { NativeLabel } from "../native-label";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
-import { fitLabel, lengthLabel, summaryCounts } from "./formatting";
+import { fitLabel, lengthLabel } from "./formatting";
 import { usePastRunSheets } from "./use-usual-length";
 
 /** Whether the service is today or later, so its plan can still be cut to fit. */
@@ -62,24 +53,34 @@ const useRealLength = (
   return likely === null ? null : { length: likely, hasRun: false };
 };
 
-const RealLength = ({
-  length,
-  hasRun,
+/** "15:30 to spare", "2:00 too long", "likely 61:40", or two of them. */
+const Fit = ({
+  fit,
+  real,
   slot,
 }: {
-  length: number;
-  hasRun: boolean;
+  fit: ReturnType<typeof fitLabel>;
+  real: ReturnType<typeof useRealLength>;
   slot: number | null;
 }) => {
-  const fit = hasRun ? null : fitLabel(length, slot);
-  const label = `${hasRun ? "ran" : "likely"} ${lengthLabel(length)}`;
-  return fit?.isOver === true ? (
-    <NativeLabel font="footnote" color="statusDeclinedText" tabular>
-      {`${label}, ${fit.text}`}
-    </NativeLabel>
-  ) : (
-    <NativeLabel font="footnote" color="inkSecondary" tabular>
-      {label}
+  const realFit =
+    real === null || real.hasRun ? null : fitLabel(real.length, slot);
+  const isOver = fit?.isOver === true || realFit?.isOver === true;
+  const parts = [
+    ...(fit === null ? [] : [fit.text]),
+    ...(real === null
+      ? []
+      : [`${real.hasRun ? "ran" : "likely"} ${lengthLabel(real.length)}`]),
+    // Planned to fit and likely not to is worth its own words.
+    ...(realFit?.isOver === true && fit?.isOver !== true ? [realFit.text] : []),
+  ];
+  return parts.length === 0 ? null : (
+    <NativeLabel
+      font="footnote"
+      color={isOver ? "statusDeclinedText" : "inkSecondary"}
+      tabular
+    >
+      {parts.join(", ")}
     </NativeLabel>
   );
 };
@@ -104,46 +105,34 @@ const Ends = ({
     </HStack>
   );
 
-/** Whether one service fits its time, named by when it starts if the order holds several. */
-const FitLine = ({
-  length: { time, items, planned, slot, isComplete },
+/** How long one service is planned and whether it fits its time. */
+const LengthLine = ({
+  length: { items, planned, slot, isComplete },
+  label,
   serviceTypeId,
   canStillChange,
 }: {
   length: ServiceLength;
+  label: string;
   serviceTypeId: string;
   canStillChange: boolean;
 }) => {
-  const timeZone = useOrgTimeZone();
   const real = useRealLength(items, serviceTypeId, canStillChange);
   const measured =
     planned === 0 || !canStillChange ? null : fitLabel(planned, slot);
   // Time looks spare that a song without a length will take.
   const fit = measured?.isOver === false && !isComplete ? null : measured;
-  if (fit === null && real === null && (time === null || planned === 0)) {
-    return null;
-  }
-  const service =
-    time === null
-      ? []
-      : [
-          `${formatTimeOfDay(time.startsAt, timeZone)} · ${lengthLabel(planned)}`,
-        ];
   return (
     <Ends>
-      <NativeLabel
-        font="footnote"
-        color={fit?.isOver === true ? "statusDeclinedText" : "inkSecondary"}
-        tabular
-      >
-        {[...service, ...(fit === null ? [] : [fit.text])].join(", ")}
+      <NativeLabel font="footnote" color="inkSecondary" tabular>
+        {label}
       </NativeLabel>
-      {real === null ? null : <RealLength {...real} slot={slot} />}
+      <Fit fit={fit} real={real} slot={slot} />
     </Ends>
   );
 };
 
-/** What the order holds and how long it runs, as the card's first row. */
+/** How long the order runs and whether that fits, above it; each service on its own line. */
 export const SummaryRow = ({
   items,
   ids,
@@ -155,46 +144,31 @@ export const SummaryRow = ({
   plan: Plan | null | undefined;
   savedSet: SavedSetControls | null;
 }) => {
-  const variant = useColorVariant();
+  const timeZone = useOrgTimeZone();
   const times = useQuery(planReads.times(useProductClient(), ids));
   const canStillChange = useCanStillChange(plan?.sortDate);
-  const order = summarizeOrder(items);
   const lengths = serviceLengths(items, times.data ?? []);
+  const saved = offlineLabel(savedSet);
   return (
     <VStack
       alignment="leading"
-      spacing={2}
+      spacing={4}
       modifiers={[
-        listRowInsets({ top: 8, leading: 16, trailing: 16, bottom: 8 }),
+        listRowInsets({ top: 0, leading: 16, trailing: 16, bottom: 0 }),
         listRowSeparator("hidden"),
-        listRowBackground(
-          // Only one tinted row at a time: a section header below brings its own tint.
-          items[0]?.itemType === "header"
-            ? resolvedTokenColor("surfaceCard", variant)
-            : tintedTokenColor(
-                "surfaceMuted",
-                "surfaceCard",
-                variant,
-                CARD_HEADER_TINT
-              )
-        ),
+        listRowBackground("clear"),
       ]}
     >
-      <Ends>
-        <NativeLabel font="subheadline" weight="semibold">
-          {[
-            summaryCounts(order.songs.length, order.itemCount),
-            ...offlineLabel(savedSet),
-          ].join(" · ")}
-        </NativeLabel>
-        <NativeLabel font="subheadline" color="inkSecondary" tabular>
-          {lengthLabel(order.serviceLength)}
-        </NativeLabel>
-      </Ends>
-      {lengths.map((length) => (
-        <FitLine
+      {lengths.map((length, index) => (
+        <LengthLine
           key={length.time?.id ?? "all"}
           length={length}
+          label={[
+            length.time === null
+              ? `${lengthLabel(length.planned)} planned`
+              : `${formatTimeOfDay(length.time.startsAt, timeZone)}, ${lengthLabel(length.planned)} planned`,
+            ...(index === 0 ? saved : []),
+          ].join(" · ")}
           serviceTypeId={ids.serviceTypeId}
           canStillChange={canStillChange}
         />

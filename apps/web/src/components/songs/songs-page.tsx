@@ -413,14 +413,14 @@ const SongsToolbar = ({
     className={cn(
       "grid gap-2 max-md:-mt-1",
       onAdd === null
-        ? "lg:grid-cols-[minmax(0,1fr)_auto_auto]"
-        : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+        ? "lg:grid-cols-[20rem_auto_auto]"
+        : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[20rem_auto_auto_minmax(0,1fr)]"
     )}
   >
     {children}
     {onAdd === null ? null : (
       <Button
-        className="max-lg:col-start-2 max-lg:row-start-1 max-md:w-9 max-md:pointer-coarse:w-11"
+        className="max-lg:col-start-2 max-lg:row-start-1 max-md:w-9 lg:justify-self-end max-md:pointer-coarse:w-11"
         onClick={onAdd}
       >
         <Plus aria-hidden />

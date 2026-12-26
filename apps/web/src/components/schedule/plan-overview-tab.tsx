@@ -193,7 +193,7 @@ const PlanSongsCard = ({
     groups,
     times,
   });
-  // Only compares: the change itself is on the Plan tab, and counts as seen there.
+  // Only compares: the change itself is on the Order tab, and counts as seen there.
   const compareSongs = useCompareSongs();
   return (
     <SongsCard

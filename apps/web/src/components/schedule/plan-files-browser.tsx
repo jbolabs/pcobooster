@@ -607,7 +607,6 @@ export const PlanFilesBrowser = (props: Props) => (
     ) : (
       <Panel>
         <PanelHeading
-          icon={<Files />}
           title="Files"
           action={
             <DialogTrigger render={<Button variant="ghost" size="sm" />}>

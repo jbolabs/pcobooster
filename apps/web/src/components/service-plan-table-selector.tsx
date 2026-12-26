@@ -20,6 +20,7 @@ import { NoResultsNotice } from "@/components/no-results-notice";
 import { PageScrollArea } from "@/components/page-shell";
 import { NewPlanButton } from "@/components/schedule/new-plan-button";
 import { PlanAgendaSkeleton } from "@/components/schedule/schedule-skeletons";
+import { SectionHeader, Toolbar } from "@/components/section-header";
 import { ServiceTypeMultiSelect } from "@/components/service-type-multi-select";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -102,7 +103,7 @@ const scheduledMarks: Record<
   confirmed: {
     text: "You’re on",
     description: "you are scheduled",
-    className: "text-status-confirmed",
+    className: "text-muted-foreground",
     dotClassName: "bg-status-confirmed-bright",
   },
   pending: {
@@ -625,7 +626,7 @@ export const ServicePlanTableSelector = ({
   };
   return (
     <div className="flex flex-col gap-4 md:h-full md:min-h-0">
-      <h1 className="sr-only">Services</h1>
+      <SectionHeader title="Services" />
       {error !== null && hasPlans ? (
         <LoadErrorAlert
           title="Couldn’t load some services"
@@ -635,41 +636,47 @@ export const ServicePlanTableSelector = ({
         />
       ) : null}
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
-        <div className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 max-md:-mt-2 md:static md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:pb-1 lg:flex-nowrap">
-          <InputGroup className="w-full lg:min-w-0 lg:flex-1">
-            <InputGroupAddon>
-              <Search />
-            </InputGroupAddon>
-            <InputGroupInput
-              {...pageSearchProps}
-              enterKeyHint="search"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={searchValue}
-              onChange={(event) => {
-                setSearchValue(event.target.value);
-              }}
-              placeholder="Search plans, series, or dates"
-              aria-label="Search services and plans"
-            />
-          </InputGroup>
-
-          <div className="min-w-28 flex-1 lg:w-45 lg:flex-none">
-            <ServiceTypeMultiSelect
-              options={serviceTypes ?? []}
+        <div className="bg-background sticky top-0 z-10 -mx-4 px-4 py-2 max-md:-mt-2 md:static md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:pb-1">
+          <Toolbar
+            search={
+              <InputGroup>
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
+                  {...pageSearchProps}
+                  enterKeyHint="search"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={searchValue}
+                  onChange={(event) => {
+                    setSearchValue(event.target.value);
+                  }}
+                  placeholder="Search plans, series, or dates"
+                  aria-label="Search services and plans"
+                />
+              </InputGroup>
+            }
+            action={
+              <NewPlanButton
+                serviceTypes={serviceTypes ?? []}
+                shownServiceTypeIds={effectiveSelectedServiceTypeIds}
+              />
+            }
+          >
+            <div className="md:w-45">
+              <ServiceTypeMultiSelect
+                options={serviceTypes ?? []}
+                selectedIds={effectiveSelectedServiceTypeIds}
+                onChange={setSelectedServiceTypeIds}
+              />
+            </div>
+            <WeeksLink
               selectedIds={effectiveSelectedServiceTypeIds}
-              onChange={setSelectedServiceTypeIds}
+              serviceTypes={serviceTypes}
             />
-          </div>
-          <WeeksLink
-            selectedIds={effectiveSelectedServiceTypeIds}
-            serviceTypes={serviceTypes}
-          />
-          <NewPlanButton
-            serviceTypes={serviceTypes ?? []}
-            shownServiceTypeIds={effectiveSelectedServiceTypeIds}
-          />
+          </Toolbar>
         </div>
 
         <RequestsToAnswer count={requestsToAnswer} />

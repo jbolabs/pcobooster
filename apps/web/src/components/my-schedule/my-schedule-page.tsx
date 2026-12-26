@@ -14,7 +14,6 @@ import type {
   MyScheduleService,
 } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
-import { CalendarCheck, CalendarOff, MailQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 
@@ -31,6 +30,7 @@ import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
 import { SongsToLearn } from "@/components/my-schedule/songs-to-learn";
 import { PageShell } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { SectionHeader } from "@/components/section-header";
 import { Button } from "@/components/ui/button";
 import {
   Panel,
@@ -52,13 +52,11 @@ import { currentDate } from "@/lib/clock";
 import { ReplayMask } from "@/lib/replay-mask";
 
 const Section = ({
-  icon,
   title,
   count,
   action,
   children,
 }: {
-  icon: ReactNode;
   title: string;
   count?: number;
   action?: ReactNode;
@@ -66,7 +64,6 @@ const Section = ({
 }) => (
   <Panel>
     <PanelHeading
-      icon={icon}
       title={title}
       summary={count === undefined || count === 0 ? undefined : count}
       action={action}
@@ -135,7 +132,6 @@ const AcceptTogether = ({
   const isEvery = clear.length === requests.length;
   return (
     <Button
-      variant="ghost"
       size="sm"
       disabled={disabled}
       aria-label={isEvery ? undefined : `Accept ${clear.length} requests`}
@@ -249,11 +245,10 @@ export const MySchedulePage = () => {
 
   return (
     <PageShell>
-      <h1 className="sr-only">My schedule</h1>
+      <SectionHeader title="My schedule" />
       <div className={PAGE_GRID}>
         {requests.length > 0 ? (
           <Section
-            icon={<MailQuestionMark />}
             title="Waiting for your answer"
             count={requests.length}
             action={
@@ -305,11 +300,7 @@ export const MySchedulePage = () => {
             title="Couldn’t load your schedule"
             query={scheduleQuery}
           >
-            <Section
-              icon={<CalendarCheck />}
-              title="Coming up"
-              count={upcoming.length}
-            >
+            <Section title="Coming up" count={upcoming.length}>
               {rows(upcoming)}
               {loaded && confirmed.length === 0 ? (
                 <PanelSection>
@@ -330,11 +321,7 @@ export const MySchedulePage = () => {
             query={failedDatesQuery ?? blockoutsQuery}
           >
             {blockouts.length > 0 ? (
-              <Section
-                icon={<CalendarOff />}
-                title="Blocked"
-                count={blockouts.length}
-              >
+              <Section title="Blocked" count={blockouts.length}>
                 <PanelBody render={<ul />}>
                   {blockouts.map((blockout) => (
                     <BlockoutRow key={blockout.id} blockout={blockout} />

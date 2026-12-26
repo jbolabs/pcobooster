@@ -2,17 +2,13 @@ import {
   formatCalendarDateLabel,
   formatCalendarDayInTimeZone,
 } from "@pcobooster/planning-center-models/calendar";
-import {
-  formatDaySpan,
-  monthKeyOf,
-} from "@pcobooster/planning-center-models/my-schedule";
+import { formatDaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import { formatPlanDate } from "@pcobooster/planning-center-models/service-plans";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { showActionSheet } from "../../components/action-sheet";
-import { DayLabel, useDayColumnWidth } from "../../components/day-label";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
@@ -23,6 +19,9 @@ import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 import type { MyScheduleModel } from "./use-my-schedule";
 import { useRowTimes } from "./use-row-times";
+
+/** Fits "Wed, Sep 30" at the default text size. */
+const DAY_WIDTH = 86;
 
 const styles = StyleSheet.create({
   actions: {
@@ -44,14 +43,58 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   link: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
-  open: { alignItems: "baseline", flexDirection: "row", gap: Spacing.lg },
+  open: { alignItems: "baseline", flexDirection: "row", gap: Spacing.md },
   openFull: { flex: 1 },
-  openStacked: { flexDirection: "column", gap: Spacing.xs },
+  openStacked: {
+    alignItems: "flex-start",
+    flexDirection: "column",
+    gap: Spacing.xxs,
+  },
   pressed: { opacity: 0.6 },
   stacked: { alignItems: "flex-start", flexDirection: "column" },
   text: { flex: 1, gap: Spacing.xxs },
   textStacked: { gap: Spacing.xxs },
 });
+
+/** Gives each position its own row, to answer apart. */
+const MoreButton = ({
+  entry,
+  isPending,
+  onSeparate,
+}: {
+  entry: MyScheduleEntry;
+  isPending: boolean;
+  onSeparate: () => void;
+}) => {
+  const isAccessibilitySize = useIsAccessibilitySize();
+  return (
+    <PillButton
+      // The round button keeps its size as text grows, so large text gets a word.
+      iconOnly={!isAccessibilitySize}
+      kind="secondary"
+      onPress={() => {
+        showActionSheet(
+          {
+            cancelButtonIndex: 1,
+            options: [
+              isPending ? "Answer separately" : "Decline separately",
+              "Cancel",
+            ],
+          },
+          (index) => {
+            if (index === 0) {
+              onSeparate();
+            }
+          }
+        );
+      }}
+      size={isPending ? "regular" : "small"}
+      symbol={isAccessibilitySize ? undefined : "more"}
+      testID={myScheduleTestIds.more(entry.id)}
+      title={isAccessibilitySize ? "More" : `More for ${entry.serviceTypeName}`}
+    />
+  );
+};
 
 /** One service the person is on or asked to be on, answered in place for every position there. */
 export const ScheduleEntryRow = ({
@@ -59,6 +102,7 @@ export const ScheduleEntryRow = ({
   positions,
   isOnScreen,
   note,
+  acceptsAlone,
   onOpen,
   onAccept,
   onDecline,
@@ -68,6 +112,8 @@ export const ScheduleEntryRow = ({
   isOnScreen: boolean;
   /** What else is on that day, when it matters to the answer. */
   note: string | null;
+  /** The only request, so accepting it is the screen's main button. */
+  acceptsAlone: boolean;
   onOpen: () => void;
   onAccept: () => void;
   onDecline: () => void;
@@ -76,16 +122,20 @@ export const ScheduleEntryRow = ({
 }) => {
   const timeZone = useOrgTimeZone();
   const isAccessibilitySize = useIsAccessibilitySize();
-  // Beside the text the buttons line up with it; large text needs the row's whole width.
-  const inset = useDayColumnWidth() + Spacing.lg;
+  const { fontScale } = useWindowDimensions();
+  const dayWidth = DAY_WIDTH * Math.max(1, fontScale);
   const today = formatCalendarDayInTimeZone(useClock().now(), timeZone);
   const day = formatCalendarDayInTimeZone(entry.sortDate, timeZone);
   const isPending = entry.status === "pending";
+  // A request reads top to bottom, with room for its answer; what is coming up lines up its days.
+  const isStacked = isPending || isAccessibilitySize;
+  // Beside the text the buttons line up with it; under it they need the row's whole width.
+  const inset = isStacked ? 0 : dayWidth + Spacing.md;
   // A second button beside the text would squeeze it.
   const actionsBelow = isPending || isAccessibilitySize || positions.length > 1;
   const decline = (
     <PillButton
-      kind="secondary"
+      kind="plain"
       onPress={onDecline}
       size={isPending ? "regular" : "small"}
       testID={myScheduleTestIds.decline(entry.id)}
@@ -101,33 +151,7 @@ export const ScheduleEntryRow = ({
   ];
   const more =
     positions.length === 1 ? null : (
-      <PillButton
-        // The round button keeps its size as text grows, so large text gets a word.
-        iconOnly={!isAccessibilitySize}
-        kind="secondary"
-        onPress={() => {
-          showActionSheet(
-            {
-              cancelButtonIndex: 1,
-              options: [
-                isPending ? "Answer separately" : "Decline separately",
-                "Cancel",
-              ],
-            },
-            (index) => {
-              if (index === 0) {
-                onSeparate();
-              }
-            }
-          );
-        }}
-        size={isPending ? "regular" : "small"}
-        symbol={isAccessibilitySize ? undefined : "more"}
-        testID={myScheduleTestIds.more(entry.id)}
-        title={
-          isAccessibilitySize ? "More" : `More for ${entry.serviceTypeName}`
-        }
-      />
+      <MoreButton entry={entry} isPending={isPending} onSeparate={onSeparate} />
     );
   const { services, lines } = useRowTimes(
     { service: entry, positions },
@@ -147,15 +171,6 @@ export const ScheduleEntryRow = ({
       {text ?? " "}
     </AppText>
   ));
-  // The day column has no month, so a service in a later month names its date.
-  const when = [
-    monthKeyOf(day) === monthKeyOf(today)
-      ? ""
-      : formatCalendarDateLabel(entry.sortDate, timeZone, "monthDay"),
-    times,
-  ]
-    .filter((part) => part !== "")
-    .join(" · ");
   return (
     <View style={styles.entry}>
       <View style={styles.textStacked}>
@@ -177,17 +192,26 @@ export const ScheduleEntryRow = ({
             style={({ pressed }) => [
               styles.open,
               styles.openFull,
-              isAccessibilitySize ? styles.openStacked : null,
+              isStacked ? styles.openStacked : null,
               pressed ? styles.pressed : null,
             ]}
           >
-            <DayLabel date={entry.sortDate} isToday={day === today} />
-            <View
-              style={isAccessibilitySize ? styles.textStacked : styles.text}
+            <AppText
+              color={
+                day === today ? colors.statusInfoText : colors.inkSecondary
+              }
+              font="rowDetail"
+              style={isStacked ? null : { width: dayWidth }}
+              tabular
             >
-              <AppText font="rowTitleEmphasized">
-                {entry.serviceTypeName}
-              </AppText>
+              {formatCalendarDateLabel(
+                entry.sortDate,
+                timeZone,
+                "weekdayMonthDay"
+              )}
+            </AppText>
+            <View style={isStacked ? styles.textStacked : styles.text}>
+              <AppText font="rowTitle">{entry.serviceTypeName}</AppText>
               {assignments.map((assignment) => (
                 <AppText
                   color={colors.inkSecondary}
@@ -197,9 +221,9 @@ export const ScheduleEntryRow = ({
                   {assignment}
                 </AppText>
               ))}
-              {when === "" ? null : (
+              {times === "" ? null : (
                 <AppText color={colors.inkSecondary} font="rowDetail" tabular>
-                  {when}
+                  {times}
                 </AppText>
               )}
               {actionsBelow ? timeLines : null}
@@ -223,14 +247,10 @@ export const ScheduleEntryRow = ({
         )}
       </View>
       {actionsBelow ? (
-        <View
-          style={[
-            styles.actions,
-            { paddingLeft: isAccessibilitySize ? 0 : inset },
-          ]}
-        >
+        <View style={[styles.actions, { paddingLeft: inset }]}>
           {isPending ? (
             <PillButton
+              kind={acceptsAlone ? "primary" : "secondary"}
               onPress={onAccept}
               testID={myScheduleTestIds.accept(entry.id)}
               title="Accept"
@@ -271,7 +291,7 @@ export const BlockoutRow = ({
         accessible
         style={isAccessibilitySize ? styles.textStacked : styles.text}
       >
-        <AppText font="rowTitleEmphasized" tabular>
+        <AppText font="rowTitle" tabular>
           {formatDaySpan(blockout)}
         </AppText>
         {detail === "" ? null : (
@@ -282,7 +302,7 @@ export const BlockoutRow = ({
       </View>
       {repeats ? null : (
         <PillButton
-          kind="secondary"
+          kind="plain"
           onPress={onUnblock}
           size="small"
           testID={myScheduleTestIds.unblock(blockout.id)}

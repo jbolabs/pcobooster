@@ -14,8 +14,8 @@ type TirednessDays = PeopleDashboardPerson["tirednessDays"];
 
 const levelText: Record<TirednessLevel, string> = {
   rested: "text-foreground",
-  busy: "text-status-scheduled",
-  tired: "text-status-declined",
+  busy: "text-foreground",
+  tired: "text-foreground",
 };
 
 /** How tired someone is today, 0 to 100, with the days behind it on hover. */

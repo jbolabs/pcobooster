@@ -89,12 +89,10 @@ const PanelTitle = ({
 
 /** A panel's header for a page section: what it is, its one-line state, and a way in. */
 const PanelHeading = ({
-  icon,
   title,
   summary,
   action,
 }: {
-  icon?: React.ReactNode;
   title: React.ReactNode;
   summary?: React.ReactNode;
   action?: React.ReactNode;
@@ -102,14 +100,6 @@ const PanelHeading = ({
   // An action that would cover the title goes under it instead.
   <PanelHeader className="flex-wrap">
     <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
-      {icon === undefined ? null : (
-        <span
-          aria-hidden
-          className="text-muted-foreground shrink-0 [&_svg]:size-4"
-        >
-          {icon}
-        </span>
-      )}
       {/* A summary that doesn’t fit beside the title moves under it, and wraps there. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
         <h2 className="text-sm font-semibold tracking-tight">{title}</h2>

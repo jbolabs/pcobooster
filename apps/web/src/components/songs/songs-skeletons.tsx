@@ -2,6 +2,7 @@ import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { PageShell } from "@/components/page-shell";
+import { SectionHeader } from "@/components/section-header";
 import { SongPageHeaderSkeleton } from "@/components/songs/song-page-header";
 import {
   Panel,
@@ -39,7 +40,7 @@ export const SongRowsSkeleton = ({ rows }: { rows: number }) => (
 );
 
 /** The page's name, for screen readers: the app header already shows it. */
-export const SongsTitle = () => <h1 className="sr-only">Songs</h1>;
+export const SongsTitle = () => <SectionHeader title="Songs" />;
 
 /** One set's songs: the title, then its key at the edge. */
 export const SetSongsSkeleton = () => (

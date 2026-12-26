@@ -8,6 +8,9 @@ import { Metrics, Spacing } from "../design/metrics";
 /** How much of the muted surface tints a card's top row. */
 export const CARD_HEADER_TINT = 0.4;
 
+/** The same row in a list that draws no edge around its card, so the tint alone sets it apart. */
+export const LIST_HEADER_TINT = 0.7;
+
 const styles = StyleSheet.create({
   header: {
     alignItems: "center",

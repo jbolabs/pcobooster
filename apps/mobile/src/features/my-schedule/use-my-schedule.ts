@@ -28,17 +28,26 @@ import { PlanReconciler, realTimer } from "../plan/reconcile";
 import { myScheduleReads, withAnswer, withoutBlockedRequests } from "./data";
 import type { MyScheduleEntry } from "./data";
 
-/** Requests to answer, for the link on Services. */
-export const usePendingRequestCount = (enabled: boolean): number => {
+interface RequestsToAnswer {
+  readonly count: number;
+  readonly planIds: ReadonlySet<string>;
+}
+
+/** How many requests wait for an answer, and the plans they are on, for Services. */
+export const useRequestsToAnswer = (enabled: boolean): RequestsToAnswer => {
   const schedule = useQuery({
     ...myScheduleReads.schedule(useProductClient()),
     enabled,
   });
-  return enabled
+  const waiting = enabled
     ? joinPositions(schedule.data?.entries ?? []).filter(
         ({ service }) => service.status === "pending"
-      ).length
-    : 0;
+      )
+    : [];
+  return {
+    count: waiting.length,
+    planIds: new Set(waiting.map(({ service }) => service.planId)),
+  };
 };
 
 /** The person's requests, services, and blocked days, with writes that show at once. */

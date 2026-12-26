@@ -6,8 +6,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
-import type { ServicesAgenda } from "../services/use-services-agenda";
-import { unansweredHref, weeksHref, weeksTestIds } from "./routes";
+import { unansweredHref, weeksTestIds } from "./routes";
 
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.md, marginHorizontal: Spacing.lg },
@@ -52,22 +51,6 @@ const LinkCard = ({
         <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
       </Pressable>
     </SurfaceCard>
-  );
-};
-
-/** The way to who serves over the coming weeks, above the plans themselves. */
-export const WeeksLink = ({
-  agenda: { selectedIds, serviceTypes },
-}: {
-  agenda: Pick<ServicesAgenda, "selectedIds" | "serviceTypes">;
-}) => {
-  const serviceType = serviceTypes.all.find(({ id }) => selectedIds.has(id));
-  return serviceType === undefined ? null : (
-    <LinkCard
-      href={weeksHref(serviceType.id)}
-      testID={weeksTestIds.link}
-      title="Weeks"
-    />
   );
 };
 

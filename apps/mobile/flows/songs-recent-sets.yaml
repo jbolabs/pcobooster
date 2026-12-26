@@ -2,8 +2,7 @@ appId: com.pcobooster.ios
 ---
 # Sets against fixtures: what's coming up and what was played, each song a tap away.
 - tapOn: "Songs"
-- tapOn:
-    id: "songs-sets"
+- tapOn: "Sets"
 - assertVisible: "Coming up"
 - assertVisible:
     id: "set-881261004"

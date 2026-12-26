@@ -13,7 +13,6 @@ import type { Ref } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
-import { TradeWeeks } from "@/components/schedule/trade-weeks-dialog";
 import { WeekCountsLine } from "@/components/schedule/week-counts";
 import {
   positionColumnWidth,
@@ -38,7 +37,7 @@ import { isWaiting } from "@/lib/is-waiting";
 import { listNames } from "@/lib/list-names";
 import { loadFailureOf } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
-import { canReplaceOn } from "@/lib/schedule/upcoming";
+import { canReplaceOn, isSoon } from "@/lib/schedule/upcoming";
 
 // Opaque, so nothing shows through the name while the weeks scroll under it.
 const headingClassName =
@@ -212,13 +211,14 @@ const FoldedWeeks = ({
   teamId: string;
   weeks: readonly WeekPlan[];
 }) =>
-  weeks.map(({ plan, groups = [] }) => (
+  weeks.map(({ plan, dateKey, groups = [] }) => (
     <td
       key={plan.id}
       className={`${headingClassName} ${weekColumnWidth} text-muted-foreground px-2.5 text-xs tabular-nums`}
     >
       <WeekCountsLine
         counts={countWeek(groups.filter((group) => group.teamId === teamId))}
+        soon={isSoon(dateKey)}
       />
     </td>
   ));
@@ -260,42 +260,32 @@ export const WeeksTeamHeading = ({
         scope="rowgroup"
         className={`${headingClassName} ${positionColumnWidth} sticky left-0 z-10 px-3.5 py-2 text-left text-sm font-semibold`}
       >
-        <span className="flex flex-wrap items-center justify-between gap-x-1">
-          {onFold === undefined ? (
-            teamName
-          ) : (
-            <Item
-              size="row"
-              // The chevron sits in the margin, so the name lines up with those under it.
-              className="-my-1 -ml-3.5 w-auto pointer-fine:min-h-8"
-              render={
-                <button
-                  type="button"
-                  aria-expanded={!folded}
-                  aria-labelledby={nameId}
-                />
-              }
-              onClick={onFold}
-            >
-              <ChevronDown
-                aria-hidden
-                className={cn(
-                  "text-muted-foreground -mr-2 -ml-1 size-3 shrink-0 opacity-60",
-                  folded && "-rotate-90"
-                )}
+        {onFold === undefined ? (
+          teamName
+        ) : (
+          <Item
+            size="row"
+            // The chevron sits in the margin, so the name lines up with those under it.
+            className="-my-1 -ml-3.5 w-auto pointer-fine:min-h-8"
+            render={
+              <button
+                type="button"
+                aria-expanded={!folded}
+                aria-labelledby={nameId}
               />
-              <span id={nameId}>{teamName}</span>
-            </Item>
-          )}
-          {folded ? null : (
-            <TradeWeeks
-              serviceTypeId={serviceTypeId}
-              teamId={teamId}
-              teamName={teamName}
-              awayQuery={query}
+            }
+            onClick={onFold}
+          >
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                "text-muted-foreground -mr-2 -ml-1 size-3 shrink-0 opacity-60",
+                folded && "-rotate-90"
+              )}
             />
-          )}
-        </span>
+            <span id={nameId}>{teamName}</span>
+          </Item>
+        )}
       </th>
       {folded ? <FoldedWeeks teamId={teamId} weeks={weeks} /> : null}
       {folded || failure !== null

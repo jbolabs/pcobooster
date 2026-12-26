@@ -14,7 +14,12 @@ import { fontSize } from "../design/typography";
 import type { FontName, FontWeight, TextStyleName } from "../design/typography";
 import { Glyph } from "./glyph";
 
-export type PillKind = "primary" | "secondary" | "outline" | "destructive";
+export type PillKind =
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "plain"
+  | "destructive";
 export type PillSize = "small" | "regular" | "large";
 
 const sizes: Record<
@@ -61,6 +66,7 @@ const foreground: Record<PillKind, ColorValue> = {
   primary: colors.onInkFill,
   secondary: colors.ink,
   outline: colors.ink,
+  plain: colors.ink,
   destructive: colors.destructive,
 };
 
@@ -74,7 +80,8 @@ const background = (kind: PillKind, pressed: boolean): ColorValue => {
     case "secondary": {
       return pressed ? colors.surfaceHighlight : colors.surfaceSecondary;
     }
-    case "outline": {
+    case "outline":
+    case "plain": {
       return pressed ? colors.surfaceHighlight : "transparent";
     }
     case "destructive": {
@@ -162,8 +169,8 @@ interface PillButtonProps {
 
 /**
  * Capsule buttons for the content layer (inside cards, rows, and empty states), matching the web
- * variants: `primary` is the ink pill, `secondary` a quiet sage fill, `outline` a hairline
- * capsule, `destructive` red text on a soft red fill. Floating controls use glass instead
+ * variants: `primary` is the green pill, one a screen; `secondary` a quiet sage fill, `outline` a
+ * hairline capsule, `plain` the title alone, `destructive` red text on a soft red fill. Floating controls use glass instead
  * (`GlassButton`). Press feedback moves the button; the pressed fill changes instantly.
  */
 export const PillButton = ({

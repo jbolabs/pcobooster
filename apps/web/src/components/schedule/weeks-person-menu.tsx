@@ -75,6 +75,66 @@ export const WeeksPersonMenu = ({
           toast.error(message);
         }}
         trigger={trigger}
+        more={
+          <>
+            {replaceable && team !== undefined && isNonEmptyString(personId) ? (
+              <MovePositionItems
+                serviceTypeId={serviceTypeId}
+                group={team}
+                personId={personId}
+                positionId={position.id}
+                onMove={(to) => {
+                  void moveOnPlan(
+                    queryClient,
+                    {
+                      serviceTypeId,
+                      planId,
+                      from: position,
+                      person: { ...person, personId },
+                    },
+                    to
+                  );
+                }}
+              />
+            ) : null}
+            {replaceable && team !== undefined ? (
+              <DropdownMenuItem
+                onSelect={() => {
+                  setAdding(true);
+                }}
+              >
+                <UserPlus className="size-3.5" aria-hidden />
+                Add another
+              </DropdownMenuItem>
+            ) : null}
+            {canAddWeeks ? (
+              <DropdownMenuItem
+                onSelect={() => {
+                  setAddingWeeks(true);
+                }}
+              >
+                <CalendarPlus className="size-3.5" aria-hidden />
+                Choose weeks
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem
+              render={
+                <Link
+                  {...planSlotLink({
+                    serviceTypeId,
+                    planId,
+                    view: "assign",
+                    teamId: position.teamId,
+                    positionId: position.id,
+                  })}
+                />
+              }
+            >
+              <CalendarSearch className="size-3.5" aria-hidden />
+              Open in Lineup
+            </DropdownMenuItem>
+          </>
+        }
       >
         {replaceable ? (
           <DropdownMenuItem
@@ -86,62 +146,6 @@ export const WeeksPersonMenu = ({
             Replace
           </DropdownMenuItem>
         ) : null}
-        {replaceable && team !== undefined && isNonEmptyString(personId) ? (
-          <MovePositionItems
-            serviceTypeId={serviceTypeId}
-            group={team}
-            personId={personId}
-            positionId={position.id}
-            onMove={(to) => {
-              void moveOnPlan(
-                queryClient,
-                {
-                  serviceTypeId,
-                  planId,
-                  from: position,
-                  person: { ...person, personId },
-                },
-                to
-              );
-            }}
-          />
-        ) : null}
-        {replaceable && team !== undefined ? (
-          <DropdownMenuItem
-            onSelect={() => {
-              setAdding(true);
-            }}
-          >
-            <UserPlus className="size-3.5" aria-hidden />
-            Add another
-          </DropdownMenuItem>
-        ) : null}
-        {canAddWeeks ? (
-          <DropdownMenuItem
-            onSelect={() => {
-              setAddingWeeks(true);
-            }}
-          >
-            <CalendarPlus className="size-3.5" aria-hidden />
-            Choose weeks
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem
-          render={
-            <Link
-              {...planSlotLink({
-                serviceTypeId,
-                planId,
-                view: "assign",
-                teamId: position.teamId,
-                positionId: position.id,
-              })}
-            />
-          }
-        >
-          <CalendarSearch className="size-3.5" aria-hidden />
-          Open in Lineup
-        </DropdownMenuItem>
       </PlanPersonStatusMenu>
       {replaceable ? (
         <ReplacePersonDialog

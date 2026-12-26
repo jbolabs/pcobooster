@@ -211,9 +211,8 @@ export const FillLineupButton = ({
     <>
       {seats.length === 0 ? null : (
         <PillButton
-          title={`Fill ${seats.length} open ${seats.length === 1 ? "position" : "positions"}`}
-          symbol="reasonFresh"
-          kind="secondary"
+          title={`Fill ${seats.length} open`}
+          size="large"
           wide
           // Suggestions keep the seats they open with, so they wait for the final count.
           disabled={usual.isCounting}

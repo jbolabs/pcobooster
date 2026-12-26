@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import type { NativeStackNavigationOptions } from "expo-router";
+import type { ReactNode } from "react";
 
 import { colors } from "../design/colors";
 import { tabRootOptions } from "./tab-root-options";
@@ -14,9 +15,16 @@ const stackOptions: NativeStackNavigationOptions = {
   title: "",
 };
 
-/** One tab's stack, its root titled `title`. */
-export const TabStack = ({ title }: { title: string }) => (
+/** One tab's stack, its root titled `title`; children set options of its other routes. */
+export const TabStack = ({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}) => (
   <Stack screenOptions={stackOptions}>
     <Stack.Screen name="index" options={tabRootOptions(title)} />
+    {children}
   </Stack>
 );

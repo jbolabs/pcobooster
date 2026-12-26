@@ -30,26 +30,32 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: Spacing.xxs },
 });
 
+const mineLabels = {
+  confirmed: "you’re scheduled",
+  pending: "waiting for your answer",
+} as const;
+
 interface AgendaPlanRowProps {
   readonly row: ServicePlanRow;
   /** The day's first row carries the date; later rows keep its space. */
   readonly showsDay: boolean;
   readonly isToday: boolean;
-  readonly isScheduled: boolean;
+  /** The signed-in person's own part in it; null when they aren't on it. */
+  readonly mine: "confirmed" | "pending" | null;
   /** A plan this week, whose open spots and missing answers show once they are read. */
   readonly showsNeed: boolean;
   readonly onOpen: () => void;
 }
 
 /**
- * One plan in the agenda: its day, the service type, the plan and series titles, and a green dot
- * when the signed-in person is scheduled. The pressed fill shows instantly.
+ * One plan in the agenda: its day, the service type, the plan and series titles, and a dot
+ * when the signed-in person is on it, amber until they answer. The pressed fill shows instantly.
  */
 export const AgendaPlanRow = ({
   row,
   showsDay,
   isToday,
-  isScheduled,
+  mine,
   showsNeed,
   onOpen,
 }: AgendaPlanRowProps) => {
@@ -63,7 +69,7 @@ export const AgendaPlanRow = ({
     formatPlanDate(row.sortDate, timeZone),
     detail,
     need?.label ?? null,
-    isScheduled ? "you’re scheduled" : null,
+    mine === null ? null : mineLabels[mine],
   ]
     .filter((part) => part !== null)
     .join(", ");
@@ -89,7 +95,7 @@ export const AgendaPlanRow = ({
           >
             {row.serviceTypeName}
           </AppText>
-          {isScheduled ? <StatusDot size={8} tone="confirmed" /> : null}
+          {mine === null ? null : <StatusDot size={8} tone={mine} />}
         </View>
         {detail === null ? null : (
           <AppText

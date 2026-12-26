@@ -17,9 +17,9 @@ const candidateNameWidths = ["8rem", "10rem", "7rem", "9rem", "6rem", "11rem"];
 export const PlanHeaderSkeleton = () => (
   <header className="mb-1 shrink-0">
     <div className="flex min-w-0 items-center justify-between gap-3">
-      <div className="flex h-11 min-w-0 flex-1 flex-col justify-center gap-1.5 @4xl:h-8 @4xl:flex-row @4xl:items-center @4xl:justify-start @4xl:gap-3">
-        <Skeleton variant="control" className="h-5 w-40 @4xl:h-6 @4xl:w-56" />
-        <Skeleton variant="control" className="h-3.5 w-64 @4xl:h-6 @4xl:w-44" />
+      <div className="flex h-12.5 min-w-0 flex-1 flex-col justify-center gap-1.5">
+        <Skeleton variant="control" className="h-6 w-48" />
+        <Skeleton variant="control" className="h-3.5 w-64 max-w-full" />
       </div>
       <Skeleton variant="control" className="size-8 shrink-0" />
     </div>

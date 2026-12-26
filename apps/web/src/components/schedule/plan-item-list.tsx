@@ -32,15 +32,7 @@ import type {
   PlanItem,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import {
-  AlignLeft,
-  FileMusic,
-  History,
-  Music2,
-  Plus,
-  Trash2,
-  Type,
-} from "lucide-react";
+import { AlignLeft, FileMusic, Music2, Plus, Trash2, Type } from "lucide-react";
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
@@ -103,10 +95,9 @@ const RecentPlayHint = ({ days }: { days: number }) => (
   <HoverLabel
     label={`Played ${days === 1 ? "the day" : `${days} days`} before this plan`}
     trigger={
-      <span className="text-status-scheduled pointer-events-auto inline-flex shrink-0 items-center gap-1 text-xs" />
+      <span className="text-muted-foreground pointer-events-auto inline-flex shrink-0 items-center gap-1 text-xs" />
     }
   >
-    <History className="size-3" aria-hidden />
     {days < 7 ? `${days}d ago` : `${Math.round(days / 7)}w ago`}
   </HoverLabel>
 );

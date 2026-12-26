@@ -14,6 +14,7 @@ const symbols: Record<PositionIconId, AppSymbolName> = {
   piano: "positionPiano",
   "mic-vocal": "positionVocals",
   music: "positionMusic",
+  people: "people",
 };
 export const positionSymbol = (position: string, team: string): AppSymbolName =>
   symbols[resolvePositionIconId(position, team)];

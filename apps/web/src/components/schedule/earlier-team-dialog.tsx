@@ -7,13 +7,11 @@ import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import { earlierTeamSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
-import { History } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { LineupReview } from "@/components/schedule/fill-lineup-dialog";
 import type { PlanRef } from "@/components/schedule/fill-lineup-dialog";
-import { Button } from "@/components/ui/button";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -30,11 +28,8 @@ import { useEarlierPlans } from "@/hooks/use-plan-sources";
 import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { planDayLabel } from "@/lib/plan-day-label";
-import { isUpcoming } from "@/lib/schedule/upcoming";
 
 type Groups = readonly TeamPositionGroup[];
-
-const NO_GROUPS: Groups = [];
 
 const EmptyNote = ({ children }: { children: string }) => (
   <p className="text-muted-foreground py-10 text-center text-sm">{children}</p>
@@ -178,59 +173,31 @@ const EarlierTeamPicker = ({
 };
 
 /** Brings an earlier plan's team to this one, to review before anyone is added. */
-export const EarlierTeamButton = ({
+export const EarlierTeamDialog = ({
   groups,
-  serviceTypeId,
-  planId,
-  dateKey,
+  plan,
+  onClose,
 }: {
-  groups: Groups | undefined;
-  serviceTypeId: string;
-  planId: string;
-  dateKey: string | null;
-}) => {
-  const controls = usePlanControls(serviceTypeId);
-  const [open, setOpen] = useState(false);
-  /** The plan as it was on opening, so rows stay put while people are added. */
-  const [groupsBefore, setGroupsBefore] = useState(NO_GROUPS);
-  if (dateKey === null) {
-    return null;
-  }
-  const canBringBack =
-    groups !== undefined && isUpcoming(dateKey) && controls.schedule;
-
-  return (
-    <>
-      {canBringBack ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="flex-1 md:flex-none"
-          onClick={() => {
-            setGroupsBefore(groups);
-            setOpen(true);
-          }}
-        >
-          <History aria-hidden />
-          Earlier team
-        </Button>
-      ) : null}
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent desktopClassName="sm:max-w-lg">
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Earlier team</ResponsiveDialogTitle>
-          </ResponsiveDialogHeader>
-          {open ? (
-            <EarlierTeamPicker
-              plan={{ serviceTypeId, planId, dateKey }}
-              groups={groupsBefore}
-              onClose={() => {
-                setOpen(false);
-              }}
-            />
-          ) : null}
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    </>
-  );
-};
+  /** The plan's teams as they were on opening, so rows stay put as people are added; null closes it. */
+  groups: Groups | null;
+  plan: PlanRef;
+  onClose: () => void;
+}) => (
+  <ResponsiveDialog
+    open={groups !== null}
+    onOpenChange={(open) => {
+      if (!open) {
+        onClose();
+      }
+    }}
+  >
+    <ResponsiveDialogContent desktopClassName="sm:max-w-lg">
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>Earlier team</ResponsiveDialogTitle>
+      </ResponsiveDialogHeader>
+      {groups === null ? null : (
+        <EarlierTeamPicker plan={plan} groups={groups} onClose={onClose} />
+      )}
+    </ResponsiveDialogContent>
+  </ResponsiveDialog>
+);

@@ -38,11 +38,6 @@ const OVERLOAD_MIN_DAYS_90 = 6;
 const OVERLOAD_TEAM_MULTIPLIER = 2;
 /** Team comparisons need a few active people to mean anything. */
 const MIN_ACTIVE_FOR_TEAM_PACE = 3;
-const TOP_SHARE_FRACTION = 0.2;
-const MIN_MEMBERS_FOR_HEALTH = 3;
-const STRETCHED_TOP_SHARE = 0.6;
-const STRETCHED_MIN_SERVED_DAYS = 10;
-const THIN_ACTIVE_RATE = 0.5;
 
 /** Pastoral reasons to reach out: how someone is serving, not admin. */
 export type CheckInReason =
@@ -87,23 +82,13 @@ export type WaitingOnReply = { member: PeopleDashboardPerson } & WaitingReply;
 
 export type DueForSlot = { member: PeopleDashboardPerson } & DueSlot;
 
-export type TeamHealthStatus = "steady" | "stretched" | "thin" | "tired";
-
 export interface TeamHealth {
   memberCount: number;
   /** Served at least once in the last 90 days. */
   activeCount: number;
   /** Serving at least once in the next 30 days. */
   scheduledAheadCount: number;
-  declined: number;
-  requests: number;
   tiredness: TeamTiredness;
-  /** The busiest fifth of the team, at least one person. */
-  topCount: number;
-  /** Share of 90-day serving days the busiest `topCount` covered; null without serving. */
-  topShare: number | null;
-  /** Null for teams too small to judge. */
-  status: TeamHealthStatus | null;
   waitingOnReply: WaitingOnReply[];
   checkIns: CheckIn[];
   dueForSlot: DueForSlot[];
@@ -330,53 +315,6 @@ const compareDue = (a: DueForSlot, b: DueForSlot) => {
   );
 };
 
-const topServingShare = (
-  members: readonly PeopleDashboardPerson[],
-  topCount: number
-) => {
-  const days = members
-    .map((member) => member.rhythm.servedDays90)
-    .toSorted((a, b) => b - a);
-  const total = days.reduce((sum, value) => sum + value, 0);
-  if (total === 0) {
-    return null;
-  }
-  const top = days.slice(0, topCount).reduce((sum, value) => sum + value, 0);
-  return top / total;
-};
-
-const healthStatus = ({
-  memberCount,
-  activeCount,
-  topShare,
-  servedDays,
-  wornOut,
-}: {
-  memberCount: number;
-  activeCount: number;
-  topShare: number | null;
-  servedDays: number;
-  wornOut: boolean;
-}): TeamHealthStatus | null => {
-  if (memberCount < MIN_MEMBERS_FOR_HEALTH) {
-    return null;
-  }
-  if (activeCount / memberCount < THIN_ACTIVE_RATE) {
-    return "thin";
-  }
-  if (wornOut) {
-    return "tired";
-  }
-  if (
-    topShare !== null &&
-    topShare >= STRETCHED_TOP_SHARE &&
-    servedDays >= STRETCHED_MIN_SERVED_DAYS
-  ) {
-    return "stretched";
-  }
-  return "steady";
-};
-
 /** Each loaded person's signals, heavy loads judged against their own teams' pace. */
 export const computePersonSignals = (
   members: readonly PeopleDashboardPerson[],
@@ -425,15 +363,11 @@ export const computeTeamHealth = (
   const activeCount = members.filter(
     (member) => member.rhythm.servedDays90 > 0
   ).length;
-  const topCount = Math.max(1, Math.ceil(members.length * TOP_SHARE_FRACTION));
-  const topShare = topServingShare(members, topCount);
   const tiredness = summarizeTeamTiredness(
     members.map(({ tirednessDays }) => ({
       tiredness: measureTiredness(tirednessDays),
     }))
   );
-  const sum = (pick: (rhythm: ServingRhythm) => number) =>
-    members.reduce((total, member) => total + pick(member.rhythm), 0);
 
   return {
     memberCount: members.length,
@@ -441,18 +375,7 @@ export const computeTeamHealth = (
     scheduledAheadCount: members.filter(
       (member) => member.rhythm.upcomingDays30 > 0
     ).length,
-    declined: sum((rhythm) => rhythm.declined180),
-    requests: sum((rhythm) => rhythm.requests180),
     tiredness,
-    topCount,
-    topShare,
-    status: healthStatus({
-      memberCount: members.length,
-      activeCount,
-      topShare,
-      servedDays: sum((rhythm) => rhythm.servedDays90),
-      wornOut: tiredness.wornOut,
-    }),
     waitingOnReply: waitingOnReply.toSorted(
       (a, b) =>
         a.nextPendingOn.localeCompare(b.nextPendingOn) ||

@@ -262,7 +262,7 @@ export const KeyTransitionPopover = ({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="value"
             size={label === null ? "icon-xs" : "xs"}
             className="max-[19rem]:h-auto max-[19rem]:text-left max-[19rem]:whitespace-normal max-[19rem]:pointer-coarse:h-auto"
             aria-label={

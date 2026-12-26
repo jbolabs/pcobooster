@@ -14,6 +14,7 @@ import { OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
 import { colors } from "../../design/colors";
 import { Metrics } from "../../design/metrics";
+import { useClock } from "../../lib/environment";
 import { useContentAccess } from "./content-access";
 import { PlanFiles } from "./files/plan-files";
 import { PlanLineup } from "./lineup";
@@ -94,10 +95,35 @@ const KeptPane = ({
   </View>
 );
 
+/** Bringing back an earlier team, offered while the plan is ahead and all of it can be scheduled. */
+const useEarlierTeamChoice = ({
+  canSchedule,
+  notice,
+  plan,
+}: ReturnType<typeof usePlanShell>) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const now = useClock().now();
+  const date = plan.data?.sortDate;
+  const isOffered =
+    canSchedule && notice === null && date !== undefined && date > now;
+  return {
+    isOpen,
+    open: isOffered
+      ? () => {
+          setIsOpen(true);
+        }
+      : undefined,
+    handleClose: () => {
+      setIsOpen(false);
+    },
+  };
+};
+
 const PlanContent = () => {
   const shell = usePlanShell();
   const { canEdit } = useContentAccess(shell.ids.serviceTypeId);
   const [editingTitles, setEditingTitles] = useState(false);
+  const earlierTeam = useEarlierTeamChoice(shell);
   const beside = useTwoPanes();
   const panes = planPanes(shell.segment, beside);
   const router = useRouter();
@@ -121,6 +147,7 @@ const PlanContent = () => {
     onTitleMenu: shell.handleTitleMenu,
     onCollapse: shell.handleCollapse,
     onExpand: shell.handleExpand,
+    onEarlierTeam: earlierTeam.open,
     onEditTitles:
       hasPlan && canEdit
         ? () => {
@@ -159,6 +186,8 @@ const PlanContent = () => {
           canSchedule={shell.canSchedule}
           canScheduleTeam={shell.canScheduleTeam}
           notice={shell.notice}
+          isChoosingEarlierTeam={earlierTeam.isOpen}
+          onCloseEarlierTeam={earlierTeam.handleClose}
         />
       </ScrollView>
     );

@@ -7,7 +7,7 @@ import {
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, Users } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -280,7 +280,7 @@ const NarrowRow = ({
           </span>
         </span>
         {member !== null && isTired(member) ? (
-          <span className="text-status-declined shrink-0 text-xs">Tired</span>
+          <span className="text-muted-foreground shrink-0 text-xs">Tired</span>
         ) : null}
       </PersonRowButton>
       {action === undefined ||
@@ -292,7 +292,6 @@ const NarrowRow = ({
 };
 
 interface PeopleTableProps {
-  icon: ReactNode;
   title: string;
   rows: readonly RosterRow[];
   /** The people are not known yet, so their rows are placeholders. */
@@ -310,7 +309,6 @@ interface PeopleTableProps {
 
 /** People under a title, in the same columns as every other list on the page. */
 export const PeopleTable = ({
-  icon,
   title,
   rows,
   isLoading,
@@ -327,12 +325,6 @@ export const PeopleTable = ({
   const isEmpty = !isLoading && rows.length === 0;
   const heading = (
     <span className="flex min-w-0 items-center gap-2">
-      <span
-        aria-hidden
-        className="text-muted-foreground shrink-0 [&_svg]:size-4"
-      >
-        {icon}
-      </span>
       <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
       {isLoading ? null : (
         <span className="text-muted-foreground ml-1 text-sm font-normal tabular-nums">
@@ -451,7 +443,7 @@ export const PeopleTable = ({
 export const TeamRoster = ({
   rows,
   ...table
-}: Omit<PeopleTableProps, "sorting" | "collapsible" | "icon">) => {
+}: Omit<PeopleTableProps, "sorting" | "collapsible">) => {
   const [sort, setSort] = useKeptState("people.sort", () => "name");
   const sorted = useMemo(
     () =>
@@ -462,11 +454,6 @@ export const TeamRoster = ({
     [rows, sort]
   );
   return (
-    <PeopleTable
-      {...table}
-      icon={<Users />}
-      rows={sorted}
-      sorting={{ sort, onSort: setSort }}
-    />
+    <PeopleTable {...table} rows={sorted} sorting={{ sort, onSort: setSort }} />
   );
 };

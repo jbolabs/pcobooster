@@ -3,25 +3,16 @@ appId: com.pcobooster.ios
 # Route /services/1101/plans/881261025/lineup: parking stays out of the open count because recent
 # plans left it open too. An earlier team is reviewed, switched, changed by hand, added and undone.
 - extendedWaitUntil:
-    visible: "Fill 9 open positions"
+    visible: "Fill 9 open"
     timeout: 60000
-- extendedWaitUntil:
-    visible:
-      id: "earlier-team"
-      enabled: true
-    timeout: 30000
 - takeScreenshot: earlier-before
 - scrollUntilVisible:
     element:
       id: "lineup-usually-open"
     direction: DOWN
 - takeScreenshot: earlier-usually-open
-- scrollUntilVisible:
-    element:
-      id: "earlier-team"
-    direction: UP
-- tapOn:
-    id: "earlier-team"
+- tapOn: "Plan options"
+- tapOn: "Use an earlier team"
 - extendedWaitUntil:
     visible: "Add [1-9][0-9]?"
     timeout: 60000

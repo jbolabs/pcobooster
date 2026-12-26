@@ -293,7 +293,6 @@ export const FilesCard = ({
   const card = (
     <SectionCard
       label="Files"
-      icon={Paperclip}
       action={
         canEdit ? (
           <AddButton targets={targets} onAdd={add} onAddLink={addLink} />

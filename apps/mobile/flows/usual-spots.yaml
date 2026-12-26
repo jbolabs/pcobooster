@@ -65,6 +65,6 @@ appId: com.pcobooster.ios
     timeout: 20000
 - tapOn: "Teams"
 - extendedWaitUntil:
-    visible: "Fill .* open positions"
+    visible: "Fill [0-9]+ open"
     timeout: 20000
 - takeScreenshot: usual-spots-from-new-plan

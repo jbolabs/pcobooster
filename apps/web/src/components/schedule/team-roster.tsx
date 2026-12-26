@@ -55,6 +55,7 @@ import {
   DeclinedPersonContent,
   ReplaceDeclined,
 } from "@/components/schedule/declined-person";
+import { OpenCount } from "@/components/schedule/open-count";
 import {
   collectPlanAssignments,
   otherPlanAssignments,
@@ -112,7 +113,7 @@ import {
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
-import { isUpcoming } from "@/lib/schedule/upcoming";
+import { isSoon, isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,
   sortableMotion,
@@ -140,6 +141,8 @@ interface RosterContext {
   seriesId: string | null;
   /** The plan's sort instant, while it is still ahead: only then can a decline be covered. */
   upcomingDateKey: string | null;
+  /** Whether the plan is close enough that its open spots should stand out. */
+  soon: boolean;
   planTimes: PlanTime[];
   selected: SelectedSlot | null;
   /**
@@ -454,12 +457,14 @@ const DeclinedRows = ({
 
 const OpenSlotsRow = ({
   openCount,
+  soon,
   label,
   seat,
   title,
   selectProps,
 }: {
   openCount: number;
+  soon: boolean;
   label: string;
   /** Opens the people who could take it, best first; null goes to the whole list instead. */
   seat: PickerSeat | null;
@@ -467,14 +472,15 @@ const OpenSlotsRow = ({
   /** Null when the row only shows that the spot is open. */
   selectProps: { onClick: () => void } | null;
 }) => {
+  const standsOut = soon && openCount > 0;
   const content = (
     <>
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed",
-          openCount > 0
+          standsOut
             ? "border-status-declined/50 text-status-declined"
-            : "border-muted-foreground/40 text-muted-foreground"
+            : "border-muted-foreground/50 text-muted-foreground"
         )}
       >
         {selectProps === null ? null : (
@@ -484,7 +490,7 @@ const OpenSlotsRow = ({
       <span
         className={cn(
           "text-sm tabular-nums",
-          openCount > 0
+          standsOut
             ? "text-status-declined font-medium"
             : "text-muted-foreground"
         )}
@@ -685,6 +691,7 @@ const PositionRows = ({
           <li>
             <OpenSlotsRow
               openCount={openCount}
+              soon={context.soon}
               seat={pickerSeatFor(context, position)}
               title={position.name}
               label={
@@ -779,10 +786,11 @@ const TeamPanel = ({
           onToggle(group.teamId);
         }}
       >
-        <PanelHeader className="group/team-header items-stretch">
+        <PanelHeader className="group/sortable relative items-stretch">
           {dragHandleListeners ? (
             <DragHandle
               size="sm"
+              place="over-icon"
               {...dragHandleAttributes}
               {...dragHandleListeners}
               aria-label={`Reorder ${group.teamName}, ${place}`}
@@ -801,13 +809,20 @@ const TeamPanel = ({
               />
             }
           >
-            <TeamPickerIcon teamName={group.teamName} />
+            <TeamPickerIcon
+              teamName={group.teamName}
+              className={
+                dragHandleListeners === undefined
+                  ? undefined
+                  : "can-hover:group-hover/sortable:opacity-0 can-hover:group-has-[[data-slot=drag-handle]:focus-visible]/sortable:opacity-0"
+              }
+            />
             <h2 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
               {group.teamName}
             </h2>
             {collapsed && openCount > 0 ? (
-              <span className="text-status-declined text-xs font-medium tabular-nums">
-                {openCount} open
+              <span className="text-muted-foreground text-xs font-medium tabular-nums">
+                <OpenCount count={openCount} soon={context.soon} />
               </span>
             ) : null}
             {unsentCount > 0 ? (
@@ -832,6 +847,27 @@ const TeamPanel = ({
               )}
             />
           </CollapsibleTrigger>
+          {handleAddPosition !== undefined && serviceTypeId !== null ? (
+            <AddPositionPopover
+              serviceTypeId={serviceTypeId}
+              groups={groups}
+              team={group}
+              onAddPosition={handleAddPosition}
+              onSelectPosition={handleSelect}
+              align="end"
+              trigger={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="self-center"
+                  aria-label={`Add ${group.teamName} position`}
+                />
+              }
+            >
+              <Plus aria-hidden />
+            </AddPositionPopover>
+          ) : null}
         </PanelHeader>
         {selectedWhileCollapsed ? (
           <PanelBody render={<ul />}>
@@ -858,34 +894,6 @@ const TeamPanel = ({
                   return part === null ? [] : [renderPosition(part)];
                 })
               : null}
-            {handleAddPosition !== undefined && serviceTypeId !== null ? (
-              <PanelRows render={<li />}>
-                <AddPositionPopover
-                  serviceTypeId={serviceTypeId}
-                  groups={groups}
-                  team={group}
-                  onAddPosition={handleAddPosition}
-                  onSelectPosition={handleSelect}
-                  trigger={
-                    <Item
-                      size="row"
-                      className="min-h-9"
-                      render={
-                        <button
-                          type="button"
-                          aria-label={`Add ${group.teamName} position`}
-                        />
-                      }
-                    />
-                  }
-                >
-                  <Plus className="text-muted-foreground size-4" aria-hidden />
-                  <span className="text-muted-foreground text-xs">
-                    Add position
-                  </span>
-                </AddPositionPopover>
-              </PanelRows>
-            ) : null}
           </PanelBody>
         </CollapsibleContent>
       </Collapsible>
@@ -1123,6 +1131,7 @@ export const TeamRoster = ({
     planId,
     seriesId,
     upcomingDateKey: dateKey !== null && isUpcoming(dateKey) ? dateKey : null,
+    soon: dateKey !== null && isSoon(dateKey),
     planTimes,
     selected,
     personAction,

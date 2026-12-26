@@ -117,6 +117,7 @@ const toolbarOptions = ({
   onTitleMenu,
   onCollapse,
   onExpand,
+  onEarlierTeam,
   onEditTitles,
   onOpenBrief,
   onOpenPlanningCenter,
@@ -127,6 +128,7 @@ const toolbarOptions = ({
   onTitleMenu: () => void;
   onCollapse: () => void;
   onExpand: () => void;
+  onEarlierTeam?: () => void;
   onEditTitles?: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
@@ -166,6 +168,7 @@ const toolbarOptions = ({
                   segment,
                   onCollapse,
                   onExpand,
+                  onEarlierTeam,
                   onEditTitles,
                   onOpenBrief,
                   onOpenPlanningCenter,

@@ -37,14 +37,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import {
-  Check,
-  Clock3,
-  Copy,
-  ListMusic,
-  Printer,
-  UsersRound,
-} from "lucide-react";
+import { Check, Copy, Printer } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -547,7 +540,7 @@ const TeamSection = ({
   query: ReadQueryState<TeamPositionGroup[]>;
 }) => (
   <Panel>
-    <PanelHeading icon={<UsersRound />} title="Team" />
+    <PanelHeading title="Team" />
     <PanelBody>
       <QueryDataBoundary query={query} title="Couldn’t load the team">
         {query.data === undefined ? (
@@ -800,7 +793,7 @@ export const PlanBriefTab = ({
         <div className="grid grid-cols-1 items-start gap-3 pt-1 @3xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-3 @3xl:order-last">
             <Panel>
-              <PanelHeading icon={<Clock3 />} title="Times" />
+              <PanelHeading title="Times" />
               <PanelBody>
                 <QueryDataBoundary
                   query={planTimesQuery}
@@ -830,7 +823,6 @@ export const PlanBriefTab = ({
           </div>
           <Panel>
             <PanelHeading
-              icon={<ListMusic />}
               title="Order"
               summary={
                 briefClockLabel(items ?? [], times ?? [], timeZone) ?? undefined

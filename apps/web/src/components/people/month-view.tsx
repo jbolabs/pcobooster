@@ -4,7 +4,7 @@ import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -284,11 +284,7 @@ const MonthHeatmap = ({
   );
   return (
     <Panel>
-      <PanelHeading
-        icon={<CalendarDays />}
-        title={month.label}
-        summary={coverageNote}
-      />
+      <PanelHeading title={month.label} summary={coverageNote} />
       <PanelBody>
         <PanelSection>
           <div className="text-muted-foreground grid grid-cols-7 gap-1.5 pb-2 text-center text-xs">

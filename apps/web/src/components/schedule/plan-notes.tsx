@@ -1,5 +1,4 @@
 import type { PlanNoteCategory } from "@pcobooster/contracts/http/catalog";
-import { StickyNote } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
@@ -52,7 +51,7 @@ export const PlanNotes = ({
 
 export const PlanNotesPanel = ({ children }: { children: ReactNode }) => (
   <Panel>
-    <PanelHeading icon={<StickyNote />} title="Notes" />
+    <PanelHeading title="Notes" />
     <PanelBody>{children}</PanelBody>
   </Panel>
 );

@@ -73,14 +73,20 @@ const styles = StyleSheet.create({
 const Section = ({
   title,
   count,
+  accessory,
   children,
 }: {
   title: string;
   count: number;
+  accessory?: ReactNode;
   children: ReactNode;
 }) => (
   <SurfaceCard padding="none">
-    <CardHeader summary={count === 0 ? null : String(count)} title={title} />
+    <CardHeader
+      accessory={accessory}
+      summary={count === 0 ? null : String(count)}
+      title={title}
+    />
     {children}
   </SurfaceCard>
 );
@@ -103,14 +109,48 @@ const Failure = ({
   />
 );
 
+/** What else is on a request's day, when it matters to the answer. */
+const noteOn = (
+  entry: MyScheduleEntry,
+  { entries, blockedDates, orgTimeZone }: MyScheduleModel
+): string | null =>
+  entry.status === "pending"
+    ? requestNote(entry, entries, blockedDates, orgTimeZone)
+    : null;
+
+/** Accepts every request with nothing else on its day. The rest say why they are left. */
+const AcceptTogether = ({
+  clear,
+  isEvery,
+  model,
+}: {
+  clear: readonly MyScheduleService<MyScheduleEntry>[];
+  isEvery: boolean;
+  model: MyScheduleModel;
+}) => (
+  <PillButton
+    onPress={() => {
+      void model.answer(
+        clear.flatMap(({ positions }) => positions),
+        "accept"
+      );
+    }}
+    size="small"
+    testID={myScheduleTestIds.acceptAll}
+    title={isEvery ? "Accept all" : `Accept ${clear.length}`}
+  />
+);
+
 const Entries = ({
   services,
   model,
+  acceptsAlone = false,
   onScreen,
   onSeparate,
 }: {
   services: readonly MyScheduleService<MyScheduleEntry>[];
   model: MyScheduleModel;
+  acceptsAlone?: boolean;
   /** How many of the rows are on screen, or have been. */
   onScreen: number;
   onSeparate: (planId: string) => void;
@@ -133,16 +173,8 @@ const Entries = ({
         service={entry}
         positions={positions}
         isOnScreen={index < onScreen}
-        note={
-          entry.status === "pending"
-            ? requestNote(
-                entry,
-                model.entries,
-                model.blockedDates,
-                model.orgTimeZone
-              )
-            : null
-        }
+        note={noteOn(entry, model)}
+        acceptsAlone={acceptsAlone}
         onAccept={() => {
           void model.answer(positions, "accept");
         }}
@@ -209,6 +241,9 @@ export const MyScheduleScreen = () => {
   const [hasScrolled, setHasScrolled] = useState(false);
   const firstRows = hasScrolled ? Number.POSITIVE_INFINITY : FIRST_ROWS;
   const requests = joinPositions(model.pending, separate);
+  const clear = requests.filter(
+    ({ service }) => noteOn(service, model) === null
+  );
   const upcoming = joinPositions(model.confirmed, separate);
   const pull = usePullToRefresh(
     async () =>
@@ -321,8 +356,21 @@ export const MyScheduleScreen = () => {
           />
         )}
         {model.pending.length === 0 ? null : (
-          <Section count={requests.length} title="Waiting for your answer">
+          <Section
+            accessory={
+              clear.length < 2 ? null : (
+                <AcceptTogether
+                  clear={clear}
+                  isEvery={clear.length === requests.length}
+                  model={model}
+                />
+              )
+            }
+            count={requests.length}
+            title="Waiting for your answer"
+          >
             <Entries
+              acceptsAlone={requests.length === 1}
               services={requests}
               model={model}
               onScreen={firstRows}

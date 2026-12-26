@@ -73,35 +73,37 @@ const PositionRow = ({
         {describePositionDepth(position)}
       </span>
     </div>
-    <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
-      {position.people.map((entry) => (
-        <li key={entry.person.id}>
-          <HoverLabel
-            label={
-              position.depth === "loading"
-                ? "Loading schedule"
-                : describePositionPerson(entry)
-            }
-            trigger={
-              <Link
-                to="/people/$personId"
-                params={{ personId: entry.person.id }}
-                className={cn(
-                  "underline-offset-2 hover:underline pointer-coarse:inline-block pointer-coarse:py-1.5",
-                  entry.active ? "text-foreground" : "text-muted-foreground"
-                )}
-                {...getPersonIntentProps(entry.person)}
-              />
-            }
-          >
-            <ReplayMask>{entry.person.name}</ReplayMask>
-          </HoverLabel>
-        </li>
-      ))}
+    <div className="flex min-w-0 flex-1 items-start gap-4">
+      <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
+        {position.people.map((entry) => (
+          <li key={entry.person.id}>
+            <HoverLabel
+              label={
+                position.depth === "loading"
+                  ? "Loading schedule"
+                  : describePositionPerson(entry)
+              }
+              trigger={
+                <Link
+                  to="/people/$personId"
+                  params={{ personId: entry.person.id }}
+                  className={cn(
+                    "underline-offset-2 hover:underline pointer-coarse:inline-block pointer-coarse:py-1.5",
+                    entry.active ? "text-foreground" : "text-muted-foreground"
+                  )}
+                  {...getPersonIntentProps(entry.person)}
+                />
+              }
+            >
+              <ReplayMask>{entry.person.name}</ReplayMask>
+            </HoverLabel>
+          </li>
+        ))}
+      </ul>
       {addButton === null ? null : (
-        <li className="-my-1.5 ml-auto">{addButton}</li>
+        <div className="-my-1.5 shrink-0 pointer-coarse:my-0">{addButton}</div>
       )}
-    </ul>
+    </div>
   </li>
 );
 

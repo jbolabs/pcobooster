@@ -45,7 +45,7 @@ export const ServiceTypeSongsPage = ({
         {serviceTypes.length < 2 ? null : (
           <NativeSelect
             aria-label="Service type"
-            className="min-w-36 max-md:flex-1"
+            className="min-w-36 self-start max-md:w-full"
             value={serviceTypeId ?? ""}
             onChange={(event) => {
               void navigate({

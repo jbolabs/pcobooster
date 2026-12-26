@@ -5,6 +5,7 @@ export const planMenuItems = ({
   segment,
   onCollapse,
   onExpand,
+  onEarlierTeam,
   onEditTitles,
   onOpenBrief,
   onOpenPlanningCenter,
@@ -13,6 +14,7 @@ export const planMenuItems = ({
   segment: PlanSegment;
   onCollapse: () => void;
   onExpand: () => void;
+  onEarlierTeam?: () => void;
   onEditTitles?: () => void;
   onOpenBrief?: () => void;
   onOpenPlanningCenter?: () => void;
@@ -20,6 +22,7 @@ export const planMenuItems = ({
   [
     ...(segment === "Lineup"
       ? [
+          { label: "Use an earlier team", onPress: onEarlierTeam },
           { label: "Collapse all teams", onPress: onCollapse },
           { label: "Expand all teams", onPress: onExpand },
         ]

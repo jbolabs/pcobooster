@@ -1,7 +1,7 @@
 appId: com.pcobooster.ios
 ---
 - extendedWaitUntil:
-    visible: "New to 2 of 6"
+    visible: ".*New to 2 of 6.*"
     timeout: 60000
 - takeScreenshot: runsheet-newcomers
 - tapOn:

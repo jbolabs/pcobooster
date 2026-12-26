@@ -82,7 +82,6 @@ const TimesPanel = ({
 }: TimesPanelProps) => (
   <Panel>
     <PanelHeading
-      icon={<Clock3 />}
       title={planTimes.length === 1 ? "1 time" : `${planTimes.length} times`}
       action={
         canChangeTime("rehearsal") ? (

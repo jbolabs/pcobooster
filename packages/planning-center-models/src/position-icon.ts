@@ -8,7 +8,8 @@ export type PositionIconId =
   | "mic-vocal"
   | "sound"
   | "music"
-  | "music-note";
+  | "music-note"
+  | "people";
 
 const normalizeLabel = (value: string): string =>
   value.trim().toLowerCase().replaceAll(/\s+/gu, " ");
@@ -164,5 +165,5 @@ export const resolvePositionIconId = (
     return "camera";
   }
 
-  return "music-note";
+  return "people";
 };

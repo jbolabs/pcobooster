@@ -377,7 +377,7 @@ export const useDashboardController = ({
   }, [assignIsLineup, navigate, planId, serviceTypeId]);
 
   // What the other tabs need waits in the speculative lane, behind the view on screen: the
-  // Plan tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view
+  // Order tab's items (the Overview, Plan, and Practice views load them directly), and on the Assign view
   // the plan-window history every position's candidates are scored with (up to about 40
   // Planning Center requests cold).
   useEffect(() => {

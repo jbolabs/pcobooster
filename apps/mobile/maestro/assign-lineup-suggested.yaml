@@ -6,7 +6,7 @@ appId: com.pcobooster.ios
     visible:
       id: "fill-lineup"
     timeout: 60000
-- assertVisible: "Fill 4 open positions"
+- assertVisible: "Fill 4 open"
 - takeScreenshot: lineup-before
 - tapOn:
     id: "fill-lineup"
@@ -34,7 +34,7 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     notVisible: "Suggested lineup"
     timeout: 30000
-- assertVisible: "Fill 1 open position"
+- assertVisible: "Fill 1 open"
 - assertVisible: "Added 3 people. Undo"
 - takeScreenshot: lineup-added
 - tapOn:
@@ -44,7 +44,7 @@ appId: com.pcobooster.ios
     timeout: 30000
 # Their spots open again, as they do in Planning Center.
 - extendedWaitUntil:
-    visible: "Fill 4 open positions"
+    visible: "Fill 4 open"
     timeout: 30000
 - takeScreenshot: lineup-undone
 - tapOn: "Frankie Turner, Status: Confirmed"

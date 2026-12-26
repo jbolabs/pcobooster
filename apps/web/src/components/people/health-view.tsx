@@ -4,12 +4,6 @@ import type {
 } from "@pcobooster/contracts/http/people-schemas";
 import { describeNewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
-import {
-  CalendarClock,
-  HeartHandshake,
-  MailQuestionMark,
-  Sprout,
-} from "lucide-react";
 
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { ScheduleNewVolunteer } from "@/components/people/new-volunteers";
@@ -125,25 +119,21 @@ const followUpLists = (
       {
         key: "waiting",
         title: "Haven’t responded",
-        icon: <MailQuestionMark />,
         rows: waiting,
       },
       {
         key: "check-in",
         title: "Check in",
-        icon: <HeartHandshake />,
         rows: checkIns,
       },
       {
         key: "due",
         title: "Due for a slot",
-        icon: <CalendarClock />,
         rows: due,
       },
       {
         key: "new",
         title: "New to the team",
-        icon: <Sprout />,
         rows: starting,
       },
     ],
@@ -220,12 +210,11 @@ export const PeopleHealthView = ({
             canLoadMore={canLoadMore}
             onLoadMore={onLoadMore}
           />
-          {lists.map(({ key, title, icon, rows }) =>
+          {lists.map(({ key, title, rows }) =>
             rows.length > 0 || (isLoading && EXPECTED_LISTS.has(key)) ? (
               <PeopleTable
                 key={key}
                 title={title}
-                icon={icon}
                 rows={rows}
                 isLoading={rows.length === 0}
                 detail="notes"

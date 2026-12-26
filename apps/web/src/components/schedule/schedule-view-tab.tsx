@@ -28,6 +28,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
+import { OpenCount } from "@/components/schedule/open-count";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status-menu";
 import { ScheduleCandidateTile } from "@/components/schedule/schedule-candidate-tile";
@@ -60,6 +61,7 @@ import { useSongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
 import { findNextOpenPosition } from "@/lib/schedule/open-positions";
+import { isSoon } from "@/lib/schedule/upcoming";
 import { cn } from "@/lib/utils";
 
 /** More people than any screen shows before scrolling. */
@@ -209,6 +211,9 @@ const NextOpenRow = ({
     </Item>
   );
 };
+
+const isPlanSoon = (date: Date | null): boolean =>
+  date !== null && isSoon(date.toISOString());
 
 interface SchedulePeopleListProps {
   groups: readonly TeamPositionGroup[] | undefined;
@@ -450,7 +455,7 @@ const SchedulePeopleList = ({
           title="Add someone"
           count={
             open > 0 ? (
-              <span className="text-status-declined">{open} open</span>
+              <OpenCount count={open} soon={isPlanSoon(planReferenceDate)} />
             ) : null
           }
           dates={candidates.length > 0 ? dates : undefined}
