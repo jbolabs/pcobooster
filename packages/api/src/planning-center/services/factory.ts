@@ -30,10 +30,7 @@ import {
 } from "@pcobooster/api/planning-center/services/plans-service";
 import type { PlanningCenterPlansServiceCaches } from "@pcobooster/api/planning-center/services/plans-service";
 import type { PlanningCenterReadCache } from "@pcobooster/api/planning-center/services/read-cache";
-import {
-  allTeamPeopleCodec,
-  resourceListCodec,
-} from "@pcobooster/api/planning-center/services/shared-read-codecs";
+import { resourceListCodec } from "@pcobooster/api/planning-center/services/shared-read-codecs";
 import {
   createSharedReadKeys,
   createSharedReadTier,
@@ -147,15 +144,6 @@ const bindReadCaches = (
     });
   return {
     ...caches,
-    people: {
-      ...caches.people,
-      // The teams list plus one request per team.
-      allTeamPeople: share(
-        caches.people.allTeamPeople,
-        "people.all-team-people",
-        allTeamPeopleCodec
-      ),
-    },
     songs: {
       ...caches.songs,
       // About one request per hundred songs.

@@ -46,6 +46,7 @@ export const ACTIVITY_STALE_TIME_MS = 2 * 60 * 1000;
 /** A search loads its unloaded matches once typing pauses this long. */
 const SEARCH_LOAD_DELAY_MS = 400;
 const NO_BATCHES: readonly string[][] = [];
+const NO_PEOPLE: readonly string[] = [];
 
 const currentTime = () => Date.now();
 
@@ -161,6 +162,39 @@ interface SearchLoad {
   batches: readonly string[][];
 }
 
+/** The activity calls for a scope's first people, kept as they are while its people change. */
+const useSampleBatches = (
+  scope: PeopleDashboardScope,
+  scopePersonIds: readonly string[],
+  samplePeopleCount: number
+): readonly (readonly string[])[] => {
+  const [plan, setPlan] = useState<{
+    scope: PeopleDashboardScope;
+    scopePersonIds: readonly string[];
+    samplePeopleCount: number;
+    batches: readonly (readonly string[])[];
+  }>({
+    scope,
+    scopePersonIds: NO_PEOPLE,
+    samplePeopleCount: 0,
+    batches: NO_BATCHES,
+  });
+  if (
+    plan.scope === scope &&
+    plan.scopePersonIds === scopePersonIds &&
+    plan.samplePeopleCount === samplePeopleCount
+  ) {
+    return plan.batches;
+  }
+  const batches = planPeopleDashboardBatches(
+    scopePersonIds.slice(0, samplePeopleCount),
+    PEOPLE_DASHBOARD_ACTIVITY_BATCH_SIZE,
+    plan.scope === scope ? plan.batches : NO_BATCHES
+  );
+  setPlan({ scope, scopePersonIds, samplePeopleCount, batches });
+  return batches;
+};
+
 /**
  * Loads the roster first, then serving activity for the scope's first people in small batches,
  * and assembles the dashboard from whatever has answered so far. A search matches the whole
@@ -180,7 +214,7 @@ export const usePeopleDashboard = ({
   const scope =
     scopeChoice ?? (roster ? defaultPeopleDashboardScope(roster) : "all");
   const scopePersonIds = useMemo(
-    () => (roster ? resolveScopePersonIds(roster, scope) : []),
+    () => (roster ? resolveScopePersonIds(roster, scope) : NO_PEOPLE),
     [roster, scope]
   );
   // "Load more" belongs to the scope it was asked in.
@@ -193,14 +227,10 @@ export const usePeopleDashboard = ({
     initialScopeLoadCount(scope, scopePersonIds.length) +
       (extraPeople.scope === scope ? extraPeople.count : 0)
   );
-  const sampleBatches = useMemo(
-    () =>
-      planPeopleDashboardBatches(
-        scopePersonIds,
-        samplePeopleCount,
-        PEOPLE_DASHBOARD_ACTIVITY_BATCH_SIZE
-      ),
-    [scopePersonIds, samplePeopleCount]
+  const sampleBatches = useSampleBatches(
+    scope,
+    scopePersonIds,
+    samplePeopleCount
   );
 
   // Search matches outside the sample load one call's worth at a time, once typing pauses.

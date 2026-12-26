@@ -95,11 +95,20 @@ const activity = (
 const noneLoading = new Set<string>();
 
 describe(planPeopleDashboardBatches, () => {
-  it("splits the first requested scope people into fixed-size calls", () => {
+  it("splits people into fixed-size calls", () => {
     expect(
-      planPeopleDashboardBatches(["a", "b", "c", "d", "e"], 4, 3)
+      planPeopleDashboardBatches(["a", "b", "c", "d"], 3, [])
     ).toStrictEqual([["a", "b", "c"], ["d"]]);
-    expect(planPeopleDashboardBatches([], 4, 3)).toStrictEqual([]);
+    expect(planPeopleDashboardBatches([], 3, [])).toStrictEqual([]);
+  });
+
+  it("asks only about someone new, and drops their call once they are gone", () => {
+    const planned = [["a", "c"], ["d"]];
+    const withB = planPeopleDashboardBatches(["a", "b", "c", "d"], 2, planned);
+    expect(withB).toStrictEqual([["a", "c"], ["d"], ["b"]]);
+    expect(planPeopleDashboardBatches(["a", "c", "d"], 2, withB)).toStrictEqual(
+      [["a", "c"], ["d"]]
+    );
   });
 });
 

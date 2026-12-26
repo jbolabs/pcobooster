@@ -198,6 +198,58 @@ const reportError = (message: string, error: Error) => {
 };
 
 describe("createPlanningCenterServices shared tier", () => {
+  it("lists someone on the team they were just given a position in", async () => {
+    const members = ["person-1"];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      if (init?.method === "POST") {
+        members.push("person-2");
+        return await Promise.resolve(
+          Response.json({
+            data: resource("assignment", "PersonTeamPositionAssignment"),
+          })
+        );
+      }
+      return await Promise.resolve(
+        Response.json({
+          data: [
+            {
+              ...resource("band", "Team"),
+              relationships: {
+                people: { data: members.map((id) => ({ id, type: "Person" })) },
+              },
+            },
+          ],
+          included: members.map((id) => resource(id, "Person")),
+        })
+      );
+    });
+    const { people } = createPlanningCenterServices(
+      "position-token",
+      TIME_ZONE,
+      httpClientFor(fetch),
+      createPlanningCenterReadCaches({
+        store: createMemorySharedReadStore(),
+        reportError,
+      })
+    );
+    const readMembers = async () => {
+      const { teams } = await Effect.runPromise(people.getAllPeopleFromTeams());
+      return teams[0]?.personIds;
+    };
+
+    await expect(readMembers()).resolves.toStrictEqual(["person-1"]);
+    await Effect.runPromise(
+      people.addPersonPosition("person-2", {
+        serviceTypeId: "501",
+        positionId: "drums",
+      })
+    );
+    await expect(readMembers()).resolves.toStrictEqual([
+      "person-1",
+      "person-2",
+    ]);
+  });
+
   it("shares the song catalog across isolates for the same credential only", async () => {
     const store = createMemorySharedReadStore();
     const isolate = () =>

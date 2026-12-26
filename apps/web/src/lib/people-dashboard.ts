@@ -243,23 +243,36 @@ export const chunkPersonIds = (
   return batches;
 };
 
-/** The first `targetPeopleCount` scope people, split into activity calls. */
+/**
+ * The people to load, split into activity calls. Calls already planned keep their people, so
+ * someone joining a team, or "Load more", asks only about the people it adds.
+ */
 export const planPeopleDashboardBatches = (
   personIds: readonly string[],
-  targetPeopleCount: number,
-  batchSize: number
-): string[][] =>
-  chunkPersonIds(personIds.slice(0, Math.max(0, targetPeopleCount)), batchSize);
+  batchSize: number,
+  planned: readonly (readonly string[])[]
+): (readonly string[])[] => {
+  const wanted = new Set(personIds);
+  const kept = planned.filter((batch) => batch.some((id) => wanted.has(id)));
+  const covered = new Set(kept.flat());
+  return [
+    ...kept,
+    ...chunkPersonIds(
+      personIds.filter((id) => !covered.has(id)),
+      batchSize
+    ),
+  ];
+};
 
 /**
  * The order activity calls start in, two at a time: calls already under way keep their place,
  * then search matches the viewer is waiting on, then the rest of the sample.
  */
 export const orderActivityBatches = (
-  sampleBatches: readonly string[][],
-  searchBatches: readonly string[][],
+  sampleBatches: readonly (readonly string[])[],
+  searchBatches: readonly (readonly string[])[],
   hasStarted: (personIds: readonly string[]) => boolean
-): string[][] => [
+): (readonly string[])[] => [
   ...sampleBatches.filter(hasStarted),
   ...searchBatches,
   ...sampleBatches.filter((personIds) => !hasStarted(personIds)),
