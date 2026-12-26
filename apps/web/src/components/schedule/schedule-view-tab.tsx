@@ -1,5 +1,6 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { partitionPeopleForRecommendationStrip } from "@pcobooster/planning-center-models/recommendation-strip-order";
 import {
   getPositionNotificationStates,
@@ -17,7 +18,6 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -28,7 +28,7 @@ import { PageScrollArea } from "@/components/page-shell";
 import type { AddPosition } from "@/components/schedule/add-position-popover";
 import { CandidateListProgress } from "@/components/schedule/candidate-list-progress";
 import { NeededSlotsStepper } from "@/components/schedule/needed-slots-stepper";
-import { OpenCount } from "@/components/schedule/open-count";
+import { PositionOpenCount } from "@/components/schedule/open-count";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
 import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-status-menu";
 import { ScheduleCandidateTile } from "@/components/schedule/schedule-candidate-tile";
@@ -383,7 +383,7 @@ const SchedulePeopleList = ({
   const offRosterFilled = filledPeople.filter(
     (person) => !onSlotIds.has(person.personId ?? person.id)
   );
-  const open = position === null ? 0 : allOpenSlots(position);
+  const open = position === null ? 0 : openSlotCount(position);
   const filledCount = onSlot.length + offRosterFilled.length;
   const dates = showHistory ? (
     <ScheduleDayDates planReferenceDate={planReferenceDate} />
@@ -454,9 +454,10 @@ const SchedulePeopleList = ({
         <SectionLabel
           title="Add someone"
           count={
-            open > 0 ? (
-              <OpenCount count={open} soon={isPlanSoon(planReferenceDate)} />
-            ) : null
+            <PositionOpenCount
+              position={position}
+              soon={isPlanSoon(planReferenceDate)}
+            />
           }
           dates={candidates.length > 0 ? dates : undefined}
         />

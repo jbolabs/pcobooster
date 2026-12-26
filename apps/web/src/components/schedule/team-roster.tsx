@@ -696,7 +696,7 @@ const PositionRows = ({
               title={position.name}
               label={
                 openCount > 0
-                  ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "slot" : "slots"}`
+                  ? `Fill ${openCount} open ${position.name} ${openCount === 1 ? "spot" : "spots"}`
                   : selectLabel
               }
               selectProps={pressProps}
