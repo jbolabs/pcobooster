@@ -270,7 +270,7 @@ const songCredits: Step = {
 };
 
 const songFiles: Step = {
-  name: "Add a file to a song for every key, and remove it",
+  name: "Add a file and a link to a song for every key, and remove them",
   run: async ({ app, church, scratch }) => {
     const [song] = scratch.songs;
     const params = { songId: song.id, arrangementId: song.arrangementId };
@@ -282,19 +282,32 @@ const songFiles: Step = {
         payload: new TextEncoder().encode("Verse 1"),
       })
     );
-    const names = async () => {
-      const files = await church.list(path);
-      return files.flatMap(({ attributes: { filename } }) =>
-        filename === "Lead sheet.txt" ? [filename] : []
-      );
-    };
-    expectSame(await names(), ["Lead sheet.txt"], "Files");
-    await app.run((api) =>
-      api.songs.removeAttachment({
-        params: { ...params, attachmentId: added.id },
-        query: {},
+    const link = await app.run((api) =>
+      api.songs.addLink({
+        params,
+        payload: { url: "https://example.com/demo", name: "Demo" },
       })
     );
+    expectSame(link.linkUrl, "https://example.com/demo", "Link");
+    const names = async () => {
+      const files = await church.list(path);
+      return files
+        .flatMap(({ attributes: { filename } }) =>
+          filename === "Lead sheet.txt" || filename === "Demo" ? [filename] : []
+        )
+        .toSorted();
+    };
+    expectSame(await names(), ["Demo", "Lead sheet.txt"], "Files");
+    const remove = async (attachmentId: string) => {
+      await app.run((api) =>
+        api.songs.removeAttachment({
+          params: { ...params, attachmentId },
+          query: {},
+        })
+      );
+    };
+    await remove(added.id);
+    await remove(link.id);
     expectSame(await names(), [], "Files after removing it");
     return passed;
   },

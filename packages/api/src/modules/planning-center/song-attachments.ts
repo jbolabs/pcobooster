@@ -12,6 +12,7 @@ import type {
   songAttachmentLinkInputSchema,
   songAttachmentLinkSchema,
   songAttachmentRemoveInputSchema,
+  songLinkAddInputSchema,
   songAttachmentSchema,
   songAttachmentsInputSchema,
   songAttachmentsSchema,
@@ -30,6 +31,7 @@ export type SongAttachmentsInput = typeof songAttachmentsInputSchema.Type;
 export type SongAttachmentLinkInput = typeof songAttachmentLinkInputSchema.Type;
 export type SongAttachmentLink = typeof songAttachmentLinkSchema.Type;
 export type SongAttachmentAddInput = typeof songAttachmentAddInputSchema.Type;
+export type SongLinkAddInput = typeof songLinkAddInputSchema.Type;
 export type SongAttachmentRemoveInput =
   typeof songAttachmentRemoveInputSchema.Type;
 type SongAttachmentKind = (typeof SONG_ATTACHMENT_KINDS)[number];
@@ -322,6 +324,20 @@ export const addSongAttachment = (
     }
     const added = toSongAttachment(
       yield* songs.createAttachment(path, file),
+      input.keyId ?? null
+    );
+    return added ?? (yield* notFound());
+  });
+
+/** Adds a link for every key, or for one. */
+export const addSongLink = (
+  input: SongLinkAddInput,
+  songs: Pick<PlanningCenterSongsService, "createLink">
+): Effect.Effect<SongAttachment, PlanningCenterError | NotFound> =>
+  Effect.gen(function* addLink() {
+    const path = yield* attachmentsPath(input);
+    const added = toSongAttachment(
+      yield* songs.createLink(path, { url: input.url, name: input.name }),
       input.keyId ?? null
     );
     return added ?? (yield* notFound());

@@ -26,6 +26,7 @@ import {
   songFacts,
   songFileGroups,
   unusedFileName,
+  parseSongLink,
   songDetailsEdit,
   songNotes,
   withoutEmoji,
@@ -588,5 +589,37 @@ describe(withoutEmoji, () => {
     expect(withoutEmoji("Capo 2 + 🔥start soft, José 👨‍👩‍👧")).toBe(
       "Capo 2 + start soft, José "
     );
+  });
+});
+
+describe(parseSongLink, () => {
+  it.each([
+    [
+      " https://www.youtube.com/watch?v=abc123DEF45 ",
+      "https://www.youtube.com/watch?v=abc123DEF45",
+      "YouTube",
+    ],
+    ["youtu.be/abc123DEF45", "https://youtu.be/abc123DEF45", "YouTube"],
+    [
+      "http://files.example.org/charts/Lead%20sheet.pdf?dl=1",
+      "https://files.example.org/charts/Lead%20sheet.pdf?dl=1",
+      "Lead sheet.pdf",
+    ],
+    ["www.example.org/demo", "https://www.example.org/demo", "example.org"],
+  ])("reads %s", (text, url, name) => {
+    expect(parseSongLink(text)).toStrictEqual({ url, name });
+  });
+
+  it("refuses text that isn't a web address", () => {
+    expect(
+      [
+        "",
+        "Song of the Harbor",
+        "harbor",
+        "mailto:sam@example.org",
+        "https://sam:pass@example.org",
+        "ftp://example.org",
+      ].map((text) => parseSongLink(text))
+    ).toStrictEqual([null, null, null, null, null, null]);
   });
 });

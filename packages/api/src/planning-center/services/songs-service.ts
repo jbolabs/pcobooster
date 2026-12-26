@@ -264,6 +264,24 @@ export class PlanningCenterSongsService {
     );
   }
 
+  /** Attaches a link where `attachmentsPath` lists files; Planning Center keeps the address only. */
+  createLink(
+    attachmentsPath: string,
+    link: { readonly url: string; readonly name: string }
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(attachmentsPath, {
+        method: "POST",
+        body: {
+          data: {
+            type: "Attachment",
+            attributes: { remote_link: link.url, filename: link.name },
+          },
+        },
+      })
+      .pipe(Effect.map((response) => response.data));
+  }
+
   deleteAttachment(
     attachmentPath: string
   ): Effect.Effect<void, PlanningCenterError> {

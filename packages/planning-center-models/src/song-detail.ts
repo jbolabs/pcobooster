@@ -628,6 +628,64 @@ export const unusedFileName = (
   return candidate;
 };
 
+/** What a link to one of these is called when the person gives it no name. */
+const SITE_NAMES = new Map([
+  ["youtube.com", "YouTube"],
+  ["m.youtube.com", "YouTube"],
+  ["music.youtube.com", "YouTube Music"],
+  ["youtu.be", "YouTube"],
+  ["open.spotify.com", "Spotify"],
+  ["music.apple.com", "Apple Music"],
+  ["vimeo.com", "Vimeo"],
+  ["soundcloud.com", "SoundCloud"],
+  ["dropbox.com", "Dropbox"],
+  ["drive.google.com", "Google Drive"],
+  ["docs.google.com", "Google Docs"],
+]);
+
+const NAMED_FILE = /[^/]+\.[a-z][a-z\d]{1,4}$/iu;
+
+const linkedFileName = (pathname: string): string | null => {
+  const [name] = NAMED_FILE.exec(pathname) ?? [];
+  if (name === undefined) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/**
+ * The address someone typed or pasted, always https, and a name for it: the file it ends in, the
+ * site's, or its host. Null for text that isn't one.
+ */
+export const parseSongLink = (
+  text: string
+): { readonly url: string; readonly name: string } | null => {
+  const typed = text.trim();
+  const address = /^https?:\/\//iu.test(typed)
+    ? typed.replace(/^http:/iu, "https:")
+    : `https://${typed}`;
+  if (/\s/u.test(typed) || !URL.canParse(address)) {
+    return null;
+  }
+  const { href, hostname, pathname, username, password } = new URL(address);
+  if (
+    !/\.[a-z][a-z\d-]+$/iu.test(hostname) ||
+    username !== "" ||
+    password !== ""
+  ) {
+    return null;
+  }
+  const host = hostname.replace(/^www\./u, "");
+  return {
+    url: href,
+    name: linkedFileName(pathname) ?? SITE_NAMES.get(host) ?? host,
+  };
+};
+
 interface SongCredits {
   readonly title: string;
   readonly author: string;

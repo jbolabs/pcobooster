@@ -21,20 +21,53 @@ import { productClient } from "@/product-client";
 
 type SongAttachments = typeof songAttachmentsSchema.Type;
 
-/** A file being added, before Planning Center has given it an id. */
+/** Whom a new file is for: every key, or the one the page shows. */
+export interface FileTarget {
+  readonly keyId: string | null;
+  readonly label: string;
+}
+
+/** A file or link being added, before Planning Center has given it an id. */
 export class AddingFile {
   readonly id = crypto.randomUUID();
   readonly name: string;
   /** The key it is for; null for every key. */
   readonly keyId: string | null;
-  readonly file: File;
+  /** The file, or a link's address. */
+  readonly source: File | string;
 
-  constructor(file: File, name: string, keyId: string | null) {
-    this.file = file;
+  constructor(source: File | string, name: string, keyId: string | null) {
+    this.source = source;
     this.name = name;
     this.keyId = keyId;
   }
 }
+
+const sendSongFile = async (
+  songId: string,
+  arrangementId: string,
+  { source, name, keyId }: AddingFile
+): Promise<SongAttachment> => {
+  const params = { songId, arrangementId };
+  const target = { keyId: keyId ?? undefined };
+  if (!(source instanceof File)) {
+    return await productClient.run((api) =>
+      api.songs.addLink({ params, payload: { ...target, url: source, name } })
+    );
+  }
+  const payload = new Uint8Array(await source.arrayBuffer());
+  return await productClient.run((api) =>
+    api.songs.addAttachment({
+      params,
+      query: {
+        ...target,
+        filename: name,
+        contentType: source.type === "" ? undefined : source.type,
+      },
+      payload,
+    })
+  );
+};
 
 /** Changes the song's files on screen and in this browser's saved copy. */
 const changeSongFiles = async (
@@ -63,7 +96,7 @@ const refreshPlanFiles = (queryClient: QueryClient): void => {
 };
 
 /**
- * Adds files to a song, one after another. The ones still going live in the mutation cache, so
+ * Adds files and links to a song, one after another. The ones still going live in the mutation cache, so
  * they carry on, and show again, when the person leaves the page and comes back.
  */
 export const useAddSongFiles = (songId: string, arrangementId: string) => {
@@ -77,19 +110,8 @@ export const useAddSongFiles = (songId: string, arrangementId: string) => {
   const { mutate } = useMutation({
     mutationKey,
     scope: { id: mutationKey.join(":") },
-    mutationFn: async ({ file, name, keyId }: AddingFile) => {
-      const payload = new Uint8Array(await file.arrayBuffer());
-      const added = await productClient.run((api) =>
-        api.songs.addAttachment({
-          params: { songId, arrangementId },
-          query: {
-            filename: name,
-            keyId: keyId ?? undefined,
-            contentType: file.type === "" ? undefined : file.type,
-          },
-          payload,
-        })
-      );
+    mutationFn: async (file: AddingFile) => {
+      const added = await sendSongFile(songId, arrangementId, file);
       await changeSongFiles(queryClient, songId, arrangementId, (files) => [
         added,
         ...files,
@@ -107,17 +129,16 @@ export const useAddSongFiles = (songId: string, arrangementId: string) => {
       });
     },
   });
-  const add = (files: readonly File[], keyId: string | null) => {
-    const listed =
+  const takenNames = (keyId: string | null): string[] => [
+    ...(
       queryClient.getQueryData<SongAttachments>(
         queryKeys.songAttachments(songId, arrangementId)
-      )?.attachments ?? [];
-    const taken = [
-      ...listed.flatMap((file) =>
-        file.keyId === keyId ? [file.filename] : []
-      ),
-      ...adding.flatMap((file) => (file.keyId === keyId ? [file.name] : [])),
-    ];
+      )?.attachments ?? []
+    ).flatMap((file) => (file.keyId === keyId ? [file.filename] : [])),
+    ...adding.flatMap((file) => (file.keyId === keyId ? [file.name] : [])),
+  ];
+  const add = (files: readonly File[], keyId: string | null) => {
+    const taken = takenNames(keyId);
     for (const file of files) {
       if (file.size > MAX_SONG_FILE_BYTES) {
         toast.error(`${file.name} is over ${MAX_SONG_FILE_MB} MB.`);
@@ -130,7 +151,10 @@ export const useAddSongFiles = (songId: string, arrangementId: string) => {
       }
     }
   };
-  return { adding, add };
+  const addLink = (url: string, name: string, keyId: string | null) => {
+    mutate(new AddingFile(url, unusedFileName(name, takenNames(keyId)), keyId));
+  };
+  return { adding, add, addLink };
 };
 
 const removeMutationKey = ["remove-song-file"];
