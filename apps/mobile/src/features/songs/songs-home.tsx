@@ -13,7 +13,7 @@ import { usePullToRefresh } from "../../app-shell/connection";
 import {
   besideDetailOptions,
   largeTitleOptions,
-} from "../../app-shell/large-title-options";
+} from "../../app-shell/header-options";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { searchHint } from "../../app-shell/search-hint";

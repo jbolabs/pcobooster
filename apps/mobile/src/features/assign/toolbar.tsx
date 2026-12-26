@@ -31,12 +31,9 @@ import { useEffect, useRef } from "react";
 import { useWindowDimensions } from "react-native";
 import type { SearchBarCommands } from "react-native-screens";
 
+import { solidHeaderOptions } from "../../app-shell/header-options";
 import { isPad } from "../../app-shell/is-pad";
-import {
-  colors,
-  resolvedTokenColor,
-  useColorVariant,
-} from "../../design/colors";
+import { resolvedTokenColor, useColorVariant } from "../../design/colors";
 import { openLabel, slotKey } from "./presentation";
 import type { ResolvedSlot } from "./presentation";
 
@@ -177,7 +174,7 @@ const TitleMenu = ({
 const toolbarOptions = (props: ToolbarProps): NativeStackNavigationOptions => ({
   title: props.title,
   headerTitleAlign: "center",
-  headerStyle: { backgroundColor: colors.surfaceCanvas },
+  ...solidHeaderOptions,
   headerTitle: () => <TitleMenu {...props} />,
   unstable_headerRightItems: () => [
     {

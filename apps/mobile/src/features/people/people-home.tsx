@@ -9,7 +9,7 @@ import { useFeatures } from "../../app-shell/features";
 import {
   besideDetailOptions,
   largeTitleOptions,
-} from "../../app-shell/large-title-options";
+} from "../../app-shell/header-options";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { searchHint } from "../../app-shell/search-hint";
 import {

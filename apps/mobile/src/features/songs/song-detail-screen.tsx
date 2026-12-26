@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
-import { largeTitleOptions } from "../../app-shell/large-title-options";
+import { largeTitleOptions } from "../../app-shell/header-options";
 import { EmptyState } from "../../components/empty-state";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
