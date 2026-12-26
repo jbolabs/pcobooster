@@ -685,6 +685,7 @@ export const PracticeStage = ({
             planId={planId}
             songTitle={item.title}
             tracks={itemFiles.tracks}
+            otherKeys={itemFiles.otherKeys}
           />
         </div>
       ) : null}

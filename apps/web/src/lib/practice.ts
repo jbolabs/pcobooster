@@ -26,7 +26,12 @@ import type {
 import { instrumentKey } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import { fileBelongsToItem, sectionPlanFiles } from "@/lib/plan-files";
+import {
+  fileBelongsToItem,
+  filesInOtherKeys,
+  sectionPlanFiles,
+} from "@/lib/plan-files";
+import type { OtherKeys } from "@/lib/plan-files";
 
 export interface PracticeFiles {
   /** Charts and lead sheets, generated chord chart first. */
@@ -37,6 +42,8 @@ export interface PracticeFiles {
   readonly videos: readonly PlanFile[];
   /** Everything else, such as Word documents. */
   readonly other: readonly PlanFile[];
+  /** Files named for another key than the item's, listed after the rest of their kind. */
+  readonly otherKeys: OtherKeys;
 }
 
 /** The item's files by what a musician does with them. */
@@ -44,9 +51,9 @@ export const practiceFiles = (
   files: readonly PlanFile[],
   item: PlanItem
 ): PracticeFiles => {
-  const sections = sectionPlanFiles(
-    files.filter((file) => fileBelongsToItem(file, item))
-  );
+  const own = files.filter((file) => fileBelongsToItem(file, item));
+  const otherKeys = filesInOtherKeys(own, [item]);
+  const sections = sectionPlanFiles(own, otherKeys);
   const section = (name: (typeof sections)[number]["section"]) =>
     sections.find((entry) => entry.section === name)?.files ?? [];
   return {
@@ -54,6 +61,7 @@ export const practiceFiles = (
     tracks: [...section("audio"), ...section("mix")],
     videos: section("video"),
     other: section("other"),
+    otherKeys,
   };
 };
 

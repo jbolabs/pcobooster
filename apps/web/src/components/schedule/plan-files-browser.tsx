@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { NoResultsNotice } from "@/components/no-results-notice";
+import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { paneBarClassName } from "@/components/schedule/plan-file-pane-bar";
 import {
@@ -50,11 +51,12 @@ import {
   fileBelongsToItem,
   fileGroupLabel,
   fileSectionLabel,
+  filesInOtherKeys,
   groupPlanFiles,
   orderedPlanFiles,
   sectionPlanFiles,
 } from "@/lib/plan-files";
-import type { PlanFileSection } from "@/lib/plan-files";
+import type { OtherKeys, PlanFileSection } from "@/lib/plan-files";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -125,10 +127,12 @@ const ListToggle = ({
 
 const FileRow = ({
   file,
+  otherKey,
   current,
   onSelect,
 }: {
   file: PlanFile;
+  otherKey: string | undefined;
   current: boolean;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -136,7 +140,14 @@ const FileRow = ({
     <Item
       size="row"
       variant={current ? "muted" : "default"}
-      render={<button type="button" aria-label={file.name} />}
+      render={
+        <button
+          type="button"
+          aria-label={
+            otherKey === undefined ? file.name : `${file.name}, in ${otherKey}`
+          }
+        />
+      }
       aria-current={current ? "true" : undefined}
       onClick={() => {
         onSelect(file);
@@ -149,16 +160,19 @@ const FileRow = ({
       <span className={cn("truncate", current && "font-medium")}>
         {file.name}
       </span>
+      <FileKeyNote otherKey={otherKey} />
     </Item>
   </li>
 );
 
 const FileRows = ({
   files,
+  otherKeys,
   shown,
   onSelect,
 }: {
   files: PlanFile[];
+  otherKeys: OtherKeys;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -167,6 +181,7 @@ const FileRows = ({
       <FileRow
         key={file.id}
         file={file}
+        otherKey={otherKeys.get(file.id)}
         current={shown?.id === file.id}
         onSelect={onSelect}
       />
@@ -177,10 +192,12 @@ const FileRows = ({
 /** Mix parts can run to dozens per song, so they fold away until wanted. */
 const MixParts = ({
   files,
+  otherKeys,
   shown,
   onSelect,
 }: {
   files: PlanFile[];
+  otherKeys: OtherKeys;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
 }) => (
@@ -211,7 +228,12 @@ const MixParts = ({
       </span>
     </CollapsibleTrigger>
     <CollapsibleContent className="ml-3">
-      <FileRows files={files} shown={shown} onSelect={onSelect} />
+      <FileRows
+        files={files}
+        otherKeys={otherKeys}
+        shown={shown}
+        onSelect={onSelect}
+      />
     </CollapsibleContent>
   </Collapsible>
 );
@@ -219,11 +241,13 @@ const MixParts = ({
 /** One song's files. Headings only when they separate more than one section. */
 const FileSections = ({
   sections,
+  otherKeys,
   labeled,
   shown,
   onSelect,
 }: {
   sections: PlanFileSection[];
+  otherKeys: OtherKeys;
   labeled: boolean;
   shown: PlanFile | null;
   onSelect: (file: PlanFile) => void;
@@ -234,6 +258,7 @@ const FileSections = ({
         <MixParts
           key={section}
           files={files}
+          otherKeys={otherKeys}
           shown={shown}
           onSelect={onSelect}
         />
@@ -244,7 +269,12 @@ const FileSections = ({
               {fileSectionLabel[section]}
             </h3>
           ) : null}
-          <FileRows files={files} shown={shown} onSelect={onSelect} />
+          <FileRows
+            files={files}
+            otherKeys={otherKeys}
+            shown={shown}
+            onSelect={onSelect}
+          />
         </section>
       )
     )}
@@ -264,6 +294,7 @@ const FileList = ({
   embedded,
   heading,
   files,
+  otherKeys,
   items,
   item,
   pending,
@@ -274,6 +305,7 @@ const FileList = ({
   embedded: boolean;
   heading: ViewerHeading | undefined;
   files: PlanFile[];
+  otherKeys: OtherKeys;
   items: PlanItem[];
   item: PlanItem | undefined;
   pending: boolean;
@@ -321,7 +353,8 @@ const FileList = ({
         {pending ? <ListSkeleton /> : null}
         {item ? (
           <FileSections
-            sections={sectionPlanFiles(visible)}
+            sections={sectionPlanFiles(visible, otherKeys)}
+            otherKeys={otherKeys}
             labeled
             shown={shown}
             onSelect={onSelect}
@@ -333,7 +366,8 @@ const FileList = ({
                 {group.label}
               </h3>
               <FileSections
-                sections={sectionPlanFiles(group.files)}
+                sections={sectionPlanFiles(group.files, otherKeys)}
+                otherKeys={otherKeys}
                 labeled={false}
                 shown={shown}
                 onSelect={onSelect}
@@ -401,11 +435,13 @@ export const PlanFilesWorkspace = ({
     failure,
   } = useAllPlanFiles(serviceTypeId, planId);
   const pending = loading && loaded.length === 0;
+  const otherKeys = filesInOtherKeys(loaded, items);
   const files = orderedPlanFiles(
     item === undefined
       ? loaded
       : loaded.filter((file) => fileBelongsToItem(file, item)),
-    items
+    items,
+    otherKeys
   );
   // Stepping to the next song reopens the same part or chart, on phones too.
   const [chosen, setChosen] = useState<PlanFile | null>(() =>
@@ -451,6 +487,7 @@ export const PlanFilesWorkspace = ({
             embedded={embedded}
             heading={heading}
             files={files}
+            otherKeys={otherKeys}
             items={items}
             item={item}
             pending={pending}
@@ -531,13 +568,15 @@ export const PlanItemFiles = ({
   if (own.length === 0) {
     return null;
   }
+  const otherKeys = filesInOtherKeys(own, [item]);
   return (
     <Field>
       <FieldTitle>Files</FieldTitle>
       {/* Rows inset their text, so the list sits out to align it with the title. */}
       <div className="-mx-2 -mt-2">
         <FileSections
-          sections={sectionPlanFiles(own)}
+          sections={sectionPlanFiles(own, otherKeys)}
+          otherKeys={otherKeys}
           labeled
           shown={null}
           onSelect={onOpen}

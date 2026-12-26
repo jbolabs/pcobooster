@@ -4,6 +4,7 @@ import {
   planFileIsUntyped,
 } from "@pcobooster/contracts/http/plan-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { otherKeyInFileName } from "@pcobooster/planning-center-models/file-key";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 /** `unknown`: Planning Center gives no type, so the viewer asks for a PDF and falls back to the link. */
@@ -167,6 +168,36 @@ export const continuingFile = (
   );
 };
 
+/** Files whose name states another key than the one planned, with that key. */
+export type OtherKeys = ReadonlyMap<string, string>;
+const NO_OTHER_KEYS: OtherKeys = new Map();
+
+/**
+ * The files named for a key none of their songs is planned in. Planning Center draws its own
+ * charts, and a file attached to a key is that key's, so neither is judged by its name.
+ */
+export const filesInOtherKeys = (
+  files: readonly PlanFile[],
+  items: readonly PlanItem[]
+): OtherKeys =>
+  new Map(
+    files.flatMap((file): [string, string][] => {
+      if (
+        file.ownerType === "Key" ||
+        file.providerType.startsWith("AttachmentChart")
+      ) {
+        return [];
+      }
+      const others = items.flatMap((item) =>
+        fileBelongsToItem(file, item)
+          ? [otherKeyInFileName(file.name, item.key)]
+          : []
+      );
+      const [other = null] = others;
+      return other === null || others.includes(null) ? [] : [[file.id, other]];
+    })
+  );
+
 /** Generated charts lead, chord before lyric; then other charts and uploads. */
 const chartRank = (file: PlanFile): number => {
   const ranks = [
@@ -179,15 +210,31 @@ const chartRank = (file: PlanFile): number => {
 };
 const byName = (left: PlanFile, right: PlanFile): number =>
   left.name.localeCompare(right.name, undefined, { numeric: true });
-const sectionSort: Partial<
-  Record<FileSection, (left: PlanFile, right: PlanFile) => number>
-> = {
-  charts: (left, right) =>
-    chartRank(left) - chartRank(right) || byName(left, right),
-  // Full mixes first; parts are named "Instrument: Part", so name order groups them.
-  mix: (left, right) =>
-    Number(left.name.includes(": ")) - Number(right.name.includes(": ")) ||
-    byName(left, right),
+type FileOrder = (left: PlanFile, right: PlanFile) => number;
+/** Files in the planned key, or naming none, before those in another. */
+const byKey =
+  (otherKeys: OtherKeys): FileOrder =>
+  (left, right) =>
+    Number(otherKeys.has(left.id)) - Number(otherKeys.has(right.id));
+const sectionOrderOf = (
+  section: FileSection,
+  otherKeys: OtherKeys
+): FileOrder => {
+  const inKey = byKey(otherKeys);
+  if (section === "charts") {
+    return (left, right) =>
+      inKey(left, right) ||
+      chartRank(left) - chartRank(right) ||
+      byName(left, right);
+  }
+  if (section === "mix") {
+    // Full mixes first; parts are named "Instrument: Part", so name order groups them.
+    return (left, right) =>
+      Number(left.name.includes(": ")) - Number(right.name.includes(": ")) ||
+      inKey(left, right) ||
+      byName(left, right);
+  }
+  return inKey;
 };
 
 export interface PlanFileSection {
@@ -195,23 +242,30 @@ export interface PlanFileSection {
   files: PlanFile[];
 }
 /** A song's files by section, in reading order, leaving out empty sections. */
-export const sectionPlanFiles = (files: PlanFile[]): PlanFileSection[] =>
+export const sectionPlanFiles = (
+  files: readonly PlanFile[],
+  otherKeys: OtherKeys = NO_OTHER_KEYS
+): PlanFileSection[] =>
   sectionOrder.flatMap((section) => {
     const matching = files.filter((file) => planFileSection(file) === section);
-    const sort = sectionSort[section];
-    if (matching.length === 0) {
-      return [];
-    }
-    return [{ section, files: sort ? matching.toSorted(sort) : matching }];
+    return matching.length === 0
+      ? []
+      : [
+          {
+            section,
+            files: matching.toSorted(sectionOrderOf(section, otherKeys)),
+          },
+        ];
   });
 
 /** Files in the order the browser lists them: by song, then by section. */
 export const orderedPlanFiles = (
   files: readonly PlanFile[],
-  items: PlanItem[]
+  items: PlanItem[],
+  otherKeys: OtherKeys
 ): PlanFile[] =>
   groupPlanFiles(files, items).flatMap((group) =>
-    sectionPlanFiles(group.files).flatMap((section) => section.files)
+    sectionPlanFiles(group.files, otherKeys).flatMap((section) => section.files)
   );
 
 /** Embed only recognized YouTube video IDs, never an arbitrary attachment URL. */
