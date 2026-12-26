@@ -8,6 +8,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createPlansInOrder } from "@pcobooster/client/create-plans";
 import type { CreatePlansInput } from "@pcobooster/client/create-plans";
+import { openSpotsOnPlans } from "@pcobooster/client/open-spots";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import {
   churchOccasion,
@@ -15,6 +16,11 @@ import {
   repeatPlanDays,
 } from "@pcobooster/planning-center-models/new-plan";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { countSpots } from "@pcobooster/planning-center-models/usual-staffing";
+import type {
+  UsualSpot,
+  UsualSpots,
+} from "@pcobooster/planning-center-models/usual-staffing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +40,7 @@ import { BottomActionBar } from "../../components/bottom-action-bar";
 import { EmptyState } from "../../components/empty-state";
 import { FieldRow, MenuRow } from "../../components/menu-row";
 import { SurfaceCard } from "../../components/surface-card";
+import { SwitchRow } from "../../components/switch-row";
 import { AppText } from "../../design/app-text";
 import {
   colors,
@@ -43,8 +50,10 @@ import {
 import { playHaptic } from "../../design/haptics";
 import { Radius, Spacing } from "../../design/metrics";
 import { useToasts } from "../../lib/toasts";
+import { rosterAccess } from "../plan/access";
 import { ReadStatus } from "../plan/read-status";
 import { planHref, planReads } from "../plan/reads";
+import { leftOutNote, spotsOf, useUsualSpots } from "../plan/use-usual-spots";
 import { newPlanReads } from "./reads";
 import { planDayLabel, planDaysLabel } from "./source";
 import type { PlanSource } from "./source";
@@ -71,6 +80,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   section: { gap: Spacing.sm },
+  spots: { paddingHorizontal: Spacing.xl },
 });
 
 /** What the person chose; what they leave alone follows the service type and date. */
@@ -78,16 +88,42 @@ interface Choices {
   readonly day?: string;
   readonly source?: PlanSource;
   readonly count?: number;
+  readonly opensSpots?: boolean;
 }
 
-/** Creates the plans, then reads the service type's plans again: a failed answer can have made one. */
+interface CreatePlans extends CreatePlansInput {
+  /** Spots to open on each plan once they are all made. */
+  readonly spots: readonly UsualSpot[];
+}
+
+/**
+ * Creates the plans and opens their spots, then reads the service type's plans again: a failed
+ * answer can have made one.
+ */
 const useCreatePlans = () => {
   const context = useProductClient();
   const cache = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: CreatePlansInput) =>
-      await createPlansInOrder(context.client, input),
+  /** The plan whose spots are being opened, from 1. */
+  const [openingOn, setOpeningOn] = useState<number | null>(null);
+  const mutation = useMutation({
+    mutationFn: async ({ spots, ...input }: CreatePlans) => {
+      const result = await createPlansInOrder(context.client, input);
+      const unfinished =
+        spots.length === 0
+          ? []
+          : await openSpotsOnPlans(
+              context.client,
+              {
+                serviceTypeId: input.serviceTypeId,
+                planIds: result.created.map(({ id }) => id),
+                spots,
+              },
+              setOpeningOn
+            );
+      return { ...result, unfinished };
+    },
     onSettled: (_result, _error, { serviceTypeId }) => {
+      setOpeningOn(null);
       for (const queryKey of [
         planReads.plans(context, serviceTypeId).queryKey,
         [context.scope, "catalog.adjacentPlans", serviceTypeId],
@@ -97,6 +133,56 @@ const useCreatePlans = () => {
       }
     },
   });
+  return { ...mutation, openingOn };
+};
+
+/** The spots recent plans filled, for someone who may schedule every team. */
+const useOfferedSpots = (serviceTypeId: string): UsualSpots | null => {
+  const context = useProductClient();
+  const { data: access } = useQuery(planReads.access(context));
+  const schedulesEveryTeam =
+    access !== undefined &&
+    rosterAccess(access, serviceTypeId, false).notice === null;
+  return useUsualSpots(serviceTypeId, schedulesEveryTeam);
+};
+
+/** Whether the new plans get the spots recent plans filled. */
+const UsualSpotsField = ({
+  usual,
+  selected,
+  disabled,
+  onToggle,
+}: {
+  usual: UsualSpots | null;
+  selected: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) => {
+  const count = countSpots(spotsOf(usual));
+  if (usual === null || count === 0) {
+    return null;
+  }
+  return (
+    <View style={styles.spots}>
+      <SwitchRow
+        name={`Open ${count} usual ${count === 1 ? "spot" : "spots"}`}
+        detail={leftOutNote(usual) ?? undefined}
+        selected={selected}
+        disabled={disabled}
+        onToggle={onToggle}
+        testID="new-plan-spots"
+      />
+    </View>
+  );
+};
+
+const createTitle = (count: number, openingOn: number | null): string => {
+  if (openingOn !== null) {
+    return count > 1
+      ? `Opening spots, ${openingOn} of ${count}`
+      : "Opening spots";
+  }
+  return count > 1 ? `Create ${count} plans` : "Create plan";
 };
 
 const PlanFields = ({
@@ -181,7 +267,10 @@ const NewPlanForm = ({
   const search = searchValue.trim();
   const sources = usePlanSources(serviceTypeId, choices.day);
   const { day, plannedDays } = sources;
-  const { mutateAsync, isPending } = useCreatePlans();
+  const { mutateAsync, isPending, openingOn } = useCreatePlans();
+  const usual = useOfferedSpots(serviceTypeId);
+  const { opensSpots = false } = choices;
+  const spots = spotsOf(usual);
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -217,11 +306,24 @@ const NewPlanForm = ({
       return;
     }
     setFailure(null);
-    const { created, error } = await mutateAsync({
+    const { created, error, unfinished } = await mutateAsync({
       serviceTypeId,
       dates: days,
       source: source ?? undefined,
+      spots: opensSpots ? spots : [],
     });
+    const unfinishedIds = new Set(unfinished);
+    const unfinishedDays = days.filter((_, index) =>
+      unfinishedIds.has(created[index]?.id ?? "")
+    );
+    if (unfinishedDays.length > 0) {
+      toasts.showError(
+        created.length === 1
+          ? "Couldn’t open every spot."
+          : `Couldn’t open every spot on ${planDaysLabel(unfinishedDays)}.`,
+        { detail: "Add the rest from Lineup." }
+      );
+    }
     if (error !== null) {
       const failedDay = days[created.length] ?? day;
       const message = `Couldn’t confirm the plan for ${planDayLabel(failedDay)}. ${failureMessage(error)}`;
@@ -234,6 +336,7 @@ const NewPlanForm = ({
         source,
         day: failedDay,
         count: days.length - created.length,
+        opensSpots,
       });
       setFailure(message);
       playHaptic("error");
@@ -345,6 +448,14 @@ const NewPlanForm = ({
           />
         </ScrollView>
       </KeyboardAvoidingView>
+      <UsualSpotsField
+        disabled={isPending}
+        onToggle={() => {
+          setChoices({ ...choices, opensSpots: !opensSpots });
+        }}
+        selected={opensSpots}
+        usual={usual}
+      />
       {failure === null ? null : (
         <View accessibilityRole="alert" style={styles.notes}>
           <AppText color={colors.destructive} font="meta">
@@ -353,10 +464,10 @@ const NewPlanForm = ({
         </View>
       )}
       <BottomActionBar
-        fadesContent={failure === null}
+        fadesContent={failure === null && spots.length === 0}
         actions={[
           {
-            title: count > 1 ? `Create ${count} plans` : "Create plan",
+            title: createTitle(count, openingOn),
             onPress: () => {
               void create();
             },

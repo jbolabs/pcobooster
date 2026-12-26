@@ -25,6 +25,7 @@ import { canAddSlot, canRemoveSlot, focusLineup, staffing } from "./roster";
 import type { LineupFocus } from "./roster";
 import { usePlanWriter } from "./use-plan-writer";
 import { useRosterConflicts } from "./use-roster-conflicts";
+import { UsualSpotsButton } from "./usual-spots";
 import { useUsualGroups } from "./usual-staffing";
 
 /** The open spots of one position, in a system sheet at the bottom of the screen. */
@@ -103,7 +104,7 @@ export const PlanLineup = ({
   const schedulesWholePlan = canSchedule && notice === null;
   const addTeam = canSchedule ? (
     <PillButton
-      kind={groups.length === 0 ? "primary" : "secondary"}
+      kind="secondary"
       onPress={() => {
         setAddingTeam(true);
       }}
@@ -136,15 +137,18 @@ export const PlanLineup = ({
           actions={
             addTeam === undefined ? undefined : (
               <>
-                {addTeam}
                 {schedulesWholePlan ? (
-                  <EarlierTeamButton
-                    ids={ids}
-                    date={date}
-                    groups={groups}
-                    wide={false}
-                  />
+                  <>
+                    <UsualSpotsButton ids={ids} date={date} />
+                    <EarlierTeamButton
+                      ids={ids}
+                      date={date}
+                      groups={groups}
+                      wide={false}
+                    />
+                  </>
                 ) : null}
+                {addTeam}
               </>
             )
           }

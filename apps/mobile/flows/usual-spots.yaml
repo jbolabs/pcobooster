@@ -1,0 +1,60 @@
+appId: com.pcobooster.ios
+---
+# Lineup of a plan with no positions: leave one out, open the rest, then take them back.
+- tapOn: "New plan"
+- extendedWaitUntil:
+    visible:
+      id: "new-plan-spots"
+    timeout: 20000
+- takeScreenshot: usual-spots-new-plan
+- tapOn: "Blank plan"
+- tapOn:
+    id: "new-plan-create"
+- extendedWaitUntil:
+    notVisible:
+      id: "new-plan"
+    timeout: 20000
+- tapOn: "Lineup"
+- extendedWaitUntil:
+    visible: "Open 19 usual spots"
+    timeout: 20000
+- takeScreenshot: usual-spots-empty
+- tapOn:
+    id: "usual-spots"
+- tapOn:
+    id: "usual-spot-3301"
+- assertVisible: "Open 17 spots"
+- takeScreenshot: usual-spots-sheet
+- tapOn:
+    id: "usual-spots-open"
+- extendedWaitUntil:
+    visible: "Opened 17 spots. Undo"
+    timeout: 20000
+- takeScreenshot: usual-spots-opened
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    visible: "No positions yet"
+    timeout: 20000
+# The same spots, opened while the plan is made.
+- tapOn: "Services"
+- tapOn: "New plan"
+- extendedWaitUntil:
+    visible:
+      id: "new-plan-spots"
+    timeout: 20000
+- tapOn:
+    id: "new-plan-spots"
+- tapOn: "Blank plan"
+- takeScreenshot: usual-spots-new-plan-on
+- tapOn:
+    id: "new-plan-create"
+- extendedWaitUntil:
+    notVisible:
+      id: "new-plan"
+    timeout: 20000
+- tapOn: "Lineup"
+- extendedWaitUntil:
+    visible: "Fill .* open positions"
+    timeout: 20000
+- takeScreenshot: usual-spots-from-new-plan
