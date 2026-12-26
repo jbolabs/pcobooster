@@ -24,6 +24,7 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { notesFor } from "@pcobooster/planning-center-models/plan-item-cues";
+import { planItemTitle } from "@pcobooster/planning-center-models/plan-item-labels";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { removedSongsNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
@@ -52,7 +53,6 @@ import { useToasts } from "../../../lib/toasts";
 import { NativeLabel } from "../native-label";
 import {
   isCurrentKey,
-  itemTitle,
   keyedArrangements,
   lengthLabel,
   recentLabel,
@@ -181,7 +181,7 @@ const RowContent = (props: RowProps) => {
           modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
         >
           <NativeLabel font="subheadline" weight="semibold">
-            {itemTitle(item)}
+            {planItemTitle(item)}
           </NativeLabel>
         </VStack>
         {props.sectionLength === null ? null : (
@@ -273,7 +273,7 @@ const RowContent = (props: RowProps) => {
           </NativeLabel>
         ) : null}
         <HStack spacing={4}>
-          <NativeLabel>{itemTitle(item)}</NativeLabel>
+          <NativeLabel>{planItemTitle(item)}</NativeLabel>
           {item.itemType === "media" ? (
             <Image
               systemName="play.rectangle"
@@ -572,7 +572,9 @@ export const RunSheetRow = (props: RowProps) => {
               }),
             ]}
           >
-            <NativeLabel font="pageTitle">{itemTitle(props.item)}</NativeLabel>
+            <NativeLabel font="pageTitle">
+              {planItemTitle(props.item)}
+            </NativeLabel>
             {previewFacts === "" ? null : (
               <NativeLabel color="inkSecondary">{previewFacts}</NativeLabel>
             )}

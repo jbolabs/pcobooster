@@ -10,6 +10,10 @@ import {
   ranLength,
 } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item-draft";
+import {
+  arrangementLabelOf,
+  planItemTitle,
+} from "@pcobooster/planning-center-models/plan-item-labels";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import type {
   KeyTransition,
@@ -227,7 +231,7 @@ const ItemRowContent = ({
   handlers: PlanItemRowHandlers;
 }) => {
   const tempo = item.arrangement === null ? "" : tempoLabel(item.arrangement);
-  const arrangement = [item.arrangement?.name ?? "", tempo]
+  const arrangement = [arrangementLabelOf(item), tempo]
     .filter((part) => part !== "")
     .join(" · ");
   const hints = songHints({ title, recentPlayDays, isNew, newcomers });
@@ -407,7 +411,7 @@ export const PlanItemRow = ({
 }: PlanItemRowProps) => {
   const isHeader = item.itemType === "header";
   const itemActionLabel = nameForAction(item);
-  const displayTitle = item.title || "Untitled item";
+  const displayTitle = planItemTitle(item);
   const ran = ranLength(item);
   const timingLabels = [
     OFF_CLOCK_LABELS[item.servicePosition],

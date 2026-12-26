@@ -9,6 +9,7 @@ import {
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { buildRunSheet } from "@pcobooster/planning-center-models/plan-item-draft";
+import { planItemTitle } from "@pcobooster/planning-center-models/plan-item-labels";
 import { buildPlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import {
   itemChangeNote,
@@ -38,7 +39,7 @@ import type { PlanToolbar } from "../plan-toolbar";
 import { ReadStatus } from "../read-status";
 import type { PlanIds } from "../reads";
 import { useSongNewcomers } from "../use-song-newcomers";
-import { itemTitle, sectionEnd } from "./formatting";
+import { sectionEnd } from "./formatting";
 import { ItemEditor } from "./item-editor";
 import { songReads } from "./reads";
 import { NewToEverySongRow, RemovedSongsRow, RunSheetRow } from "./rows";
@@ -244,7 +245,7 @@ export const PlanRunSheet = ({
       {lastRemoval === undefined ? null : (
         <UndoBar
           key={lastRemoval.id}
-          message={`Removed ${itemTitle(lastRemoval)}`}
+          message={`Removed ${planItemTitle(lastRemoval)}`}
           testID="run-sheet-undo"
           onUndo={() => {
             removals.undo(lastRemoval.id);

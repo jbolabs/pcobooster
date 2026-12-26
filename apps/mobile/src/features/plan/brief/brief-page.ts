@@ -123,7 +123,7 @@ const positionHtml = (position: BriefPosition): string => {
   const people = position.people
     .map(
       (person) =>
-        `<p>${escapeHtml(person.name)} ${line("span", "small amber nowrap", person.confirmed ? null : "not confirmed")}</p>`
+        `<p>${escapeHtml(person.name)} ${line("span", "small amber nowrap", person.confirmed ? null : "pending")}</p>`
     )
     .join("");
   const open =

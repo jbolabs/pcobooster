@@ -1,4 +1,5 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { arrangementLabelOf } from "@pcobooster/planning-center-models/plan-item-labels";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -102,7 +103,7 @@ const StepButton = ({
 };
 
 const subtitleOf = (item: PlanItem, position: string | null) =>
-  [item.arrangement?.name, item.key?.startingKey, position]
+  [arrangementLabelOf(item), item.key?.startingKey, position]
     .filter((part) => part !== undefined && part !== null && part !== "")
     .join(" · ");
 

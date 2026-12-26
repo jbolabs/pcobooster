@@ -486,7 +486,7 @@ const Position = ({ position }: { position: BriefPosition }) => (
           <ReplayMask className="mr-1.5 inline-block">{person.name}</ReplayMask>
           {person.confirmed ? null : (
             <span className="text-status-scheduled text-xs whitespace-nowrap">
-              not confirmed
+              pending
             </span>
           )}
         </span>

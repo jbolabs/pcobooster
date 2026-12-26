@@ -1,4 +1,5 @@
 import { ranLength } from "@pcobooster/planning-center-models/plan-item-cues";
+import { arrangementLabelOf } from "@pcobooster/planning-center-models/plan-item-labels";
 import { planItemArrangementOf } from "@pcobooster/planning-center-models/plan-item-order";
 import { formatDuration } from "@pcobooster/planning-center-models/plan-overview";
 import { tempoLabel } from "@pcobooster/planning-center-models/song-library";
@@ -11,8 +12,6 @@ import type {
 
 import { isPlaceholderId } from "../placeholder-ids";
 
-export const itemTitle = (item: PlanItem): string =>
-  item.title === "" ? "Untitled item" : item.title;
 export const lengthLabel = (seconds: number | null): string =>
   seconds === null ? "-:--" : (formatDuration(seconds) ?? "-:--");
 /** An item's length, then whether it is outside the service and how long it really ran. */
@@ -74,7 +73,7 @@ export const fitLabel = (
 export const recentLabel = (days: number): string =>
   days < 7 ? `${days}d ago` : `${Math.round(days / 7)}w ago`;
 /**
- * A song's arrangement name and tempo ("Default · 120 bpm · 4/4"; tempo once its options load).
+ * A song's arrangement name and tempo ("Acoustic · 120 bpm · 4/4"; tempo once its options load).
  * Beside a recent-play hint the line has room for less, so the arrangement name gives way first
  * and tempo stays whole (Swift's ViewThatFits).
  */
@@ -83,7 +82,7 @@ export const rowFacts = (
   options: SongOptionSet | undefined,
   besideHint: boolean
 ): string => {
-  const name = item.arrangement?.name ?? "";
+  const name = arrangementLabelOf(item);
   const tempo = tempoLabel(
     options?.arrangements.find(
       (candidate) => candidate.id === item.arrangement?.id

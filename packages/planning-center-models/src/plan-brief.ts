@@ -7,6 +7,10 @@ import {
   startsOf,
 } from "@pcobooster/planning-center-models/plan-clock";
 import {
+  arrangementLabelOf,
+  headerLabel,
+} from "@pcobooster/planning-center-models/plan-item-labels";
+import {
   formatTimeOfDay,
   keyLabelOf,
   summarizeTimes,
@@ -142,7 +146,8 @@ const sequenceOf = (item: PlanItem): readonly string[] =>
     : (item.arrangement?.sequence ?? []);
 
 const titleOf = (item: PlanItem): string => {
-  const title = item.title.trim();
+  const title =
+    item.itemType === "header" ? headerLabel(item.title) : item.title.trim();
   return title === "" ? (item.song?.title ?? "Untitled") : title;
 };
 
@@ -150,12 +155,6 @@ const kindOf = (item: PlanItem): BriefItem["kind"] =>
   item.itemType === "header" || item.itemType === "song"
     ? item.itemType
     : "item";
-
-/** Planning Center names a song's first arrangement "Default Arrangement", which says nothing. */
-const arrangementNameOf = (item: PlanItem): string => {
-  const name = item.arrangement?.name.trim() ?? "";
-  return /^default(?: arrangement)?$/iu.test(name) ? "" : name;
-};
 
 export const briefOrder = (
   items: readonly PlanItem[],
@@ -187,7 +186,7 @@ export const briefOrder = (
     length: secondsOf(item) || null,
     key: keyLabelOf(item.key),
     arrangement: [
-      arrangementNameOf(item),
+      arrangementLabelOf(item),
       tempoLabel(item.arrangement ?? undefined),
     ]
       .filter((part) => part !== "")
@@ -280,7 +279,7 @@ export const briefClockLabel = (
 
 const seatText = ({ name, people, openCount }: BriefPosition): string => {
   const names = people.map((person) =>
-    person.confirmed ? person.name : `${person.name} (not confirmed)`
+    person.confirmed ? person.name : `${person.name} (pending)`
   );
   const open = openCount === 0 ? [] : [`${openCount} open`];
   return `${name}: ${[...names, ...open].join(", ")}`;

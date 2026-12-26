@@ -124,7 +124,7 @@ const followUpLists = (
     lists: [
       {
         key: "waiting",
-        title: "Waiting on a reply",
+        title: "Haven’t responded",
         icon: <MailQuestionMark />,
         rows: waiting,
       },

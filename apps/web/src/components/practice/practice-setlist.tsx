@@ -1,3 +1,4 @@
+import { headerLabel } from "@pcobooster/planning-center-models/plan-item-labels";
 import {
   numberedSteps,
   practiceSetlist,
@@ -56,7 +57,9 @@ export const PracticeSetlist = ({
         >
           {group.header === null ? null : (
             <h2 className="bg-muted/40 flex min-h-10 items-center px-3.5 text-sm font-semibold">
-              <span className="truncate">{group.header.title}</span>
+              <span className="truncate">
+                {headerLabel(group.header.title)}
+              </span>
             </h2>
           )}
           <ul className="divide-hairline not-first:border-hairline flex flex-col divide-y not-first:border-t">

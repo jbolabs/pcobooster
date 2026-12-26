@@ -288,7 +288,7 @@ const HealthSummary = () => (
         <Meter value={DECLINED_SHARE} tone="declined" />
       </div>
       <div>
-        <dt>Unanswered requests</dt>
+        <dt>Pending requests</dt>
         <dd>{pendingEntries.length}</dd>
       </div>
     </dl>
@@ -342,8 +342,8 @@ export const PeopleView = ({ compact = false }: { compact?: boolean }) => {
       <div className={styles["attention-grid"]}>
         <AttentionCard
           icon={MailQuestionMark}
-          title="Waiting on a reply"
-          description="Unanswered requests in the next 7 days."
+          title="Haven’t responded"
+          description="Pending requests in the next 7 days."
           rows={pendingEntries.map((entry) => ({
             person: entry,
             detail: roles(entry),

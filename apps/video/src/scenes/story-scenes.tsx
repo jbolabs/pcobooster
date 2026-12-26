@@ -527,7 +527,7 @@ const section = (title: string): Target => ({
 const PEOPLE_CANVAS_WIDTH = 1320;
 /** Team health: the verdict, its four numbers, and how the serving is spread. */
 const HEALTH_CARD = css(`.${styles["health-card"]}`);
-const WAITING = section("Waiting on a reply");
+const WAITING = section("Haven’t responded");
 const CHECK_IN = section("Check in");
 const DUE = section("Due for a slot");
 /**

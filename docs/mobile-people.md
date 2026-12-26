@@ -22,7 +22,7 @@ People replaces the Expo placeholder with the Swift People feature (`apps/ios/PC
 | Search by name, team, or role; unloaded matches load after a 400 ms pause, Load more matches | Ported |
 | Progressive sample, Load more, coverage line ("Based on 16 of 40 people so far") | Ported |
 | Loading meter, "Some schedules failed to load" with Retry, roster error with Retry | Ported |
-| Health summary sentence, signals (No reply, Declining, Drifting, Heavy load, Due, Not serving) | Ported; signals judged on the organization's calendar day against each person's team pace |
+| Health summary sentence, signals (Pending, Declining, Drifting, Heavy load, Due, Not serving) | Ported; signals judged on the organization's calendar day against each person's team pace |
 | Attention cards (waiting, check in, due) | Changed: a Show > Needs attention filter over the same signals, chips on each row |
 | Roster sort by name, last served, 90-day serving | Ported in the menu, with Most tired |
 | Tiredness (web) | A meter on each list row, the score and its reasons on the person page, and the health sentence when half the team is tired |
