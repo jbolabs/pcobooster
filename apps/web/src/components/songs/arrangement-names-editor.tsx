@@ -66,13 +66,15 @@ export const ArrangementNamesEditor = ({
     <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
       <ResponsivePopoverContent
         ref={contentRef}
-        title="Names"
+        title={
+          chartKey === null ? "Arrangement name" : "Arrangement and key names"
+        }
         anchor={anchor}
         finalFocus={anchor}
         align="end"
         className="w-72"
       >
-        <div className="flex flex-col gap-3 p-4 max-md:px-3 max-md:pt-0 max-md:pb-3">
+        <div className="flex flex-col gap-3 p-4 max-md:px-3 max-md:pt-2 max-md:pb-3">
           <Field>
             <FieldLabel htmlFor={`${id}-arrangement`}>Arrangement</FieldLabel>
             <Input

@@ -219,7 +219,7 @@ export const PlanSwitcher = ({
             aria-hidden
           />
         </ResponsivePopoverTrigger>
-        <ResponsivePopoverContent title={neighbors.serviceTypeName} showTitle>
+        <ResponsivePopoverContent title={neighbors.serviceTypeName}>
           <div className="flex flex-col gap-0.5 p-1.5">
             {list("previous")}
             <div className="relative">

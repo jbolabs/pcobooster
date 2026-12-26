@@ -51,7 +51,6 @@ export const EditSequence = ({
       <ResponsivePopoverContent
         ref={contentRef}
         title="Order on every plan"
-        showTitle
         anchor={fromMenu?.anchor}
         finalFocus={fromMenu?.anchor}
         align="end"

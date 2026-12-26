@@ -146,7 +146,7 @@ export const PersonMonthCalendar = ({
             return (
               <ResponsivePopover key={cell.key}>
                 <ResponsivePopoverTrigger render={button} />
-                <ResponsivePopoverContent title={dateLabel} showTitle>
+                <ResponsivePopoverContent title={dateLabel}>
                   <div className="px-3 pb-4">{details}</div>
                 </ResponsivePopoverContent>
               </ResponsivePopover>

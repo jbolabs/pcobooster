@@ -237,7 +237,6 @@ const HeatmapCell = ({
         <ResponsivePopoverContent
           title={formatWeekdayMonthDay(month, day)}
           description={describeDay(monthDay)}
-          showTitle
         >
           <div className="pb-4">
             <DayPeople people={people} day={day} {...callbacks} />

@@ -17,7 +17,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
 
 const ResponsivePopoverContext = React.createContext<{ isMobile: boolean }>({
   isMobile: false,
@@ -90,18 +89,17 @@ type ResponsivePopoverContentProps = React.ComponentProps<
   typeof PopoverContent
 > & {
   /**
-   * Sheet heading on phones; screen-reader only unless `showTitle` is set.
+   * Heads the sheet on phones, which covers the button that opened it; for screen readers only
+   * on wider screens, where the popover sits beside its button.
    * Omit it when the content renders its own `ResponsivePopoverTitle`.
    */
   title?: React.ReactNode;
   description?: React.ReactNode;
-  showTitle?: boolean;
 };
 
 const ResponsivePopoverContent = ({
   title,
   description,
-  showTitle = false,
   className,
   children,
   ref,
@@ -113,7 +111,7 @@ const ResponsivePopoverContent = ({
     return (
       <DrawerContent ref={ref}>
         {title === undefined ? null : (
-          <DrawerHeader className={cn(!showTitle && "sr-only")}>
+          <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
             {description === undefined ? null : (
               <DrawerDescription>{description}</DrawerDescription>

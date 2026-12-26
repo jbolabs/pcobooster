@@ -136,7 +136,6 @@ export const SongKeyMenu = ({
       <KeyTrigger item={item} isNeeded={isNeeded} isQuiet={isQuiet} />
       <ResponsivePopoverContent
         title={`Key for ${item.title}`}
-        showTitle
         align="end"
         className="w-72"
       >
@@ -292,7 +291,6 @@ export const ItemLengthEditor = ({
       <ResponsivePopoverContent
         ref={contentRef}
         title={`Length of ${item.title}`}
-        showTitle
         align="end"
         className="w-44"
       >

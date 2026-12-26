@@ -82,7 +82,7 @@ export const ScheduleCandidateAvatar = ({
           className="w-auto max-w-[18rem]"
         >
           <div className="p-3">
-            <p className="text-muted-foreground text-xs font-medium">
+            <p className="text-muted-foreground text-xs font-medium max-md:hidden">
               Decline reason
             </p>
             <ReplayMask className="text-foreground mt-1.5 block leading-relaxed [overflow-wrap:anywhere]">
@@ -114,7 +114,7 @@ export const ScheduleCandidateAvatar = ({
           </AvatarStatus>
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
-          title="Also scheduled"
+          title="Also scheduled for"
           align="start"
           side="right"
           sideOffset={8}
@@ -122,7 +122,7 @@ export const ScheduleCandidateAvatar = ({
         >
           <div className="p-3">
             <p className="text-foreground [overflow-wrap:anywhere]">
-              <span className="text-foreground/90 font-medium">
+              <span className="text-foreground/90 font-medium max-md:hidden">
                 Also scheduled for:
               </span>{" "}
               <span className="text-muted-foreground">

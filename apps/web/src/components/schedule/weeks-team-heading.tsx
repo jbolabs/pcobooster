@@ -134,7 +134,6 @@ const AwayPeople = ({
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
           title={`Away ${date}`}
-          showTitle
           align="start"
           className="w-72"
         >

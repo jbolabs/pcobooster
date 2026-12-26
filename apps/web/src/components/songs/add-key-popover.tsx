@@ -31,7 +31,6 @@ export const AddKeyPopover = ({
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverContent
         title="Add key"
-        showTitle
         anchor={anchor}
         finalFocus={anchor}
         align="end"
