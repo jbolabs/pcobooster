@@ -298,13 +298,10 @@ const UsualSpotsField = ({
 };
 
 /** The plans are made either way, so what is missing is said once and left to Lineup. */
-const sayUnfinished = (unfinished: number, created: number) => {
-  if (unfinished > 0) {
-    toast.error(
-      created === 1
-        ? "Couldn’t open every spot. Add the rest from Lineup."
-        : `Couldn’t open every spot on ${unfinished} of ${created} plans. Add the rest from Lineup.`
-    );
+const sayUnfinished = (unfinishedDays: readonly string[], total: number) => {
+  if (unfinishedDays.length > 0) {
+    const where = total === 1 ? "" : ` on ${planDaysLabel(unfinishedDays)}`;
+    toast.error(`Couldn’t open every spot${where}. Add the rest from Lineup.`);
   }
 };
 
@@ -378,7 +375,13 @@ const NewPlanForm = ({
       },
       {
         onSuccess: ({ created, error, unfinished }) => {
-          sayUnfinished(unfinished.length, created.length);
+          const unfinishedIds = new Set(unfinished);
+          sayUnfinished(
+            days.filter((_, index) =>
+              unfinishedIds.has(created[index]?.id ?? "")
+            ),
+            created.length
+          );
           if (error !== null) {
             const failedDay = days[created.length] ?? day;
             // What is left to create, so trying again doesn't repeat what was made.
