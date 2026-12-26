@@ -93,11 +93,9 @@ export const rememberAddedKey = (
   });
 };
 
-/** Refresh the library and picker even if the saved song's follow-up arrangement failed. */
-export const settleSongCreation = (queryClient: QueryClient) => {
+/** Songs found by search may have changed. */
+export const refreshSongSearches = (queryClient: QueryClient) => {
   clearCachedSongSearch();
-  clearSavedSongLibrary();
-  void queryClient.invalidateQueries({ queryKey: queryKeys.songLibrary() });
   void queryClient.invalidateQueries({
     queryKey: [queryKeys.songSearch("")[0]],
   });
@@ -105,6 +103,13 @@ export const settleSongCreation = (queryClient: QueryClient) => {
     queryKey: [queryKeys.writtenSong([])[0]],
   });
   void queryClient.invalidateQueries({ queryKey: queryKeys.songSuggestions() });
+};
+
+/** Refresh the library and picker even if the saved song's follow-up arrangement failed. */
+export const settleSongCreation = (queryClient: QueryClient) => {
+  clearSavedSongLibrary();
+  void queryClient.invalidateQueries({ queryKey: queryKeys.songLibrary() });
+  refreshSongSearches(queryClient);
 };
 
 /** Updates the song everywhere after its title or credits changed. */

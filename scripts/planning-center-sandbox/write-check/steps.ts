@@ -239,7 +239,7 @@ const charts: Step = {
 };
 
 const songCredits: Step = {
-  name: "Rename a song and change its credits, then put them back",
+  name: "Rename a song, change its credits and hide it, then put it all back",
   run: async ({ app, church, scratch }) => {
     const [song] = scratch.songs;
     const params = { songId: song.id };
@@ -271,6 +271,15 @@ const songCredits: Step = {
     const after = required(await church.get(path), "song").attributes;
     expectSame(after.title, title, "Title put back");
     expectSame(after.author ?? "", "", "Cleared author");
+    const isHidden = async (hidden: boolean) => {
+      await app.run((api) =>
+        api.chordCharts.updateSong({ params, payload: { hidden } })
+      );
+      const { attributes } = required(await church.get(path), "song");
+      return attributes.hidden;
+    };
+    expectSame(await isHidden(true), true, "Hidden");
+    expectSame(await isHidden(false), false, "Shown again");
     return passed;
   },
 };

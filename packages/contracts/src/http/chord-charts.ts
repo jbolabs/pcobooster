@@ -142,7 +142,7 @@ export const arrangementDetailsInputSchema = Schema.Struct({
 export const SONG_TITLE_MAX_LENGTH = 100;
 export const SONG_CREDIT_MAX_LENGTH = 511;
 
-/** A song's title and credits; only the ones sent change. */
+/** A song's title and credits, and whether it is hidden; only the ones sent change. */
 export const songDetailsInputSchema = Schema.Struct({
   songId: requiredId,
   title: Schema.optional(
@@ -158,6 +158,8 @@ export const songDetailsInputSchema = Schema.Struct({
   copyright: Schema.optional(
     Schema.Trim.check(Schema.isMaxLength(SONG_CREDIT_MAX_LENGTH))
   ),
+  /** Out of search and the library; its history and the plans it is on stay as they are. */
+  hidden: Schema.optional(Schema.Boolean),
 });
 
 export const arrangementKeyInputSchema = Schema.Struct({

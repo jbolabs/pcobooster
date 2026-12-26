@@ -6,6 +6,7 @@ import {
   parseSongLibraryFilter,
   parseSongLibrarySort,
   selectSongLibrary,
+  withSongHidden,
 } from "@/lib/songs-index";
 
 const NOW = new Date("2026-10-01T18:00:00.000Z");
@@ -137,5 +138,35 @@ describe(parseSongLibrarySort, () => {
   it("falls back to recently used for unknown values", () => {
     expect(parseSongLibrarySort("title")).toBe("title");
     expect(parseSongLibrarySort("popular")).toBe("recent");
+  });
+});
+
+describe(withSongHidden, () => {
+  const visible = [song("a", null), song("b", null), song("c", null)];
+
+  it("moves a song out of the library and back to its place", () => {
+    const hidden = withSongHidden(
+      { songs: visible, truncated: false },
+      "b",
+      true
+    );
+    const shown = withSongHidden(hidden, "b", false);
+
+    expect(ids(hidden.songs)).toStrictEqual(["a", "c"]);
+    expect(ids(hidden.hidden ?? [])).toStrictEqual(["b"]);
+    expect(shown).toStrictEqual({
+      songs: visible,
+      hidden: [],
+      truncated: false,
+    });
+  });
+
+  it("changes nothing for a song that is already there", () => {
+    const current = { songs: visible, hidden: [], truncated: false };
+    expect(withSongHidden(current, "b", false)).toStrictEqual({
+      songs: visible,
+      hidden: [],
+      truncated: false,
+    });
   });
 });
