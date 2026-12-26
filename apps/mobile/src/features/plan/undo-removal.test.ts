@@ -71,6 +71,9 @@ const setup = async (refuses?: string) => {
     assignment: rosterAssignment(ids, position, person),
     /** On this screen. */
     shown: () => names(cache.getQueryData<TeamPositionGroup[]>(reads.queryKey)),
+    open: () =>
+      cache.getQueryData<TeamPositionGroup[]>(reads.queryKey)?.[0].positions[0]
+        .neededCount,
     /** In Planning Center. */
     saved: async () =>
       names(
@@ -252,6 +255,51 @@ describe("scheduling with Undo", () => {
     writer.assignWithUndo(hayden, position, "Band").send();
     await settle();
     await expect(saved()).resolves.toStrictEqual([name, "Hayden Collins"]);
+  });
+});
+
+describe("replacing someone with Undo", () => {
+  const hayden = {
+    id: "4100102",
+    fullName: "Hayden Collins",
+    photoThumbnailUrl: null,
+  };
+
+  it("shows the new person at once, with as many spots open", async () => {
+    const { writer, assignment, position, name, shown, open, saved } =
+      await setup();
+    const openBefore = open();
+
+    writer.replaceWithUndo(assignment, hayden, position, "Band");
+    await settle();
+
+    expect(shown()).toStrictEqual(["Hayden Collins"]);
+    expect(open()).toBe(openBefore);
+    await expect(saved()).resolves.toStrictEqual([name]);
+  });
+
+  it("swaps them in Planning Center once Undo ends", async () => {
+    const { writer, assignment, position, shown, saved, haptics } =
+      await setup();
+
+    writer.replaceWithUndo(assignment, hayden, position, "Band").send();
+    await settle();
+
+    expect(shown()).toStrictEqual(["Hayden Collins"]);
+    await expect(saved()).resolves.toStrictEqual(["Hayden Collins"]);
+    expect(haptics).toStrictEqual([]);
+  });
+
+  it("puts the first person back when it is undone, for good", async () => {
+    const { writer, assignment, position, name, shown, saved } = await setup();
+
+    const held = writer.replaceWithUndo(assignment, hayden, position, "Band");
+    held.undo();
+    held.send();
+    await settle();
+
+    expect(shown()).toStrictEqual([name]);
+    await expect(saved()).resolves.toStrictEqual([name]);
   });
 });
 
