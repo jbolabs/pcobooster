@@ -36,7 +36,8 @@ const isOnPlan = (
     )
   );
 
-const isSamePosition = (
+/** Whether they are one position, whose id can differ from plan to plan. */
+export const isSamePosition = (
   a: Pick<TeamPosition, "teamId" | "name">,
   b: Pick<TeamPosition, "teamId" | "name">
 ): boolean =>

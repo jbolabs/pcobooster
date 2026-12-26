@@ -15,6 +15,7 @@
     "./open-seats": "./src/open-seats.ts",
     "./date-changes": "./src/date-changes.ts",
     "./person-availability": "./src/person-availability.ts",
+    "./more-weeks": "./src/more-weeks.ts",
     "./person-openings": "./src/person-openings.ts",
     "./scarce-cover": "./src/scarce-cover.ts",
     "./varied-pairings": "./src/varied-pairings.ts",

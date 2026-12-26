@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import type { ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
@@ -25,15 +26,19 @@ export interface LaterPlanRow {
   readonly canChoose: boolean;
 }
 
-const saveLabel = (verb: string, plans: number): string => {
+type Verb = "Add" | "Save" | "Schedule";
+
+const saveLabel = (verb: Verb, plans: number): string => {
   if (plans === 0) {
     return verb;
   }
-  return plans === 1 ? `${verb} to 1 plan` : `${verb} to ${plans} plans`;
+  const count = plans === 1 ? "1 plan" : `${plans} plans`;
+  return `${verb} ${verb === "Schedule" ? "on" : "to"} ${count}`;
 };
 
-/** The plans that follow this one, to choose which of them get what `source` names. */
+/** Other plans, to choose which of them get what `source` names. */
 export const LaterPlansForm = ({
+  title = "Use on other plans",
   source,
   rows,
   verb,
@@ -43,9 +48,10 @@ export const LaterPlansForm = ({
   onChoose,
   onSave,
 }: {
-  source: string;
+  title?: string;
+  source: ReactNode;
   rows: readonly LaterPlanRow[];
-  verb: "Add" | "Save";
+  verb: Verb;
   loading: boolean;
   failure: LoadFailure | null;
   saving: boolean;
@@ -65,7 +71,7 @@ export const LaterPlansForm = ({
       }}
     >
       <ResponsiveDialogHeader>
-        <ResponsiveDialogTitle>Use on other plans</ResponsiveDialogTitle>
+        <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
         <ResponsiveDialogDescription>{source}</ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
       <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain max-md:px-4">
