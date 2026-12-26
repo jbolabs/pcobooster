@@ -11,7 +11,7 @@ import {
 } from "@pcobooster/planning-center-models/team-coverage";
 import type { PositionCoverage } from "@pcobooster/planning-center-models/team-coverage";
 import { Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
@@ -132,7 +132,7 @@ const TeamCoverage = ({
   const canAdd = useCanSchedule() && canScheduleTeam(team.id);
   const { data } = positions;
   const failure = readFailureOf([positions]);
-  const coverage = useMemo(() => {
+  const latest = useMemo(() => {
     const personIds = new Set(team.personIds);
     return data === undefined
       ? undefined
@@ -143,6 +143,13 @@ const TeamCoverage = ({
           todayKey
         );
   }, [data, rows, team, todayKey]);
+  // Someone new to the team shows once their schedule is in, rather than unsettle every row.
+  const [lastSettled, setLastSettled] = useState<typeof latest>();
+  const isSettled = latest?.every(({ depth }) => depth !== "loading") === true;
+  if (isSettled && lastSettled !== latest) {
+    setLastSettled(latest);
+  }
+  const coverage = isSettled ? latest : (lastSettled ?? latest);
   const normalizedQuery = query.trim().toLowerCase();
   const shown = coverage?.filter((position) =>
     matchesPosition(position, normalizedQuery)
