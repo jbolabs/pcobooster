@@ -26,14 +26,11 @@ export interface LaterPlanRow {
   readonly canChoose: boolean;
 }
 
-type Verb = "Add" | "Save" | "Schedule";
-
-const saveLabel = (verb: Verb, plans: number): string => {
+const saveLabel = (verb: "Add" | "Save", plans: number): string => {
   if (plans === 0) {
     return verb;
   }
-  const count = plans === 1 ? "1 plan" : `${plans} plans`;
-  return `${verb} ${verb === "Schedule" ? "on" : "to"} ${count}`;
+  return plans === 1 ? `${verb} to 1 plan` : `${verb} to ${plans} plans`;
 };
 
 /** Other plans, to choose which of them get what `source` names. */
@@ -41,7 +38,8 @@ export const LaterPlansForm = ({
   title = "Use on other plans",
   source,
   rows,
-  verb,
+  verb = "Save",
+  save,
   loading,
   failure,
   saving,
@@ -51,7 +49,9 @@ export const LaterPlansForm = ({
   title?: string;
   source: ReactNode;
   rows: readonly LaterPlanRow[];
-  verb: Verb;
+  verb?: "Add" | "Save";
+  /** The button, when ticked plans aren’t what it counts. */
+  save?: { readonly label: string; readonly canSave: boolean };
   loading: boolean;
   failure: LoadFailure | null;
   saving: boolean;
@@ -60,12 +60,16 @@ export const LaterPlansForm = ({
 }) => {
   const timeZone = useOrganizationTimeZone();
   const chosen = rows.filter(({ checked, canChoose }) => checked && canChoose);
+  const { label, canSave } = save ?? {
+    label: saveLabel(verb, chosen.length),
+    canSave: chosen.length > 0,
+  };
   return (
     <form
       className="flex min-h-0 flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (chosen.length > 0) {
+        if (canSave) {
           onSave();
         }
       }}
@@ -114,9 +118,9 @@ export const LaterPlansForm = ({
         </ul>
       </div>
       <ResponsiveDialogFooter>
-        <Button type="submit" disabled={chosen.length === 0 || saving}>
+        <Button type="submit" disabled={!canSave || saving}>
           {saving ? <Spinner /> : null}
-          {saveLabel(verb, chosen.length)}
+          {label}
         </Button>
       </ResponsiveDialogFooter>
     </form>
