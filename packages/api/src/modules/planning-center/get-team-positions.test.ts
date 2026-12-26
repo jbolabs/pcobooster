@@ -797,4 +797,30 @@ describe(getServiceTypePositions, () => {
       ["Vocals", ["tp-3 Alto", "tp-1 Tenor"]],
     ]);
   });
+
+  it("marks a team whose people are scheduled by service time", async () => {
+    const { mocks, dependencies } = createFixture();
+    const kids = team("team-2", "Kids");
+    mocks.getServiceTypeTeamPositionsWithTeams.mockReturnValue(
+      Effect.succeed({
+        data: [
+          teamPosition("tp-1", "team-1", "Keys"),
+          teamPosition("tp-2", "team-2", "Teacher"),
+        ],
+        included: [
+          team("team-1", "Band"),
+          { ...kids, attributes: { ...kids.attributes, schedule_to: "time" } },
+        ],
+      })
+    );
+    const groups = await Effect.runPromise(
+      getServiceTypePositions("st-1", dependencies.catalogService)
+    );
+    expect(
+      groups.map(({ teamName, splitByTime }) => [teamName, splitByTime])
+    ).toStrictEqual([
+      ["Band", false],
+      ["Kids", true],
+    ]);
+  });
 });

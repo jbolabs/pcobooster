@@ -44,6 +44,7 @@ import {
 } from "@/components/schedule/plan-titles-editor";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
 import { TimesTab } from "@/components/schedule/times-tab";
+import { UsualSpotsButton } from "@/components/schedule/usual-spots-dialog";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -642,6 +643,7 @@ export const DashboardPage = ({
   const fillLineup = (
     <div key={routePlanId} className="flex flex-wrap gap-2 empty:hidden">
       <FillLineupButton {...lineupPlan} />
+      <UsualSpotsButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
     </div>
   );

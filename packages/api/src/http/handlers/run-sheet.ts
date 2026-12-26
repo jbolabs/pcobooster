@@ -1,4 +1,8 @@
-import { adjustPlanNeededPositions } from "@pcobooster/api/application/needed-positions";
+import {
+  adjustPlanNeededPositions,
+  closePlanSpots,
+  openPlanSpots,
+} from "@pcobooster/api/application/needed-positions";
 import {
   readPlanFileLink,
   readPlanFiles,
@@ -86,8 +90,15 @@ export const RunSheetHandlers = Layer.mergeAll(
     )
   ),
   HttpApiBuilder.group(ProductApi, "neededPositions", (handlers) =>
-    handlers.handle("adjust", ({ params, payload }) =>
-      adjustPlanNeededPositions({ ...params, ...payload })
-    )
+    handlers
+      .handle("adjust", ({ params, payload }) =>
+        adjustPlanNeededPositions({ ...params, ...payload })
+      )
+      .handle("open", ({ params, payload }) =>
+        openPlanSpots({ ...params, ...payload })
+      )
+      .handle("close", ({ params, payload }) =>
+        closePlanSpots({ ...params, ...payload })
+      )
   )
 );

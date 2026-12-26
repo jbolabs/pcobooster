@@ -1013,7 +1013,7 @@ export const AddTeamButton = ({
         trigger={
           <Button
             type="button"
-            variant={groups.length === 0 ? "default" : "ghost"}
+            variant={groups.length === 0 ? "secondary" : "ghost"}
             size="sm"
           />
         }

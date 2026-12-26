@@ -318,6 +318,18 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   { tag: "songs.schedule", kind: "read", feature: null, planningCenter: true },
+  {
+    tag: "neededPositions.open",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "neededPositions.close",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
   { tag: "user.delete", kind: "write", feature: null, planningCenter: false },
 ] as const;
 const addedTags = new Set<string>(addedSinceCutover.map(({ tag }) => tag));

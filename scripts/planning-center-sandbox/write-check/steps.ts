@@ -438,6 +438,52 @@ const adjustSpots: Step = {
   },
 };
 
+const openUsualSpots: Step = {
+  name: "Open spots for several positions at once, then take them back",
+  run: async (context) => {
+    const { app, place } = context;
+    await closeSpots(context, "Vocals");
+    await closeSpots(context, "Keys");
+    const open = async () =>
+      await app.run((api) =>
+        api.neededPositions.open({
+          params: planParams(context),
+          payload: {
+            positions: [
+              {
+                teamId: place.bandId,
+                positionId: sandboxPositions.vocals,
+                positionName: "Vocals",
+                quantity: 3,
+              },
+              {
+                teamId: place.bandId,
+                positionId: sandboxPositions.keys,
+                positionName: "Keys",
+                quantity: 1,
+              },
+            ],
+          },
+        })
+      );
+    const { opened, failedPositionIds } = await open();
+    expectSame(failedPositionIds, [], "Positions not opened");
+    expectSame(await openSpots(context, "Vocals"), 3, "Open Vocals spots");
+    expectSame(await openSpots(context, "Keys"), 1, "Open Keys spots");
+    const again = await open();
+    expectSame(again.opened.length, 0, "Positions opened a second time");
+    await app.run((api) =>
+      api.neededPositions.close({
+        params: planParams(context),
+        payload: { neededPositionIds: opened.map(({ id }) => id) },
+      })
+    );
+    expectSame(await openSpots(context, "Vocals"), 0, "Vocals spots left");
+    expectSame(await openSpots(context, "Keys"), 0, "Keys spots left");
+    return passed;
+  },
+};
+
 const answerRequests: Step = {
   name: "Accept a request, and decline one with a reason",
   run: async (context) => {
@@ -1113,6 +1159,7 @@ export const steps: readonly Step[] = [
   status,
   personTimes,
   adjustSpots,
+  openUsualSpots,
   answerRequests,
   blockDays,
   copyPlan,

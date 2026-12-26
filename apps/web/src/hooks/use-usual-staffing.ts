@@ -42,7 +42,10 @@ const savedUsual = createSavedAnswerCache(
  * What a service type's last few plans had on each position. It loads behind everything on
  * screen and is kept in this browser, so counts settle once rather than on every visit.
  */
-const useUsualStaffing = (serviceTypeId: string | null, enabled: boolean) => {
+export const useUsualStaffing = (
+  serviceTypeId: string | null,
+  enabled: boolean
+) => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const id = serviceTypeId ?? "";

@@ -77,6 +77,10 @@ const planningCenterRecoveryExceptions = new Map([
     "packages/api/src/modules/planning-center/plan-times.ts",
     "runs every write to completion, then fails with the first failure",
   ],
+  [
+    "packages/api/src/modules/planning-center/open-spots.ts",
+    "reports what it opened before a limit, and which positions it didn't",
+  ],
 ]);
 
 /** Constructions that hold state; at module scope they would outlive `ServerDependencies`. */
