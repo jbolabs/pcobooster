@@ -57,15 +57,13 @@ const stack = beforeAll(
 const loggedObjects = (): string[] =>
   printed.join("\n").match(/^\{\n[\s\S]*?\n\}$/gmu) ?? [];
 
-test(
-  "logs a request’s outcome as one structured line",
-  Effect.gen(function* oneLinePerRequest() {
-    const { url } = yield* stack;
+/** Sends one request and answers its status with every object the Worker logged about it. */
+const loggedAbout = (url: string | undefined, route: string) =>
+  Effect.gen(function* sendAndRead() {
     const requestId = `log-line-${crypto.randomUUID()}`;
-    yield* Test.executeWhenReady(HttpClientRequest.get(`${url}/health`));
-    yield* Effect.promise(
+    const response = yield* Effect.promise(
       async () =>
-        await fetch(`${url}/api/v1/health`, {
+        await fetch(`${url}${route}`, {
           headers: {
             "x-pcobooster-client": "web;api=2",
             "x-request-id": requestId,
@@ -81,14 +79,55 @@ test(
       Effect.andThen(Effect.sleep("200 millis")),
       Effect.timeout("10 seconds")
     );
+    return {
+      status: response.status,
+      body: yield* Effect.promise(async () => await response.text()),
+      lines: loggedObjects().filter((line) => line.includes(requestId)),
+    };
+  });
 
-    const lines = loggedObjects().filter((line) => line.includes(requestId));
+test(
+  "logs a request’s outcome as one structured line",
+  Effect.gen(function* oneLinePerRequest() {
+    const { url } = yield* stack;
+    yield* Test.executeWhenReady(HttpClientRequest.get(`${url}/health`));
+    const { lines } = yield* loggedAbout(url, "/api/v1/health");
+
     assert.strictEqual(lines.length, 1);
     for (const field of [
       "message: 'rpc'",
       "procedure: 'health.get'",
-      `requestId: '${requestId}'`,
       "status: 200",
+    ]) {
+      assert.include(lines[0], field);
+    }
+  }),
+  { timeout: 60_000 }
+);
+
+test(
+  "logs a request that fails in the shared startup, and answers a fault clients read",
+  Effect.gen(function* startupFailure() {
+    yield* stack;
+    // Redeploys the Worker with a blank secret, which its server refuses, so every request from
+    // here on fails before any procedure starts.
+    applyStackTestSettings({
+      BETTER_AUTH_SECRET: " ",
+      TEST_API_PORT: String(yield* Effect.promise(availablePort)),
+    });
+    const { url } = yield* withIsolatedState(deploy(ApiStack)).pipe(
+      Effect.provide(recordPrinted)
+    );
+    const { status, body, lines } = yield* loggedAbout(url, "/api/v1/health");
+
+    assert.strictEqual(status, 500);
+    assert.include(body, "InternalError");
+    assert.strictEqual(lines.length, 1);
+    for (const field of [
+      "message: 'rpc'",
+      "procedure: 'health.get'",
+      "status: 500",
+      "Invalid API Worker settings",
     ]) {
       assert.include(lines[0], field);
     }
