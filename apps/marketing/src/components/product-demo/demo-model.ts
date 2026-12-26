@@ -214,6 +214,10 @@ const tirednessDays = (
     kind === "free" || offset === 0 ? [] : [{ offset, kind }]
   );
 
+/** How tired someone is on the sample plan's day, as the People page shows it. */
+export const tirednessOf = (entry: DemoPerson): number =>
+  measureTiredness(tirednessDays(entry, initialAssignments));
+
 const assignedPositionNames = (
   assignments: Assignments,
   personId: string,

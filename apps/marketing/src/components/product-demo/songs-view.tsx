@@ -7,6 +7,7 @@ import {
   DemoSearchInput,
 } from "../ui/demo-control";
 import { navigateDemo } from "./demo-model";
+import { PageTitle } from "./demo-parts";
 import { songs } from "./fixtures";
 
 import styles from "./product-demo.module.css";
@@ -38,12 +39,7 @@ export const SongsView = () => {
 
   return (
     <div className={styles.page}>
-      <header className={styles["page-head"]}>
-        <h3>Songs</h3>
-        <p>
-          Your Planning Center library. Open a song to write its chord chart.
-        </p>
-      </header>
+      <PageTitle title="Songs" />
       <div className={styles["filter-row"]}>
         <DemoSearchInput
           icon={<Search aria-hidden size={15} />}
@@ -69,36 +65,37 @@ export const SongsView = () => {
           }}
         />
       </div>
-      <p className={styles["song-count"]}>
-        {matching.length} {matching.length === 1 ? "song" : "songs"}
-      </p>
-      <table className={styles["song-table"]}>
-        <thead>
-          <tr>
-            <th scope="col">Song</th>
-            <th scope="col">Last scheduled</th>
-          </tr>
-        </thead>
-        <tbody>
-          {matching.map((song) => (
-            <tr key={song.id}>
-              <th scope="row">
+      {matching.length === 0 ? null : (
+        <section className={styles["overview-card"]}>
+          <header className={styles["overview-card-head"]}>
+            <h3>
+              {matching.length} {matching.length === 1 ? "song" : "songs"}
+            </h3>
+            <p className={styles["head-end"]}>Last scheduled</p>
+          </header>
+          <ul>
+            {matching.map((song) => (
+              <li key={song.id}>
                 <DemoButton
-                  variant="row"
+                  variant="panel-row"
                   aria-label={`Open the chord chart for ${song.title}`}
                   onClick={() => {
                     navigateDemo({ songId: song.id });
                   }}
                 >
-                  <strong>{song.title}</strong>
-                  <span>{song.writers}</span>
+                  <span className={styles["service-text"]}>
+                    <strong>{song.title}</strong>
+                    <span>{song.writers}</span>
+                  </span>
+                  <span className={styles["team-count"]}>
+                    {song.lastScheduled}
+                  </span>
                 </DemoButton>
-              </th>
-              <td>{song.lastScheduled}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {matching.length === 0 ? (
         <p className={styles.empty}>
           {normalized === ""

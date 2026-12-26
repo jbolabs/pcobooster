@@ -154,8 +154,18 @@ const CHECK_IN: Target = {
   text: "Check in",
   closest: "section",
 };
-const HEAVY_LOAD: Target = { selector: "span", text: "Heavy load" };
-const DECLINING: Target = { selector: "span", text: "Declining" };
+const HEAVY_LOAD: Target = {
+  selector: "span",
+  text: "Served 5 days in the last 30",
+  closest: "li",
+};
+const DECLINING: Target = {
+  selector: "span",
+  text: "Declined 2 of 5 requests in 6 months",
+  closest: "li",
+};
+/** Narrow enough that the People page stacks each row and reads at a glance. */
+export const PEOPLE_CANVAS_WIDTH = 760;
 const HEALTH_ZOOM_AT = 46;
 const HEALTH_BEATS: readonly Beat[] = [{ at: 0, apply: showView("people") }];
 const HEALTH_SHOTS: readonly Shot[] = [
@@ -164,26 +174,26 @@ const HEALTH_SHOTS: readonly Shot[] = [
 ];
 
 /** Team health and who to check in with. */
-export const TeamHealthScene = ({ duration }: { duration: number }) => {
-  const portrait = useFormat() === "portrait";
-  return (
-    <FeatureScene
-      duration={duration}
-      lines={["Care for your people.", "*Not just the schedule.*"]}
-      beats={HEALTH_BEATS}
-      shots={HEALTH_SHOTS}
-      highlights={[
-        { from: HEALTH_ZOOM_AT + 30, to: duration, target: HEAVY_LOAD },
-        { from: HEALTH_ZOOM_AT + 40, to: duration, target: DECLINING },
-      ]}
-    >
-      {portrait ? <PeopleShowcase /> : <ProductDemo />}
-    </FeatureScene>
-  );
-};
+export const TeamHealthScene = ({ duration }: { duration: number }) => (
+  <FeatureScene
+    canvasWidth={PEOPLE_CANVAS_WIDTH}
+    duration={duration}
+    lines={["Care for your people.", "*Not just the schedule.*"]}
+    beats={HEALTH_BEATS}
+    shots={HEALTH_SHOTS}
+    highlights={[
+      { from: HEALTH_ZOOM_AT + 30, to: duration, target: HEAVY_LOAD },
+      { from: HEALTH_ZOOM_AT + 40, to: duration, target: DECLINING },
+    ]}
+  >
+    <PeopleShowcase />
+  </FeatureScene>
+);
 
 const KEY_CHIP = css('[aria-label="Key Eb, change key for Steady Ground"]');
 const NEW_KEY = css('[aria-label="Key D, change key for Steady Ground"]');
+/** The song with its key: a row fills the window from its grip to its key. */
+const SONG_ROW: Target = { ...KEY_CHIP, closest: "li" };
 const PICK_D: Target = { selector: '[role="menuitem"]', text: "D" };
 const TIMES_TAB: Target = { selector: "button", text: "Times" };
 const KEY_OPEN_AT = 46;
@@ -227,7 +237,7 @@ export const RunSheetScene = ({
       ]}
       shots={[
         { at: 0 },
-        { at: KEY_OPEN_AT - 22, target: KEY_CHIP, zoom: 1.6, duration: 30 },
+        { at: KEY_OPEN_AT - 22, target: SONG_ROW, duration: 30 },
         ...(withTimes ? [{ at: TIMES_AT - 26, duration: 28 }] : []),
       ]}
       highlights={[
@@ -365,10 +375,7 @@ const NEEDS_SOMEONE: Target = {
   selector: "button",
   text: "7 positions need someone",
 };
-const ACOUSTIC_NEEDED: Target = {
-  selector: "button",
-  text: "Acoustic Guitar · Band",
-};
+const BAND_FILLED = css('[aria-label="Band, 4 of 6 filled"]');
 const OVERVIEW_BEATS: readonly Beat[] = [
   { at: 0, apply: showView("overview") },
 ];
@@ -387,7 +394,7 @@ export const OverviewScene = ({ duration }: { duration: number }) => (
     shots={OVERVIEW_SHOTS}
     highlights={[
       { from: 52, to: 82, target: NEEDS_SOMEONE },
-      { from: 106, to: duration, target: ACOUSTIC_NEEDED },
+      { from: 106, to: duration, target: BAND_FILLED },
     ]}
   >
     <ProductDemo />

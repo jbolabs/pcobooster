@@ -22,10 +22,21 @@
 .button[data-variant="row"] {
   width: 100%;
   padding: 7px 10px;
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: 999px;
 }
 .button[data-variant="row"] {
   padding: 7px 8px;
+}
+/* A whole row of a panel, edge to edge between its hairlines. */
+.button[data-variant="panel-row"] {
+  gap: 12px;
+  width: 100%;
+  position: relative;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+.button[data-variant="panel-row"]:focus-visible {
+  outline-offset: -2px;
 }
 .button[data-variant="nav"][aria-current="page"] {
   background: var(--sidebar-accent);
@@ -37,30 +48,19 @@
   font-weight: 500;
 }
 
-.button[data-variant="tab"] {
-  padding: 6px 12px;
-  border-radius: 999px;
-  color: var(--muted-foreground);
-}
-.button[data-variant="tab"][aria-current="page"] {
-  color: var(--foreground);
-  font-weight: 500;
-  background: var(--accent);
-}
-
 /* Team roster: a tinted panel header, then position and person rows. */
 .button[data-variant="team-header"] {
   gap: 8px;
   width: 100%;
   min-height: 48px;
   padding: 6px 14px;
-  background: color-mix(in oklab, var(--muted) 40%, transparent);
+  background: color-mix(in oklab, var(--background) 80%, var(--card));
 }
 .button[data-variant="roster-position"] {
   gap: 8px;
   width: 100%;
-  min-height: 36px;
-  padding: 4px 6px;
+  min-height: 40px;
+  padding: 4px 4px 4px 10px;
   border-radius: calc(var(--radius) - 2px);
   font-size: 13px;
   font-weight: 500;
@@ -68,7 +68,7 @@
 .button[data-variant="roster-row"] {
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: 4px 6px;
   border-radius: calc(var(--radius) - 2px);
   font-size: 13px;
@@ -84,23 +84,22 @@
   color: var(--muted-foreground);
 }
 
-.button[data-variant="outline"],
+.button[data-variant="add"],
 .button[data-variant="status"] {
   justify-content: center;
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
-.button[data-variant="outline"] {
+.button[data-variant="add"] {
   width: 84px;
-  border: 1px solid var(--border);
-  background: var(--background);
+  background: var(--muted);
 }
-.button[data-variant="outline"] svg {
+.button[data-variant="add"] svg {
   opacity: 0.7;
 }
 .button[data-variant="status"] {
@@ -135,13 +134,17 @@
     background: var(--accent);
   }
   .button[data-variant="icon"]:hover,
-  .button[data-variant="outline"]:not(:disabled):hover,
   .button[data-variant="status"]:hover {
     background: var(--muted);
   }
+  .button[data-variant="add"]:not(:disabled):hover {
+    background: var(--accent);
+  }
   .button[data-variant="header-tab"]:hover {
-    background: color-mix(in oklab, var(--accent) 60%, transparent);
     color: var(--foreground);
+  }
+  .button[data-variant="panel-row"]:hover {
+    background: color-mix(in oklab, var(--muted) 40%, transparent);
   }
   .button[data-variant="stepper"]:not(:disabled):hover {
     background: var(--muted);
@@ -162,13 +165,17 @@
   background: var(--accent);
 }
 .button[data-variant="icon"]:active,
-.button[data-variant="outline"]:not(:disabled):active,
 .button[data-variant="status"]:active {
   background: var(--muted);
 }
+.button[data-variant="add"]:not(:disabled):active {
+  background: var(--accent);
+}
 .button[data-variant="header-tab"]:active {
-  background: color-mix(in oklab, var(--accent) 60%, transparent);
   color: var(--foreground);
+}
+.button[data-variant="panel-row"]:active {
+  background: color-mix(in oklab, var(--muted) 40%, transparent);
 }
 .button[data-variant="stepper"]:not(:disabled):active {
   background: var(--muted);
@@ -225,7 +232,8 @@
   align-items: center;
   gap: 8px;
   max-width: 360px;
-  height: 34px;
+  min-width: 0;
+  min-height: 34px;
   flex: 1;
   padding: 0 12px;
   border-radius: 999px;
@@ -264,9 +272,9 @@
   outline-offset: 1px;
 }
 
-/* Plan view tabs: icon and label in the page header, icon over label on phones. */
+/* Plan view tabs: a label in the page header, icon over label on phones. */
 .button[data-variant="header-tab"] {
-  gap: 6px;
+  gap: 4px;
   height: 32px;
   padding: 0 10px;
   border-radius: calc(var(--radius) - 4px);
@@ -329,19 +337,17 @@
 .button[data-variant="ghost"] {
   gap: 2px;
   padding: 4px 6px 4px 8px;
-  border-radius: calc(var(--radius) - 4px);
+  border-radius: 999px;
   font-size: 13px;
-  color: var(--muted-foreground);
+  font-weight: 500;
 }
 @media (hover: hover) and (pointer: fine) {
   .button[data-variant="ghost"]:hover {
-    color: var(--foreground);
     background: var(--accent);
   }
 }
 /* Touch gets the same color on press; hover never reaches it. */
 .button[data-variant="ghost"]:active {
-  color: var(--foreground);
   background: var(--accent);
 }
 
@@ -389,6 +395,17 @@
   padding-right: 6px;
 }
 
+/* On a row, a field reads as text until it is pointed at or focused. */
+.text-field[data-quiet] :is(input, select) {
+  padding: 0 8px;
+  border-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-field[data-quiet] :is(input, select):hover {
+    background: var(--muted);
+  }
+}
+
 /* Mutually exclusive options, joined into one bordered control. */
 .segments {
   display: flex;
@@ -433,10 +450,11 @@
 .button[data-variant="toolbar-primary"] {
   gap: 6px;
   height: 34px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
 @media (hover: hover) and (pointer: fine) {
   .button[data-variant="toolbar"]:hover {
@@ -472,18 +490,25 @@
   font-variant-numeric: tabular-nums;
 }
 .button[data-variant="chip"] {
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) - 4px);
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  background: var(--background);
+  background: var(--muted);
 }
-.button[data-variant="chip"][data-empty] {
-  border-color: transparent;
-  color: var(--status-scheduled);
-  background: none;
+/* A song's key at the end of its row. */
+.button[data-variant="key"] {
+  justify-content: flex-end;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius) - 4px);
+  font-weight: 600;
+}
+.button[data-variant="key"][data-empty] {
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 .button[data-variant="icon-xs"] {
   display: inline-grid;
@@ -506,14 +531,20 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .button[data-variant="length"]:hover,
-  .button[data-variant="chip"]:hover,
+  .button[data-variant="key"]:hover,
   .button[data-variant="icon-xs"]:hover {
     background: var(--muted);
   }
+  .button[data-variant="chip"]:hover {
+    background: var(--accent);
+  }
 }
 /* Touch gets the same color on press; hover never reaches it. */
+.button[data-variant="chip"]:active {
+  background: var(--accent);
+}
 .button[data-variant="length"]:active,
-.button[data-variant="chip"]:active,
+.button[data-variant="key"]:active,
 .button[data-variant="icon-xs"]:active {
   background: var(--muted);
 }
@@ -523,20 +554,18 @@
   .button[data-variant="row"] {
     width: max-content;
     padding: 6px 12px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
+    background: var(--muted);
   }
 }
 
 /* Narrow lists: row actions go icon-only, as they do on phones in the product. */
 @container (max-width: 420px) {
-  .button[data-variant="outline"],
+  .button[data-variant="add"],
   .button[data-variant="status"] {
     width: 36px;
     padding: 0;
   }
-  .button[data-variant="outline"] > span,
+  .button[data-variant="add"] > span,
   .button[data-variant="status"] > span:last-child {
     display: none;
   }

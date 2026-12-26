@@ -1,102 +1,64 @@
-import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
-import UserGroupIcon from "@hugeicons/core-free-icons/UserGroupIcon";
+import { Users } from "lucide-react";
 import { useState } from "react";
 
-import { DemoSegments, DemoTextInput } from "../ui/demo-control";
-import { DemoIcon } from "./demo-parts";
+import { DemoSelect, DemoTextInput } from "../ui/demo-control";
 import { times } from "./fixtures";
 import type { DemoTime } from "./fixtures";
+import { OverviewCard } from "./overview-view";
 
 import styles from "./product-demo.module.css";
 
 const timeTypes = [
-  { id: "rehearsal", label: "Rehearsal" },
-  { id: "service", label: "Service" },
-  { id: "other", label: "Other" },
+  { value: "rehearsal", label: "Rehearsal" },
+  { value: "service", label: "Service" },
+  { value: "other", label: "Other" },
 ] as const;
 
-type TimeType = (typeof timeTypes)[number]["id"];
-
-interface TimeEdit {
-  readonly name: string;
-  readonly type: TimeType;
-}
-
-const initialEdits = (): Record<string, TimeEdit> =>
-  Object.fromEntries(
-    times.map((time) => [time.id, { name: time.name, type: time.type }])
-  );
-
-const TimeCard = ({
-  time,
-  edit,
-  onChange,
-}: {
-  time: DemoTime;
-  edit: TimeEdit;
-  onChange: (patch: Partial<TimeEdit>) => void;
-}) => (
-  <article className={styles["time-card"]}>
-    <header className={styles["time-card-head"]}>
-      <DemoIcon icon={Clock01Icon} />
-      <p>
-        <strong>{time.day}</strong>
-        <span>
-          {" · "}
-          {time.start} - {time.end}
-        </span>
-      </p>
-    </header>
-    <div className={styles["time-fields"]}>
+/** One time on a row, its name and type edited in place. */
+const TimeRow = ({ time }: { time: DemoTime }) => {
+  const [edit, setEdit] = useState<{ name?: string; type?: string }>({});
+  const { name, type } = { ...time, ...edit };
+  return (
+    <li className={styles["time-row"]}>
+      <strong>{time.day}</strong>
+      <span className={styles["time-range"]}>
+        {time.start} to {time.end}
+      </span>
       <DemoTextInput
-        label="Name"
-        value={edit.name}
+        label={`Name for ${time.day}, ${time.start}`}
+        labelHidden
+        quiet
+        value={name}
         placeholder="Untitled time"
         onChange={(event) => {
-          onChange({ name: event.target.value });
+          setEdit({ ...edit, name: event.target.value });
         }}
       />
-      <fieldset className={styles.field}>
-        <legend>Type</legend>
-        <DemoSegments
-          name={`${time.id}-type`}
-          options={timeTypes}
-          value={edit.type}
-          onValueChange={(type) => {
-            onChange({ type });
-          }}
-        />
-      </fieldset>
-    </div>
-    <p className={styles["time-assignments"]}>
-      <DemoIcon icon={UserGroupIcon} />
-      {time.teams} teams, {time.positions} positions, {time.people} people
-    </p>
-  </article>
-);
-
-/** The plan's rehearsal and service times, each with who is scheduled for it. */
-export const TimesView = () => {
-  const [edits, setEdits] = useState(initialEdits);
-  return (
-    <div className={styles["time-list"]}>
-      {times.map((time) => (
-        <TimeCard
-          key={time.id}
-          time={time}
-          edit={edits[time.id] ?? { name: time.name, type: time.type }}
-          onChange={(patch) => {
-            setEdits((current) => ({
-              ...current,
-              [time.id]: {
-                name: current[time.id]?.name ?? time.name,
-                type: current[time.id]?.type ?? time.type,
-                ...patch,
-              },
-            }));
-          }}
-        />
-      ))}
-    </div>
+      <DemoSelect
+        label={`Type for ${name}`}
+        labelHidden
+        quiet
+        value={type}
+        options={timeTypes}
+        onChange={(event) => {
+          setEdit({ ...edit, type: event.target.value });
+        }}
+      />
+      <span className={styles["time-people"]}>
+        <Users aria-hidden size={14} />
+        {time.people} people
+      </span>
+    </li>
   );
 };
+
+/** The plan's rehearsal and service times, each with who is scheduled for it. */
+export const TimesView = () => (
+  <OverviewCard title={`${times.length} times`}>
+    <ul>
+      {times.map((time) => (
+        <TimeRow key={time.id} time={time} />
+      ))}
+    </ul>
+  </OverviewCard>
+);

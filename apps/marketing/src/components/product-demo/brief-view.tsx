@@ -1,5 +1,3 @@
-import { Clock3, ListMusic, Users } from "lucide-react";
-
 import {
   findPerson,
   fullName,
@@ -35,19 +33,19 @@ const OrderRow = ({
   start: number | undefined;
 }) =>
   start === undefined ? (
-    <li className={styles["overview-subhead"]}>{item.title}</li>
+    <li className={styles["panel-subhead"]}>{item.title}</li>
   ) : (
     <li className={styles["overview-line"]}>
       <span className={styles["brief-clock"]}>{clockLabel(start)}</span>
       <span className={`${styles.truncate} ${styles.grow}`}>
-        {item.title}
+        <strong>{item.title}</strong>
+        {item.songKey === undefined ? null : (
+          <strong className={styles["brief-key"]}>{item.songKey}</strong>
+        )}
         {item.notes === "" ? null : (
-          <span className={styles["muted-inline"]}> · {item.notes}</span>
+          <span className={styles["brief-note"]}>{item.notes}</span>
         )}
       </span>
-      {item.songKey === undefined ? null : (
-        <span className={styles.badge}>{item.songKey}</span>
-      )}
       <span className={styles["team-count"]}>{formatLength(item.seconds)}</span>
     </li>
   );
@@ -56,11 +54,7 @@ const OrderCard = () => {
   const items = usePlanItems();
   const starts = itemStarts(items);
   return (
-    <OverviewCard
-      icon={<ListMusic aria-hidden size={16} />}
-      title="Order"
-      description="9:00 AM service"
-    >
+    <OverviewCard title="Order" summary="9:00 AM service">
       <ol>
         {items.map((item) => (
           <OrderRow key={item.id} item={item} start={starts.get(item.id)} />
@@ -75,7 +69,7 @@ const TeamPositions = ({ team }: { team: DemoTeam }) => {
   const totals = useSlotTotals();
   return (
     <>
-      <h4 className={styles["overview-subhead"]}>{team.name}</h4>
+      <h4 className={styles["panel-subhead"]}>{team.name}</h4>
       <ul>
         {team.positions.map((position) => (
           <li key={position.id} className={styles["overview-line"]}>
@@ -90,7 +84,7 @@ const TeamPositions = ({ team }: { team: DemoTeam }) => {
                 );
               })}
               {slotSummary(position, assignments, totals).open > 0 ? (
-                <span className={styles["no-key"]}>Open</span>
+                <span className={styles["open-label"]}>Open</span>
               ) : null}
             </span>
           </li>
@@ -105,20 +99,20 @@ export const BriefView = () => (
   <div className={styles.brief}>
     <OrderCard />
     <div className={styles["brief-aside"]}>
-      <OverviewCard icon={<Clock3 aria-hidden size={16} />} title="Times">
+      <OverviewCard title="Times">
         <ul>
           {times.map((time) => (
             <li key={time.id} className={styles["overview-line"]}>
-              <span className={`${styles.truncate} ${styles.grow}`}>
-                {time.day}
-                <span className={styles["muted-inline"]}> · {time.start}</span>
+              <span className={styles["line-day"]}>{time.day}</span>
+              <span className={`${styles["muted-inline"]} ${styles.grow}`}>
+                {time.start}
               </span>
-              <span className={styles["team-count"]}>{time.name}</span>
+              <span>{time.name}</span>
             </li>
           ))}
         </ul>
       </OverviewCard>
-      <OverviewCard icon={<Users aria-hidden size={16} />} title="Team">
+      <OverviewCard title="Team">
         {teams.map((team) => (
           <TeamPositions key={team.id} team={team} />
         ))}

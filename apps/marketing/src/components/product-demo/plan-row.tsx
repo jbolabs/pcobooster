@@ -2,7 +2,6 @@ import {
   AlignLeft,
   Check,
   GripVertical,
-  History,
   Music2,
   Plus,
   Trash2,
@@ -119,7 +118,7 @@ const KeyChip = ({
   return (
     <span className={styles["popover-anchor"]} ref={ref}>
       <DemoButton
-        variant="chip"
+        variant="key"
         data-empty={hasKey ? undefined : ""}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -135,7 +134,7 @@ const KeyChip = ({
         {item.songKey ?? "No key"}
       </DemoButton>
       {open ? (
-        <Panel label="Choose a key" align="start">
+        <Panel label="Choose a key" align="end">
           <div className={styles.menu} role="menu">
             {(song?.keys ?? []).map((key) => (
               <DemoButton
@@ -163,7 +162,6 @@ const RecentHint = ({ days }: { days: number }) => (
     className={styles["recent-hint"]}
     title={`Played ${days} days before this plan`}
   >
-    <History aria-hidden size={12} />
     {days < DAYS_PER_WEEK
       ? `${days}d ago`
       : `${Math.round(days / DAYS_PER_WEEK)}w ago`}
@@ -300,9 +298,18 @@ const ItemContent = ({
       : null;
   return (
     <span className={styles["plan-body"]}>
-      <span className={styles["plan-title-line"]}>
+      <span className={styles["plan-text"]}>
         <span className={styles["plan-title"]}>{titleOf(item)}</span>
-        {item.kind === "song" ? (
+        {item.notes === "" ? null : (
+          <span className={styles["plan-notes"]}>{item.notes}</span>
+        )}
+      </span>
+      {item.kind === "song" ? (
+        <>
+          <span className={styles["plan-song-facts"]}>
+            {recentDays === null ? null : <RecentHint days={recentDays} />}
+            {showArrangement ? <span>{song.arrangement}</span> : null}
+          </span>
           <span className={styles["key-controls"]}>
             {transition === undefined ? null : (
               <KeyTransitionButton
@@ -321,15 +328,8 @@ const ItemContent = ({
             )}
             <KeyChip item={item} song={song} />
           </span>
-        ) : null}
-        {showArrangement ? (
-          <span className={styles["plan-arrangement"]}>{song.arrangement}</span>
-        ) : null}
-        {recentDays === null ? null : <RecentHint days={recentDays} />}
-      </span>
-      {item.notes === "" ? null : (
-        <span className={styles["plan-notes"]}>{item.notes}</span>
-      )}
+        </>
+      ) : null}
     </span>
   );
 };

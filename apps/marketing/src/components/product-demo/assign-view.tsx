@@ -152,7 +152,7 @@ const AddButton = ({
 
   return (
     <DemoButton
-      variant="outline"
+      variant="add"
       disabled={unavailable || adding}
       aria-label={`Add ${fullName(candidate.person)} to this position`}
       onClick={() => {

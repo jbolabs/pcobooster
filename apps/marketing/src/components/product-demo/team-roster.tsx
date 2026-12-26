@@ -56,9 +56,7 @@ const PositionRows = ({
         onClick={select}
       >
         <PositionGlyph icon={position.icon} />
-        <span className={`${styles.truncate} ${styles.grow}`}>
-          {position.name}
-        </span>
+        <span>{position.name}</span>
       </DemoButton>
       <ul className={styles["roster-people"]}>
         {slots.map((slot) => {
