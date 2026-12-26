@@ -1,0 +1,64 @@
+diff --git a/dist/plugins/oauth-proxy/index.mjs b/dist/plugins/oauth-proxy/index.mjs
+index b24e2012adc4ec9f8501ea6f1f15955d30d1f0f7..caf96677d9416bd8bb4f8c85e10e7b97ba9237f2 100644
+--- a/dist/plugins/oauth-proxy/index.mjs
++++ b/dist/plugins/oauth-proxy/index.mjs
+@@ -46,7 +46,7 @@ const passthroughPayloadSchema = z.looseObject({
+ });
+ const restoreOAuthProxyState = async (ctx, state) => {
+ 	try {
+-		const stateData = await parseGenericState(ctx, state, { skipStateCookieCheck: true });
++		const stateData = await parseGenericState(ctx, state);
+ 		await setOAuthState(stateData);
+ 		return stateData;
+ 	} catch (e) {
+@@ -58,6 +58,14 @@ const oauthProxyQuerySchema = z.object({
+ 	callbackURL: z.string().meta({ description: "The URL to redirect to after the proxy" }),
+ 	profile: z.string().optional().meta({ description: "Encrypted OAuth profile data" })
+ });
++const isSameOriginCallback = (value, origin) => {
++	try {
++		const target = new URL(value, origin);
++		return target.origin === origin && !target.username && !target.password;
++	} catch {
++		return false;
++	}
++};
+ const oauthCallbackQuerySchema = z.object({
+ 	code: z.string().optional(),
+ 	error: z.string().optional(),
+@@ -99,6 +107,10 @@ const oAuthProxy = (opts) => {
+ 			ctx.context.logger.error("Failed to parse OAuth proxy payload", e);
+ 			throw redirectOnError(ctx, defaultErrorURL, "invalid_payload");
+ 		}
++		const completionOrigin = new URL(ctx.context.baseURL).origin;
++		if ([payload.callbackURL, payload.errorURL, payload.newUserURL].some((value) => value !== undefined && !isSameOriginCallback(value, completionOrigin))) {
++			throw redirectOnError(ctx, defaultErrorURL, "invalid_callback_url");
++		}
+ 		const errorURL = payload.errorURL || defaultErrorURL;
+ 		if (ctx.path?.startsWith("/callback/") && ctx.params.id !== payload.account.providerId) {
+ 			ctx.context.logger.warn("OAuth proxy callback provider mismatch");
+@@ -255,7 +267,15 @@ const oAuthProxy = (opts) => {
+ 						ctx.context.logger.error("Failed to decrypt OAuth proxy state cookie:", e);
+ 						return;
+ 					}
+-					const errorURL = stateData.errorURL || ctx.context.options.onAPIError?.errorURL || `${ctx.context.baseURL}/error`;
++					let proxyCallbackURL;
++					try { proxyCallbackURL = new URL(stateData.callbackURL); } catch {
++						throw redirectOnError(ctx, `${ctx.context.baseURL}/error`, "invalid_callback_url");
++					}
++					const completionPath = `${ctx.context.options.basePath || "/api/auth"}/callback/${ctx.params.id}/oauth-proxy`;
++					if (proxyCallbackURL.username || proxyCallbackURL.password || !ctx.context.isTrustedOrigin(proxyCallbackURL.origin) || proxyCallbackURL.pathname !== completionPath || (stateData.errorURL && !isSameOriginCallback(stateData.errorURL, proxyCallbackURL.origin))) {
++						throw redirectOnError(ctx, `${ctx.context.baseURL}/error`, "invalid_callback_url");
++					}
++					const errorURL = new URL(stateData.errorURL || "/auth", proxyCallbackURL.origin).toString();
+ 					if (stateData.oauthState !== void 0 && stateData.oauthState !== statePackage.state) {
+ 						ctx.context.logger.error("OAuth proxy state binding mismatch");
+ 						throw redirectOnError(ctx, errorURL, "state_mismatch");
+@@ -285,7 +305,6 @@ const oAuthProxy = (opts) => {
+ 						ctx.context.logger.error("Provider did not return email");
+ 						throw redirectOnError(ctx, errorURL, "email_not_found");
+ 					}
+-					const proxyCallbackURL = new URL(stateData.callbackURL);
+ 					const finalCallbackURL = proxyCallbackURL.searchParams.get("callbackURL") || stateData.callbackURL;
+ 					const payload = {
+ 						userInfo: {

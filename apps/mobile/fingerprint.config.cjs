@@ -12,7 +12,9 @@
  * the app, the update signing certificate embedded in it, and dependency patches (`patches/`).
  * Under bun's isolated install, Expo identifies third-party native modules by package name,
  * version, and store path rather than file contents; a patch is the one way their code changes
- * without those changing.
+ * without those changing. Patches to server-only packages live in `packages/api/patches/`, so
+ * changing one never needs a new build. `patches/better-auth@1.7.10.patch` is no longer applied:
+ * it stays because build 386's runtime version hashes it. Remove it with the next native change.
  */
 
 /** The ccache setting as it appears in the evaluated app config, either value. */

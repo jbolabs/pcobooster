@@ -113,7 +113,7 @@
   },
   "packageManager": "bun@1.4.2",
   "patchedDependencies": {
-    "better-auth@1.7.10": "patches/better-auth@1.7.10.patch"
+    "better-auth@1.7.16": "packages/api/patches/better-auth@1.7.16.patch"
   },
   "trustedDependencies": [
     "esbuild",

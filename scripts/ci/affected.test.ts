@@ -101,6 +101,7 @@ describe("affected validation", () => {
     "scripts/cloudflare/verify-deployment.ts",
     ".github/workflows/ci.yml",
     "patches/provider.patch",
+    "packages/api/patches/provider.patch",
   ])("runs every package when shared input %s changes", (file) => {
     const cwd = validationFixture();
     writeFixture(cwd, file, "changed\n");
