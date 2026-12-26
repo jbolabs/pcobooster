@@ -48,10 +48,20 @@ export type PlanChange =
   /** Put a song in the item in place of the one it has. */
   | { kind: "song"; itemId: string; to: PlannedSong }
   | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
-  /** With `to`, the song goes to that plan rather than away. */
-  | { kind: "remove"; itemId: string; to?: SongMove }
+  /** With `to`, the song goes to that plan rather than away. A header can take rows along. */
+  | {
+      kind: "remove";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    }
   /** Possible only until the removal reaches Planning Center. */
-  | { kind: "restore"; itemId: string; to?: SongMove };
+  | {
+      kind: "restore";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    };
 
 export type HistoryDirection = "undo" | "redo";
 

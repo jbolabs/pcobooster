@@ -9,6 +9,7 @@ import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item
 import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
+import { rowsUnder } from "@pcobooster/planning-center-models/plan-sections";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
@@ -307,9 +308,10 @@ const takingRowsOff = (
   >,
   onTakenOff: (itemId: string, neighborId: string | null) => void
 ) => {
-  const takenOff = (itemId: string) => {
+  const takenOff = (itemId: string, along = 0) => {
     const index = items.findIndex(({ id }) => id === itemId);
-    onTakenOff(itemId, (items[index + 1] ?? items[index - 1])?.id ?? null);
+    const neighbor = items[index + along + 1] ?? items[index - 1];
+    onTakenOff(itemId, neighbor?.id ?? null);
   };
   return {
     handleRemove: (itemId: string) => {
@@ -319,6 +321,18 @@ const takingRowsOff = (
     handleMoveSong: (itemId: string, to: SongMove) => {
       moveSong(itemId, to);
       takenOff(itemId);
+    },
+    /** The rows under a header, to take off with it; null for anything else. */
+    sectionAt: (headerId: string) => {
+      const rows = rowsUnder(items, headerId);
+      return rows.length === 0
+        ? null
+        : {
+            handleRemove: () => {
+              removeItem(headerId, rows);
+              takenOff(headerId, rows.length);
+            },
+          };
     },
   };
 };
@@ -636,7 +650,7 @@ export const PlanTab = ({
       focusRow(selectedItemId);
     }
   };
-  const { handleRemove, handleMoveSong } = takingRowsOff(
+  const { handleRemove, handleMoveSong, sectionAt } = takingRowsOff(
     controller,
     (itemId, neighborId) => {
       if (selectedItemId === itemId) {
@@ -765,6 +779,7 @@ export const PlanTab = ({
         onSwapSong={openSongPicker}
         onMoveSong={handleMoveSong}
         onRemove={handleRemove}
+        section={sectionAt(detailItem.id)}
         onOpenFile={fileDialog.openFor(detailItem.id)}
         onClose={closeDetails}
         inSheet={!isWide}

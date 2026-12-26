@@ -144,6 +144,8 @@ interface PlanItemPaneProps {
   /** Take the song to another plan. */
   onMoveSong: (itemId: string, to: SongMove) => void;
   onRemove: (itemId: string) => void;
+  /** What a header has under it, to take off with it; null without any. */
+  section: { readonly handleRemove: () => void } | null;
   /** Open one of the item's files in the file dialog. */
   onOpenFile: (file: PlanFile) => void;
   /** Close the pane; Escape does too, handing the keyboard back to the run sheet. */
@@ -406,6 +408,7 @@ const SheetActions = ({
   canEdit,
   onSwapSong,
   onRemove,
+  section,
   ...move
 }: Pick<
   PlanItemPaneProps,
@@ -417,6 +420,7 @@ const SheetActions = ({
   | "onSwapSong"
   | "onMoveSong"
   | "onRemove"
+  | "section"
 >) => {
   const songsEnabled = useFeatureEnabled("chordCharts");
   return item.song === null && !canEdit ? null : (
@@ -512,6 +516,17 @@ const SheetActions = ({
           >
             <Trash2 />
             Remove
+          </Button>
+        ) : null}
+        {canEdit && section !== null ? (
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 w-full"
+            onClick={section.handleRemove}
+          >
+            <Trash2 />
+            Remove section
           </Button>
         ) : null}
       </div>
@@ -1041,6 +1056,7 @@ export const PlanItemPane = ({
   onSwapSong,
   onMoveSong,
   onRemove,
+  section,
   onOpenFile,
   onClose,
   inSheet = false,
@@ -1148,6 +1164,17 @@ export const PlanItemPane = ({
               />
             </>
           ) : null}
+          {canEdit && section !== null && !inSheet ? (
+            <Button
+              type="button"
+              variant="ghost-destructive"
+              className="self-start"
+              onClick={section.handleRemove}
+            >
+              <Trash2 />
+              Remove section
+            </Button>
+          ) : null}
         </div>
       </CardContent>
       {inSheet ? (
@@ -1160,6 +1187,7 @@ export const PlanItemPane = ({
           onSwapSong={onSwapSong}
           onMoveSong={onMoveSong}
           onRemove={onRemove}
+          section={section}
         />
       ) : null}
     </Card>
