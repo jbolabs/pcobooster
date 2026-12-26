@@ -486,6 +486,8 @@ export const ChartPdfScreen = () => {
       <Stack.Screen
         options={{
           title: chart.data === undefined ? "Chord chart" : title,
+          // The same gray as around the pages.
+          headerStyle: { backgroundColor: colors.surfaceMuted },
           unstable_headerRightItems: () => [
             ...(shownFile === null
               ? []

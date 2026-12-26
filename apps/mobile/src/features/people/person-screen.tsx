@@ -26,6 +26,7 @@ import {
 } from "react-native";
 
 import { usePullToRefresh } from "../../app-shell/connection";
+import { isPad } from "../../app-shell/is-pad";
 import { useNavigationPath } from "../../app-shell/use-navigation-path";
 import { CardCell, CardCells } from "../../components/card-cells";
 import { CardHeader } from "../../components/card-header";
@@ -878,8 +879,9 @@ export const PersonScreen = () => {
       <Stack.Screen
         options={{
           title,
-          // The page itself leads with their name, so the header takes over once it's gone.
-          headerTitle: isHeadingHidden ? title : "",
+          // The page itself leads with their name, so the header takes over once it's gone. On iPad
+          // the tabs are there, and a name that arrives later gets a row iOS leaves uncolored.
+          headerTitle: isHeadingHidden && !isPad ? title : "",
           unstable_headerRightItems: () => [
             {
               type: "button",
