@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { returnPlanItem } from "./plan-item-order";
 import {
-  movePlanSection,
+  movePlanRows,
+  rowsBetween,
   rowsUnder,
   sectionDropTargets,
+  shiftPlanRows,
 } from "./plan-sections";
 import type { PlanItem } from "./types";
 
@@ -62,7 +64,9 @@ describe("moving a section by its header", () => {
   });
 
   it("lands before a header above it", () => {
-    expect(idsOf(movePlanSection(plan, "Response", "Worship"))).toStrictEqual([
+    expect(
+      idsOf(movePlanRows(plan, "Response", ["Song 3"], "Worship"))
+    ).toStrictEqual([
       "Countdown",
       "Response",
       "Song 3",
@@ -75,7 +79,9 @@ describe("moving a section by its header", () => {
   });
 
   it("lands after the last row of a section below it", () => {
-    expect(idsOf(movePlanSection(plan, "Worship", "Sermon"))).toStrictEqual([
+    expect(
+      idsOf(movePlanRows(plan, "Worship", ["Song 1", "Song 2"], "Sermon"))
+    ).toStrictEqual([
       "Countdown",
       "Message",
       "Sermon",
@@ -88,7 +94,7 @@ describe("moving a section by its header", () => {
   });
 
   it("goes back whole", () => {
-    const moved = movePlanSection(plan, "Worship", "Song 3");
+    const moved = movePlanRows(plan, "Worship", ["Song 1", "Song 2"], "Song 3");
     expect(
       idsOf(returnPlanItem(moved, "Worship", idsOf(plan), ["Song 1", "Song 2"]))
     ).toStrictEqual([
@@ -101,5 +107,48 @@ describe("moving a section by its header", () => {
       "Response",
       "Song 3",
     ]);
+  });
+});
+
+describe("moving neighboring rows together", () => {
+  const rows = rowsBetween(plan, "Sermon", "Song 2");
+
+  it("takes every row from one to the other, whichever was first", () => {
+    expect(rows).toStrictEqual(["Song 2", "Message", "Sermon"]);
+    expect(rowsBetween(plan, "Song 2", "Sermon")).toStrictEqual(rows);
+    expect(rowsBetween(plan, "Song 2", "Gone")).toStrictEqual([]);
+  });
+
+  it("keeps their order when one in the middle is dragged", () => {
+    expect(
+      idsOf(movePlanRows(plan, "Message", ["Song 2", "Sermon"], "Countdown"))
+    ).toStrictEqual([
+      "Song 2",
+      "Message",
+      "Sermon",
+      "Countdown",
+      "Worship",
+      "Song 1",
+      "Response",
+      "Song 3",
+    ]);
+  });
+
+  it("steps past one row at a time, and stops at the end", () => {
+    const down = shiftPlanRows(plan, rows, 1);
+    expect(idsOf(down)).toStrictEqual([
+      "Countdown",
+      "Worship",
+      "Song 1",
+      "Response",
+      "Song 2",
+      "Message",
+      "Sermon",
+      "Song 3",
+    ]);
+    expect(idsOf(shiftPlanRows(down, rows, -1))).toStrictEqual(idsOf(plan));
+    expect(idsOf(shiftPlanRows(plan, ["Response", "Song 3"], 1))).toStrictEqual(
+      idsOf(plan)
+    );
   });
 });

@@ -17,9 +17,9 @@ import {
   planItemsHaveSameOrder,
   replacePlanItem,
   returnPlanItem,
-  shiftPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
+import { shiftPlanRows } from "@pcobooster/planning-center-models/plan-sections";
 import {
   plannedSongOf,
   suggestedPlannedSong,
@@ -1164,8 +1164,16 @@ export const usePlanTabController = ({
     ) => {
       await reorderUndoably(nextItems, movedItemId, movedWith);
     },
-    moveItem: async (itemId: string, offset: -1 | 1) => {
-      await reorderUndoably(shiftPlanItem(items, itemId, offset), itemId);
+    /** Moves neighboring rows one place, as one change. */
+    moveRows: async (rowIds: readonly string[], offset: -1 | 1) => {
+      const [itemId, ...along] = rowIds;
+      if (itemId !== undefined) {
+        await reorderUndoably(
+          shiftPlanRows(items, rowIds, offset),
+          itemId,
+          along
+        );
+      }
     },
     getItemIntentProps,
     saveItem: async (input: PlanItemEdit) => {

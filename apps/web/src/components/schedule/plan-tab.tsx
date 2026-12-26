@@ -9,7 +9,10 @@ import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item
 import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
-import { rowsUnder } from "@pcobooster/planning-center-models/plan-sections";
+import {
+  rowsBetween,
+  rowsUnder,
+} from "@pcobooster/planning-center-models/plan-sections";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
@@ -155,7 +158,7 @@ const PlanBuilderDragPreview = ({
   handlers,
 }: {
   itemId: string | null;
-  /** The rows a header takes along. */
+  /** The rows going along with it. */
   rowsAlong: ReadonlySet<string>;
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
@@ -236,7 +239,7 @@ const inlineEditHandlers = (
   },
 });
 
-/** The run sheet's selected row, which new songs land after. */
+/** The run sheet's selected row, which new songs land after, and any selected with it. */
 const useSelectedRow = () => {
   const [selectedItemId, setSelectedItemId] = useKeptState(
     "plan.row",
@@ -249,8 +252,11 @@ const useSelectedRow = () => {
   );
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
+  // Where the selection was stretched to with Shift, from the selected row.
+  const [rangeEndId, setRangeEndId] = useState<string | null>(null);
   const select = (itemId: string | null) => {
     setSelectedItemId(itemId);
+    setRangeEndId(null);
     setTitleFocusItemId(null);
   };
   return {
@@ -258,7 +264,19 @@ const useSelectedRow = () => {
     detailsOpen,
     setDetailsOpen,
     titleFocusItemId,
+    rangeEndId,
     select,
+    handleClear: () => {
+      select(null);
+    },
+    extendTo: (itemId: string) => {
+      if (selectedItemId === null) {
+        select(itemId);
+        return;
+      }
+      setRangeEndId(itemId);
+      setDetailsOpen(false);
+    },
     openDetails: (itemId: string) => {
       select(itemId);
       setDetailsOpen(true);
@@ -289,8 +307,32 @@ const useSelectedRow = () => {
   };
 };
 
-const insertionAfter = (item: PlanItem | null): PlanInsertion | undefined =>
-  item === null ? undefined : { afterItemId: item.id };
+/** The row selected first, every selected row in the plan's order, and the last one reached. */
+const selectionOf = (
+  items: readonly PlanItem[],
+  selectedItemId: string | null,
+  rangeEndId: string | null
+) => {
+  const selectedItem = items.find(({ id }) => id === selectedItemId) ?? null;
+  const range = rowsBetween(items, selectedItemId, rangeEndId);
+  const selectedId = selectedItem?.id ?? null;
+  const selectedRows = new Set(
+    range.length === 0 && selectedId !== null ? [selectedId] : range
+  );
+  return {
+    selectedItem,
+    selectedRows,
+    reachedItemId: range.length === 0 ? selectedId : rangeEndId,
+    /** What an action on a row acts on: the whole selection when the row is in it. */
+    rowsWith: (itemId: string) =>
+      selectedRows.has(itemId) ? [...selectedRows] : [itemId],
+  };
+};
+
+const insertionAfter = (
+  itemId: string | undefined
+): PlanInsertion | undefined =>
+  itemId === undefined ? undefined : { afterItemId: itemId };
 
 /** The item whose details show: the selection once it exists in Planning Center. */
 const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
@@ -337,6 +379,7 @@ const rowActions = (
     "items" | "duplicateItem" | "removeItem" | "moveSong"
   >,
   isNewPress: () => boolean,
+  rowsWith: (itemId: string) => readonly string[],
   onTakenOff: (itemId: string, neighborId: string | null) => void
 ) => {
   const takenOff = (itemId: string, along = 0) => {
@@ -344,17 +387,29 @@ const rowActions = (
     const neighbor = items[index + along + 1] ?? items[index - 1];
     onTakenOff(itemId, neighbor?.id ?? null);
   };
+  const handleRemove = (itemId: string) => {
+    const [first = itemId, ...along] = rowsWith(itemId);
+    removeItem(first, along);
+    takenOff(first, along.length);
+  };
   return {
     handleDuplicate: (itemId: string) => {
       if (isNewPress()) {
         runQuietly(async () => {
-          await duplicateItem(itemId, rowsUnder(items, itemId));
+          const [first = itemId, ...along] = rowsWith(itemId);
+          await duplicateItem(
+            first,
+            along.length === 0 ? rowsUnder(items, first) : along
+          );
         });
       }
     },
-    handleRemove: (itemId: string) => {
-      removeItem(itemId);
-      takenOff(itemId);
+    handleRemove,
+    handleRemovePress: (itemId: string) => {
+      // The next row slides under the pointer, so a double click must not take it too.
+      if (isNewPress()) {
+        handleRemove(itemId);
+      }
     },
     handleMoveSong: (itemId: string, to: SongMove) => {
       moveSong(itemId, to);
@@ -639,11 +694,15 @@ export const PlanTab = ({
   const initialLoadFailed = readFailureOf([planItemsQuery]) !== null;
   const revealClassName = useRevealOnLoad(isLoading);
 
-  const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
+  const { selectedItem, selectedRows, reachedItemId, rowsWith } = selectionOf(
+    items,
+    selectedItemId,
+    row.rangeEndId
+  );
   useRevealAddedRow(selectedItem);
   const runSheet = buildRunSheet(items);
   const insights = usePlanInsights(items, planDate, canEdit);
-  const insertion = insertionAfter(selectedItem);
+  const insertion = insertionAfter([...selectedRows].at(-1));
   const songPlace = insertion ?? songPlaceInOrder(items);
 
   const addBasicItem = (kind: "header" | "item", at = insertion) => {
@@ -669,24 +728,30 @@ export const PlanTab = ({
       focusRow(selectedItemId);
     }
   };
-  const { handleDuplicate, handleRemove, handleMoveSong, sectionAt } =
-    rowActions(controller, isNewPress, (itemId, neighborId) => {
-      if (selectedItemId === itemId) {
-        // Showing the neighbor's details would put its Remove button under a second tap.
-        setDetailsOpen(false);
-        selectAndFocus(neighborId);
-      }
-    });
+  const {
+    handleDuplicate,
+    handleRemove,
+    handleRemovePress,
+    handleMoveSong,
+    sectionAt,
+  } = rowActions(controller, isNewPress, rowsWith, (itemId, neighborId) => {
+    if (selectedRows.has(itemId)) {
+      // Showing the neighbor's details would put its Remove button under a second tap.
+      setDetailsOpen(false);
+      selectAndFocus(neighborId);
+    }
+  });
 
   const drag = usePlanBuilderDrag({
     items,
+    selectedWith: (itemId) => rowsWith(itemId).filter((id) => id !== itemId),
     onReorder: (...moved) => {
       reorderNow(controller.reorderItems(...moved));
     },
   });
 
   const moveItem = (itemId: string, offset: -1 | 1) => {
-    reorderNow(controller.moveItem(itemId, offset));
+    reorderNow(controller.moveRows(rowsWith(itemId), offset));
   };
 
   /** Takes back the last change, or makes it again, and shows the row it was on. */
@@ -706,8 +771,12 @@ export const PlanTab = ({
       drag.activeItemId !== null,
     ]),
     items,
-    selectedItemId: selectedItem?.id ?? null,
+    selectedItemId: reachedItemId,
     onSelect: selectAndFocus,
+    onExtend: (itemId) => {
+      row.extendTo(itemId);
+      focusRow(itemId);
+    },
     onMove: (itemId, offset) => {
       moveItem(itemId, offset);
       focusRow(itemId);
@@ -748,12 +817,8 @@ export const PlanTab = ({
         row.openDetails(itemId);
       }
     },
-    onRemove: (itemId) => {
-      // The next row slides under the pointer, so a double click must not take it too.
-      if (isNewPress()) {
-        handleRemove(itemId);
-      }
-    },
+    onExtend: row.extendTo,
+    onRemove: handleRemovePress,
     onMove: moveItem,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
@@ -870,7 +935,7 @@ export const PlanTab = ({
                 planDate={planDate}
                 revealClassName={revealClassName}
                 {...rows}
-                selectedItemId={selectedItem?.id ?? null}
+                selectedRows={selectedRows}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
                 canEdit={canEdit}
@@ -880,6 +945,10 @@ export const PlanTab = ({
           </PageScrollArea>
           {canEdit ? (
             <PlanTabToolbar
+              selectedRows={[...selectedRows]}
+              onDuplicate={handleDuplicate}
+              onRemove={handleRemove}
+              onClear={row.handleClear}
               isCreatingBasicItem={controller.isCreatingBasicItem}
               disabled={isLoading}
               canUndo={controller.canUndo}

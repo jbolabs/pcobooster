@@ -21,8 +21,11 @@ interface UsePlanBuilderHotkeysOptions {
   /** Without it the keys only move through the rows and open them. */
   canEdit: boolean;
   items: readonly PlanItem[];
+  /** The row the keys are on: the last one reached, when several are selected. */
   selectedItemId: string | null;
   onSelect: (itemId: string | null) => void;
+  /** Selects every row from the first one selected to this one. */
+  onExtend: (itemId: string) => void;
   onMove: (itemId: string, offset: -1 | 1) => void;
   onToggleDetails: (itemId: string) => void;
   onRemove: (itemId: string) => void;
@@ -42,6 +45,7 @@ export const usePlanBuilderHotkeys = ({
   items,
   selectedItemId,
   onSelect,
+  onExtend,
   onMove,
   onToggleDetails,
   onDuplicate,
@@ -58,27 +62,20 @@ export const usePlanBuilderHotkeys = ({
       : items.findIndex((item) => item.id === selectedItemId);
   const selected = items[selectedIndex] ?? null;
 
-  const step = (offset: -1 | 1) => {
-    if (items.length === 0) {
-      return;
-    }
+  const rowAt = (offset: -1 | 1) => {
     if (selected === null) {
-      onSelect((offset === 1 ? items[0] : items.at(-1))?.id ?? null);
-      return;
+      return offset === 1 ? items[0] : items.at(-1);
     }
-    const nextIndex = Math.min(
-      items.length - 1,
-      Math.max(0, selectedIndex + offset)
-    );
-    onSelect(items[nextIndex]?.id ?? null);
+    return items[selectedIndex + offset] ?? selected;
   };
-  const removeSelected = () => {
-    if (selected === null) {
-      return;
+  const step = (offset: -1 | 1) => {
+    onSelect(rowAt(offset)?.id ?? null);
+  };
+  const extend = (offset: -1 | 1) => {
+    const row = rowAt(offset);
+    if (row !== undefined) {
+      onExtend(row.id);
     }
-    const neighbor = items[selectedIndex + 1] ?? items[selectedIndex - 1];
-    onRemove(selected.id);
-    onSelect(neighbor?.id ?? null);
   };
   const withSelection = (action: (itemId: string) => void) => () => {
     if (selected !== null) {
@@ -122,6 +119,16 @@ export const usePlanBuilderHotkeys = ({
     },
     anywhere
   );
+  const extendDown = () => {
+    extend(1);
+  };
+  const extendUp = () => {
+    extend(-1);
+  };
+  useHotkey(bindingOf("plan.extendDown"), extendDown, editing);
+  useHotkey("Shift+ArrowDown", extendDown, editing);
+  useHotkey(bindingOf("plan.extendUp"), extendUp, editing);
+  useHotkey("Shift+ArrowUp", extendUp, editing);
   useHotkey(
     bindingOf("plan.moveDown"),
     withSelection((itemId) => {
@@ -144,6 +151,7 @@ export const usePlanBuilderHotkeys = ({
     withSelection(onDuplicate),
     oncePerPress
   );
+  const removeSelected = withSelection(onRemove);
   useHotkey(bindingOf("plan.remove"), removeSelected, oncePerPress);
   useHotkey("Delete", removeSelected, oncePerPress);
   useHotkey(bindingOf("plan.addSong"), onAddSong, editing);

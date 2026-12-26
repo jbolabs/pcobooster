@@ -1,4 +1,4 @@
-/** Rearranging a run sheet by its headers. */
+/** Rearranging a run sheet several rows at a time. */
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
 const sectionsOf = (items: readonly PlanItem[]): PlanItem[][] => {
@@ -47,14 +47,30 @@ export const sectionDropTargets = (
   );
 };
 
-/** Moves a header and the rows under it to a drop target: before one above, after one below. */
-export const movePlanSection = (
+/** The rows from one to the other, both included; none when either has left the plan. */
+export const rowsBetween = (
+  items: readonly PlanItem[],
+  oneId: string | null,
+  otherId: string | null
+): string[] => {
+  const one = items.findIndex(({ id }) => id === oneId);
+  const other = items.findIndex(({ id }) => id === otherId);
+  return one === -1 || other === -1
+    ? []
+    : items
+        .slice(Math.min(one, other), Math.max(one, other) + 1)
+        .map(({ id }) => id);
+};
+
+/** Moves a row and those going along to a drop target: before one above, after one below. */
+export const movePlanRows = (
   items: PlanItem[],
-  headerId: string,
+  itemId: string,
+  along: readonly string[],
   targetId: string
 ): PlanItem[] => {
-  const moving = new Set([headerId, ...rowsUnder(items, headerId)]);
-  const from = items.findIndex(({ id }) => id === headerId);
+  const moving = new Set([itemId, ...along]);
+  const from = items.findIndex(({ id }) => id === itemId);
   const target = items.findIndex(({ id }) => id === targetId);
   if (from === -1 || target === -1 || moving.has(targetId)) {
     return items;
@@ -65,4 +81,18 @@ export const movePlanSection = (
   return others
     .toSpliced(place, 0, ...items.filter(({ id }) => moving.has(id)))
     .map((item, index) => ({ ...item, sequence: index + 1 }));
+};
+
+/** Moves neighboring rows one place up or down together. */
+export const shiftPlanRows = (
+  items: PlanItem[],
+  rowIds: readonly string[],
+  offset: -1 | 1
+): PlanItem[] => {
+  const [first, ...along] = rowIds;
+  const edge = offset === 1 ? rowIds.at(-1) : first;
+  const next = items[items.findIndex(({ id }) => id === edge) + offset];
+  return first === undefined || next === undefined
+    ? items
+    : movePlanRows(items, first, along, next.id);
 };

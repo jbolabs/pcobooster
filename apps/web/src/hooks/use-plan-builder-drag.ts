@@ -10,9 +10,8 @@ import type {
   DragEndEvent,
   DragStartEvent,
 } from "@dnd-kit/core";
-import { reorderPlanItems } from "@pcobooster/planning-center-models/plan-item-order";
 import {
-  movePlanSection,
+  movePlanRows,
   rowsUnder,
   sectionDropTargets,
 } from "@pcobooster/planning-center-models/plan-sections";
@@ -21,6 +20,8 @@ import { useState } from "react";
 
 interface UsePlanBuilderDragOptions {
   items: PlanItem[];
+  /** The rows selected with another, which move with it; none for any other row. */
+  selectedWith: (itemId: string) => readonly string[];
   onReorder: (
     nextItems: PlanItem[],
     movedItemId: string,
@@ -28,9 +29,10 @@ interface UsePlanBuilderDragOptions {
   ) => void;
 }
 
-/** Drag to reorder the run sheet's rows. A header takes the rows under it along. */
+/** Drag to reorder the run sheet's rows. A header takes the rows under it along, and a selected row the others. */
 export const usePlanBuilderDrag = ({
   items,
+  selectedWith,
   onReorder,
 }: UsePlanBuilderDragOptions) => {
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
@@ -41,9 +43,14 @@ export const usePlanBuilderDrag = ({
     })
   );
 
-  const movedWith = activeItemId === null ? [] : rowsUnder(items, activeItemId);
+  const chosen = activeItemId === null ? [] : selectedWith(activeItemId);
+  const section =
+    activeItemId === null || chosen.length > 0
+      ? []
+      : rowsUnder(items, activeItemId);
+  const movedWith = [...chosen, ...section];
   const dropTargets =
-    activeItemId === null || movedWith.length === 0
+    activeItemId === null || section.length === 0
       ? null
       : sectionDropTargets(items, activeItemId);
   const collisionDetection: CollisionDetection = (args) =>
@@ -69,10 +76,7 @@ export const usePlanBuilderDrag = ({
     if (overId === null) {
       return;
     }
-    const nextItems =
-      movedWith.length === 0
-        ? reorderPlanItems(items, movedId, overId)
-        : movePlanSection(items, movedId, overId);
+    const nextItems = movePlanRows(items, movedId, movedWith, overId);
     if (nextItems !== items) {
       onReorder(nextItems, movedId, movedWith);
     }
@@ -82,7 +86,7 @@ export const usePlanBuilderDrag = ({
     sensors,
     collisionDetection,
     activeItemId,
-    /** The rows going along with the header being dragged, hidden until it lands. */
+    /** The rows going along with the one being dragged, hidden until it lands. */
     rowsAlong: new Set(movedWith),
     dragHandlers: {
       onDragStart,

@@ -107,9 +107,17 @@ const RecentPlayHint = ({ days }: { days: number }) => (
   </HoverLabel>
 );
 
+/** How many rows are being dragged with this one. */
+const RowsAlong = ({ count = 0 }: { count: number | undefined }) =>
+  count === 0 ? null : (
+    <span className="text-muted-foreground font-normal tabular-nums">
+      {` +${count}`}
+    </span>
+  );
+
 const HeaderRowContent = ({
   title,
-  rowsAlong = 0,
+  rowsAlong,
   sectionLength,
 }: {
   title: string;
@@ -122,11 +130,7 @@ const HeaderRowContent = ({
     <span className="flex min-w-0 items-center gap-3">
       <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight max-sm:line-clamp-2 sm:truncate">
         {title}
-        {rowsAlong === 0 ? null : (
-          <span className="text-muted-foreground font-normal tabular-nums">
-            {` +${rowsAlong}`}
-          </span>
-        )}
+        <RowsAlong count={rowsAlong} />
       </span>
       {lengthLabel === null ? null : (
         <span className="text-muted-foreground text-sm tabular-nums">
@@ -194,6 +198,7 @@ const songHints = ({
 const ItemRowContent = ({
   item,
   title,
+  rowsAlong,
   isWarmUp,
   transition,
   recentPlayDays,
@@ -208,6 +213,7 @@ const ItemRowContent = ({
 }: {
   item: PlanItem;
   title: string;
+  rowsAlong: number | undefined;
   isWarmUp: boolean;
   transition: KeyTransition | null;
   recentPlayDays: number | null;
@@ -232,6 +238,7 @@ const ItemRowContent = ({
         <span className="flex min-w-0 flex-1 items-baseline gap-2 text-sm">
           <span className="min-w-0 font-medium max-sm:line-clamp-2 sm:truncate @max-[15rem]/plan-item:line-clamp-3">
             {title}
+            <RowsAlong count={rowsAlong} />
           </span>
           <ItemLeaders
             leaders={leaders}
@@ -312,6 +319,8 @@ const ItemRowContent = ({
 export interface PlanItemRowHandlers {
   /** Select the row and show its details. */
   onOpen: (itemId: string) => void;
+  /** Select every row from the selected one to this one. */
+  onExtend: (itemId: string) => void;
   onRemove: (itemId: string) => void;
   onMove: (itemId: string, offset: -1 | 1) => void;
   onInsert: (kind: PlanInsertKind, afterItemId: string) => void;
@@ -341,7 +350,7 @@ interface PlanItemRowProps {
   selected: boolean;
   isBusy: boolean;
   isDragged: boolean;
-  /** How many rows a header being dragged takes along. */
+  /** How many rows go along with one being dragged. */
   rowsAlong?: number;
   serviceTypeId: string | null;
   /** The one team whose notes show; null shows every team's. */
@@ -429,7 +438,17 @@ export const PlanItemRow = ({
           />
         }
         {...intentProps}
-        onClick={() => {
+        onMouseDown={(event) => {
+          if (event.shiftKey) {
+            // The browser would select the text in between.
+            event.preventDefault();
+          }
+        }}
+        onClick={(event) => {
+          if (event.shiftKey && canEdit) {
+            handlers.onExtend(item.id);
+            return;
+          }
           handlers.onOpen(item.id);
         }}
       />
@@ -499,6 +518,7 @@ export const PlanItemRow = ({
           <ItemRowContent
             item={item}
             title={displayTitle}
+            rowsAlong={rowsAlong}
             isWarmUp={entry?.isWarmUp ?? false}
             transition={transition}
             recentPlayDays={recentPlayDays}
@@ -695,9 +715,9 @@ interface PlanItemListProps {
   seenSongs: SeenSongs;
   /** Null until it has loaded. */
   team: readonly TeamPositionGroup[] | null;
-  selectedItemId: string | null;
+  selectedRows: ReadonlySet<string>;
   activeItemId: string | null;
-  /** The rows under a header being dragged, out of the way until it lands. */
+  /** The rows going along with one being dragged, out of the way until it lands. */
   rowsAlong: ReadonlySet<string>;
   pendingItemId: string | null;
   serviceTypeId: string | null;
@@ -719,7 +739,7 @@ export const PlanItemList = ({
   newcomers,
   seenSongs,
   team,
-  selectedItemId,
+  selectedRows,
   activeItemId,
   rowsAlong,
   pendingItemId,
@@ -745,7 +765,7 @@ export const PlanItemList = ({
           <ScreenfulFirst
             items={shown}
             count={isMobile ? ITEMS_ON_PHONE : ITEMS_ON_SCREEN}
-            whole={isReturn || selectedItemId !== null}
+            whole={isReturn || selectedRows.size > 0}
           >
             {(item) => (
               <SortablePlanItem
@@ -758,7 +778,7 @@ export const PlanItemList = ({
                 newcomers={newcomers.get(item.id)}
                 change={itemChangeNote(item, seenSongs)}
                 leaders={itemLeaders(item, team)}
-                selected={selectedItemId === item.id}
+                selected={selectedRows.has(item.id)}
                 isBusy={pendingItemId === item.id}
                 isDragging={activeItemId === item.id}
                 canInsert={canEdit && !touchScreen}
