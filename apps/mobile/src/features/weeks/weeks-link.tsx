@@ -14,10 +14,12 @@ const styles = StyleSheet.create({
   row: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: Spacing.md,
     minHeight: 56,
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
+  title: { flex: 1 },
 });
 
 /** A row on its own that opens another screen. */
@@ -44,7 +46,9 @@ const LinkCard = ({
         ]}
         testID={testID}
       >
-        <AppText font="rowTitle">{title}</AppText>
+        <AppText font="rowTitle" style={styles.title}>
+          {title}
+        </AppText>
         <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
       </Pressable>
     </SurfaceCard>
