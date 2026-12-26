@@ -55,7 +55,8 @@ const REPEATS = ["week", "twoWeeks", "month"] as const satisfies RepeatEvery[];
 
 const repeatLabel = (every: RepeatEvery, startDay: string): string => {
   if (every === "month") {
-    return `Every ${weekdayOfMonthLabel(startDay)}`;
+    // "Every second Sunday" would read as every other one.
+    return `Monthly, ${weekdayOfMonthLabel(startDay)}`;
   }
   return every === "week" ? "Every week" : "Every 2 weeks";
 };
@@ -162,15 +163,15 @@ const BlockDaysForm = ({
   const canRepeat =
     valid && spanDayCount({ startDay, endDay }) <= MAX_REPEATED_SPAN;
   const every = canRepeat ? repeat.every : null;
-  // A date that was saved before another was refused isn't sent again.
-  const chosen: readonly DaySpan[] =
+  const away: readonly DaySpan[] =
     every === null
       ? [{ startDay, endDay }]
-      : repeatDays(
-          { startDay, endDay },
-          every,
-          untilDayOf(repeat, startDay)
-        ).filter((repeated) => !isFullyBlocked(repeated, blocked));
+      : repeatDays({ startDay, endDay }, every, untilDayOf(repeat, startDay));
+  // A date that was saved before another was refused isn't sent again.
+  const chosen =
+    every === null
+      ? away
+      : away.filter((repeated) => !isFullyBlocked(repeated, blocked));
   // What is being sent holds still while its dates turn into blocked ones.
   const spans = addBlockouts.isPending ? addBlockouts.variables : chosen;
   let days = 0;
@@ -193,7 +194,7 @@ const BlockDaysForm = ({
             {
               onSuccess: () => {
                 onFinish();
-                onBlocked?.(spans);
+                onBlocked?.(away);
               },
             }
           );

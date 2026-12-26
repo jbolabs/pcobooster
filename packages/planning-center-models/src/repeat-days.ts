@@ -18,7 +18,7 @@ export const MAX_REPEAT_DAYS = 26 * 7;
 /** More days than this would run into their own next repeat. */
 export const MAX_REPEATED_SPAN = 7;
 
-const ORDINALS = ["first", "second", "third", "fourth"];
+const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 
 const dayOfMonth = (dayKey: string): number => Number(dayKey.slice(8));
 
@@ -26,12 +26,12 @@ const dayOfMonth = (dayKey: string): number => Number(dayKey.slice(8));
 const weekOfMonth = (dayKey: string): number =>
   Math.floor((dayOfMonth(dayKey) - 1) / 7);
 
-/** "second Sunday", or "last Sunday" for a fifth, which most months lack. */
+/** "2nd Sun", or "last Sun" for a fifth, which most months lack. */
 export const weekdayOfMonthLabel = (dayKey: string): string => {
   const weekday = formatCalendarDateLabel(
     new Date(`${dayKey}T12:00:00Z`),
     "UTC",
-    "weekdayLong"
+    "weekday"
   );
   return `${ORDINALS[weekOfMonth(dayKey)] ?? "last"} ${weekday}`;
 };

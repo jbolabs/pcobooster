@@ -60,6 +60,6 @@ describe(weekdayOfMonthLabel, () => {
       weekdayOfMonthLabel("2027-01-03"),
       weekdayOfMonthLabel("2027-01-13"),
       weekdayOfMonthLabel("2027-01-31"),
-    ]).toStrictEqual(["first Sunday", "second Wednesday", "last Sunday"]);
+    ]).toStrictEqual(["1st Sun", "2nd Wed", "last Sun"]);
   });
 });
