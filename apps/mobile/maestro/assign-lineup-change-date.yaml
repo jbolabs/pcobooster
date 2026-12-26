@@ -1,0 +1,40 @@
+appId: com.pcobooster.ios
+---
+# Lineup fixture: gives someone another date in place of theirs, then takes it back with Undo.
+- extendedWaitUntil:
+    visible: "Frankie Turner, Status: Confirmed"
+    timeout: 60000
+- tapOn: "Frankie Turner, Status: Confirmed"
+- assertVisible: "Unschedule"
+- waitForAnimationToEnd
+- tapOn: "Replace"
+- extendedWaitUntil:
+    visible: "Avery Woods"
+    timeout: 30000
+- takeScreenshot: change-date-replace
+- tapOn: "Change date"
+- extendedWaitUntil:
+    visible: ".*, Open|.*, Trade with .*"
+    timeout: 30000
+- takeScreenshot: change-date-choices
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Avery Woods"
+    timeout: 30000
+- tapOn: "Change date"
+- extendedWaitUntil:
+    visible: ".*, Open|.*, Trade with .*"
+    timeout: 30000
+- tapOn:
+    text: ".*, Open|.*, Trade with .*"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "Frankie Turner, Status: Confirmed"
+    timeout: 10000
+- takeScreenshot: change-date-done
+- tapOn:
+    id: "undo"
+- extendedWaitUntil:
+    visible: "Frankie Turner, Status: Confirmed"
+    timeout: 10000
+- takeScreenshot: change-date-undone

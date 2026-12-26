@@ -11,6 +11,7 @@ import {
 import { planTimesUpdateInputSchema } from "@pcobooster/contracts/http/plan-times";
 import {
   scheduleAssignInputSchema,
+  scheduleTradeInputSchema,
   scheduleRemoveInputSchema,
   scheduleUpdateStatusInputSchema,
 } from "@pcobooster/contracts/http/schedule";
@@ -406,6 +407,36 @@ export const makeFixtureRoster = () => {
     );
     answers.set(account, changed);
   };
+  const takeOff = (removal: Record<string, string>) => {
+    mutateStatus("schedule.remove", removal);
+    recordAnswer("schedule.remove", removal);
+  };
+  const scheduleFixture = (payload: Json): Json => {
+    const { replaces, leaves, serviceTypeId, planId, personId } =
+      Schema.decodeUnknownSync(scheduleAssignInputSchema)(payload);
+    if (replaces !== undefined) {
+      takeOff({ serviceTypeId, planId, ...replaces });
+    }
+    const answer = assignFixture(payload);
+    if (leaves !== undefined) {
+      takeOff({ serviceTypeId, personId, ...leaves });
+    }
+    return answer;
+  };
+  const tradeFixture = (payload: Json): Json => {
+    const { first, second, ...position } = Schema.decodeUnknownSync(
+      scheduleTradeInputSchema
+    )(payload);
+    for (const { replaces, ...date } of [first, second]) {
+      takeOff({
+        serviceTypeId: position.serviceTypeId,
+        planId: date.planId,
+        ...replaces,
+      });
+      assignFixture({ ...position, ...date });
+    }
+    return { success: true };
+  };
   const replayPerson = (fixture: Json): Json => {
     const detail = Schema.decodeUnknownSync(peopleDashboardPersonDetailSchema)(
       fixture
@@ -440,15 +471,10 @@ export const makeFixtureRoster = () => {
       return encodeGroups(groups);
     }
     if (tag === "schedule.assign") {
-      const { replaces, serviceTypeId, planId } = Schema.decodeUnknownSync(
-        scheduleAssignInputSchema
-      )(payload);
-      if (replaces !== undefined) {
-        const removal = { serviceTypeId, planId, ...replaces };
-        mutateStatus("schedule.remove", removal);
-        recordAnswer("schedule.remove", removal);
-      }
-      return assignFixture(payload);
+      return scheduleFixture(payload);
+    }
+    if (tag === "schedule.trade") {
+      return tradeFixture(payload);
     }
     if (tag === "people.positionCandidates") {
       return replayCandidates(payload, fixture);

@@ -1,5 +1,6 @@
 import { Host, Picker, Text as SwiftText } from "@expo/ui/swift-ui";
 import { disabled, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { describeRosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
 import { describeSchedulingNotification } from "@pcobooster/planning-center-models/scheduling-notifications";
@@ -26,6 +27,7 @@ import { useOfferUndo } from "../../lib/undo";
 import { rosterAccess } from "./access";
 import { rosterAssignment } from "./assignment";
 import type { RosterAssignment } from "./assignment";
+import { ChangeDateRow, DateChoices } from "./date-choices";
 import { PersonDraft } from "./person-draft";
 import { ReadStatus } from "./read-status";
 import { planReads } from "./reads";
@@ -36,7 +38,7 @@ import type { FilledSpot } from "./replaceable-spot";
 import { personStatus } from "./roster";
 import type { PersonStatus } from "./roster";
 import { useOpenPlanningCenterPerson } from "./roster-links";
-import { usePlanWriter } from "./use-plan-writer";
+import { usePlanWriter, usePlanWriters } from "./use-plan-writer";
 import { useRosterConflicts } from "./use-roster-conflicts";
 
 const PersonEditor = ({
@@ -60,10 +62,11 @@ const PersonEditor = ({
   const initialPerson = useRef(assignment);
 
   const [status, setStatus] = useState(() => personStatus(person));
-  const [replacing, setReplacing] = useState(false);
+  const [view, setView] = useState<"person" | "replace" | "date">("person");
   // Pinned buttons would cover the window at the largest sizes, so there they scroll with it.
   const isStacked = useAccessibilityTextSize();
   const writer = usePlanWriter(ids);
+  const writerFor = usePlanWriters();
   const offerUndo = useOfferUndo();
   const router = useRouter();
   const zone = useOrgTimeZone();
@@ -85,19 +88,19 @@ const PersonEditor = ({
     router.back();
     offerUndo(`Unscheduled ${person.name}`, writer.removeWithUndo(assignment));
   };
-  if (replacing && spot !== undefined) {
+  if (view !== "person" && spot !== undefined) {
     return (
       <>
         <Stack.Screen
           options={{
-            title: `Replace ${person.name}`,
+            title: view === "date" ? "Change date" : `Replace ${person.name}`,
             unstable_headerLeftItems: () => [
               {
                 type: "button",
                 label: "Back",
                 icon: { type: "sfSymbol", name: "chevron.backward" },
                 onPress: () => {
-                  setReplacing(false);
+                  setView(view === "date" ? "replace" : "person");
                 },
               },
             ],
@@ -106,25 +109,59 @@ const PersonEditor = ({
         />
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+          contentContainerStyle={{ gap: 16, padding: 16, paddingBottom: 32 }}
         >
-          <ReplacementChoices
-            ids={ids}
-            spot={spot}
-            onChoose={(replacement) => {
-              draft.current?.discard();
-              router.back();
-              offerUndo(
-                `Replaced ${person.name} with ${replacement.fullName}`,
-                writer.replaceWithUndo(
-                  assignment,
-                  replacement,
-                  spot.position,
-                  spot.teamName
-                )
-              );
-            }}
-          />
+          {view === "date" ? (
+            <DateChoices
+              ids={ids}
+              spot={spot}
+              personId={assignment.identity.personId}
+              onChoose={({ planId, seriesId, date, change }) => {
+                draft.current?.discard();
+                router.back();
+                offerUndo(
+                  change.person === null
+                    ? `Moved ${person.name} to ${formatCalendarDateLabel(date, zone, "monthDay")}`
+                    : `${person.name} and ${change.person.name} traded dates`,
+                  writer.changeDateWithUndo(
+                    assignment,
+                    spot,
+                    writerFor({
+                      serviceTypeId: ids.serviceTypeId,
+                      planId,
+                      seriesId,
+                    }),
+                    change
+                  )
+                );
+              }}
+            />
+          ) : (
+            <>
+              <ChangeDateRow
+                onPress={() => {
+                  setView("date");
+                }}
+              />
+              <ReplacementChoices
+                ids={ids}
+                spot={spot}
+                onChoose={(replacement) => {
+                  draft.current?.discard();
+                  router.back();
+                  offerUndo(
+                    `Replaced ${person.name} with ${replacement.fullName}`,
+                    writer.replaceWithUndo(
+                      assignment,
+                      replacement,
+                      spot.position,
+                      spot.teamName
+                    )
+                  );
+                }}
+              />
+            </>
+          )}
         </ScrollView>
       </>
     );
@@ -138,7 +175,7 @@ const PersonEditor = ({
             role: "secondary" as const,
             systemImage: "arrow.left.arrow.right" as const,
             onPress: () => {
-              setReplacing(true);
+              setView("replace");
             },
           },
         ]),
