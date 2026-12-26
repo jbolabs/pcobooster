@@ -25,7 +25,6 @@ import {
   suggestedPlannedSong,
 } from "@pcobooster/planning-center-models/planned-song";
 import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
-import { playedSequence } from "@pcobooster/planning-center-models/practice";
 import type {
   PlanItem,
   SongCatalogEntry,
@@ -1163,14 +1162,13 @@ export const usePlanTabController = ({
     },
     handleSetOrder: async ({ itemId, order }: SetOrderInput) => {
       const item = items.find((candidate) => candidate.id === itemId);
-      const before = item === undefined ? [] : playedSequence(item);
-      if (before.length === 0) {
-        // Planning Center can't go back to no order at all.
-        await setOrder({ itemId, order });
-        return;
-      }
       await writeUndoable(
-        { kind: "order", itemId, songId: item?.song?.id, order: before },
+        {
+          kind: "order",
+          itemId,
+          songId: item?.song?.id,
+          order: item?.customArrangementSequence ?? [],
+        },
         async () => {
           await setOrder({ itemId, order });
         }

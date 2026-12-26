@@ -70,3 +70,12 @@ export const isSameSectionOrder = (
 ): boolean =>
   left.length === right.length &&
   left.every((label, index) => sectionId(label) === sectionId(right[index]));
+
+/**
+ * What a plan keeps for a chosen order: nothing when it is the song's usual one, so the plan
+ * goes on following the song.
+ */
+export const ownSectionOrder = (
+  chosen: readonly string[],
+  usual: readonly string[]
+): readonly string[] => (isSameSectionOrder(chosen, usual) ? [] : chosen);
