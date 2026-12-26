@@ -16,6 +16,8 @@ const MAX_ROSTER_REQUESTS = 100;
 export const MAX_SERVICE_TYPES = 1000;
 /** Listed plans a window cursor carries; a call lists no more than it can hand back. */
 export const MAX_WINDOW_CONTINUATION_PLANS = 1000;
+/** Plans one `people.planWindowHistory` call can be told to leave the rosters of out. */
+export const MAX_KNOWN_WINDOW_PLANS = 1000;
 /** Repeating blockouts one person's candidate-details cursor holds, at most. */
 export const MAX_PENDING_BLOCKOUTS = 1000;
 /** Plans whose times one person's history or detail page reads across calls. */
@@ -172,9 +174,12 @@ export const windowRosterRowSchema = Schema.Struct({
 
 export const planWindowHistoryBatchSchema = Schema.Struct({
   generatedAt: Schema.String,
-  /** Rosters read by this call, including plans with no one scheduled. */
+  /** Rosters read by this call, including plans with no one scheduled and `knownPlanIds`. */
   loadedPlanCount: finiteNumber,
-  /** Plans and times the rows point at; the browser expands rows into history items. */
+  /**
+   * Plans and times the rows point at, and the window's `knownPlanIds`, which come without
+   * rows; the browser expands rows into history items.
+   */
   plans: mutableArray(windowPlanSummarySchema),
   planTimes: mutableArray(windowPlanTimeSchema),
   people: mutableArray(

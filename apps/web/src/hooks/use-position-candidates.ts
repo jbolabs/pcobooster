@@ -53,6 +53,7 @@ import {
   useHydrateQueryFromCache,
 } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 import { productClient } from "@/product-client";
 
 /**
@@ -126,13 +127,22 @@ export const createPlanWindowHistoryQueryOptions = (dateKey: string) => ({
     const serviceTypes = await loadServiceTypes(context.client);
     // Each call is its own Worker invocation within the per-call request budget, and each
     // takes the query's priority at the time it is sent.
+    const rosters = windowRostersOf(context.client).startRead();
     const calls = await readPlanWindowHistory(
       serviceTypes.map(({ id }) => id),
       async (serviceTypeId, continuation) =>
-        await callForQuery(context, productClient, (api) =>
-          api.people.planWindowHistory({
-            payload: { date: dateKey, serviceTypeId, continuation },
-          })
+        rosters.complete(
+          serviceTypeId,
+          await callForQuery(context, productClient, (api) =>
+            api.people.planWindowHistory({
+              payload: {
+                date: dateKey,
+                serviceTypeId,
+                knownPlanIds: rosters.knownPlanIds(serviceTypeId),
+                continuation,
+              },
+            })
+          )
         )
     );
     writeCachedPlanWindowHistory(dateKey, calls);
