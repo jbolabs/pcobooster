@@ -201,6 +201,7 @@ const plans: Calls<Services["plans"]> = {
   getPlanTemplates: (service) => [service.getPlanTemplates("1")],
   createPlan: (service) => [service.createPlan("1", "2026-05-01")],
   updatePlan: (service) => [service.updatePlan("1", "2", { title: "Easter" })],
+  deletePlan: (service) => [service.deletePlan("1", "2")],
   getPlanNotes: (service) => [service.getPlanNotes("1", "2")],
   getPlanTimes: (service) => [service.getPlanTimes("1", "2")],
   updatePlanTime: (service) => [

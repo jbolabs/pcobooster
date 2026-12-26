@@ -77,6 +77,7 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
     other: ["after", "before"],
   }),
   get(PLAN, { include: ["series"] }),
+  write("DELETE", PLAN),
   get(`${PLAN}/all_attachments`),
   get(`${PLAN}/all_attachments/{attachment}`),
   get(`${PLAN}/items`, { include: ITEM_INCLUDES }),
