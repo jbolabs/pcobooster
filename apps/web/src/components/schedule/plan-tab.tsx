@@ -52,6 +52,7 @@ import {
 import type { ListedSong } from "@/hooks/use-add-songs-to-set";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
@@ -237,11 +238,21 @@ const inlineEditHandlers = (
 
 /** The run sheet's selected row, which new songs land after. */
 const useSelectedRow = () => {
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useKeptState(
+    "plan.row",
+    () => null
+  );
+  // Details follow the selection while open; nothing is reserved for them while closed.
+  const [detailsOpen, setDetailsOpen] = useKeptState(
+    "plan.details",
+    () => false
+  );
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
   return {
     selectedItemId,
+    detailsOpen,
+    setDetailsOpen,
     titleFocusItemId,
     select: (itemId: string | null) => {
       setSelectedItemId(itemId);
@@ -586,9 +597,8 @@ export const PlanTab = ({
 }: PlanTabProps) => {
   const { data: team = null } = teamPositionsQuery;
   const { editPlan: canEdit } = usePlanControls(serviceTypeId);
-  const { selectedItemId, titleFocusItemId, select, ...row } = useSelectedRow();
-  // Details follow the selection while open; nothing is reserved for them while closed.
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { selectedItemId, detailsOpen, select, setDetailsOpen, ...row } =
+    useSelectedRow();
   const paneRef = useRef<HTMLElement>(null);
   const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
@@ -768,7 +778,7 @@ export const PlanTab = ({
         transition={insights.transitions.get(detailItem.id) ?? null}
         teamPositionsQuery={teamPositionsQuery}
         canEdit={canEdit}
-        focusTitle={titleFocusItemId === detailItem.id}
+        focusTitle={row.titleFocusItemId === detailItem.id}
         onSave={saveItem}
         refused={refused}
         onSetNote={controller.handleSetNote}

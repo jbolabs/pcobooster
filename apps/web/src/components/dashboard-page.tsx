@@ -55,7 +55,6 @@ import {
 } from "@/components/ui/hover-card";
 import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
@@ -561,6 +560,20 @@ const DashboardPlanHeaderSlot = ({
   );
 };
 
+/** One view at a time, so a scroll position is put back on the view it belongs to. */
+const PlanView = ({
+  view,
+  activeView,
+  children,
+}: {
+  view: DashboardView;
+  activeView: DashboardView;
+  children: ReactNode;
+}) =>
+  view === activeView ? (
+    <div className="flex min-h-0 flex-1 flex-col text-sm">{children}</div>
+  ) : null;
+
 export const DashboardPage = ({
   serviceTypeId,
   planId,
@@ -677,11 +690,8 @@ export const DashboardPage = ({
       ) : null}
 
       {hasPlanUrlSelection ? (
-        <Tabs value={activeView} className="flex min-h-0 flex-1 flex-col">
-          <TabsContent
-            value="overview"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+        <>
+          <PlanView view="overview" activeView={activeView}>
             <PlanOverviewTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
@@ -692,12 +702,9 @@ export const DashboardPage = ({
               conflicts={conflicts}
               getSlotIntentProps={getSlotIntentProps}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="assign"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="assign" activeView={activeView}>
             <QueryDataBoundary
               query={teamPositionsQuery}
               title="Couldn’t load people"
@@ -724,12 +731,9 @@ export const DashboardPage = ({
                 onScheduleError={handleScheduleError}
               />
             </QueryDataBoundary>
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="lineup"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="lineup" activeView={activeView}>
             <QueryDataBoundary
               query={teamPositionsQuery}
               title="Couldn’t load people"
@@ -763,45 +767,33 @@ export const DashboardPage = ({
                 />
               </LineupPeople>
             </QueryDataBoundary>
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="plan"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="plan" activeView={activeView}>
             <PlanTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               planDate={planReferenceDate}
               teamPositionsQuery={teamPositionsQuery}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="times"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="times" activeView={activeView}>
             <TimesTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               seriesId={selectedPlan?.seriesId ?? null}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="practice"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="practice" activeView={activeView}>
             <PracticeTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="brief"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="brief" activeView={activeView}>
             <PlanBriefTab
               planDate={planReferenceDate}
               serviceTypeId={routeServiceTypeId}
@@ -815,8 +807,8 @@ export const DashboardPage = ({
               }}
               planTimesQuery={planTimesQuery}
             />
-          </TabsContent>
-        </Tabs>
+          </PlanView>
+        </>
       ) : (
         <div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-sm">
           <span>No plan selected · use Services to choose one.</span>
