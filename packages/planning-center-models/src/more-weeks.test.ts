@@ -71,7 +71,42 @@ describe("a week for someone who plays keys on another", () => {
         "dakota",
         keys
       )
-    ).toStrictEqual({ kind: "scheduled", positionNames: ["Bass"] });
+    ).toStrictEqual({
+      kind: "scheduled",
+      positionNames: ["Bass"],
+      planPersonId: null,
+    });
+  });
+
+  it("can take them off a week where keys is all they do", () => {
+    expect(
+      personWeek(
+        band(position("keys", "Keys", { filledPeople: [filled("dakota")] })),
+        "dakota",
+        keys
+      )
+    ).toStrictEqual({
+      kind: "scheduled",
+      positionNames: ["Keys"],
+      planPersonId: "pp-dakota",
+    });
+  });
+
+  it("leaves a week alone where they do something else too", () => {
+    expect(
+      personWeek(
+        band(
+          position("keys", "Keys", { filledPeople: [filled("dakota")] }),
+          position("bass", "Bass", { filledPeople: [filled("dakota")] })
+        ),
+        "dakota",
+        keys
+      )
+    ).toStrictEqual({
+      kind: "scheduled",
+      positionNames: ["Keys", "Bass"],
+      planPersonId: null,
+    });
   });
 
   it("doesn’t ask again where they declined", () => {

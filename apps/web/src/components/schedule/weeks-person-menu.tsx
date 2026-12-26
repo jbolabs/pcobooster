@@ -79,7 +79,7 @@ export const WeeksPersonMenu = ({
             }}
           >
             <CalendarPlus className="size-3.5" aria-hidden />
-            More weeks
+            Choose weeks
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem

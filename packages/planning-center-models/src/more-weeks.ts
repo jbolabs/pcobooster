@@ -9,7 +9,12 @@ import type {
 /** How one week stands for someone and a position of theirs. */
 export type PersonWeek =
   /** Already on that plan, in the positions named. */
-  | { readonly kind: "scheduled"; readonly positionNames: readonly string[] }
+  | {
+      readonly kind: "scheduled";
+      readonly positionNames: readonly string[];
+      /** What takes them off that plan; null unless this position is all they do there. */
+      readonly planPersonId: string | null;
+    }
   /** They said no to this position that week. */
   | { readonly kind: "declined" }
   | { readonly kind: "open"; readonly position: TeamPosition }
@@ -23,11 +28,23 @@ export const personWeek = (
   position: Pick<TeamPosition, "name" | "teamId">
 ): PersonWeek => {
   const positions = groups.flatMap((group) => group.positions);
-  const positionNames = positions.flatMap(({ name, filledPeople = [] }) =>
-    filledPeople.some((person) => person.personId === personId) ? [name] : []
+  const assignments = positions.flatMap((other) =>
+    (other.filledPeople ?? []).flatMap((person) =>
+      person.personId === personId
+        ? [{ position: other, planPersonId: person.planPersonId }]
+        : []
+    )
   );
-  if (positionNames.length > 0) {
-    return { kind: "scheduled", positionNames };
+  const [only] = assignments;
+  if (only !== undefined) {
+    return {
+      kind: "scheduled",
+      positionNames: assignments.map((assignment) => assignment.position.name),
+      planPersonId:
+        assignments.length === 1 && isSamePosition(only.position, position)
+          ? only.planPersonId
+          : null,
+    };
   }
   const same = positions.filter((other) => isSamePosition(other, position));
   if (
