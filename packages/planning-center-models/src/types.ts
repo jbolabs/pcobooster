@@ -577,6 +577,8 @@ export interface ServiceHistoryItem {
 export interface TeamPositionGroup {
   teamId: string;
   teamName: string;
+  /** Its people are scheduled to one service time at a time. Only a service type's own list says so. */
+  splitByTime?: boolean;
   positions: TeamPosition[];
 }
 

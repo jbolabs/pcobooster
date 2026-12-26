@@ -7,6 +7,7 @@
     "./abort-signal": "./src/abort-signal.ts",
     "./blocked-times": "./src/blocked-times.ts",
     "./create-plans": "./src/create-plans.ts",
+    "./open-spots": "./src/open-spots.ts",
     "./past-songs": "./src/past-songs.ts",
     "./people-past-plans": "./src/people-past-plans.ts",
     "./product-client": "./src/product-client.ts",

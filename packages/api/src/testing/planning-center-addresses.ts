@@ -151,6 +151,7 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   write("DELETE", `${ITEM}/item_notes/{item_note}`),
   write("POST", `${ITEM}/item_assignments`),
   write("DELETE", `${ITEM}/item_assignments/{item_assignment}`),
+  write("POST", `${PLAN}/needed_positions`),
   write("PATCH", `${PLAN}/needed_positions/{needed_position}`),
   write("DELETE", `${PLAN}/needed_positions/{needed_position}`),
   write("POST", `${PLAN}/plan_times`),

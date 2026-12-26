@@ -23,22 +23,25 @@ export interface AdjustNeededPositionsInput {
   change: "add" | "remove";
 }
 
-const quantityOf = (record: PCResource): number => {
+export const quantityOf = (record: PCResource): number => {
   const { quantity } = record.attributes;
   return isNumber(quantity) ? quantity : 0;
 };
 
-const teamIdOf = (record: PCResource): string | null => {
+/** Which position a record is for; null when it names no team or position. */
+export const slotKeyOf = (record: PCResource): string | null => {
   const team = record.relationships?.team?.data;
-  return team && !Array.isArray(team) ? team.id : null;
+  const name = record.attributes.team_position_name;
+  return team && !Array.isArray(team) && isString(name)
+    ? buildSlotKey(team.id, name)
+    : null;
 };
 
 /**
  * Adds or removes one open slot for a position. Planning Center keeps open slots as
  * needed-position records (one per time or time preference), so this changes the first
  * record when adding and the last when removing, deleting a record whose last slot goes.
- * A position without a record is left alone: the public API creates records only by
- * quantity and time, not for a named position.
+ * A position without a record is left alone; `openSpots` makes the first one.
  */
 export const adjustNeededPositions = (
   input: AdjustNeededPositionsInput,
@@ -55,16 +58,9 @@ export const adjustNeededPositions = (
         planId
       );
     const slotKey = buildSlotKey(input.teamId, input.positionName);
-    const records = data.filter((record) => {
-      const teamId = teamIdOf(record);
-      const name = record.attributes.team_position_name;
-      return (
-        quantityOf(record) > 0 &&
-        teamId !== null &&
-        isString(name) &&
-        buildSlotKey(teamId, name) === slotKey
-      );
-    });
+    const records = data.filter(
+      (record) => quantityOf(record) > 0 && slotKeyOf(record) === slotKey
+    );
     const openCount = records.reduce(
       (sum, record) => sum + quantityOf(record),
       0

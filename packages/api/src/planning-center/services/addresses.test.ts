@@ -43,6 +43,13 @@ const catalog: Calls<Services["catalog"]> = {
   getServiceTypePlanNeededPositionsWithTeams: (service) => [
     service.getServiceTypePlanNeededPositionsWithTeams("1", "2"),
   ],
+  createServiceTypePlanNeededPosition: (service) => [
+    service.createServiceTypePlanNeededPosition("1", "2", {
+      teamId: "3",
+      positionId: "4",
+      quantity: 2,
+    }),
+  ],
   updateServiceTypePlanNeededPositionQuantity: (service) => [
     service.updateServiceTypePlanNeededPositionQuantity("1", "2", "3", 4),
   ],

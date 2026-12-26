@@ -92,6 +92,7 @@ const panelScrollers = new Map([
     "a dialog body",
   ],
   ["apps/web/src/components/schedule/fill-lineup-dialog.tsx", "a dialog body"],
+  ["apps/web/src/components/schedule/usual-spots-dialog.tsx", "a dialog body"],
   [
     "apps/web/src/components/schedule/songs-done-count.tsx",
     "a popover's list of songs",

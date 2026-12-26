@@ -177,6 +177,49 @@ export class PlanningCenterCatalogService {
     ).pipe(Effect.map(cloneResourceResponse));
   }
 
+  /**
+   * Opens spots for one of a team's positions, and returns the new record's id. For a team that
+   * serves the whole plan: one split by service time was never tried.
+   */
+  createServiceTypePlanNeededPosition(
+    serviceTypeId: string,
+    planId: string,
+    {
+      teamId,
+      positionId,
+      quantity,
+    }: { teamId: string; positionId: string; quantity: number }
+  ): Effect.Effect<string, PlanningCenterError> {
+    return this.core
+      .fetch(
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/needed_positions`,
+        {
+          method: "POST",
+          body: {
+            data: {
+              type: "NeededPosition",
+              attributes: { quantity },
+              relationships: {
+                team: { data: { type: "Team", id: teamId } },
+                team_position: {
+                  data: { type: "TeamPosition", id: positionId },
+                },
+              },
+            },
+          },
+        }
+      )
+      .pipe(
+        Effect.map(({ data }) => data.id),
+        // A failed answer can still have opened them.
+        Effect.ensuring(
+          Effect.sync(() => {
+            this.invalidateNeededPositionsCache(serviceTypeId, planId);
+          })
+        )
+      );
+  }
+
   /** Sets how many open slots one needed-position record asks for. */
   updateServiceTypePlanNeededPositionQuantity(
     serviceTypeId: string,

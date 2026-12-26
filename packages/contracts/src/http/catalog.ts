@@ -79,6 +79,7 @@ export const teamPositionSchema = Schema.Struct({
 export const teamPositionGroupSchema = Schema.Struct({
   teamId: Schema.String,
   teamName: Schema.String,
+  splitByTime: Schema.optional(Schema.Boolean),
   positions: mutableArray(teamPositionSchema),
 });
 

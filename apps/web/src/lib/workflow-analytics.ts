@@ -17,6 +17,7 @@ const OPERATIONS = new Set([
   "planTimes.delete",
   "accounts.select",
   "neededPositions.adjust",
+  "neededPositions.open",
   "planPeople.updateTimes",
   "chordCharts.update",
   "chordCharts.create",

@@ -760,6 +760,9 @@ export const getServiceTypePositions = (
         .map(([teamId, positions]) => ({
           teamId,
           teamName: positions[0]?.teamName ?? "",
+          splitByTime:
+            findIncluded(included, "Team", teamId)?.attributes.schedule_to ===
+            "time",
           positions: positions.toSorted((a, b) => a.name.localeCompare(b.name)),
         }))
         .toSorted((a, b) => a.teamName.localeCompare(b.teamName))
