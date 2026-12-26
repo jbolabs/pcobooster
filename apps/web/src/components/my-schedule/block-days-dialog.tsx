@@ -25,6 +25,7 @@ interface BlockDaysProps {
   addBlockouts: UseMutationResult<unknown, Error, readonly BlockDaysInput[]>;
   /** What Planning Center does to the schedule because of these days. */
   renderEffects: (span: DaySpan) => ReactNode;
+  onBlocked?: (span: DaySpan) => void;
 }
 
 const BlockDaysForm = ({
@@ -34,6 +35,7 @@ const BlockDaysForm = ({
   todayKey,
   addBlockouts,
   renderEffects,
+  onBlocked,
   reason,
   onReasonChange,
   onFinish,
@@ -59,7 +61,12 @@ const BlockDaysForm = ({
         if (valid) {
           addBlockoutsOnce(
             [{ startDay, endDay, reason: reason.trim() || undefined }],
-            { onSuccess: onFinish }
+            {
+              onSuccess: () => {
+                onFinish();
+                onBlocked?.({ startDay, endDay });
+              },
+            }
           );
         }
       }}

@@ -3,9 +3,10 @@ import type {
   PeopleDashboardMonthDay,
 } from "@pcobooster/contracts/http/people-schemas";
 import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule";
+import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { monthsOfSpan, servicesInMonth } from "./person-services";
+import { monthsOfSpan, servicesInMonth, spotsOf } from "./person-services";
 
 describe(monthsOfSpan, () => {
   it("names every month from the first day to the last, across a new year", () => {
@@ -49,5 +50,58 @@ describe(servicesInMonth, () => {
         services.map(({ serviceTypeName }) => serviceTypeName)
       )
     ).toStrictEqual([["Sunday"], ["Youth"]]);
+  });
+});
+
+const position = (
+  id: string,
+  people: Pick<TeamPosition, "filledPeople" | "declinedPeople">
+): TeamPosition => ({ id, name: id, teamId: "band", ...people });
+
+const holds = (planPersonId: string, personId: string) => ({
+  id: planPersonId,
+  planPersonId,
+  personId,
+  name: personId,
+  status: "confirmed" as const,
+  rawStatus: "C",
+  notification: null,
+});
+
+const declined = (planPersonId: string, personId: string) => ({
+  planPersonId,
+  personId,
+  name: personId,
+  photoThumbnailUrl: null,
+  reason: null,
+});
+
+describe(spotsOf, () => {
+  it("finds what they hold and what they declined, and leaves everyone else’s", () => {
+    const spots = spotsOf(
+      [
+        {
+          teamId: "band",
+          teamName: "Band",
+          positions: [
+            position("keys", {
+              filledPeople: [holds("pp1", "sam"), holds("pp2", "ana")],
+            }),
+            position("alto", { declinedPeople: [declined("pp3", "ana")] }),
+            position("bass", {
+              filledPeople: [holds("pp4", "sam")],
+              declinedPeople: [declined("pp5", "lee")],
+            }),
+          ],
+        },
+      ],
+      "ana"
+    );
+    expect(
+      spots.map(({ position: { id }, planPersonId }) => [id, planPersonId])
+    ).toStrictEqual([
+      ["keys", "pp2"],
+      ["alto", null],
+    ]);
   });
 });
