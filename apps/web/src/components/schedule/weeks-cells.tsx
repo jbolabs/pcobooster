@@ -47,14 +47,14 @@ import { planSlotLink } from "@/lib/schedule-navigation";
 
 const FilledPerson = ({
   serviceTypeId,
-  planId,
+  week,
   position,
   person,
   conflict,
   canSchedule,
 }: {
   serviceTypeId: string;
-  planId: string;
+  week: WeekPlan;
   position: TeamPosition;
   person: FilledPositionPerson;
   conflict: RosterConflict | undefined;
@@ -91,7 +91,8 @@ const FilledPerson = ({
   return (
     <WeeksPersonMenu
       serviceTypeId={serviceTypeId}
-      planId={planId}
+      planId={week.plan.id}
+      dateKey={week.dateKey}
       position={position}
       person={person}
       trigger={
@@ -432,7 +433,7 @@ export const WeekCell = ({
         <FilledPerson
           key={person.planPersonId}
           serviceTypeId={serviceTypeId}
-          planId={week.plan.id}
+          week={week}
           position={position}
           person={person}
           conflict={conflicts?.get(person.personId ?? "")}

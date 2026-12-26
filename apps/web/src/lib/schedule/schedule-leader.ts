@@ -8,18 +8,11 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { KeyChange } from "@pcobooster/planning-center-models/plan-leaders";
-import type {
-  PlanItem,
-  TeamPositionGroup,
-} from "@pcobooster/planning-center-models/types";
+import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { planItemEditMutationOptions } from "@/lib/plan-item-edit-writes";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  cachedPositions,
-  checkOpenSpots,
-} from "@/lib/schedule/check-open-spots";
 import {
   assignPersonMutationOptions,
   formatScheduleClientError,
@@ -42,14 +35,12 @@ export interface SavedLeader {
   readonly isScheduled: boolean;
   /** Null when they turned out to be on the plan already, so there is nothing to take off. */
   readonly planPersonId: string | null;
-  readonly positionsBefore: readonly TeamPositionGroup[] | undefined;
   readonly edits: readonly PlanItemEdit[];
 }
 
 export const NOTHING_SAVED: SavedLeader = {
   isScheduled: false,
   planPersonId: null,
-  positionsBefore: undefined,
   edits: [],
 };
 
@@ -130,14 +121,12 @@ export const scheduleLeader = async (
   const failures = new Map<string, string>();
   if (!saved.isScheduled) {
     onStep(PERSON_STEP, saved);
-    const positionsBefore = cachedPositions(queryClient, input.slot);
     try {
       const planPersonId = await writes.addPerson(input);
       saved = {
         ...saved,
         isScheduled: true,
         planPersonId,
-        positionsBefore,
       };
     } catch (error) {
       if (!(error instanceof AlreadyScheduled)) {
@@ -187,7 +176,7 @@ export interface LeaderUndo {
 export const undoLeader = async (
   queryClient: QueryClient,
   input: AssignPersonInput,
-  { planPersonId, positionsBefore, edits }: SavedLeader,
+  { planPersonId, edits }: SavedLeader,
   writes: LeaderWrites = leaderWrites(queryClient)
 ): Promise<LeaderUndo> => {
   const { slot } = input;
@@ -215,19 +204,6 @@ export const undoLeader = async (
     await writes.removePerson(input, planPersonId);
   } catch {
     return { personStays: true, keysStay };
-  }
-  if (positionsBefore !== undefined) {
-    const { serviceTypeId, planId, teamId, positionId, positionName } = slot;
-    await checkOpenSpots([
-      {
-        serviceTypeId,
-        planId,
-        before: positionsBefore,
-        seats: [
-          { teamId, positionId, positionName: positionName ?? "Position" },
-        ],
-      },
-    ]);
   }
   return { personStays: false, keysStay };
 };

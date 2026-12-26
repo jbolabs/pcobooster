@@ -734,7 +734,11 @@ export const DashboardPage = ({
               className="min-h-0 flex-1"
             >
               <LineupPeople
-                plan={{ serviceTypeId, planId }}
+                plan={{
+                  serviceTypeId,
+                  planId,
+                  dateKey: toPlanDateKey(planReferenceDate),
+                }}
                 groups={teamPositionGroups}
                 isLoading={teamPositionsLoading}
                 conflicts={conflicts}

@@ -40,6 +40,7 @@ export interface ScheduleActivityFields {
   readonly positionId?: string;
   readonly status?: "C" | "U" | "D";
   readonly oneOff?: boolean;
+  readonly replaces?: { readonly planPersonId: string };
 }
 
 export interface ScheduleAttempt {
@@ -79,6 +80,9 @@ const activityMetadata = ({
       metadata.planPersonId = output.value.data.id;
     }
     metadata.oneOff = input.oneOff ?? false;
+  }
+  if (input.replaces !== undefined) {
+    metadata.replacedPlanPersonId = input.replaces.planPersonId;
   }
   const outcome = procedureOutcome(exit);
   if (outcome.kind === "fault" && outcome.fault._tag === "PositionMismatch") {

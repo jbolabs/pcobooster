@@ -4,6 +4,12 @@ import { planningCenterGroup } from "@pcobooster/contracts/http/group";
 import { requiredId } from "@pcobooster/contracts/http/schema";
 import { Struct, Effect, Schema } from "effect";
 
+/** Someone this assignment takes the place of. They come off the plan first. */
+const replacedPersonSchema = Schema.Struct({
+  planPersonId: requiredId,
+  personId: Schema.optional(requiredId),
+});
+
 export const scheduleAssignInputSchema = Schema.Struct({
   serviceTypeId: requiredId,
   personId: requiredId,
@@ -17,6 +23,7 @@ export const scheduleAssignInputSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(false)),
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
+  replaces: Schema.optional(replacedPersonSchema),
 });
 export type ScheduleAssignInput = typeof scheduleAssignInputSchema.Type;
 

@@ -7,40 +7,39 @@ import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { ReplayMask } from "@/lib/replay-mask";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import {
+  formatScheduleClientError,
   removePlanPersonMutationOptions,
+  replacePersonMutationOptions,
   updatePlanPersonStatusMutationOptions,
 } from "@/lib/schedule/plan-person-writes";
 import type {
   RemovePlanPersonInput,
+  ReplacePersonInput,
   UpdatePlanPersonStatusInput,
 } from "@/lib/schedule/plan-person-writes";
 
-const holdPlanPersonChange = <
-  Input extends RemovePlanPersonInput,
-  Data,
-  Context,
->(
+const holdPlanPersonChange = <Input, Data, Context>(
   queryClient: QueryClient,
+  planPersonId: string,
   input: Input,
   message: ReactNode,
   failure: string,
   optionsFor: (
     undone: Promise<boolean>
-  ) => MutationOptions<Data, Error, Input, Context>
+  ) => MutationOptions<Data, Error, Input, Context>,
+  describe: (error: Error, fallback: string) => string = failureMessage
 ) => {
-  if (!isSavedPlanPersonId(input.planPersonId)) {
+  if (!isSavedPlanPersonId(planPersonId)) {
     return;
   }
-  holdWithUndo(`plan-person:${input.planPersonId}`, message, async (undone) => {
+  holdWithUndo(`plan-person:${planPersonId}`, message, async (undone) => {
     try {
       await queryClient
         .getMutationCache()
         .build(queryClient, optionsFor(undone))
         .execute(input);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? failureMessage(error, failure) : failure
-      );
+      toast.error(error instanceof Error ? describe(error, failure) : failure);
     }
   });
 };
@@ -56,6 +55,7 @@ export const unscheduleWithUndo = (
 ) => {
   holdPlanPersonChange(
     queryClient,
+    input.planPersonId,
     input,
     <>
       Unscheduled <ReplayMask>{name}</ReplayMask>
@@ -73,11 +73,32 @@ export const declineWithUndo = (
 ) => {
   holdPlanPersonChange(
     queryClient,
+    input.planPersonId,
     { ...input, status: "D" as const },
     <>
       Declined for <ReplayMask>{name}</ReplayMask>
     </>,
     "Couldn’t change the status.",
     (undone) => updatePlanPersonStatusMutationOptions(queryClient, undone)
+  );
+};
+
+/** Puts someone in another person's place the same way. */
+export const replaceWithUndo = (
+  queryClient: QueryClient,
+  input: ReplacePersonInput,
+  replacedName: string
+) => {
+  holdPlanPersonChange(
+    queryClient,
+    input.replaced.planPersonId,
+    input,
+    <>
+      Replaced <ReplayMask>{replacedName}</ReplayMask> with{" "}
+      <ReplayMask>{input.person.fullName}</ReplayMask>
+    </>,
+    "Couldn’t replace them.",
+    (undone) => replacePersonMutationOptions(queryClient, undone),
+    formatScheduleClientError
   );
 };
