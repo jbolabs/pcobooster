@@ -10,6 +10,8 @@ import { NotFoundMessage } from "@/components/not-found-message";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
 import { ShareWeeksButton } from "@/components/schedule/share-weeks";
+import { OpenUsualSpots } from "@/components/schedule/usual-spots-dialog";
+import type { EmptyPlan } from "@/components/schedule/usual-spots-dialog";
 import {
   WeeksScopeSelect,
   WeeksSteps,
@@ -100,6 +102,15 @@ const openWeeks = (
     return seats.length === 0 ? [] : [{ planId: plan.id, dateKey, seats }];
   });
 
+/** The weeks nobody has set up yet: no positions, open or filled. */
+const emptyWeeks = (
+  weeks: readonly WeekPlan[],
+  canSchedule: boolean
+): EmptyPlan[] =>
+  weeks.flatMap(({ plan, dateKey, groups }) =>
+    canSchedule && groups?.length === 0 ? [{ planId: plan.id, dateKey }] : []
+  );
+
 /** The teams with a seat in the review, by name. */
 const teamsIn = (weeks: readonly ReviewWeek[]) => {
   const names = new Map(
@@ -142,6 +153,7 @@ const WeeksHeader = ({
   weeks,
   openCount,
   canRepeat,
+  emptyPlans,
   review,
   onFill,
   onRepeat,
@@ -152,6 +164,8 @@ const WeeksHeader = ({
   /** Open seats that can be filled together; none hides the button. */
   openCount: number;
   canRepeat: boolean;
+  /** Weeks without positions, to open the usual ones on. */
+  emptyPlans: readonly EmptyPlan[];
   review: ReactNode;
   onFill: () => void;
   onRepeat: () => void;
@@ -175,6 +189,11 @@ const WeeksHeader = ({
             <span className="max-md:sr-only">Repeat</span>
           </Button>
         ) : null}
+        <OpenUsualSpots
+          serviceTypeId={serviceTypeId}
+          plans={emptyPlans}
+          place="weeks"
+        />
         {openCount === 0 ? null : (
           <Button type="button" variant="secondary" onClick={onFill}>
             <Sparkles aria-hidden />
@@ -284,6 +303,7 @@ export const WeeksPage = ({
         weeks={weeks}
         openCount={canSchedule && !isCounting ? countSeats(fillable) : 0}
         canRepeat={canSchedule}
+        emptyPlans={emptyWeeks(weeks, canSchedule)}
         review={
           reviewing ? (
             <ReviewActions
