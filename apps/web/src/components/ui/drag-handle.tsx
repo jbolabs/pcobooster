@@ -16,7 +16,7 @@ const dragHandleVariants = cva(
         beside: "",
         // With a mouse, it takes the place of the icon that starts a `group/sortable` row.
         "over-icon":
-          "can-hover:absolute can-hover:inset-y-1.5 can-hover:left-1 can-hover:opacity-0 can-hover:group-hover/sortable:opacity-100 can-hover:focus-visible:opacity-100",
+          "can-hover:absolute can-hover:z-10 can-hover:inset-y-1.5 can-hover:left-1 can-hover:opacity-0 can-hover:group-hover/sortable:opacity-100 can-hover:focus-visible:opacity-100",
       },
     },
     defaultVariants: {
