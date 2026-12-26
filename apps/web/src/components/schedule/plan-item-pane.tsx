@@ -34,7 +34,14 @@ import type {
 import { isOffUsualLength } from "@pcobooster/planning-center-models/usual-length";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink, Music, Trash2, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronRight,
+  ExternalLink,
+  Music,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -119,6 +126,8 @@ interface PlanItemPaneProps {
     arrangement: ArrangementOption,
     key: KeyOption
   ) => void;
+  /** Choose another song for the item's place. */
+  onSwapSong: (itemId: string) => void;
   onRemove: (itemId: string) => void;
   /** Open one of the item's files in the file dialog. */
   onOpenFile: (file: PlanFile) => void;
@@ -175,12 +184,13 @@ const PaneHeader = ({
   focusTitle,
   refusedTitle,
   onSaveTitle,
+  onSwapSong,
   onRemove,
   onClose,
   inSheet,
 }: Pick<
   PlanItemPaneProps,
-  "item" | "canEdit" | "focusTitle" | "onRemove" | "onClose"
+  "item" | "canEdit" | "focusTitle" | "onSwapSong" | "onRemove" | "onClose"
 > & {
   refusedTitle: string | undefined;
   onSaveTitle: (title: string) => void;
@@ -239,6 +249,24 @@ const PaneHeader = ({
             <ExternalLink />
           </HoverLabel>
         ) : null}
+        {canEdit && item.song ? (
+          <HoverLabel
+            label="Swap song"
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Swap song"
+                onClick={() => {
+                  onSwapSong(item.id);
+                }}
+              />
+            }
+          >
+            <ArrowLeftRight />
+          </HoverLabel>
+        ) : null}
         {canEdit ? (
           <HoverLabel
             label="Remove"
@@ -280,8 +308,9 @@ const PaneHeader = ({
 const SheetActions = ({
   item,
   canEdit,
+  onSwapSong,
   onRemove,
-}: Pick<PlanItemPaneProps, "item" | "canEdit" | "onRemove">) => {
+}: Pick<PlanItemPaneProps, "item" | "canEdit" | "onSwapSong" | "onRemove">) => {
   const songsEnabled = useFeatureEnabled("chordCharts");
   return item.song === null && !canEdit ? null : (
     <CardFooter>
@@ -313,6 +342,19 @@ const SheetActions = ({
             <ExternalLink />
             Open in Planning Center
           </a>
+        ) : null}
+        {canEdit && item.song ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full"
+            onClick={() => {
+              onSwapSong(item.id);
+            }}
+          >
+            <ArrowLeftRight />
+            Swap song
+          </Button>
         ) : null}
         {canEdit ? (
           <Button
@@ -821,6 +863,7 @@ export const PlanItemPane = ({
   refused,
   onSetNote,
   onChangeKey,
+  onSwapSong,
   onRemove,
   onOpenFile,
   onClose,
@@ -871,6 +914,7 @@ export const PlanItemPane = ({
         onSaveTitle={(title) => {
           saveText("title", title);
         }}
+        onSwapSong={onSwapSong}
         onRemove={onRemove}
         onClose={onClose}
         inSheet={inSheet}
@@ -922,7 +966,12 @@ export const PlanItemPane = ({
         </div>
       </CardContent>
       {inSheet ? (
-        <SheetActions item={item} canEdit={canEdit} onRemove={onRemove} />
+        <SheetActions
+          item={item}
+          canEdit={canEdit}
+          onSwapSong={onSwapSong}
+          onRemove={onRemove}
+        />
       ) : null}
     </Card>
   );

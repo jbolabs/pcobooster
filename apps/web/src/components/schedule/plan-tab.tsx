@@ -262,12 +262,41 @@ const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
     ? selectedItem
     : null;
 
-/** What the song dialog needs: the song a chosen one would follow, and what's in the plan. */
-/** Choosing a song for the place it will go. */
+/** The song dialog, opened to add a song at `songPlace` or to swap one that is there. */
+const useSongPicker = (
+  controller: ReturnType<typeof usePlanTabController>,
+  songPlace: PlanInsertion | undefined
+) => {
+  const [swapItemId, setSwapItemId] = useState<string | null>(null);
+  return {
+    swapItemId,
+    openSongPicker: (forItemId: string | null = null) => {
+      setSwapItemId(forItemId);
+      controller.setSongPickerOpen(true);
+    },
+    chooseSong: (song: SongCatalogEntry, isNew: boolean) => {
+      runQuietly(async () => {
+        await (swapItemId === null
+          ? controller.addSongToPlan(song, isNew, songPlace)
+          : controller.swapSong(swapItemId, song, isNew));
+      });
+    },
+  };
+};
+
+/** The item before another, or null for the first. */
+const itemBefore = (
+  items: readonly PlanItem[],
+  itemId: string
+): string | null =>
+  items[items.findIndex(({ id }) => id === itemId) - 1]?.id ?? null;
+
+/** Choosing a song for the place it will go, or for one to swap out. */
 const PlanAddSongs = ({
   controller,
   items,
   afterItemId,
+  swapItemId,
   team,
   ...songs
 }: Omit<
@@ -278,6 +307,7 @@ const PlanAddSongs = ({
   | "players"
   | "previousSong"
   | "planSongIds"
+  | "swapFor"
 > & {
   controller: Pick<
     ReturnType<typeof usePlanTabController>,
@@ -285,6 +315,8 @@ const PlanAddSongs = ({
   >;
   items: readonly PlanItem[];
   afterItemId: string | null;
+  /** The item whose song is being swapped; null when adding one. */
+  swapItemId: string | null;
   team: ComponentProps<typeof PlanItemList>["team"];
 }) => {
   const { serviceTypeId, planId, planDate } = songs;
@@ -295,7 +327,8 @@ const PlanAddSongs = ({
     items,
     groups: team,
     times,
-    afterItemId,
+    afterItemId:
+      swapItemId === null ? afterItemId : itemBefore(items, swapItemId),
   });
   return (
     <AddSongs
@@ -306,7 +339,12 @@ const PlanAddSongs = ({
       }}
       pendingSongId={controller.pendingSongId}
       players={players}
-      previousSong={previousSongBefore(items, afterItemId)}
+      swapFor={items.find(({ id }) => id === swapItemId)?.title}
+      previousSong={
+        swapItemId === null
+          ? previousSongBefore(items, afterItemId)
+          : songBeforeItem(items, swapItemId)
+      }
       planSongIds={
         new Set(items.flatMap(({ song }) => (song === null ? [] : [song.id])))
       }
@@ -531,14 +569,10 @@ export const PlanTab = ({
       await controller.createBasicItem(kind, at);
     });
   };
-  const openSongPicker = () => {
-    controller.setSongPickerOpen(true);
-  };
-  const chooseSong = (song: SongCatalogEntry, isNew: boolean) => {
-    runQuietly(async () => {
-      await controller.addSongToPlan(song, isNew, songPlace);
-    });
-  };
+  const { swapItemId, openSongPicker, chooseSong } = useSongPicker(
+    controller,
+    songPlace
+  );
   const fileDialog = usePlanFileDialog(select, rowFocusTarget);
   const selectAndFocus = (itemId: string | null) => {
     select(itemId);
@@ -610,7 +644,9 @@ export const PlanTab = ({
       });
     },
     onRemove: handleRemove,
-    onAddSong: openSongPicker,
+    onAddSong: () => {
+      openSongPicker();
+    },
     onAddBasic: (kind) => {
       addBasicItem(kind);
     },
@@ -680,6 +716,7 @@ export const PlanTab = ({
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
+        onSwapSong={openSongPicker}
         onRemove={handleRemove}
         onOpenFile={fileDialog.openFor(detailItem.id)}
         onClose={closeDetails}
@@ -722,6 +759,7 @@ export const PlanTab = ({
         planDate={planDate}
         items={items}
         afterItemId={songPlace?.afterItemId ?? null}
+        swapItemId={swapItemId}
         team={team}
         onChooseSong={chooseSong}
       />
@@ -765,7 +803,9 @@ export const PlanTab = ({
               onUndo={() => {
                 stepHistory("undo");
               }}
-              onAddSong={openSongPicker}
+              onAddSong={() => {
+                openSongPicker();
+              }}
               onAddBasic={(kind) => {
                 addBasicItem(kind);
               }}

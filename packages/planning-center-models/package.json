@@ -53,6 +53,7 @@
     "./song-search": "./src/song-search.ts",
     "./types": "./src/types.ts",
     "./file-key": "./src/file-key.ts",
+    "./planned-song": "./src/planned-song.ts",
     "./practice": "./src/practice.ts",
     "./plan-brief": "./src/plan-brief.ts",
     "./plan-leaders": "./src/plan-leaders.ts",
