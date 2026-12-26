@@ -7,6 +7,7 @@ import {
   readChordChartPdf,
   readChordChartSong,
   saveArrangementDetails,
+  saveSongDetails,
   searchChordChartLyrics,
 } from "@pcobooster/api/application/chord-charts";
 import {
@@ -65,6 +66,9 @@ export const SongHandlers = Layer.mergeAll(
       )
       .handle("create", ({ params, payload }) =>
         createChordChart({ ...params, ...payload })
+      )
+      .handle("updateSong", ({ params, payload }) =>
+        saveSongDetails({ ...params, ...payload })
       )
       .handle("createSong", ({ payload }) => addChordChartSong(payload))
       .handle("pdf", ({ params, query }) =>

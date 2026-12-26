@@ -627,3 +627,31 @@ export const unusedFileName = (
   }
   return candidate;
 };
+
+interface SongCredits {
+  readonly title: string;
+  readonly author: string;
+  readonly copyright: string;
+}
+
+/** What someone changed in a song's title and credits, or null. A blank title is left as it was. */
+export const songDetailsEdit = (
+  saved: SongCredits,
+  draft: SongCredits
+): Partial<SongCredits> | null => {
+  const title = draft.title.trim();
+  const author = draft.author.trim();
+  const copyright = draft.copyright.trim();
+  const edit = {
+    ...(title === "" || title === saved.title.trim() ? undefined : { title }),
+    ...(author === saved.author.trim() ? undefined : { author }),
+    ...(copyright === saved.copyright.trim() ? undefined : { copyright }),
+  };
+  return Object.keys(edit).length === 0 ? null : edit;
+};
+
+/** Planning Center can't store emoji (or any other 4-byte character) in an arrangement's notes. */
+const FOUR_BYTE_CHARACTERS = /[\u{10000}-\u{10FFFF}]\u{FE0F}?\u{200D}?/gu;
+
+export const withoutEmoji = (text: string): string =>
+  text.replaceAll(FOUR_BYTE_CHARACTERS, "");

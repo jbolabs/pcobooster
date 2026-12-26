@@ -211,6 +211,19 @@ export class PlanningCenterSongsService {
       .pipe(Effect.map((response) => response.data));
   }
 
+  /** As `createSong`, a title or credit change makes the song catalog out of date. */
+  updateSong(
+    songId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(`/services/v2/songs/${songId}`, {
+        method: "PATCH",
+        body: { data: { type: "Song", id: songId, attributes } },
+      })
+      .pipe(Effect.map((response) => response.data));
+  }
+
   /**
    * The first page of an attachments collection: an arrangement's own files or one key's.
    * `next` is set when Planning Center has more.

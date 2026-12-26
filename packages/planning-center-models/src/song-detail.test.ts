@@ -26,7 +26,9 @@ import {
   songFacts,
   songFileGroups,
   unusedFileName,
+  songDetailsEdit,
   songNotes,
+  withoutEmoji,
   songPageSelection,
   splitSongHistory,
 } from "./song-detail";
@@ -553,5 +555,38 @@ describe(unusedFileName, () => {
     [".notes", [".notes"], ".notes (2)"],
   ])("names %s beside %j as %s", (name, taken, expected) => {
     expect(unusedFileName(name, taken)).toBe(expected);
+  });
+});
+
+describe(songDetailsEdit, () => {
+  const saved = {
+    title: "Still Waters",
+    author: "Jo Writer ",
+    copyright: "2020 Example",
+  };
+
+  it("sends only what changed, and an empty credit to clear it", () => {
+    expect(
+      songDetailsEdit(saved, {
+        title: " Still Waters (Psalm 23) ",
+        author: "Jo Writer",
+        copyright: "",
+      })
+    ).toStrictEqual({ title: "Still Waters (Psalm 23)", copyright: "" });
+  });
+
+  it("keeps the title when it was emptied", () => {
+    expect(
+      songDetailsEdit(saved, { ...saved, title: "  ", author: "Al Writer" })
+    ).toStrictEqual({ author: "Al Writer" });
+    expect(songDetailsEdit(saved, { ...saved, title: "" })).toBeNull();
+  });
+});
+
+describe(withoutEmoji, () => {
+  it("leaves out emoji and keeps every other letter and mark", () => {
+    expect(withoutEmoji("Capo 2 + 🔥start soft, José 👨‍👩‍👧")).toBe(
+      "Capo 2 + start soft, José "
+    );
   });
 });
