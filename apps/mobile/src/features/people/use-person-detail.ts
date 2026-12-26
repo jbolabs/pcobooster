@@ -17,7 +17,11 @@ import {
   placeholderDetail,
 } from "./person-detail";
 import { cachedActivities, peopleKeys, peopleReads } from "./reads";
-import { computeMemberPaces, personSignals } from "./team-health";
+import {
+  computeMemberPaces,
+  describeTeamLoad,
+  personSignals,
+} from "./team-health";
 import type { PersonDetail, Roster } from "./types";
 
 /**
@@ -123,10 +127,13 @@ export const usePersonDetail = (
     },
     name: detail?.person.name ?? rosterPerson?.name ?? null,
     subtitle: describePerson(teams, detail?.person.roles ?? []),
-    signals:
+    /** How their load compares with their team's, when it is heavy. */
+    teamLoad:
       detail === undefined
-        ? []
-        : personSignals(detail.person.rhythm, todayKey, teamPace),
+        ? null
+        : describeTeamLoad(
+            personSignals(detail.person.rhythm, todayKey, teamPace)
+          ),
     todayKey,
     now,
     blockouts: blockoutsQuery.data,

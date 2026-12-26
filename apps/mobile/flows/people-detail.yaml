@@ -17,6 +17,12 @@ appId: com.pcobooster.ios
       id: "person-4100104"
     timeout: 30000
 - takeScreenshot: people-person
+- tapOn:
+    id: "person-tiredness"
+- assertVisible: ".*in the (last|next|last or next) 4 weeks.*"
+- takeScreenshot: people-person-tiredness
+- tapOn:
+    id: "person-tiredness"
 - scrollUntilVisible:
     element:
       id: "person-month-previous"

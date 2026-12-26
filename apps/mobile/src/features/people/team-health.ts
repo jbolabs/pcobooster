@@ -47,11 +47,6 @@ const MIN_MEMBERS_FOR_HEALTH = 3;
 const STRETCHED_TOP_SHARE = 0.6;
 const STRETCHED_MIN_SERVED_DAYS = 10;
 const THIN_ACTIVE_RATE = 0.5;
-const DAYS_PER_WEEK = 7;
-const WEEKS_PER_MONTH = 4;
-const FORTNIGHT_DAYS = 14;
-const TWO_MONTHS_DAYS = 60;
-const DAYS_PER_MONTH = 30;
 const PERCENT = 100;
 
 /** Pastoral reasons to reach out: how someone is serving, not admin. */
@@ -374,6 +369,14 @@ export const describeHealth = (health: TeamHealth): string => {
   return `${served}.`;
 };
 
+const SIGNAL_LABELS: Record<PersonSignal["kind"], string> = {
+  declining: "Declining",
+  drifting: "Drifting",
+  due: "Due",
+  overloaded: "Heavy load",
+  waiting: "Pending",
+};
+
 /** "65, Tired": how tired someone is today, from the days they serve around it. */
 export const describePersonTiredness = (
   days: readonly TirednessDay[]
@@ -395,110 +398,28 @@ export const formatWeekdayDayKey = (dayKey: string): string =>
     "weekdayMonthDay"
   );
 
-/** "every week", "every 3 weeks", "about monthly" for a typical gap in days. */
-export const describeCadence = (typicalGapDays: number): string => {
-  const weeks = Math.max(1, Math.round(typicalGapDays / DAYS_PER_WEEK));
-  if (weeks === 1) {
-    return "every week";
-  }
-  if (weeks === WEEKS_PER_MONTH) {
-    return "about monthly";
-  }
-  return `every ${weeks} weeks`;
-};
+/** A badge-length name for a person's signal, such as "Drifting". */
+export const signalLabel = (signal: PersonSignal): string =>
+  signal.kind === "due" && signal.daysSinceServed === null
+    ? "Not serving"
+    : SIGNAL_LABELS[signal.kind];
 
-/** "3 weeks ago", "yesterday" for a count of days. */
-export const describeDaysAgo = (days: number): string => {
-  if (days <= 0) {
-    return "today";
+/**
+ * A heavy load the numbers beside it don't already say: how it compares with their team, as in
+ * "Served 9 days in 90 (team median 4)".
+ */
+export const describeTeamLoad = (
+  signals: readonly PersonSignal[]
+): string | null => {
+  const load = signals.find(
+    (signal) => signal.kind === "overloaded" && signal.basis === "team-pace"
+  );
+  if (load?.kind !== "overloaded") {
+    return null;
   }
-  if (days === 1) {
-    return "yesterday";
-  }
-  if (days < FORTNIGHT_DAYS) {
-    return `${days} days ago`;
-  }
-  if (days < TWO_MONTHS_DAYS) {
-    return `${Math.round(days / DAYS_PER_WEEK)} weeks ago`;
-  }
-  return `${Math.round(days / DAYS_PER_MONTH)} months ago`;
-};
-
-export interface PersonSignalText {
-  /** A badge-length name, such as "Drifting". */
-  readonly label: string;
-  /** One sentence with the numbers behind it. */
-  readonly detail: string;
-}
-
-/** A short label and a sentence for a person's signal. */
-export const describeSignal = (signal: PersonSignal): PersonSignalText => {
-  switch (signal.kind) {
-    case "waiting": {
-      const later = signal.pending > 1 ? ` (${signal.pending} open)` : "";
-      return {
-        label: "Pending",
-        detail: `Hasn’t responded for ${formatWeekdayDayKey(signal.nextPendingOn)}${later}.`,
-      };
-    }
-    case "declining": {
-      return {
-        label: "Declining",
-        detail: `Declined ${signal.declined} of ${signal.requests} requests in 6 months.`,
-      };
-    }
-    case "drifting": {
-      const cadence =
-        signal.typicalGapDays === null
-          ? ""
-          : `, usually ${describeCadence(signal.typicalGapDays)}`;
-      return {
-        label: "Drifting",
-        detail: `Last served ${formatDayKey(signal.lastServedOn)}${cadence}; nothing scheduled.`,
-      };
-    }
-    case "overloaded": {
-      if (signal.basis === "recent") {
-        return {
-          label: "Heavy load",
-          detail: `Served ${signal.days} days in the last 30.`,
-        };
-      }
-      if (signal.basis === "upcoming") {
-        return {
-          label: "Heavy load",
-          detail: `Scheduled ${signal.days} days in the next 30.`,
-        };
-      }
-      const pace =
-        signal.teamPace === null
-          ? ""
-          : ` (team median ${Math.round(signal.teamPace)})`;
-      return {
-        label: "Heavy load",
-        detail: `Served ${signal.days} days in 90${pace}.`,
-      };
-    }
-    case "due": {
-      if (signal.daysSinceServed === null) {
-        return {
-          label: "Not serving",
-          detail: "No serving in the last 6 months; nothing scheduled.",
-        };
-      }
-      const cadence =
-        signal.typicalGapDays === null
-          ? ""
-          : ` · usually ${describeCadence(signal.typicalGapDays)}`;
-      return {
-        label: "Due",
-        detail: `Last served ${describeDaysAgo(signal.daysSinceServed)}${cadence}; nothing scheduled.`,
-      };
-    }
-    default: {
-      return signal satisfies never;
-    }
-  }
+  const pace =
+    load.teamPace === null ? "" : ` (team median ${Math.round(load.teamPace)})`;
+  return `Served ${load.days} days in 90${pace}`;
 };
 
 /**

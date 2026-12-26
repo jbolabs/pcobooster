@@ -21,8 +21,8 @@ import { prefetchPerson } from "./reads";
 import { peopleTestIds } from "./routes";
 import {
   describePersonTiredness,
-  describeSignal,
   formatWeekdayDayKey,
+  signalLabel,
   isListSignal,
 } from "./team-health";
 import type { PersonSignal } from "./team-health";
@@ -129,7 +129,7 @@ export const PersonListRow = ({
   const line = [
     detail ?? scheduleLine(row),
     ...signals.flatMap((signal) =>
-      isListSignal(signal) ? [describeSignal(signal).label] : []
+      isListSignal(signal) ? [signalLabel(signal)] : []
     ),
   ].join(SEPARATOR);
   const days = detail === undefined ? row.member?.tirednessDays : undefined;
