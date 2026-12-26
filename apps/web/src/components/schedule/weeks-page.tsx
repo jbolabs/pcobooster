@@ -9,7 +9,7 @@ import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { NotFoundMessage } from "@/components/not-found-message";
 import { PageScrollArea, PageShell } from "@/components/page-shell";
 import { PersonHighlightProvider } from "@/components/schedule/person-highlight";
-import { PrintWeeksButton } from "@/components/schedule/print-weeks";
+import { ShareWeeksButton } from "@/components/schedule/share-weeks";
 import {
   WeeksScopeSelect,
   WeeksViewTabs,
@@ -182,7 +182,7 @@ const WeeksHeader = ({
           </Button>
         )}
         {view === "unanswered" ? null : (
-          <PrintWeeksButton
+          <ShareWeeksButton
             serviceTypeId={serviceTypeId}
             view={view}
             weeks={weeks}
