@@ -235,7 +235,12 @@ export const OpenUsualSpots = ({
           {place === "plan" ? (
             `Open ${count} usual ${count === 1 ? "spot" : "spots"}`
           ) : (
-            <span className="max-md:sr-only">Open usual spots</span>
+            <span>
+              <span className="max-md:sr-only">Open </span>
+              <span className="inline-block max-md:first-letter:uppercase">
+                usual spots
+              </span>
+            </span>
           )}
         </Button>
       ) : null}
