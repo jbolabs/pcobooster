@@ -1,9 +1,11 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 import { isOnDragHandle } from "@/lib/drag-handle-keys";
 import { outsideTextFields } from "@/lib/outside-text-fields";
+import { overlayIsOpen } from "@/lib/overlay-open";
 
 type PlanBuilderShortcutId = (typeof PLAN_BUILDER_SHORTCUTS)[number]["id"];
 
@@ -37,6 +39,31 @@ interface UsePlanBuilderHotkeysOptions {
   /** Escape hides the details first, then clears the selection. */
   onEscape: () => void;
 }
+
+/** A button beside the rows, such as Remove, whose Enter presses it. */
+const isOnOtherControl = (event: Event): boolean =>
+  event.target instanceof Element &&
+  event.target.closest("button, a, select") !== null &&
+  event.target.closest("[data-plan-item-id] > [data-slot=item]") === null;
+
+/** A key for the page, left to whatever dialog, menu or picker is open over it. */
+const usePlanKey = (
+  binding: RegisterableHotkey,
+  action: (event: KeyboardEvent) => void,
+  options: { enabled: boolean; ignoreInputs: boolean; requireReset?: boolean },
+  isTaken: (event: KeyboardEvent) => boolean = () => false
+) => {
+  useHotkey(
+    binding,
+    (event) => {
+      if (!overlayIsOpen() && !isTaken(event)) {
+        event.preventDefault();
+        action(event);
+      }
+    },
+    { ...options, preventDefault: false, stopPropagation: false }
+  );
+};
 
 /** The run sheet's keyboard: move through rows, rearrange them, and add at the insertion line. */
 export const usePlanBuilderHotkeys = ({
@@ -87,14 +114,14 @@ export const usePlanBuilderHotkeys = ({
   const onRow = { enabled: enabled && selected !== null, ignoreInputs: true };
   const editing = { enabled: enabled && canEdit, ignoreInputs: true };
   const editingRow = { ...onRow, enabled: onRow.enabled && canEdit };
-  useHotkey(
+  usePlanKey(
     bindingOf("plan.next"),
     () => {
       step(1);
     },
     anywhere
   );
-  useHotkey(
+  usePlanKey(
     "ArrowDown",
     (event) => {
       if (!isOnDragHandle(event)) {
@@ -103,14 +130,14 @@ export const usePlanBuilderHotkeys = ({
     },
     anywhere
   );
-  useHotkey(
+  usePlanKey(
     bindingOf("plan.previous"),
     () => {
       step(-1);
     },
     anywhere
   );
-  useHotkey(
+  usePlanKey(
     "ArrowUp",
     (event) => {
       if (!isOnDragHandle(event)) {
@@ -125,44 +152,49 @@ export const usePlanBuilderHotkeys = ({
   const extendUp = () => {
     extend(-1);
   };
-  useHotkey(bindingOf("plan.extendDown"), extendDown, editing);
-  useHotkey("Shift+ArrowDown", extendDown, editing);
-  useHotkey(bindingOf("plan.extendUp"), extendUp, editing);
-  useHotkey("Shift+ArrowUp", extendUp, editing);
-  useHotkey(
+  usePlanKey(bindingOf("plan.extendDown"), extendDown, editing);
+  usePlanKey("Shift+ArrowDown", extendDown, editing);
+  usePlanKey(bindingOf("plan.extendUp"), extendUp, editing);
+  usePlanKey("Shift+ArrowUp", extendUp, editing);
+  usePlanKey(
     bindingOf("plan.moveDown"),
     withSelection((itemId) => {
       onMove(itemId, 1);
     }),
     editingRow
   );
-  useHotkey(
+  usePlanKey(
     bindingOf("plan.moveUp"),
     withSelection((itemId) => {
       onMove(itemId, -1);
     }),
     editingRow
   );
-  useHotkey(bindingOf("plan.details"), withSelection(onToggleDetails), onRow);
+  usePlanKey(
+    bindingOf("plan.details"),
+    withSelection(onToggleDetails),
+    onRow,
+    isOnOtherControl
+  );
   // One a press: a held key would clear the plan, or fill it.
   const oncePerPress = { ...editingRow, requireReset: true };
-  useHotkey(
+  usePlanKey(
     bindingOf("plan.duplicate"),
     withSelection(onDuplicate),
     oncePerPress
   );
   const removeSelected = withSelection(onRemove);
-  useHotkey(bindingOf("plan.remove"), removeSelected, oncePerPress);
-  useHotkey("Delete", removeSelected, oncePerPress);
-  useHotkey(bindingOf("plan.addSong"), onAddSong, editing);
-  useHotkey(
+  usePlanKey(bindingOf("plan.remove"), removeSelected, oncePerPress);
+  usePlanKey("Delete", removeSelected, oncePerPress);
+  usePlanKey(bindingOf("plan.addSong"), onAddSong, editing);
+  usePlanKey(
     bindingOf("plan.addHeader"),
     () => {
       onAddBasic("header");
     },
     editing
   );
-  useHotkey(
+  usePlanKey(
     bindingOf("plan.addItem"),
     () => {
       onAddBasic("item");
@@ -178,5 +210,5 @@ export const usePlanBuilderHotkeys = ({
   };
   useHotkey(bindingOf("plan.undo"), outsideTextFields(onUndo), undoOptions);
   useHotkey(bindingOf("plan.redo"), outsideTextFields(onRedo), undoOptions);
-  useHotkey(bindingOf("plan.clear"), onEscape, onRow);
+  usePlanKey(bindingOf("plan.clear"), onEscape, onRow);
 };

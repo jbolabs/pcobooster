@@ -1,7 +1,10 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { insertPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
 import { rowsUnder } from "@pcobooster/planning-center-models/plan-sections";
-import { repeatPlanItem } from "@pcobooster/planning-center-models/repeat-plan-item";
+import {
+  repeatPlanItem,
+  repeatPlanRows,
+} from "@pcobooster/planning-center-models/repeat-plan-item";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
   mutationOptions,
@@ -30,9 +33,24 @@ import { productClient } from "@/product-client";
 /** Long enough to read how many plans changed and take it back. */
 const UNDO_MS = 8000;
 
-/** Where the item would go on each of the later plans. */
+/** What goes on the other plans: a header or item, or with `rowIds` the rows selected. */
+export interface RepeatSource {
+  readonly item: PlanItem;
+  readonly rowIds?: readonly string[];
+}
+
+const repeatOn = (
+  { item, rowIds }: RepeatSource,
+  items: readonly PlanItem[],
+  there: readonly PlanItem[]
+) =>
+  rowIds === undefined
+    ? repeatPlanItem(item.id, items, there)
+    : repeatPlanRows(rowIds, items, there);
+
+/** Where they would go on each of the later plans. */
 export const useRepeatedItems = (
-  item: PlanItem,
+  source: RepeatSource,
   planId: string,
   later: readonly DatedPlan[],
   serviceTypeId: string
@@ -45,8 +63,11 @@ export const useRepeatedItems = (
   const items = own?.data;
   return {
     items: items ?? [],
-    /** How many rows a header takes along. */
-    along: rowsUnder(items ?? [], item.id).length,
+    /** How many rows go along with the first. */
+    along:
+      source.rowIds === undefined
+        ? rowsUnder(items ?? [], source.item.id).length
+        : source.rowIds.length - 1,
     plans: later.map((plan, index) => {
       const there = lists[index]?.data;
       return {
@@ -54,7 +75,7 @@ export const useRepeatedItems = (
         repeated:
           items === undefined || there === undefined
             ? null
-            : repeatPlanItem(item.id, items, there, rowsUnder(items, item.id)),
+            : repeatOn(source, items, there),
       };
     }),
     loading: lists.some(isWaiting),
@@ -76,13 +97,12 @@ const deletePlanItems = async (
 };
 
 /**
- * Adds the item to one plan with its team notes, in its place, or leaves nothing there. A header
- * takes the rows under it.
+ * Adds the rows to one plan with their team notes, in their place, or leaves nothing there.
  */
 const addToPlan = async (
   queryClient: QueryClient,
   serviceTypeId: string,
-  item: PlanItem,
+  source: RepeatSource,
   items: readonly PlanItem[],
   planId: string
 ): Promise<readonly PlanItem[]> => {
@@ -91,16 +111,14 @@ const addToPlan = async (
   const there = await productClient.run((api) =>
     api.planItems.list({ params })
   );
-  const under = rowsUnder(items, item.id);
-  const repeated = repeatPlanItem(item.id, items, there, under);
+  const repeated = repeatOn(source, items, there);
   if (repeated.kind === "same") {
     throw new Error("The plan has it already.");
   }
-  const wanted = new Set([item.id, ...under]);
   const added: PlanItem[] = [];
   let placed = there;
   try {
-    for (const row of items.filter(({ id }) => wanted.has(id))) {
+    for (const row of repeated.rows) {
       // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- saved in order, one write at a time
       const created = await productClient.run((api) =>
         api.planItems.create({ params, payload: planItemAgain(row) })
@@ -134,6 +152,11 @@ const addToPlan = async (
 
 const songIdsOf = (items: readonly PlanItem[]) =>
   items.flatMap(({ song }) => (song === null ? [] : [song.id]));
+
+const nameOf = ({ item, rowIds = [] }: RepeatSource): string => {
+  const name = `“${item.title || "Untitled item"}”`;
+  return rowIds.length < 2 ? name : `${name} and ${rowIds.length - 1} more`;
+};
 
 const days = new Intl.ListFormat("en-US", { type: "conjunction" });
 
@@ -186,11 +209,11 @@ const repeatMutation = (
   };
   return mutationOptions({
     mutationFn: async ({
-      item,
+      source,
       items,
       plans,
     }: {
-      item: PlanItem;
+      source: RepeatSource;
       /** The whole of its own plan, which says where it goes. */
       items: readonly PlanItem[];
       plans: readonly DatedPlan[];
@@ -198,16 +221,20 @@ const repeatMutation = (
       await inTurn(
         plans,
         async ({ id }) =>
-          await addToPlan(queryClient, serviceTypeId, item, items, id)
+          await addToPlan(queryClient, serviceTypeId, source, items, id)
       ),
-    onSuccess: ({ done, failed }, { item }) => {
-      const name = `“${item.title || "Untitled item"}”`;
+    onSuccess: ({ done, failed }, { source }) => {
+      const name = nameOf(source);
       if (done.length === 0) {
         toast.error(`Couldn’t add ${name} to ${daysOf(failed)}.`);
         return;
       }
       const isComplete = failed.length === 0;
-      const added = `Added ${name} to ${done.length} ${done.length === 1 ? "plan" : "plans"}`;
+      const { rowIds } = source;
+      const isWhole =
+        rowIds === undefined ||
+        done.every(({ result }) => result.length === rowIds.length);
+      const added = `Added ${isWhole ? name : "the missing rows"} to ${done.length} ${done.length === 1 ? "plan" : "plans"}`;
       const show = isComplete ? toast : toast.error;
       show(isComplete ? added : `${added}, but not to ${daysOf(failed)}`, {
         duration: UNDO_MS,

@@ -17,35 +17,41 @@ import {
   useRepeatPlanItem,
   useRepeatedItems,
 } from "@/hooks/use-repeat-plan-item";
+import type { RepeatSource } from "@/hooks/use-repeat-plan-item";
 
-const effectOf = (repeated: RepeatedItem): string => {
+const effectOf = (repeated: RepeatedItem, count: number): string => {
   if (repeated.kind === "same") {
     return "Already there";
   }
-  return repeated.after === null
-    ? "First"
-    : `After ${repeated.after.title || "an untitled item"}`;
+  const place =
+    repeated.after === null
+      ? "First"
+      : `After ${repeated.after.title || "an untitled item"}`;
+  return repeated.rows.length === count
+    ? place
+    : `${place}, ${count - repeated.rows.length} already there`;
 };
 
 const RepeatItemForm = ({
-  item,
+  source,
   planId,
   later,
   serviceTypeId,
   onClose,
 }: {
-  item: PlanItem;
+  source: RepeatSource;
   planId: string;
   later: readonly DatedPlan[];
   serviceTypeId: string;
   onClose: () => void;
 }) => {
   const { items, along, plans, loading, failure } = useRepeatedItems(
-    item,
+    source,
     planId,
     later,
     serviceTypeId
   );
+  const title = source.item.title || "Untitled item";
   const [chosenIds, setChosenIds] = useState<ReadonlySet<string>>(new Set());
   const repeat = useRepeatPlanItem(serviceTypeId);
   const repeatOnce = useMutateOnce(repeat);
@@ -53,13 +59,13 @@ const RepeatItemForm = ({
     <LaterPlansForm
       source={
         along === 0
-          ? item.title || "Untitled item"
-          : `${item.title || "Untitled section"} and ${along} ${along === 1 ? "row" : "rows"}`
+          ? title
+          : `${title} and ${along} ${along === 1 ? "row" : "rows"}`
       }
       verb="Add"
       rows={plans.map(({ plan, repeated }) => ({
         plan,
-        effect: repeated === null ? null : effectOf(repeated),
+        effect: repeated === null ? null : effectOf(repeated, along + 1),
         checked: repeated?.kind === "same" || chosenIds.has(plan.id),
         canChoose: repeated?.kind === "add",
       }))}
@@ -78,7 +84,7 @@ const RepeatItemForm = ({
       onSave={() => {
         repeatOnce(
           {
-            item,
+            source,
             items,
             plans: plans.flatMap(({ plan, repeated }) =>
               repeated?.kind === "add" && chosenIds.has(plan.id) ? [plan] : []
@@ -91,26 +97,29 @@ const RepeatItemForm = ({
   );
 };
 
-/** Puts a header or item, such as an announcement, on the plans that follow. */
+/** Puts a header or item, such as an announcement, or the selected rows on the plans that follow. */
 export const RepeatItem = ({
   item,
+  rowIds,
   serviceTypeId,
   planId,
-  isSection,
-  inSheet,
+  isSection = false,
+  shownIn,
 }: {
   item: PlanItem;
+  /** Every selected row, `item` being the first; without them the item goes alone. */
+  rowIds?: readonly string[];
   serviceTypeId: string | null;
   planId: string | null;
   /** A header with rows under it, which go along. */
-  isSection: boolean;
-  /** On a phone, a full-width button among the sheet's actions. */
-  inSheet: boolean;
+  isSection?: boolean;
+  /** An icon in the details, or a named button in a phone's sheet or the selection's bar. */
+  shownIn: "pane" | "sheet" | "bar";
 }) => {
   const [open, setOpen] = useState(false);
   const { later } = usePlansAfter(serviceTypeId, planId);
   if (
-    item.song !== null ||
+    (item.song !== null && rowIds === undefined) ||
     serviceTypeId === null ||
     planId === null ||
     later.length === 0
@@ -123,17 +132,7 @@ export const RepeatItem = ({
   };
   return (
     <>
-      {inSheet ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 w-full"
-          onClick={handleOpen}
-        >
-          <CalendarSync />
-          {label}
-        </Button>
-      ) : (
+      {shownIn === "pane" ? (
         <HoverLabel
           label={label}
           trigger={
@@ -148,12 +147,23 @@ export const RepeatItem = ({
         >
           <CalendarSync />
         </HoverLabel>
+      ) : (
+        <Button
+          type="button"
+          {...(shownIn === "sheet"
+            ? { variant: "outline", className: "h-11 w-full" }
+            : { variant: "ghost", size: "sm" })}
+          onClick={handleOpen}
+        >
+          <CalendarSync />
+          {label}
+        </Button>
       )}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent desktopClassName="sm:max-w-md">
           {open ? (
             <RepeatItemForm
-              item={item}
+              source={{ item, rowIds }}
               planId={planId}
               later={later}
               serviceTypeId={serviceTypeId}
