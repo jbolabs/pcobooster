@@ -2,12 +2,11 @@ import { Check, Copy, Printer, Share } from "lucide-react";
 import { useState } from "react";
 
 import { PrintedPages } from "@/components/printed-pages";
+import { PaperTeamItems } from "@/components/schedule/paper-team-items";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -117,40 +116,6 @@ const PaperWeeks = ({
   </section>
 );
 
-/** Every team, or one of them. */
-const TeamItems = ({
-  teams,
-  onChoose,
-}: {
-  teams: readonly PaperTeam[];
-  onChoose: (teams: readonly PaperTeam[]) => void;
-}) => (
-  <DropdownMenuSubContent className="w-52">
-    {teams.length === 1 ? null : (
-      <>
-        <DropdownMenuItem
-          onClick={() => {
-            onChoose(teams);
-          }}
-        >
-          All teams
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-      </>
-    )}
-    {teams.map((team) => (
-      <DropdownMenuItem
-        key={team.id}
-        onClick={() => {
-          onChoose([team]);
-        }}
-      >
-        {team.name}
-      </DropdownMenuItem>
-    ))}
-  </DropdownMenuSubContent>
-);
-
 /** Copies the view on screen as a message, or prints it, for every team or one. */
 export const ShareWeeksButton = ({
   serviceTypeId,
@@ -196,19 +161,23 @@ export const ShareWeeksButton = ({
               <Copy aria-hidden />
               Copy as text
             </DropdownMenuSubTrigger>
-            <TeamItems
-              teams={teams}
-              onChoose={(chosen) => {
-                void copy(weeksText(view, chosen, dateLabels));
-              }}
-            />
+            <DropdownMenuSubContent className="w-52">
+              <PaperTeamItems
+                teams={teams}
+                onChoose={(chosen) => {
+                  void copy(weeksText(view, chosen, dateLabels));
+                }}
+              />
+            </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="max-md:hidden">
               <Printer aria-hidden />
               Print
             </DropdownMenuSubTrigger>
-            <TeamItems teams={teams} onChoose={setPrinting} />
+            <DropdownMenuSubContent className="w-52">
+              <PaperTeamItems teams={teams} onChoose={setPrinting} />
+            </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>
