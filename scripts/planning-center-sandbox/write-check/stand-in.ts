@@ -72,6 +72,7 @@ const TYPES = new Map(
     item_note_categories: "ItemNoteCategory",
     item_notes: "ItemNote",
     items: "Item",
+    keys: "Key",
     needed_positions: "NeededPosition",
     people: "Person",
     person_team_position_assignments: "PersonTeamPositionAssignment",
@@ -87,7 +88,14 @@ const TYPES = new Map(
     teams: "Team",
   })
 );
-const parentTypes = ["Item", "Plan", "Song", "Person", "ServiceType"] as const;
+const parentTypes = [
+  "Arrangement",
+  "Item",
+  "Plan",
+  "Song",
+  "Person",
+  "ServiceType",
+] as const;
 /** `song_id` in a body is the `song` relationship in the answer. */
 const LINKS = new Map(
   Object.entries({
