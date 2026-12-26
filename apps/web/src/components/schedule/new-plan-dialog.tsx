@@ -1,36 +1,22 @@
 import { failureMessage } from "@pcobooster/client/product-client";
-import type { PlanTemplate } from "@pcobooster/contracts/http/catalog";
 import {
   churchOccasion,
-  datedPlanLabel,
   defaultPlanSource,
-  matchesPlanSearch,
   repeatPlanDays,
-  suggestPlanSources,
 } from "@pcobooster/planning-center-models/new-plan";
-import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
-import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { countSpots } from "@pcobooster/planning-center-models/usual-staffing";
 import type { UsualSpots } from "@pcobooster/planning-center-models/usual-staffing";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Search } from "lucide-react";
-import { useDeferredValue, useId, useState } from "react";
-import type { ReactNode } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { NoResultsNotice } from "@/components/no-results-notice";
-import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { NewPlanSourceField } from "@/components/schedule/new-plan-source-field";
+import type { PlanSource } from "@/components/schedule/new-plan-source-field";
 import { DatePickerField } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Item } from "@/components/ui/item";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -38,13 +24,10 @@ import {
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
-  ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { selectionPickerSectionTitleClass } from "@/components/ui/selection-picker-styles";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreatePlans, useTakeBackPlans } from "@/hooks/use-create-plans";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
@@ -57,205 +40,36 @@ import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
 
 const PLAN_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
-type PlanSource =
-  | { readonly kind: "plan" | "template"; readonly id: string }
-  | { readonly kind: "blank" };
-
-const BLANK: PlanSource = { kind: "blank" };
-
-const sameSource = (left: PlanSource, right: PlanSource): boolean =>
-  left.kind === "blank" || right.kind === "blank"
-    ? left.kind === right.kind
-    : left.kind === right.kind && left.id === right.id;
-
-const SourceRow = ({
-  title,
-  subtitle,
-  detail,
-  selected,
-  onSelect,
-}: {
-  title: string;
-  subtitle?: string | null;
-  detail?: string;
-  selected: boolean;
-  onSelect: () => void;
-}) => (
-  <li>
-    <Item
-      size="xs"
-      variant={selected ? "selected" : "default"}
-      render={
-        <button
-          type="button"
-          aria-label={[title, subtitle, detail]
-            .filter((part) => part !== undefined && part !== null)
-            .join(", ")}
-          aria-pressed={selected}
-        />
-      }
-      onClick={onSelect}
-    >
-      <span className="min-w-0 flex-1 truncate">
-        {title}
-        {subtitle === undefined || subtitle === null ? null : (
-          <span className="text-muted-foreground ml-2 font-normal">
-            {subtitle}
-          </span>
-        )}
-      </span>
-      {detail === undefined ? null : (
-        <span className="text-muted-foreground shrink-0 font-normal tabular-nums">
-          {detail}
-        </span>
-      )}
-      <Check
-        aria-hidden
-        className={selected ? "size-4 shrink-0" : "size-4 shrink-0 opacity-0"}
-      />
-    </Item>
-  </li>
-);
-
-const SourceGroup = ({
-  heading,
-  children,
-}: {
-  heading: string;
-  children: ReactNode;
-}) => (
-  <section aria-label={heading} className="flex flex-col gap-1">
-    <h3 className={`${selectionPickerSectionTitleClass} px-3`}>{heading}</h3>
-    <ul className="flex flex-col">{children}</ul>
-  </section>
-);
-
-const SourcesSkeleton = () => (
-  <div className="flex flex-col gap-4 px-3 py-2" aria-busy>
-    <Skeleton variant="text" className="h-3.5 w-3/5" />
-    <Skeleton variant="text" className="h-3.5 w-2/5" />
-    <Skeleton variant="text" className="h-3.5 w-1/2" />
-  </div>
-);
-
-const SourceList = ({
-  day,
-  plans,
-  pastPlans,
-  templates,
-  search,
-  selected,
-  onSelect,
-}: {
-  day: string;
-  plans: readonly DatedPlan[];
-  pastPlans: readonly DatedPlan[];
-  templates: readonly PlanTemplate[];
-  search: string;
-  selected: PlanSource | null;
-  onSelect: (source: PlanSource) => void;
-}) => {
-  const searching = search !== "";
-  const suggestions = searching ? [] : suggestPlanSources(pastPlans, day);
-  const suggestedIds = new Set(suggestions.map(({ plan }) => plan.id));
-  const shownTemplates = templates.filter(({ name }) =>
-    matchesSearchText(search, name)
-  );
-  const shownPlans = plans.filter(
-    (dated) =>
-      !suggestedIds.has(dated.plan.id) &&
-      (!searching || matchesPlanSearch(dated, search))
-  );
-  const rowProps = (source: PlanSource) => ({
-    selected: selected !== null && sameSource(source, selected),
-    onSelect: () => {
-      onSelect(source);
-    },
-  });
-
-  return (
-    <>
-      {searching ? null : (
-        <SourceGroup heading="Suggested">
-          {suggestions.map(({ reason, ...dated }) => (
-            <SourceRow
-              key={dated.plan.id}
-              title={reason}
-              subtitle={datedPlanLabel(dated)}
-              detail={planDayLabel(dated.day)}
-              {...rowProps({ kind: "plan", id: dated.plan.id })}
-            />
-          ))}
-          <SourceRow title="Blank plan" {...rowProps(BLANK)} />
-        </SourceGroup>
-      )}
-      {shownTemplates.length === 0 ? null : (
-        <SourceGroup heading="Templates">
-          {shownTemplates.map(({ id, name }) => (
-            <SourceRow
-              key={id}
-              title={name}
-              {...rowProps({ kind: "template", id })}
-            />
-          ))}
-        </SourceGroup>
-      )}
-      {shownPlans.length === 0 ? null : (
-        <SourceGroup heading="Plans">
-          {shownPlans.map((dated) => (
-            <SourceRow
-              key={dated.plan.id}
-              title={datedPlanLabel(dated) ?? "Untitled"}
-              detail={planDayLabel(dated.day)}
-              {...rowProps({ kind: "plan", id: dated.plan.id })}
-            />
-          ))}
-        </SourceGroup>
-      )}
-      {searching && shownTemplates.length + shownPlans.length === 0 ? (
-        <p className="text-muted-foreground px-3 py-6 text-center">
-          No matches
-          <NoResultsNotice />
-        </p>
-      ) : null}
-    </>
-  );
-};
-
-const SourceSearch = ({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) => (
-  <InputGroup>
-    <InputGroupAddon>
-      <Search />
-    </InputGroupAddon>
-    <InputGroupInput
-      enterKeyHint="search"
-      autoCapitalize="none"
-      autoCorrect="off"
-      spellCheck={false}
-      value={value}
-      placeholder="Start from…"
-      aria-label="Search templates and plans to start from"
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-      onKeyDown={(event) => {
-        // Enter ends a search; it must not create the plan.
-        if (event.key === "Enter") {
-          event.preventDefault();
-        }
-      }}
-    />
-  </InputGroup>
-);
-
 const spotsOf = (usual: UsualSpots | null) =>
   usual?.teams.flatMap(({ spots }) => spots) ?? [];
+
+/** How many plans to make at once, set beside the first one's date. */
+const PlanCountField = ({
+  id,
+  count,
+  onChange,
+}: {
+  id: string;
+  count: number;
+  onChange: (count: number) => void;
+}) => (
+  <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+    <FieldLabel htmlFor={id}>How many plans</FieldLabel>
+    <NativeSelect
+      id={id}
+      value={String(count)}
+      onChange={(event) => {
+        onChange(Number(event.target.value));
+      }}
+    >
+      {PLAN_COUNTS.map((option) => (
+        <NativeSelectOption key={option} value={String(option)}>
+          {option}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  </div>
+);
 
 /** Whether the new plans get the spots recent plans filled. */
 const UsualSpotsField = ({
@@ -278,7 +92,7 @@ const UsualSpotsField = ({
   return (
     <label
       htmlFor={id}
-      className="flex items-center gap-3 text-sm max-md:px-4 pointer-coarse:min-h-11"
+      className="flex items-center gap-3 text-sm pointer-coarse:min-h-11"
     >
       <Checkbox
         id={id}
@@ -345,10 +159,8 @@ const NewPlanForm = ({
   const [serviceTypeId, setServiceTypeId] = useState(initialServiceTypeId);
   const [choices, setChoices] = useState<Choices>({});
   const [dateOpen, setDateOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
-  const search = useDeferredValue(searchValue).trim();
-  const { history, plans, pastPlans, plannedDays, day, reachingBack } =
-    useEarlierPlans(serviceTypeId, choices.day);
+  const earlier = useEarlierPlans(serviceTypeId, choices.day);
+  const { history, pastPlans, plannedDays, day, reachingBack } = earlier;
   const templates = usePlanTemplates(serviceTypeId);
   const createPlans = useCreatePlans();
   const takeBack = useTakeBackPlans();
@@ -360,17 +172,15 @@ const NewPlanForm = ({
   const dayTaken = plannedDays.includes(day);
 
   const suggested = defaultPlanSource(pastPlans, day, count);
-  const suggestedSource: PlanSource =
-    suggested === undefined ? BLANK : { kind: "plan", id: suggested.plan.id };
-  // A search hides the suggestions, so nothing is chosen until the person picks a match.
-  const source =
-    choices.source ?? (searchValue.trim() === "" ? suggestedSource : null);
-  const loading = history.isPending || templates.isPending;
+  const source: PlanSource =
+    choices.source ??
+    (suggested === undefined
+      ? { kind: "blank" }
+      : { kind: "plan", id: suggested.plan.id });
   // The suggestion can still change while earlier plans load, so don't create from it yet.
   const ready =
-    !loading &&
-    (choices.source !== undefined || !reachingBack) &&
-    source !== null;
+    choices.source !== undefined ||
+    (!history.isPending && !templates.isPending && !reachingBack);
 
   const submit = () => {
     if (!ready) {
@@ -381,7 +191,7 @@ const NewPlanForm = ({
         serviceTypeId,
         dates: days,
         source: source.kind === "blank" ? undefined : source,
-        spots: opensSpots ? spotsOf(usual) : [],
+        spots: opensSpots && count > 1 ? spotsOf(usual) : [],
       },
       {
         onSuccess: ({ created, error, unfinished }) => {
@@ -469,13 +279,10 @@ const NewPlanForm = ({
     >
       <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>New plan</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>
-          Copies the order and notes. No one is scheduled.
-        </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
       <div className="flex min-h-0 flex-col gap-4 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4">
-        <div className="grid grid-cols-2 gap-3 max-[19rem]:*:col-span-2 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
-          <Field className="max-md:col-span-2">
+        {serviceTypes.length > 1 ? (
+          <Field>
             <FieldLabel htmlFor={`${id}-service`}>Service</FieldLabel>
             <NativeSelect
               id={`${id}-service`}
@@ -484,7 +291,6 @@ const NewPlanForm = ({
               onChange={(event) => {
                 setServiceTypeId(event.target.value);
                 setChoices({});
-                setSearchValue("");
               }}
             >
               {serviceTypes.map((serviceType) => (
@@ -494,35 +300,26 @@ const NewPlanForm = ({
               ))}
             </NativeSelect>
           </Field>
-          <DatePickerField
-            id={`${id}-date`}
-            label={churchOccasion(day) ?? "Date"}
-            value={day}
-            open={dateOpen}
-            onOpenChange={setDateOpen}
-            onChange={(nextDay) => {
-              setChoices((current) => ({ ...current, day: nextDay }));
+        ) : null}
+        <DatePickerField
+          id={`${id}-date`}
+          label={churchOccasion(day) ?? "Date"}
+          value={day}
+          more={count - 1}
+          open={dateOpen}
+          onOpenChange={setDateOpen}
+          onChange={(nextDay) => {
+            setChoices((current) => ({ ...current, day: nextDay }));
+          }}
+        >
+          <PlanCountField
+            id={`${id}-count`}
+            count={count}
+            onChange={(nextCount) => {
+              setChoices((current) => ({ ...current, count: nextCount }));
             }}
           />
-          <Field>
-            <FieldLabel htmlFor={`${id}-count`}>How many</FieldLabel>
-            <NativeSelect
-              id={`${id}-count`}
-              className="w-full"
-              value={String(count)}
-              onChange={(event) => {
-                const nextCount = Number(event.target.value);
-                setChoices((current) => ({ ...current, count: nextCount }));
-              }}
-            >
-              {PLAN_COUNTS.map((option) => (
-                <NativeSelectOption key={option} value={String(option)}>
-                  {option}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        </div>
+        </DatePickerField>
         {dayTaken ? (
           <output className="text-muted-foreground -mt-2 text-sm">
             There’s already a plan on {planDayLabel(day)}.
@@ -533,70 +330,27 @@ const NewPlanForm = ({
             {planDaysLabel(days)}
           </output>
         ) : null}
-        <SourceSearch
-          value={searchValue}
-          onChange={(value) => {
-            setSearchValue(value);
-            if (value.trim() !== "") {
-              setChoices(({ source: _source, ...others }) => others);
-            }
+        <NewPlanSourceField
+          id={`${id}-source`}
+          day={day}
+          earlier={earlier}
+          templates={templates}
+          source={source}
+          settled={ready}
+          onSelect={(nextSource) => {
+            setChoices((current) => ({ ...current, source: nextSource }));
           }}
         />
-        <div className="-mx-3 flex h-72 min-h-40 flex-col gap-4 overflow-y-auto overscroll-contain max-md:h-[32svh]">
-          <QueryDataBoundary
-            title="Couldn’t load earlier plans"
-            query={history}
-            className="px-3"
-          >
-            {null}
-          </QueryDataBoundary>
-          <QueryDataBoundary
-            title="Couldn’t load templates"
-            query={templates}
-            className="px-3"
-          >
-            {null}
-          </QueryDataBoundary>
-          {loading ? (
-            <SourcesSkeleton />
-          ) : (
-            <SourceList
-              day={day}
-              plans={plans}
-              pastPlans={pastPlans}
-              templates={templates.data ?? []}
-              search={search}
-              selected={source}
-              onSelect={(nextSource) => {
-                setChoices((current) => ({ ...current, source: nextSource }));
-              }}
-            />
-          )}
-          {history.hasNextPage ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="self-center"
-              disabled={history.isFetchingNextPage}
-              onClick={() => {
-                void history.fetchNextPage();
-              }}
-            >
-              {history.isFetchingNextPage
-                ? "Loading plans…"
-                : "Load earlier plans"}
-            </Button>
-          ) : null}
-        </div>
+        {count > 1 ? (
+          <UsualSpotsField
+            id={`${id}-spots`}
+            usual={usual}
+            checked={opensSpots}
+            disabled={createPlans.isPending}
+            onChange={setOpensSpots}
+          />
+        ) : null}
       </div>
-      <UsualSpotsField
-        id={`${id}-spots`}
-        usual={usual}
-        checked={opensSpots}
-        disabled={createPlans.isPending}
-        onChange={setOpensSpots}
-      />
       <ResponsiveDialogFooter>
         <Button type="submit" disabled={!ready || createPlans.isPending}>
           {createPlans.isPending ? <Spinner /> : null}

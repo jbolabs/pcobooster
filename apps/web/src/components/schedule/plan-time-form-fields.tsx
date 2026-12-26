@@ -4,6 +4,7 @@ import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-t
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { format } from "date-fns";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   formatCalendarDay,
@@ -37,6 +38,10 @@ interface DatePickerFieldProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChange: (dateKey: string) => void;
+  /** How many later dates come with this one. */
+  more?: number;
+  /** Shown under the calendar. */
+  children?: ReactNode;
 }
 
 export const DatePickerField = ({
@@ -47,6 +52,8 @@ export const DatePickerField = ({
   open,
   onOpenChange,
   onChange,
+  more = 0,
+  children,
 }: DatePickerFieldProps) => {
   const selectedDate = parseCalendarDay(value);
   const year = Number(format(selectedDate ?? currentDate(), "yyyy"));
@@ -68,6 +75,9 @@ export const DatePickerField = ({
         >
           <span className="truncate">
             {selectedDate ? format(selectedDate, "MMM d, yyyy") : "Select date"}
+            {more > 0 ? (
+              <span className="text-muted-foreground"> and {more} more</span>
+            ) : null}
           </span>
           <HugeiconsIcon
             icon={UnfoldMoreIcon}
@@ -97,6 +107,7 @@ export const DatePickerField = ({
               onOpenChange(false);
             }}
           />
+          {children}
         </ResponsivePopoverContent>
       </ResponsivePopover>
     </Field>
