@@ -12,6 +12,7 @@ import { PersonHighlightProvider } from "@/components/schedule/person-highlight"
 import { ShareWeeksButton } from "@/components/schedule/share-weeks";
 import {
   WeeksScopeSelect,
+  WeeksSteps,
   WeeksViewTabs,
 } from "@/components/schedule/weeks-controls";
 import {
@@ -198,12 +199,26 @@ const WeeksHeader = ({
 export const WeeksPage = ({
   serviceTypeId,
   view,
+  from,
 }: {
   serviceTypeId: string;
   view: WeeksView;
+  /** The day the weeks start from; the next ones when absent. */
+  from: string | undefined;
 }) => {
-  const { weeks, plansQuery, error, isRetrying, retryFailed } =
-    useWeeks(serviceTypeId);
+  const {
+    weeks,
+    earlier,
+    later,
+    isPending,
+    plansQuery,
+    error,
+    isRetrying,
+    retryFailed,
+    // Who hasn't answered is about the next weeks, wherever the grid is.
+  } = useWeeks(serviceTypeId, {
+    from: view === "unanswered" ? undefined : from,
+  });
   const controls = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
@@ -352,7 +367,14 @@ export const WeeksPage = ({
             weeks={
               repeat === null ? weeks : withReviewedSeats(weeks, reviewWeeks)
             }
-            isPending={plansQuery.isPending}
+            isPending={isPending}
+            steps={
+              <WeeksSteps
+                earlier={earlier}
+                later={later}
+                disabled={reviewing}
+              />
+            }
             fill={{
               reviewing,
               seatsFor,

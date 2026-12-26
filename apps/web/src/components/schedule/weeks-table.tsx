@@ -1,4 +1,5 @@
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
+import type { ReactNode } from "react";
 
 import { PhoneSideScroll } from "@/components/page-shell";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
@@ -61,6 +62,7 @@ export const WeeksTable = ({
   weeks,
   isPending,
   teamIds,
+  steps,
   fill,
 }: {
   serviceTypeId: string;
@@ -70,6 +72,8 @@ export const WeeksTable = ({
   isPending: boolean;
   /** The only teams to show and count; every team when absent. */
   teamIds?: ReadonlySet<string>;
+  /** Goes to earlier and later weeks, in the grid's empty corner. */
+  steps?: ReactNode;
   fill?: WeeksFill;
 }) => {
   const { canScheduleTeam } = usePlanControls(serviceTypeId);
@@ -124,6 +128,7 @@ export const WeeksTable = ({
                     <span className="sr-only">
                       {view === "people" ? "Person" : "Position"}
                     </span>
+                    {steps}
                   </th>
                   {shown.map((week, index) => (
                     <th
@@ -143,7 +148,7 @@ export const WeeksTable = ({
               {buildWeeksGrid(shown.map(({ groups }) => groups)).map((team) =>
                 view === "people" ? (
                   <WeeksPeopleTeam
-                    key={team.teamId}
+                    key={`${team.teamId}:${weeks[0]?.plan.id}`}
                     serviceTypeId={serviceTypeId}
                     teamId={team.teamId}
                     teamName={team.teamName}
@@ -152,7 +157,7 @@ export const WeeksTable = ({
                   />
                 ) : (
                   <WeeksTeam
-                    key={team.teamId}
+                    key={`${team.teamId}:${weeks[0]?.plan.id}`}
                     serviceTypeId={serviceTypeId}
                     team={team}
                     weeks={weeks}

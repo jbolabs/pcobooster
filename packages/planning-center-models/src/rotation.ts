@@ -33,9 +33,11 @@ const startsApart = (a: DatedPlan, b: DatedPlan, weeks: number): number =>
 export const rotationSource = (
   coming: DatedPlan,
   pastPlans: readonly DatedPlan[],
-  rotation: Rotation
+  rotation: Rotation,
+  /** Weeks to look back; more for a day far ahead, whose last turns haven't happened yet. */
+  reachWeeks = ROTATION_REACH_WEEKS
 ): DatedPlan | null => {
-  for (let weeks = 1; weeks <= ROTATION_REACH_WEEKS; weeks += 1) {
+  for (let weeks = 1; weeks <= reachWeeks; weeks += 1) {
     const day = addCalendarDaysToDayKey(coming.day, -weeks * DAYS_IN_WEEK);
     const isTheirTurn =
       rotation === "month"
