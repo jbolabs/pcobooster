@@ -3,10 +3,12 @@ import type { NativeStackNavigationOptions } from "expo-router";
 import type { ReactNode } from "react";
 
 import { colors } from "../design/colors";
+import { headerOptions } from "./header-options";
 import { tabRootOptions } from "./tab-root-options";
 
 /** Every tab's native stack: canvas content, ink header items, minimal back buttons. */
 const stackOptions: NativeStackNavigationOptions = {
+  ...headerOptions,
   contentStyle: { backgroundColor: colors.surfaceCanvas },
   headerBackButtonDisplayMode: "minimal",
   headerShadowVisible: false,

@@ -1,15 +1,14 @@
 import type { NativeStackNavigationOptions } from "expo-router";
 
 import { colors } from "../design/colors";
+import { largeTitleOptions } from "./header-options";
 
 /** A tab root's title: large, over the canvas, collapsing into the bar as content scrolls. */
 export const tabRootOptions = (
   title: string
 ): NativeStackNavigationOptions => ({
+  ...largeTitleOptions,
   title,
-  headerLargeTitleEnabled: true,
-  headerLargeTitleShadowVisible: false,
   headerLargeTitleStyle: { color: colors.ink },
   headerTitleStyle: { color: colors.ink },
-  headerTransparent: true,
 });
