@@ -1,4 +1,3 @@
-import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { weeksChoices } from "@pcobooster/planning-center-models/weeks-lineup";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +15,7 @@ import { ChoiceRow } from "./lineup-review";
 import { loadWeeksCandidates } from "./lineup-weeks";
 import { ReadStatus } from "./read-status";
 import type { PlanIds } from "./reads";
+import { filledSeat } from "./replaceable-spot";
 import type { FilledSpot } from "./replaceable-spot";
 
 /** The people who could take someone's place, best first. */
@@ -31,15 +31,7 @@ export const ReplacementChoices = ({
   const context = useProductClient();
   const cache = useQueryClient();
   const timeZone = useOrgTimeZone();
-  const seat: OpenRosterSeat = {
-    key: JSON.stringify([ids.planId, position.teamId, position.id]),
-    planId: ids.planId,
-    teamId: position.teamId,
-    teamName,
-    positionId: position.id,
-    positionName: position.name,
-    timePreferenceOptionId: position.timePreferenceOptionId ?? null,
-  };
+  const seat = filledSeat(ids.planId, position, teamName);
   const query = useQuery({
     queryKey: [context.scope, "lineupCandidates", "replace", seat.key],
     queryFn: async () =>

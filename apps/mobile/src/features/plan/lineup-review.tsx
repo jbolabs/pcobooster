@@ -142,20 +142,25 @@ export const ChoiceRow = ({
   );
 };
 
+/** Stands where a person's picture would. */
+export const OpenSeatMark = () => (
+  <View style={styles.open}>
+    <View style={StyleSheet.absoluteFill}>
+      <DashedCircle
+        size={32}
+        lineWidth={1}
+        dash={3}
+        gap={2.5}
+        color={colors.inkTertiary}
+      />
+    </View>
+    <Glyph symbol="addPerson" size={14} color={colors.inkSecondary} />
+  </View>
+);
+
 const LeftOpen = ({ children }: { children: ReactNode }) => (
   <>
-    <View style={styles.open}>
-      <View style={StyleSheet.absoluteFill}>
-        <DashedCircle
-          size={32}
-          lineWidth={1}
-          dash={3}
-          gap={2.5}
-          color={colors.inkTertiary}
-        />
-      </View>
-      <Glyph symbol="addPerson" size={14} color={colors.inkSecondary} />
-    </View>
+    <OpenSeatMark />
     {children}
   </>
 );

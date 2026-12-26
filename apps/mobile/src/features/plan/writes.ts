@@ -1,13 +1,17 @@
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
-import type { ScheduleAssignInput } from "@pcobooster/contracts/http/schedule";
+import type {
+  ScheduleAssignInput,
+  ScheduleRemoveInput,
+} from "@pcobooster/contracts/http/schedule";
 import {
   addPosition,
   emptyPosition,
   withPosition,
 } from "@pcobooster/planning-center-models/add-position";
 import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
+import type { DateChange } from "@pcobooster/planning-center-models/date-changes";
 import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import { applyPlanItemDraft } from "@pcobooster/planning-center-models/plan-item-order";
 import type { KeyChange } from "@pcobooster/planning-center-models/plan-leaders";
@@ -26,11 +30,14 @@ import {
   restoreRosterPerson,
 } from "./assign-person";
 import type { AssignPerson, RosterPersonLocation } from "./assign-person";
-import { assignmentKey } from "./assignment";
+import { assignmentKey, rosterAssignment } from "./assignment";
 import type { AssignmentIdentity, RosterAssignment } from "./assignment";
+import { sendMove, sendTrade } from "./change-date-requests";
 import { PlanContentWriter } from "./content-writes";
 import type { ItemCreate } from "./content-writes";
 import { HeldWrite } from "./held-write";
+import { JointRequest } from "./joint-request";
+import type { SendPart } from "./joint-request";
 import { OptimisticList } from "./optimistic-list";
 import {
   requireSavedRequestIds,
@@ -86,6 +93,20 @@ interface AssignmentState {
     | { kind: "unresolved" }
     | { kind: "absent" };
 }
+
+interface AssignOptions {
+  held?: HeldWrite;
+  /** Who they replace, taken off in the same request. */
+  replaced?: AssignmentState;
+  /** How the request goes out, when it changes another plan too. */
+  send?: SendPart<ScheduleAssignInput>;
+}
+
+const asAssignPerson = (person: FilledPositionPerson): AssignPerson => ({
+  id: person.personId ?? person.id,
+  fullName: person.name,
+  photoThumbnailUrl: person.photoThumbnailUrl ?? null,
+});
 
 interface PersonContext {
   personId?: string;
@@ -547,15 +568,31 @@ export class PlanWriter {
     return outcome === "saved";
   }
 
+  private readonly sendAssign: SendPart<ScheduleAssignInput> = async (
+    input
+  ) => {
+    const { data } = await this.client.run((api) =>
+      api.schedule.assign({ params: input, payload: input })
+    );
+    return data;
+  };
+
+  private readonly sendRemoval: SendPart<ScheduleRemoveInput> = async (
+    input
+  ) => {
+    await this.client.run((api) =>
+      api.schedule.remove({ params: input, query: input })
+    );
+    return {};
+  };
+
   /** Someone already on the position counts as scheduled, as Planning Center's answer does. */
   async assign(
     person: AssignPerson,
     position: TeamPosition,
     teamName: string,
     oneOff: boolean,
-    held?: HeldWrite,
-    /** Who they replace, taken off in the same request. */
-    replaced?: AssignmentState
+    { held, replaced, send = this.sendAssign }: AssignOptions = {}
   ): Promise<AssignResult> {
     const current = this.cache
       .getQueryData<TeamPositionGroup[]>(this.key)
@@ -653,7 +690,6 @@ export class PlanWriter {
           }
         };
         try {
-          const targetClientNative3 = this.client;
           const inputNative3 = {
             ...this.ids,
             personId: person.id,
@@ -664,22 +700,27 @@ export class PlanWriter {
             oneOff,
           };
           requireSavedRequestIds(inputNative3);
-          const result = await targetClientNative3.run((api) =>
-            api.schedule.assign({
-              params: inputNative3,
-              payload:
-                replaces === undefined
-                  ? inputNative3
-                  : { ...inputNative3, replaces },
-            })
+          const answer = await send(
+            replaces === undefined
+              ? inputNative3
+              : { ...inputNative3, replaces }
           );
+          if (answer === null) {
+            state.transport = { kind: "absent" };
+            return "skipped";
+          }
           replacedIsOff();
-          state.transport = { kind: "saved", id: result.data.id };
-          this.placeholders.land(optimisticId, result.data.id);
+          const { id } = answer;
+          if (id === undefined) {
+            state.transport = { kind: "unresolved" };
+            return "saved";
+          }
+          state.transport = { kind: "saved", id };
+          this.placeholders.land(optimisticId, id);
 
           state.location = {
             ...state.location,
-            person: { ...state.location.person, planPersonId: result.data.id },
+            person: { ...state.location.person, planPersonId: id },
           };
         } catch (error) {
           state.transport = { kind: "absent" };
@@ -809,7 +850,7 @@ export class PlanWriter {
   ): HeldWrite {
     return this.hold(
       async (held) =>
-        (await this.assign(person, position, teamName, false, held)) ===
+        (await this.assign(person, position, teamName, false, { held })) ===
         "scheduled"
     );
   }
@@ -827,16 +868,86 @@ export class PlanWriter {
         return false;
       }
       return (
-        (await this.assign(
-          person,
-          position,
-          teamName,
-          false,
+        (await this.assign(person, position, teamName, false, {
           held,
-          replaced
-        )) === "scheduled"
+          replaced,
+        })) === "scheduled"
       );
     });
+  }
+
+  /**
+   * Gives someone another date, trading with whoever has it, in one request. Load the other
+   * plan's positions first. Either plan's next write sends it.
+   */
+  changeDateWithUndo(
+    assignment: RosterAssignment,
+    { position, teamName }: { position: TeamPosition; teamName: string },
+    other: PlanWriter,
+    change: Pick<DateChange, "position" | "person">
+  ): HeldWrite {
+    const held = new HeldWrite();
+    const themselves = asAssignPerson(assignment.person);
+    const save = async () => {
+      if (change.person === null) {
+        const joint = new JointRequest(
+          async (
+            leaves: { planId: string; planPersonId: string },
+            input: ScheduleAssignInput
+          ) => await sendMove(this.client, leaves, input)
+        );
+        await Promise.all(
+          [
+            this.remove(assignment, held, joint.sendFirst),
+            other.assign(themselves, change.position, teamName, false, {
+              held,
+              send: joint.sendSecond,
+            }),
+          ].map(async (part) => {
+            await part;
+            joint.close();
+          })
+        );
+        return;
+      }
+      const own = this.assignment(assignment);
+      const theirs = other.assignment(
+        rosterAssignment(other.ids, change.position, change.person)
+      );
+      if (own === undefined || theirs === undefined) {
+        return;
+      }
+      const joint = new JointRequest(
+        async (first: ScheduleAssignInput, second: ScheduleAssignInput) =>
+          await sendTrade(this.client, first, second)
+      );
+      await Promise.all(
+        [
+          this.assign(
+            asAssignPerson(change.person),
+            position,
+            teamName,
+            false,
+            { held, replaced: own, send: joint.sendFirst }
+          ),
+          other.assign(themselves, change.position, teamName, false, {
+            held,
+            replaced: theirs,
+            send: joint.sendSecond,
+          }),
+        ].map(async (part) => {
+          await part;
+          joint.close();
+        })
+      );
+    };
+    void (async () => {
+      await save();
+      held.undo();
+    })();
+    this.held = held;
+    other.held = held;
+    return held;
   }
 
   /**
@@ -850,7 +961,9 @@ export class PlanWriter {
     changes: readonly LeaderKeyChange[]
   ): HeldWrite {
     return this.hold(async (held) => {
-      const assigned = this.assign(person, position, teamName, false, held);
+      const assigned = this.assign(person, position, teamName, false, {
+        held,
+      });
       const saves = await Promise.all([
         assigned,
         ...changes.map(async ({ item, change: { arrangement, key } }) => {
@@ -900,7 +1013,8 @@ export class PlanWriter {
 
   async remove(
     assignment: RosterAssignment,
-    held?: HeldWrite
+    held?: HeldWrite,
+    send: SendPart<{ planId: string; planPersonId: string }> = this.sendRemoval
   ): Promise<boolean> {
     const state = this.assignment(assignment);
     if (state === undefined || state.transport.kind === "absent") {
@@ -933,16 +1047,15 @@ export class PlanWriter {
         if (savedId === undefined) {
           return "skipped";
         }
-        const targetClientNative5 = this.client;
         const inputNative5 = {
           ...this.ids,
           planPersonId: savedId,
           ...personContext(state.location.person),
         };
         requireSavedRequestIds(inputNative5);
-        await targetClientNative5.run((api) =>
-          api.schedule.remove({ params: inputNative5, query: inputNative5 })
-        );
+        if ((await send(inputNative5)) === null) {
+          return "skipped";
+        }
         this.removedAssignmentIds.add(savedId);
         state.transport = { kind: "absent" };
         return "saved";
