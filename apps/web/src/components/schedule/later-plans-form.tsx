@@ -16,11 +16,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { DatedPlan } from "@/hooks/use-plans-after";
 import type { LoadFailure } from "@/lib/load-failure";
+import { cn } from "@/lib/utils";
 
 export interface LaterPlanRow {
   readonly plan: DatedPlan;
   /** What saving would do there; null until it is known. */
   readonly effect: string | null;
+  /** Whether the effect is worth a second look before saving. */
+  readonly isWarning?: boolean;
   readonly checked: boolean;
   /** Whether there is anything to save there. */
   readonly canChoose: boolean;
@@ -88,7 +91,13 @@ export const LaterPlansForm = ({
         )}
         <ul className="flex flex-col" aria-busy={loading}>
           {rows.map(
-            ({ plan: { id, sortDate }, effect, checked, canChoose }) => (
+            ({
+              plan: { id, sortDate },
+              effect,
+              isWarning = false,
+              checked,
+              canChoose,
+            }) => (
               <li key={id}>
                 <Label className="min-h-11">
                   <Checkbox
@@ -111,7 +120,14 @@ export const LaterPlansForm = ({
                       <Skeleton variant="text" className="h-3.5 w-28" />
                     )
                   ) : (
-                    <span className="text-muted-foreground line-clamp-1 text-right leading-normal font-normal tabular-nums">
+                    <span
+                      className={cn(
+                        "line-clamp-1 text-right leading-normal font-normal tabular-nums",
+                        isWarning
+                          ? "text-status-scheduled"
+                          : "text-muted-foreground"
+                      )}
+                    >
                       {effect}
                     </span>
                   )}
