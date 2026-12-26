@@ -26,6 +26,14 @@ interface NoteChange {
   readonly content: string;
 }
 
+/** The plan a song was moved to, and which of its services, when it holds several. */
+export interface SongMove {
+  readonly serviceTypeId: string;
+  readonly planId: string;
+  readonly timeId: string | null;
+  readonly dateLabel: string;
+}
+
 /** One change to a run sheet, kept so it can be made to take back another. */
 export type PlanChange =
   /** Put the item back where it was in `order`. */
@@ -35,9 +43,10 @@ export type PlanChange =
   /** Put a song in the item in place of the one it has. */
   | { kind: "song"; itemId: string; to: PlannedSong }
   | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
-  | { kind: "remove"; itemId: string }
+  /** With `to`, the song goes to that plan rather than away. */
+  | { kind: "remove"; itemId: string; to?: SongMove }
   /** Possible only until the removal reaches Planning Center. */
-  | { kind: "restore"; itemId: string };
+  | { kind: "restore"; itemId: string; to?: SongMove };
 
 export type HistoryDirection = "undo" | "redo";
 
@@ -148,14 +157,14 @@ export const stepOf = (
     case "restore": {
       const { itemId } = change;
       return removedItemIds.has(itemId)
-        ? { itemId, change, inverse: { kind: "remove", itemId } }
+        ? { itemId, change, inverse: { ...change, kind: "remove" } }
         : null;
     }
     case "remove": {
       const { itemId } = change;
       return find(itemId) === undefined
         ? null
-        : { itemId, change, inverse: { kind: "restore", itemId } };
+        : { itemId, change, inverse: { ...change, kind: "restore" } };
     }
     default: {
       return null;

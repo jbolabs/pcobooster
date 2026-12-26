@@ -203,6 +203,31 @@ describe("the run sheet's undo history", () => {
     expect(step?.inverse).toMatchObject({ note: { content: "Pads out" } });
   });
 
+  it("sends a moved song to the same plan again on redo", () => {
+    const history = createPlanHistory();
+    const to = {
+      serviceTypeId: "sunday",
+      planId: "jan-10",
+      timeId: null,
+      dateLabel: "Jan 10",
+    };
+    history.record({ kind: "restore", itemId: "first", to });
+
+    take(history, "undo", plan, new Set(["first"]));
+    const again = take(history, "redo", [songItem("Goodness")]);
+
+    expect(again?.change).toStrictEqual({
+      kind: "remove",
+      itemId: "first",
+      to: {
+        serviceTypeId: "sunday",
+        planId: "jan-10",
+        timeId: null,
+        dateLabel: "Jan 10",
+      },
+    });
+  });
+
   it("can try a refused undo again", () => {
     const history = createPlanHistory();
     history.record({
