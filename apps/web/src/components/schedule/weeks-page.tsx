@@ -184,45 +184,60 @@ const WeeksHeader = ({
   onFill: () => void;
   onRepeat: () => void;
 }) => (
-  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+  // On a phone, two rows: whose weeks and what to do with them, then the views.
+  <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-md:gap-2">
     <h1 className="sr-only">Weeks</h1>
-    <div className="flex min-w-0 items-center gap-2 max-md:w-full">
+    <div
+      className={
+        review === null
+          ? "flex min-w-0 items-center gap-2 max-md:contents"
+          : "flex min-w-0 items-center max-md:w-full"
+      }
+    >
       <WeeksScopeSelect scope={serviceTypeId} />
       {review === null ? (
-        <SetsLink serviceTypeId={serviceTypeId}>
-          <ListMusic aria-hidden />
-          Sets
-        </SetsLink>
+        <div className="max-md:order-2">
+          <SetsLink serviceTypeId={serviceTypeId}>
+            <ListMusic aria-hidden />
+            <span className="max-md:sr-only">Sets</span>
+          </SetsLink>
+        </div>
       ) : null}
     </div>
     {review ?? (
-      <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
+      <div className="flex flex-wrap items-center gap-2 max-md:contents">
         {canRepeat ? (
           <Button type="button" variant="secondary" onClick={onRepeat}>
             <Repeat aria-hidden />
             <span className="max-md:sr-only">Repeat</span>
           </Button>
         ) : null}
-        <OpenUsualSpots
-          serviceTypeId={serviceTypeId}
-          plans={emptyPlans}
-          place="weeks"
-        />
+        <div className="empty:hidden max-md:order-3">
+          <OpenUsualSpots
+            serviceTypeId={serviceTypeId}
+            plans={emptyPlans}
+            place="weeks"
+          />
+        </div>
         {openCount === 0 ? null : (
           <Button type="button" variant="secondary" onClick={onFill}>
-            <Sparkles aria-hidden />
+            <Sparkles aria-hidden className="max-md:hidden" />
             Fill {openCount}
             <span className="max-md:sr-only"> open</span>
           </Button>
         )}
         {view === "unanswered" ? null : (
-          <ShareWeeksButton
-            serviceTypeId={serviceTypeId}
-            view={view}
-            weeks={weeks}
-          />
+          <div className="empty:hidden max-[22rem]:order-2">
+            <ShareWeeksButton
+              serviceTypeId={serviceTypeId}
+              view={view}
+              weeks={weeks}
+            />
+          </div>
         )}
-        <WeeksViewTabs view={view} />
+        <div className="max-md:order-1">
+          <WeeksViewTabs view={view} />
+        </div>
       </div>
     )}
   </header>
