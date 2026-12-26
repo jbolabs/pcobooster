@@ -6,6 +6,10 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
+import {
+  besideDetailOptions,
+  largeTitleOptions,
+} from "../../app-shell/large-title-options";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { searchHint } from "../../app-shell/search-hint";
 import {
@@ -419,7 +423,7 @@ export const PeopleHome = () => {
       <Stack.Screen
         options={{
           // A title that collapsed with the list would move the detail beside it.
-          headerLargeTitleEnabled: !beside,
+          ...(beside ? besideDetailOptions : largeTitleOptions),
           headerSearchBarOptions: {
             placeholder: searchHint(
               "Search people",

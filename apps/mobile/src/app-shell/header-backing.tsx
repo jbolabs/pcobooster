@@ -19,9 +19,8 @@ const styles = StyleSheet.create({
 });
 
 /**
- * The canvas behind a header that content scrolls under, so rows don't show through it or the
- * clock. It follows the header natively as its large title and search field come and go. Render it
- * after the screen: iOS collapses a large title with the first scroll view.
+ * The canvas behind a small header that content scrolls under, so rows don't show through it or
+ * the clock. Not for a large title, which it would hide: those use `largeTitleOptions`.
  */
 export const HeaderBacking = () => {
   const headerHeight = useAnimatedHeaderHeight();

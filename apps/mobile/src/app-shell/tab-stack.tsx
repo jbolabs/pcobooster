@@ -16,7 +16,7 @@ const stackOptions: NativeStackNavigationOptions = {
   title: "",
 };
 
-/** Screens without their own header color run under the header, which needs the canvas behind it. */
+/** Screens without a header color run under a clear header, which needs the canvas behind it. */
 const screenLayout = ({
   children,
   options,

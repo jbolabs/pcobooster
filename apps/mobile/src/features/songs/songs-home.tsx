@@ -10,6 +10,10 @@ import {
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
+import {
+  besideDetailOptions,
+  largeTitleOptions,
+} from "../../app-shell/large-title-options";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
 import { failureMessage } from "../../app-shell/queries";
 import { searchHint } from "../../app-shell/search-hint";
@@ -431,7 +435,7 @@ export const SongsHome = () => {
       <Stack.Screen
         options={{
           // A title that collapsed with the list would move the detail beside it.
-          headerLargeTitleEnabled: !model.beside,
+          ...(model.beside ? besideDetailOptions : largeTitleOptions),
           headerSearchBarOptions: showsControls
             ? {
                 placeholder: searchHint(

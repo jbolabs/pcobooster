@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
+import { largeTitleOptions } from "../../app-shell/large-title-options";
 import { EmptyState } from "../../components/empty-state";
 import { LoadingOrOffline, OfflineNotice } from "../../components/offline";
 import { PillButton } from "../../components/pill-button";
@@ -242,10 +243,8 @@ export const SongDetailScreen = () => {
     <>
       <Stack.Screen
         options={{
+          ...largeTitleOptions,
           title: model.title ?? "Song",
-          headerLargeTitleEnabled: true,
-          headerLargeTitleShadowVisible: false,
-          headerTransparent: true,
           unstable_headerRightItems: () =>
             headerItems(model, openChart, () => {
               toasts.showError("Couldn’t copy the song title.");
