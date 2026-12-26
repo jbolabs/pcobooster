@@ -82,7 +82,7 @@ describe("lineup rules", () => {
     expect(isTemporary({ ...position, source: undefined })).toBeFalsy();
   });
 
-  it("updates filled counts without changing requested open slots", () => {
+  it("updates filled counts, and reopens a spot only when someone is removed", () => {
     const [confirmed] = editRosterPerson(groups, identity, "confirmed")[0]
       .positions;
     expect(confirmed.filledConfirmedCount).toBe(1);
@@ -92,9 +92,12 @@ describe("lineup rules", () => {
       editRosterPerson(groups, identity, "pending")[0].positions[0]
         .filledPendingCount
     ).toBe(1);
-    for (const action of ["declined", "remove"] as const) {
+    for (const [action, open] of [
+      ["declined", 1],
+      ["remove", 2],
+    ] as const) {
       const [removed] = editRosterPerson(groups, identity, action)[0].positions;
-      expect(removed.neededCount).toBe(1);
+      expect(removed.neededCount).toBe(open);
       expect(removed.filledPeople).toStrictEqual([]);
       expect(removed.filledPendingCount).toBe(0);
     }
