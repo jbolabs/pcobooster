@@ -48,3 +48,14 @@ export const practiceTracks = (
         left.name.localeCompare(right.name, undefined, { numeric: true })
     );
 };
+
+/**
+ * The recording the player shows. One in use stays when a late schedule brings another to the
+ * front; before that it's the one carried on from an earlier song, else the first.
+ */
+export const shownTrack = (
+  tracks: readonly PlanFile[],
+  inUseId: string | null,
+  startOn: PlanFile | null
+): PlanFile | undefined =>
+  tracks.find((file) => file.id === inUseId) ?? startOn ?? tracks[0];

@@ -40,6 +40,7 @@ import {
   seekTrack,
   setTrackRate,
 } from "./track-audio";
+import { shownTrack } from "./tracks";
 
 /** Often enough that a loop turns around on the beat. */
 const TIME_UPDATE_SECONDS = 0.1;
@@ -329,11 +330,9 @@ export const TrackPlayer = ({
   startOn: PlanFile | null;
   onChoose: (track: PlanFile) => void;
 }) => {
-  // Once a recording is in use, one that comes to the front of the list doesn't replace it.
   const [inUseId, setInUseId] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
-  const track =
-    tracks.find((file) => file.id === inUseId) ?? startOn ?? tracks[0];
+  const track = shownTrack(tracks, inUseId, startOn);
   if (track === undefined) {
     return null;
   }

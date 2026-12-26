@@ -25,6 +25,9 @@ appId: com.pcobooster.ios
 - assertVisible: "Glory Rising - Demo in G · In G"
 - takeScreenshot: practice-recordings
 - tapOn: "Glory Rising - Tenor"
+# The player grows once the recording is ready, which moves the next-song button.
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     id: "set-next"
 - extendedWaitUntil:

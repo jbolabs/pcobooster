@@ -2,7 +2,7 @@ import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { practiceTracks } from "./tracks";
+import { practiceTracks, shownTrack } from "./tracks";
 
 const song: PlanItem = {
   id: "4",
@@ -93,5 +93,20 @@ describe(practiceTracks, () => {
       "Demo in Bb.mp3",
       "Original Mix",
     ]);
+  });
+});
+
+describe(shownTrack, () => {
+  const demo = file("Demo");
+  const alto = file("Alto");
+
+  it("keeps the recording in use when the reader's own part comes to the front", () => {
+    expect(shownTrack([demo], null, null)?.name).toBe("Demo");
+    expect(shownTrack([alto, demo], "Demo", null)?.name).toBe("Demo");
+  });
+
+  it("offers the part carried on from an earlier song, else the first", () => {
+    expect(shownTrack([demo, alto], null, alto)?.name).toBe("Alto");
+    expect(shownTrack([alto, demo], null, null)?.name).toBe("Alto");
   });
 });
