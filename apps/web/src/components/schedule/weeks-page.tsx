@@ -143,11 +143,13 @@ const WeeksHeader = ({
             <span className="max-md:sr-only"> open</span>
           </Button>
         )}
-        <PrintWeeksButton
-          serviceTypeId={serviceTypeId}
-          view={view}
-          weeks={weeks}
-        />
+        {view === "unanswered" ? null : (
+          <PrintWeeksButton
+            serviceTypeId={serviceTypeId}
+            view={view}
+            weeks={weeks}
+          />
+        )}
         <WeeksViewTabs view={view} />
       </div>
     )}

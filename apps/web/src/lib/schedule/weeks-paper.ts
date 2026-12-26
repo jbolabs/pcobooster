@@ -6,7 +6,7 @@ import { buildWeeksPeople } from "@pcobooster/planning-center-models/weeks-peopl
 import type { WeeksPeopleRow } from "@pcobooster/planning-center-models/weeks-people";
 
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
-import type { WeeksView } from "@/lib/weeks-view";
+import type { WeeksGridView } from "@/lib/weeks-view";
 
 export interface PaperEntry {
   readonly key: string;
@@ -74,7 +74,7 @@ const personRow = ({ person, cells }: WeeksPeopleRow): PaperRow => ({
  * week down. People come by name, so each finds their own row.
  */
 export const buildWeeksPaper = (
-  view: WeeksView,
+  view: WeeksGridView,
   plans: readonly (readonly TeamPositionGroup[])[]
 ): PaperTeam[] =>
   buildWeeksGrid(plans).flatMap(({ teamId, teamName, rows }) => {
