@@ -87,7 +87,8 @@ export const foldUsuallyOpen = (
       const now = filledCount(position);
       const needed = neededOf(position);
       const added = Math.max(0, now + needed - asked);
-      const open = Math.min(needed, Math.max(0, filled - now) + added);
+      // People past what is usual are on the added spots, so those close as they fill.
+      const open = Math.min(needed, Math.max(0, filled + added - now));
       return open === needed
         ? position
         : {

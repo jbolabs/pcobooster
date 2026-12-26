@@ -20,6 +20,7 @@ import { useMemo } from "react";
 
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePastPlans } from "@/hooks/use-plan-sources";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import type { ReviewWeek, WeekPlan } from "@/hooks/use-weeks";
 import { createSavedAnswerCache } from "@/lib/saved-answer-cache";
@@ -67,6 +68,7 @@ export const useWeeksRepeat = (
   repeat: WeeksRepeat | null
 ) => {
   const orgTimeZone = useOrganizationTimeZone();
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
   const weeks = repeat?.weeks ?? NO_WEEKS;
   const [first] = weeks;
   const dayOf = (dateKey: string) =>
@@ -114,11 +116,16 @@ export const useWeeksRepeat = (
       const planIds = sourcePlanIds.split(",");
       for (const { plan, dateKey, groups = [] } of weeks) {
         const roster = rosters[planIds.indexOf(plan.id)] ?? [];
-        for (const group of roster.filter(hasPeople)) {
-          teamNames.set(group.teamId, group.teamName);
+        for (const group of roster) {
+          if (hasPeople(group) && canScheduleTeam(group.teamId)) {
+            teamNames.set(group.teamId, group.teamName);
+          }
         }
         const seats = earlierTeamSeats(plan.id, roster, groups).filter(
-          ({ seat }) => teamId === null || seat.teamId === teamId
+          ({ seat }) =>
+            teamId === null
+              ? canScheduleTeam(seat.teamId)
+              : seat.teamId === teamId
         );
         for (const { seat, person } of seats) {
           if (person !== null) {
@@ -141,7 +148,7 @@ export const useWeeksRepeat = (
         .map(([id, name]) => ({ id, name }))
         .toSorted((a, b) => a.name.localeCompare(b.name)),
     };
-  }, [isLoading, rosters, sourcePlanIds, teamId, weeks]);
+  }, [canScheduleTeam, isLoading, rosters, sourcePlanIds, teamId, weeks]);
 
   const error = history.error ?? failed[0]?.error ?? null;
   return {
