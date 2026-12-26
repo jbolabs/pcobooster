@@ -99,4 +99,39 @@ describe(visitTrailOf, () => {
     const { trail } = openAt("/people/12");
     expect(trail.stepsUpTo("/people")).toBeNull();
   });
+
+  it("gives a plan's tab its row and scroll back when switching to it again", () => {
+    const { history, trail } = openAt("/services/5/plans/9/plan");
+    trail.keep("plan.row", "42");
+    const left = trail.scrollKeyOf(history.location);
+    history.replace("/services/5/plans/9/times");
+    expect(trail.scrollKeyOf(history.location) === left).toBeFalsy();
+    history.replace("/services/5/plans/9/plan");
+    expect(trail.isReturn()).toBeTruthy();
+    expect(trail.read("plan.row")).toBe("42");
+    expect(trail.scrollKeyOf(history.location) === left).toBeTruthy();
+  });
+
+  it("opens a plan's other tab afresh", () => {
+    const { history, trail } = openAt("/services/5/plans/9/plan");
+    trail.keep("plan.row", "42");
+    history.replace("/services/5/plans/9/times");
+    expect(trail.isReturn()).toBeFalsy();
+    expect(trail.read("plan.row") ?? "fresh").toBe("fresh");
+  });
+
+  it("opens a plan's tab at its top after another page or for another position", () => {
+    const { history, trail } = openAt("/services/5/plans/9/plan");
+    trail.keep("plan.row", "42");
+    visit(history, "/services", "/services/5/plans/9/plan");
+    expect(trail.read("plan.row") ?? "fresh").toBe("fresh");
+    visit(
+      history,
+      "/services/5/plans/9/assign?positionId=1",
+      "/services/5/plans/9/assign?positionId=2"
+    );
+    expect(trail.isReturn()).toBeFalsy();
+    visit(history, "/services/5/plans/9/assign?positionId=1");
+    expect(trail.isReturn()).toBeTruthy();
+  });
 });
