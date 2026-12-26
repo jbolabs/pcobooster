@@ -64,6 +64,7 @@ export const AddSongs = ({
         songs={open ? pasted : null}
         serviceTypeId={paletteProps.serviceTypeId}
         planSongIds={paletteProps.planSongIds}
+        canAddToLibrary={canAddToLibrary}
         onAdd={onAddList}
         onClose={() => {
           setPasted(null);

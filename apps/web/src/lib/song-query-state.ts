@@ -70,5 +70,8 @@ export const settleSongCreation = (queryClient: QueryClient) => {
   void queryClient.invalidateQueries({
     queryKey: [queryKeys.songSearch("")[0]],
   });
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.writtenSong([])[0]],
+  });
   void queryClient.invalidateQueries({ queryKey: queryKeys.songSuggestions() });
 };

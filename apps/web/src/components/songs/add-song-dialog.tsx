@@ -23,7 +23,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useCreateSong } from "@/hooks/use-chord-chart-song";
+import { newLibrarySong, useCreateSong } from "@/hooks/use-chord-chart-song";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useSongSearch } from "@/hooks/use-song-search";
 import { loadFailureOf } from "@/lib/load-failure";
@@ -191,14 +191,7 @@ export const AddSongDialog = ({
           onOpenChange(false);
           setFields(EMPTY_FIELDS);
           if (onChoose !== undefined) {
-            onChoose({
-              id: song.id,
-              title: song.title,
-              author: song.author,
-              themes: "",
-              hidden: false,
-              lastScheduledAt: null,
-            });
+            onChoose(newLibrarySong(song));
             return;
           }
           void navigate({
