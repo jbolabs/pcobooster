@@ -7,6 +7,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { useIsOnline, usePullToRefresh } from "../../app-shell/connection";
+import { searchHint } from "../../app-shell/search-hint";
 import { useSession } from "../../app-shell/session";
 import { EmptyState } from "../../components/empty-state";
 import { InfoBanner } from "../../components/info-banner";
@@ -272,7 +273,10 @@ export const ServicesHome = () => {
       <Stack.Screen
         options={{
           headerSearchBarOptions: {
-            placeholder: "Search plans, series, or dates",
+            placeholder: searchHint(
+              "Search plans",
+              "Search plans, series, or dates"
+            ),
             hideWhenScrolling: true,
             onChangeText: (event) => {
               agenda.setSearchText(event.nativeEvent.text);

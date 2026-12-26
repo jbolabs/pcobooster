@@ -6,7 +6,12 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { useFeatures } from "../../app-shell/features";
+import {
+  besideDetailOptions,
+  largeTitleOptions,
+} from "../../app-shell/header-options";
 import { listPaneStyle } from "../../app-shell/list-pane-style";
+import { searchHint } from "../../app-shell/search-hint";
 import {
   NothingSelected,
   TwoPane,
@@ -268,7 +273,7 @@ const emptyCopy = (model: PeopleDashboardModel) => {
       title: "Nothing needs attention",
       description: model.isLoadingSample
         ? "No one so far. Schedules are still loading."
-        : "No one loaded has a reply waiting, a check-in, or an open slot.",
+        : "No one loaded has a reply waiting, a check-in, or an open spot.",
     };
   }
   return { title: "No one here", description: "No one is on these teams." };
@@ -418,9 +423,12 @@ export const PeopleHome = () => {
       <Stack.Screen
         options={{
           // A title that collapsed with the list would move the detail beside it.
-          headerLargeTitleEnabled: !beside,
+          ...(beside ? besideDetailOptions : largeTitleOptions),
           headerSearchBarOptions: {
-            placeholder: "Search people, teams, or roles",
+            placeholder: searchHint(
+              "Search people",
+              "Search people, teams, or roles"
+            ),
             hideWhenScrolling: true,
             onChangeText: (event) => {
               model.setSearchText(event.nativeEvent.text);

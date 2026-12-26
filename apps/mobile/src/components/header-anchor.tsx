@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
 /**
  * The spot behind a header button, for iPad's share window to point at: header buttons are native,
  * so no view of ours is in one. Render it after the content of a screen that runs under its
- * header, as every screen does without a `headerStyle`.
+ * header, as every screen does without `solidHeaderOptions`.
  */
 export const HeaderAnchor = ({
   ref,

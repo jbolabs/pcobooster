@@ -45,16 +45,16 @@ const styles = StyleSheet.create({
   step: { width: 32, alignItems: "center" },
 });
 
-const SlotCount = ({ slot }: { slot: ResolvedSlot }) => (
-  <AppText
-    font="footnote"
-    weight="semibold"
-    tabular
-    numberOfLines={1}
-  >{`${filled(slot.position)}/${filled(slot.position) + allOpenSlots(slot.position)}`}</AppText>
-);
+const SlotCount = ({ slot }: { slot: ResolvedSlot }) => {
+  const spots = filled(slot.position) + allOpenSlots(slot.position);
+  return (
+    <AppText font="footnote" weight="semibold" tabular numberOfLines={1}>
+      {`${spots} ${spots === 1 ? "spot" : "spots"}`}
+    </AppText>
+  );
+};
 
-/** The slot's filled and needed count, with buttons for those who can change how many. */
+/** How many spots the position has, with buttons for those who can change how many. */
 export const SlotStepper = ({
   slot,
   writer,
@@ -67,7 +67,7 @@ export const SlotStepper = ({
   canSchedule ? (
     <View style={styles.stepper}>
       <Pressable
-        accessibilityLabel="Remove open slot"
+        accessibilityLabel="Remove open spot"
         accessibilityRole="button"
         disabled={!canRemoveSlot(slot.position)}
         onPress={() => {
@@ -82,7 +82,7 @@ export const SlotStepper = ({
       </Pressable>
       <SlotCount slot={slot} />
       <Pressable
-        accessibilityLabel="Add open slot"
+        accessibilityLabel="Add open spot"
         accessibilityRole="button"
         disabled={!canAddSlot(slot.position)}
         onPress={() => {

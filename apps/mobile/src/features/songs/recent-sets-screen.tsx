@@ -13,6 +13,7 @@ import {
 import { accountHeaderItem } from "../../app-shell/account-button";
 import { usePullToRefresh } from "../../app-shell/connection";
 import { failureMessage } from "../../app-shell/queries";
+import { searchHint } from "../../app-shell/search-hint";
 import { EmptyState } from "../../components/empty-state";
 import { PillButton } from "../../components/pill-button";
 import { SectionHeader } from "../../components/section-header";
@@ -127,7 +128,9 @@ export const RecentSetsScreen = () => {
   const refreshControl = <RefreshControl {...pull} />;
   const { serviceTypeId, serviceTypes, timeZone } = model;
   const current = serviceTypes.find(({ id }) => id === serviceTypeId);
-  const { search, searchBar } = useViewSearch("Search sets, series, or dates");
+  const { search, searchBar } = useViewSearch(
+    searchHint("Search sets", "Search sets, series, or dates")
+  );
   const wanted = (plans: readonly DatedPlan[]) =>
     plans.filter((plan) => matchesSet(plan, search, timeZone));
   const sections: { title: string; data: readonly DatedPlan[] }[] = [

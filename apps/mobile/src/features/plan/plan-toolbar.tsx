@@ -8,10 +8,10 @@ import {
   View,
 } from "react-native";
 
+import { solidHeaderOptions } from "../../app-shell/header-options";
 import { isPad } from "../../app-shell/is-pad";
 import { Glyph } from "../../components/glyph";
 import { AppText } from "../../design/app-text";
-import { colors } from "../../design/colors";
 import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { planMenuItems } from "./plan-menu-items";
 import type { PlanSegment } from "./reads";
@@ -135,7 +135,7 @@ const toolbarOptions = ({
   rightItems?: NativeStackNavigationOptions["unstable_headerRightItems"];
 }): NativeStackNavigationOptions => ({
   title: "",
-  headerStyle: { backgroundColor: colors.surfaceCanvas },
+  ...solidHeaderOptions,
   headerBackVisible: true,
   unstable_headerLeftItems: () =>
     isPad
