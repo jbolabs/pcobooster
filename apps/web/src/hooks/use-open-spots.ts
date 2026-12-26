@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { inTurn } from "@/lib/in-turn";
 import { savedTeamPositions } from "@/lib/plan-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
 import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
@@ -13,60 +14,116 @@ import { productClient } from "@/product-client";
 const spotsLabel = (count: number): string =>
   `${count} ${count === 1 ? "spot" : "spots"}`;
 
-interface Opened {
+interface OpenedOnPlan {
+  readonly planId: string;
+  /** The records made, for Undo to take back. */
   readonly ids: readonly string[];
   readonly count: number;
+  /** The positions to try again there. */
+  readonly failed: readonly UsualSpot[];
 }
 
-const NOTHING: Opened = { ids: [], count: 0 };
+/** Everything opened on each plan so far, with what is left to try again. */
+const addAttempt = (
+  before: readonly OpenedOnPlan[],
+  attempt: readonly OpenedOnPlan[]
+): OpenedOnPlan[] =>
+  attempt.map((now) => {
+    const earlier = before.find(({ planId }) => planId === now.planId);
+    return earlier === undefined
+      ? now
+      : {
+          ...now,
+          ids: [...earlier.ids, ...now.ids],
+          count: earlier.count + now.count,
+        };
+  });
+
+const hasFailed = ({ failed }: OpenedOnPlan): boolean => failed.length > 0;
+
+const countOpened = (opened: readonly OpenedOnPlan[]): number =>
+  opened.reduce((sum, { count }) => sum + count, 0);
 
 /**
- * Opens spots on a plan and offers one Undo for all of them. `onOpened` runs once every spot is
- * open and the plan shows them; until then `failed` holds the positions to try again.
+ * Opens the same spots on one plan or several and offers one Undo for all of them. `onOpened`
+ * runs once every spot is open and the plans show them; until then `unfinished` holds the
+ * plans to try again.
  */
 export const useOpenSpots = (
-  plan: { serviceTypeId: string; planId: string },
+  {
+    serviceTypeId,
+    planIds,
+  }: { serviceTypeId: string; planIds: readonly string[] },
   onOpened: () => void
 ) => {
   const queryClient = useQueryClient();
   /** Everything opened from here, kept across a retry so Undo covers it all. */
-  const [opened, setOpened] = useState(NOTHING);
-  const [failed, setFailed] = useState<readonly UsualSpot[]>([]);
-  const refresh = async () => {
+  const [opened, setOpened] = useState<readonly OpenedOnPlan[]>([]);
+  const refresh = async (planId: string) => {
     savedTeamPositions.clear();
     await queryClient.invalidateQueries({
-      queryKey: queryKeys.teamPositions(plan.serviceTypeId, plan.planId, null),
+      queryKey: queryKeys.teamPositions(serviceTypeId, planId, null),
     });
   };
 
-  const close = async (ids: readonly string[]) => {
-    try {
-      await closeSpots(productClient, plan, ids);
-    } catch {
+  const close = async (plans: readonly OpenedOnPlan[]) => {
+    const { failed } = await inTurn(plans, async ({ planId, ids }) => {
+      await closeSpots(productClient, { serviceTypeId, planId }, ids);
+    });
+    if (failed.length > 0) {
       toast.error("Couldn’t undo. Some spots are still open.");
     }
-    await refresh();
+    await Promise.all(
+      plans.map(async ({ planId }) => {
+        await refresh(planId);
+      })
+    );
+  };
+
+  const openOn = async (
+    planId: string,
+    spots: readonly UsualSpot[]
+  ): Promise<OpenedOnPlan> => {
+    const left = opened.find((plan) => plan.planId === planId)?.failed;
+    const leftIds = new Set(left?.map(({ positionId }) => positionId));
+    const result = await openSpots(
+      productClient,
+      { serviceTypeId, planId },
+      left === undefined
+        ? spots
+        : spots.filter(({ positionId }) => leftIds.has(positionId))
+    );
+    await refresh(planId);
+    return {
+      planId,
+      ids: result.openedIds,
+      count: result.openedCount,
+      failed: result.failed,
+    };
   };
 
   const mutation = useMutation({
-    mutationKey: [...scheduleMutationKey, "open-spots", plan.planId],
+    mutationKey: [...scheduleMutationKey, "open-spots", ...planIds],
+    // `openOn` answers with what failed, so every plan is among the done ones.
     mutationFn: async (spots: readonly UsualSpot[]) => {
-      const result = await openSpots(productClient, plan, spots);
-      await refresh();
-      return result;
+      const { done } = await inTurn(
+        planIds,
+        async (planId) => await openOn(planId, spots)
+      );
+      return done.map(({ result }) => result);
     },
-    onSuccess: (result) => {
-      const ids = [...opened.ids, ...result.openedIds];
-      const count = opened.count + result.openedCount;
-      setOpened({ ids, count });
-      setFailed(result.failed);
-      if (result.failed.length > 0) {
+    onSuccess: (attempt) => {
+      const all = addAttempt(opened, attempt);
+      setOpened(all);
+      const notOpened = countSpots(all.flatMap((plan) => plan.failed));
+      if (notOpened > 0) {
         // The rows say which, but the dialog may be closed by now.
-        toast.error(`Couldn’t open ${spotsLabel(countSpots(result.failed))}`);
+        toast.error(`Couldn’t open ${spotsLabel(notOpened)}`);
         return;
       }
       onOpened();
-      if (ids.length === 0) {
+      const count = countOpened(all);
+      if (count === 0) {
         toast("These spots were already open");
         return;
       }
@@ -75,11 +132,11 @@ export const useOpenSpots = (
         action: {
           label: "Undo",
           onClick: () => {
-            void close(ids);
+            void close(all);
           },
         },
       });
     },
   });
-  return { ...mutation, failed };
+  return { ...mutation, unfinished: opened.filter(hasFailed) };
 };

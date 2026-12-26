@@ -21,9 +21,11 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useMutateOnce } from "@/hooks/use-mutate-once";
 import { useOpenSpots } from "@/hooks/use-open-spots";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useUsualSpots } from "@/hooks/use-usual-spots";
 import { listNames } from "@/lib/list-names";
 import { isUpcoming } from "@/lib/schedule/upcoming";
+import { weekDateLabels } from "@/lib/schedule/week-date-labels";
 
 const SpotRow = ({
   spot,
@@ -69,19 +71,40 @@ const SpotRow = ({
   );
 };
 
+/** A plan with no positions yet. */
+export interface EmptyPlan {
+  readonly planId: string;
+  /** The plan's sort instant as an ISO string. */
+  readonly dateKey: string;
+}
+
 const UsualSpotsForm = ({
   spots: { teams, splitTeamNames },
-  plan,
+  serviceTypeId,
+  plans,
   onClose,
 }: {
   spots: UsualSpots;
-  plan: { serviceTypeId: string; planId: string };
+  serviceTypeId: string;
+  plans: readonly EmptyPlan[];
   onClose: () => void;
 }) => {
   const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
-  const open = useOpenSpots(plan, onClose);
+  const open = useOpenSpots(
+    { serviceTypeId, planIds: plans.map(({ planId }) => planId) },
+    onClose
+  );
+  const orgTimeZone = useOrganizationTimeZone();
   const openOnce = useMutateOnce(open);
-  const failedIds = new Set(open.failed.map(({ positionId }) => positionId));
+  const failedByPlan = new Map(
+    open.unfinished.map(({ planId, failed }) => [
+      planId,
+      new Set(failed.map(({ positionId }) => positionId)),
+    ])
+  );
+  const failedIds = new Set(
+    [...failedByPlan.values()].flatMap((positionIds) => [...positionIds])
+  );
   // After a failure only what is left is offered: the rest is on the plan.
   const shown = teams.flatMap((team) => {
     const spots = team.spots.filter(
@@ -92,7 +115,17 @@ const UsualSpotsForm = ({
   const chosen = shown.flatMap(({ spots }) =>
     spots.filter(({ positionId }) => !leftOut.has(positionId))
   );
-  const count = countSpots(chosen);
+  const plansLeft =
+    failedByPlan.size === 0
+      ? plans
+      : plans.filter(({ planId }) => failedByPlan.has(planId));
+  const count = countSpots(
+    plansLeft.flatMap(({ planId }) =>
+      chosen.filter(
+        ({ positionId }) => failedByPlan.get(planId)?.has(positionId) !== false
+      )
+    )
+  );
 
   return (
     <form
@@ -106,6 +139,17 @@ const UsualSpotsForm = ({
     >
       <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>Usual spots</ResponsiveDialogTitle>
+        {plans.length === 1 ? null : (
+          <ResponsiveDialogDescription>
+            {listNames(
+              weekDateLabels(
+                plansLeft.map(({ dateKey }) => dateKey),
+                orgTimeZone,
+                "monthDay"
+              )
+            )}
+          </ResponsiveDialogDescription>
+        )}
         {splitTeamNames.length === 0 ? null : (
           <ResponsiveDialogDescription>
             Leaves out {listNames(splitTeamNames)}, scheduled by service time.
@@ -154,47 +198,54 @@ const UsualSpotsForm = ({
   );
 };
 
-/** On a plan with no positions, opens the ones recent plans filled, to review first. */
-export const UsualSpotsButton = ({
-  groups,
+/** Opens the spots recent plans filled on plans with no positions, to review first. */
+export const OpenUsualSpots = ({
   serviceTypeId,
-  planId,
-  dateKey,
+  plans,
+  place,
 }: {
-  groups: readonly TeamPositionGroup[] | undefined;
   serviceTypeId: string;
-  planId: string;
-  dateKey: string | null;
+  /** The plans to open them on; none hides the button. */
+  plans: readonly EmptyPlan[];
+  /** The next step on a plan, or one of several actions in Weeks. */
+  place: "plan" | "weeks";
 }) => {
-  const canOpen =
-    groups?.length === 0 && dateKey !== null && isUpcoming(dateKey);
-  const spots = useUsualSpots(serviceTypeId, canOpen);
+  const spots = useUsualSpots(serviceTypeId, plans.length > 0);
   const count = countSpots(spots?.teams.flatMap((team) => team.spots) ?? []);
   const [open, setOpen] = useState(false);
-  /** The spots as they were on opening, since the plan has positions once some are saved. */
-  const [offered, setOffered] = useState<UsualSpots | null>(null);
+  /** The offer as it was on opening, since plans have positions once some are saved. */
+  const [offer, setOffer] = useState<{
+    spots: UsualSpots;
+    plans: readonly EmptyPlan[];
+  } | null>(null);
 
   return (
     <>
-      {count > 0 ? (
+      {count > 0 && spots !== null ? (
         <Button
           type="button"
-          className="flex-1 md:flex-none"
+          variant={place === "plan" ? "default" : "secondary"}
+          className={place === "plan" ? "flex-1 md:flex-none" : undefined}
           onClick={() => {
-            setOffered(spots);
+            setOffer({ spots, plans });
             setOpen(true);
           }}
         >
           <ListPlus aria-hidden />
-          {`Open ${count} usual ${count === 1 ? "spot" : "spots"}`}
+          {place === "plan" ? (
+            `Open ${count} usual ${count === 1 ? "spot" : "spots"}`
+          ) : (
+            <span className="max-md:sr-only">Open usual spots</span>
+          )}
         </Button>
       ) : null}
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent desktopClassName="sm:max-w-md">
-          {open && offered !== null ? (
+          {open && offer !== null ? (
             <UsualSpotsForm
-              spots={offered}
-              plan={{ serviceTypeId, planId }}
+              spots={offer.spots}
+              serviceTypeId={serviceTypeId}
+              plans={offer.plans}
               onClose={() => {
                 setOpen(false);
               }}
@@ -205,3 +256,28 @@ export const UsualSpotsButton = ({
     </>
   );
 };
+
+const NO_PLANS: readonly EmptyPlan[] = [];
+
+/** On a plan with no positions, opens the ones recent plans filled. */
+export const UsualSpotsButton = ({
+  groups,
+  serviceTypeId,
+  planId,
+  dateKey,
+}: {
+  groups: readonly TeamPositionGroup[] | undefined;
+  serviceTypeId: string;
+  planId: string;
+  dateKey: string | null;
+}) => (
+  <OpenUsualSpots
+    serviceTypeId={serviceTypeId}
+    plans={
+      groups?.length === 0 && dateKey !== null && isUpcoming(dateKey)
+        ? [{ planId, dateKey }]
+        : NO_PLANS
+    }
+    place="plan"
+  />
+);
