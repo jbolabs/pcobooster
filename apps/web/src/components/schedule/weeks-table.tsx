@@ -242,6 +242,7 @@ export const WeeksTable = ({
                       renderCell={({
                         week,
                         position,
+                        unusedPosition,
                         conflicts,
                         awayIds,
                         cover,
@@ -251,6 +252,7 @@ export const WeeksTable = ({
                           serviceTypeId={serviceTypeId}
                           week={week}
                           position={position}
+                          unusedPosition={unusedPosition}
                           canSchedule={canScheduleTeam(team.teamId)}
                           conflicts={conflicts}
                           awayIds={awayIds}

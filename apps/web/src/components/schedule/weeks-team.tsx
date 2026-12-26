@@ -1,4 +1,5 @@
 import { weekConflicts } from "@pcobooster/client/team-away";
+import { emptyPosition } from "@pcobooster/planning-center-models/add-position";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { splitUsuallyOpen } from "@pcobooster/planning-center-models/weeks-grid";
 import type {
@@ -38,6 +39,8 @@ export const WeeksTeam = ({
   renderCell: (cell: {
     week: WeekPlan;
     position: TeamPosition | null;
+    /** The row's position with nobody on it, for a week that doesn't use it. */
+    unusedPosition: TeamPosition | null;
     conflicts: ReturnType<typeof weekConflicts> | undefined;
     /** Everyone on the team who is away that week; undefined until that is known. */
     awayIds: ReadonlySet<string> | undefined;
@@ -69,31 +72,40 @@ export const WeeksTeam = ({
   const { rows, usuallyOpenRows, usuallyOpenCount } = splitUsuallyOpen(
     team.rows
   );
-  const renderRow = (row: WeeksGridRow, usuallyOpen: boolean) => (
-    <tr key={usuallyOpen ? `${row.key}:usually-open` : row.key}>
-      <th
-        scope="row"
-        className={`${positionColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
-      >
-        {row.positionName}
-      </th>
-      {weeks.map((week, index) => (
-        <td
-          key={week.plan.id}
-          className={`${weekColumnClassName} border-border/60 border-t py-1`}
+  const renderRow = (row: WeeksGridRow, usuallyOpen: boolean) => {
+    const used = row.cells.find((cell) => cell !== null);
+    return (
+      <tr key={usuallyOpen ? `${row.key}:usually-open` : row.key}>
+        <th
+          scope="row"
+          className={`${positionColumnClassName} bg-card border-border/60 border-t py-3.5 text-sm font-medium`}
         >
-          {renderCell({
-            week,
-            position: row.cells[index] ?? null,
-            cover: usuallyOpen ? null : coverOf(week, row.cells[index] ?? null),
-            conflicts: conflicts[index],
-            awayIds: awayIds[index],
-            usuallyOpen,
-          })}
-        </td>
-      ))}
-    </tr>
-  );
+          {row.positionName}
+        </th>
+        {weeks.map((week, index) => (
+          <td
+            key={week.plan.id}
+            className={`${weekColumnClassName} border-border/60 border-t py-1`}
+          >
+            {renderCell({
+              week,
+              position: row.cells[index] ?? null,
+              unusedPosition:
+                usuallyOpen || used === undefined
+                  ? null
+                  : emptyPosition({ ...used, teamName: team.teamName }),
+              cover: usuallyOpen
+                ? null
+                : coverOf(week, row.cells[index] ?? null),
+              conflicts: conflicts[index],
+              awayIds: awayIds[index],
+              usuallyOpen,
+            })}
+          </td>
+        ))}
+      </tr>
+    );
+  };
   return (
     <tbody>
       <WeeksTeamHeading

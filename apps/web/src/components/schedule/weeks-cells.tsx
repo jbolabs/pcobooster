@@ -3,6 +3,7 @@ import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { EarlierPerson } from "@pcobooster/planning-center-models/lineup-suggestions";
 import {
   openBeyondDeclines,
+  openSlotCount,
   usesRoster,
 } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
@@ -16,7 +17,7 @@ import type {
 } from "@pcobooster/planning-center-models/types";
 import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
 import { Link } from "@tanstack/react-router";
-import { CircleAlert, UserPlus } from "lucide-react";
+import { CircleAlert, Plus, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
@@ -53,6 +54,8 @@ import type { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
+import { canReplaceOn } from "@/lib/schedule/upcoming";
 
 const FilledPerson = ({
   serviceTypeId,
@@ -225,6 +228,11 @@ const DeclinedPerson = ({
       <DeclinedPersonContent person={person} size="sm" replaceable={false} />
     </Item>
   );
+
+const isUnused = (position: TeamPosition): boolean =>
+  openSlotCount(position) === 0 &&
+  (position.filledPeople ?? []).length === 0 &&
+  (position.declinedPeople ?? []).length === 0;
 
 type WeeksReview = ReturnType<typeof useWeeksReview>;
 
@@ -446,10 +454,29 @@ const ReviewedSeat = ({
   );
 };
 
+/** Nobody is needed or on it, so it only shows a way to add someone where that is wanted. */
+const UnusedSpot = ({ seat }: { seat: PickerSeat }) => (
+  <div className="can-hover:opacity-0 can-hover:hover:opacity-100 can-hover:focus-within:opacity-100 can-hover:has-aria-expanded:opacity-100">
+    <SeatPicker
+      seat={seat}
+      title={seat.position.name}
+      label={`Add to ${seat.position.name}`}
+    >
+      <span
+        aria-hidden
+        className="text-muted-foreground flex size-6 shrink-0 items-center justify-center"
+      >
+        <Plus className="size-3.5" />
+      </span>
+    </SeatPicker>
+  </div>
+);
+
 export const WeekCell = ({
   serviceTypeId,
   week,
   position,
+  unusedPosition,
   canSchedule,
   conflicts,
   awayIds,
@@ -459,6 +486,8 @@ export const WeekCell = ({
   serviceTypeId: string;
   week: WeekPlan;
   position: TeamPosition | null;
+  /** The position to add someone to where the plan doesn't use it; null among those usually open. */
+  unusedPosition: TeamPosition | null;
   /** Whether the viewer can schedule this team; without it the cell is only read. */
   canSchedule: boolean;
   /** Scheduled people who are away that week, by person id. */
@@ -472,6 +501,25 @@ export const WeekCell = ({
 }) => {
   if (week.groups === undefined) {
     return <MissingWeekCell failed={week.failed} />;
+  }
+  const unused = position ?? unusedPosition;
+  if (
+    unused !== null &&
+    (position === null || isUnused(position)) &&
+    canSchedule &&
+    fill?.reviewing !== true &&
+    canReplaceOn({ dateKey: week.dateKey, position: unused })
+  ) {
+    return (
+      <UnusedSpot
+        seat={{
+          serviceTypeId,
+          planId: week.plan.id,
+          dateKey: week.dateKey,
+          position: unused,
+        }}
+      />
+    );
   }
   if (position === null) {
     return null;

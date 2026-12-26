@@ -346,6 +346,38 @@ describe("schedule cache optimism", () => {
     expect(openSlots()).toBe(1);
   });
 
+  it("puts someone on a position the plan doesn’t use yet", () => {
+    const queryClient = createQueryClient();
+    const key = queryKeys.teamPositions("service-type-1", "plan-1", "series-1");
+    queryClient.setQueryData<TeamPositionGroup[]>(key, []);
+
+    optimisticallySchedulePerson(
+      queryClient,
+      {
+        serviceTypeId: "service-type-1",
+        planId: "plan-1",
+        teamId: "team-1",
+        teamName: "Band",
+        positionId: "position-9",
+        positionName: "Percussion",
+      },
+      { id: "person-1", fullName: "Andrew Hinea", photoThumbnailUrl: null },
+      "optimistic-plan-person"
+    );
+
+    expect(
+      queryClient
+        .getQueryData<TeamPositionGroup[]>(key)
+        ?.map(({ teamName, positions }) => [
+          teamName,
+          positions.map(({ name, filledPeople }) => [
+            name,
+            filledPeople?.map(({ name: personName }) => personName),
+          ]),
+        ])
+    ).toStrictEqual([["Band", [["Percussion", ["Andrew Hinea"]]]]]);
+  });
+
   it("moves someone with their answer and times into an open spot, and back when undone", () => {
     const queryClient = createQueryClient();
     const key = queryKeys.teamPositions("service-type-1", "plan-1", null);
