@@ -11,6 +11,7 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { PageCrash } from "@/components/page-crash";
 import { discardApiCachesFromOlderBuilds } from "@/lib/account-scoped-caches";
 import { INTENT_PREFETCH_DWELL_MS } from "@/lib/intent-prefetch";
+import { keepPlaceOnReload } from "@/lib/place-after-reload";
 import { createReadErrorCache } from "@/lib/read-error-analytics";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { browserSessionExpiry } from "@/lib/session-expiry";
@@ -78,6 +79,7 @@ export const getRouter = () => {
   // Follows the browser's history from the first page on. A server's router has none yet.
   if (typeof window !== "undefined") {
     visitTrailOf(router.history);
+    keepPlaceOnReload(router.history);
   }
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
