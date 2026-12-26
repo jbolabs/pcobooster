@@ -4,6 +4,7 @@ import {
   isQueryFresh,
   speculativeQuery,
 } from "@pcobooster/client/query";
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type {
   CandidateDetailsBatch,
   PlanWindowHistoryBatch,
@@ -53,7 +54,6 @@ import {
   useHydrateQueryFromCache,
 } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
-import { windowRostersOf } from "@/lib/window-rosters";
 import { productClient } from "@/product-client";
 
 /**

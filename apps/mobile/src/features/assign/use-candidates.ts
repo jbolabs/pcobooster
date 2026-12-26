@@ -1,3 +1,4 @@
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import { PEOPLE_CANDIDATE_DETAILS_BATCH_SIZE } from "@pcobooster/contracts/people";
 import {
   assembleCandidateList,
@@ -6,6 +7,7 @@ import {
   needsScheduleHistory,
   planCandidateDetailsBatches,
 } from "@pcobooster/planning-center-models/candidate-list";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { useProductClient } from "../../app-shell/queries";
@@ -18,6 +20,7 @@ import type { CandidateSlot } from "./reads";
 
 export const useCandidates = (slot: CandidateSlot | null) => {
   const context = useProductClient();
+  const cache = useQueryClient();
   const request = slot ?? {
     serviceTypeId: "",
     planId: "",
@@ -88,6 +91,7 @@ export const useCandidates = (slot: CandidateSlot | null) => {
     },
     /** Pull to refresh: candidates and history, then the details in turns. */
     refresh: async () => {
+      windowRostersOf(cache).forget();
       await Promise.all([candidates.refetch(), history.refetch()]);
       await Promise.all(details.map(async (query) => await query.refetch()));
     },

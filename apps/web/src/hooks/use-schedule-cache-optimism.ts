@@ -1,3 +1,4 @@
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
   PeopleDashboardMonthDay,
@@ -31,7 +32,6 @@ import {
   clearCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
-import { windowRostersOf } from "@/lib/window-rosters";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
 

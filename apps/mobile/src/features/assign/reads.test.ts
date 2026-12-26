@@ -102,6 +102,7 @@ describe("Assign reads through the product client", () => {
     expect(call).toHaveBeenLastCalledWith("people.planWindowHistory", {
       date: slot.date,
       serviceTypeId: "1101",
+      knownPlanIds: [],
       continuation: {
         plans: [
           {

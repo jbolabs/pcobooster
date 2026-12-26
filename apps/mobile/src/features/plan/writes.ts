@@ -1,3 +1,4 @@
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
@@ -491,6 +492,7 @@ export class PlanWriter {
         this.onError(outcome);
       } finally {
         this.pending.splice(this.pending.indexOf(change), 1);
+        windowRostersOf(this.cache).forget(this.ids.planId);
         transaction.finish(outcome === "saved" ? change.roster : null);
         this.reapply();
       }
