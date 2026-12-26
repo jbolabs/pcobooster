@@ -10,6 +10,12 @@ const replacedPersonSchema = Schema.Struct({
   personId: Schema.optional(requiredId),
 });
 
+/** Another plan the person being assigned gives up. They come off it last. */
+const leftPlanSchema = Schema.Struct({
+  planId: requiredId,
+  planPersonId: requiredId,
+});
+
 export const scheduleAssignInputSchema = Schema.Struct({
   serviceTypeId: requiredId,
   personId: requiredId,
@@ -24,6 +30,7 @@ export const scheduleAssignInputSchema = Schema.Struct({
     Schema.withConstructorDefault(Effect.succeed(false))
   ),
   replaces: Schema.optional(replacedPersonSchema),
+  leaves: Schema.optional(leftPlanSchema),
 });
 export type ScheduleAssignInput = typeof scheduleAssignInputSchema.Type;
 
@@ -48,6 +55,9 @@ export type ScheduleTradeInput = typeof scheduleTradeInputSchema.Type;
 
 /** The reason on the conflict that says the first date changed and the second did not. */
 export const HALF_TRADED = "trade-half-done";
+
+/** The reason on the conflict that says someone is on their new date and still on the old one. */
+export const ON_BOTH_DATES = "on-both-dates";
 
 export const scheduleAssignOutputSchema = Schema.Struct({
   success: Schema.Literal(true),

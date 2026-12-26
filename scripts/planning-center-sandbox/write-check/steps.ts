@@ -752,28 +752,60 @@ const movePosition: Step = {
   },
 };
 
+/** The scratch plan copied to the next day, for steps that need two dates. */
+const secondPlan = async (context: CheckContext): Promise<CheckContext> => {
+  const { app, church, place, scratch } = context;
+  const { id: planId } = await app.run((api) =>
+    api.catalog.createPlan({
+      params: { serviceTypeId: place.serviceTypeId },
+      payload: {
+        date: place.copyDay,
+        source: { kind: "plan", id: scratch.planId },
+      },
+    })
+  );
+  const second: CheckContext = { ...context, scratch: { ...scratch, planId } };
+  // Named at once, so an interrupted run’s leftovers can be recognized.
+  await church.write("PATCH", planPath(second), {
+    type: "Plan",
+    attributes: { title: MARK, reminders_disabled: true },
+  });
+  return second;
+};
+
+const changeDate: Step = {
+  name: "Move someone to another date",
+  run: async (context) => {
+    const { app, church, scratch } = context;
+    const other = await secondPlan(context);
+    const id = await assign(context, "morgan", "Keys");
+    const { data } = await app.run((api) =>
+      api.schedule.assign({
+        params: planParams(other),
+        payload: {
+          personId: sandboxPeople.morgan,
+          teamId: context.place.bandId,
+          positionId: sandboxPositions.keys,
+          oneOff: false,
+          leaves: { planId: scratch.planId, planPersonId: id },
+        },
+      })
+    );
+    const left = await church.list(`${planPath(context)}/team_members`);
+    expectSame(left.length, 0, "People on the old date");
+    const added = required(await member(other, data.id), "moved person");
+    expectSame(relatedId(added, "person"), sandboxPeople.morgan, "Person");
+    await unassign(other, "morgan", data.id);
+    await closeSpots(context, "Keys");
+    return passed;
+  },
+};
+
 const tradeDates: Step = {
   name: "Trade two people’s dates",
   run: async (context) => {
     const { app, church, place, scratch } = context;
-    const plan = await app.run((api) =>
-      api.catalog.createPlan({
-        params: { serviceTypeId: place.serviceTypeId },
-        payload: {
-          date: place.copyDay,
-          source: { kind: "plan", id: scratch.planId },
-        },
-      })
-    );
-    const other: CheckContext = {
-      ...context,
-      scratch: { ...scratch, planId: plan.id },
-    };
-    // Named at once, so an interrupted run’s leftovers can be recognized.
-    await church.write("PATCH", planPath(other), {
-      type: "Plan",
-      attributes: { title: MARK, reminders_disabled: true },
-    });
+    const other = await secondPlan(context);
     const morgan = await assign(context, "morgan", "Keys");
     const jake = await assign(other, "jake", "Keys");
     await app.run((api) =>
@@ -789,7 +821,7 @@ const tradeDates: Step = {
             replaces: { planPersonId: morgan, personId: sandboxPeople.morgan },
           },
           second: {
-            planId: plan.id,
+            planId: other.scratch.planId,
             personId: sandboxPeople.morgan,
             positionId: sandboxPositions.keys,
             replaces: { planPersonId: jake, personId: sandboxPeople.jake },
@@ -1234,6 +1266,7 @@ export const steps: readonly Step[] = [
   spotTime,
   spotsAfterRemoval,
   movePosition,
+  changeDate,
   tradeDates,
   swapPeople,
   swapSong,

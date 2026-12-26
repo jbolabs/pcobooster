@@ -565,6 +565,67 @@ describe("schedule writes", () => {
     );
   });
 
+  describe("changing someone's date", () => {
+    const leaves = { planId: "plan-2", planPersonId: "plan-person-9" };
+
+    it("adds them to the new plan before taking them off the old one", async () => {
+      const { client, recordActivity, create, remove } = setup();
+
+      await expect(
+        client.run((api) =>
+          api.schedule.assign({ params: input, payload: { ...input, leaves } })
+        )
+      ).resolves.toStrictEqual({
+        success: true,
+        data: { id: "plan-person-1" },
+      });
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith("plan-person-9", {
+        serviceTypeId: "service-1",
+        planId: "plan-2",
+        personId: "person-1",
+      });
+      expect(create).toHaveBeenCalledBefore(remove);
+      expect(recordActivity).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          metadata: {
+            planPersonId: "plan-person-1",
+            oneOff: false,
+            leftPlanId: "plan-2",
+            leftPlanPersonId: "plan-person-9",
+          },
+        })
+      );
+    });
+
+    it("leaves them on the old plan when the new one is refused", async () => {
+      const { client, create, remove } = setup();
+      create.mockReturnValueOnce(
+        Effect.fail(
+          new PlanningCenterApiError({ status: 422, message: "Not allowed" })
+        )
+      );
+
+      await expect(
+        client.run((api) =>
+          api.schedule.assign({ params: input, payload: { ...input, leaves } })
+        )
+      ).rejects.toThrow("Planning Center didn’t accept that ch");
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("says so when they are on both", async () => {
+      const { client, remove } = setup();
+      remove.mockReturnValueOnce(missingPlanPerson());
+
+      await expect(
+        client.run((api) =>
+          api.schedule.assign({ params: input, payload: { ...input, leaves } })
+        )
+      ).rejects.toMatchObject({ _tag: "Conflict", reason: "on-both-dates" });
+    });
+  });
+
   describe("trading dates", () => {
     /** Person-1 and person-9 take each other's dates. */
     const trade = {

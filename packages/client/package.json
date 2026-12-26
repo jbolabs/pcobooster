@@ -15,6 +15,7 @@
     "./quiet-reads": "./src/quiet-reads.ts",
     "./request-scheduler": "./src/request-scheduler.ts",
     "./same-time-plans": "./src/same-time-plans.ts",
+    "./song-files": "./src/song-files.ts",
     "./team-away": "./src/team-away.ts",
     "./usual-staffing": "./src/usual-staffing.ts",
     "./window-rosters": "./src/window-rosters.ts"

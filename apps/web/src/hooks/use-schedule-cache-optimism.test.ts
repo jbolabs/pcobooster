@@ -1,4 +1,3 @@
-import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type {
   PeopleDashboardPersonDetail,
   PlanWindowHistoryBatch,
@@ -32,6 +31,7 @@ import {
   writeCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 
 const createQueryClient = () =>
   new QueryClient({

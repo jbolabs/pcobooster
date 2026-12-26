@@ -2,7 +2,6 @@ import {
   initializeAnalytics,
   resetAnalytics,
 } from "@pcobooster/analytics/client";
-import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type { PlanningCenterAccountsResponse } from "@pcobooster/contracts/http/accounts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
@@ -21,6 +20,7 @@ import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { authClient } from "@/lib/auth-client";
 import { writeBrowserStorage } from "@/lib/browser-storage";
 import { queryKeys } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 import { productClient } from "@/product-client";
 
 export const fetchAccounts = async ({

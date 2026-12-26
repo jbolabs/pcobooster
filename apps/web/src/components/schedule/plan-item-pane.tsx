@@ -1,4 +1,5 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
+import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import { ranLabel } from "@pcobooster/planning-center-models/plan-item-cues";
@@ -36,6 +37,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
+  CalendarArrowUp,
   ChevronRight,
   ExternalLink,
   Music,
@@ -43,7 +45,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import type { ReadQueryState } from "@/components/query-data-boundary";
@@ -51,6 +53,7 @@ import { ItemLeaderField } from "@/components/schedule/item-leader-field";
 import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { KeyTransitionPopover } from "@/components/schedule/key-transition-popover";
 import { ItemMissingSections } from "@/components/schedule/missing-sections";
+import { MoveSongPopover } from "@/components/schedule/move-song-popover";
 import { NotSaved } from "@/components/schedule/not-saved";
 import { PlanItemFiles } from "@/components/schedule/plan-files-browser";
 import { PlanItemFacts } from "@/components/schedule/plan-item-facts";
@@ -80,18 +83,23 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
+import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { RefusedText } from "@/hooks/use-refused-text";
+import { useServiceTypes } from "@/hooks/use-service-types";
 import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { useSongOptions } from "@/hooks/use-song-options";
 import { useUsualLength } from "@/hooks/use-usual-length";
+import { currentDate } from "@/lib/clock";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
 import type { LoadFailure } from "@/lib/load-failure";
+import type { SongMove } from "@/lib/plan-history";
 import { runQuietly } from "@/lib/run-quietly";
 import { cn } from "@/lib/utils";
 
@@ -131,6 +139,8 @@ interface PlanItemPaneProps {
   ) => void;
   /** Choose another song for the item's place. */
   onSwapSong: (itemId: string) => void;
+  /** Take the song to another plan. */
+  onMoveSong: (itemId: string, to: SongMove) => void;
   onRemove: (itemId: string) => void;
   /** Open one of the item's files in the file dialog. */
   onOpenFile: (file: PlanFile) => void;
@@ -181,6 +191,44 @@ const TitleField = ({
   );
 };
 
+/** Takes a song that wasn't sung yet to another day, from the button the layout has room for. */
+const MoveSong = ({
+  item,
+  serviceTypeId,
+  planId,
+  planDate,
+  onMoveSong,
+  trigger,
+}: Pick<
+  PlanItemPaneProps,
+  "item" | "serviceTypeId" | "planId" | "planDate" | "onMoveSong"
+> & {
+  trigger: ReactNode;
+}) => {
+  const { data: serviceTypes } = useServiceTypes();
+  const timeZone = useOrganizationTimeZone();
+  const serviceType = serviceTypes?.find(({ id }) => id === serviceTypeId);
+  if (
+    serviceType === undefined ||
+    planId === null ||
+    item.song === null ||
+    orgCalendarDaysBetween(planDate, currentDate(), timeZone) > 0
+  ) {
+    return null;
+  }
+  return (
+    <MoveSongPopover
+      songId={item.song.id}
+      serviceType={serviceType}
+      planId={planId}
+      trigger={trigger}
+      onMove={(to) => {
+        onMoveSong(item.id, to);
+      }}
+    />
+  );
+};
+
 const PaneHeader = ({
   item,
   canEdit,
@@ -191,9 +239,19 @@ const PaneHeader = ({
   onRemove,
   onClose,
   inSheet,
+  ...move
 }: Pick<
   PlanItemPaneProps,
-  "item" | "canEdit" | "focusTitle" | "onSwapSong" | "onRemove" | "onClose"
+  | "item"
+  | "canEdit"
+  | "focusTitle"
+  | "serviceTypeId"
+  | "planId"
+  | "planDate"
+  | "onSwapSong"
+  | "onMoveSong"
+  | "onRemove"
+  | "onClose"
 > & {
   refusedTitle: string | undefined;
   onSaveTitle: (title: string) => void;
@@ -271,6 +329,31 @@ const PaneHeader = ({
           </HoverLabel>
         ) : null}
         {canEdit ? (
+          <MoveSong
+            item={item}
+            {...move}
+            trigger={
+              <HoverLabel
+                label="Move to another day"
+                trigger={
+                  <ResponsivePopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Move to another day"
+                      />
+                    }
+                  />
+                }
+              >
+                <CalendarArrowUp />
+              </HoverLabel>
+            }
+          />
+        ) : null}
+        {canEdit ? (
           <HoverLabel
             label="Remove"
             trigger={
@@ -313,14 +396,24 @@ const SheetActions = ({
   canEdit,
   onSwapSong,
   onRemove,
-}: Pick<PlanItemPaneProps, "item" | "canEdit" | "onSwapSong" | "onRemove">) => {
+  ...move
+}: Pick<
+  PlanItemPaneProps,
+  | "item"
+  | "canEdit"
+  | "serviceTypeId"
+  | "planId"
+  | "planDate"
+  | "onSwapSong"
+  | "onMoveSong"
+  | "onRemove"
+>) => {
   const songsEnabled = useFeatureEnabled("chordCharts");
   return item.song === null && !canEdit ? null : (
     <CardFooter>
       <div className="flex w-full flex-col gap-2">
         {item.song ? (
           <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {" "}
             {songsEnabled ? (
               <Link
                 to="/songs/$songId"
@@ -333,9 +426,10 @@ const SheetActions = ({
                   variant: "outline",
                   className: "h-11 w-full",
                 })}
+                aria-label="Open song"
               >
                 <Music />
-                Open song
+                Open
               </Link>
             ) : null}
             {canEdit ? (
@@ -343,13 +437,35 @@ const SheetActions = ({
                 type="button"
                 variant="outline"
                 className="h-11 w-full"
+                aria-label="Swap song"
                 onClick={() => {
                   onSwapSong(item.id);
                 }}
               >
                 <ArrowLeftRight />
-                Swap song
+                Swap
               </Button>
+            ) : null}
+            {canEdit ? (
+              <MoveSong
+                item={item}
+                {...move}
+                trigger={
+                  <ResponsivePopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-11 w-full"
+                        aria-label="Move to another day"
+                      />
+                    }
+                  >
+                    <CalendarArrowUp />
+                    Move
+                  </ResponsivePopoverTrigger>
+                }
+              />
             ) : null}
           </div>
         ) : null}
@@ -904,6 +1020,7 @@ export const PlanItemPane = ({
   onSetLeader,
   onChangeKey,
   onSwapSong,
+  onMoveSong,
   onRemove,
   onOpenFile,
   onClose,
@@ -954,7 +1071,11 @@ export const PlanItemPane = ({
         onSaveTitle={(title) => {
           saveText("title", title);
         }}
+        serviceTypeId={serviceTypeId}
+        planId={planId}
+        planDate={planDate}
         onSwapSong={onSwapSong}
+        onMoveSong={onMoveSong}
         onRemove={onRemove}
         onClose={onClose}
         inSheet={inSheet}
@@ -1014,7 +1135,11 @@ export const PlanItemPane = ({
         <SheetActions
           item={item}
           canEdit={canEdit}
+          serviceTypeId={serviceTypeId}
+          planId={planId}
+          planDate={planDate}
           onSwapSong={onSwapSong}
+          onMoveSong={onMoveSong}
           onRemove={onRemove}
         />
       ) : null}

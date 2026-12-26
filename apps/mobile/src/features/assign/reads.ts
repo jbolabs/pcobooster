@@ -1,6 +1,5 @@
 import type { ProductApi } from "@pcobooster/client/product-client";
 import { callForQuery, speculativeQuery } from "@pcobooster/client/query";
-import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type {
   CandidateDetailsBatch,
   PlanWindowHistoryBatch,
@@ -53,21 +52,12 @@ export const fetchWindowHistory = async (
     })();
   }
   const serviceTypes = saved ?? (await context.client.query(serviceTypesQuery));
-  const rosters = windowRostersOf(context.client).startRead();
   return await readPlanWindowHistory(
     serviceTypes.map(({ id }) => id),
     async (serviceTypeId, continuation) => {
-      const input = {
-        date,
-        serviceTypeId,
-        knownPlanIds: rosters.knownPlanIds(serviceTypeId),
-        continuation,
-      };
-      return rosters.complete(
-        serviceTypeId,
-        await callForQuery(context, read.client, (api) =>
-          api.people.planWindowHistory({ payload: input })
-        )
+      const input = { date, serviceTypeId, continuation };
+      return await callForQuery(context, read.client, (api) =>
+        api.people.planWindowHistory({ payload: input })
       );
     }
   );

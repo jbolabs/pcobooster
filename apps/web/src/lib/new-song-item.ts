@@ -46,3 +46,26 @@ export const songItemAgain = ({
         selectedLayoutId: layout?.id,
         length: length === null ? undefined : clampPlanItemLength(length),
       };
+
+/** A song leaving one plan for another, just as it was there: its details and section order too. */
+export const movedSongItem = ({
+  title,
+  description,
+  htmlDetails,
+  song,
+  arrangement,
+  key,
+  layout,
+  length,
+  customArrangementSequence,
+}: SungItem) => ({
+  title,
+  description,
+  htmlDetails,
+  songId: song.id,
+  arrangementId: arrangement?.id ?? null,
+  keyId: key?.id ?? null,
+  selectedLayoutId: layout?.id ?? null,
+  length: length === null ? null : clampPlanItemLength(length),
+  customArrangementSequence,
+});

@@ -1,4 +1,12 @@
 import {
+  byKey,
+  byOwnPart,
+  fileBelongsToItem,
+  filesInOtherKeys,
+  NO_OWN_PART,
+} from "@pcobooster/client/song-files";
+import type { OtherKeys, OwnPart } from "@pcobooster/client/song-files";
+import {
   PLAN_FILE_LINK_TYPES,
   planFileDeclaresPdf,
   planFileIsUntyped,
@@ -68,23 +76,56 @@ export const planFileLook = (file: PlanFile): PlanFileLook => {
     : KIND_LOOKS[kind];
 };
 
-/** Whether the file is attached to the item, or to its song, arrangement, or key. */
-export const fileBelongsToItem = (file: PlanFile, item: PlanItem): boolean =>
-  (file.ownerType === "Item" && file.ownerId === item.id) ||
-  (file.ownerType === "Song" && file.ownerId === item.song?.id) ||
-  (file.ownerType === "Arrangement" && file.ownerId === item.arrangement?.id) ||
-  (file.ownerType === "Key" && file.ownerId === item.key?.id);
-
 export interface PlanFileGroup {
   readonly id: string;
   readonly title: string;
   readonly files: PlanFile[];
 }
 
+/** A rehearsal mix's recordings, whatever type Planning Center gives them. */
+export const isMix = (file: PlanFile): boolean =>
+  file.providerType.startsWith("AttachmentRehearsalMix");
+
+/** The icon and type beside a file's name, and the key it is in when that isn't the planned one. */
+export const planFileDetail = (
+  file: PlanFile,
+  otherKeys: OtherKeys
+): string => {
+  const { label } = planFileLook(file);
+  const otherKey = otherKeys.get(file.id);
+  return otherKey === undefined ? label : `${label} · In ${otherKey}`;
+};
+
+const rowKind = (file: PlanFile): PlanFileKind =>
+  isMix(file) ? "audio" : planFileKind(file);
+
+/**
+ * The reader's own part before the other recordings, and a file in another key after its kind.
+ * Files change places only with their own kind, so the rest of the list stays as it was.
+ */
+const orderFiles = (
+  files: readonly PlanFile[],
+  otherKeys: OtherKeys,
+  ownPart: OwnPart
+): PlanFile[] => {
+  const ownFirst = byOwnPart(ownPart);
+  const inKeyFirst = byKey(otherKeys);
+  const waiting = files.toSorted(
+    (left, right) => ownFirst(left, right) || inKeyFirst(left, right)
+  );
+  return files.flatMap((file) =>
+    waiting.splice(
+      waiting.findIndex((next) => rowKind(next) === rowKind(file)),
+      1
+    )
+  );
+};
+
 /** Keep identical song titles distinct, and put shared files beside their first use. */
 export const groupPlanFiles = (
   files: readonly PlanFile[],
-  items: readonly PlanItem[]
+  items: readonly PlanItem[],
+  ownPart: OwnPart = NO_OWN_PART
 ): PlanFileGroup[] => {
   const plan: PlanFileGroup = { id: "plan", title: "Plan files", files: [] };
   const groups = new Map<string, PlanFileGroup>(
@@ -102,5 +143,10 @@ export const groupPlanFiles = (
     const group = item === undefined ? plan : (groups.get(item.id) ?? plan);
     group.files.push(file);
   }
-  return [plan, ...groups.values()].filter((group) => group.files.length > 0);
+  const otherKeys = filesInOtherKeys(files, items);
+  return [plan, ...groups.values()].flatMap((group) =>
+    group.files.length === 0
+      ? []
+      : [{ ...group, files: orderFiles(group.files, otherKeys, ownPart) }]
+  );
 };

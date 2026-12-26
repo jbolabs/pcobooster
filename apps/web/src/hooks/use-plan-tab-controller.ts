@@ -43,6 +43,8 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { moveSongToSet } from "@/hooks/use-add-songs-to-set";
+import type { StartedMove } from "@/hooks/use-add-songs-to-set";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
@@ -61,7 +63,11 @@ import { isWaiting } from "@/lib/is-waiting";
 import { newSongItem } from "@/lib/new-song-item";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { createPlanHistory, noteContent, stepOf } from "@/lib/plan-history";
-import type { HistoryDirection, PlanChange } from "@/lib/plan-history";
+import type {
+  HistoryDirection,
+  PlanChange,
+  SongMove,
+} from "@/lib/plan-history";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
 import type { ConfirmedPlanItemCreation } from "@/lib/plan-item-creation";
 import {
@@ -109,6 +115,8 @@ interface PendingDelete {
   item: PlanItem;
   timer: ReturnType<typeof setTimeout>;
   toastId: string | number;
+  /** Set when the item is on its way to another plan rather than being deleted. */
+  move: StartedMove | null;
 }
 
 export const isOptimisticItemId = (itemId: string) =>
@@ -495,6 +503,14 @@ export const usePlanTabController = ({
     },
   });
 
+  const showItem = (itemId: string) => {
+    setPendingDeleteIds((current) => {
+      const next = new Set(current);
+      next.delete(itemId);
+      return next;
+    });
+  };
+
   const commitDelete = async (itemId: string) => {
     const pending = pendingDeletes.current.get(itemId);
     if (pending === undefined) {
@@ -504,6 +520,10 @@ export const usePlanTabController = ({
     pendingDeletes.current.delete(itemId);
     toast.dismiss(pending.toastId);
     history.endRestore(itemId);
+    if (pending.move !== null && !(await pending.move.saved)) {
+      showItem(itemId);
+      return;
+    }
     await deleteItemMutation.mutateAsync(pending.item);
   };
 
@@ -525,18 +545,26 @@ export const usePlanTabController = ({
     clearTimeout(pending.timer);
     pendingDeletes.current.delete(itemId);
     toast.dismiss(pending.toastId);
-    setPendingDeleteIds((current) => {
-      const next = new Set(current);
-      next.delete(itemId);
-      return next;
-    });
+    pending.move?.takeBack();
+    showItem(itemId);
   };
 
-  /** Hides the item now and deletes it once the undo window passes. */
-  const hideItem = (item: PlanItem) => {
+  /**
+   * Hides the item now and deletes it once the undo window passes. With `to`, its song is put
+   * on that plan first, and stays here if it can't be.
+   */
+  const hideItem = (item: PlanItem, to?: SongMove) => {
     const itemId = item.id;
+    const { song } = item;
+    const move =
+      to === undefined || song === null
+        ? null
+        : moveSongToSet(queryClient, to, { ...item, song });
     setPendingDeleteIds((current) => new Set(current).add(itemId));
-    const toastId = toast(`Removed “${item.title || "Untitled item"}”`, {
+    const name = `“${item.title || "Untitled item"}”`;
+    const message =
+      to === undefined ? `Removed ${name}` : `Moved ${name} to ${to.dateLabel}`;
+    const toastId = toast(message, {
       duration: DELETE_UNDO_WINDOW_MS,
       action: {
         label: "Undo",
@@ -549,10 +577,19 @@ export const usePlanTabController = ({
     pendingDeletes.current.set(itemId, {
       item,
       toastId,
+      move,
       timer: setTimeout(() => {
         void commitDelete(itemId);
       }, DELETE_UNDO_WINDOW_MS),
     });
+    if (move !== null) {
+      void (async () => {
+        if (!(await move.saved)) {
+          history.forgetRestore(itemId);
+          restoreItem(itemId);
+        }
+      })();
+    }
   };
 
   const removeItem = (itemId: string) => {
@@ -562,6 +599,16 @@ export const usePlanTabController = ({
     }
     hideItem(item);
     history.record({ kind: "restore", itemId });
+  };
+
+  /** Takes a song to another plan, with its key, arrangement, details and team notes. */
+  const moveSong = (itemId: string, to: SongMove) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item === undefined || isOptimisticItemId(itemId)) {
+      return;
+    }
+    hideItem(item, to);
+    history.record({ kind: "restore", itemId, to });
   };
 
   // Closing the tab, or leaving the app on a phone, can end the page before the timer does.
@@ -596,11 +643,15 @@ export const usePlanTabController = ({
           current?.filter((item) => !deletes.has(item.id))
         );
       }
-      for (const { item, timer, toastId } of deletes.values()) {
+      for (const { item, timer, toastId, move } of deletes.values()) {
         clearTimeout(timer);
         toast.dismiss(toastId);
         if (isNonEmptyString(serviceTypeId) && isNonEmptyString(planId)) {
           void (async () => {
+            if (move !== null && !(await move.saved)) {
+              void queryClient.invalidateQueries({ queryKey: itemsKey });
+              return;
+            }
             try {
               await productClient.run((api) =>
                 api.planItems.delete({
@@ -882,7 +933,7 @@ export const usePlanTabController = ({
       case "remove": {
         const item = items.find((candidate) => candidate.id === change.itemId);
         if (item !== undefined) {
-          hideItem(item);
+          hideItem(item, change.to);
         }
         return;
       }
@@ -1000,6 +1051,7 @@ export const usePlanTabController = ({
     addSongToPlan,
     swapSong,
     removeItem,
+    moveSong,
     reorderItems: async (nextItems: PlanItem[], movedItemId: string) => {
       await reorderUndoably(nextItems, movedItemId);
     },

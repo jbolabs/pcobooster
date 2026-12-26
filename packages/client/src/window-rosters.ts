@@ -1,6 +1,5 @@
 import type { PlanWindowHistoryBatch } from "@pcobooster/planning-center-models/candidate-list";
 import type { WindowRosterPerson } from "@pcobooster/planning-center-models/plan-window-history";
-import type { QueryClient } from "@tanstack/query-core";
 
 /** How long a roster read for one plan's history serves the plans opened after it. */
 export const WINDOW_ROSTER_REUSE_MS = 5 * 60 * 1000;
@@ -121,17 +120,4 @@ export const createWindowRosters = (): WindowRosters => {
       forgottenAt.set(planId, step);
     },
   };
-};
-
-const byClient = new WeakMap<QueryClient, WindowRosters>();
-
-/** The rosters this tab or app has read for plan-window histories. */
-export const windowRostersOf = (queryClient: QueryClient): WindowRosters => {
-  const existing = byClient.get(queryClient);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const created = createWindowRosters();
-  byClient.set(queryClient, created);
-  return created;
 };

@@ -1,0 +1,36 @@
+appId: com.pcobooster.ios
+---
+# An alto finds their own recording first, on Files and under the chart, and keeps it for the next
+# song. A file named for another key says so. Launch with `-PCOBFeatures all` for Practice.
+- openLink: "pcobooster://services/1101/plans/881261011/files"
+- runFlow: steps/settle.yaml
+- extendedWaitUntil:
+    visible:
+      id: "plan-file-89005"
+    timeout: 30000
+- assertVisible: "Open Glory Rising in G, PDF · In G"
+- assertVisible:
+    id: "plan-file-89004"
+    below:
+      id: "plan-file-89005"
+- takeScreenshot: files-own-part
+- openLink: "pcobooster://services/1101/plans/881261011/songs/5524/chart?item=88126101104"
+- runFlow: steps/settle.yaml
+- extendedWaitUntil:
+    visible: "Glory Rising - Alto"
+    timeout: 30000
+- takeScreenshot: practice-own-part
+- tapOn:
+    id: "practice-track"
+- assertVisible: "Glory Rising - Demo in G · In G"
+- takeScreenshot: practice-recordings
+- tapOn: "Glory Rising - Tenor"
+# The player grows once the recording is ready, which moves the next-song button.
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    id: "set-next"
+- extendedWaitUntil:
+    visible: "Lanterns-ten"
+    timeout: 30000
+- takeScreenshot: practice-part-carried-on

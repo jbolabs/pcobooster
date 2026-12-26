@@ -8,6 +8,7 @@ import { ReplayMask } from "@/lib/replay-mask";
 import { sendHeldRemovals } from "@/lib/schedule/held-removals";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import {
+  changeDateMutationOptions,
   formatScheduleClientError,
   movePlanPersonMutationOptions,
   removePlanPersonMutationOptions,
@@ -17,6 +18,7 @@ import {
   updatePlanPersonStatusMutationOptions,
 } from "@/lib/schedule/plan-person-writes";
 import type {
+  ChangeDateInput,
   MovePlanPersonInput,
   RemovePlanPersonInput,
   ReplacePersonInput,
@@ -107,6 +109,27 @@ export const replaceWithUndo = (
     </>,
     "Couldn’t replace them.",
     (undone) => replacePersonMutationOptions(queryClient, undone),
+    formatScheduleClientError
+  );
+};
+
+/** Gives someone another date in place of theirs the same way. */
+export const changeDateWithUndo = async (
+  queryClient: QueryClient,
+  input: ChangeDateInput,
+  dates: { first: string; second: string }
+): Promise<void> => {
+  await sendHeldRemovals();
+  holdPlanPersonChange(
+    queryClient,
+    input.left.planPersonId,
+    input,
+    <>
+      Moved <ReplayMask>{input.person.fullName}</ReplayMask> from {dates.first}{" "}
+      to {dates.second}
+    </>,
+    "Couldn’t change their date.",
+    (undone) => changeDateMutationOptions(queryClient, undone),
     formatScheduleClientError
   );
 };

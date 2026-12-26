@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { queryKeys } from "@/lib/query-keys";
 import {
+  changeDateMutationOptions,
   replacePersonMutationOptions,
   tradeDatesMutationOptions,
   updatePlanPersonTimesMutationOptions,
@@ -195,6 +196,78 @@ describe("replacing someone", () => {
       })
     ).rejects.toBe(error);
     expect(keysOf(queryClient)).toStrictEqual(after);
+  });
+});
+
+describe("changing someone's date", () => {
+  const newLineupKey = queryKeys.teamPositions("service-1", "plan-2", null);
+
+  /** Nina goes from plan 1 to an open spot on plan 2. */
+  const moveNina = async (undone: Promise<boolean>, refusal?: Error) => {
+    const queryClient = setup();
+    queryClient.setQueryData(newLineupKey, lineup([], ["omar"]));
+    const saving = queryClient
+      .getMutationCache()
+      .build(
+        queryClient,
+        changeDateMutationOptions(queryClient, undone, async () => {
+          await Promise.resolve();
+          if (refusal !== undefined) {
+            throw refusal;
+          }
+          return { success: true as const, data: { id: "on-plan-new" } };
+        })
+      )
+      .execute({
+        slot: {
+          serviceTypeId: "service-1",
+          planId: "plan-2",
+          teamId: "band",
+          positionId: "keys",
+        },
+        person: { id: "nina", fullName: "nina" },
+        left: { planId: "plan-1", planPersonId: "on-plan-nina" },
+      });
+    await Promise.allSettled([saving]);
+    return [lineupKey, newLineupKey].map((key) =>
+      queryClient
+        .getQueryData<TeamPositionGroup[]>(key)?.[0]
+        ?.positions[0]?.filledPeople?.map(({ name }) => name)
+    );
+  };
+
+  it.each([
+    {
+      when: "it saves",
+      undone: false,
+      refusal: undefined,
+      dates: [["gabe"], ["omar", "nina"]],
+    },
+    {
+      when: "it is undone",
+      undone: true,
+      refusal: undefined,
+      dates: [["gabe", "nina"], ["omar"]],
+    },
+    {
+      when: "the new date is refused",
+      undone: false,
+      refusal: new NotFound({ message: "No such plan", resource: "plan" }),
+      dates: [["gabe", "nina"], ["omar"]],
+    },
+    {
+      when: "only the old date is refused",
+      undone: false,
+      refusal: new Conflict({ message: "Both", reason: "on-both-dates" }),
+      dates: [
+        ["gabe", "nina"],
+        ["omar", "nina"],
+      ],
+    },
+  ])("shows their dates when $when", async ({ undone, refusal, dates }) => {
+    await expect(
+      moveNina(Promise.resolve(undone), refusal)
+    ).resolves.toStrictEqual(dates);
   });
 });
 
