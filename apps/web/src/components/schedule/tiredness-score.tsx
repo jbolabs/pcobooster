@@ -13,14 +13,7 @@ const tirednessText: Record<TirednessLevel, string> = {
 };
 
 /** How tired someone is, 0 to 100, and the word for it. */
-export const TirednessScore = ({
-  tiredness,
-  variant = "labeled",
-}: {
-  tiredness: number;
-  /** `number` leaves out the word where space is tight. */
-  variant?: "labeled" | "number";
-}) => {
+export const TirednessScore = ({ tiredness }: { tiredness: number }) => {
   const level = tirednessLevel(tiredness);
   return (
     <span className="flex shrink-0 items-baseline gap-1">
@@ -32,11 +25,7 @@ export const TirednessScore = ({
       >
         {tiredness}
       </span>
-      <span
-        className={
-          variant === "number" ? "sr-only" : "text-muted-foreground text-xs"
-        }
-      >
+      <span className="text-muted-foreground text-xs">
         {TIREDNESS_LABELS[level]}
       </span>
     </span>

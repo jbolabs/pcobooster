@@ -9,6 +9,10 @@ import {
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import type { RosterConflict } from "@pcobooster/planning-center-models/roster-conflicts";
+import {
+  TIREDNESS_LABELS,
+  tirednessLevel,
+} from "@pcobooster/planning-center-models/tiredness";
 import type {
   DeclinedPositionPerson,
   FilledPositionPerson,
@@ -36,7 +40,6 @@ import {
   SeatChoices,
 } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
-import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { WeekCountsLine } from "@/components/schedule/week-counts";
 import { DraggablePerson, WeekDrop } from "@/components/schedule/weeks-drag";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
@@ -274,6 +277,17 @@ const SuggestedSeatNote = ({
   );
 };
 
+/** Only for someone tired: everyone's score is in the list this seat opens. */
+const TiredNote = ({ tiredness }: { tiredness: number | undefined }) =>
+  tiredness === undefined || tirednessLevel(tiredness) !== "tired" ? null : (
+    <span className="text-muted-foreground text-xs">
+      <span className="text-foreground font-semibold tabular-nums">
+        {tiredness}
+      </span>{" "}
+      {TIREDNESS_LABELS.tired}
+    </span>
+  );
+
 const SuggestedSeat = ({
   seat,
   dateKey,
@@ -334,15 +348,13 @@ const SuggestedSeat = ({
                   person={person}
                   earlierPerson={earlierPerson}
                 />
+                <TiredNote tiredness={person.tiredness} />
               </span>
               {failure === null ? null : (
                 <CircleAlert
                   className="text-destructive size-4 shrink-0"
                   aria-label={failure}
                 />
-              )}
-              {failure !== null || person.tiredness === undefined ? null : (
-                <TirednessScore tiredness={person.tiredness} variant="number" />
               )}
             </>
           )}
