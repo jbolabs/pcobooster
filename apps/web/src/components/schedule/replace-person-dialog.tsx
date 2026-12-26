@@ -1,5 +1,4 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import type { DateChange } from "@pcobooster/planning-center-models/date-changes";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type {
   FilledPositionPerson,
@@ -23,12 +22,9 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { OptimisticSchedulePerson } from "@/hooks/use-schedule-cache-optimism";
 import { ReplayMask } from "@/lib/replay-mask";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
+import { changeDate, takesOver } from "@/lib/schedule/change-date";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
-import {
-  changeDateWithUndo,
-  replaceWithUndo,
-  tradeWithUndo,
-} from "@/lib/schedule/unschedule-with-undo";
+import { replaceWithUndo } from "@/lib/schedule/unschedule-with-undo";
 
 /** The people who could take someone's place, best first, or another date for them; one tap does it. */
 export const ReplacePersonDialog = ({
@@ -88,56 +84,19 @@ export const ReplacePersonDialog = ({
   };
   // Only someone still on the plan has a date to give away.
   const ownDate =
-    replaced !== null && isNonEmptyString(personId)
-      ? { personId, replaced }
-      : null;
-  const changeDate = (own: NonNullable<typeof ownDate>, other: DateChange) => {
-    const otherSlot = {
-      ...slot,
-      planId: other.planId,
-      positionId: other.position.id,
-    };
-    const themselves = { id: own.personId, fullName: person.name };
-    const dates = {
-      first: dateLabel(dateKey),
-      second: dateLabel(other.dateKey),
-    };
-    if (other.person === null) {
-      close(false);
-      void changeDateWithUndo(
-        queryClient,
-        {
-          slot: otherSlot,
-          person: themselves,
-          left: { planId, planPersonId: own.replaced.planPersonId },
-        },
-        dates
-      );
-      return;
-    }
-    const replacement = {
-      id: other.person.personId,
-      fullName: other.person.name,
-      photoThumbnailUrl: other.person.photoThumbnailUrl,
-    };
-    close(false);
-    onReplace?.(replacement);
-    void tradeWithUndo(
-      queryClient,
-      {
-        first: { slot, person: replacement, replaced: own.replaced },
-        second: {
-          slot: otherSlot,
-          person: themselves,
-          replaced: {
-            planPersonId: other.person.planPersonId,
-            personId: other.person.personId,
+    person.planPersonId !== null && isNonEmptyString(personId)
+      ? {
+          serviceTypeId,
+          planId,
+          dateKey,
+          position,
+          person: {
+            personId,
+            planPersonId: person.planPersonId,
+            name: person.name,
           },
-        },
-      },
-      dates
-    );
-  };
+        }
+      : null;
   const name = <ReplayMask>{person.name}</ReplayMask>;
   return (
     <ResponsiveDialog open={open} onOpenChange={close}>
@@ -164,9 +123,14 @@ export const ReplacePersonDialog = ({
             {changing && ownDate !== null ? (
               <DateChanges
                 seat={seat}
-                personId={ownDate.personId}
+                personId={ownDate.person.personId}
                 onChoose={(other) => {
-                  changeDate(ownDate, other);
+                  close(false);
+                  const replacement = takesOver(other);
+                  if (replacement !== null) {
+                    onReplace?.(replacement);
+                  }
+                  void changeDate(queryClient, ownDate, other, orgTimeZone);
                 }}
               />
             ) : (

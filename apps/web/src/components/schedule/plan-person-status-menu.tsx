@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -69,9 +69,19 @@ export const PlanPersonStatusMenu = ({
   // Someone just assigned can't change until their assign lands.
   const isSaved = isSavedPlanPersonId(planPersonId);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const wasOpen = useRef(false);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next, { event }) => {
+        // A row can be dragged, so it opens once the mouse lets go without moving it.
+        if (!(next && trigger !== undefined && event.type === "mousedown")) {
+          setOpen(next);
+        }
+      }}
+    >
       {trigger === undefined ? (
         <DropdownMenuTrigger
           render={
@@ -99,6 +109,15 @@ export const PlanPersonStatusMenu = ({
           ref={triggerRef}
           disabled={!isSaved}
           render={trigger}
+          onPointerDown={() => {
+            wasOpen.current = open;
+          }}
+          onClick={() => {
+            if (!wasOpen.current) {
+              setOpen(true);
+            }
+            wasOpen.current = false;
+          }}
         />
       )}
       <DropdownMenuContent

@@ -33,6 +33,8 @@ export const WeeksTeam = ({
     week: WeekPlan;
     position: TeamPosition | null;
     conflicts: ReturnType<typeof weekConflicts> | undefined;
+    /** Everyone on the team who is away that week; undefined until that is known. */
+    awayIds: ReadonlySet<string> | undefined;
     /** Only the spots usually left open, which a lineup under review leaves alone. */
     usuallyOpen: boolean;
   }) => ReactNode;
@@ -48,6 +50,12 @@ export const WeeksTeam = ({
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
+  const awayIds = weeks.map(({ plan }) => {
+    const members = query.data?.byPlanId.get(plan.id);
+    return members === undefined
+      ? undefined
+      : new Set(members.map(({ person }) => person.id));
+  });
   const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
   const { rows, usuallyOpenRows, usuallyOpenCount } = splitUsuallyOpen(
     team.rows
@@ -69,6 +77,7 @@ export const WeeksTeam = ({
             week,
             position: row.cells[index] ?? null,
             conflicts: conflicts[index],
+            awayIds: awayIds[index],
             usuallyOpen,
           })}
         </td>

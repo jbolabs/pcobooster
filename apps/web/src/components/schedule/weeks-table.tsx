@@ -3,6 +3,7 @@ import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
 import { PhoneSideScroll } from "@/components/page-shell";
 import { WeekCell, WeekHeading } from "@/components/schedule/weeks-cells";
 import type { WeeksFill } from "@/components/schedule/weeks-cells";
+import { WeeksDrag } from "@/components/schedule/weeks-drag";
 import { WeeksPeopleTeam } from "@/components/schedule/weeks-people-team";
 import {
   positionColumnClassName,
@@ -96,65 +97,78 @@ export const WeeksTable = ({
       ) : null}
       {weeks.length === 0 ? null : (
         // `clip` rounds the corners without a scroll box, so the headings still stick.
-        <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
-          <table className="border-separate border-spacing-0">
-            <thead>
-              <tr>
-                <th
-                  scope="col"
-                  className={`${positionColumnClassName} bg-card top-0 z-20`}
-                >
-                  <span className="sr-only">
-                    {view === "people" ? "Person" : "Position"}
-                  </span>
-                </th>
-                {shown.map((week, index) => (
+        <WeeksDrag
+          serviceTypeId={serviceTypeId}
+          weeks={weeks}
+          disabled={fill?.reviewing === true}
+        >
+          <div className="bg-card border-border/60 w-fit overflow-clip rounded-xl border">
+            <table className="border-separate border-spacing-0">
+              <thead>
+                <tr>
                   <th
-                    key={week.plan.id}
                     scope="col"
-                    className={`${weekColumnClassName} bg-card top-0 z-[15] snap-start scroll-ml-28 py-2 text-left md:sticky`}
+                    className={`${positionColumnClassName} bg-card top-0 z-20`}
                   >
-                    <WeekHeading
-                      serviceTypeId={serviceTypeId}
-                      week={week}
-                      dateLabel={dateLabels[index] ?? ""}
-                    />
+                    <span className="sr-only">
+                      {view === "people" ? "Person" : "Position"}
+                    </span>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            {buildWeeksGrid(shown.map(({ groups }) => groups)).map((team) =>
-              view === "people" ? (
-                <WeeksPeopleTeam
-                  key={team.teamId}
-                  serviceTypeId={serviceTypeId}
-                  teamId={team.teamId}
-                  teamName={team.teamName}
-                  // Every team, so someone on another one that week isn't shown as free.
-                  weeks={weeks}
-                />
-              ) : (
-                <WeeksTeam
-                  key={team.teamId}
-                  serviceTypeId={serviceTypeId}
-                  team={team}
-                  weeks={weeks}
-                  renderCell={({ week, position, conflicts, usuallyOpen }) => (
-                    <WeekCell
-                      serviceTypeId={serviceTypeId}
-                      week={week}
-                      position={position}
-                      canSchedule={canScheduleTeam(team.teamId)}
-                      conflicts={conflicts}
-                      fill={usuallyOpen ? undefined : fill}
-                    />
-                  )}
-                />
-              )
-            )}
-            <NoWeekPositions weeks={shown} />
-          </table>
-        </div>
+                  {shown.map((week, index) => (
+                    <th
+                      key={week.plan.id}
+                      scope="col"
+                      className={`${weekColumnClassName} bg-card top-0 z-[15] snap-start scroll-ml-28 py-2 text-left md:sticky`}
+                    >
+                      <WeekHeading
+                        serviceTypeId={serviceTypeId}
+                        week={week}
+                        dateLabel={dateLabels[index] ?? ""}
+                      />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              {buildWeeksGrid(shown.map(({ groups }) => groups)).map((team) =>
+                view === "people" ? (
+                  <WeeksPeopleTeam
+                    key={team.teamId}
+                    serviceTypeId={serviceTypeId}
+                    teamId={team.teamId}
+                    teamName={team.teamName}
+                    // Every team, so someone on another one that week isn't shown as free.
+                    weeks={weeks}
+                  />
+                ) : (
+                  <WeeksTeam
+                    key={team.teamId}
+                    serviceTypeId={serviceTypeId}
+                    team={team}
+                    weeks={weeks}
+                    renderCell={({
+                      week,
+                      position,
+                      conflicts,
+                      awayIds,
+                      usuallyOpen,
+                    }) => (
+                      <WeekCell
+                        serviceTypeId={serviceTypeId}
+                        week={week}
+                        position={position}
+                        canSchedule={canScheduleTeam(team.teamId)}
+                        conflicts={conflicts}
+                        awayIds={awayIds}
+                        fill={usuallyOpen ? undefined : fill}
+                      />
+                    )}
+                  />
+                )
+              )}
+              <NoWeekPositions weeks={shown} />
+            </table>
+          </div>
+        </WeeksDrag>
       )}
     </PhoneSideScroll>
   );
