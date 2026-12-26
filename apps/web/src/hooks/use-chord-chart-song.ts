@@ -3,6 +3,7 @@ import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
+  ChordChartSong,
   ChordChartArrangement,
   ChordChartCreateInput,
   ChordChartPdf,
@@ -12,6 +13,7 @@ import type {
   LyricsSearchResult,
 } from "@pcobooster/contracts/http/chord-charts";
 import type { SongLibrary } from "@pcobooster/contracts/http/songs";
+import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -170,6 +172,20 @@ export const useLyricsSearch = (query: string) =>
     staleTime: 60 * 60 * 1000,
     retry: false,
   });
+
+/** A song the library just gained, as search would list it. */
+export const newLibrarySong = ({
+  id,
+  title,
+  author,
+}: ChordChartSong): SongCatalogEntry => ({
+  id,
+  title,
+  author,
+  themes: "",
+  hidden: false,
+  lastScheduledAt: null,
+});
 
 /** Adds a song to Planning Center and primes the editor with it. */
 export const useCreateSong = () => {
