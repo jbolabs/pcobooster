@@ -21,9 +21,8 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
-import { CopyLineupButton } from "@/components/schedule/copy-lineup";
-import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
+import { LineupMoreMenu } from "@/components/schedule/lineup-more-menu";
 import { LineupTab } from "@/components/schedule/lineup-tab";
 import { LineupPeople } from "@/components/schedule/people-to-check-list";
 import { PlanBriefTab } from "@/components/schedule/plan-brief-tab";
@@ -656,11 +655,7 @@ export const DashboardPage = ({
     <div key={routePlanId} className="flex flex-wrap gap-2 empty:hidden">
       <FillLineupButton {...lineupPlan} />
       <UsualSpotsButton {...lineupPlan} />
-      <EarlierTeamButton {...lineupPlan} />
-      <CopyLineupButton
-        groups={teamPositionGroups}
-        planDate={planReferenceDate}
-      />
+      <LineupMoreMenu {...lineupPlan} />
     </div>
   );
 

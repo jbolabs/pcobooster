@@ -1,5 +1,7 @@
 import type { WeekCounts } from "@pcobooster/planning-center-models/weeks-grid";
 
+import { OpenCount } from "@/components/schedule/open-count";
+
 /** "3 open · 2 pending", with only the parts there are. */
 export const WeekCountsLine = ({
   counts: { open, pending },
@@ -10,11 +12,7 @@ export const WeekCountsLine = ({
   soon: boolean;
 }) => (
   <>
-    {open > 0 ? (
-      <span className={soon ? "text-status-declined" : undefined}>
-        {open} open
-      </span>
-    ) : null}
+    {open > 0 ? <OpenCount count={open} soon={soon} /> : null}
     {open > 0 && pending > 0 ? " · " : null}
     {pending > 0 ? `${pending} pending` : null}
   </>

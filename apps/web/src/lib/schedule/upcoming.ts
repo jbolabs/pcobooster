@@ -9,7 +9,7 @@ const SOON_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Whether a plan is in the next seven days, so what it still needs is pressing. */
 export const isSoon = (dateKey: string): boolean =>
-  new Date(dateKey).getTime() - Date.now() <= SOON_MS;
+  isUpcoming(dateKey) && new Date(dateKey).getTime() - Date.now() <= SOON_MS;
 
 /** Whether a filled spot can go to someone else: the plan is ahead and the position has a roster. */
 export const canReplaceOn = ({
