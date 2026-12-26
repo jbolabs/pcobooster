@@ -3,14 +3,17 @@ import type {
   BlockDaysInput,
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
+import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import {
   blockoutEffects,
   formatDaySpan,
 } from "@pcobooster/planning-center-models/my-schedule";
+import type { MyScheduleService } from "@pcobooster/planning-center-models/my-schedule";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { acceptMutationKey } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { myScheduledServicesKey } from "@/hooks/use-my-scheduled-services";
 import { settleScheduleMutationQueries } from "@/hooks/use-schedule-cache-optimism";
@@ -24,6 +27,8 @@ import {
   showFailedSave,
 } from "@/lib/failed-save-toast";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { sendHeldRemovals } from "@/lib/schedule/held-removals";
+import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import { productClient } from "@/product-client";
 
 const updateEntries = (
@@ -46,18 +51,29 @@ const updateEntries = (
 };
 
 interface RequestAnswer {
-  /** Every position the answer is for, all on one plan. */
+  /** Every position the answer is for, on one plan or several. */
   readonly positions: readonly MyScheduleEntry[];
   readonly answer: "accept" | "decline";
   readonly reason?: string;
   /** A day to block once the positions are declined, for the same reason. */
   readonly blockDay?: string;
+  /** Sent from inside its own undo window, so it must not wait for that window to end. */
+  readonly held?: boolean;
 }
 
 const answerField = (entry: MyScheduleEntry) => `answer:${entry.id}`;
 
 /** Sends each position's answer, and resolves with the ones Planning Center refused. */
-const sendAnswers = async ({ positions, answer, reason }: RequestAnswer) => {
+const sendAnswers = async ({
+  positions,
+  answer,
+  reason,
+  held = false,
+}: RequestAnswer) => {
+  // Declining something just accepted must reach Planning Center after the acceptance.
+  if (!held) {
+    await sendHeldRemovals();
+  }
   const results = await Promise.allSettled(
     positions.map(
       async ({ id, serviceTypeId, planId }) =>
@@ -116,7 +132,11 @@ export const useAddBlockouts = (
   };
   const mutation = useMutation({
     mutationKey: scheduleMutationKey,
-    mutationFn: addInTurn,
+    mutationFn: async (spans: readonly BlockDaysInput[]) => {
+      // Planning Center declines what is still unanswered on a blocked day.
+      await sendHeldRemovals();
+      await addInTurn(spans);
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.allBlockouts(),
@@ -172,6 +192,7 @@ export const useAnswerRequest = (orgTimeZone: string) => {
     },
     onSuccess: (refused, request) => {
       const { positions, reason, blockDay } = request;
+      const planIds = new Set(positions.map(({ planId }) => planId));
       // Blocking declines what is unanswered that day, so a refused answer is settled first.
       if (blockDay !== undefined && refused.length === 0) {
         addBlockouts.mutate([{ startDay: blockDay, endDay: blockDay, reason }]);
@@ -179,13 +200,22 @@ export const useAnswerRequest = (orgTimeZone: string) => {
       for (const { entry, error } of refused) {
         showFailedSave({
           field: answerField(entry),
-          name:
-            positions.length > 1
-              ? `your answer for ${entry.serviceTypeName}, ${entry.assignment}`
-              : `your answer for ${entry.serviceTypeName}`,
+          name: `your answer for ${[
+            entry.serviceTypeName,
+            ...(positions.length > planIds.size ? [entry.assignment] : []),
+            ...(planIds.size > 1
+              ? [
+                  formatCalendarDateLabel(
+                    entry.sortDate,
+                    orgTimeZone,
+                    "monthDay"
+                  ),
+                ]
+              : []),
+          ].join(", ")}`,
           error,
           onRetry: () => {
-            mutation.mutate({ ...request, positions: [entry] });
+            mutation.mutate({ ...request, positions: [entry], held: false });
           },
         });
       }
@@ -194,16 +224,48 @@ export const useAnswerRequest = (orgTimeZone: string) => {
           queryKey: queryKeys.myScheduledPlans(),
         });
       }
-      const [first] = positions;
-      if (first !== undefined && refused.length < positions.length) {
-        settleScheduleMutationQueries(queryClient, {
-          serviceTypeId: first.serviceTypeId,
-          planId: first.planId,
-        });
+      const refusedIds = new Set(refused.map(({ entry }) => entry.id));
+      const changed = new Map(
+        positions.flatMap(({ id, planId, serviceTypeId }) =>
+          refusedIds.has(id) ? [] : [[planId, serviceTypeId] as const]
+        )
+      );
+      for (const [planId, serviceTypeId] of changed) {
+        settleScheduleMutationQueries(queryClient, { serviceTypeId, planId });
       }
     },
   });
   return mutation;
+};
+
+/** Accepts several requests at once on screen, and in Planning Center once the undo window passes. */
+export const useAcceptWithUndo = (orgTimeZone: string) => {
+  const queryClient = useQueryClient();
+  const answerRequest = useAnswerRequest(orgTimeZone);
+  return (requests: readonly MyScheduleService<MyScheduleEntry>[]) => {
+    const positions = requests.flatMap((request) => request.positions);
+    const ids = positions.map(({ id }) => id);
+    holdWithUndo(
+      `accept:${ids.join(",")}`,
+      `Accepted ${requests.length} requests`,
+      async (undone) => {
+        const acceptance = queryClient.getMutationCache().build(queryClient, {
+          mutationKey: acceptMutationKey,
+          mutationFn: async (_ids: readonly string[]) => {
+            if (await undone) {
+              return;
+            }
+            await answerRequest.mutateAsync({
+              positions,
+              answer: "accept",
+              held: true,
+            });
+          },
+        });
+        await acceptance.execute(ids);
+      }
+    );
+  };
 };
 
 /** Unblocks the signed-in person's own days. */

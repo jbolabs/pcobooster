@@ -168,16 +168,31 @@ export const requestNote = (
   if (blocked.some((span) => spanCoversDay(span, day))) {
     return "You blocked this day";
   }
-  const other = schedule.find(
+  const others = schedule.filter(
     (candidate) =>
-      candidate.status === "confirmed" &&
-      candidate.planId !== request.planId &&
-      dayOf(candidate) === day
+      candidate.planId !== request.planId && dayOf(candidate) === day
   );
-  return other === undefined
+  const serving = others.find(({ status }) => status === "confirmed");
+  if (serving !== undefined) {
+    return `Also serving at ${serving.serviceTypeName} that day`;
+  }
+  const asked = others.find(({ status }) => status === "pending");
+  return asked === undefined
     ? null
-    : `Also serving at ${other.serviceTypeName} that day`;
+    : `Also asked for ${asked.serviceTypeName} that day`;
 };
+
+/** The requests with nothing else on their day, which can be accepted without a closer look. */
+export const requestsWithoutNote = <Item extends MyScheduleRequest>(
+  requests: readonly MyScheduleService<Item>[],
+  schedule: readonly MyScheduleRequest[],
+  blocked: readonly DaySpan[],
+  orgTimeZone: string
+): MyScheduleService<Item>[] =>
+  requests.filter(
+    ({ service }) =>
+      requestNote(service, schedule, blocked, orgTimeZone) === null
+  );
 
 /** The times besides services that someone is on, each once however many positions list it. */
 export const otherTimeIdsOf = (

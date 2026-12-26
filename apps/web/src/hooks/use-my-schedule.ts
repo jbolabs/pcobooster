@@ -5,7 +5,12 @@ import type {
 } from "@pcobooster/contracts/http/my-schedule";
 import type { MySchedulePage } from "@pcobooster/contracts/http/people-schemas";
 import { listBlockouts } from "@pcobooster/planning-center-models/my-schedule";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutationState,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
 import { useMyScheduledServices } from "@/hooks/use-my-scheduled-services";
@@ -15,6 +20,17 @@ import { refreshOnReturn } from "@/lib/refresh-on-return";
 import { productClient } from "@/product-client";
 
 export type MyScheduleEntry = MySchedulePage["entries"][number];
+
+export const acceptMutationKey = ["acceptRequests"];
+
+/** Positions accepted together, whose acceptance can still be undone or isn't saved yet. */
+const useAcceptingIds = (): ReadonlySet<string> =>
+  new Set(
+    useMutationState({
+      filters: { mutationKey: acceptMutationKey, status: "pending" },
+      select: ({ state }) => String(state.variables).split(","),
+    }).flat()
+  );
 
 const STALE_MS = 60 * 1000;
 
@@ -73,7 +89,10 @@ export const useMySchedule = () => {
   const datesById = new Map(
     repeating.map(({ id }, index) => [id, dateQueries[index]?.data ?? []])
   );
-  const { entries } = scheduleQuery;
+  const accepting = useAcceptingIds();
+  const entries = scheduleQuery.entries.map((entry) =>
+    accepting.has(entry.id) ? { ...entry, status: "confirmed" as const } : entry
+  );
   return {
     scheduleQuery,
     blockoutsQuery,
