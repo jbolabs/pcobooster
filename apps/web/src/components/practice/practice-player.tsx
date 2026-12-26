@@ -22,6 +22,7 @@ import type { ReactNode, RefObject } from "react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { PlaybackTimeline } from "@/components/practice/playback-timeline";
+import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,6 +42,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAudioLoop } from "@/hooks/use-audio-loop";
 import { usePlanFileLink } from "@/hooks/use-plan-files";
 import { practiceBinding } from "@/lib/app-hotkeys";
+import type { OtherKeys } from "@/lib/plan-files";
 import {
   RECORDING_FAILURE,
   STOPPED_RECORDING as STOPPED,
@@ -262,17 +264,21 @@ const loopLabel = (loop: LoopRegion | null): string =>
 
 const TrackMenu = ({
   tracks,
+  otherKeys,
   current,
   onChoose,
 }: {
   tracks: readonly RecordingTrack[];
+  otherKeys: OtherKeys | undefined;
   current: RecordingTrack;
   onChoose: (fileId: string) => void;
 }) => {
+  const currentKey = <FileKeyNote otherKey={otherKeys?.get(current.id)} />;
   if (tracks.length === 1) {
     return (
-      <span className="min-w-0 truncate px-2 text-sm font-medium">
-        {current.name}
+      <span className="flex min-w-0 items-baseline px-2 text-sm font-medium">
+        <span className="truncate">{current.name}</span>
+        {currentKey}
       </span>
     );
   }
@@ -289,6 +295,7 @@ const TrackMenu = ({
         }
       >
         <span className="truncate">{current.name}</span>
+        {currentKey}
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 w-72">
@@ -296,6 +303,7 @@ const TrackMenu = ({
           {tracks.map((track) => (
             <DropdownMenuRadioItem key={track.id} value={track.id}>
               <span className="truncate">{track.name}</span>
+              <FileKeyNote otherKey={otherKeys?.get(track.id)} />
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -822,6 +830,7 @@ const PlayerStage = ({
 export const RecordingPlayer = <Track extends RecordingTrack>({
   songTitle,
   tracks,
+  otherKeys,
   renderAudio,
   trackControl,
   globalControls = true,
@@ -830,6 +839,8 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
 }: {
   songTitle: string;
   tracks: readonly Track[];
+  /** Tracks named for another key than the song's, with that key. */
+  otherKeys?: OtherKeys;
   renderAudio: (props: RecordingAudioProps<Track>) => ReactNode;
   trackControl?: ReactNode;
   /** Embedded previews use their own buttons without claiming page or system controls. */
@@ -897,6 +908,7 @@ export const RecordingPlayer = <Track extends RecordingTrack>({
   const trackChoice = trackControl ?? (
     <TrackMenu
       tracks={tracks}
+      otherKeys={otherKeys}
       current={track}
       onChoose={(fileId) => {
         setTrackId(fileId);
@@ -1014,15 +1026,18 @@ export const PracticePlayer = ({
   planId,
   songTitle,
   tracks,
+  otherKeys,
 }: {
   serviceTypeId: string;
   planId: string;
   songTitle: string;
   tracks: readonly PlanFile[];
+  otherKeys: OtherKeys;
 }) => (
   <RecordingPlayer
     songTitle={songTitle}
     tracks={tracks}
+    otherKeys={otherKeys}
     renderAudio={(props) => (
       <TrackAudio {...props} serviceTypeId={serviceTypeId} planId={planId} />
     )}

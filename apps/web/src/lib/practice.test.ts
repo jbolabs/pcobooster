@@ -58,6 +58,9 @@ const file = (
   ownerId: owner[1],
 });
 
+const upload = (id: string, name: string, owner: [string, string]) =>
+  file(id, "AttachmentS3", name, owner);
+
 describe(practiceFiles, () => {
   const song = item("4", "song", {
     song: {
@@ -108,6 +111,47 @@ describe(practiceFiles, () => {
       videos: ["6"],
       other: ["7"],
     });
+  });
+
+  it("lists files named for another key last, and says which key", () => {
+    const files = practiceFiles(
+      [
+        upload("1", "Be Enthroned - Bb.pdf", ["Song", "s1"]),
+        upload("2", "Be Enthroned - G.pdf", ["Song", "s1"]),
+        upload("3", "Lead Sheet.pdf", ["Song", "s1"]),
+        upload("4", "Demo (Bb).mp3", ["Arrangement", "a1"]),
+        upload("5", "Demo.mp3", ["Arrangement", "a1"]),
+        // Attached to the planned key, so its name isn't a warning.
+        upload("6", "Vamp in D.pdf", ["Key", "k1"]),
+      ],
+      song
+    );
+    expect({
+      charts: ids(files.charts),
+      tracks: ids(files.tracks),
+      otherKeys: [...files.otherKeys],
+    }).toStrictEqual({
+      charts: ["2", "3", "6", "1"],
+      tracks: ["5", "4"],
+      otherKeys: [
+        ["1", "Bb"],
+        ["4", "Bb"],
+      ],
+    });
+  });
+
+  it("opens the full mix before its parts even in another key", () => {
+    const files = practiceFiles(
+      [
+        file("1", "AttachmentRehearsalMixV2", "Keys: Organ", ["Key", "k1"]),
+        file("2", "AttachmentRehearsalMixV2", "Original Mix (C)", [
+          "Arrangement",
+          "a1",
+        ]),
+      ],
+      song
+    );
+    expect(ids(files.tracks)).toStrictEqual(["2", "1"]);
   });
 });
 
