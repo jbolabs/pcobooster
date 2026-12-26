@@ -263,7 +263,14 @@ export const WeeksPage = ({
             view={view}
             weeks={weeks}
             isPending={plansQuery.isPending}
-            fill={{ seatsFor, review, added, failures, adding }}
+            fill={{
+              reviewing: reviewWeeks.length > 0,
+              seatsFor,
+              review,
+              added,
+              failures,
+              adding,
+            }}
           />
         </PersonHighlightProvider>
       </PageScrollArea>

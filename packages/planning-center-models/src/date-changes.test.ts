@@ -1,4 +1,7 @@
-import { findDateChanges } from "@pcobooster/planning-center-models/date-changes";
+import {
+  dateChangeTo,
+  findDateChanges,
+} from "@pcobooster/planning-center-models/date-changes";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
@@ -108,5 +111,55 @@ describe(findDateChanges, () => {
         plan("jan-24", "2027-01-24", [{ name: "Keys", people: ["riley"] }]),
       ])
     ).toStrictEqual([["jan-24", "jan-24-Keys", "riley"]]);
+  });
+});
+
+describe(dateChangeTo, () => {
+  const jan10 = plan("jan-10", "2027-01-10", [
+    { name: "Keys", people: ["jordan"] },
+    { name: "Drums", people: ["casey"] },
+  ]);
+  const jan17 = plan("jan-17", "2027-01-17", [
+    { name: "Keys", people: ["sam", "casey"] },
+    { name: "Drums", people: [], neededCount: 1 },
+  ]);
+
+  /** Jordan, on Keys on January 10, is dropped on someone or something on January 17. */
+  const dropJordan = (index: number, personIndex: number | null) => {
+    const position = jan17.groups[0]?.positions[index];
+    if (position === undefined) {
+      throw new Error("No such position");
+    }
+    const change = dateChangeTo({
+      from: {
+        planId: "jan-10",
+        groups: jan10.groups,
+        position: { teamId: "band", name: "Keys" },
+        personId: "jordan",
+      },
+      to: {
+        ...jan17,
+        position,
+        person:
+          personIndex === null
+            ? null
+            : (position.filledPeople[personIndex] ?? null),
+      },
+    });
+    return change === null ? "refused" : (change.person?.name ?? "open");
+  };
+
+  it("trades only within the position, with someone not already on the plan", () => {
+    expect({
+      sam: dropJordan(0, 0),
+      casey: dropJordan(0, 1),
+      fullKeys: dropJordan(0, null),
+      openDrums: dropJordan(1, null),
+    }).toStrictEqual({
+      sam: "sam",
+      casey: "refused",
+      fullKeys: "refused",
+      openDrums: "refused",
+    });
   });
 });

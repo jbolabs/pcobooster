@@ -28,6 +28,7 @@ import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { PersonAvatar, SeatChoices } from "@/components/schedule/seat-choices";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
+import { DraggablePerson, WeekDrop } from "@/components/schedule/weeks-drag";
 import { WeeksPersonMenu } from "@/components/schedule/weeks-person-menu";
 import {
   CellSkeleton,
@@ -353,6 +354,7 @@ export const WeekHeading = ({
 
 /** A lineup being filled across weeks. */
 export interface WeeksFill {
+  readonly reviewing: boolean;
   /** A position's seats in the lineup under review; empty when there is none. */
   readonly seatsFor: (
     planId: string,
@@ -407,6 +409,7 @@ export const WeekCell = ({
   position,
   canSchedule,
   conflicts,
+  awayIds,
   fill,
 }: {
   serviceTypeId: string;
@@ -416,6 +419,8 @@ export const WeekCell = ({
   canSchedule: boolean;
   /** Scheduled people who are away that week, by person id. */
   conflicts: ReadonlyMap<string, RosterConflict> | undefined;
+  /** Everyone on the team who is away that week; undefined until that is known. */
+  awayIds: ReadonlySet<string> | undefined;
   /** Absent where lineups aren't filled, and on spots usually left open. */
   fill: WeeksFill | undefined;
 }) => {
@@ -427,19 +432,47 @@ export const WeekCell = ({
   }
   const open = openBeyondDeclines(position);
   const seats = fill?.seatsFor(week.plan.id, position) ?? [];
+  const spot = { week, position, awayIds };
+  const openRow = (
+    <OpenSlots
+      serviceTypeId={serviceTypeId}
+      week={week}
+      position={position}
+      open={open}
+      canSchedule={canSchedule}
+    />
+  );
+  const openSlots = canSchedule ? (
+    <WeekDrop spot={spot} person={null}>
+      {openRow}
+    </WeekDrop>
+  ) : (
+    openRow
+  );
   return (
     <div className="flex flex-col gap-0.5">
-      {position.filledPeople?.map((person) => (
-        <FilledPerson
-          key={person.planPersonId}
-          serviceTypeId={serviceTypeId}
-          week={week}
-          position={position}
-          person={person}
-          conflict={conflicts?.get(person.personId ?? "")}
-          canSchedule={canSchedule}
-        />
-      ))}
+      {position.filledPeople?.map((person) => {
+        const row = (
+          <FilledPerson
+            key={person.planPersonId}
+            serviceTypeId={serviceTypeId}
+            week={week}
+            position={position}
+            person={person}
+            conflict={conflicts?.get(person.personId ?? "")}
+            canSchedule={canSchedule}
+          />
+        );
+        return canSchedule ? (
+          <WeekDrop key={person.planPersonId} spot={spot} person={person}>
+            <DraggablePerson spot={spot} person={person}>
+              {row}
+            </DraggablePerson>
+          </WeekDrop>
+        ) : (
+          row
+        );
+      })}
       {seats.length === 0
         ? position.declinedPeople?.map((person) => (
             <DeclinedPerson
@@ -452,15 +485,7 @@ export const WeekCell = ({
             />
           ))
         : null}
-      {seats.length === 0 && open > 0 ? (
-        <OpenSlots
-          serviceTypeId={serviceTypeId}
-          week={week}
-          position={position}
-          open={open}
-          canSchedule={canSchedule}
-        />
-      ) : null}
+      {seats.length > 0 || open === 0 ? null : openSlots}
       {fill === undefined
         ? null
         : seats.map((seat) => (
