@@ -31,6 +31,8 @@ import myScheduleBlockoutDates from "./fixtures/mySchedule.blockoutDates.json";
 import myScheduleBlockouts from "./fixtures/mySchedule.blockouts.json";
 import myScheduleRemoveBlockout from "./fixtures/mySchedule.removeBlockout.json";
 import neededPositionsAdjust from "./fixtures/neededPositions.adjust.json";
+import neededPositionsClose from "./fixtures/neededPositions.close.json";
+import neededPositionsOpen from "./fixtures/neededPositions.open.json";
 import peopleBlockedTimes from "./fixtures/people.blockedTimes.json";
 import peopleBlockouts from "./fixtures/people.blockouts.json";
 import peopleCandidateDetails from "./fixtures/people.candidateDetails.json";
@@ -155,6 +157,8 @@ export const fixtureFiles = {
   "mySchedule.blockouts": myScheduleBlockouts,
   "mySchedule.removeBlockout": myScheduleRemoveBlockout,
   "neededPositions.adjust": neededPositionsAdjust,
+  "neededPositions.close": neededPositionsClose,
+  "neededPositions.open": neededPositionsOpen,
   "people.blockedTimes": peopleBlockedTimes,
   "people.blockouts": peopleBlockouts,
   "people.candidateDetails": peopleCandidateDetails,

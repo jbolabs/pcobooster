@@ -341,4 +341,40 @@ describe("fixture writes", () => {
       declineReason: null,
     });
   });
+
+  it("open a new plan's spots, and take them back", async () => {
+    const client = fixtureClient();
+    const params = { serviceTypeId: "1101", planId: "881261206" };
+    const openCounts = async () => {
+      const groups = await client.run((api) =>
+        api.catalog.teamPositions({ params, query: {} })
+      );
+      return groups.flatMap(({ teamName, positions }) =>
+        positions.map(({ name, neededCount }) => [teamName, name, neededCount])
+      );
+    };
+    const { opened } = await client.run((api) =>
+      api.neededPositions.open({
+        params,
+        payload: {
+          positions: [
+            {
+              teamId: "2201",
+              positionId: "3303",
+              positionName: "Drums",
+              quantity: 2,
+            },
+          ],
+        },
+      })
+    );
+    await expect(openCounts()).resolves.toStrictEqual([["Band", "Drums", 2]]);
+    await client.run((api) =>
+      api.neededPositions.close({
+        params,
+        payload: { neededPositionIds: opened.map(({ id }) => id) },
+      })
+    );
+    await expect(openCounts()).resolves.toHaveLength(0);
+  });
 });
