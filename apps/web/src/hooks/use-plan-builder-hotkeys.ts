@@ -3,6 +3,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { PLAN_BUILDER_SHORTCUTS } from "@/lib/app-hotkeys";
 import { isOnDragHandle } from "@/lib/drag-handle-keys";
+import { outsideTextFields } from "@/lib/outside-text-fields";
 
 type PlanBuilderShortcutId = (typeof PLAN_BUILDER_SHORTCUTS)[number]["id"];
 
@@ -12,19 +13,6 @@ const bindingOf = (id: PlanBuilderShortcutId) => {
     throw new Error(`Unknown plan builder shortcut: ${id}`);
   }
   return found.binding;
-};
-
-/** Leaves the key to a text field, which has its own undo for what was typed. */
-const outsideTextFields = (action: () => void) => (event: KeyboardEvent) => {
-  const { target } = event;
-  if (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement
-  ) {
-    return;
-  }
-  event.preventDefault();
-  action();
 };
 
 interface UsePlanBuilderHotkeysOptions {
