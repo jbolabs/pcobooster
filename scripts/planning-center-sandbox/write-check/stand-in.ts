@@ -449,6 +449,19 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       : answer(found, url);
   };
 
+  const openAttachment = (id: string, url: URL): Response => {
+    const address = find("Attachment", id)?.attributes.remote_link ?? null;
+    return answer(
+      {
+        type: "AttachmentActivity",
+        id,
+        attributes: { attachment_url: address },
+        relationships: {},
+      },
+      url
+    );
+  };
+
   const create = (path: readonly string[], body: Body, url: URL): Response => {
     const action = path.at(-1) ?? "";
     if (action === "create_plans") {
@@ -470,6 +483,9 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
     if (action === "accept" || action === "decline") {
       const done = answerRequest(path.at(-2) ?? "", action, body);
       return new Response(null, { status: done ? 204 : 404 });
+    }
+    if (action === "open") {
+      return openAttachment(path.at(-2) ?? "", url);
     }
     const type = TYPES.get(action);
     if (type === undefined) {
