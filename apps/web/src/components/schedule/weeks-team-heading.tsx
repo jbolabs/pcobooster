@@ -3,6 +3,7 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import type { Ref } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
+import { TradeWeeks } from "@/components/schedule/trade-weeks-dialog";
 import {
   positionColumnWidth,
   weekColumnWidth,
@@ -95,12 +96,16 @@ const AwayPeople = ({
 /** A team's name, with how many of its people are blocked out each week. */
 export const WeeksTeamHeading = ({
   ref,
+  serviceTypeId,
+  teamId,
   teamName,
   weeks,
   query,
   openingsQuery,
 }: {
   ref: Ref<HTMLTableCellElement>;
+  serviceTypeId: string;
+  teamId: string;
   teamName: string;
   weeks: readonly WeekPlan[];
   query: ReturnType<typeof useTeamAway>;
@@ -118,7 +123,15 @@ export const WeeksTeamHeading = ({
         scope="rowgroup"
         className={`${headingClassName} ${positionColumnWidth} sticky left-0 z-10 px-3.5 py-2 text-left text-sm font-semibold`}
       >
-        {teamName}
+        <span className="flex items-center justify-between gap-1">
+          <span className="min-w-0 truncate">{teamName}</span>
+          <TradeWeeks
+            serviceTypeId={serviceTypeId}
+            teamId={teamId}
+            teamName={teamName}
+            awayQuery={query}
+          />
+        </span>
       </th>
       {failure === null ? (
         weeks.map(({ plan, dateKey }) => {

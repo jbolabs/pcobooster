@@ -26,7 +26,7 @@ interface TradePlan {
   groups: readonly TeamPositionGroup[];
 }
 
-const isOnPlan = (
+export const isOnPlan = (
   groups: readonly TeamPositionGroup[],
   personId: string
 ): boolean =>

@@ -148,6 +148,7 @@ const panelScrollers = new Map([
   ],
   [
     "apps/web/src/components/schedule/later-plans-form.tsx",
+    "apps/web/src/components/schedule/trade-weeks-dialog.tsx",
     "the dialog's list of plans",
   ],
   [
