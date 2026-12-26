@@ -157,4 +157,18 @@ describe(withSongsPlaced, () => {
       "Lantern",
     ]);
   });
+
+  it("starts after the row picked, unless it has left the plan", () => {
+    const placed = ["Sermon", "Removed"].map((afterItemId) =>
+      withSongsPlaced(
+        order(song("Kindle"), row("Sermon"), row("Prayer")),
+        [song("First"), song("Second")],
+        { times: [], timeId: null, afterItemId }
+      ).map(({ title }) => title)
+    );
+    expect(placed).toStrictEqual([
+      ["Kindle", "Sermon", "First", "Second", "Prayer"],
+      ["Kindle", "First", "Second", "Sermon", "Prayer"],
+    ]);
+  });
 });

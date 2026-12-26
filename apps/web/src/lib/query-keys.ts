@@ -134,6 +134,8 @@ export const queryKeys = {
   planNotes: (serviceTypeId: string, planId: string) =>
     ["plan-notes", serviceTypeId, planId] as const,
   songSearch: (query: string) => ["song-search", query] as const,
+  /** What a search for the first of these titles that finds anything finds. */
+  writtenSong: (titles: readonly string[]) => ["written-song", titles] as const,
   songLibrary: () => ["song-library"] as const,
   songSuggestions: () => ["song-suggestions"] as const,
   /** What `song-history` holds for several songs at once. */
