@@ -12,6 +12,8 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-order";
 import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
 import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import { playedSequence } from "@pcobooster/planning-center-models/practice";
+import { isSameSectionOrder } from "@pcobooster/planning-center-models/section-order";
 import type {
   PlanItem,
   PlanItemLeader,
@@ -47,6 +49,13 @@ export type PlanChange =
   | { kind: "note"; note: NoteChange }
   /** Put a song in the item in place of the one it has. */
   | { kind: "song"; itemId: string; to: PlannedSong }
+  /** Play the song's sections in this order. */
+  | {
+      kind: "order";
+      itemId: string;
+      songId: string | undefined;
+      order: readonly string[];
+    }
   | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
   /** With `to`, the song goes to that plan rather than away. A header can take rows along. */
   | {
@@ -127,6 +136,20 @@ const songStep = (
       };
 };
 
+const orderStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "order" }>
+): HistoryStep | null => {
+  // Another song has its own sections.
+  const order =
+    item === undefined || item.song?.id !== change.songId
+      ? []
+      : playedSequence(item);
+  return order.length === 0 || isSameSectionOrder(order, change.order)
+    ? null
+    : { itemId: change.itemId, change, inverse: { ...change, order } };
+};
+
 const leaderStep = (
   item: PlanItem | undefined,
   change: Extract<PlanChange, { kind: "leader" }>
@@ -168,6 +191,9 @@ export const stepOf = (
     }
     case "song": {
       return songStep(find(change.itemId), change);
+    }
+    case "order": {
+      return orderStep(find(change.itemId), change);
     }
     case "leader": {
       return leaderStep(find(change.itemId), change);

@@ -154,6 +154,29 @@ describe("the run sheet's undo history", () => {
     ]).toStrictEqual([null, "first"]);
   });
 
+  it("puts back the order a song's sections had, but not onto another song", () => {
+    const back = {
+      kind: "order",
+      itemId: "first",
+      songId: "Mercy Road",
+      order: ["Verse 1", "Chorus", "Bridge"],
+    } as const;
+    const shortened = { customArrangementSequence: ["Verse 1", "Chorus"] };
+
+    expect([
+      stepOf(
+        [{ ...songItem("Mercy Road"), ...shortened }],
+        NOTHING_REMOVED,
+        back
+      )?.inverse,
+      stepOf(
+        [{ ...songItem("Until the Dawn"), ...shortened }],
+        NOTHING_REMOVED,
+        back
+      ),
+    ]).toStrictEqual([{ ...back, order: ["Verse 1", "Chorus"] }, null]);
+  });
+
   it("skips a change to an item that has since gone", () => {
     const history = createPlanHistory();
     history.record({
