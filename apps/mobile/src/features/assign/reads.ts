@@ -202,6 +202,7 @@ export const assignReads = {
               context,
               {
                 personIds,
+                serviceTypeId: slot.serviceTypeId,
                 planId: slot.planId,
                 date: slot.date,
                 scheduleHistory,

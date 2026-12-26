@@ -5,7 +5,6 @@
 
 @import "@pcobooster/ui/mobile-native.css";
 @import "@pcobooster/ui/mobile-menu.css";
-@import "@pcobooster/ui/star-field.css";
 
 @source "../../../../packages/ui/src";
 
@@ -23,6 +22,11 @@
   :where(.truncate) {
     text-align: -webkit-match-parent;
     text-align: match-parent;
+  }
+
+  /* `sr-only` text is absolute: unanchored, it escapes the cut-off line and widens the page. */
+  :where(.truncate:has(> .sr-only)) {
+    position: relative;
   }
 }
 
@@ -538,60 +542,6 @@
     var(--background);
 }
 
-/* The welcome guide's night sky, the same sage stage as marketing's closing band. */
-@utility welcome-sky {
-  background: oklch(0.925 0.018 142);
-
-  .dark & {
-    background: oklch(0.27 0.02 142);
-  }
-}
-
-/* The rocket drifts gently while the guide is open. */
-@utility welcome-float {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: welcome-float 3.2s cubic-bezier(0.77, 0, 0.175, 1) infinite
-      alternate;
-  }
-}
-
-@keyframes welcome-float {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(5px, -5px);
-  }
-}
-
-/* Each step slides in from the side it came from; with reduced motion it only fades. */
-@utility welcome-step-forward {
-  animation: welcome-step-forward 360ms var(--ease-snappy) both;
-}
-
-@utility welcome-step-back {
-  animation: welcome-step-back 360ms var(--ease-snappy) both;
-}
-
-@keyframes welcome-step-forward {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
-@keyframes welcome-step-back {
-  from {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-}
-
-/* The step dots stretch into the current step's pill. */
-@utility welcome-dot {
-  transition: width 300ms var(--ease-snappy);
-}
-
 @utility auth-stagger {
   & > * {
     animation: auth-enter 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
@@ -633,9 +583,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-stagger > *,
-  .welcome-step-forward,
-  .welcome-step-back {
+  .auth-stagger > * {
     animation-name: fade-in-only;
   }
 

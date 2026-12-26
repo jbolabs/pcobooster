@@ -78,6 +78,7 @@ const smallRoster = (overrides: Partial<Roster> = {}): Roster => ({
   })),
   teams: [team("t1", ["a", "c"]), team("t2", ["b"])],
   ledTeamIds: ["t1"],
+  ledTeams: [],
   ...overrides,
 });
 

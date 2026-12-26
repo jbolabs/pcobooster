@@ -12,7 +12,7 @@ import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-m
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { planSlotLink } from "@/lib/schedule-navigation";
 
-/** What to do about someone scheduled: change their status, or open Assign. */
+/** What to do about someone scheduled: change their status, or open their position. */
 export const WeeksPersonMenu = ({
   serviceTypeId,
   planId,
@@ -55,7 +55,7 @@ export const WeeksPersonMenu = ({
       }
     >
       <CalendarSearch className="size-3.5" aria-hidden />
-      Open in Assign
+      Open in Lineup
     </DropdownMenuItem>
   </PlanPersonStatusMenu>
 );

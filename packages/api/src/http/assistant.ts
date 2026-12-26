@@ -1,4 +1,5 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 /**
  * `/mcp`: the Model Context Protocol endpoint an AI assistant calls. The official SDK owns the
  * protocol (both current revisions, stateless); this owns who is calling, the Planning Center
@@ -9,12 +10,16 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import {
   findPlans,
   findPlansInput,
+  findSongFiles,
+  openSongFile,
   readSongDetails,
+  readSongFileInput,
   reviewPlanSet,
   reviewSetInput,
   searchSongs,
   searchSongsInput,
   songDetailsInput,
+  songFilesInput,
 } from "@pcobooster/api/application/assistant-tools";
 import {
   createRequestContext,
@@ -52,6 +57,8 @@ import {
 import type { ProcedureScopeOptions } from "@pcobooster/api/http/procedure-scope";
 import { readAssistantGrant } from "@pcobooster/api/modules/assistant/connections";
 import type { AssistantGrant } from "@pcobooster/api/modules/assistant/connections";
+import type { SongFileReading } from "@pcobooster/api/modules/assistant/song-files";
+import { bytesToBase64 } from "@pcobooster/api/modules/planning-center/chord-charts";
 import { PlanningCenterAccounting } from "@pcobooster/api/planning-center/accounting";
 import { PlanningCenterPacing } from "@pcobooster/api/planning-center/pacing";
 import { PlanningCenterRequestAccounting } from "@pcobooster/api/planning-center/request-accounting";
@@ -66,7 +73,7 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 const INSTRUCTIONS =
-  "Songs and service plans from this church's Planning Center, for choosing and reviewing worship sets. Start with search_songs: turn a theme, mood, or passage into many words and song titles you know, search them together, then judge the results yourself. Use song_details on a short list before recommending. Everything is read-only, and nothing here says who is on a team.";
+  "Songs and service plans from this church's Planning Center, for choosing and reviewing worship sets. Start with search_songs: turn a theme, mood, or passage into many words and song titles you know, search them together, then judge the results yourself. Use song_details on a short list before recommending. When a song has no typed lyrics, look for its chart with song_files and read it with read_song_file. Everything is read-only, and nothing here says who is on a team.";
 
 const UNEXPECTED_MESSAGE = "Something went wrong. Try again.";
 const BEARER = /^Bearer (?<token>\S+)$/iu;
@@ -120,11 +127,39 @@ const accessForGrant = (
   },
 });
 
+type ToolServices = PlanningCenterRequest | Server | RequestContext;
+
 type ToolProgram = Effect.Effect<
-  object,
+  CallToolResult["content"],
   ApplicationFault,
-  PlanningCenterRequest | Server | RequestContext
+  ToolServices
 >;
+
+const asText = (
+  program: Effect.Effect<object, ApplicationFault, ToolServices>
+): ToolProgram =>
+  program.pipe(
+    Effect.map((answer) => [{ type: "text", text: JSON.stringify(answer) }])
+  );
+
+const asSongFile = (
+  program: Effect.Effect<SongFileReading, ApplicationFault, ToolServices>
+): ToolProgram =>
+  program.pipe(
+    Effect.map(({ answer, picture }) => {
+      const text = { type: "text" as const, text: JSON.stringify(answer) };
+      return picture === null
+        ? [text]
+        : [
+            text,
+            {
+              type: "image" as const,
+              data: bytesToBase64(picture),
+              mimeType: "image/png",
+            },
+          ];
+    })
+  );
 
 /** A schema as the SDK takes one: Standard Schema to validate with, JSON Schema to publish. */
 const toolInput = <Input extends Schema.Decoder<unknown>>(schema: Input) =>
@@ -135,13 +170,7 @@ const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
 /** One MCP server per request: its tools run with that request's caller and budget. */
 const createServer = (
   releaseVersion: string,
-  run: (
-    tool: string,
-    program: ToolProgram
-  ) => Promise<{
-    content: { type: "text"; text: string }[];
-    isError?: true;
-  }>
+  run: (tool: string, program: ToolProgram) => Promise<CallToolResult>
 ): McpServer => {
   const server = new McpServer(
     { name: "pcobooster", title: "PCOBooster", version: releaseVersion },
@@ -156,18 +185,41 @@ const createServer = (
       inputSchema: toolInput(searchSongsInput),
       annotations: readOnly,
     },
-    async (input) => await run("search_songs", searchSongs(input))
+    async (input) => await run("search_songs", asText(searchSongs(input)))
   );
   server.registerTool(
     "song_details",
     {
       title: "Read song details",
       description:
-        "For a few songs: how often and in which keys each was used over the past year, where it is already planned, and its arrangements with key, tempo, length, sequence, and optionally lyrics.",
+        "For a few songs: how often and in which keys each was used over the past year, where it is already planned, and its arrangements with key, tempo, length, sequence, and optionally the lyrics typed into Planning Center. A song without them may have a chart in song_files.",
       inputSchema: toolInput(songDetailsInput),
       annotations: readOnly,
     },
-    async (input) => await run("song_details", readSongDetails(input))
+    async (input) => await run("song_details", asText(readSongDetails(input)))
+  );
+  server.registerTool(
+    "song_files",
+    {
+      title: "List a song's files",
+      description:
+        "The files attached to a song, its arrangements, and their keys, such as chord charts and recordings, and which of them read_song_file can read.",
+      inputSchema: toolInput(songFilesInput),
+      annotations: readOnly,
+    },
+    async (input) => await run("song_files", asText(findSongFiles(input)))
+  );
+  server.registerTool(
+    "read_song_file",
+    {
+      title: "Read a song's file",
+      description:
+        "The words and chords in one of a song's PDFs or plain text files. A page without text, such as a scan or sheet music, comes as a picture, one per answer.",
+      inputSchema: toolInput(readSongFileInput),
+      annotations: readOnly,
+    },
+    async (input) =>
+      await run("read_song_file", asSongFile(openSongFile(input)))
   );
   server.registerTool(
     "find_plans",
@@ -177,7 +229,7 @@ const createServer = (
       inputSchema: toolInput(findPlansInput),
       annotations: readOnly,
     },
-    async (input) => await run("find_plans", findPlans(input))
+    async (input) => await run("find_plans", asText(findPlans(input)))
   );
   server.registerTool(
     "review_set",
@@ -188,7 +240,7 @@ const createServer = (
       inputSchema: toolInput(reviewSetInput),
       annotations: readOnly,
     },
-    async (input) => await run("review_set", reviewPlanSet(input))
+    async (input) => await run("review_set", asText(reviewPlanSet(input)))
   );
   return server;
 };
@@ -287,11 +339,7 @@ export const assistantRoute = (options: AssistantOptions) =>
           accounting.droppedRows
         );
         if (Exit.isSuccess(exit)) {
-          return {
-            content: [
-              { type: "text" as const, text: JSON.stringify(exit.value) },
-            ],
-          };
+          return { content: exit.value };
         }
         const message =
           outcome.kind === "fault" ? outcome.fault.message : UNEXPECTED_MESSAGE;

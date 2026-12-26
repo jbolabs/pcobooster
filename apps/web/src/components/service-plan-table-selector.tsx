@@ -239,7 +239,7 @@ const PlanAgendaDay = ({
 }) => {
   const isToday = day.dayKey === todayKey;
   return (
-    <li className="flex">
+    <li data-tour="plan" className="flex">
       <PlanDay date={day.date} orgTimeZone={orgTimeZone} isToday={isToday} />
       <ul className="divide-border/60 flex min-w-0 flex-1 flex-col divide-y">
         {day.rows.map((row) => (
@@ -460,6 +460,7 @@ const WeeksLink = ({
     <Link
       to="/services/$serviceTypeId"
       params={{ serviceTypeId }}
+      data-tour="weeks"
       className={buttonVariants({ variant: "secondary" })}
     >
       <Columns3 aria-hidden />
@@ -634,10 +635,7 @@ export const ServicePlanTableSelector = ({
         />
       ) : null}
       <div className="flex flex-col [--plan-list-sticky-offset:6.25rem] md:min-h-0 md:flex-1">
-        <div
-          data-tour="plan-search"
-          className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 max-md:-mt-2 md:static md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:pb-1 lg:flex-nowrap"
-        >
+        <div className="bg-background sticky top-0 z-10 -mx-4 flex shrink-0 flex-wrap gap-2 px-4 py-2 max-md:-mt-2 md:static md:mx-0 md:bg-transparent md:px-0 md:pt-0 md:pb-1 lg:flex-nowrap">
           <InputGroup className="w-full lg:min-w-0 lg:flex-1">
             <InputGroupAddon>
               <Search />

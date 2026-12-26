@@ -3,5 +3,5 @@ import { createQuietReads } from "@pcobooster/client/quiet-reads";
 
 import { requestScheduler } from "@/lib/request-priority";
 
-export const { readAllQuietly, readQuietly } =
+export const { inQuietTurn, readAllQuietly, readQuietly } =
   createQuietReads(requestScheduler);

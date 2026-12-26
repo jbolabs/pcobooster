@@ -14,7 +14,12 @@ import {
 
 const CONCURRENT_REQUESTS = 6;
 const REQUEST_TIMEOUT_MS = 5000;
+/** How long the fixture's shared run takes. */
+const SHARED_RUN_MS = 200;
 const WORKERD_TEST_TIMEOUT_MS = 30_000;
+
+/** Outside workerd a run needs no request to stay open. */
+const keepAlive = () => Effect.void;
 
 let script = "";
 
@@ -48,6 +53,42 @@ const coldStartBodies = async (share: string): Promise<string[]> => {
         ]);
       })
     );
+  } finally {
+    await worker.dispose();
+  }
+};
+
+/** The request that started the shared run ends during it; others arrive on the same isolate. */
+const bodiesAfterDisconnect = async (share: string): Promise<string[]> => {
+  const worker = await createIsolatedMiniflare(
+    "shared-initialization-disconnect",
+    convertV4MiniflareOptions({
+      modules: true,
+      compatibilityDate: "2026-09-01",
+      script,
+    })
+  );
+  const send = async (body: string, query = "") => {
+    const response = worker
+      .dispatchFetch(`http://localhost/?share=${share}${query}`, {
+        method: "POST",
+        body,
+      })
+      .then(async (result) =>
+        result.ok ? await result.text() : `failed ${result.status}`
+      );
+    return await Promise.race([
+      response,
+      delay(REQUEST_TIMEOUT_MS, "timed out"),
+    ]);
+  };
+  try {
+    const left = send("left", "&leave=true");
+    await delay(SHARED_RUN_MS / 4);
+    const waiting = send("waiting");
+    const during = await Promise.all([left, waiting]);
+    await delay(SHARED_RUN_MS * 2);
+    return [...during, await send("later"), await send("last")];
   } finally {
     await worker.dispose();
   }
@@ -139,7 +180,7 @@ describe(cachedAcrossRequests, () => {
             reads += 1;
             return { secret };
           }),
-          { ttlMs: 100, now: () => clock }
+          { ttlMs: 100, now: () => clock, keepAlive }
         );
         const server = yield* cachedAcrossRequestsBy(
           read,
@@ -148,7 +189,8 @@ describe(cachedAcrossRequests, () => {
               builds += 1;
               return `server:${key.secret}`;
             }),
-          (left, right) => left.secret === right.secret
+          (left, right) => left.secret === right.secret,
+          { keepAlive }
         );
         const initial = yield* server;
         clock = 100;
@@ -187,7 +229,8 @@ describe(cachedAcrossRequests, () => {
                 ? Effect.fail(new BuildFailed({ attempt: attempts }))
                 : Effect.succeed("recovered-server");
             }),
-          (left, right) => left === right
+          (left, right) => left === right,
+          { keepAlive }
         );
         return [yield* Effect.flip(server), yield* server];
       })
@@ -223,6 +266,20 @@ describe(cachedAcrossRequests, () => {
     WORKERD_TEST_TIMEOUT_MS
   );
 
+  it.each(["across-requests", "not-kept-alive"])(
+    "keeps answering after the caller that started the shared run leaves (%s)",
+    async (share) => {
+      // Production answered every later request with a 500 until the isolate was recycled.
+      await expect(bodiesAfterDisconnect(share)).resolves.toStrictEqual([
+        "left early",
+        "waiting",
+        "later",
+        "last",
+      ]);
+    },
+    WORKERD_TEST_TIMEOUT_MS
+  );
+
   it("runs once for concurrent callers", async () => {
     let runs = 0;
     const result = await Effect.runPromise(
@@ -231,7 +288,8 @@ describe(cachedAcrossRequests, () => {
           Effect.sync(() => {
             runs += 1;
             return "app";
-          }).pipe(Effect.delay("10 millis"))
+          }).pipe(Effect.delay("10 millis")),
+          { keepAlive }
         );
         const concurrent = yield* Effect.all([app, app, app], {
           concurrency: "unbounded",
@@ -253,7 +311,8 @@ describe(cachedAcrossRequests, () => {
             return attempts === 1
               ? Effect.fail(new BuildFailed({ attempt: attempts }))
               : Effect.succeed("app");
-          })
+          }),
+          { keepAlive }
         );
         return [yield* Effect.flip(app), yield* app] as const;
       })

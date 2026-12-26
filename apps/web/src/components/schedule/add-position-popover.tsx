@@ -85,7 +85,7 @@ const PositionChoices = ({
         onValueChange={setSearch}
         placeholder={team === undefined ? "Search positions" : "Position name"}
       />
-      <CommandList className="max-h-72">
+      <CommandList>
         {isWaiting(positions)
           ? SKELETON_WIDTHS.map((width) => (
               <div key={width} className="px-3 py-2.5">

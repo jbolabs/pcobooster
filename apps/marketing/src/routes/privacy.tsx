@@ -4,7 +4,7 @@ import { LegalContact, LegalPage } from "../components/legal";
 import { pageHead } from "../lib/site-head";
 
 const PrivacyPage = () => (
-  <LegalPage title="Privacy Policy" effective="December 24, 2026">
+  <LegalPage title="Privacy Policy" effective="December 26, 2026">
     <p>
       This policy explains what pcobooster.com (“PCOBooster,” “we,” “us”)
       collects when you use the site and the scheduling app, why, and what
@@ -40,6 +40,21 @@ const PrivacyPage = () => (
       Planning Center rate limits: in server memory and in Cloudflare Workers
       KV, for about 5 minutes for the team people directory and about 1 hour for
       the song catalog, with other reads cached for similar short periods.
+    </p>
+    <p>
+      <strong>AI assistants.</strong> You can connect an AI assistant you use,
+      such as Claude or ChatGPT, to PCOBooster. Nothing is connected until you
+      choose Allow. The assistant can then read songs, the files attached to
+      them, and service plans from the Planning Center organization you had
+      selected. What it reads goes to the company that runs the assistant, such
+      as Anthropic or OpenAI, and that company’s own terms and privacy policy
+      apply to it. We don’t give an assistant your team lists, people, or
+      schedules, though a song file or plan title can include a name someone
+      wrote there. An assistant can’t change anything. We store which assistant
+      you connected, for which organization, and its access tokens in hashed
+      form. You can disconnect it at any time at{" "}
+      <a href="https://pcobooster.com/connect">pcobooster.com/connect</a>, which
+      ends its access right away but doesn’t delete what it has already read.
     </p>
     <p>
       <strong>Activity log.</strong> We record a log of sign-ins, sign-outs,
@@ -103,7 +118,8 @@ const PrivacyPage = () => (
       We use a small set of service providers to run PCOBooster: Cloudflare
       (hosting, database, caching, and security) and PostHog (analytics and
       feedback). They process data on our behalf. We also share data with
-      Planning Center, because that is the service you connect. We may disclose
+      Planning Center, because that is the service you connect, and with the
+      company that runs an AI assistant, if you connect one. We may disclose
       information if the law requires it.
     </p>
 
@@ -127,8 +143,9 @@ const PrivacyPage = () => (
       and choose Delete Account. That immediately and permanently deletes, from
       our database, your account, your linked Planning Center organizations and
       the OAuth tokens we stored for them, your sessions on every device, your
-      feedback, and your activity log entries. It changes nothing in Planning
-      Center. If you sign in again later, you start a new, empty account.
+      connected AI assistants, your feedback, and your activity log entries. It
+      changes nothing in Planning Center. If you sign in again later, you start
+      a new, empty account.
     </p>
     <p>
       Deleting your account also records a request to erase what PostHog holds

@@ -417,12 +417,18 @@ describe("faults", () => {
         code: "INTERNAL_SERVER_ERROR",
       },
     });
-    expect(reports[0]?.fields).toMatchObject({
-      procedure: "access.me",
-      requestId: "request-123",
-      status: 500,
-    });
-    expect(reports[0]?.error.message).toBe("private database diagnostic");
+    // One report for each of the two calls.
+    expect(reports).toMatchObject([
+      {
+        fields: {
+          procedure: "access.me",
+          requestId: "request-123",
+          status: 500,
+        },
+        error: { message: "private database diagnostic" },
+      },
+      { fields: { procedure: "access.me", status: 500 } },
+    ]);
   });
 
   it("still answers when error reporting fails", async () => {

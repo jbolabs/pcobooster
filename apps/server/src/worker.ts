@@ -20,6 +20,7 @@ import {
 } from "./analytics-erasure-schedule";
 import { Database } from "./database";
 import { waitUntilAfterDisconnect } from "./disconnect";
+import { reportEscapedFailures } from "./escaped-failures";
 import { FeatureFlagApp } from "./feature-flags";
 import {
   AUTH_RATE_LIMIT_PERIOD_SECONDS,
@@ -183,9 +184,13 @@ export default class Api extends Cloudflare.Worker<Api>()(
     const { publicOrigin, production } = yield* currentStageSettings;
     // Production only: the queue holds real deleted accounts, and only production captures to
     // PostHog. Previews, staging, local, and tests declare no cron and read no erasure key.
+    const reportingKey = production
+      ? yield* optionalString("POSTHOG_PROJECT_KEY")
+      : "";
+    // Built here, not with the server, so that a server that fails to build is reported too.
+    const report = postHogProcedureReporter(reportingKey);
     if (production) {
       const erasureApiKey = yield* readRuntimeSecret("POSTHOG_ERASURE_API_KEY");
-      const reportingKey = yield* optionalString("POSTHOG_PROJECT_KEY");
       yield* Cloudflare.Workers.cron(ANALYTICS_ERASURE_CRON, (controller) =>
         Effect.gen(function* eraseDeletedAccounts() {
           const binding = yield* database.raw;
@@ -203,7 +208,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             fetch: globalThis.fetch,
             now: new Date(controller.scheduledTime),
           });
-        })
+        }).pipe(Effect.provide(structuredLogging))
       );
     }
     // One pacer per isolate shares each credential's Planning Center budget across requests.
@@ -222,7 +227,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
     // resume inside it; see `cachedAcrossRequests`.
     const refreshedEnvironment = yield* cachedAcrossRequests(
       resolveEnvironment,
-      { ttlMs: SECRET_REFRESH_MS }
+      { ttlMs: SECRET_REFRESH_MS, keepAlive: waitUntilAfterDisconnect }
     );
     const isolate = yield* cachedAcrossRequestsBy(
       refreshedEnvironment,
@@ -280,40 +285,49 @@ export default class Api extends Cloudflare.Worker<Api>()(
           yield* Effect.promise(async () => {
             await server.auth.$context;
           });
-          const report = postHogProcedureReporter(config.postHogProjectKey);
           const allowAuthWrite: AuthWriteLimiter = async (clientIp) => {
             const outcome = await rateLimit.limit({ key: clientIp });
             return outcome.success;
           };
-          return { server, report, allowAuthWrite, updates };
+          return { server, allowAuthWrite, updates };
         }),
       // Values remain in memory only; equality never emits them into logs or state.
-      (left, right) => JSON.stringify(left) === JSON.stringify(right)
+      (left, right) => JSON.stringify(left) === JSON.stringify(right),
+      { keepAlive: waitUntilAfterDisconnect }
     );
     return {
-      fetch: Effect.gen(function* fetch() {
-        const { server, report, allowAuthWrite, updates } = yield* isolate;
-        return yield* http.pipe(
-          Effect.provideService(IsolateServer, { server, report }),
-          Effect.provideService(AuthWriteLimit, allowAuthWrite),
-          Effect.provideService(MobileUpdates, updates)
-        );
-      }).pipe(
-        Effect.catchTag("SecretError", () =>
-          Effect.logError(
-            "Runtime secret read failed; serving unavailable"
-          ).pipe(
-            Effect.as(
-              HttpServerResponse.text("Service temporarily unavailable", {
-                status: 503,
-              })
+      fetch: reportEscapedFailures(report, (reportOnce) =>
+        Effect.gen(function* fetch() {
+          const { server, allowAuthWrite, updates } = yield* isolate;
+          return yield* http.pipe(
+            Effect.provideService(IsolateServer, {
+              server,
+              report: reportOnce,
+            }),
+            Effect.provideService(AuthWriteLimit, allowAuthWrite),
+            Effect.provideService(MobileUpdates, updates)
+          );
+        }).pipe(
+          Effect.catchTag("SecretError", () =>
+            Effect.logError(
+              "Runtime secret read failed; serving unavailable"
+            ).pipe(
+              Effect.as(
+                HttpServerResponse.text("Service temporarily unavailable", {
+                  status: 503,
+                })
+              )
             )
           )
         )
+      ).pipe(
+        // Alchemy gives each event its own pretty logger, which prints one row per field, in place
+        // of the one construction runs with, so every event handler provides this itself.
+        Effect.provide(structuredLogging)
       ),
     };
   }).pipe(
-    // Workers Logs indexes each field of a structured line.
+    // For lines written during construction.
     Effect.provide(structuredLogging),
     Effect.provide(
       Layer.unwrap(currentStageSettings.pipe(Effect.map(apiWorkerTelemetry)))

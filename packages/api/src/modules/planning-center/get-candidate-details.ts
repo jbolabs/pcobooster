@@ -8,6 +8,7 @@ import {
 import type {
   PlanTimesProgress,
   PlanTimesWanted,
+  WantedOnPlan,
 } from "@pcobooster/api/modules/planning-center/people/plan-time-pages";
 import { decodeScheduleResource } from "@pcobooster/api/modules/planning-center/people/resource-schemas";
 import { selectedPlanAssignmentsFor } from "@pcobooster/api/modules/planning-center/people/selected-plan-assignments";
@@ -121,6 +122,8 @@ export interface CandidateDetailsBatch {
 export interface CandidateDetailsInput {
   readonly personIds: readonly string[];
   readonly planId: string;
+  /** Without it the plan's times are not read, and blockouts go by its whole day. */
+  readonly serviceTypeId?: string;
   /** The selected plan's sort instant. */
   readonly date: string;
   /**
@@ -169,7 +172,7 @@ interface PersonState {
   /** `null` when history was not asked for. */
   readonly schedules: ScheduleRead | null;
   /** The rehearsal plans whose times history reads, with the times it looks for. */
-  rehearsalPlans: ReadonlyMap<string, readonly string[]>;
+  rehearsalPlans: ReadonlyMap<string, WantedOnPlan>;
   readonly rehearsalTimes: PlanTimeProgress;
   /** The times `rehearsalTimes` keeps: those the person's rehearsal plans list. */
   readonly wantedTimeIds: Set<string>;
@@ -192,7 +195,7 @@ const historyDone = (state: PersonState): boolean =>
   state.schedules === null ||
   (state.schedules.offset === null &&
     [...state.rehearsalPlans].every(
-      ([id, timeIds]) => state.rehearsalTimes.nextPage(id, timeIds) === null
+      ([id, { timeIds }]) => state.rehearsalTimes.nextPage(id, timeIds) === null
     ));
 
 const done = (state: PersonState): boolean =>
@@ -214,13 +217,16 @@ const plansMissingRehearsalTimes = (
   { data, included }: PersonSchedules,
   lastDayKey: string,
   orgTimeZone: string
-): Map<string, string[]> => {
+): Map<string, WantedOnPlan> => {
   const sideloaded = new Set(
     included.flatMap(({ type, id }) => (type === "PlanTime" ? [id] : []))
   );
-  const byPlan = new Map<string, string[]>();
+  const byPlan = new Map<string, WantedOnPlan>();
   for (const schedule of data) {
     const [planId] = relationshipIds(schedule.relationships?.plan?.data);
+    const [serviceTypeId] = relationshipIds(
+      schedule.relationships?.service_type?.data
+    );
     const sortDate = schedule.attributes.sort_date;
     const missing = relationshipIds(schedule.relationships?.times?.data).filter(
       (id) => !sideloaded.has(id)
@@ -228,11 +234,15 @@ const plansMissingRehearsalTimes = (
     if (
       missing.length > 0 &&
       isNonEmptyString(planId) &&
+      isNonEmptyString(serviceTypeId) &&
       isNonEmptyString(sortDate) &&
       !Number.isNaN(Date.parse(sortDate)) &&
       formatCalendarDayInTimeZone(new Date(sortDate), orgTimeZone) <= lastDayKey
     ) {
-      byPlan.set(planId, [...(byPlan.get(planId) ?? []), ...missing]);
+      byPlan.set(planId, {
+        serviceTypeId,
+        timeIds: [...(byPlan.get(planId)?.timeIds ?? []), ...missing],
+      });
     }
   }
   return byPlan;
@@ -271,17 +281,21 @@ const scheduleHistoryFrom = (
 
 /** The plan's own times, one cached request, read before anyone's blockouts. */
 const readPlanMeetings = (
-  planId: string,
+  { planId, serviceTypeId }: CandidateDetailsInput,
   planDate: Date,
   orgTimeZone: string,
   people: CandidateDetailsDependencies["people"]
 ): Effect.Effect<PlanMeetings, PlanningCenterError> =>
-  Effect.map(
-    readEveryPage(
-      (offset) => people.getPlanPlanTimesPage(planId, offset),
-      `/services/v2/plans/${planId}/plan_times`
-    ),
-    (resources) => ({
+  Effect.gen(function* readMeetings() {
+    const resources =
+      serviceTypeId === undefined
+        ? []
+        : yield* readEveryPage(
+            (offset) =>
+              people.getPlanPlanTimesPage({ serviceTypeId, planId }, offset),
+            `/services/v2/service_types/${serviceTypeId}/plans/${planId}/plan_times`
+          );
+    return {
       meetings: meetingTimes(
         resources.flatMap((resource) => normalizePlanTime(resource) ?? []),
         planDate,
@@ -289,8 +303,8 @@ const readPlanMeetings = (
       ),
       planDate,
       orgTimeZone,
-    })
-  );
+    };
+  });
 
 /**
  * Whether a blockout touches the plan for a batch of candidates, and, when the plan window has
@@ -319,20 +333,15 @@ const readPlanMeetings = (
  * carries, fails it typed.
  */
 export const getCandidateDetails = (
-  {
-    personIds,
-    planId,
-    date,
-    scheduleHistory,
-    continuation,
-  }: CandidateDetailsInput,
+  input: CandidateDetailsInput,
   { people, resolveTimeZone }: CandidateDetailsDependencies
 ): Effect.Effect<CandidateDetailsBatch, PlanningCenterError> =>
   Effect.gen(function* readCandidateDetails() {
+    const { personIds, planId, date, scheduleHistory, continuation } = input;
     const planSortAt = new Date(date);
     const orgTimeZone = yield* resolveTimeZone;
     const plan = yield* readPlanMeetings(
-      planId,
+      input,
       planSortAt,
       orgTimeZone,
       people
@@ -499,7 +508,7 @@ export const getCandidateDetails = (
             rehearsalLastDayKey,
             orgTimeZone
           );
-          for (const [, timeIds] of state.rehearsalPlans) {
+          for (const [, { timeIds }] of state.rehearsalPlans) {
             for (const id of timeIds) {
               state.wantedTimeIds.add(id);
             }

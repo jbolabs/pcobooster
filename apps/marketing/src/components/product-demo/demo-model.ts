@@ -417,7 +417,8 @@ export type PlanView =
   | "lineup"
   | "plan"
   | "times"
-  | "practice";
+  | "practice"
+  | "brief";
 export type DemoView = PlanView | "services" | "people" | "songs";
 
 export const isPlanView = (view: DemoView): view is PlanView =>

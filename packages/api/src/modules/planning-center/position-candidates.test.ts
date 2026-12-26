@@ -75,7 +75,7 @@ const createFixture = () => {
           ...schedules,
           nextOffset: null,
         })),
-      getPlanPlanTimesPage: (planId: string) =>
+      getPlanPlanTimesPage: ({ planId }: { planId: string }) =>
         Effect.map(mocks.getPlanPlanTimes(planId), onlyPage),
       getPlanTeamMembers: mocks.getPlanTeamMembers,
       getPlanWindowRoster: mocks.getPlanWindowRoster,

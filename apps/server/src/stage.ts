@@ -28,6 +28,11 @@ export interface StageSettings {
   readonly webDevPort: number;
   /** The product's browser origin, which also serves the API. */
   readonly publicOrigin: string;
+  /**
+   * The deployed product Worker's `workers.dev` origin. Production's checks use it, because Bot
+   * Fight Mode challenges automated clients on pcobooster.com.
+   */
+  readonly workersDevOrigin: string;
   /** Matches every preview and staging product Worker; they share production's OAuth callback. */
   readonly previewOriginPattern: string;
   /**
@@ -42,11 +47,14 @@ export interface StageSettings {
 export interface WorkerNames {
   readonly api: string;
   readonly web: string;
+  /** Checks the live site from outside it; production only (`site-watch.worker.ts`). */
+  readonly watch: string;
 }
 
 const workerNames = (prefix: string): WorkerNames => ({
   api: `${prefix}-api`,
   web: `${prefix}-web`,
+  watch: `${prefix}-watch`,
 });
 
 /**
@@ -73,7 +81,8 @@ export const resolveStageSettings = (
     prefix = `${prefix}-${testApiPort}`;
   }
   const names = workerNames(prefix);
-  let publicOrigin = `https://${names.web}.${workersSubdomain}.workers.dev`;
+  const workersDevOrigin = `https://${names.web}.${workersSubdomain}.workers.dev`;
+  let publicOrigin = workersDevOrigin;
   if (production) {
     publicOrigin = "https://pcobooster.com";
   } else if (stage === "test") {
@@ -89,6 +98,7 @@ export const resolveStageSettings = (
     apiDevPort,
     webDevPort: ports.web,
     publicOrigin,
+    workersDevOrigin,
     previewOriginPattern: `https://pcobooster-*-web.${workersSubdomain}.workers.dev`,
     workerNames: names,
   };

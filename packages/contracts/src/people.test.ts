@@ -135,6 +135,7 @@ describe("people read contracts", () => {
         },
       ],
       ledTeamIds: ["team-1"],
+      ledTeams: [],
     };
     const batch = {
       generatedAt: roster.generatedAt,

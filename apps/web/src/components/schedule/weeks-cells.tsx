@@ -1,4 +1,3 @@
-import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import {
@@ -42,7 +41,6 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { useFillLineup } from "@/hooks/use-fill-lineup";
-import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { useWeeksReview, WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { planSlotLink } from "@/lib/schedule-navigation";
@@ -306,12 +304,13 @@ const SuggestedSeat = ({
 export const WeekHeading = ({
   serviceTypeId,
   week,
+  dateLabel,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
+  dateLabel: string;
 }) => {
-  const orgTimeZone = useOrganizationTimeZone();
-  const { plan, dateKey, groups } = week;
+  const { plan, groups } = week;
   const title = plan.seriesTitle ?? plan.title;
   const counts = groups === undefined ? null : countWeek(groups);
   return (
@@ -330,13 +329,7 @@ export const WeekHeading = ({
       }
     >
       <span className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold tabular-nums">
-          {formatCalendarDateLabel(
-            new Date(dateKey),
-            orgTimeZone,
-            "weekdayMonthDay"
-          )}
-        </span>
+        <span className="text-sm font-semibold tabular-nums">{dateLabel}</span>
         <span className="text-muted-foreground truncate text-xs font-normal">
           {isNonEmptyString(title) ? title : "Untitled"}
         </span>
@@ -357,17 +350,63 @@ export const WeekHeading = ({
   );
 };
 
+/** A lineup being filled across weeks. */
+export interface WeeksFill {
+  /** A position's seats in the lineup under review; empty when there is none. */
+  readonly seatsFor: (
+    planId: string,
+    position: TeamPosition | null
+  ) => readonly OpenRosterSeat[];
+  readonly review: WeeksReview;
+  readonly added: ReadonlySet<string>;
+  readonly failures: ReturnType<typeof useFillLineup>["failures"];
+  readonly adding: string | null;
+}
+
+const ReviewedSeat = ({
+  seat,
+  dateKey,
+  fill: { review, added, failures, adding },
+}: {
+  seat: OpenRosterSeat;
+  dateKey: string;
+  fill: WeeksFill;
+}) => {
+  // Once someone is being added they show with everyone else on the position.
+  if (added.has(seat.key) || adding === seat.key) {
+    return null;
+  }
+  if (review.query.data === undefined) {
+    return <CellSkeleton />;
+  }
+  const person = review.picks.get(seat.key)?.person ?? null;
+  const failure = failures.get(seat.key);
+  return (
+    <SuggestedSeat
+      seat={seat}
+      dateKey={dateKey}
+      person={person}
+      choices={review.choices.get(seat.key) ?? []}
+      failure={
+        failure !== undefined && failure.personId === person?.id
+          ? failure.message
+          : null
+      }
+      locked={adding !== null}
+      onChoose={(personId) => {
+        review.choose(seat, personId);
+      }}
+    />
+  );
+};
+
 export const WeekCell = ({
   serviceTypeId,
   week,
   position,
   canSchedule,
   conflicts,
-  seats,
-  review,
-  added,
-  failures,
-  adding,
+  fill,
 }: {
   serviceTypeId: string;
   week: WeekPlan;
@@ -376,12 +415,8 @@ export const WeekCell = ({
   canSchedule: boolean;
   /** Scheduled people who are away that week, by person id. */
   conflicts: ReadonlyMap<string, RosterConflict> | undefined;
-  /** This position's seats in the lineup under review; empty when there is none. */
-  seats: readonly OpenRosterSeat[];
-  review: WeeksReview;
-  added: ReadonlySet<string>;
-  failures: ReturnType<typeof useFillLineup>["failures"];
-  adding: string | null;
+  /** Absent where lineups aren't filled, and on spots usually left open. */
+  fill: WeeksFill | undefined;
 }) => {
   if (week.groups === undefined) {
     return <MissingWeekCell failed={week.failed} />;
@@ -390,6 +425,7 @@ export const WeekCell = ({
     return null;
   }
   const open = openBeyondDeclines(position);
+  const seats = fill?.seatsFor(week.plan.id, position) ?? [];
   return (
     <div className="flex flex-col gap-0.5">
       {position.filledPeople?.map((person) => (
@@ -424,35 +460,16 @@ export const WeekCell = ({
           canSchedule={canSchedule}
         />
       ) : null}
-      {seats.map((seat) => {
-        // Once someone is being added they show with everyone else on the position.
-        if (added.has(seat.key) || adding === seat.key) {
-          return null;
-        }
-        if (review.query.data === undefined) {
-          return <CellSkeleton key={seat.key} />;
-        }
-        const person = review.picks.get(seat.key)?.person ?? null;
-        const failure = failures.get(seat.key);
-        return (
-          <SuggestedSeat
-            key={seat.key}
-            seat={seat}
-            dateKey={week.dateKey}
-            person={person}
-            choices={review.choices.get(seat.key) ?? []}
-            failure={
-              failure !== undefined && failure.personId === person?.id
-                ? failure.message
-                : null
-            }
-            locked={adding !== null}
-            onChoose={(personId) => {
-              review.choose(seat, personId);
-            }}
-          />
-        );
-      })}
+      {fill === undefined
+        ? null
+        : seats.map((seat) => (
+            <ReviewedSeat
+              key={seat.key}
+              seat={seat}
+              dateKey={week.dateKey}
+              fill={fill}
+            />
+          ))}
     </div>
   );
 };

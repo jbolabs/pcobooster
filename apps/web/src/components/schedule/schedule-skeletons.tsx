@@ -222,7 +222,7 @@ export const PracticeTabSkeleton = () => (
 const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
 
 export const PlanAgendaSkeleton = () => (
-  <div className="flex flex-col">
+  <div data-tour-loading className="flex flex-col">
     <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
     <Panel>
       <PanelBody>

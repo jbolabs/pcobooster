@@ -10,6 +10,7 @@ import {
   arrangementWithChart,
   chartView,
   instrumentKeyLabel,
+  nameBesideTitle,
   practiceFiles,
   readSongChart,
 } from "@/lib/practice";
@@ -57,6 +58,9 @@ const file = (
   ownerType: owner[0],
   ownerId: owner[1],
 });
+
+const upload = (id: string, name: string, owner: [string, string]) =>
+  file(id, "AttachmentS3", name, owner);
 
 describe(practiceFiles, () => {
   const song = item("4", "song", {
@@ -108,6 +112,78 @@ describe(practiceFiles, () => {
       videos: ["6"],
       other: ["7"],
     });
+  });
+
+  it("lists files named for another key last, and says which key", () => {
+    const files = practiceFiles(
+      [
+        upload("1", "Be Enthroned - Bb.pdf", ["Song", "s1"]),
+        upload("2", "Be Enthroned - G.pdf", ["Song", "s1"]),
+        upload("3", "Lead Sheet.pdf", ["Song", "s1"]),
+        upload("4", "Demo (Bb).mp3", ["Arrangement", "a1"]),
+        upload("5", "Demo.mp3", ["Arrangement", "a1"]),
+        // Attached to the planned key, so its name isn't a warning.
+        upload("6", "Vamp in D.pdf", ["Key", "k1"]),
+      ],
+      song
+    );
+    expect({
+      charts: ids(files.charts),
+      tracks: ids(files.tracks),
+      otherKeys: [...files.otherKeys],
+    }).toStrictEqual({
+      charts: ["2", "3", "6", "1"],
+      tracks: ["5", "4"],
+      otherKeys: [
+        ["1", "Bb"],
+        ["4", "Bb"],
+      ],
+    });
+  });
+
+  it("puts the reader's own part first, from recordings or a mix", () => {
+    const files = [
+      upload("1", "Be Enthroned.mp3", ["Song", "s1"]),
+      upload("2", "Be Enthroned - Alto.mp3", ["Song", "s1"]),
+      file("3", "AttachmentRehearsalMixV2", "Original Mix", ["Key", "k1"]),
+      file("4", "AttachmentRehearsalMixV2", "Vocals: Alto", ["Key", "k1"]),
+    ];
+    expect(
+      ids(practiceFiles(files, song, new Set(["2", "4"])).tracks)
+    ).toStrictEqual(["2", "4", "1", "3"]);
+    expect(ids(practiceFiles(files, song).tracks)).toStrictEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
+  });
+
+  it("opens the full mix before its parts even in another key", () => {
+    const files = practiceFiles(
+      [
+        file("1", "AttachmentRehearsalMixV2", "Keys: Organ", ["Key", "k1"]),
+        file("2", "AttachmentRehearsalMixV2", "Original Mix (C)", [
+          "Arrangement",
+          "a1",
+        ]),
+      ],
+      song
+    );
+    expect(ids(files.tracks)).toStrictEqual(["2", "1"]);
+  });
+});
+
+describe(nameBesideTitle, () => {
+  it.each([
+    ["Until the Dawn - Alto.mp3", "Alto"],
+    ["UNTIL THE DAWN-TEN.MP3", "TEN"],
+    ["Until the Dawn (Live).mp3", "(Live)"],
+    ["Until the Dawn.mp3", "Until the Dawn.mp3"],
+    ["Until the Dawning.mp3", "Until the Dawning.mp3"],
+    ["Original Mix (C)", "Original Mix (C)"],
+  ])("shows %s as %s", (name, shown) => {
+    expect(nameBesideTitle(name, "Until the Dawn")).toBe(shown);
   });
 });
 

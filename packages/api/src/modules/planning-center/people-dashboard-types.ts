@@ -86,6 +86,8 @@ export interface PeopleDashboardRoster {
   teams: PeopleDashboardTeam[];
   /** Teams the signed-in person leads; empty when they lead none or are unknown. */
   ledTeamIds: string[];
+  /** Every active team they lead, also those with no members, which `teams` leaves out. */
+  ledTeams: { id: string; serviceTypeId: string | null }[];
 }
 
 export interface PeopleDashboardActivityBatch {

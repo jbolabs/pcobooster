@@ -18,6 +18,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { SongsDone } from "@/hooks/use-songs-done";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -96,55 +97,61 @@ export const SeatChoices = ({
   onChoose: (personId: string) => void;
   /** Offers to leave the seat open. */
   onLeaveOpen?: () => void;
-}) => (
-  <Command>
-    <CommandInput placeholder="Search people" />
-    <CommandList>
-      <CommandEmpty>No one free</CommandEmpty>
-      <CommandGroup>
-        {choices.map((person) => (
-          <CommandItem
-            key={person.id}
-            // The value is written to the page unmasked, so names go in the keywords.
-            value={person.id}
-            keywords={[person.fullName]}
-            data-checked={person.id === chosenId}
-            onSelect={() => {
-              onChoose(person.id);
-            }}
-          >
-            <PersonAvatar person={person} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate">
-                <ReplayMask>{person.fullName}</ReplayMask>
-              </span>
-              <span className="text-muted-foreground truncate text-xs font-normal">
-                <PersonFact person={person} dateKey={dateKey} />
-              </span>
-            </span>
-            <span className="flex shrink-0 flex-col items-end">
-              {person.tiredness === undefined ? null : (
-                <TirednessScore tiredness={person.tiredness} />
-              )}
-              {songsDone === null ? null : (
-                <span className="text-muted-foreground flex h-4 min-w-18 justify-end text-xs font-normal tabular-nums">
-                  <SongsDoneSlot personId={person.id} songsDone={songsDone}>
-                    {songsDoneLabel}
-                  </SongsDoneSlot>
+}) => {
+  const touchScreen = useMediaQuery("(pointer: coarse)");
+  return (
+    <Command>
+      {/* The list often arrives after its popover opened, when focus already went elsewhere. */}
+      <CommandInput placeholder="Search people" autoFocus={!touchScreen} />
+      <CommandList>
+        <CommandEmpty>No one free</CommandEmpty>
+        <CommandGroup>
+          {choices.map((person) => (
+            <CommandItem
+              key={person.id}
+              // The value is written to the page unmasked, so names go in the keywords.
+              value={person.id}
+              keywords={[person.fullName]}
+              data-checked={
+                chosenId === null ? undefined : person.id === chosenId
+              }
+              onSelect={() => {
+                onChoose(person.id);
+              }}
+            >
+              <PersonAvatar person={person} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">
+                  <ReplayMask>{person.fullName}</ReplayMask>
                 </span>
-              )}
-            </span>
-          </CommandItem>
-        ))}
-        {onLeaveOpen === undefined ? null : (
-          <CommandItem value="Leave open" onSelect={onLeaveOpen}>
-            <span className="flex size-8 shrink-0 items-center justify-center">
-              <UserX aria-hidden />
-            </span>
-            Leave open
-          </CommandItem>
-        )}
-      </CommandGroup>
-    </CommandList>
-  </Command>
-);
+                <span className="text-muted-foreground truncate text-xs font-normal">
+                  <PersonFact person={person} dateKey={dateKey} />
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end">
+                {person.tiredness === undefined ? null : (
+                  <TirednessScore tiredness={person.tiredness} />
+                )}
+                {songsDone === null ? null : (
+                  <span className="text-muted-foreground flex h-4 min-w-18 justify-end text-xs font-normal tabular-nums">
+                    <SongsDoneSlot personId={person.id} songsDone={songsDone}>
+                      {songsDoneLabel}
+                    </SongsDoneSlot>
+                  </span>
+                )}
+              </span>
+            </CommandItem>
+          ))}
+          {onLeaveOpen === undefined ? null : (
+            <CommandItem value="Leave open" onSelect={onLeaveOpen}>
+              <span className="flex size-8 shrink-0 items-center justify-center">
+                <UserX aria-hidden />
+              </span>
+              Leave open
+            </CommandItem>
+          )}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+};

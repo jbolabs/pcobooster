@@ -62,14 +62,10 @@ export const SelectionPickerCheckbox = ({
   </span>
 );
 
-/** A checkable row in a searchable list. The checkbox stands in for the item's own tick. */
+/** A checkable row in a searchable list. */
 export const SelectionPickerCommandItem = ({
   selected,
   ...props
 }: ComponentProps<typeof CommandItem> & { selected: boolean }) => (
-  <CommandItem
-    aria-checked={selected}
-    className="gap-3 [&>svg:last-child]:hidden"
-    {...props}
-  />
+  <CommandItem aria-checked={selected} className="gap-3" {...props} />
 );

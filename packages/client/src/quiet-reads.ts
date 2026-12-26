@@ -1,7 +1,12 @@
 /** Reads for details that are nice to know, sent only while nobody waits on anything else. */
 import { failureStatus } from "@pcobooster/client/product-client";
-import { isQueryFresh, speculativeQuery } from "@pcobooster/client/query";
+import {
+  isQueryFresh,
+  retryTransientReadFailure,
+  speculativeQuery,
+} from "@pcobooster/client/query";
 import type { RequestScheduler } from "@pcobooster/client/request-scheduler";
+import { RateLimited } from "@pcobooster/contracts/faults/rate-limited";
 import type {
   QueryClient,
   QueryExecuteOptions,
@@ -34,11 +39,37 @@ export interface QuietReads {
     options: ReadOptions<Data, Key>,
     signal: AbortSignal
   ) => Promise<Data>;
+  /**
+   * Runs `read` in one turn of the speculative lane, for reads that only know what is left to ask
+   * once their turn comes. It must mark its own queries with `speculativeQuery`.
+   */
+  readonly inQuietTurn: <Result>(
+    read: () => Promise<Result>,
+    signal: AbortSignal
+  ) => Promise<Result>;
 }
 
 export const createQuietReads = (
   scheduler: Pick<RequestScheduler, "runSpeculative">
 ): QuietReads => {
+  const inQuietTurn: QuietReads["inQuietTurn"] = async <Result>(
+    read: () => Promise<Result>,
+    signal: AbortSignal
+  ) => {
+    // The scheduler swallows failures and drops the task once the page is left.
+    const started: Promise<Result>[] = [];
+    await scheduler.runSpeculative(async () => {
+      const result = read();
+      started.push(result);
+      await result;
+    }, signal);
+    const [result] = started;
+    if (result === undefined) {
+      signal.throwIfAborted();
+      throw new Error("The read was dropped before its turn.");
+    }
+    return await result;
+  };
   const readAllQuietly: QuietReads["readAllQuietly"] = async <
     Data,
     Key extends QueryKey,
@@ -62,21 +93,10 @@ export const createQuietReads = (
     ) {
       return await readAll();
     }
-    // The scheduler swallows failures and drops the task once the page is left.
-    const started: Promise<Data[]>[] = [];
-    await scheduler.runSpeculative(async () => {
-      const reads = readAll();
-      started.push(reads);
-      await reads;
-    }, signal);
-    const [reads] = started;
-    if (reads === undefined) {
-      signal.throwIfAborted();
-      throw new Error("The read was dropped before its turn.");
-    }
-    return await reads;
+    return await inQuietTurn(readAll, signal);
   };
   return {
+    inQuietTurn,
     readAllQuietly,
     readQuietly: async (queryClient, options, signal) => {
       const [data] = await readAllQuietly(queryClient, [options], signal);
@@ -84,6 +104,18 @@ export const createQuietReads = (
     },
   };
 };
+
+/** Windows a check of many people waits through; each lets about forty more be read. */
+const MAX_HELD_BACK_RETRIES = 8;
+
+/** Retries a check that goes on where it stopped, for as long as a large church needs. */
+export const retryHeldBackRead = (
+  failureCount: number,
+  error: Error
+): boolean =>
+  error instanceof RateLimited
+    ? failureCount < MAX_HELD_BACK_RETRIES
+    : retryTransientReadFailure(failureCount, error);
 
 /** Each result in turn, so one page's checks never fan out. */
 export const inTurn = async <Item, Result>(

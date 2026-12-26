@@ -66,6 +66,15 @@ export const peopleDashboardRosterQueryOptions = {
   staleTime: ROSTER_STALE_TIME_MS,
 };
 
+/** Everyone on a team, with the teams, from this browser's copy until it answers. */
+export const usePeopleDashboardRoster = () => {
+  useHydrateQueryFromCache(
+    peopleDashboardRosterQueryOptions.queryKey,
+    readCachedPeopleDashboardRoster
+  );
+  return useQuery(peopleDashboardRosterQueryOptions);
+};
+
 /**
  * Follows `deferredPersonIds` until the batch is complete. Each call is its
  * own Worker invocation, so each stays within the per-call request budget.
@@ -155,11 +164,7 @@ export const usePeopleDashboard = ({
   searchQuery: string;
 }) => {
   const queryClient = useQueryClient();
-  useHydrateQueryFromCache(
-    peopleDashboardRosterQueryOptions.queryKey,
-    readCachedPeopleDashboardRoster
-  );
-  const rosterQuery = useQuery(peopleDashboardRosterQueryOptions);
+  const rosterQuery = usePeopleDashboardRoster();
   const roster = rosterQuery.data;
   const scope =
     scopeChoice ?? (roster ? defaultPeopleDashboardScope(roster) : "all");

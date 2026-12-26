@@ -106,7 +106,7 @@ const CommandList = ({
   <CommandPrimitive.List
     data-slot="command-list"
     className={cn(
-      "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none",
+      "no-scrollbar max-h-[min(18rem,45dvh)] scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none",
       className
     )}
     {...props}
@@ -156,22 +156,29 @@ const CommandSeparator = ({
 const CommandItem = ({
   className,
   children,
+  "data-checked": checked,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) => (
+}: React.ComponentProps<typeof CommandPrimitive.Item> & {
+  /** Whether this is the current choice. Leave it out where a list has none, so no room is kept for a tick. */
+  "data-checked"?: boolean;
+}) => (
   <CommandPrimitive.Item
     data-slot="command-item"
     className={cn(
       "group/command-item data-selected:bg-muted/70 dark:data-selected:bg-accent data-selected:text-foreground data-selected:*:[svg]:text-foreground relative flex cursor-default items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium outline-hidden select-none in-data-[slot=dialog-content]:rounded-3xl data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 pointer-coarse:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
       className
     )}
+    data-checked={checked}
     {...props}
   >
     {children}
-    <HugeiconsIcon
-      icon={Tick02Icon}
-      strokeWidth={2}
-      className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
-    />
+    {checked === undefined ? null : (
+      <HugeiconsIcon
+        icon={Tick02Icon}
+        strokeWidth={2}
+        className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100"
+      />
+    )}
   </CommandPrimitive.Item>
 );
 

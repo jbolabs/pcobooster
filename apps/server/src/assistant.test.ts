@@ -8,6 +8,7 @@ import {
 } from "@pcobooster/api/auth/native-sign-in.fixture";
 import { createDatabase } from "@pcobooster/api/db/client";
 import { httpClientFor } from "@pcobooster/api/testing/http-client";
+import { pdfWithPages } from "@pcobooster/api/testing/pdf";
 import {
   testFeatureFlags,
   testServer,
@@ -57,9 +58,16 @@ const metadataDocuments = {
   },
 };
 
+const CHART_LINK = "https://files.s3.amazonaws.com/901?signature=secret";
+
 const planningCenter = createPlanningCenterStub(async (input) => {
   await Promise.resolve();
   const url = input instanceof Request ? input.url : String(input);
+  if (url === CHART_LINK) {
+    return new Response(
+      pdfWithPages([["Verse 1", "Lead me by still waters"], { draw: "" }])
+    );
+  }
   return url === CLAUDE || url === CLAUDE_CODE
     ? Response.json(metadataDocuments[url])
     : new Response("not found", { status: 404 });
@@ -104,6 +112,46 @@ const planningCenterApi = httpClientFor(async (input, init) => {
       included: [],
       links: {},
       meta: { total_count: 3, count: 3 },
+    });
+  }
+  if (pathname === "/services/v2/songs/1/arrangements") {
+    return Response.json({
+      data: [
+        { type: "Arrangement", id: "10", attributes: { name: "Acoustic" } },
+      ],
+      included: [],
+      links: {},
+    });
+  }
+  if (pathname === "/services/v2/songs/1/attachments") {
+    return Response.json({ data: [], links: {} });
+  }
+  if (pathname === "/services/v2/songs/1/arrangements/10/attachments") {
+    return Response.json({
+      data: [
+        {
+          type: "Attachment",
+          id: "901",
+          attributes: {
+            filename: "Abide.pdf",
+            content_type: "application/pdf",
+            pco_type: "AttachmentS3",
+            downloadable: true,
+          },
+        },
+      ],
+      links: {},
+    });
+  }
+  if (
+    pathname === "/services/v2/songs/1/arrangements/10/attachments/901/open"
+  ) {
+    return Response.json({
+      data: {
+        type: "AttachmentActivity",
+        id: "1",
+        attributes: { attachment_url: CHART_LINK },
+      },
     });
   }
   return new Response("not found", { status: 404 });
@@ -262,7 +310,10 @@ const resultOf = async <Value>(
 };
 
 const toolResult = Schema.Struct({
-  content: Schema.Tuple([Schema.Struct({ text: Schema.String })]),
+  content: Schema.TupleWithRest(
+    Schema.Tuple([Schema.Struct({ text: Schema.String })]),
+    [Schema.Struct({ data: Schema.String, mimeType: Schema.String })]
+  ),
   isError: Schema.optional(Schema.Boolean),
 });
 
@@ -277,7 +328,8 @@ const callTool = async (
     params: { name, arguments: input },
   });
   const { content, isError } = await resultOf(response, toolResult);
-  return { text: content[0].text, isError: isError ?? false };
+  const [{ text }, ...pictures] = content;
+  return { text, isError: isError ?? false, pictures };
 };
 
 const connections = async (cookie: string, clientId?: string) =>
@@ -400,6 +452,39 @@ describe(
       vi.useRealTimers();
     });
 
+    it("finds and reads a song's chart without passing on its link", async () => {
+      const { access_token: token } = await connect(await signInOnWeb("chart"));
+
+      const listed = await callTool(token, "song_files", { songId: "1" });
+      const chart = await callTool(token, "read_song_file", {
+        songId: "1",
+        arrangementId: "10",
+        fileId: "901",
+      });
+
+      expect(JSON.parse(listed.text)).toMatchObject({
+        files: [{ id: "901", arrangementId: "10", readable: true }],
+        truncated: false,
+      });
+      expect(JSON.parse(chart.text)).toStrictEqual({
+        name: "Abide.pdf",
+        totalPages: 2,
+        pages: [
+          { page: 1, text: "Verse 1\nLead me by still waters" },
+          { page: 2, text: "" },
+        ],
+        nextPage: null,
+        note: "Page 2 is attached as a picture.",
+      });
+      expect(
+        chart.pictures.map(({ data, mimeType }) => [
+          mimeType,
+          atob(data).slice(1, 4),
+        ])
+      ).toStrictEqual([["image/png", "PNG"]]);
+      expect(chart.text).not.toContain("signature");
+    });
+
     it("offers only tools that read", async () => {
       const { access_token: token } = await connect(await signInOnWeb("tools"));
 
@@ -425,6 +510,8 @@ describe(
       ).toStrictEqual([
         ["search_songs", true, "object"],
         ["song_details", true, "object"],
+        ["song_files", true, "object"],
+        ["read_song_file", true, "object"],
         ["find_plans", true, "object"],
         ["review_set", true, "object"],
       ]);
@@ -561,6 +648,7 @@ describe(
       ).resolves.toStrictEqual({
         text: "Connecting an assistant is not enabled.",
         isError: true,
+        pictures: [],
       });
     });
   }

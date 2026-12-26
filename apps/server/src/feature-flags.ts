@@ -38,7 +38,6 @@ const targetingRules: Partial<
 > = {
   production: {
     practice: servedToJake,
-    assistant: servedToJake,
   },
 };
 

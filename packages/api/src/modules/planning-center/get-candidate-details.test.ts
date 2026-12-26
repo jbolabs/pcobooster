@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vitest";
 /** Sunday May 3, 2026, 10:00 UTC. */
 const PLAN_DATE = "2026-05-03T10:00:00.000Z";
 const PLAN_ID = "plan-selected";
+const SERVICE_TYPE_ID = "service-type-1";
 
 const ref = (type: string, id: string) => ({ data: { type, id } });
 const refs = (type: string, ids: readonly string[]) => ({
@@ -70,6 +71,7 @@ const servedPlan = (personId: string, daysFromPlan: number) => {
     },
     relationships: {
       plan: ref("Plan", planId),
+      service_type: ref("ServiceType", SERVICE_TYPE_ID),
       plan_times: refs("PlanTime", [service.id]),
       times: refs("PlanTime", [service.id, rehearsal.id]),
     },
@@ -170,7 +172,7 @@ const createPeople = (
         });
       }
     ),
-    getPlanPlanTimesPage: vi.fn<People["getPlanPlanTimesPage"]>((planId) =>
+    getPlanPlanTimesPage: vi.fn<People["getPlanPlanTimesPage"]>(({ planId }) =>
       countedRead(onlyPage(planTimesById.get(planId) ?? []))
     ),
   };
@@ -263,6 +265,7 @@ describe(getCandidateDetails, () => {
     const input = {
       personIds: Object.keys(fixtures),
       planId: PLAN_ID,
+      serviceTypeId: SERVICE_TYPE_ID,
       date: PLAN_DATE,
       scheduleHistory: true,
     };
@@ -299,6 +302,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: true,
       },
@@ -308,7 +312,7 @@ describe(getCandidateDetails, () => {
     expect({
       schedules: people.getPersonSchedulesPage.mock.calls,
       planReads: people.getPlanPlanTimesPage.mock.calls.map(
-        ([planId]) => planId
+        ([{ planId }]) => planId
       ),
       rehearsals: rehearsalItems(batch.people[0]),
     }).toStrictEqual({
@@ -342,6 +346,7 @@ describe(getCandidateDetails, () => {
         {
           personIds: ["p1", "p2"],
           planId: PLAN_ID,
+          serviceTypeId: SERVICE_TYPE_ID,
           date: PLAN_DATE,
           scheduleHistory,
         },
@@ -387,6 +392,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -411,6 +417,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1", "p2"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -453,6 +460,7 @@ describe(getCandidateDetails, () => {
       {
         personIds: ["p1", "p2"],
         planId: PLAN_ID,
+        serviceTypeId: SERVICE_TYPE_ID,
         date: PLAN_DATE,
         scheduleHistory: false,
       },
@@ -532,6 +540,7 @@ describe(getCandidateDetails, () => {
         {
           personIds: ["p1"],
           planId: PLAN_ID,
+          serviceTypeId: SERVICE_TYPE_ID,
           date: "2026-05-03T16:00:00.000Z",
           scheduleHistory: false,
         },
@@ -542,6 +551,24 @@ describe(getCandidateDetails, () => {
 
       expect(batch.people).toStrictEqual([
         { personId: "p1", isBlockedForDate: expected },
+      ]);
+    });
+
+    it("goes by the whole day when an older iPhone build names no service type", async () => {
+      const { batch } = await runCall(
+        {
+          personIds: ["p1"],
+          planId: PLAN_ID,
+          date: "2026-05-03T16:00:00.000Z",
+          scheduleHistory: false,
+        },
+        createPeople({ p1: { oneTimeBlockout: untilNoon } }, [evening]),
+        undefined,
+        "America/Los_Angeles"
+      );
+
+      expect(batch.people).toStrictEqual([
+        { personId: "p1", isBlockedForDate: true },
       ]);
     });
   });

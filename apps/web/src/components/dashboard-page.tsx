@@ -18,7 +18,6 @@ import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { NotFoundMessage } from "@/components/not-found-message";
 import { PageShell } from "@/components/page-shell";
-import { planViewIcons } from "@/components/plan-view-icons";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
@@ -45,7 +44,6 @@ import {
 } from "@/components/schedule/plan-titles-editor";
 import { ScheduleViewTab } from "@/components/schedule/schedule-view-tab";
 import { TimesTab } from "@/components/schedule/times-tab";
-import { SidebarNavIcon } from "@/components/sidebar-nav-icon";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -110,6 +108,16 @@ const planTitleOf = (
         serviceType.name,
       ].join(" · ");
 
+/** The position open beside the lineup, which stepping to another plan keeps open. */
+const openSlotOf = (
+  view: DashboardView,
+  teamId: string | null,
+  positionId: string | null
+): PlanNeighbors["slot"] =>
+  view === "assign" && teamId !== null && positionId !== null
+    ? { teamId, positionId }
+    : {};
+
 const handleScheduleError = (message: string) => {
   toast.error(message);
 };
@@ -145,7 +153,6 @@ const PlanningCenterLink = ({ href }: { href: string }) => (
         target="_blank"
         rel="noreferrer"
         aria-label="Open in Planning Center"
-        data-tour="open-in-planning-center"
         className={buttonVariants({
           variant: "outline",
           size: "icon-sm",
@@ -190,31 +197,6 @@ const FollowLiveLink = ({
   ) : null;
 };
 
-/** One page for someone stepping in to lead: the order, the team, and the times. */
-const BriefLink = ({
-  serviceTypeId,
-  planId,
-  view,
-}: Pick<PlanNeighbors, "serviceTypeId" | "planId" | "view">) => {
-  const active = view === "brief";
-  return (
-    <Link
-      to="/services/$serviceTypeId/plans/$planId/$view"
-      params={{ serviceTypeId, planId, view: "brief" }}
-      aria-label="Brief"
-      aria-current={active ? "page" : undefined}
-      className={buttonVariants({
-        variant: active ? "secondary" : "outline",
-        size: "sm",
-        className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
-      })}
-    >
-      <SidebarNavIcon icon={planViewIcons.brief} className="size-4" />
-      <span className="max-md:hidden">Brief</span>
-    </Link>
-  );
-};
-
 const PLAN_STEP_LABELS = {
   previous: "Previous plan",
   next: "Next plan",
@@ -245,6 +227,7 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
     void navigate({
       to: "/services/$serviceTypeId/plans/$planId/$view",
       params: { serviceTypeId, planId: plan.id, view },
+      search: neighbors.slot,
     });
   };
 
@@ -346,6 +329,7 @@ const PlanStepButton = ({
           planId: nearest.id,
           view: neighbors.view,
         }}
+        search={neighbors.slot}
         aria-label={`${label}, ${formatHeaderPlanDate(nearest.sortDate, orgTimeZone)}`}
         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
         {...getIntentProps(planTarget(neighbors.serviceTypeId, nearest))}
@@ -477,7 +461,6 @@ const DashboardPlanHeader = ({
           planId={neighbors.planId}
           sortDate={sortDate}
         />
-        <BriefLink {...neighbors} />
       </MobileHeader>
       <header className="mb-1 shrink-0 max-md:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
@@ -518,10 +501,7 @@ const DashboardPlanHeader = ({
                 plan={plan}
               />
             ) : null}
-            <div
-              data-tour="plan-stepper"
-              className="flex shrink-0 items-center"
-            >
+            <div className="flex shrink-0 items-center">
               <PlanStepButton
                 direction="previous"
                 neighbors={neighbors}
@@ -540,7 +520,6 @@ const DashboardPlanHeader = ({
               planId={neighbors.planId}
               sortDate={sortDate}
             />
-            <BriefLink {...neighbors} />
             {isNonEmptyString(planningCenterUrl) ? (
               <PlanningCenterLink href={planningCenterUrl} />
             ) : null}
@@ -682,6 +661,7 @@ export const DashboardPage = ({
           serviceTypeName: selectedServiceType?.name ?? "",
           planId: routePlanId,
           view: activeView,
+          slot: openSlotOf(activeView, selectedTeam, selectedPosition),
           previousPlans,
           nextPlans,
         }}

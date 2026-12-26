@@ -1,4 +1,3 @@
-import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { Printer } from "lucide-react";
 import { useState } from "react";
 
@@ -15,6 +14,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
+import { weekDateLabels } from "@/lib/schedule/week-date-labels";
 import { buildWeeksPaper } from "@/lib/schedule/weeks-paper";
 import type { PaperCell, PaperTeam } from "@/lib/schedule/weeks-paper";
 import type { WeeksView } from "@/lib/weeks-view";
@@ -48,7 +48,10 @@ const PaperWeeks = ({
   weeks: readonly WeekPlan[];
   teams: readonly PaperTeam[];
 }) => {
-  const orgTimeZone = useOrganizationTimeZone();
+  const dateLabels = weekDateLabels(
+    weeks.map(({ dateKey }) => dateKey),
+    useOrganizationTimeZone()
+  );
   return (
     <section className="paper-landscape">
       <h1 className="mb-3 text-2xl font-semibold tracking-tight">{title}</h1>
@@ -60,17 +63,13 @@ const PaperWeeks = ({
                 {view === "people" ? "Person" : "Position"}
               </span>
             </th>
-            {weeks.map(({ plan, dateKey }) => (
+            {weeks.map(({ plan }, index) => (
               <th
                 key={plan.id}
                 scope="col"
                 className="pr-3 pb-2 text-sm font-semibold"
               >
-                {formatCalendarDateLabel(
-                  new Date(dateKey),
-                  orgTimeZone,
-                  "weekdayMonthDay"
-                )}
+                {dateLabels[index]}
                 <span className="text-muted-foreground line-clamp-2 text-xs font-normal">
                   {plan.seriesTitle ?? plan.title}
                 </span>

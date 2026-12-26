@@ -14,7 +14,7 @@ import type {
   PlanningCenterError,
 } from "@pcobooster/api/planning-center/core-client";
 import { PlanningCenterRequestAccounting } from "@pcobooster/api/planning-center/request-accounting";
-import { httpClientFor } from "@pcobooster/api/testing/http-client";
+import { anyAddressHttpClientFor } from "@pcobooster/api/testing/http-client";
 import { recordLogs } from "@pcobooster/api/testing/logs";
 import { testPlanningCenterToken } from "@pcobooster/api/testing/server";
 import type {
@@ -30,7 +30,7 @@ const PRIVATE = "Private Fixture Name";
 const clientAnswering = (body: JsonValue): PlanningCenterCoreClient =>
   createBasicPlanningCenterClient(
     testPlanningCenterToken,
-    httpClientFor(
+    anyAddressHttpClientFor(
       vi
         .fn<typeof globalThis.fetch>()
         .mockImplementation(

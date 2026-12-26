@@ -1,5 +1,4 @@
 import {
-  AiChat02Icon,
   CalendarAdd01Icon,
   ComputerIcon,
   HelpCircleIcon,
@@ -18,7 +17,6 @@ import {
   UsersIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -30,11 +28,11 @@ import { planViewIcons } from "@/components/plan-view-icons";
 import { useTheme } from "@/components/theme-provider";
 import { useSidebar } from "@/components/ui/sidebar";
 import { signOutLabel, useAccountPanel } from "@/hooks/use-account-panel";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePlanRoute } from "@/hooks/use-plan-route";
 import { useEnabledPlanViews } from "@/hooks/use-plan-views";
 import {
   useEditableServiceTypes,
+  useLeadsTeams,
   useSectionAccess,
 } from "@/hooks/use-planning-center-access";
 import { loadServiceTypes, useServiceTypes } from "@/hooks/use-service-types";
@@ -44,7 +42,7 @@ import {
   SHORTCUTS_PALETTE_HOTKEY,
   SIDEBAR_TOGGLE_HOTKEY,
 } from "@/lib/app-hotkeys";
-import { getPlanViewLabel, phonePlanViews, planViews } from "@/lib/app-routes";
+import { getPlanViewLabel, planViews, planViewTab } from "@/lib/app-routes";
 import { readBrowserStorage } from "@/lib/browser-storage";
 import {
   defaultServiceTypeId,
@@ -73,21 +71,18 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
   const navigate = useNavigate();
   const planRoute = usePlanRoute();
   const { isMobile } = useSidebar();
-  const tabs = useEnabledPlanViews(isMobile ? phonePlanViews : planViews);
+  const views = useEnabledPlanViews(planViews);
   if (planRoute === null) {
     return [];
   }
   const { serviceTypeId, planId } = planRoute;
-  // Brief has no tab, so it lists after them and takes no number.
-  const views: readonly PlanView[] = [...tabs, "brief"];
   const actions = views.map((view, index): PlanViewAction => ({
     id: `view:${view}`,
     label: getPlanViewLabel(view),
     keywords: view === "brief" ? "this plan view print" : "this plan view",
     icon: planViewIcons[view],
-    binding:
-      isMobile || view === "brief" ? undefined : PLAN_VIEW_HOTKEYS[index],
-    current: view === planRoute.view,
+    binding: isMobile ? undefined : PLAN_VIEW_HOTKEYS[index],
+    current: view === planViewTab(planRoute.view),
     run: () => {
       void navigate({
         to: "/services/$serviceTypeId/plans/$planId/$view",
@@ -123,6 +118,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
   const { people: peopleEnabled, songs: songsEnabled } = useSectionAccess();
   // A demo visitor has no schedule of their own.
   const { demo } = useAccountPanel();
+  const leadsTeams = useLeadsTeams();
   // Looked up when asked for, so pages that need no service types don't load them for a key.
   const openWeeks = async () => {
     const serviceTypes = await loadServiceTypes(queryClient).catch(() => []);
@@ -162,6 +158,17 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       },
     },
   ];
+  if (leadsTeams) {
+    actions.push({
+      id: "go:led-teams-weeks",
+      label: "Weeks for teams I lead",
+      keywords: "go to my teams grid schedule side by side all services",
+      icon: Calendar03Icon,
+      run: () => {
+        void navigate({ to: "/services/teams-i-lead" });
+      },
+    });
+  }
   if (!demo) {
     actions.push({
       id: "go:my-schedule",
@@ -258,13 +265,11 @@ const themeActions = [
 
 /** Settings and account actions; they appear once someone types for them. */
 export const useSettingActions = (): readonly PaletteAction[] => {
-  const navigate = useNavigate();
-  const assistantEnabled = useFeatureEnabled("assistant");
   const { theme, setTheme } = useTheme();
   const { toggleSidebar, isMobile } = useSidebar();
   const { openShortcuts } = useCommandPalette();
   const { openReview } = useAccessReview();
-  const { openWelcome } = useOnboarding();
+  const { startWelcome } = useOnboarding();
   const { demo, isSigningOut, signOut, switchAccount } = useAccountPanel();
 
   const actions: PaletteAction[] = themeActions.flatMap(
@@ -308,7 +313,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
     label: "Getting started",
     keywords: "help guide tour",
     icon: HelpCircleIcon,
-    run: openWelcome,
+    run: startWelcome,
   });
   if (!demo) {
     actions.push(
@@ -329,17 +334,6 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         },
       }
     );
-  }
-  if (assistantEnabled && !demo) {
-    actions.push({
-      id: "assistants",
-      label: "AI assistants",
-      keywords: "connect claude chatgpt mcp",
-      icon: AiChat02Icon,
-      run: () => {
-        void navigate({ to: "/connect" });
-      },
-    });
   }
   actions.push({
     id: "sign-out",

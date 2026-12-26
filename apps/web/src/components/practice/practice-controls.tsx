@@ -23,6 +23,7 @@ import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { Fragment } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
+import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { ClickToggle } from "@/components/songs/click-button";
 import { Button } from "@/components/ui/button";
@@ -367,6 +368,11 @@ export const FilesMenu = ({
         <span className="max-w-48 truncate">
           {selected === null ? "Files" : selected.name}
         </span>
+        <FileKeyNote
+          otherKey={
+            selected === null ? undefined : files.otherKeys.get(selected.id)
+          }
+        />
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 w-72">
@@ -384,6 +390,7 @@ export const FilesMenu = ({
                 >
                   <PlanFileIcon file={file} className="text-muted-foreground" />
                   <span className="truncate">{file.name}</span>
+                  <FileKeyNote otherKey={files.otherKeys.get(file.id)} />
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

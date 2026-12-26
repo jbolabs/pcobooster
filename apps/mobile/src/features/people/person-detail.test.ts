@@ -127,6 +127,7 @@ describe("The person's month", () => {
       ],
       teams: [],
       ledTeamIds: [],
+      ledTeams: [],
     };
     const dashboard = cachedDashboard(roster, [
       {
@@ -219,6 +220,7 @@ describe("Signals on the organization's day", () => {
         })),
         teams: [],
         ledTeamIds: [],
+        ledTeams: [],
       },
       [
         {
@@ -266,6 +268,7 @@ describe("Signals on the organization's day", () => {
         month: october,
         teams: [],
         ledTeamIds: [],
+        ledTeams: [],
         people: ["a", "b", "c"].map((id) => ({
           id,
           name: id,

@@ -97,6 +97,32 @@ describe("read error reporting", () => {
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
+  it("stays quiet about background reads held back for the rate limit, and reports them on screen", async () => {
+    const capture = vi.fn<typeof captureAnalyticsException>();
+    const client = createClient(capture);
+    const heldBack = new RateLimited({
+      message: "held back",
+      service: "planning-center",
+    });
+    await expect(
+      client.query({
+        queryKey: ["blockouts", "background"],
+        meta: { requestPriority: "speculative" },
+        queryFn: async () => await Promise.reject(heldBack),
+      })
+    ).rejects.toBe(heldBack);
+    await failObservedRead(client, heldBack, {
+      queryKey: ["roster-blockouts"],
+    });
+    expect(capture.mock.calls.map(([, details]) => details)).toStrictEqual([
+      {
+        operation: "roster-blockouts",
+        error_code: "TOO_MANY_REQUESTS",
+        outcome: "read_failed",
+      },
+    ]);
+  });
+
   it("reports expected faults, rejected aborts, and other query families", async () => {
     const capture = vi.fn<typeof captureAnalyticsException>();
     const client = createClient(capture);

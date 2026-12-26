@@ -1,5 +1,9 @@
+import type {
+  BlockedTimesByPerson,
+  BlockedTimesWindow,
+} from "@pcobooster/client/blocked-times";
+import { retryHeldBackRead } from "@pcobooster/client/quiet-reads";
 import { blockedTimesWindow } from "@pcobooster/planning-center-models/blocked-times";
-import type { BlockedTime } from "@pcobooster/planning-center-models/blocked-times";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
 import {
   findRosterConflicts,
@@ -41,16 +45,71 @@ export interface RosterConflicts {
 const NO_GROUPS: TeamPositionGroup[] = [];
 const NO_TIMES: PlanTime[] = [];
 const NO_PLANS: OtherPlanRoster[] = [];
-const NOBODY_BLOCKED: ReadonlyMap<string, readonly BlockedTime[]> = new Map();
+const NOBODY_BLOCKED: BlockedTimesByPerson = new Map();
 const NO_CONFLICTS: RosterConflicts = {
   byPersonId: new Map(),
   status: "checked",
   failure: null,
 };
 
+/** When people on a plan are blocked out, filled in batch by batch, teams this person leads first. */
+const useRosterBlockouts = ({
+  planId,
+  groups,
+  personIds,
+  blockedWindow,
+  enabled,
+}: {
+  planId: string;
+  groups: TeamPositionGroup[];
+  personIds: string[];
+  /** Null until the plan's times load. */
+  blockedWindow: BlockedTimesWindow | null;
+  enabled: boolean;
+}) => {
+  const queryClient = useQueryClient();
+  const { snapshot } = usePlanningCenterAccess();
+  const queryKey = queryKeys.rosterBlockouts(planId, blockedWindow, personIds);
+  return useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      if (blockedWindow === null) {
+        return NOBODY_BLOCKED;
+      }
+      const ledTeamIds = new Set(
+        snapshot?.services.status === "granted"
+          ? snapshot.services.ledTeamIds
+          : []
+      );
+      const onLedTeams = scheduledPersonIds(
+        groups.filter(({ teamId }) => ledTeamIds.has(teamId))
+      );
+      return await readBlockedTimes(
+        queryClient,
+        [...new Set([...onLedTeams, ...personIds])],
+        blockedWindow,
+        {
+          signal,
+          onProgress: (known) => {
+            queryClient.setQueryData<BlockedTimesByPerson>(
+              queryKey,
+              (earlier) => new Map([...(earlier ?? []), ...known])
+            );
+          },
+        }
+      );
+    },
+    enabled: enabled && blockedWindow !== null,
+    retry: retryHeldBackRead,
+    // Someone added or removed leaves what is known about everyone else.
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === planId ? previous : undefined,
+  });
+};
+
 /**
  * Who on an upcoming plan blocked out one of their times or serves elsewhere at the same time, for people
- * who can schedule. It loads after everything on screen, and fills in as each part answers.
+ * who can schedule. It loads after everything on screen, and fills in as people are checked.
  */
 export const useRosterConflicts = ({
   view,
@@ -69,7 +128,6 @@ export const useRosterConflicts = ({
   groups: TeamPositionGroup[] | undefined;
   timesQuery: ReadQueryState<PlanTime[]>;
 }): RosterConflicts => {
-  const queryClient = useQueryClient();
   const times = timesQuery.data;
   const orgTimeZone = useOrganizationTimeZone();
   const access = usePlanningCenterAccess();
@@ -91,16 +149,12 @@ export const useRosterConflicts = ({
       times === undefined ? null : blockedTimesWindow([{ planDate, times }]),
     [planDate, times]
   );
-  const blockouts = useQuery({
-    queryKey: queryKeys.rosterBlockouts(planId, blockedWindow, personIds),
-    queryFn: async ({ signal }) =>
-      blockedWindow === null
-        ? NOBODY_BLOCKED
-        : await readBlockedTimes(queryClient, personIds, blockedWindow, signal),
-    enabled: ready && blockedWindow !== null,
-    // Someone added or removed leaves what is known about everyone else.
-    placeholderData: (previous, query) =>
-      query?.queryKey[1] === planId ? previous : undefined,
+  const blockouts = useRosterBlockouts({
+    planId,
+    groups,
+    personIds,
+    blockedWindow,
+    enabled: ready,
   });
   const sameTime = useSameTimePlans({
     planId,
@@ -128,13 +182,13 @@ export const useRosterConflicts = ({
   if (failure !== null || parts.some(({ isError }) => isError)) {
     return { byPersonId, status: "failed", failure };
   }
+  const isChecking =
+    parts.some(
+      ({ data, isPlaceholderData }) => data === undefined || isPlaceholderData
+    ) || personIds.some((personId) => !blockedByPersonId.has(personId));
   return {
     byPersonId,
-    status: parts.some(
-      ({ data, isPlaceholderData }) => data === undefined || isPlaceholderData
-    )
-      ? "checking"
-      : "checked",
+    status: isChecking ? "checking" : "checked",
     failure: null,
   };
 };

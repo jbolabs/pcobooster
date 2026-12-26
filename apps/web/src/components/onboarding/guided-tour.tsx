@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -9,17 +9,10 @@ import {
   PopoverTitle,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import type { WelcomeStep } from "@/lib/welcome-steps";
 
-export interface TourStep {
-  /** The `data-tour` value of the element this step points at. */
-  readonly target: string;
-  readonly title: string;
-  readonly body: ReactNode;
-  readonly side?: "top" | "bottom" | "left" | "right";
-}
-
-/** How long the tour waits for elements that are still loading (a list's first answer). */
-const TARGET_WAIT_MS = 2500;
+/** How long it waits for elements that are still loading, such as the first plans. */
+const TARGET_WAIT_MS = 10_000;
 /** Once nothing new has shown up for this long, the page has settled. */
 const TARGET_SETTLE_MS = 500;
 const SPOTLIGHT_PADDING_PX = 6;
@@ -44,8 +37,8 @@ const findTarget = (target: string): HTMLElement | null => {
  * drop out so the step count is honest. Returns a cancel function.
  */
 const watchForTargets = (
-  steps: readonly TourStep[],
-  onSettled: (available: readonly TourStep[]) => void
+  steps: readonly WelcomeStep[],
+  onSettled: (available: readonly WelcomeStep[]) => void
 ): (() => void) => {
   const startedAt = performance.now();
   let changedAt = startedAt;
@@ -58,7 +51,10 @@ const watchForTargets = (
       foundCount = found.length;
       changedAt = now;
     }
-    const settled = found.length > 0 && now - changedAt > TARGET_SETTLE_MS;
+    const settled =
+      found.length > 0 &&
+      now - changedAt > TARGET_SETTLE_MS &&
+      document.querySelector("[data-tour-loading]") === null;
     if (
       found.length === steps.length ||
       settled ||
@@ -126,17 +122,19 @@ const Spotlight = ({ rect }: { rect: DOMRect }) => {
 
 /**
  * A step-by-step tour that dims the page and points at one element at a time. Steps
- * whose element isn't on screen are skipped. Escape or "Skip tour" ends it early.
+ * whose element isn't on screen are skipped. Escape or "Skip" ends it early.
  */
 export const GuidedTour = ({
   steps,
   onFinish,
 }: {
-  steps: readonly TourStep[];
+  steps: readonly WelcomeStep[];
   /** Called once, when the person finishes or skips the tour. */
   onFinish: () => void;
 }) => {
-  const [available, setAvailable] = useState<readonly TourStep[] | null>(null);
+  const [available, setAvailable] = useState<readonly WelcomeStep[] | null>(
+    null
+  );
   const [index, setIndex] = useState(0);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const [measured, setMeasured] = useState<{
@@ -170,8 +168,12 @@ export const GuidedTour = ({
     [target]
   );
 
-  if (available === null || step === null || target === null || rect === null) {
-    // The page stays dimmed while the tour finds its elements, so it doesn't flicker.
+  if (available === null) {
+    // The page is still loading; it can be used meanwhile.
+    return null;
+  }
+  if (step === null || target === null || rect === null) {
+    // Dimmed between one element and the next, so it doesn't flicker.
     return <div aria-hidden className="fixed inset-0 z-50 bg-black/45" />;
   }
 
@@ -193,7 +195,7 @@ export const GuidedTour = ({
       >
         <PopoverContent
           anchor={target}
-          side={step.side ?? "right"}
+          side={step.side}
           align="start"
           sideOffset={SPOTLIGHT_PADDING_PX + 10}
           className="w-80"
@@ -216,7 +218,7 @@ export const GuidedTour = ({
                 className={cn("-ml-2", isLast && "invisible")}
                 onClick={onFinish}
               >
-                Skip tour
+                Skip
               </Button>
               <span className="flex-1" />
               {index > 0 ? (

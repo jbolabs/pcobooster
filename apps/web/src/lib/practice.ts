@@ -26,35 +26,63 @@ import type {
 import { instrumentKey } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 
-import { fileBelongsToItem, sectionPlanFiles } from "@/lib/plan-files";
+import {
+  byOwnPart,
+  fileBelongsToItem,
+  filesInOtherKeys,
+  NO_OWN_PART,
+  sectionPlanFiles,
+} from "@/lib/plan-files";
+import type { OtherKeys, OwnPart } from "@/lib/plan-files";
 
 export interface PracticeFiles {
   /** Charts and lead sheets, generated chord chart first. */
   readonly charts: readonly PlanFile[];
-  /** Recordings, then rehearsal mixes (the full mix before its parts). */
+  /** The reader's own voice part, recordings, then rehearsal mixes (the full mix before its parts). */
   readonly tracks: readonly PlanFile[];
   /** Videos and linked videos. */
   readonly videos: readonly PlanFile[];
   /** Everything else, such as Word documents. */
   readonly other: readonly PlanFile[];
+  /** Files named for another key than the item's, listed after the rest of their kind. */
+  readonly otherKeys: OtherKeys;
 }
 
 /** The item's files by what a musician does with them. */
 export const practiceFiles = (
   files: readonly PlanFile[],
-  item: PlanItem
+  item: PlanItem,
+  ownPart: OwnPart = NO_OWN_PART
 ): PracticeFiles => {
-  const sections = sectionPlanFiles(
-    files.filter((file) => fileBelongsToItem(file, item))
-  );
+  const own = files.filter((file) => fileBelongsToItem(file, item));
+  const otherKeys = filesInOtherKeys(own, [item]);
+  const sections = sectionPlanFiles(own, otherKeys, ownPart);
   const section = (name: (typeof sections)[number]["section"]) =>
     sections.find((entry) => entry.section === name)?.files ?? [];
   return {
     charts: section("charts"),
-    tracks: [...section("audio"), ...section("mix")],
+    tracks: [...section("audio"), ...section("mix")].toSorted(
+      byOwnPart(ownPart)
+    ),
     videos: section("video"),
     other: section("other"),
+    otherKeys,
   };
+};
+
+/**
+ * A recording's name beside its song's title, without repeating it: "Alto" for
+ * "Until the Dawn - Alto.mp3". The whole name when nothing else is left.
+ */
+export const nameBesideTitle = (name: string, title: string): string => {
+  const start = title.trim();
+  if (!name.toLowerCase().startsWith(start.toLowerCase())) {
+    return name;
+  }
+  const rest = /^(?:\s*[-_:]\s*|\s+)(?<rest>\S.*?)(?:\.[a-z0-9]{2,5})?$/iu.exec(
+    name.slice(start.length)
+  );
+  return rest?.groups?.rest ?? name;
 };
 
 /** An arrangement key Planning Center renders a chord chart PDF for. */
