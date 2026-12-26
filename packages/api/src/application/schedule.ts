@@ -8,6 +8,8 @@ import {
 } from "@pcobooster/api/application/planning-center-access";
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
+import { moduleLog } from "@pcobooster/api/logging";
+import { adjustNeededPositions } from "@pcobooster/api/modules/planning-center/adjust-needed-positions";
 import { forgetPersonDetail } from "@pcobooster/api/modules/planning-center/get-people-dashboard-person";
 import {
   matchesScheduleTarget,
@@ -21,6 +23,7 @@ import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
 import type {
   ScheduleAssignInput,
+  ScheduleMoveInput,
   ScheduleRemoveInput,
   ScheduleUpdateStatusInput,
 } from "@pcobooster/contracts/http/schedule";
@@ -28,6 +31,8 @@ import { isString } from "@pcobooster/planning-center-models/json";
 import { Effect } from "effect";
 
 import type { RequestContext } from "./context";
+
+const scheduleLog = moduleLog("schedule");
 
 export interface ScheduleAssignmentPreparation {
   readonly target: {
@@ -259,5 +264,61 @@ export const updateScheduledPersonStatus = (
     }
     peopleService.invalidatePlanWindowRosters();
     yield* forgetPerson(input.personId);
+    return { success: true as const };
+  }).pipe(withPlanningCenterFaults);
+
+/**
+ * Puts someone on another position of their team. Planning Center keeps their answer but leaves an
+ * open spot at the new position open, unlike an assignment, so this closes one.
+ */
+export const moveScheduledPerson = (
+  input: ScheduleMoveInput
+): Effect.Effect<
+  { readonly success: true },
+  ApplicationFault,
+  PlanningCenterCatalog | PlanningCenterPeople | RequestContext | Server
+> =>
+  Effect.gen(function* movePerson() {
+    const peopleService = yield* PlanningCenterPeople;
+    const catalogService = yield* PlanningCenterCatalog;
+    const { planPersonId, serviceTypeId, planId, personId, positionName } =
+      input;
+    yield* ensureRequestIsOpen;
+    const moved = yield* reportMissingPlanPerson(
+      peopleService.movePlanPerson(planPersonId, positionName, {
+        serviceTypeId,
+        planId,
+        personId,
+      })
+    );
+    peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(personId);
+    const name = moved.attributes.team_position_name;
+    if (
+      !matchesScheduleTarget(
+        { teamName: "", positionName },
+        isString(name) ? name : ""
+      )
+    ) {
+      return yield* Effect.fail(
+        new InvalidInput({
+          message: "Planning Center didn’t move them to that position.",
+        })
+      );
+    }
+    // They have moved whether or not the spot closes, and the next read shows it if it didn't.
+    yield* adjustNeededPositions(
+      { ...input, change: "remove" },
+      { catalogService }
+    ).pipe(
+      Effect.catch((error) =>
+        scheduleLog.warn("Moved someone without closing the open spot", {
+          serviceTypeId,
+          planId,
+          error: error.message,
+        })
+      )
+    );
+    catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
     return { success: true as const };
   }).pipe(withPlanningCenterFaults);

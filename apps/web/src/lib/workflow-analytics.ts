@@ -7,6 +7,7 @@ const OPERATIONS = new Set([
   "schedule.assign",
   "schedule.remove",
   "schedule.updateStatus",
+  "schedule.move",
   "planItems.create",
   "planItems.update",
   "planItems.delete",

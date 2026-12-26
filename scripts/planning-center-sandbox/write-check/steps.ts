@@ -688,20 +688,24 @@ const movePosition: Step = {
     await openSpot(context, "Guitar");
     const id = await assign(context, "avery", "Vocals");
     const before = await openSpots(context, "Guitar");
-    const { status: code } = await context.church.write(
-      "PATCH",
-      `${planPath(context)}/team_members/${id}`,
-      { type: "PlanPerson", attributes: { team_position_name: "Guitar" } }
+    await context.app.run((api) =>
+      api.schedule.move({
+        params: { planPersonId: id },
+        payload: {
+          ...planParams(context),
+          personId: sandboxPeople.avery,
+          teamId: context.place.bandId,
+          positionName: "Guitar",
+        },
+      })
     );
     const moved = required(await member(context, id), "moved person");
     const after = await openSpots(context, "Guitar");
     await unassign(context, "avery", id);
     await closeSpots(context, "Guitar");
-    return moved.attributes.team_position_name === "Guitar"
-      ? answered(
-          `Yes, keeping their answer (${text(moved, "status")}). Open Guitar spots went from ${before} to ${after}.`
-        )
-      : answered(`No. Planning Center answered ${code} and changed nothing.`);
+    return answered(
+      `Now on ${text(moved, "team_position_name")}, keeping their answer (${text(moved, "status")}). Open Guitar spots went from ${before} to ${after}.`
+    );
   },
 };
 

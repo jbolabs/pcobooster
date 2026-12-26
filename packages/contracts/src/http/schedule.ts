@@ -55,6 +55,17 @@ export const scheduleUpdateStatusInputSchema = Schema.Struct({
 export type ScheduleUpdateStatusInput =
   typeof scheduleUpdateStatusInputSchema.Type;
 
+export const scheduleMoveInputSchema = Schema.Struct({
+  planPersonId: requiredId,
+  serviceTypeId: requiredId,
+  planId: requiredId,
+  personId: requiredId,
+  teamId: requiredId,
+  /** The position they go to, on the same team. */
+  positionName: requiredId,
+});
+export type ScheduleMoveInput = typeof scheduleMoveInputSchema.Type;
+
 export const scheduleMutationOutputSchema = Schema.Struct({
   success: Schema.Literal(true),
 });
@@ -87,6 +98,12 @@ export const schedule = planningCenterGroup(
   write.patch("updateStatus", "/plan-people/:planPersonId", {
     params: Struct.pick(scheduleUpdateStatusInputSchema.fields, PLAN_PERSON),
     payload: Struct.omit(scheduleUpdateStatusInputSchema.fields, PLAN_PERSON),
+    success: scheduleMutationOutputSchema,
+  }),
+  /** An audited write: another position on the same team, keeping their answer and times. */
+  write.patch("move", "/plan-people/:planPersonId/position", {
+    params: Struct.pick(scheduleMoveInputSchema.fields, PLAN_PERSON),
+    payload: Struct.omit(scheduleMoveInputSchema.fields, PLAN_PERSON),
     success: scheduleMutationOutputSchema,
   })
 );

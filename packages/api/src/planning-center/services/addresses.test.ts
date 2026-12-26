@@ -118,6 +118,7 @@ const people: Calls<Services["people"]> = {
     service.updatePlanPersonStatus("1", "C", onPlan),
     service.updatePlanPersonStatus("1", "C", onPerson),
   ],
+  movePlanPerson: (service) => [service.movePlanPerson("1", "Vocals", onPlan)],
   updatePlanPersonTimes: (service) => [
     service.updatePlanPersonTimes({
       ...onPlan,

@@ -12,6 +12,7 @@ import {
   cancelScheduleMutationQueries,
   invalidateCandidateHistoryQueries,
   isSavedPlanPersonId,
+  optimisticallyMovePlanPerson,
   optimisticallySchedulePerson,
   optimisticallyUnschedulePlanPerson,
   optimisticallyUpdatePlanPersonStatus,
@@ -329,6 +330,72 @@ describe("schedule cache optimism", () => {
 
     restoreScheduleCaches(queryClient, snapshot);
     expect(openSlots()).toBe(1);
+  });
+
+  it("moves someone with their answer and times into an open spot, and back when undone", () => {
+    const queryClient = createQueryClient();
+    const key = queryKeys.teamPositions("service-type-1", "plan-1", null);
+    const position = { teamId: "team-1", teamName: "Band" };
+    queryClient.setQueryData<TeamPositionGroup[]>(key, [
+      {
+        ...position,
+        positions: [
+          {
+            ...position,
+            id: "vocals",
+            name: "Vocals",
+            neededCount: 0,
+            filledPeople: [
+              {
+                id: "avery",
+                personId: "avery",
+                planPersonId: "pp-1",
+                name: "Avery Lane",
+                status: "confirmed",
+                rawStatus: "C",
+                assignedTimeIds: ["nine", "eleven"],
+                notification: null,
+              },
+            ],
+          },
+          { ...position, id: "guitar", name: "Guitar", neededCount: 1 },
+        ],
+      },
+    ]);
+    const lineup = () =>
+      queryClient
+        .getQueryData<TeamPositionGroup[]>(key)?.[0]
+        ?.positions.map(({ name, neededCount, filledPeople }) => ({
+          name,
+          open: neededCount,
+          people: (filledPeople ?? []).map(
+            ({ name: who, status, assignedTimeIds }) => [
+              who,
+              status,
+              assignedTimeIds,
+            ]
+          ),
+        }));
+    const avery = ["Avery Lane", "confirmed", ["nine", "eleven"]];
+
+    const snapshot = optimisticallyMovePlanPerson(queryClient, "pp-1", {
+      serviceTypeId: "service-type-1",
+      planId: "plan-1",
+      teamId: "team-1",
+      teamName: "Band",
+      positionId: "guitar",
+      positionName: "Guitar",
+    });
+    expect(lineup()).toStrictEqual([
+      { name: "Vocals", open: 0, people: [] },
+      { name: "Guitar", open: 0, people: [avery] },
+    ]);
+
+    restoreScheduleCaches(queryClient, snapshot);
+    expect(lineup()).toStrictEqual([
+      { name: "Vocals", open: 0, people: [avery] },
+      { name: "Guitar", open: 1, people: [] },
+    ]);
   });
 
   it("covers the oldest decline when someone is added and brings it back when that fails", () => {

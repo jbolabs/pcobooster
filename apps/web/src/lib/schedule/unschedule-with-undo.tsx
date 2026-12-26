@@ -5,14 +5,17 @@ import { toast } from "sonner";
 
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { ReplayMask } from "@/lib/replay-mask";
+import { sendHeldRemovals } from "@/lib/schedule/held-removals";
 import { holdWithUndo } from "@/lib/schedule/hold-with-undo";
 import {
   formatScheduleClientError,
+  movePlanPersonMutationOptions,
   removePlanPersonMutationOptions,
   replacePersonMutationOptions,
   updatePlanPersonStatusMutationOptions,
 } from "@/lib/schedule/plan-person-writes";
 import type {
+  MovePlanPersonInput,
   RemovePlanPersonInput,
   ReplacePersonInput,
   UpdatePlanPersonStatusInput,
@@ -27,12 +30,14 @@ const holdPlanPersonChange = <Input, Data, Context>(
   optionsFor: (
     undone: Promise<boolean>
   ) => MutationOptions<Data, Error, Input, Context>,
-  describe: (error: Error, fallback: string) => string = failureMessage
+  describe: (error: Error, fallback: string) => string = failureMessage,
+  /** What else can wait on the same person at once. */
+  kind: "plan-person" | "move" = "plan-person"
 ) => {
   if (!isSavedPlanPersonId(planPersonId)) {
     return;
   }
-  holdWithUndo(`plan-person:${planPersonId}`, message, async (undone) => {
+  holdWithUndo(`${kind}:${planPersonId}`, message, async (undone) => {
     try {
       await queryClient
         .getMutationCache()
@@ -100,5 +105,29 @@ export const replaceWithUndo = (
     "Couldn’t replace them.",
     (undone) => replacePersonMutationOptions(queryClient, undone),
     formatScheduleClientError
+  );
+};
+
+/**
+ * Puts someone on another position of their team the same way. Anything still waiting goes first,
+ * so moving them twice, or back, saves in the order it was done.
+ */
+export const moveWithUndo = async (
+  queryClient: QueryClient,
+  input: MovePlanPersonInput,
+  name: string
+): Promise<void> => {
+  await sendHeldRemovals();
+  holdPlanPersonChange(
+    queryClient,
+    input.planPersonId,
+    input,
+    <>
+      Moved <ReplayMask>{name}</ReplayMask> to {input.to.positionName}
+    </>,
+    "Couldn’t move them.",
+    (undone) => movePlanPersonMutationOptions(queryClient, undone),
+    failureMessage,
+    "move"
   );
 };

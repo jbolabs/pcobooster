@@ -12,6 +12,7 @@ import {
   createOptimisticPlanPersonId,
   invalidateCandidateHistoryQueries,
   isMissingPlanPersonError,
+  optimisticallyMovePlanPerson,
   optimisticallySchedulePerson,
   optimisticallyUnschedulePlanPerson,
   optimisticallyUpdatePlanPersonStatus,
@@ -311,6 +312,61 @@ export const updatePlanPersonStatusMutationOptions = (
       }
     },
   });
+
+export interface MovePlanPersonInput {
+  planPersonId: string;
+  personId: string;
+  to: OptimisticScheduleSlot & { teamName: string; positionName: string };
+}
+
+const movePlanPerson = async ({
+  planPersonId,
+  personId,
+  to: { serviceTypeId, planId, teamId, positionName },
+}: MovePlanPersonInput) =>
+  await productClient.run((api) =>
+    api.schedule.move({
+      params: { planPersonId },
+      payload: { serviceTypeId, planId, personId, teamId, positionName },
+    })
+  );
+
+/** Puts someone on another position of their team at once, on the same terms as a removal. */
+export const movePlanPersonMutationOptions = (
+  queryClient: QueryClient,
+  undone: Promise<boolean> = NOT_UNDONE,
+  move: typeof movePlanPerson = movePlanPerson
+) => {
+  const settle = ({ personId, to }: MovePlanPersonInput) => {
+    settleScheduleMutationQueries(queryClient, {
+      serviceTypeId: to.serviceTypeId,
+      planId: to.planId,
+      personId,
+    });
+  };
+  return mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async (input: MovePlanPersonInput) =>
+      (await undone) ? null : await move(input),
+    onMutate: async ({ planPersonId, to }) => {
+      await cancelScheduleMutationQueries(queryClient, to);
+      return {
+        snapshot: optimisticallyMovePlanPerson(queryClient, planPersonId, to),
+      };
+    },
+    onSuccess: (moved, input, { snapshot }) => {
+      if (moved === null) {
+        restoreScheduleCaches(queryClient, snapshot);
+      }
+      // After Undo too: the plan may still show the empty position they came back from.
+      settle(input);
+    },
+    onError: (_error, input, context) => {
+      restoreScheduleCaches(queryClient, context?.snapshot);
+      settle(input);
+    },
+  });
+};
 
 /** Sets which of the plan's times someone serves in every cached lineup, where `when` allows it. */
 const setAssignedTimes = (

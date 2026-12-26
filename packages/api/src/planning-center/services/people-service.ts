@@ -905,6 +905,31 @@ export class PlanningCenterPeopleService {
       );
   }
 
+  /** Puts them on another position of the same team. Their answer and times stay as they are. */
+  movePlanPerson(
+    planPersonId: string,
+    teamPositionName: string,
+    location: PlanPersonLocation
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(planPersonPath(planPersonId, location), {
+        method: "PATCH",
+        body: {
+          data: {
+            type: "PlanPerson",
+            id: planPersonId,
+            attributes: { team_position_name: teamPositionName },
+          },
+        },
+      })
+      .pipe(
+        Effect.map((response) => {
+          this.invalidatePlanPersonReads(location);
+          return response.data;
+        })
+      );
+  }
+
   updatePlanPersonTimes({
     personId,
     planPersonId,

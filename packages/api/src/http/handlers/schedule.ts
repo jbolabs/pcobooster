@@ -1,5 +1,6 @@
 import {
   commitScheduledPerson,
+  moveScheduledPerson,
   prepareScheduledPerson,
   removeScheduledPerson,
   updateScheduledPersonStatus,
@@ -42,5 +43,9 @@ export const scheduleHandlers = (audit: ScheduleAuditDependencies = {}) =>
           updateScheduledPersonStatus(input),
           audit
         );
+      })
+      .handle("move", ({ params, payload }) => {
+        const input = { ...params, ...payload };
+        return auditSchedule("move", input, moveScheduledPerson(input), audit);
       })
   );
