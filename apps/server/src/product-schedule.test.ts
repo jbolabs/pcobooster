@@ -565,6 +565,93 @@ describe("schedule writes", () => {
     );
   });
 
+  describe("trading dates", () => {
+    /** Person-1 and person-9 take each other's dates. */
+    const trade = {
+      serviceTypeId: "service-1",
+      teamId: "team-1",
+      teamName: "Band",
+      positionName: "Vocals",
+      first: {
+        planId: "plan-1",
+        personId: "person-1",
+        positionId: "position-1",
+        replaces: replacement.replaces,
+      },
+      second: {
+        planId: "plan-2",
+        personId: "person-9",
+        positionId: "position-1",
+        replaces: { planPersonId: "plan-person-1", personId: "person-1" },
+      },
+    };
+
+    it("puts each on the other's plan and audits both dates in one row", async () => {
+      const { client, recordActivity, create, remove } = setup();
+
+      await expect(
+        client.run((api) =>
+          api.schedule.trade({ params: trade, payload: trade })
+        )
+      ).resolves.toStrictEqual({ success: true });
+
+      expect({
+        off: remove.mock.calls.map(([id]) => id),
+        on: create.mock.calls.map(([, personId, planId]) => [personId, planId]),
+      }).toStrictEqual({
+        off: ["plan-person-9", "plan-person-1"],
+        on: [
+          ["person-1", "plan-1"],
+          ["person-9", "plan-2"],
+        ],
+      });
+      expect(recordActivity).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          eventType: "schedule_trade",
+          planId: "plan-1",
+          personId: "person-1",
+          metadata: {
+            replacedPlanPersonId: "plan-person-9",
+            tradedPlanId: "plan-2",
+            tradedPersonId: "person-9",
+            tradedPlanPersonId: "plan-person-1",
+          },
+        })
+      );
+    });
+
+    it("leaves the second date alone when the first is refused", async () => {
+      const { client, remove } = setup();
+      remove.mockReturnValueOnce(missingPlanPerson());
+
+      await expect(
+        client.run((api) =>
+          api.schedule.trade({ params: trade, payload: trade })
+        )
+      ).rejects.toMatchObject({ _tag: "NotFound" });
+      expect(remove.mock.calls.map(([id]) => id)).toStrictEqual([
+        "plan-person-9",
+      ]);
+    });
+
+    it("says that only the first date changed when the second is refused", async () => {
+      const { client, remove } = setup();
+      remove
+        .mockReturnValueOnce(Effect.void)
+        .mockReturnValueOnce(missingPlanPerson());
+
+      await expect(
+        client.run((api) =>
+          api.schedule.trade({ params: trade, payload: trade })
+        )
+      ).rejects.toMatchObject({
+        reason: "trade-half-done",
+        message:
+          "Only the first date was traded. This person is no longer on the plan in Planning Center. Refresh to see the current lineup.",
+      });
+    });
+  });
+
   it("reports a plan person Planning Center no longer has as not found", async () => {
     const { client, recordActivity, remove, update } = setup();
     remove.mockReturnValueOnce(missingPlanPerson());

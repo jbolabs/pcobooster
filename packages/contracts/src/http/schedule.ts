@@ -27,6 +27,28 @@ export const scheduleAssignInputSchema = Schema.Struct({
 });
 export type ScheduleAssignInput = typeof scheduleAssignInputSchema.Type;
 
+/** One date of a trade: someone takes another person's place on a plan. */
+const scheduleTradedDateSchema = Schema.Struct({
+  planId: requiredId,
+  personId: requiredId,
+  positionId: requiredId,
+  replaces: replacedPersonSchema,
+});
+
+/** Two people on the same position take each other's dates. */
+export const scheduleTradeInputSchema = Schema.Struct({
+  serviceTypeId: requiredId,
+  teamId: requiredId,
+  teamName: Schema.optional(requiredId),
+  positionName: requiredId,
+  first: scheduleTradedDateSchema,
+  second: scheduleTradedDateSchema,
+});
+export type ScheduleTradeInput = typeof scheduleTradeInputSchema.Type;
+
+/** The reason on the conflict that says the first date changed and the second did not. */
+export const HALF_TRADED = "trade-half-done";
+
 export const scheduleAssignOutputSchema = Schema.Struct({
   success: Schema.Literal(true),
   data: Schema.Struct({ id: requiredId }),
@@ -85,6 +107,15 @@ export const schedule = planningCenterGroup(
       success: scheduleAssignOutputSchema,
     }
   ),
+  /**
+   * An audited prepared write: both dates are checked before either changes, and one request makes
+   * both changes, so leaving the page can't stop a trade halfway.
+   */
+  write.post("trade", "/service-types/:serviceTypeId/trades", {
+    params: Struct.pick(scheduleTradeInputSchema.fields, ["serviceTypeId"]),
+    payload: Struct.omit(scheduleTradeInputSchema.fields, ["serviceTypeId"]),
+    success: scheduleMutationOutputSchema,
+  }),
   /**
    * An audited write. The optional context (service type, person, plan) is more than audit
    * detail: it selects the upstream paths the removal uses and the caches it invalidates.

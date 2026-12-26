@@ -4,9 +4,9 @@ import { UserPlus } from "lucide-react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import { SeatPicker } from "@/components/schedule/seat-picker";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ReplayMask } from "@/lib/replay-mask";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 
 type RowSize = "default" | "sm";
 

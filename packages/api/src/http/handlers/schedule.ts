@@ -1,7 +1,9 @@
 import {
   commitScheduledPerson,
+  commitTrade,
   moveScheduledPerson,
   prepareScheduledPerson,
+  prepareTrade,
   removeScheduledPerson,
   updateScheduledPersonStatus,
 } from "@pcobooster/api/application/schedule";
@@ -22,6 +24,18 @@ export const scheduleHandlers = (audit: ScheduleAuditDependencies = {}) =>
           input,
           preparedWrite(prepareScheduledPerson(input), (prepared) =>
             commitScheduledPerson(input, prepared)
+          ),
+          audit
+        );
+      })
+      .handle("trade", ({ params, payload }) => {
+        const input = { ...params, ...payload };
+        const { first, second, ...position } = input;
+        return auditSchedule(
+          "trade",
+          { ...position, ...first, tradedFor: second },
+          preparedWrite(prepareTrade(input), (prepared) =>
+            commitTrade(input, prepared)
           ),
           audit
         );

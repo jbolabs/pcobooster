@@ -23,6 +23,7 @@ const scheduleLog = moduleLog("schedule");
 
 export type ScheduleOperation =
   | "assign"
+  | "trade"
   | "remove"
   | "updateStatus"
   | "move"
@@ -30,6 +31,7 @@ export type ScheduleOperation =
 
 const eventTypes = {
   assign: "schedule_attempt",
+  trade: "schedule_trade",
   remove: "schedule_remove",
   updateStatus: "schedule_status_change",
   move: "schedule_move",
@@ -48,6 +50,12 @@ export interface ScheduleActivityFields {
   readonly status?: "C" | "U" | "D";
   readonly oneOff?: boolean;
   readonly replaces?: { readonly planPersonId: string };
+  /** The other date of a trade. */
+  readonly tradedFor?: {
+    readonly planId: string;
+    readonly personId: string;
+    readonly replaces: { readonly planPersonId: string };
+  };
 }
 
 export interface ScheduleAttempt {
@@ -93,6 +101,12 @@ const activityMetadata = ({
   }
   if (input.replaces !== undefined) {
     metadata.replacedPlanPersonId = input.replaces.planPersonId;
+  }
+  if (input.tradedFor !== undefined) {
+    const { planId, personId, replaces } = input.tradedFor;
+    metadata.tradedPlanId = planId;
+    metadata.tradedPersonId = personId;
+    metadata.tradedPlanPersonId = replaces.planPersonId;
   }
   const outcome = procedureOutcome(exit);
   if (outcome.kind === "fault" && outcome.fault._tag === "PositionMismatch") {

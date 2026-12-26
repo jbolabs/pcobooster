@@ -39,7 +39,6 @@ import { PackedColumns } from "@/components/packed-columns";
 import { PageScrollArea } from "@/components/page-shell";
 import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { NewSongMark } from "@/components/songs/new-song-mark";
 import { SetsLink } from "@/components/songs/sets-link";
@@ -64,6 +63,7 @@ import type { RosterConflicts } from "@/hooks/use-roster-conflicts";
 import { getPlanViewLabel } from "@/lib/app-routes";
 import type { PeopleToCheck } from "@/lib/route-search";
 import { planSlotLink } from "@/lib/schedule-navigation";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { cn } from "@/lib/utils";
 
 export interface PlanRef {

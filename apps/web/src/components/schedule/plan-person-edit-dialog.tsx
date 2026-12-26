@@ -23,7 +23,6 @@ import type { PlanPersonStatusValue } from "@/components/schedule/plan-person-st
 import { formatPlanTimeRangeLabel } from "@/components/schedule/plan-time-display";
 import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
 import { SchedulingNotificationNote } from "@/components/schedule/scheduling-notification-mark";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { ScheduleStatusDot } from "@/components/schedule/status-dot";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,6 +49,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypePositions } from "@/hooks/use-service-type-positions";
 import { ReplayMask } from "@/lib/replay-mask";
 import { saveAssignment } from "@/lib/schedule/save-assignment";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 import {
   moveWithUndo,
   unscheduleWithUndo,
