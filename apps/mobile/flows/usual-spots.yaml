@@ -4,9 +4,11 @@ appId: com.pcobooster.ios
 - tapOn: "New plan"
 - extendedWaitUntil:
     visible:
-      id: "new-plan-spots"
+      id: "new-plan-create"
+      enabled: true
     timeout: 20000
-- takeScreenshot: usual-spots-new-plan
+- tapOn:
+    id: "new-plan-source"
 - tapOn: "Blank plan"
 - tapOn:
     id: "new-plan-create"
@@ -36,8 +38,7 @@ appId: com.pcobooster.ios
 - extendedWaitUntil:
     visible: "No positions yet"
     timeout: 20000
-# The same spots, opened while the plan is made. The fixture gives every new plan the same id, so
-# this starts over: the plan above is still cached as empty.
+# Several plans can open the same spots as they are made.
 - launchApp:
     arguments:
       PCOBMock: "YES"
@@ -51,20 +52,20 @@ appId: com.pcobooster.ios
 - tapOn: "New plan"
 - extendedWaitUntil:
     visible:
-      id: "new-plan-spots"
+      id: "new-plan-create"
+      enabled: true
     timeout: 20000
+- assertNotVisible:
+    id: "new-plan-spots"
+- tapOn:
+    id: "new-plan-count"
+- tapOn: "2"
 - tapOn:
     id: "new-plan-spots"
-- tapOn: "Blank plan"
-- takeScreenshot: usual-spots-new-plan-on
+- takeScreenshot: usual-spots-two-plans
 - tapOn:
     id: "new-plan-create"
 - extendedWaitUntil:
     notVisible:
       id: "new-plan"
     timeout: 20000
-- tapOn: "Teams"
-- extendedWaitUntil:
-    visible: "Fill [0-9]+ open"
-    timeout: 20000
-- takeScreenshot: usual-spots-from-new-plan
