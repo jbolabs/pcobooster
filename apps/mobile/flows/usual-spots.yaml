@@ -16,7 +16,7 @@ appId: com.pcobooster.ios
     notVisible:
       id: "new-plan"
     timeout: 20000
-- tapOn: "Teams"
+- tapOn: "Lineup"
 - extendedWaitUntil:
     visible: "Open 19 usual spots"
     timeout: 20000

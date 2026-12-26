@@ -278,7 +278,7 @@ const NewPlanForm = ({
         created.length === 1
           ? "Couldn’t open every spot."
           : `Couldn’t open every spot on ${planDaysLabel(unfinishedDays)}.`,
-        { detail: "Add the rest from Teams." }
+        { detail: "Add the rest from Lineup." }
       );
     }
     if (error !== null) {
