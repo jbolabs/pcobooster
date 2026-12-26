@@ -39,3 +39,13 @@ export const replacedTitles = (
     ? undefined
     : { seriesTitle: saved.seriesTitle }),
 });
+
+/** The later plans, up to and including `throughId`, that aren't in the series yet. */
+export const plansJoiningSeries = <Later extends Plan>(
+  later: readonly Later[],
+  throughId: string,
+  seriesTitle: string
+): Later[] =>
+  later
+    .slice(0, later.findIndex(({ id }) => id === throughId) + 1)
+    .filter((plan) => planTitlesOf(plan).seriesTitle.trim() !== seriesTitle);

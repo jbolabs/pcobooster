@@ -8,7 +8,7 @@ import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
 import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
-import { SERVICES } from "./guard";
+import { SERVICES, UPLOAD_URL } from "./guard";
 
 type Json = Schema.Json;
 interface Identifier {
@@ -67,11 +67,13 @@ type Body = (typeof bodySchema.Type)["data"];
 const TYPES = new Map(
   Object.entries({
     arrangements: "Arrangement",
+    attachments: "Attachment",
     blockouts: "Blockout",
     item_assignments: "ItemAssignment",
     item_note_categories: "ItemNoteCategory",
     item_notes: "ItemNote",
     items: "Item",
+    keys: "Key",
     needed_positions: "NeededPosition",
     people: "Person",
     person_team_position_assignments: "PersonTeamPositionAssignment",
@@ -87,7 +89,14 @@ const TYPES = new Map(
     teams: "Team",
   })
 );
-const parentTypes = ["Item", "Plan", "Song", "Person", "ServiceType"] as const;
+const parentTypes = [
+  "Arrangement",
+  "Item",
+  "Plan",
+  "Song",
+  "Person",
+  "ServiceType",
+] as const;
 /** `song_id` in a body is the `song` relationship in the answer. */
 const LINKS = new Map(
   Object.entries({
@@ -367,6 +376,9 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       const position = find("TeamPosition", linkId(row, "team_position") ?? "");
       row.attributes.team_position_name = position?.attributes.name ?? null;
     }
+    if (row.type === "Attachment" && isString(row.attributes.remote_link)) {
+      row.attributes.pco_type = "AttachmentLink";
+    }
     if (row.type === "Blockout") {
       for (const request of all(
         "PlanPerson",
@@ -538,6 +550,11 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
         : read(path, url);
     }
     writes.push(`${request.method} ${url.pathname}`);
+    if (request.url === UPLOAD_URL) {
+      return Response.json({
+        data: [{ type: "File", id: "us1-1620", attributes: {} }],
+      });
+    }
     const row = find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "");
     const ignored =
       behavior.ignoredWrite !== undefined &&

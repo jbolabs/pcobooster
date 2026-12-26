@@ -197,6 +197,7 @@ export const PhoneSideScroll = ({
       </div>
       <div
         ref={gridRef}
+        data-side-scroll
         className="relative pt-1 max-md:-mr-(--page-gutter) max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pr-(--page-gutter)"
       >
         {children}

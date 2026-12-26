@@ -30,6 +30,9 @@ const SONG = "/services/v2/songs/{song}";
 const ARRANGEMENT = `${SONG}/arrangements/{arrangement}`;
 const TEAM = "/services/v2/teams/{team}";
 
+/** Where a file goes before a record can use it; `docs/overview/file-uploads`, not a vertex. */
+const UPLOAD = "/v2/files";
+
 const NEW_ITEM_INCLUDES = ["song", "arrangement", "key"];
 const ITEM_INCLUDES = [
   ...NEW_ITEM_INCLUDES,
@@ -165,9 +168,18 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   write("POST", `${PERSON}/schedules/{schedule}/accept`),
   write("POST", `${PERSON}/schedules/{schedule}/decline`),
   write("POST", "/services/v2/songs"),
+  write("PATCH", SONG),
   write("POST", `${SONG}/attachments/{attachment}/open`),
   write("POST", `${SONG}/arrangements`, { include: ["keys"] }),
   write("PATCH", ARRANGEMENT, { include: ["keys"] }),
+  write("POST", `${ARRANGEMENT}/keys`),
+  write("PATCH", `${ARRANGEMENT}/keys/{key}`),
+  // On upload.planningcenteronline.com.
+  write("POST", UPLOAD),
+  write("POST", `${ARRANGEMENT}/attachments`),
+  write("POST", `${ARRANGEMENT}/keys/{key}/attachments`),
+  write("DELETE", `${ARRANGEMENT}/attachments/{attachment}`),
+  write("DELETE", `${ARRANGEMENT}/keys/{key}/attachments/{attachment}`),
   write("POST", `${ARRANGEMENT}/attachments/{attachment}/open`),
   write("POST", `${ARRANGEMENT}/keys/{key}/attachments/{attachment}/open`),
 ];

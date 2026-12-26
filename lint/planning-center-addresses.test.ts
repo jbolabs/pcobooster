@@ -94,6 +94,10 @@ const childrenSeenLive = new Map([
 
 /** What the reference does not say about an address, or an empty list. */
 const undocumented = (address: PlanningCenterAddress): string[] => {
+  if (address.path === "/v2/files") {
+    // Its own host, described in Planning Center's "File Uploads" guide rather than a vertex.
+    return [];
+  }
   const [, app, , ...segments] = address.path.split("/");
   const reference = app === "people" ? vertices.people : vertices.services;
   let name = "organization";

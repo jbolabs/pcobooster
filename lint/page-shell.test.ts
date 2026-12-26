@@ -123,7 +123,7 @@ const panelScrollers = new Map([
     "the popover's list of open positions",
   ],
   [
-    "apps/web/src/components/songs/add-to-plan-button.tsx",
+    "apps/web/src/components/schedule/upcoming-plan-picker.tsx",
     "the popover's list of upcoming plans",
   ],
   [
@@ -141,6 +141,18 @@ const panelScrollers = new Map([
   [
     "apps/web/src/components/command-palette/shortcuts-dialog.tsx",
     "a dialog body",
+  ],
+  [
+    "apps/web/src/components/schedule/pasted-songs-dialog.tsx",
+    "the dialog's list of pasted songs",
+  ],
+  [
+    "apps/web/src/components/schedule/later-plans-form.tsx",
+    "the dialog's list of plans",
+  ],
+  [
+    "apps/web/src/components/schedule/trade-weeks-dialog.tsx",
+    "the dialog's lists of people",
   ],
   [
     "apps/web/src/components/songs/repeat-set-dialog.tsx",

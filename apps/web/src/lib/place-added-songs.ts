@@ -1,4 +1,5 @@
 import { withSongsPlaced } from "@pcobooster/planning-center-models/song-place";
+import type { PlacedService } from "@pcobooster/planning-center-models/song-place";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -29,7 +30,7 @@ export const placeAddedSongs = async (
   queryClient: QueryClient,
   { serviceTypeId, planId }: { serviceTypeId: string; planId: string },
   added: readonly PlanItem[],
-  timeId: string | null
+  place: Omit<PlacedService, "times">
 ): Promise<boolean> => {
   if (added.length === 0) {
     return true;
@@ -45,7 +46,7 @@ export const placeAddedSongs = async (
     const sequence = withSongsPlaced(
       items.filter(({ id }) => !addedIds.has(id)),
       added,
-      { times, timeId }
+      { ...place, times }
     ).map(({ id }) => id);
     if (sequence.some((id, index) => id !== order[index])) {
       await productClient.run((api) =>

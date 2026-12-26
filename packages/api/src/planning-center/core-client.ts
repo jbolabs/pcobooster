@@ -68,8 +68,16 @@ import type { HttpMethod } from "effect/http/HttpMethod";
 
 const log = moduleLog("planning-center/core");
 const PC_BASE_URL = "https://api.planningcenteronline.com";
+/**
+ * Where Planning Center takes a file before a record can use it, on its own host. It answers an
+ * id that is good for an hour. See
+ * https://api.planningcenteronline.com/docs/overview/file-uploads
+ */
+const PC_UPLOAD_URL = "https://upload.planningcenteronline.com/v2/files";
 /** Each attempt (request, error body, and rate-limit pause) and its JSON body share this budget. */
 const ATTEMPT_TIMEOUT_MS = 15_000;
+/** A file has far more to send than any other request. */
+const UPLOAD_TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 2;
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
 const MS_PER_SECOND = 1000;
@@ -169,6 +177,7 @@ export interface PlanningCenterPages {
 interface SentResponse {
   readonly response: HttpClientResponse;
   readonly startedAt: number;
+  readonly timeoutMs: number;
 }
 
 const endpointUrl = (endpoint: string): string =>
@@ -211,6 +220,8 @@ interface AttemptContext {
   /** A write's attributes as `describeSentAttributes` logs them. */
   readonly sentAttributes?: JsonObject;
   readonly readAction?: true;
+  /** Defaults to `ATTEMPT_TIMEOUT_MS`. */
+  readonly timeoutMs?: number;
 }
 
 export const buildPlanningCenterUrl = (
@@ -603,12 +614,12 @@ const readResponseText = (
 ): Effect.Effect<string, PlanningCenterNetworkError> =>
   Effect.mapError(response.text, networkFailure);
 
-const readAttemptBody = ({ response, startedAt }: SentResponse) =>
+const readAttemptBody = ({ response, startedAt, timeoutMs }: SentResponse) =>
   Effect.gen(function* readWithinAttempt() {
     const elapsedMs = (yield* Clock.currentTimeMillis) - startedAt;
     return yield* readResponseText(response).pipe(
       Effect.timeoutOrElse({
-        duration: Duration.millis(Math.max(ATTEMPT_TIMEOUT_MS - elapsedMs, 0)),
+        duration: Duration.millis(Math.max(timeoutMs - elapsedMs, 0)),
         orElse: () => Effect.fail(attemptTimedOut()),
       })
     );
@@ -621,12 +632,10 @@ const readAttemptBody = ({ response, startedAt }: SentResponse) =>
  */
 const readJsonBody =
   <Output>(decode: JsonBodyDecoder<Output>) =>
-  ({
-    response,
-    startedAt,
-  }: SentResponse): Effect.Effect<DecodedBody<Output>, AttemptError> =>
+  (sent: SentResponse): Effect.Effect<DecodedBody<Output>, AttemptError> =>
     Effect.gen(function* readJson() {
-      const text = yield* readAttemptBody({ response, startedAt });
+      const { response } = sent;
+      const text = yield* readAttemptBody(sent);
       if (response.status === 204 || text.trim() === "") {
         return yield* Effect.fail(
           new PlanningCenterApiError({
@@ -806,12 +815,32 @@ export interface PlanningCenterRequestOptions {
   readonly method?: HttpMethod;
   /** Sent as the `application/json` request body. */
   readonly body?: JsonObject;
+  /** Sent as a form's one field instead of a JSON body, with longer to finish. */
+  readonly file?: File;
   /**
    * The request is a Planning Center action that only returns data, such as an
    * attachment's `open`, so a read-only client may send it despite its method.
    */
   readonly readAction?: true;
 }
+
+const withBody = (
+  request: HttpClientRequest.HttpClientRequest,
+  { body, file }: PlanningCenterRequestOptions
+): HttpClientRequest.HttpClientRequest => {
+  if (file !== undefined) {
+    const form = new FormData();
+    form.set("file", file);
+    return HttpClientRequest.bodyFormData(request, form);
+  }
+  return body === undefined
+    ? request
+    : HttpClientRequest.bodyText(
+        request,
+        JSON.stringify(body),
+        "application/json"
+      );
+};
 
 /**
  * Binds one credential to its Authorization header and cache scope for its entire lifetime.
@@ -917,6 +946,7 @@ export class PlanningCenterCoreClient {
     const { method } = request;
     const isWrite = !isReadMethod(method) && context.readAction !== true;
     const { accounting, endpoint, pacer } = context;
+    const timeoutMs = context.timeoutMs ?? ATTEMPT_TIMEOUT_MS;
     const execute = Effect.gen(function* sendRequest() {
       const startedAt = yield* Clock.currentTimeMillis;
       yield* ensureSubrequestAvailable(context, method, true);
@@ -926,11 +956,11 @@ export class PlanningCenterCoreClient {
           logWorkerSubrequestLimit(failure, context, method)
         )
       );
-      return { response, startedAt };
+      return { response, startedAt, timeoutMs };
     }).pipe(
       // Waiting for provider budget is not network time.
       Effect.timeoutOrElse({
-        duration: Duration.millis(ATTEMPT_TIMEOUT_MS),
+        duration: Duration.millis(timeoutMs),
         orElse: () => Effect.fail(attemptTimedOut()),
       })
     );
@@ -1027,14 +1057,10 @@ export class PlanningCenterCoreClient {
       Authorization: this.authorization,
       "User-Agent": PLANNING_CENTER_USER_AGENT,
     });
-    const request =
-      options.body === undefined
-        ? headers(HttpClientRequest.make(method)(url))
-        : HttpClientRequest.bodyText(
-            headers(HttpClientRequest.make(method)(url)),
-            JSON.stringify(options.body),
-            "application/json"
-          );
+    const request = withBody(
+      headers(HttpClientRequest.make(method)(url)),
+      options
+    );
     const sentAttributes = describeSentAttributes(options.body);
     const { cacheScope } = this;
     const attemptRequest = (context: AttemptContext) => {
@@ -1042,6 +1068,7 @@ export class PlanningCenterCoreClient {
         ...context,
         sentAttributes,
         readAction: options.readAction,
+        timeoutMs: options.file === undefined ? undefined : UPLOAD_TIMEOUT_MS,
       });
       // The permit comes before the pacing slot, so a queued request is paced by what the
       // responses ahead of it reported (a 429's block included), and its wait for a permit
@@ -1123,6 +1150,30 @@ export class PlanningCenterCoreClient {
   ): Effect.Effect<PCApiResponse<PCResource>, PlanningCenterError> {
     return this.fetchJson(endpoint, options, decodeResourceResponse).pipe(
       Effect.flatMap((response) => this.readPlanDates(response))
+    );
+  }
+
+  /**
+   * Hands Planning Center a file and returns the id a record's `file_upload_identifier` takes.
+   * Nothing shows in the church's account until a record uses it.
+   */
+  uploadFile(file: File): Effect.Effect<string, PlanningCenterError> {
+    return this.fetchJson(
+      PC_UPLOAD_URL,
+      { method: "POST", file },
+      decodeCollectionResponse
+    ).pipe(
+      Effect.flatMap(({ data: [uploaded] }) =>
+        uploaded === undefined
+          ? Effect.fail(
+              new PlanningCenterApiError({
+                message: "Planning Center took a file without naming it",
+                status: 200,
+                code: "INVALID_RESPONSE",
+              })
+            )
+          : Effect.succeed(uploaded.id)
+      )
     );
   }
 

@@ -4,6 +4,8 @@ import type {
   PeopleDashboardRoster,
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
+import { monthKeyOf } from "@pcobooster/planning-center-models/my-schedule";
+import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -15,6 +17,7 @@ import {
   writeCachedPeopleDashboardPerson,
 } from "@/lib/people-dashboard-cache";
 import { getCachedPeopleDashboardPersonDetail } from "@/lib/people-dashboard-person-placeholder";
+import { monthsOfSpan } from "@/lib/person-services";
 import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { computeMemberPaces } from "@/lib/team-health";
@@ -65,6 +68,20 @@ export const createPeopleDashboardPersonQueryOptions = (
   },
   staleTime: 2 * 60 * 1000,
 });
+
+/** Someone’s schedule in each month these days fall in. */
+export const personMonthsQueryOptions = (
+  personId: string,
+  spans: readonly DaySpan[],
+  todayKey: string
+) =>
+  [...new Set(spans.flatMap(monthsOfSpan))].map((month) =>
+    createPeopleDashboardPersonQueryOptions(
+      personId,
+      // The page asks for the current month without naming it.
+      month === monthKeyOf(todayKey) ? null : month
+    )
+  );
 
 export const usePeopleDashboardPerson = (
   personId: string,

@@ -3,6 +3,7 @@ import {
   formatNearbyDateLabel,
   orgCalendarDaysBetween,
 } from "./calendar";
+import { CHORD_CHART_KEYS, parseKey } from "./chord-chart-chords";
 import { formatCompactDays } from "./song-library";
 import type { ArrangementOption, KeyOption } from "./types";
 
@@ -341,6 +342,18 @@ export const keyLabel = (key: KeyOption): string => {
   return start === "" ? name : `${start} · ${name}`;
 };
 
+/** The name someone gave a key, or "" when its name only says which key it is. */
+export const ownKeyName = ({
+  name,
+  startingKey,
+  endingKey,
+}: KeyOption): string =>
+  name === startingKey ||
+  name === endingKey ||
+  name === `${startingKey} -> ${endingKey}`
+    ? ""
+    : name;
+
 /** "Ends in B" when the key changes by the end of the song. */
 export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === null ||
@@ -348,6 +361,39 @@ export const keyEndingLabel = (key: KeyOption): string | null =>
   key.endingKey === key.startingKey
     ? null
     : `Ends in ${key.endingKey}`;
+
+export interface AddableKey {
+  readonly name: string;
+  /** Whether the arrangement already has it, which Planning Center allows once. */
+  readonly taken: boolean;
+}
+
+/**
+ * The keys to offer for an arrangement, majors then minors. Planning Center makes an
+ * arrangement's other keys minor when a minor one is added (and major for a major one), so an
+ * arrangement with keys is offered only its own kind.
+ */
+export const addableKeys = (
+  keys: readonly KeyOption[]
+): { readonly keys: readonly AddableKey[] }[] => {
+  const present = new Set<string>();
+  let isMinor: boolean | null = null;
+  for (const key of keys) {
+    const parsed = parseKey(key.startingKey);
+    if (parsed !== null) {
+      isMinor ??= parsed.minor;
+      if (keyEndingLabel(key) === null) {
+        present.add(parsed.name);
+      }
+    }
+  }
+  const kinds = isMinor === null ? [false, true] : [isMinor];
+  return kinds.map((minor) => ({
+    keys: CHORD_CHART_KEYS.flatMap((name) =>
+      name.endsWith("m") === minor ? [{ name, taken: present.has(name) }] : []
+    ),
+  }));
+};
 
 /** The chosen key on the chart: "G", or "G → A" when it ends somewhere else. */
 export const keyContextLabel = (key: KeyOption): string => {
@@ -574,3 +620,108 @@ export const planningCenterArrangementUrl = (
   arrangementId: string
 ): string =>
   `${planningCenterSongUrl(songId)}/arrangements/${encodeURIComponent(arrangementId)}`;
+
+/**
+ * `name`, or "name (2)" and on when Planning Center already has a file called that in the same
+ * place, which it refuses.
+ */
+export const unusedFileName = (
+  name: string,
+  taken: readonly string[]
+): string => {
+  const used = new Set(taken.map((other) => other.toLowerCase()));
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : "";
+  let candidate = name;
+  for (let copy = 2; used.has(candidate.toLowerCase()); copy += 1) {
+    candidate = `${stem} (${copy})${extension}`;
+  }
+  return candidate;
+};
+
+/** What a link to one of these is called when the person gives it no name. */
+const SITE_NAMES = new Map([
+  ["youtube.com", "YouTube"],
+  ["m.youtube.com", "YouTube"],
+  ["music.youtube.com", "YouTube Music"],
+  ["youtu.be", "YouTube"],
+  ["open.spotify.com", "Spotify"],
+  ["music.apple.com", "Apple Music"],
+  ["vimeo.com", "Vimeo"],
+  ["soundcloud.com", "SoundCloud"],
+  ["dropbox.com", "Dropbox"],
+  ["drive.google.com", "Google Drive"],
+  ["docs.google.com", "Google Docs"],
+]);
+
+const NAMED_FILE = /[^/]+\.[a-z][a-z\d]{1,4}$/iu;
+
+const linkedFileName = (pathname: string): string | null => {
+  const [name] = NAMED_FILE.exec(pathname) ?? [];
+  if (name === undefined) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/**
+ * The address someone typed or pasted, always https, and a name for it: the file it ends in, the
+ * site's, or its host. Null for text that isn't one.
+ */
+export const parseSongLink = (
+  text: string
+): { readonly url: string; readonly name: string } | null => {
+  const typed = text.trim();
+  const address = /^https?:\/\//iu.test(typed)
+    ? typed.replace(/^http:/iu, "https:")
+    : `https://${typed}`;
+  if (/\s/u.test(typed) || !URL.canParse(address)) {
+    return null;
+  }
+  const { href, hostname, pathname, username, password } = new URL(address);
+  if (
+    !/\.[a-z][a-z\d-]+$/iu.test(hostname) ||
+    username !== "" ||
+    password !== ""
+  ) {
+    return null;
+  }
+  const host = hostname.replace(/^www\./u, "");
+  return {
+    url: href,
+    name: linkedFileName(pathname) ?? SITE_NAMES.get(host) ?? host,
+  };
+};
+
+interface SongCredits {
+  readonly title: string;
+  readonly author: string;
+  readonly copyright: string;
+}
+
+/** What someone changed in a song's title and credits, or null. A blank title is left as it was. */
+export const songDetailsEdit = (
+  saved: SongCredits,
+  draft: SongCredits
+): Partial<SongCredits> | null => {
+  const title = draft.title.trim();
+  const author = draft.author.trim();
+  const copyright = draft.copyright.trim();
+  const edit = {
+    ...(title === "" || title === saved.title.trim() ? undefined : { title }),
+    ...(author === saved.author.trim() ? undefined : { author }),
+    ...(copyright === saved.copyright.trim() ? undefined : { copyright }),
+  };
+  return Object.keys(edit).length === 0 ? null : edit;
+};
+
+/** Planning Center can't store emoji (or any other 4-byte character) in an arrangement's notes. */
+const FOUR_BYTE_CHARACTERS = /[\u{10000}-\u{10FFFF}]\u{FE0F}?\u{200D}?/gu;
+
+export const withoutEmoji = (text: string): string =>
+  text.replaceAll(FOUR_BYTE_CHARACTERS, "");

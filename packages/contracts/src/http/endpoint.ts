@@ -1,6 +1,6 @@
 /**
  * The only ways to declare a product endpoint: `read` (GET, or `read.post` when the input is too
- * large for a URL) and `write.post`, `write.put`, `write.patch`, `write.delete`. Each returns the
+ * large for a URL) and `write.post`, `write.put`, `write.patch`, `write.delete`, `write.file`. Each returns the
  * endpoint the server serves, its wire twin that clients are built from, and its route in the
  * procedures table. The wire twin is the same endpoint with its params, query, and payload
  * reduced to their encoded side, so a client sends what the caller passed and every input rule
@@ -22,7 +22,7 @@ import type {
   ProcedureRoute,
 } from "@pcobooster/contracts/http/route";
 import { Context, Schema } from "effect";
-import { HttpApiEndpoint } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 
 type Path = `/${string}`;
 
@@ -248,6 +248,59 @@ const bodyEndpoint =
     };
   };
 
+export interface FileOptions<
+  Params extends Fields,
+  Query extends Fields,
+  Success extends Schema.Top,
+> extends QueryOptions<Params, Query, Success> {
+  /** The largest file taken, in bytes; reading the payload past it fails. */
+  readonly maxBytes: number;
+}
+
+/**
+ * An endpoint that takes a file: the bytes are the whole body, so nothing is encoded twice, and
+ * what describes them (a name, a key) travels in the URL. The server reads the body as it
+ * arrives, so one over the limit is never held whole; clients send plain bytes.
+ */
+const fileEndpoint = <
+  const Name extends string,
+  const EndpointPath extends Path,
+  Success extends Schema.Top,
+  Params extends Fields = NoFields,
+  Query extends Fields = NoFields,
+>(
+  name: Name,
+  path: EndpointPath,
+  {
+    params,
+    query,
+    success,
+    feature,
+    maxBytes,
+  }: FileOptions<Params, Query, Success>
+) => {
+  const pathFields = declared<Params>(params);
+  const queryFields = declared<Query>(query);
+  checkParams(path, pathFields);
+  return {
+    name,
+    kind: "write" as const,
+    endpoint: HttpApiEndpoint.post(name, path, {
+      params: partOf(pathFields),
+      query: partOf(queryFields),
+      payload: HttpApiSchema.StreamUint8Array({ maxBytes }),
+      success,
+    }).annotateMerge(annotations("write", feature)),
+    wire: HttpApiEndpoint.post(name, path, {
+      params: encodedPartOf(pathFields),
+      query: encodedPartOf(queryFields),
+      payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+      success,
+    }),
+    route: routeOf("POST", path, "write", "file", feature),
+  };
+};
+
 /**
  * A read: safe to retry, stops when its caller leaves, and may be sent at speculative priority.
  * `GET`, except `read.post` for input that can outgrow a URL (Cloudflare refuses URLs over 16 KB),
@@ -261,11 +314,12 @@ export const read = Object.assign(queryEndpoint("read", "GET"), {
  * Writes: never retried automatically; the server runs them uninterruptibly so a provider write
  * and its audit always finish and report the real outcome. The method says what the change
  * means: `post` creates or acts, `put` sets, `patch` changes part, `delete` removes. A delete's
- * input beyond its path travels in the query, never a body.
+ * input beyond its path travels in the query, never a body. `file` creates from an uploaded file.
  */
 export const write = {
   post: bodyEndpoint("write", "POST"),
   put: bodyEndpoint("write", "PUT"),
   patch: bodyEndpoint("write", "PATCH"),
   delete: queryEndpoint("write", "DELETE"),
+  file: fileEndpoint,
 };

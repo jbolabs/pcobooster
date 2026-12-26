@@ -2,7 +2,10 @@ import { failureMessage } from "@pcobooster/client/product-client";
 import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { PositionMismatch } from "@pcobooster/contracts/faults/position-mismatch";
-import { HALF_TRADED } from "@pcobooster/contracts/http/schedule";
+import {
+  HALF_TRADED,
+  ON_BOTH_DATES,
+} from "@pcobooster/contracts/http/schedule";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { mutationOptions } from "@tanstack/react-query";
@@ -53,7 +56,13 @@ export interface AssignPersonInput {
 
 const assignPerson = async (
   { slot, person, oneOff = false }: AssignPersonInput,
-  replaces?: { planPersonId: string; personId?: string }
+  {
+    replaces,
+    leaves,
+  }: {
+    replaces?: { planPersonId: string; personId?: string };
+    leaves?: { planId: string; planPersonId: string };
+  } = {}
 ) =>
   await productClient.run((api) =>
     api.schedule.assign({
@@ -66,6 +75,7 @@ const assignPerson = async (
         positionName: slot.positionName ?? undefined,
         oneOff,
         replaces,
+        leaves,
       },
     })
   );
@@ -190,7 +200,7 @@ export interface ReplacePersonInput extends AssignPersonInput {
 }
 
 const replacePerson = async ({ replaced, ...input }: ReplacePersonInput) =>
-  await assignPerson(input, replaced);
+  await assignPerson(input, { replaces: replaced });
 
 /** Shows one person in another's place, with what it takes to put them back. */
 const showReplacement = async (
@@ -281,6 +291,66 @@ export const replacePersonMutationOptions = (
       settleReplacement(queryClient, input);
     },
   });
+
+export interface ChangeDateInput extends AssignPersonInput {
+  /** The date they give up. */
+  left: { planId: string; planPersonId: string };
+}
+
+const changeDate = async ({ left, ...input }: ChangeDateInput) =>
+  await assignPerson(input, { leaves: left });
+
+/** Shows someone on another date in place of theirs at once, on the same terms as a removal. */
+export const changeDateMutationOptions = (
+  queryClient: QueryClient,
+  undone: Promise<boolean> = NOT_UNDONE,
+  change: typeof changeDate = changeDate
+) => {
+  const settle = ({ slot, person, left }: ChangeDateInput) => {
+    for (const planId of [slot.planId, left.planId]) {
+      settleScheduleMutationQueries(queryClient, {
+        ...slot,
+        planId,
+        personId: person.id,
+      });
+    }
+  };
+  return mutationOptions({
+    mutationKey: scheduleMutationKey,
+    mutationFn: async (input: ChangeDateInput) =>
+      (await undone) ? null : await change(input),
+    onMutate: async ({ left, ...input }) => {
+      await cancelScheduleMutationQueries(queryClient, {
+        ...input.slot,
+        planId: left.planId,
+      });
+      return await showReplacement(queryClient, { ...input, replaced: left });
+    },
+    onSuccess: (result, input, shown) => {
+      if (result === null) {
+        takeBackReplacement(queryClient, shown);
+        return;
+      }
+      reconcileOptimisticPlanPersonId(
+        queryClient,
+        shown.optimisticPlanPersonId,
+        result.data.id
+      );
+      settle(input);
+    },
+    onError: (error, input, shown) => {
+      const isOnBoth =
+        error instanceof AlreadyScheduled ||
+        (error instanceof Conflict && error.reason === ON_BOTH_DATES);
+      if (isOnBoth) {
+        restoreScheduleCaches(queryClient, shown?.removed);
+      } else {
+        takeBackReplacement(queryClient, shown);
+      }
+      settle(input);
+    },
+  });
+};
 
 /** Two people on the same position who take each other's dates. */
 export interface TradeDatesInput {

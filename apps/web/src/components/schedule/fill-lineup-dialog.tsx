@@ -11,6 +11,7 @@ import type {
 } from "@pcobooster/planning-center-models/lineup-suggestions";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
+import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import {
   alsoOn,
   choosePlanSeat,
@@ -30,6 +31,7 @@ import { QueryDataBoundary } from "@/components/query-data-boundary";
 import {
   PersonAvatar,
   PersonFact,
+  PreferenceConflict,
   SeatChoices,
 } from "@/components/schedule/seat-choices";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
@@ -51,7 +53,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { queryKeys } from "@/lib/query-keys";
@@ -68,7 +70,7 @@ export interface PlanRef {
 const NO_LINEUP: SuggestedLineup = new Map();
 const NO_CHOICES: ReadonlyMap<string, PersonWithAvailability[]> = new Map();
 
-/** Who they stand in for, or the other positions they have, or else their own fact. */
+/** A preference it goes against, who they stand in for, or the other positions they have, or else their own fact. */
 const SeatFact = ({
   person,
   earlierPerson,
@@ -80,6 +82,10 @@ const SeatFact = ({
   otherPositions: readonly string[];
   dateKey: string;
 }) => {
+  const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
+  if (conflict !== undefined) {
+    return <PreferenceConflict>{conflict}</PreferenceConflict>;
+  }
   if (earlierPerson !== undefined && earlierPerson.id !== person.id) {
     return (
       <>
@@ -467,11 +473,14 @@ export const FillLineupButton = ({
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const openSeats = useMemo(
-    () => openRosterSeats(planId, groups ?? []),
-    [groups, planId]
+    () =>
+      openRosterSeats(planId, groups ?? []).filter(({ teamId }) =>
+        canScheduleTeam(teamId)
+      ),
+    [canScheduleTeam, groups, planId]
   );
   const [open, setOpen] = useState(false);
   /**
@@ -483,11 +492,7 @@ export const FillLineupButton = ({
     setSeats(openSeats);
   }
   const canSuggest =
-    dateKey !== null &&
-    isUpcoming(dateKey) &&
-    openSeats.length > 0 &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    dateKey !== null && isUpcoming(dateKey) && openSeats.length > 0;
 
   return (
     <>

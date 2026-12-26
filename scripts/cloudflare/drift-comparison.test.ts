@@ -138,6 +138,52 @@ describe(comparableDriftFields, () => {
     ).toStrictEqual(["paused", "status"]);
   });
 
+  it("leaves out the migration files a schema lists, but not a moved folder", () => {
+    const expected = {
+      out: "packages/api/migrations",
+      migrations: ["20260923202727_init"],
+      snapshotHash: "before",
+    };
+    const actual = {
+      out: "packages/api/migrations",
+      migrations: ["20260923202727_init", "20260923233754_feedback"],
+      snapshotHash: "after",
+    };
+    expect(
+      comparableDriftFields("Drizzle.Schema", expected, actual)
+    ).toStrictEqual([]);
+    expect(
+      comparableDriftFields("Drizzle.Schema", expected, {
+        ...actual,
+        out: "elsewhere",
+      })
+    ).toStrictEqual(["out"]);
+  });
+
+  it("leaves out an Access application's timestamps, but not a recreated or edited one", () => {
+    const expected = {
+      applicationId: "app-1",
+      aud: "aud-1",
+      domain: "staging.example.com",
+    };
+    const actual = {
+      ...expected,
+      createdAt: "2026-09-27T03:09:01Z",
+      updatedAt: "2026-09-27T03:09:01Z",
+    };
+    expect(
+      comparableDriftFields("Cloudflare.Access.Application", expected, actual)
+    ).toStrictEqual([]);
+    expect(
+      comparableDriftFields("Cloudflare.Access.Application", expected, {
+        ...actual,
+        applicationId: "app-2",
+        aud: "aud-2",
+        domain: "other.example.com",
+      })
+    ).toStrictEqual(["applicationId", "aud", "domain"]);
+  });
+
   it("does not normalize similarly named fields on other resource types or missing attributes", () => {
     expect(
       comparableDriftFields(

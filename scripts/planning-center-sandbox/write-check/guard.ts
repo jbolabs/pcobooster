@@ -11,6 +11,8 @@ import { Schema } from "effect";
 import { assertSandboxOrganization, SandboxError } from "../api";
 
 export const PLANNING_CENTER_ORIGIN = "https://api.planningcenteronline.com";
+/** Holds a file for an hour until a record uses it; nothing in the church shows it before. */
+export const UPLOAD_URL = "https://upload.planningcenteronline.com/v2/files";
 export const SERVICES = "/services/v2";
 
 const relationSchema = Schema.Struct({
@@ -291,10 +293,14 @@ export const makeGuard = (options: GuardOptions): Guard => {
   ): Promise<Response> => {
     const request = new Request(input, { ...init, redirect: "error" });
     const url = new URL(request.url);
-    if (url.origin !== PLANNING_CENTER_ORIGIN) {
+    const uploads = request.method === "POST" && request.url === UPLOAD_URL;
+    if (url.origin !== PLANNING_CENTER_ORIGIN && !uploads) {
       throw new SandboxError(`Refusing a request to ${url.origin}.`);
     }
     await ensureSandbox(request.headers.get("Authorization") ?? "");
+    if (uploads) {
+      return await send(request);
+    }
     const path = servicesPath(url);
     const created =
       request.method === "GET" ? null : await authorizeWrite(request, path);

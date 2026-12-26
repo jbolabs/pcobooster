@@ -3,6 +3,7 @@ import {
   assignmentsOfPeople,
   countPeople,
   unansweredAssignments,
+  unansweredPeople,
 } from "@pcobooster/planning-center-models/people-to-check";
 import type {
   FilledPositionPerson,
@@ -108,5 +109,44 @@ describe(askedLabel, () => {
     expect(
       rows.map((row) => askedLabel(row, "America/Los_Angeles"))
     ).toStrictEqual([expected]);
+  });
+});
+
+describe(unansweredPeople, () => {
+  it("lists each person once, longest wait first, apart from those not told yet", () => {
+    const { asked, unsent } = unansweredPeople([
+      {
+        planId: "jan-3",
+        groups: groupsOf({
+          Keys: [person("Ana", "pending", PREPARED)],
+          Bass: [person("Cy", "pending", sent("2026-12-18T18:00:00Z"))],
+          Drums: [person("Dee", "confirmed")],
+        }),
+      },
+      {
+        planId: "jan-10",
+        groups: groupsOf({
+          Keys: [person("Dee", "pending", sent("2026-12-11T18:00:00Z"))],
+          Vocals: [person("Cy", "pending", sent("2026-12-04T18:00:00Z"))],
+          Tenor: [person("Dee", "pending", PREPARED)],
+        }),
+      },
+    ]);
+    const lines = (people: typeof asked) =>
+      people.map(({ person: { name }, requests }) => [
+        name,
+        ...requests.map(
+          ({ planId, position }) => `${position.name} on ${planId}`
+        ),
+      ]);
+
+    expect(lines(asked)).toStrictEqual([
+      ["Cy", "Bass on jan-3", "Vocals on jan-10"],
+      ["Dee", "Keys on jan-10"],
+    ]);
+    expect(lines(unsent)).toStrictEqual([
+      ["Ana", "Keys on jan-3"],
+      ["Dee", "Tenor on jan-10"],
+    ]);
   });
 });

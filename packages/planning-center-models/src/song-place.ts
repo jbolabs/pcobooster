@@ -16,6 +16,8 @@ export interface PlacedService {
   readonly times: readonly PlanTime[];
   /** Which service, when the order holds several; the first one when not chosen. */
   readonly timeId: string | null;
+  /** The row someone picked to add after. Songs go to their own place once it has left the plan. */
+  readonly afterItemId?: string | null;
 }
 
 /** "Worship set (4 songs)", but not "Call to worship", "Worship service" or a guest’s "Special songs". */
@@ -77,7 +79,10 @@ export const withSongsPlaced = (
   service: PlacedService
 ): PlanItem[] => {
   let placed = items.toSorted((a, b) => a.sequence - b.sequence);
-  let place = songPlaceOf(placed, service);
+  const { afterItemId = null } = service;
+  let place = placed.some(({ id }) => id === afterItemId)
+    ? { afterItemId }
+    : songPlaceOf(placed, service);
   for (const song of songs) {
     placed = insertPlanItem(placed, song, place);
     place = { afterItemId: song.id };

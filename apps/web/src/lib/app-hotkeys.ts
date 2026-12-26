@@ -72,10 +72,35 @@ export const APP_SHORTCUTS = [
   },
 ] as const;
 
+/** Weeks: around the grid from whatever has focus in it. */
+export const WEEKS_SHORTCUTS = [
+  { id: "weeks.next", label: "Next week", binding: "ArrowRight" },
+  { id: "weeks.previous", label: "Previous week", binding: "ArrowLeft" },
+  { id: "weeks.down", label: "Row below", binding: "ArrowDown" },
+  { id: "weeks.up", label: "Row above", binding: "ArrowUp" },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  binding: RegisterableHotkey;
+}[];
+
+/** Takes back the last change to a plan's order or its times. */
+export const UNDO_HOTKEY = "Mod+Z" satisfies RegisterableHotkey;
+
 /** Plan builder keys; they act on the selected run sheet row and skip text fields. */
 export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.next", label: "Next row", binding: "J" },
   { id: "plan.previous", label: "Previous row", binding: "K" },
+  {
+    id: "plan.extendDown",
+    label: "Select the next row too",
+    binding: "Shift+J",
+  },
+  {
+    id: "plan.extendUp",
+    label: "Select the previous row too",
+    binding: "Shift+K",
+  },
   { id: "plan.moveDown", label: "Move row down", binding: "Alt+ArrowDown" },
   { id: "plan.moveUp", label: "Move row up", binding: "Alt+ArrowUp" },
   {
@@ -86,8 +111,9 @@ export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.addSong", label: "Add a song", binding: "/" },
   { id: "plan.addHeader", label: "Add a header", binding: "H" },
   { id: "plan.addItem", label: "Add an item", binding: "I" },
+  { id: "plan.duplicate", label: "Duplicate the row", binding: "D" },
   { id: "plan.remove", label: "Remove the row", binding: "Backspace" },
-  { id: "plan.undo", label: "Undo", binding: "Mod+Z" },
+  { id: "plan.undo", label: "Undo", binding: UNDO_HOTKEY },
   { id: "plan.redo", label: "Redo", binding: "Mod+Shift+Z" },
   {
     id: "plan.clear",

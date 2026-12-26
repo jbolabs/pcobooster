@@ -36,6 +36,11 @@ export const PersonAvatar = ({
   </Avatar>
 );
 
+/** What a plan goes against of what they told Planning Center. */
+export const PreferenceConflict = ({ children }: { children: string }) => (
+  <span className="text-status-scheduled">{children}</span>
+);
+
 /**
  * The one thing worth knowing first: a preference this goes against, a position they are already
  * on, or when they last served.
@@ -50,7 +55,7 @@ export const PersonFact = ({
   const orgTimeZone = useOrganizationTimeZone();
   const [conflict] = preferenceConflicts(person.recommendationReasoning ?? []);
   if (conflict !== undefined) {
-    return <span className="text-status-scheduled">{conflict}</span>;
+    return <PreferenceConflict>{conflict}</PreferenceConflict>;
   }
   const [onPlan] = person.selectedPlanAssignmentLabels ?? [];
   if (onPlan !== undefined) {

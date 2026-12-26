@@ -1,6 +1,14 @@
 import { summarizeCandidateHistory } from "@pcobooster/planning-center-models/candidate-frequency";
 import { scoreCandidates } from "@pcobooster/planning-center-models/candidate-scoring";
-import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import {
+  keepEarlierTeam,
+  secondSeatsOf,
+  suggestablePeople,
+} from "@pcobooster/planning-center-models/lineup-suggestions";
+import type {
+  EarlierTeam,
+  SuggestedLineup,
+} from "@pcobooster/planning-center-models/lineup-suggestions";
 import {
   seatChoices,
   suggestPlanLineup,
@@ -144,6 +152,39 @@ export const suggestWeeks = (
       return next;
     }
     lineup = next;
+  }
+  return lineup;
+};
+
+/**
+ * Gives each week's seats back to who had them on an earlier plan. Whoever can't is covered by
+ * the person least tired by the other weeks, counting everyone who comes back first.
+ */
+export const repeatWeeks = (
+  plans: readonly PlanSeats[],
+  earlierTeam: EarlierTeam,
+  orgTimeZone: string
+): SuggestedLineup => {
+  const teamFor = (plan: PlanSeats, lineup: SuggestedLineup) =>
+    keepEarlierTeam(
+      suggestablePeople(
+        tiredSeats(plans, plan, lineup, orgTimeZone),
+        plan.planId,
+        secondSeatsOf(earlierTeam)
+      ),
+      earlierTeam
+    );
+  const lineup = new Map(
+    plans.flatMap((plan) =>
+      [...teamFor(plan, new Map())].filter(
+        ([key, personId]) => earlierTeam.get(key)?.id === personId
+      )
+    )
+  );
+  for (const plan of plans) {
+    for (const [key, personId] of teamFor(plan, lineup)) {
+      lineup.set(key, personId);
+    }
   }
   return lineup;
 };

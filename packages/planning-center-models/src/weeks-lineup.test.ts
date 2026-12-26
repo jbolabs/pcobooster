@@ -4,6 +4,7 @@ import type {
   ServiceHistoryItem,
 } from "@pcobooster/planning-center-models/types";
 import {
+  repeatWeeks,
   suggestWeeks,
   weeksChoices,
 } from "@pcobooster/planning-center-models/weeks-lineup";
@@ -114,5 +115,44 @@ describe(weeksChoices, () => {
     expect(choices.get("2026-11-08")?.[0]?.tiredness).toBe(24);
     // Two weeks and one week before: 1.8 of 4.2.
     expect(choices.get("2026-11-15")?.[0]?.tiredness).toBe(43);
+  });
+});
+
+/** Who had the drums on each Sunday's earlier plan. */
+const had = (seats: Record<string, string>) =>
+  new Map(
+    Object.entries(seats).map(([day, id]) => [day, { id, name: `${id} Test` }])
+  );
+
+describe(repeatWeeks, () => {
+  it("gives everyone their turn back, however tired it makes them", () => {
+    const lineup = repeatWeeks(
+      drumWeeks({ Ana: [served("2026-10-25")], Ben: [], Cy: [] }),
+      had({
+        "2026-11-01": "Ana",
+        "2026-11-08": "Ben",
+        "2026-11-15": "Ana",
+        "2026-11-22": "Ben",
+      }),
+      TIME_ZONE
+    );
+
+    expect([...lineup.values()]).toStrictEqual(["Ana", "Ben", "Ana", "Ben"]);
+  });
+
+  it("covers someone who is away with whoever the other turns tire least", () => {
+    const lineup = repeatWeeks(
+      drumWeeks({ Ana: [], Ben: [], Cy: [] }, { Ana: ["2026-11-01"] }),
+      had({
+        "2026-11-01": "Ana",
+        "2026-11-08": "Ben",
+        "2026-11-15": "Ana",
+        "2026-11-22": "Ben",
+      }),
+      TIME_ZONE
+    );
+
+    // Ben comes first by name, but has two turns of his own ahead.
+    expect(lineup.get("2026-11-01")).toBe("Cy");
   });
 });

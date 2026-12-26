@@ -25,13 +25,17 @@ const readDate = (value: JsonValue | undefined): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-/** Visible songs in catalog order (A to Z), with when each was added and last scheduled. */
+/**
+ * The visible songs, or the hidden ones, in catalog order (A to Z), with when each was added and
+ * last scheduled.
+ */
 export const toSongLibraryEntries = (
-  catalog: readonly PCResource[]
+  catalog: readonly PCResource[],
+  listed: "visible" | "hidden"
 ): SongLibraryEntry[] =>
   catalog.flatMap((resource) => {
     const entry = normalizeSongCatalogEntry(resource);
-    if (entry.hidden) {
+    if (entry.hidden !== (listed === "hidden")) {
       return [];
     }
     return [
@@ -65,12 +69,13 @@ export const getSongLibrary = ({
 }: SongLibraryDependencies): Effect.Effect<SongLibrary, PlanningCenterError> =>
   Effect.gen(function* readSongLibrary() {
     const catalog = yield* songsService.getSongsCatalogCached(cacheScope);
-    const songs = toSongLibraryEntries(catalog);
+    const songs = toSongLibraryEntries(catalog, "visible");
+    const hidden = toSongLibraryEntries(catalog, "hidden");
     const truncated = isCatalogTruncated(catalog);
     yield* log.info("Song library read", {
       catalogCount: catalog.length,
       songCount: songs.length,
       truncated,
     });
-    return { songs, truncated };
+    return { songs, hidden, truncated };
   });

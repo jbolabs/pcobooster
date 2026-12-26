@@ -8,8 +8,6 @@ import {
   TrendingDown,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { HoverLabel } from "@/components/ui/hover-card";
 import { describePersonSignal } from "@/lib/team-health";
 import type { PersonSignal } from "@/lib/team-health";
 import { cn } from "@/lib/utils";
@@ -49,7 +47,7 @@ const signalTone: Record<SignalLook, string> = {
 };
 
 /** The icon for a person's signal, tinted by how it reads at a glance. */
-export const PersonSignalIcon = ({
+const PersonSignalIcon = ({
   signal,
   className,
 }: {
@@ -64,17 +62,6 @@ export const PersonSignalIcon = ({
       data-icon="inline-start"
       className={cn(signalTone[look], className)}
     />
-  );
-};
-
-/** A signal as a badge; hovering shows the numbers behind it. */
-export const PersonSignalBadge = ({ signal }: { signal: PersonSignal }) => {
-  const { label, detail } = describePersonSignal(signal);
-  return (
-    <HoverLabel label={detail} trigger={<Badge variant="outline" />}>
-      <PersonSignalIcon signal={signal} />
-      {label}
-    </HoverLabel>
   );
 };
 

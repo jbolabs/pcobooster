@@ -1,11 +1,12 @@
-import type { SongLibraryEntry } from "@pcobooster/contracts/http/songs";
+import type {
+  SongLibrary,
+  SongLibraryEntry,
+} from "@pcobooster/contracts/http/songs";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import {
-  compactDate,
-  planningCenterSongUrl,
-} from "@pcobooster/planning-center-models/song-detail";
+import { compactDate } from "@pcobooster/planning-center-models/song-detail";
+import type { ServiceType } from "@pcobooster/planning-center-models/types";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ExternalLink, Plus, Search } from "lucide-react";
+import { Eye, EyeOff, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -13,10 +14,10 @@ import { LoadErrorPage } from "@/components/load-error";
 import { NoResultsNotice } from "@/components/no-results-notice";
 import { PageShell } from "@/components/page-shell";
 import { AddSongDialog } from "@/components/songs/add-song-dialog";
+import { AddSongFromList } from "@/components/songs/add-song-from-list";
 import { SongsHeader } from "@/components/songs/songs-header";
 import { SongRowsSkeleton } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Empty,
   EmptyContent,
@@ -37,13 +38,19 @@ import {
 } from "@/components/ui/native-select";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { useBrowserStorage } from "@/hooks/use-browser-storage";
-import { useCanAddToLibrary } from "@/hooks/use-chord-chart-access";
+import {
+  useCanAddToLibrary,
+  useChordChartEditAccess,
+} from "@/hooks/use-chord-chart-access";
+import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
+import { useHideSong } from "@/hooks/use-hide-song";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useListHotkeys } from "@/hooks/use-list-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePagePrefetch } from "@/hooks/use-page-prefetch";
+import { usePlansToAddTo } from "@/hooks/use-plans-to-add-to";
 import { useSongLibrary } from "@/hooks/use-song-library";
 import { currentDate } from "@/lib/clock";
 import { listRowProps, pageSearchProps } from "@/lib/list-navigation";
@@ -113,20 +120,31 @@ const recentRow = (song: RecentSong): SongRowData => ({
 const joinDetail = (parts: readonly (string | null)[]) =>
   parts.filter((part) => part !== null && part !== "").join(" · ");
 
+interface HideAction {
+  /** Whether the rows are hidden songs, to show again. */
+  readonly hidden: boolean;
+  readonly onPress: ReturnType<typeof useHideSong>;
+}
+
 const SongRow = ({
   row,
-  showPlanningCenterLink,
+  hide,
+  addTo,
+  now,
   getIntentProps,
 }: {
   row: SongRowData;
-  /** For tidying up: hiding or deleting a song happens in Planning Center. */
-  showPlanningCenterLink: boolean;
+  /** Hides the song, or shows a hidden one again; absent outside tidying up. */
+  hide?: HideAction;
+  /** The service types whose plans the person can add songs to. */
+  addTo: readonly ServiceType[];
+  now: Date;
   getIntentProps: GetIntentPrefetchProps<string>;
 }) => {
   const never = row.dated && row.lastScheduled === null;
   const dateLabel = never ? "Never scheduled" : row.lastScheduled;
   return (
-    <li className="flex items-center">
+    <li className="group/song flex items-center">
       <Link
         {...listRowProps}
         to="/songs/$songId"
@@ -157,33 +175,54 @@ const SongRow = ({
           </span>
         )}
       </Link>
-      {showPlanningCenterLink ? (
+      {addTo.length > 0 ? (
+        <div
+          className={cn(
+            "can-hover:opacity-0 can-hover:group-focus-within/song:opacity-100 can-hover:group-hover/song:opacity-100 can-hover:has-aria-expanded:opacity-100",
+            hide === undefined && "mr-1.5"
+          )}
+        >
+          <AddSongFromList song={row} serviceTypes={addTo} now={now} />
+        </div>
+      ) : null}
+      {hide === undefined ? null : (
         <HoverLabel
-          label="Open in Planning Center"
+          label={hide.hidden ? "Show in the library" : "Hide"}
           trigger={
-            <a
-              href={planningCenterSongUrl(row.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${row.title} in Planning Center`}
-              className={buttonVariants({
-                variant: "ghost",
-                size: "icon-sm",
-                className: "text-muted-foreground mr-1.5 shrink-0",
-              })}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="mr-1.5 shrink-0"
+              aria-label={`${hide.hidden ? "Show" : "Hide"} ${row.title}`}
+              onClick={() => {
+                hide.onPress({
+                  songId: row.id,
+                  title: row.title,
+                  hidden: !hide.hidden,
+                });
+              }}
             />
           }
         >
-          <ExternalLink aria-hidden />
+          {hide.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
         </HoverLabel>
-      ) : null}
+      )}
     </li>
   );
 };
 
+const buttonsWidth = (canAdd: boolean, canHide: boolean) => {
+  if (canAdd && canHide) {
+    return "mr-17.5";
+  }
+  return canAdd || canHide ? "mr-9.5" : undefined;
+};
+
 const SongRows = ({
   rows,
-  showPlanningCenterLink,
+  hide,
+  addTo,
+  now,
   getIntentProps,
   label,
   heading,
@@ -191,7 +230,9 @@ const SongRows = ({
   onShowMore,
 }: {
   rows: readonly SongRowData[];
-  showPlanningCenterLink: boolean;
+  hide?: HideAction;
+  addTo: readonly ServiceType[];
+  now: Date;
   getIntentProps: GetIntentPrefetchProps<string>;
   label: string;
   /** What the list holds, in its header; "Last scheduled" names the date column. */
@@ -215,8 +256,8 @@ const SongRows = ({
               aria-hidden
               className={cn(
                 "text-muted-foreground shrink-0 max-sm:hidden",
-                // Clears the Planning Center link column.
-                showPlanningCenterLink && "mr-9.5"
+                // Clears the buttons at the end of each row.
+                buttonsWidth(addTo.length > 0, hide !== undefined)
               )}
             >
               Last scheduled
@@ -229,7 +270,9 @@ const SongRows = ({
           <SongRow
             key={row.id}
             row={row}
-            showPlanningCenterLink={showPlanningCenterLink}
+            hide={hide}
+            addTo={addTo}
+            now={now}
             getIntentProps={getIntentProps}
           />
         ))}
@@ -264,6 +307,9 @@ const describeView = ({
   if (filter === "never") {
     return `${songs(listedCount)} ${listedCount === 1 ? "has" : "have"} never been scheduled`;
   }
+  if (filter === "hidden") {
+    return `${songs(listedCount)} hidden`;
+  }
   if (cutoffLabel === null) {
     return songs(libraryCount);
   }
@@ -284,6 +330,11 @@ const noMatchHint = (
   return canAdd
     ? "Try All songs, or add it to Planning Center."
     : "Try All songs.";
+};
+
+const EMPTY_TITLES: Partial<Record<SongLibraryFilter, string>> = {
+  all: "No songs yet",
+  hidden: "No hidden songs",
 };
 
 const NothingListed = ({
@@ -319,10 +370,8 @@ const NothingListed = ({
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>
-          {filter === "all" ? "No songs yet" : "Nothing to tidy up"}
-        </EmptyTitle>
-        {filter === "all" && onAdd === null ? null : (
+        <EmptyTitle>{EMPTY_TITLES[filter] ?? "Nothing to tidy up"}</EmptyTitle>
+        {filter === "hidden" || (filter === "all" && onAdd === null) ? null : (
           <EmptyDescription>
             {filter === "all"
               ? "Add a song to Planning Center to write its chord chart."
@@ -381,6 +430,35 @@ const useRecentSongs = () => {
   return useMemo(() => parseRecentSongs(stored), [stored]);
 };
 
+/** What the rows of a view can do to tidy up, for people who can edit songs. */
+const useHideAction = (show: SongLibraryFilter): HideAction | undefined => {
+  const canEdit = useChordChartEditAccess() === "editor";
+  const hideSong = useHideSong();
+  const isNewPress = useDoubleClickGuard();
+  if (!canEdit || show === "all") {
+    return undefined;
+  }
+  return {
+    hidden: show === "hidden",
+    onPress: (change) => {
+      // The next row slides under the pointer, so a double click must not take it too.
+      if (isNewPress()) {
+        hideSong(change);
+      }
+    },
+  };
+};
+
+const recentlyOpened = (
+  recentSongs: readonly RecentSong[],
+  library: SongLibrary | undefined
+): RecentSong[] => {
+  const hiddenIds = new Set((library?.hidden ?? []).map(({ id }) => id));
+  return recentSongs
+    .filter(({ id }) => !hiddenIds.has(id))
+    .slice(0, RECENT_SHOWN);
+};
+
 /** How many rows a view lists so far; a new view starts back at the first page. */
 const useShownCount = (view: string): [number, () => void] => {
   const [shown, setShown] = useKeptState("songs.shown", () => ({
@@ -398,7 +476,7 @@ const useShownCount = (view: string): [number, () => void] => {
 
 /**
  * The organization's song library: open a song to write its chord chart, or find songs no plan
- * has used in a while to hide in Planning Center.
+ * has used in a while to hide.
  */
 export const SongsPage = ({
   show,
@@ -421,6 +499,7 @@ export const SongsPage = ({
   const getIntentProps = (songId: string) =>
     getPageIntentProps({ page: "song", songId });
   const recentSongs = useRecentSongs();
+  const addTo = usePlansToAddTo();
   // One "now" per visit keeps the list from reshuffling as the clock moves.
   const now = useMemo(() => currentDate(), []);
 
@@ -429,7 +508,7 @@ export const SongsPage = ({
       data === undefined
         ? []
         : selectSongLibrary(
-            data.songs,
+            show === "hidden" ? (data.hidden ?? []) : data.songs,
             { filter: show, sort, query: deferredQuery },
             now
           ),
@@ -441,7 +520,9 @@ export const SongsPage = ({
       return libraryRows;
     }
     // A song added in the last hour isn't in the cached library yet.
-    const libraryIds = new Set(data.songs.map((song) => song.id));
+    const libraryIds = new Set(
+      [...data.songs, ...(data.hidden ?? [])].map((song) => song.id)
+    );
     const justAdded = matchRecentSongs(recentSongs, deferredQuery).flatMap(
       (song) => (libraryIds.has(song.id) ? [] : [recentRow(song)])
     );
@@ -467,8 +548,9 @@ export const SongsPage = ({
               : formatCalendarDateLabel(cutoff, orgTimeZone, "monthDayYear"),
         });
   const tidying = show !== "all";
+  const hide = useHideAction(show);
   const recentShown =
-    !tidying && deferredQuery === "" ? recentSongs.slice(0, RECENT_SHOWN) : [];
+    tidying || deferredQuery !== "" ? [] : recentlyOpened(recentSongs, data);
 
   return (
     <PageShell>
@@ -542,19 +624,14 @@ export const SongsPage = ({
           <h2 className="text-sm font-medium">Recently opened</h2>
           <SongRows
             rows={recentShown.map(recentRow)}
-            showPlanningCenterLink={false}
+            addTo={addTo}
+            now={now}
             getIntentProps={getIntentProps}
             label="Recently opened"
           />
         </section>
       ) : null}
 
-      {tidying ? (
-        <p className="text-muted-foreground text-sm">
-          Hiding a song in Planning Center keeps its history and takes it out of
-          search.
-        </p>
-      ) : null}
       {data?.truncated === true ? (
         <p className="text-muted-foreground text-xs">
           Planning Center sent the first {countFormat.format(data.songs.length)}{" "}
@@ -581,7 +658,9 @@ export const SongsPage = ({
           rows={rows.slice(0, shownCount)}
           remaining={rows.length - shownCount}
           onShowMore={showMore}
-          showPlanningCenterLink={tidying}
+          hide={hide}
+          addTo={show === "hidden" ? [] : addTo}
+          now={now}
           getIntentProps={getIntentProps}
           label={deferredQuery === "" ? "Songs" : "Matching songs"}
           heading={summary ?? songs(rows.length)}

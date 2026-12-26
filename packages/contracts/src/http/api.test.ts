@@ -289,6 +289,48 @@ const addedSinceCutover = [
   { tag: "planFiles.list", kind: "read", feature: null, planningCenter: true },
   { tag: "planFiles.open", kind: "read", feature: null, planningCenter: true },
   {
+    tag: "chordCharts.addKey",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "chordCharts.renameKey",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "chordCharts.updateSong",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "chordCharts.updateDetails",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "songs.addAttachment",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "songs.addLink",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
+    tag: "songs.removeAttachment",
+    kind: "write",
+    feature: "chordCharts",
+    planningCenter: true,
+  },
+  {
     tag: "songs.attachmentLink",
     kind: "read",
     feature: "chordCharts",

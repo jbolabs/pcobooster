@@ -6,6 +6,7 @@ import {
   joinPositions,
   monthKeyOf,
   requestNote,
+  requestsWithoutNote,
   statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type {
@@ -41,6 +42,7 @@ import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import {
+  useAcceptWithUndo,
   useAddBlockouts,
   useUnblockMeWithUndo,
 } from "@/hooks/use-my-schedule-mutations";
@@ -53,11 +55,13 @@ const Section = ({
   icon,
   title,
   count,
+  action,
   children,
 }: {
   icon: ReactNode;
   title: string;
   count?: number;
+  action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel>
@@ -65,6 +69,7 @@ const Section = ({
       icon={icon}
       title={title}
       summary={count === undefined || count === 0 ? undefined : count}
+      action={action}
     />
     {children}
   </Panel>
@@ -108,6 +113,38 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
         </Button>
       )}
     </li>
+  );
+};
+
+/** Accepts every request with nothing else on its day. The rest say why they are left. */
+const AcceptTogether = ({
+  requests,
+  clear,
+  disabled,
+  orgTimeZone,
+}: {
+  requests: readonly MyScheduleService<MyScheduleEntry>[];
+  clear: readonly MyScheduleService<MyScheduleEntry>[];
+  disabled: boolean;
+  orgTimeZone: string;
+}) => {
+  const acceptWithUndo = useAcceptWithUndo(orgTimeZone);
+  if (clear.length < 2) {
+    return null;
+  }
+  const isEvery = clear.length === requests.length;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      aria-label={isEvery ? undefined : `Accept ${clear.length} requests`}
+      onClick={() => {
+        acceptWithUndo(clear);
+      }}
+    >
+      {isEvery ? "Accept all" : `Accept ${clear.length}`}
+    </Button>
   );
 };
 
@@ -219,6 +256,19 @@ export const MySchedulePage = () => {
             icon={<MailQuestionMark />}
             title="Waiting for your answer"
             count={requests.length}
+            action={
+              <AcceptTogether
+                requests={requests}
+                clear={requestsWithoutNote(
+                  requests,
+                  entries,
+                  blockedDates,
+                  orgTimeZone
+                )}
+                disabled={!knowsBlocked}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           >
             {rows(requests)}
           </Section>
@@ -300,10 +350,11 @@ export const MySchedulePage = () => {
         heading="Block days"
         reasonPlaceholder="Optional, your leaders see it"
         todayKey={todayKey}
+        blocked={blockedDates}
         addBlockouts={addBlockouts}
-        renderEffects={(span) => (
+        renderEffects={(spans) => (
           <BlockoutEffects
-            spans={[span]}
+            spans={spans}
             entries={entries}
             orgTimeZone={orgTimeZone}
           />

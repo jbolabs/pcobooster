@@ -1,9 +1,13 @@
-import type { RouterHistory } from "@tanstack/react-router";
+import type { ParsedLocation, RouterHistory } from "@tanstack/react-router";
 
 import type { PeopleDashboardScope } from "@/lib/people-dashboard";
 
-/** What lists keep for a return to them; each page's names start with its section. */
+/** What pages keep for a return to them; each page's names start with its section. */
 export interface KeptState {
+  /** The row chosen in a plan's order. */
+  "plan.row": string | null;
+  /** Whether that row's details are open. */
+  "plan.details": boolean;
   /** The calendar's month, `YYYY-MM`. */
   "mySchedule.month": string;
   "services.search": string;
@@ -14,6 +18,8 @@ export interface KeptState {
   "people.sort": "name" | "lastServed" | "tiredness";
   "people.loadedMore": { scope: PeopleDashboardScope; count: number };
   "people.day": number | null;
+  /** The day the weeks of "Teams I lead" start from, by service type. */
+  "weeks.ledFrom": Readonly<Record<string, string | undefined>>;
   "songs.search": string;
   /** How far back the rotation goes, in pages of services. */
   "songs.rotation": number;
@@ -22,10 +28,24 @@ export interface KeptState {
   "songs.shown": { view: string; count: number };
 }
 
+interface PlanTab {
+  readonly kept: Partial<KeptState>;
+  /** Names where the tab was scrolled to. */
+  readonly scrollKey: string;
+}
+
 interface Visit {
   readonly pathname: string;
+  readonly href: string;
   readonly kept: Partial<KeptState>;
+  /** The open plan's tabs seen since it was opened, by address. */
+  readonly planTabs: Map<string, PlanTab>;
 }
+
+const PLAN_PATH = /^\/services\/[^/]+\/plans\/[^/]+\//u;
+
+const planOf = (pathname: string): string | null =>
+  PLAN_PATH.exec(pathname)?.[0] ?? null;
 
 /**
  * The pages behind this one, by their place in the browser's history. It lets a list keep what
@@ -45,8 +65,15 @@ export interface VisitTrail {
    * Null when the way here led through any other section, so going up opens the list afresh.
    */
   readonly stepsUpTo: (parentPath: string) => number | null;
-  /** Whether Back or Forward led here, so the page returns to where it was scrolled. */
+  /**
+   * Whether the page returns to where it was scrolled: Back or Forward led here, or this is a
+   * plan's tab that was already open since the plan was.
+   */
   readonly isReturn: () => boolean;
+  /** The name a location's scroll position is kept under. */
+  readonly scrollKeyOf: (
+    location: Pick<ParsedLocation, "href" | "state">
+  ) => string;
 }
 
 const trimSlash = (pathname: string) =>
@@ -58,20 +85,52 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
   const visits = new Map<number, Visit>();
   // Read from the history itself, which moves before the page it moves to renders.
   const currentIndex = () => history.location.state.__TSR_index;
-  const currentVisit = (): Visit => {
-    const index = currentIndex();
-    const pathname = trimSlash(history.location.pathname);
-    const known = visits.get(index);
-    if (known?.pathname === pathname) {
-      return known;
-    }
-    const visit: Visit = { pathname, kept: {} };
-    visits.set(index, visit);
-    return visit;
+  // Switching a plan's tab makes a new location, which scrolls to where the tab was left.
+  const scrollKeys = new Map<string, string>();
+  const scrollKeyOf = ({
+    href,
+    state,
+  }: Pick<ParsedLocation, "href" | "state">) => {
+    const key = state.__TSR_key ?? href;
+    return scrollKeys.get(key) ?? key;
   };
 
   let returned = false;
-  currentVisit();
+  /** Notes the page the history is at, and whether it is a plan's tab that was open before. */
+  const arrive = (): Visit => {
+    const index = currentIndex();
+    const { href, state } = history.location;
+    const pathname = trimSlash(history.location.pathname);
+    const plan = planOf(pathname);
+    const known = visits.get(index);
+    // Tabs take each other's place in the history; other links to them come after.
+    const planTabs =
+      [known, visits.get(index - 1)].find(
+        (visit) =>
+          plan !== null &&
+          visit !== undefined &&
+          planOf(visit.pathname) === plan
+      )?.planTabs ?? new Map<string, PlanTab>();
+    const earlier = known?.href === href ? undefined : planTabs.get(href);
+    if (earlier !== undefined) {
+      returned = true;
+      scrollKeys.set(state.__TSR_key ?? href, earlier.scrollKey);
+    }
+    const kept =
+      known?.pathname === pathname ? known.kept : (earlier?.kept ?? {});
+    const visit: Visit = { pathname, href, kept, planTabs };
+    visits.set(index, visit);
+    if (plan !== null) {
+      planTabs.set(href, { kept, scrollKey: scrollKeyOf(history.location) });
+    }
+    return visit;
+  };
+  const currentVisit = (): Visit => {
+    const known = visits.get(currentIndex());
+    return known?.href === history.location.href ? known : arrive();
+  };
+
+  arrive();
   history.subscribe(({ action }) => {
     returned = action.type !== "PUSH" && action.type !== "REPLACE";
     if (action.type === "PUSH") {
@@ -83,7 +142,7 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
         }
       }
     }
-    currentVisit();
+    arrive();
   });
 
   return {
@@ -106,6 +165,7 @@ const createVisitTrail = (history: RouterHistory): VisitTrail => {
       return null;
     },
     isReturn: () => returned,
+    scrollKeyOf,
   };
 };
 

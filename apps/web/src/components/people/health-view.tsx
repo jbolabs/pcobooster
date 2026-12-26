@@ -2,20 +2,20 @@ import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
+import { describeNewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
 import type { NewVolunteer } from "@pcobooster/planning-center-models/new-volunteers";
+import {
+  CalendarClock,
+  HeartHandshake,
+  MailQuestionMark,
+  Sprout,
+} from "lucide-react";
 
 import { NoResultsNotice } from "@/components/no-results-notice";
-import { PackedColumns } from "@/components/packed-columns";
-import { NewVolunteerList } from "@/components/people/new-volunteers";
-import {
-  COLLAPSED_ROWS,
-  TeamCheckIns,
-  TeamDueList,
-  WaitingOnReplyList,
-} from "@/components/people/team-attention";
-import type { ListProgress } from "@/components/people/team-attention";
+import { ScheduleNewVolunteer } from "@/components/people/new-volunteers";
 import { TeamHealthSummary } from "@/components/people/team-health-summary";
-import { TeamRoster } from "@/components/people/team-roster";
+import { PeopleTable, TeamRoster } from "@/components/people/team-roster";
+import type { RosterRow } from "@/components/people/team-roster";
 import { Button } from "@/components/ui/button";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { noSchedulesLoaded } from "@/lib/people-dashboard";
@@ -23,6 +23,7 @@ import type {
   PeopleDashboardCoverage,
   PeopleDashboardRow,
 } from "@/lib/people-dashboard";
+import { formatDayKey, personNotes } from "@/lib/team-health";
 import type { PersonSignal, TeamHealth } from "@/lib/team-health";
 
 interface PersonCallbacks {
@@ -54,26 +55,103 @@ interface PeopleHealthViewProps extends PersonCallbacks {
   };
 }
 
-/** How far the lists have loaded; "failed" when every schedule did, which leaves nothing to say. */
-const listProgressOf = (
-  coverage: PeopleDashboardCoverage | undefined,
-  isRosterLoading: boolean,
-  isLoadingSample: boolean
-): ListProgress | "failed" => {
-  if (isRosterLoading) {
-    return "loading";
-  }
-  if (coverage === undefined) {
-    return isLoadingSample ? "loading" : "complete";
-  }
-  if (noSchedulesLoaded(coverage)) {
-    return isLoadingSample ? "loading" : "failed";
-  }
-  return isLoadingSample ||
-    coverage.loadedPeopleCount < coverage.samplePeopleCount
-    ? "partial"
-    : "complete";
+const NO_SIGNALS: readonly PersonSignal[] = [];
+
+const withNotes = (
+  { person, member, loading }: PeopleDashboardRow,
+  signalsById: ReadonlyMap<string, readonly PersonSignal[]>
+): RosterRow => ({
+  person,
+  member,
+  loading,
+  notes:
+    member === null
+      ? []
+      : personNotes(member.rhythm, signalsById.get(person.id) ?? NO_SIGNALS),
+});
+
+const newVolunteerRow = (
+  volunteer: NewVolunteer<PeopleDashboardPerson>
+): RosterRow => {
+  const {
+    member,
+    joinedOn,
+    position: { serviceTypeId },
+  } = volunteer;
+  return {
+    person: member,
+    member,
+    loading: false,
+    notes: [
+      `${describeNewVolunteer(volunteer)} · Joined ${formatDayKey(joinedOn)}`,
+    ],
+    action:
+      serviceTypeId === null ? undefined : (
+        <ScheduleNewVolunteer
+          volunteer={volunteer}
+          serviceTypeId={serviceTypeId}
+        />
+      ),
+  };
 };
+
+/** The lists of people to act on, most urgent first; each person is in the first that fits. */
+const followUpLists = (
+  health: TeamHealth,
+  newVolunteers: readonly NewVolunteer<PeopleDashboardPerson>[]
+) => {
+  const listed = new Set<string>();
+  const unlisted = (rows: readonly RosterRow[]) => {
+    const fresh = rows.filter(({ person }) => !listed.has(person.id));
+    for (const { person } of fresh) {
+      listed.add(person.id);
+    }
+    return fresh;
+  };
+  const rowsOf = (
+    entries: readonly { member: PeopleDashboardPerson }[]
+  ): RosterRow[] =>
+    entries.map(({ member }) =>
+      withNotes({ person: member, member, loading: false }, health.signalsById)
+    );
+  const waiting = unlisted(rowsOf(health.waitingOnReply));
+  const checkIns = unlisted(rowsOf(health.checkIns));
+  // New people get a date to start on, not a reminder that they are due.
+  const starting = unlisted(newVolunteers.map(newVolunteerRow));
+  const due = unlisted(rowsOf(health.dueForSlot));
+  return {
+    listed,
+    lists: [
+      {
+        key: "waiting",
+        title: "Waiting on a reply",
+        icon: <MailQuestionMark />,
+        rows: waiting,
+      },
+      {
+        key: "check-in",
+        title: "Check in",
+        icon: <HeartHandshake />,
+        rows: checkIns,
+      },
+      {
+        key: "due",
+        title: "Due for a slot",
+        icon: <CalendarClock />,
+        rows: due,
+      },
+      {
+        key: "new",
+        title: "New to the team",
+        icon: <Sprout />,
+        rows: starting,
+      },
+    ],
+  };
+};
+
+/** Lists most teams have, which hold their place while people are still arriving. */
+const EXPECTED_LISTS = new Set(["waiting", "check-in"]);
 
 /** A leader's view of their team: overall health, who to reach out to, who to schedule. */
 export const PeopleHealthView = ({
@@ -95,27 +173,19 @@ export const PeopleHealthView = ({
     return (
       <>
         <TeamRoster
-          rows={search.rows}
-          signalsById={search.signalsById}
+          title="Matches"
+          rows={search.rows.map((row) => withNotes(row, search.signalsById))}
+          detail="notes"
           isLoading={isRosterLoading}
           footer={
-            search.rows.length === 0 ? undefined : (
+            search.unrequestedMatchCount > 0 ? (
               <>
-                <span>
-                  {search.rows.length === 1
-                    ? "1 match"
-                    : `${search.rows.length} matches`}
-                  {search.unrequestedMatchCount > 0
-                    ? `, ${search.unrequestedMatchCount} not loaded yet`
-                    : null}
-                </span>
-                {search.unrequestedMatchCount > 0 ? (
-                  <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
-                    Load more
-                  </Button>
-                ) : null}
+                <span>{search.unrequestedMatchCount} not loaded yet</span>
+                <Button variant="link" size="xs" onClick={onLoadMoreMatches}>
+                  Load more
+                </Button>
               </>
-            )
+            ) : undefined
           }
           {...callbacks}
         />
@@ -126,87 +196,50 @@ export const PeopleHealthView = ({
     );
   }
 
-  const progress = listProgressOf(coverage, isRosterLoading, isLoadingSample);
   const sampled =
     coverage !== undefined &&
     coverage.samplePeopleCount < coverage.scopePeopleCount;
-
-  // New people are listed on their own, with a date to start on.
-  const newIds = new Set(newVolunteers.map(({ member }) => member.id));
-  const due = health.dueForSlot.filter(({ member }) => !newIds.has(member.id));
-
-  // Lists keep their columns while people are still arriving, then settle once.
-  const listRows = (entries: readonly unknown[]) =>
-    progress === "complete" ? Math.min(entries.length, COLLAPSED_ROWS) : 3;
+  const isLoading = isRosterLoading || isLoadingSample;
+  // When every schedule failed there is nothing to say about anyone but their name.
+  const hasSchedules =
+    isLoading || coverage === undefined || !noSchedulesLoaded(coverage);
+  const { listed, lists } = followUpLists(health, newVolunteers);
+  const everyoneElse = sampleRows.filter(
+    ({ person }) => !listed.has(person.id)
+  );
 
   return (
     <div className="flex shrink-0 flex-col gap-3">
-      {progress === "failed" ? null : (
+      {hasSchedules ? (
         <>
           <TeamHealthSummary
             health={health}
             scopeLabel={scopeLabel}
             coverage={coverage}
-            isLoadingActivity={isRosterLoading || isLoadingSample}
+            isLoadingActivity={isLoading}
             canLoadMore={canLoadMore}
             onLoadMore={onLoadMore}
           />
-          <PackedColumns
-            cards={[
-              {
-                key: "waiting",
-                rows: listRows(health.waitingOnReply),
-                card: (
-                  <WaitingOnReplyList
-                    entries={health.waitingOnReply}
-                    progress={progress}
-                    {...callbacks}
-                  />
-                ),
-              },
-              {
-                key: "check-ins",
-                rows: listRows(health.checkIns),
-                card: (
-                  <TeamCheckIns
-                    entries={health.checkIns}
-                    progress={progress}
-                    {...callbacks}
-                  />
-                ),
-              },
-              {
-                key: "due",
-                rows: listRows(due),
-                card: (
-                  <TeamDueList
-                    entries={due}
-                    progress={progress}
-                    {...callbacks}
-                  />
-                ),
-              },
-              ...(newVolunteers.length === 0
-                ? []
-                : [
-                    {
-                      key: "new",
-                      rows: listRows(newVolunteers),
-                      card: (
-                        <NewVolunteerList
-                          entries={newVolunteers}
-                          {...callbacks}
-                        />
-                      ),
-                    },
-                  ]),
-            ]}
-          />
+          {lists.map(({ key, title, icon, rows }) =>
+            rows.length > 0 || (isLoading && EXPECTED_LISTS.has(key)) ? (
+              <PeopleTable
+                key={key}
+                title={title}
+                icon={icon}
+                rows={rows}
+                isLoading={rows.length === 0}
+                detail="notes"
+                collapsible
+                {...callbacks}
+              />
+            ) : null
+          )}
         </>
-      )}
+      ) : null}
       <TeamRoster
-        rows={sampleRows}
-        signalsById={health.signalsById}
+        title={listed.size === 0 ? "Everyone" : "Everyone else"}
+        rows={everyoneElse.map((row) => withNotes(row, health.signalsById))}
+        detail="dates"
         isLoading={isRosterLoading}
         footer={
           sampled ? (

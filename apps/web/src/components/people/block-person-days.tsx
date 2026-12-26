@@ -1,8 +1,6 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
-import {
-  blockoutEffects,
-  monthKeyOf,
-} from "@pcobooster/planning-center-models/my-schedule";
+import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,40 +11,28 @@ import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { FillInDialog } from "@/components/people/fill-in-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
+import { personMonthsQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { useAddPersonBlockout } from "@/hooks/use-person-blockout-mutations";
+import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { readFailureOf } from "@/lib/load-failure";
-import { monthsOfSpan, servicesInMonth } from "@/lib/person-services";
+import { servicesInMonth } from "@/lib/person-services";
 import type { PersonService } from "@/lib/person-services";
 import { ReplayMask } from "@/lib/replay-mask";
-
-const personMonthsQueryOptions = (
-  personId: string,
-  span: DaySpan,
-  todayKey: string
-) =>
-  monthsOfSpan(span).map((month) =>
-    createPeopleDashboardPersonQueryOptions(
-      personId,
-      // The page asks for the current month without naming it.
-      month === monthKeyOf(todayKey) ? null : month
-    )
-  );
 
 /** Reads the months the days fall in, which the page may not be showing. */
 const PersonBlockoutEffects = ({
   personId,
-  span,
+  spans,
   todayKey,
   orgTimeZone,
 }: {
   personId: string;
-  span: DaySpan;
+  spans: readonly DaySpan[];
   todayKey: string;
   orgTimeZone: string;
 }) => {
   const months = useQueries({
-    queries: personMonthsQueryOptions(personId, span, todayKey),
+    queries: personMonthsQueryOptions(personId, spans, todayKey),
   });
   const failure = readFailureOf(months);
   if (failure !== null) {
@@ -60,7 +46,7 @@ const PersonBlockoutEffects = ({
   return (
     <BlockoutEffects
       who="They"
-      spans={[span]}
+      spans={spans}
       entries={months.flatMap(({ data }) =>
         data === undefined
           ? []
@@ -85,24 +71,33 @@ export const BlockPersonDays = ({
   const [missed, setMissed] = useState<readonly PersonService[] | null>(null);
   const queryClient = useQueryClient();
   const addBlockouts = useAddPersonBlockout(person.id);
+  const { data: blockouts = [] } = usePersonBlockouts(person.id);
+  const blocked = blockouts.map(({ startsAt, endsAt, timeZone }) => ({
+    startDay: formatCalendarDayInTimeZone(startsAt, timeZone ?? orgTimeZone),
+    // One that ends at midnight ends on the day before.
+    endDay: formatCalendarDayInTimeZone(
+      new Date(endsAt.getTime() - 1),
+      timeZone ?? orgTimeZone
+    ),
+  }));
   // From the schedule as it was before the days were blocked, when the window has read it.
-  const askWhoFillsIn = async (days: DaySpan) => {
+  const askWhoFillsIn = async (spans: readonly DaySpan[]) => {
     try {
       const months = await Promise.all(
-        personMonthsQueryOptions(person.id, days, todayKey).map(
+        personMonthsQueryOptions(person.id, spans, todayKey).map(
           async (options) =>
             await queryClient.query({ ...options, staleTime: "static" })
         )
       );
-      const { declined, kept } = blockoutEffects(
-        days,
-        months.flatMap(({ month, person: { monthDays } }) =>
-          servicesInMonth(month, monthDays, orgTimeZone)
-        ),
-        orgTimeZone
+      const services = months.flatMap(({ month, person: { monthDays } }) =>
+        servicesInMonth(month, monthDays, orgTimeZone)
       );
-      if (declined.length + kept.length > 0) {
-        setMissed([...declined, ...kept]);
+      const left = spans.flatMap((days) => {
+        const { declined, kept } = blockoutEffects(days, services, orgTimeZone);
+        return [...declined, ...kept];
+      });
+      if (left.length > 0) {
+        setMissed(left);
       }
     } catch {
       // The days are saved, and the page itself says when it can’t read their schedule.
@@ -130,17 +125,18 @@ export const BlockPersonDays = ({
         }
         reasonPlaceholder="Optional, their leaders see it"
         todayKey={todayKey}
+        blocked={blocked}
         addBlockouts={addBlockouts}
-        renderEffects={(days) => (
+        renderEffects={(spans) => (
           <PersonBlockoutEffects
             personId={person.id}
-            span={days}
+            spans={spans}
             todayKey={todayKey}
             orgTimeZone={orgTimeZone}
           />
         )}
-        onBlocked={(days) => {
-          void askWhoFillsIn(days);
+        onBlocked={(spans) => {
+          void askWhoFillsIn(spans);
         }}
         onClose={() => {
           setSpan(null);

@@ -29,9 +29,6 @@ const statusTone: Record<TeamHealthStatus, string> = {
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-const share = (count: number, total: number) =>
-  total === 0 ? 0 : count / total;
-
 interface TeamHealthSummaryProps {
   health: TeamHealth;
   scopeLabel: string;
@@ -91,7 +88,7 @@ export const TeamHealthSummary = ({
           {waiting ? (
             Array.from({ length: 5 }, (_, index) => (
               <li key={index} className="px-3.5 py-3">
-                <Skeleton variant="control" className="h-12" />
+                <Skeleton variant="control" className="h-10" />
               </li>
             ))
           ) : (
@@ -99,25 +96,18 @@ export const TeamHealthSummary = ({
               <Metric
                 label="Tired right now"
                 value={`${health.tiredness.tired} of ${health.tiredness.measured}`}
-                meter={share(health.tiredness.tired, health.tiredness.measured)}
-                tone={health.tiredness.wornOut ? "negative" : "attention"}
               />
               <Metric
                 label="Served in 90 days"
                 value={`${health.activeCount} of ${health.memberCount}`}
-                meter={share(health.activeCount, health.memberCount)}
-                tone={health.status === "thin" ? "negative" : "positive"}
               />
               <Metric
                 label="Scheduled next 30 days"
                 value={`${health.scheduledAheadCount} of ${health.memberCount}`}
-                meter={share(health.scheduledAheadCount, health.memberCount)}
               />
               <Metric
                 label="Declined in 6 months"
                 value={declineShare === null ? "-" : percent(declineShare)}
-                meter={declineShare ?? 0}
-                tone="negative"
               />
               <Metric
                 label={
@@ -128,8 +118,6 @@ export const TeamHealthSummary = ({
                 value={
                   health.topShare === null ? "-" : percent(health.topShare)
                 }
-                meter={health.topShare ?? 0}
-                tone={status === "stretched" ? "attention" : "neutral"}
               />
             </>
           )}

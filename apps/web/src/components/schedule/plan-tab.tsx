@@ -1,4 +1,4 @@
-import { closestCenter, DndContext, DragOverlay } from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { itemLeaders } from "@pcobooster/planning-center-models/item-leaders";
 import { appendNote } from "@pcobooster/planning-center-models/key-transition-advice";
 import {
@@ -9,6 +9,10 @@ import type { RunSheetEntry } from "@pcobooster/planning-center-models/plan-item
 import { keyEditOf } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanItemEdit } from "@pcobooster/planning-center-models/plan-item-edit";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
+import {
+  rowsBetween,
+  rowsUnder,
+} from "@pcobooster/planning-center-models/plan-sections";
 import type { PlanInsights } from "@pcobooster/planning-center-models/plan-set-insights";
 import { itemChangeNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { SeenSongs } from "@pcobooster/planning-center-models/seen-songs";
@@ -48,8 +52,10 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
+import type { ListedSong } from "@/hooks/use-add-songs-to-set";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
+import { useKeptState } from "@/hooks/use-kept-state";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNoteCategory } from "@/hooks/use-note-category";
 import { usePlanBuilderDrag } from "@/hooks/use-plan-builder-drag";
@@ -71,6 +77,7 @@ import { currentDate } from "@/lib/clock";
 import { dragHandleAccessibility } from "@/lib/drag-handle-keys";
 import { readFailureOf } from "@/lib/load-failure";
 import { songItemsOf } from "@/lib/plan-file-dialog";
+import type { SongMove } from "@/lib/plan-history";
 import { runQuietly } from "@/lib/run-quietly";
 import {
   restrictToVerticalAxis,
@@ -141,6 +148,7 @@ const useRevealAddedRow = (selectedItem: PlanItem | null) => {
 
 const PlanBuilderDragPreview = ({
   itemId,
+  rowsAlong,
   items,
   runSheet,
   insights,
@@ -150,6 +158,8 @@ const PlanBuilderDragPreview = ({
   handlers,
 }: {
   itemId: string | null;
+  /** The rows going along with it. */
+  rowsAlong: ReadonlySet<string>;
   items: readonly PlanItem[];
   runSheet: ReadonlyMap<string, RunSheetEntry>;
   insights: PlanInsights;
@@ -175,6 +185,7 @@ const PlanBuilderDragPreview = ({
             selected={false}
             isBusy={false}
             isDragged
+            rowsAlong={rowsAlong.size}
             serviceTypeId={serviceTypeId}
             noteCategory={category}
             canEdit
@@ -228,33 +239,100 @@ const inlineEditHandlers = (
   },
 });
 
-/** The run sheet's selected row, which new songs land after. */
+/** The run sheet's selected row, which new songs land after, and any selected with it. */
 const useSelectedRow = () => {
-  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useKeptState(
+    "plan.row",
+    () => null
+  );
+  // Details follow the selection while open; nothing is reserved for them while closed.
+  const [detailsOpen, setDetailsOpen] = useKeptState(
+    "plan.details",
+    () => false
+  );
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
+  // Where the selection was stretched to with Shift, from the selected row.
+  const [rangeEndId, setRangeEndId] = useState<string | null>(null);
+  const select = (itemId: string | null) => {
+    setSelectedItemId(itemId);
+    setRangeEndId(null);
+    setTitleFocusItemId(null);
+  };
   return {
     selectedItemId,
+    detailsOpen,
+    setDetailsOpen,
     titleFocusItemId,
-    select: (itemId: string | null) => {
-      setSelectedItemId(itemId);
-      setTitleFocusItemId(null);
+    rangeEndId,
+    select,
+    handleClear: () => {
+      select(null);
     },
-    selectForNaming: (itemId: string) => {
-      setSelectedItemId(itemId);
-      setTitleFocusItemId(itemId);
+    extendTo: (itemId: string) => {
+      if (selectedItemId === null) {
+        select(itemId);
+        return;
+      }
+      setRangeEndId(itemId);
+      setDetailsOpen(false);
     },
-    /** Follows a new row to its saved id, unless something else was selected meanwhile. */
-    replace: (itemId: string, savedItemId: string) => {
-      setSelectedItemId((current) =>
-        current === itemId ? savedItemId : current
-      );
+    openDetails: (itemId: string) => {
+      select(itemId);
+      setDetailsOpen(true);
+    },
+    /** Selects a new row, then follows it to its saved id. */
+    showAdded: (
+      itemId: string,
+      kind: AddedPlanItemKind,
+      replacedItemId?: string
+    ) => {
+      if (replacedItemId === undefined) {
+        select(itemId);
+        if (kind === "copy") {
+          // Out of the way of the copy, which is next dragged to its place.
+          setDetailsOpen(false);
+        }
+      } else if (kind === "song" || kind === "copy") {
+        // Unless something else was selected meanwhile.
+        setSelectedItemId((current) =>
+          current === replacedItemId ? itemId : current
+        );
+      } else {
+        setSelectedItemId(itemId);
+        setTitleFocusItemId(itemId);
+        setDetailsOpen(true);
+      }
     },
   };
 };
 
-const insertionAfter = (item: PlanItem | null): PlanInsertion | undefined =>
-  item === null ? undefined : { afterItemId: item.id };
+/** The row selected first, every selected row in the plan's order, and the last one reached. */
+const selectionOf = (
+  items: readonly PlanItem[],
+  selectedItemId: string | null,
+  rangeEndId: string | null
+) => {
+  const selectedItem = items.find(({ id }) => id === selectedItemId) ?? null;
+  const range = rowsBetween(items, selectedItemId, rangeEndId);
+  const selectedId = selectedItem?.id ?? null;
+  const selectedRows = new Set(
+    range.length === 0 && selectedId !== null ? [selectedId] : range
+  );
+  return {
+    selectedItem,
+    selectedRows,
+    reachedItemId: range.length === 0 ? selectedId : rangeEndId,
+    /** What an action on a row acts on: the whole selection when the row is in it. */
+    rowsWith: (itemId: string) =>
+      selectedRows.has(itemId) ? [...selectedRows] : [itemId],
+  };
+};
+
+const insertionAfter = (
+  itemId: string | undefined
+): PlanInsertion | undefined =>
+  itemId === undefined ? undefined : { afterItemId: itemId };
 
 /** The item whose details show: the selection once it exists in Planning Center. */
 const detailItemOf = (detailsOpen: boolean, selectedItem: PlanItem | null) =>
@@ -280,6 +358,74 @@ const useSongPicker = (
           ? controller.addSongToPlan(song, isNew, songPlace)
           : controller.swapSong(swapItemId, song, isNew));
       });
+    },
+    addSongList: (songs: readonly ListedSong[]) => {
+      runQuietly(async () => {
+        await controller.addSongList(songs, songPlace);
+      });
+    },
+  };
+};
+
+/** Takes rows off the plan right away; the toast can bring them back. */
+const rowActions = (
+  {
+    items,
+    duplicateItem,
+    removeItem,
+    moveSong,
+  }: Pick<
+    ReturnType<typeof usePlanTabController>,
+    "items" | "duplicateItem" | "removeItem" | "moveSong"
+  >,
+  isNewPress: () => boolean,
+  rowsWith: (itemId: string) => readonly string[],
+  onTakenOff: (itemId: string, neighborId: string | null) => void
+) => {
+  const takenOff = (itemId: string, along = 0) => {
+    const index = items.findIndex(({ id }) => id === itemId);
+    const neighbor = items[index + along + 1] ?? items[index - 1];
+    onTakenOff(itemId, neighbor?.id ?? null);
+  };
+  const handleRemove = (itemId: string) => {
+    const [first = itemId, ...along] = rowsWith(itemId);
+    removeItem(first, along);
+    takenOff(first, along.length);
+  };
+  return {
+    handleDuplicate: (itemId: string) => {
+      if (isNewPress()) {
+        runQuietly(async () => {
+          const [first = itemId, ...along] = rowsWith(itemId);
+          await duplicateItem(
+            first,
+            along.length === 0 ? rowsUnder(items, first) : along
+          );
+        });
+      }
+    },
+    handleRemove,
+    handleRemovePress: (itemId: string) => {
+      // The next row slides under the pointer, so a double click must not take it too.
+      if (isNewPress()) {
+        handleRemove(itemId);
+      }
+    },
+    handleMoveSong: (itemId: string, to: SongMove) => {
+      moveSong(itemId, to);
+      takenOff(itemId);
+    },
+    /** The rows under a header, to take off with it; null for anything else. */
+    sectionAt: (headerId: string) => {
+      const rows = rowsUnder(items, headerId);
+      return rows.length === 0
+        ? null
+        : {
+            handleRemove: () => {
+              removeItem(headerId, rows);
+              takenOff(headerId, rows.length);
+            },
+          };
     },
   };
 };
@@ -515,6 +661,12 @@ const PlanFiles = ({
   );
 };
 
+const PlanLoadError = ({ query }: { query: ReadQueryState<PlanItem[]> }) => (
+  <QueryDataBoundary query={query} title="Couldn’t load the plan">
+    {null}
+  </QueryDataBoundary>
+);
+
 /**
  * The plan builder: the run sheet, with an opened row's details sliding in beside it.
  * New songs come from the add-song dialog and land after the selected row, or else after the last song.
@@ -527,49 +679,38 @@ export const PlanTab = ({
 }: PlanTabProps) => {
   const { data: team = null } = teamPositionsQuery;
   const { editPlan: canEdit } = usePlanControls(serviceTypeId);
-  const { selectedItemId, titleFocusItemId, select, ...row } = useSelectedRow();
-  // Details follow the selection while open; nothing is reserved for them while closed.
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { selectedItemId, detailsOpen, select, setDetailsOpen, ...row } =
+    useSelectedRow();
   const paneRef = useRef<HTMLElement>(null);
   const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const onItemAdded = (
-    itemId: string,
-    kind: AddedPlanItemKind,
-    replacedItemId?: string
-  ) => {
-    if (replacedItemId === undefined) {
-      select(itemId);
-    } else if (kind === "song") {
-      row.replace(replacedItemId, itemId);
-    } else {
-      row.selectForNaming(itemId);
-      setDetailsOpen(true);
-    }
-  };
   const controller = usePlanTabController({
     serviceTypeId,
     planId,
-    onItemAdded,
+    onItemAdded: row.showAdded,
   });
   const { items, isLoading, planItemsQuery, saveItem } = controller;
   const refused = useRefusedText();
   const initialLoadFailed = readFailureOf([planItemsQuery]) !== null;
   const revealClassName = useRevealOnLoad(isLoading);
 
-  const selectedItem = items.find((item) => item.id === selectedItemId) ?? null;
+  const { selectedItem, selectedRows, reachedItemId, rowsWith } = selectionOf(
+    items,
+    selectedItemId,
+    row.rangeEndId
+  );
   useRevealAddedRow(selectedItem);
   const runSheet = buildRunSheet(items);
   const insights = usePlanInsights(items, planDate, canEdit);
-  const insertion = insertionAfter(selectedItem);
+  const insertion = insertionAfter([...selectedRows].at(-1));
   const songPlace = insertion ?? songPlaceInOrder(items);
 
-  const addBasicItem = (kind: "header" | "item", at = insertion) => {
+  const handleAddBasic = (kind: "header" | "item", at = insertion) => {
     runQuietly(async () => {
       await controller.createBasicItem(kind, at);
     });
   };
-  const { swapItemId, openSongPicker, chooseSong } = useSongPicker(
+  const { swapItemId, openSongPicker, chooseSong, addSongList } = useSongPicker(
     controller,
     songPlace
   );
@@ -580,10 +721,6 @@ export const PlanTab = ({
       focusRow(itemId);
     }
   };
-  const openDetails = (itemId: string) => {
-    select(itemId);
-    setDetailsOpen(true);
-  };
   const closeDetails = () => {
     blurWithin(paneRef.current);
     setDetailsOpen(false);
@@ -591,27 +728,30 @@ export const PlanTab = ({
       focusRow(selectedItemId);
     }
   };
-  /** Takes the item off right away; the toast can bring it back. */
-  const handleRemove = (itemId: string) => {
-    const index = items.findIndex((item) => item.id === itemId);
-    const neighbor = items[index + 1] ?? items[index - 1] ?? null;
-    controller.removeItem(itemId);
-    if (selectedItemId === itemId) {
+  const {
+    handleDuplicate,
+    handleRemove,
+    handleRemovePress,
+    handleMoveSong,
+    sectionAt,
+  } = rowActions(controller, isNewPress, rowsWith, (itemId, neighborId) => {
+    if (selectedRows.has(itemId)) {
       // Showing the neighbor's details would put its Remove button under a second tap.
       setDetailsOpen(false);
-      selectAndFocus(neighbor?.id ?? null);
+      selectAndFocus(neighborId);
     }
-  };
+  });
 
   const drag = usePlanBuilderDrag({
     items,
-    onReorder: (nextItems, movedItemId) => {
-      reorderNow(controller.reorderItems(nextItems, movedItemId));
+    selectedWith: (itemId) => rowsWith(itemId).filter((id) => id !== itemId),
+    onReorder: (...moved) => {
+      reorderNow(controller.reorderItems(...moved));
     },
   });
 
   const moveItem = (itemId: string, offset: -1 | 1) => {
-    reorderNow(controller.moveItem(itemId, offset));
+    reorderNow(controller.moveRows(rowsWith(itemId), offset));
   };
 
   /** Takes back the last change, or makes it again, and shows the row it was on. */
@@ -631,25 +771,28 @@ export const PlanTab = ({
       drag.activeItemId !== null,
     ]),
     items,
-    selectedItemId: selectedItem?.id ?? null,
+    selectedItemId: reachedItemId,
     onSelect: selectAndFocus,
+    onExtend: (itemId) => {
+      row.extendTo(itemId);
+      focusRow(itemId);
+    },
     onMove: (itemId, offset) => {
       moveItem(itemId, offset);
       focusRow(itemId);
     },
     onToggleDetails: (itemId) => {
-      openDetails(itemId);
+      row.openDetails(itemId);
       requestAnimationFrame(() => {
         focusFirstControl(paneRef.current);
       });
     },
+    onDuplicate: handleDuplicate,
     onRemove: handleRemove,
     onAddSong: () => {
       openSongPicker();
     },
-    onAddBasic: (kind) => {
-      addBasicItem(kind);
-    },
+    onAddBasic: handleAddBasic,
     onUndo: () => {
       stepHistory("undo");
     },
@@ -666,13 +809,14 @@ export const PlanTab = ({
   });
 
   const handlers: PlanItemRowHandlers = {
-    onOpen: openDetails,
-    onRemove: (itemId) => {
-      // The next row slides under the pointer, so a double click must not take it too.
+    onOpen: (itemId) => {
+      // Duplicate closes the details, so a double tap's second half lands on a row.
       if (isNewPress()) {
-        handleRemove(itemId);
+        row.openDetails(itemId);
       }
     },
+    onExtend: row.extendTo,
+    onRemove: handleRemovePress,
     onMove: moveItem,
     onInsert: (kind, afterItemId) => {
       select(afterItemId);
@@ -680,7 +824,7 @@ export const PlanTab = ({
         openSongPicker();
         return;
       }
-      addBasicItem(kind, { afterItemId });
+      handleAddBasic(kind, { afterItemId });
     },
     ...inlineEditHandlers(saveItem),
   };
@@ -688,6 +832,7 @@ export const PlanTab = ({
   /** What the run sheet and the row being dragged both show. */
   const rows = {
     items,
+    rowsAlong: drag.rowsAlong,
     runSheet,
     insights,
     seenSongs: controller.seenSongs,
@@ -709,16 +854,20 @@ export const PlanTab = ({
         transition={insights.transitions.get(detailItem.id) ?? null}
         teamPositionsQuery={teamPositionsQuery}
         canEdit={canEdit}
-        focusTitle={titleFocusItemId === detailItem.id}
+        focusTitle={row.titleFocusItemId === detailItem.id}
         onSave={saveItem}
         refused={refused}
         onSetNote={controller.handleSetNote}
         onSetLeader={controller.handleSetLeader}
+        onSetOrder={controller.handleSetOrder}
         onChangeKey={(item, arrangement, key) => {
           handlers.onChangeKey(item, arrangement, key);
         }}
         onSwapSong={openSongPicker}
+        onMoveSong={handleMoveSong}
+        onDuplicate={handleDuplicate}
         onRemove={handleRemove}
+        section={sectionAt(detailItem.id)}
         onOpenFile={fileDialog.openFor(detailItem.id)}
         onClose={closeDetails}
         inSheet={!isWide}
@@ -738,17 +887,13 @@ export const PlanTab = ({
   });
 
   if (initialLoadFailed) {
-    return (
-      <QueryDataBoundary query={planItemsQuery} title="Couldn’t load the plan">
-        {null}
-      </QueryDataBoundary>
-    );
+    return <PlanLoadError query={planItemsQuery} />;
   }
 
   return (
     <DndContext
       accessibility={dragHandleAccessibility}
-      collisionDetection={closestCenter}
+      collisionDetection={drag.collisionDetection}
       modifiers={verticalOnly}
       sensors={drag.sensors}
       {...drag.dragHandlers}
@@ -763,6 +908,7 @@ export const PlanTab = ({
         swapItemId={swapItemId}
         team={team}
         onChooseSong={chooseSong}
+        onAddList={addSongList}
       />
       <PlanFiles
         items={items}
@@ -788,7 +934,7 @@ export const PlanTab = ({
                 planDate={planDate}
                 revealClassName={revealClassName}
                 {...rows}
-                selectedItemId={selectedItem?.id ?? null}
+                selectedRows={selectedRows}
                 activeItemId={drag.activeItemId}
                 pendingItemId={controller.pendingItemId}
                 canEdit={canEdit}
@@ -798,6 +944,12 @@ export const PlanTab = ({
           </PageScrollArea>
           {canEdit ? (
             <PlanTabToolbar
+              selectedRows={items.filter(({ id }) => selectedRows.has(id))}
+              serviceTypeId={serviceTypeId}
+              planId={planId}
+              onDuplicate={handleDuplicate}
+              onRemove={handleRemove}
+              onClear={row.handleClear}
               isCreatingBasicItem={controller.isCreatingBasicItem}
               disabled={isLoading}
               canUndo={controller.canUndo}
@@ -807,9 +959,7 @@ export const PlanTab = ({
               onAddSong={() => {
                 openSongPicker();
               }}
-              onAddBasic={(kind) => {
-                addBasicItem(kind);
-              }}
+              onAddBasic={handleAddBasic}
             />
           ) : null}
         </div>

@@ -6,7 +6,7 @@ const isRecord = (
 ): value is Record<string, DriftValue> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** Compare live attributes, excluding only verified beta.79 provider representation differences. */
+/** Compare live attributes, excluding only verified provider representation differences. */
 export const comparableDriftFields = (
   resourceType: string,
   expected: DriftValue,
@@ -18,6 +18,24 @@ export const comparableDriftFields = (
   const deployed = { ...expected };
   const observed = { ...actual };
   switch (resourceType) {
+    case "Drizzle.Schema": {
+      // SchemaProvider.read lists the checkout's migration files, and state keeps the list from
+      // the last deploy that generated SQL, so every committed migration differs for good. Neither
+      // side describes the live database.
+      for (const attributes of [deployed, observed]) {
+        delete attributes.migrations;
+        delete attributes.snapshotHash;
+      }
+      break;
+    }
+    case "Cloudflare.Access.Application": {
+      // Set by Cloudflare. An application recreated elsewhere still differs by id and audience.
+      for (const attributes of [deployed, observed]) {
+        delete attributes.createdAt;
+        delete attributes.updatedAt;
+      }
+      break;
+    }
     case "Cloudflare.Worker": {
       // WorkerProvider.reconcile retains the deployment's zone selector; read reconstructs
       // hostnames, aliases and redirects without that selector. If a provider observes a zone,

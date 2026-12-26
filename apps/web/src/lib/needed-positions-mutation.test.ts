@@ -49,8 +49,13 @@ describe(neededPositionsMutationOptions, () => {
         });
         return await response.promise;
       },
-      () => {
-        throw new Error("Unexpected failure");
+      {
+        onError: () => {
+          throw new Error("Unexpected failure");
+        },
+        onClosed: () => {
+          throw new Error("Unexpected close");
+        },
       }
     );
     await client
@@ -74,8 +79,13 @@ describe(neededPositionsMutationOptions, () => {
       () => {
         throw new Error("Provider unavailable");
       },
-      () => {
-        errors += 1;
+      {
+        onError: () => {
+          errors += 1;
+        },
+        onClosed: () => {
+          throw new Error("Unexpected close");
+        },
       }
     );
     await expect(
@@ -108,7 +118,7 @@ describe(neededPositionsMutationOptions, () => {
         expect(read(client)?.neededCount).toBe(3);
         return { openCount: 3 };
       },
-      () => {}
+      { onError: () => {}, onClosed: () => {} }
     );
     const first = client
       .getMutationCache()
@@ -127,5 +137,34 @@ describe(neededPositionsMutationOptions, () => {
       neededCount: 3,
       filledPendingCount: 1,
     });
+  });
+
+  it("says which position closed once its last opening is removed", async () => {
+    const client = setup(2);
+    const closed: string[] = [];
+    let open = 2;
+    const options = neededPositionsMutationOptions(
+      client,
+      "youth",
+      "small-groups",
+      async () => {
+        open -= 1;
+        return await Promise.resolve({ openCount: open });
+      },
+      {
+        onError: () => {},
+        onClosed: ({ name }) => {
+          closed.push(`${name} after ${2 - open}`);
+        },
+      }
+    );
+    const remove = async () =>
+      await client
+        .getMutationCache()
+        .build(client, options)
+        .execute({ position, change: "remove" });
+    await remove();
+    await remove();
+    expect(closed).toStrictEqual(["Alto after 2"]);
   });
 });

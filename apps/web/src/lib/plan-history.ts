@@ -12,6 +12,8 @@ import {
 } from "@pcobooster/planning-center-models/plan-item-order";
 import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
 import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import { playedSequence } from "@pcobooster/planning-center-models/practice";
+import { isSameSectionOrder } from "@pcobooster/planning-center-models/section-order";
 import type {
   PlanItem,
   PlanItemLeader,
@@ -26,18 +28,49 @@ interface NoteChange {
   readonly content: string;
 }
 
+/** The plan a song was moved to, and which of its services, when it holds several. */
+export interface SongMove {
+  readonly serviceTypeId: string;
+  readonly planId: string;
+  readonly timeId: string | null;
+  readonly dateLabel: string;
+}
+
 /** One change to a run sheet, kept so it can be made to take back another. */
 export type PlanChange =
-  /** Put the item back where it was in `order`. */
-  | { kind: "move"; itemId: string; order: readonly string[] }
+  /** Put the item back where it was in `order`, with the rows a header took along. */
+  | {
+      kind: "move";
+      itemId: string;
+      order: readonly string[];
+      movedWith?: readonly string[];
+    }
   | { kind: "edit"; edit: PlanItemEdit }
   | { kind: "note"; note: NoteChange }
   /** Put a song in the item in place of the one it has. */
   | { kind: "song"; itemId: string; to: PlannedSong }
+  /** Play the song's sections in this order. */
+  | {
+      kind: "order";
+      itemId: string;
+      songId: string | undefined;
+      order: readonly string[];
+    }
   | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
-  | { kind: "remove"; itemId: string }
+  /** With `to`, the song goes to that plan rather than away. A header can take rows along. */
+  | {
+      kind: "remove";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    }
   /** Possible only until the removal reaches Planning Center. */
-  | { kind: "restore"; itemId: string };
+  | {
+      kind: "restore";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    };
 
 export type HistoryDirection = "undo" | "redo";
 
@@ -103,6 +136,20 @@ const songStep = (
       };
 };
 
+const orderStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "order" }>
+): HistoryStep | null => {
+  // Another song has its own sections.
+  const order =
+    item === undefined || item.song?.id !== change.songId
+      ? []
+      : playedSequence(item);
+  return order.length === 0 || isSameSectionOrder(order, change.order)
+    ? null
+    : { itemId: change.itemId, change, inverse: { ...change, order } };
+};
+
 const leaderStep = (
   item: PlanItem | undefined,
   change: Extract<PlanChange, { kind: "leader" }>
@@ -124,13 +171,16 @@ export const stepOf = (
   const find = (itemId: string) => items.find((item) => item.id === itemId);
   switch (change.kind) {
     case "move": {
-      const { itemId, order } = change;
-      return planItemsHaveSameOrder(items, returnPlanItem(items, itemId, order))
+      const { itemId, order, movedWith } = change;
+      return planItemsHaveSameOrder(
+        items,
+        returnPlanItem(items, itemId, order, movedWith)
+      )
         ? null
         : {
             itemId,
             change,
-            inverse: { kind: "move", itemId, order: items.map(({ id }) => id) },
+            inverse: { ...change, order: items.map(({ id }) => id) },
           };
     }
     case "edit": {
@@ -142,20 +192,23 @@ export const stepOf = (
     case "song": {
       return songStep(find(change.itemId), change);
     }
+    case "order": {
+      return orderStep(find(change.itemId), change);
+    }
     case "leader": {
       return leaderStep(find(change.itemId), change);
     }
     case "restore": {
       const { itemId } = change;
       return removedItemIds.has(itemId)
-        ? { itemId, change, inverse: { kind: "remove", itemId } }
+        ? { itemId, change, inverse: { ...change, kind: "remove" } }
         : null;
     }
     case "remove": {
       const { itemId } = change;
       return find(itemId) === undefined
         ? null
-        : { itemId, change, inverse: { kind: "restore", itemId } };
+        : { itemId, change, inverse: { ...change, kind: "restore" } };
     }
     default: {
       return null;

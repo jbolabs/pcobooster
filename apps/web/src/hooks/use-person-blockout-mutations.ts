@@ -16,21 +16,20 @@ export const useAddPersonBlockout = (personId: string) => {
   const queryKey = queryKeys.blockouts(personId);
   return useMutation({
     mutationKey: scheduleMutationKey,
-    mutationFn: async (spans: readonly BlockDaysInput[]) =>
-      await Promise.all(
-        spans.map(
-          async (payload) =>
-            await productClient.run((api) =>
-              api.people.addBlockout({ params: { personId }, payload })
-            )
-        )
-      ),
-    onSuccess: async (added) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<Blockout[]>(queryKey, (current) => [
-        ...(current ?? []),
-        ...added,
-      ]);
+    // If one is refused, the ones before it stay blocked, and show.
+    mutationFn: async (spans: readonly BlockDaysInput[]) => {
+      for (const payload of spans) {
+        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
+        const added = await productClient.run((api) =>
+          api.people.addBlockout({ params: { personId }, payload })
+        );
+        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- shown before the next is sent
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<Blockout[]>(queryKey, (current) => [
+          ...(current ?? []),
+          added,
+        ]);
+      }
     },
     onError: reportUnsaved,
     onSettled: () => {

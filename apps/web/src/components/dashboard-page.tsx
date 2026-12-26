@@ -4,7 +4,6 @@ import type {
   Plan,
   ServiceType,
 } from "@pcobooster/planning-center-models/types";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
@@ -22,6 +21,7 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { CopyLineupButton } from "@/components/schedule/copy-lineup";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
@@ -55,9 +55,9 @@ import {
 } from "@/components/ui/hover-card";
 import { ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useDashboardController } from "@/hooks/use-dashboard-controller";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePageHotkey } from "@/hooks/use-page-hotkey";
 import { usePagePrefetch, usePrefetchPage } from "@/hooks/use-page-prefetch";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useCanEditPlans } from "@/hooks/use-planning-center-access";
@@ -274,10 +274,8 @@ const usePlanStepper = (neighbors: PlanNeighbors) => {
   const onRequest = (direction: PlanDirection) => () => {
     void step(direction);
   };
-  useHotkey(PREVIOUS_PLAN_HOTKEY, onRequest("previous"), {
-    ignoreInputs: true,
-  });
-  useHotkey(NEXT_PLAN_HOTKEY, onRequest("next"), { ignoreInputs: true });
+  usePageHotkey(PREVIOUS_PLAN_HOTKEY, onRequest("previous"));
+  usePageHotkey(NEXT_PLAN_HOTKEY, onRequest("next"));
 
   return {
     isEnd: (direction: PlanDirection) => ends.has(endKey(direction)),
@@ -561,6 +559,20 @@ const DashboardPlanHeaderSlot = ({
   );
 };
 
+/** One view at a time, so a scroll position is put back on the view it belongs to. */
+const PlanView = ({
+  view,
+  activeView,
+  children,
+}: {
+  view: DashboardView;
+  activeView: DashboardView;
+  children: ReactNode;
+}) =>
+  view === activeView ? (
+    <div className="flex min-h-0 flex-1 flex-col text-sm">{children}</div>
+  ) : null;
+
 export const DashboardPage = ({
   serviceTypeId,
   planId,
@@ -645,6 +657,10 @@ export const DashboardPage = ({
       <FillLineupButton {...lineupPlan} />
       <UsualSpotsButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
+      <CopyLineupButton
+        groups={teamPositionGroups}
+        planDate={planReferenceDate}
+      />
     </div>
   );
 
@@ -677,11 +693,8 @@ export const DashboardPage = ({
       ) : null}
 
       {hasPlanUrlSelection ? (
-        <Tabs value={activeView} className="flex min-h-0 flex-1 flex-col">
-          <TabsContent
-            value="overview"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+        <>
+          <PlanView view="overview" activeView={activeView}>
             <PlanOverviewTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
@@ -692,12 +705,9 @@ export const DashboardPage = ({
               conflicts={conflicts}
               getSlotIntentProps={getSlotIntentProps}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="assign"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="assign" activeView={activeView}>
             <QueryDataBoundary
               query={teamPositionsQuery}
               title="Couldn’t load people"
@@ -724,12 +734,9 @@ export const DashboardPage = ({
                 onScheduleError={handleScheduleError}
               />
             </QueryDataBoundary>
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="lineup"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="lineup" activeView={activeView}>
             <QueryDataBoundary
               query={teamPositionsQuery}
               title="Couldn’t load people"
@@ -763,45 +770,33 @@ export const DashboardPage = ({
                 />
               </LineupPeople>
             </QueryDataBoundary>
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="plan"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="plan" activeView={activeView}>
             <PlanTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               planDate={planReferenceDate}
               teamPositionsQuery={teamPositionsQuery}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="times"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="times" activeView={activeView}>
             <TimesTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
               seriesId={selectedPlan?.seriesId ?? null}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="practice"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="practice" activeView={activeView}>
             <PracticeTab
               serviceTypeId={routeServiceTypeId}
               planId={routePlanId}
             />
-          </TabsContent>
+          </PlanView>
 
-          <TabsContent
-            value="brief"
-            className="mt-0 flex min-h-0 flex-1 flex-col"
-          >
+          <PlanView view="brief" activeView={activeView}>
             <PlanBriefTab
               planDate={planReferenceDate}
               serviceTypeId={routeServiceTypeId}
@@ -815,8 +810,8 @@ export const DashboardPage = ({
               }}
               planTimesQuery={planTimesQuery}
             />
-          </TabsContent>
-        </Tabs>
+          </PlanView>
+        </>
       ) : (
         <div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-sm">
           <span>No plan selected · use Services to choose one.</span>

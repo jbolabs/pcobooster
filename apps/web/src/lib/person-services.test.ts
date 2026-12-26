@@ -6,7 +6,12 @@ import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule"
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { describe, expect, it } from "vitest";
 
-import { monthsOfSpan, servicesInMonth, spotsOf } from "./person-services";
+import {
+  monthsOfSpan,
+  servicesInMonth,
+  servingElsewhere,
+  spotsOf,
+} from "./person-services";
 
 describe(monthsOfSpan, () => {
   it("names every month from the first day to the last, across a new year", () => {
@@ -50,6 +55,36 @@ describe(servicesInMonth, () => {
         services.map(({ serviceTypeName }) => serviceTypeName)
       )
     ).toStrictEqual([["Sunday"], ["Youth"]]);
+  });
+});
+
+const servesOn = (
+  day: number,
+  serviceTypeId: string,
+  serviceTypeName: string
+) => ({
+  day,
+  kind: "service" as const,
+  serviceTypeName,
+  planUrl: `/services/${serviceTypeId}/plans/${day}/lineup`,
+});
+
+describe(servingElsewhere, () => {
+  it("names the other service types by day, once each, without rehearsals", () => {
+    const services = servicesInMonth(
+      january,
+      [
+        { ...servesOn(9, "youth", "Youth"), kind: "rehearsal" },
+        servesOn(10, "sunday", "Sunday"),
+        servesOn(10, "youth", "Youth"),
+        { ...servesOn(10, "youth", "Youth"), positionName: "Drums" },
+        servesOn(17, "sunday", "Sunday"),
+      ],
+      "Pacific/Auckland"
+    );
+    expect([
+      ...servingElsewhere(services, "sunday", "Pacific/Auckland"),
+    ]).toStrictEqual([["2027-01-10", ["Youth"]]]);
   });
 });
 

@@ -16,7 +16,7 @@ export const neededPositionsAdjustInputSchema = Schema.Struct({
   change: Schema.Literals(["add", "remove"]),
 });
 
-/** The position's open slots after the change; unchanged when it had no open-slot record. */
+/** The position's open slots after the change. */
 export const neededPositionsAdjustOutputSchema = Schema.Struct({
   openCount: nonNegativeInteger,
 });
