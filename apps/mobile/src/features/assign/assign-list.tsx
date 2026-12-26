@@ -229,6 +229,7 @@ export const AssignList = ({
       refreshControl={
         <RefreshControl refreshing={model.refreshing} onRefresh={refresh} />
       }
+      keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       onMomentumScrollEnd={handleScroll}
       onScrollEndDrag={handleScroll}
