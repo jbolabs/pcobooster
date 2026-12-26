@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import type { ReactElement } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
+import { AddToPosition } from "@/components/people/add-to-position";
 import { CoverageNote } from "@/components/people/dashboard-progress";
 import {
   CoverageViewSkeleton,
@@ -24,6 +25,8 @@ import { HoverLabel } from "@/components/ui/hover-card";
 import { Item, ItemList } from "@/components/ui/item";
 import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
+import { useCanSchedule } from "@/hooks/use-person-openings";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useTeamPositionPeople } from "@/hooks/use-team-position-people";
 import { readFailureOf } from "@/lib/load-failure";
 import type {
@@ -42,9 +45,11 @@ const teamName = (team: PeopleDashboardTeam) =>
 
 const PositionRow = ({
   position,
+  addButton,
   getPersonIntentProps,
 }: {
   position: PositionCoverage<PeopleDashboardRosterPerson>;
+  addButton: ReactElement | null;
   getPersonIntentProps: GetPersonIntentProps;
 }) => (
   <li className="flex flex-col gap-x-6 gap-y-1 px-3.5 py-2.5 text-sm @2xl:flex-row">
@@ -93,6 +98,9 @@ const PositionRow = ({
           </HoverLabel>
         </li>
       ))}
+      {addButton === null ? null : (
+        <li className="-my-1.5 ml-auto">{addButton}</li>
+      )}
     </ul>
   </li>
 );
@@ -120,6 +128,8 @@ const TeamCoverage = ({
   getPersonIntentProps: GetPersonIntentProps;
 }) => {
   const positions = useTeamPositionPeople(team.id);
+  const { canScheduleTeam } = usePlanControls(team.serviceTypeId);
+  const canAdd = useCanSchedule() && canScheduleTeam(team.id);
   const { data } = positions;
   const failure = readFailureOf([positions]);
   const coverage = useMemo(() => {
@@ -169,6 +179,28 @@ const TeamCoverage = ({
             <PositionRow
               key={position.id}
               position={position}
+              addButton={
+                canAdd &&
+                team.serviceTypeId !== null &&
+                !position.filledByTags ? (
+                  <AddToPosition
+                    position={{
+                      serviceTypeId: team.serviceTypeId,
+                      teamId: team.id,
+                      teamName: team.name,
+                      positionId: position.id,
+                      positionName: position.name,
+                    }}
+                    memberIds={
+                      new Set(
+                        data?.positions
+                          .find(({ id }) => id === position.id)
+                          ?.people.map(({ personId }) => personId)
+                      )
+                    }
+                  />
+                ) : null
+              }
               getPersonIntentProps={getPersonIntentProps}
             />
           ))}

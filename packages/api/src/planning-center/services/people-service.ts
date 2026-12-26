@@ -871,8 +871,10 @@ export class PlanningCenterPeopleService {
   /** A position gained or lost also changes who is on its team. */
   private invalidatePositionReads(): void {
     const scope = this.core.getCacheScope();
+    this.caches.allTeamPeople.deleteWhere((key) =>
+      key.startsWith(`${scope}:all-team-people`)
+    );
     const prefixes = [
-      "all-team-people",
       "team-position-assignments",
       "team-assignments",
       "person-team-position-assignments",

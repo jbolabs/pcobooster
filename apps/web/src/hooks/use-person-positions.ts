@@ -11,6 +11,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { reportUnsaved } from "@/hooks/use-unblock-with-undo";
 import { clearCachedPeopleDashboards } from "@/lib/people-dashboard-cache";
@@ -160,6 +161,33 @@ export const useUpdatePersonPosition = (personId: string) => {
   });
 };
 
+const removePosition = async (
+  queryClient: QueryClient,
+  personId: string,
+  assignmentId: string
+) => {
+  await productClient.run((api) =>
+    api.people.removePosition({ params: { personId, assignmentId } })
+  );
+  await changePositions(queryClient, personId, (positions) =>
+    positions.filter((position) => position.id !== assignmentId)
+  );
+  refreshPositions(queryClient, personId);
+};
+
+/** Undoes a position just given. */
+export const takeBackPosition = async (
+  queryClient: QueryClient,
+  personId: string,
+  assignmentId: string
+): Promise<void> => {
+  try {
+    await removePosition(queryClient, personId, assignmentId);
+  } catch {
+    toast.error("Couldn’t undo. They still have the position.");
+  }
+};
+
 /** Takes the position off the page now, and out of Planning Center once Undo has passed. */
 export const useRemovePersonPosition = (personId: string) => {
   const queryClient = useQueryClient();
@@ -174,13 +202,7 @@ export const useRemovePersonPosition = (personId: string) => {
             if (await undone) {
               return;
             }
-            await productClient.run((api) =>
-              api.people.removePosition({ params: { personId, assignmentId } })
-            );
-            await changePositions(queryClient, personId, (positions) =>
-              positions.filter((position) => position.id !== assignmentId)
-            );
-            refreshPositions(queryClient, personId);
+            await removePosition(queryClient, personId, assignmentId);
           },
         });
         try {
