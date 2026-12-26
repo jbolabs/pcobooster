@@ -6,8 +6,9 @@ import { colors } from "../design/colors";
 import { Spacing } from "../design/metrics";
 
 const styles = StyleSheet.create({
-  accessory: { marginLeft: "auto" },
+  accessory: { flexShrink: 1, marginLeft: "auto" },
   row: { alignItems: "baseline", flexDirection: "row", gap: Spacing.sm },
+  title: { flexShrink: 1 },
 });
 
 interface SectionHeaderProps {
@@ -33,7 +34,12 @@ export const SectionHeader = ({
     accessible
     style={styles.row}
   >
-    <AppText color={colors.inkSecondary} font="sectionLabel" numberOfLines={1}>
+    <AppText
+      color={colors.inkSecondary}
+      font="sectionLabel"
+      numberOfLines={1}
+      style={styles.title}
+    >
       {title}
     </AppText>
     {count === undefined ? null : (

@@ -8,6 +8,7 @@ import {
   Music01Icon,
   MusicNote01Icon,
   Speaker01Icon,
+  UsersIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { resolvePositionIconId } from "@pcobooster/planning-center-models/position-icon";
@@ -26,6 +27,7 @@ const POSITION_ICONS = {
   sound: Speaker01Icon,
   music: Music01Icon,
   "music-note": MusicNote01Icon,
+  people: UsersIcon,
 } satisfies Record<Exclude<PositionIconId, "piano">, typeof Camera01Icon>;
 
 const positionPickerIconClassName = (className?: string) =>

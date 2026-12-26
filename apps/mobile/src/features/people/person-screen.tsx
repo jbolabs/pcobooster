@@ -13,6 +13,8 @@ import {
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -808,20 +810,37 @@ const PersonHeading = ({
   </View>
 );
 
+/** How far down the page their name ends. */
+const HEADING_NAME_BOTTOM = 48;
+
 /** The person, scrolling. */
 const PersonBody = ({
   model,
   personId,
+  onHeadingHidden,
 }: {
   model: PersonDetailModel;
   personId: string;
+  /** Told when their name scrolls under the header, and when it comes back. */
+  onHeadingHidden?: (isHidden: boolean) => void;
 }) => {
+  const headerHeight = useHeaderHeight();
   const pull = usePullToRefresh(model.refresh);
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
+      onScroll={
+        onHeadingHidden === undefined
+          ? undefined
+          : ({ nativeEvent }) => {
+              onHeadingHidden(
+                nativeEvent.contentOffset.y + headerHeight > HEADING_NAME_BOTTOM
+              );
+            }
+      }
       refreshControl={<RefreshControl {...pull} />}
+      scrollEventThrottle={32}
       style={styles.scroll}
       testID={peopleTestIds.person(personId)}
     >
@@ -853,13 +872,14 @@ export const PersonScreen = () => {
   const model = usePersonDetail(personId, parseMonthParam(params.month));
   const openPlanningCenter = useOpenPlanningCenterPerson();
   const title = model.name ?? "";
+  const [isHeadingHidden, setIsHeadingHidden] = useState(false);
   return (
     <>
       <Stack.Screen
         options={{
           title,
-          // The page itself leads with their name.
-          headerTitle: "",
+          // The page itself leads with their name, so the header takes over once it's gone.
+          headerTitle: isHeadingHidden ? title : "",
           unstable_headerRightItems: () => [
             {
               type: "button",
@@ -883,7 +903,11 @@ export const PersonScreen = () => {
           />
         </View>
       ) : (
-        <PersonBody model={model} personId={personId} />
+        <PersonBody
+          model={model}
+          onHeadingHidden={setIsHeadingHidden}
+          personId={personId}
+        />
       )}
     </>
   );

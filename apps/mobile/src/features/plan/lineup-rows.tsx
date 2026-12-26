@@ -66,7 +66,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     paddingVertical: Spacing.xxs,
   },
-  positionName: { paddingRight: 0, width: "42%" },
+  positionName: {
+    paddingRight: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    width: "43%",
+  },
   positionStacked: { alignItems: "stretch", flexDirection: "column" },
   rowPress: {
     alignItems: "center",

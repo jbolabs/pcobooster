@@ -1,4 +1,5 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
 import { nearestDates } from "@pcobooster/planning-center-models/song-rotation";
 import type {
   RotationRow,
@@ -30,6 +31,7 @@ import { serviceTypeMenu } from "./service-type-menu";
 import { SongsSwitch } from "./songs-switch";
 import { useSongRotation } from "./use-song-rotation";
 import type { SongRotationModel } from "./use-song-rotation";
+import { useViewSearch } from "./use-view-search";
 
 const styles = StyleSheet.create({
   // Keeps the counts near the names on iPad.
@@ -61,6 +63,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: Radius.card,
     borderBottomRightRadius: Radius.card,
   },
+  // Stays over the counts when it wraps.
+  played: { marginLeft: "auto" },
   row: {
     alignItems: "center",
     backgroundColor: colors.surfaceCard,
@@ -142,22 +146,28 @@ const RotationHeader = ({
   const earliest = services.slice(upcomingCount).at(-1);
   const since =
     earliest === undefined
-      ? "Coming up"
-      : `Since ${formatCalendarDateLabel(earliest.sortDate, timeZone, "monthDay")}`;
+      ? null
+      : `${serviceName === undefined ? "Since" : "since"} ${formatCalendarDateLabel(earliest.sortDate, timeZone, "monthDay")}`;
+  const label =
+    [serviceName, since]
+      .filter((part) => part !== undefined && part !== null)
+      .join(", ") || "Coming up";
   return (
     <View
-      accessibilityLabel={`${since}, times played`}
+      accessibilityLabel={`${label}, times played`}
       accessibilityRole="header"
       accessible
       style={styles.header}
       testID="rotation-heading"
     >
       <AppText color={colors.inkSecondary} font="sectionLabel">
-        {serviceName === undefined
-          ? since
-          : `${serviceName}, ${since.toLowerCase()}`}
+        {label}
       </AppText>
-      <AppText color={colors.inkSecondary} font="sectionLabel">
+      <AppText
+        color={colors.inkSecondary}
+        font="sectionLabel"
+        style={styles.played}
+      >
         Played
       </AppText>
     </View>
@@ -235,26 +245,39 @@ export const RotationScreen = () => {
   const pull = usePullToRefresh(model.refresh);
   const refreshControl = <RefreshControl {...pull} />;
   const { rotation, serviceTypeId, serviceTypes, timeZone } = model;
+  const { search, searchBar } = useViewSearch("Search songs");
+  const rows = (rotation?.rows ?? []).filter(({ title }) =>
+    matchesSearchText(search, title)
+  );
   const current = serviceTypes.find(({ id }) => id === serviceTypeId);
   return (
     <>
       <Stack.Screen
         options={{
+          headerSearchBarOptions: searchBar,
           unstable_headerRightItems: () => [
             accountHeaderItem(),
             ...serviceTypeMenu(model),
           ],
         }}
       />
-      {rotation === null || rotation.rows.length === 0 ? (
+      {rotation === null || rows.length === 0 ? (
         <ScrollView
           contentContainerStyle={model.isPending ? null : styles.empty}
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={refreshControl}
         >
-          <SongsSwitch view="rotation" />
+          {search === "" ? <SongsSwitch view="rotation" /> : null}
           <View style={model.isPending ? null : styles.placeholder}>
-            <RotationPlaceholder model={model} />
+            {rotation !== null && rotation.rows.length > 0 ? (
+              <EmptyState
+                artwork="search"
+                description="Only songs played lately are here."
+                title={`No songs match “${search}”`}
+              />
+            ) : (
+              <RotationPlaceholder model={model} />
+            )}
           </View>
         </ScrollView>
       ) : (
@@ -262,7 +285,7 @@ export const RotationScreen = () => {
           ListFooterComponent={<EarlierServices model={model} />}
           ListHeaderComponent={
             <>
-              <SongsSwitch view="rotation" />
+              {search === "" ? <SongsSwitch view="rotation" /> : null}
               <OfflineNotice />
               <RotationHeader
                 rotation={rotation}
@@ -275,14 +298,14 @@ export const RotationScreen = () => {
           }
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
-          data={rotation.rows}
+          data={rows}
           initialNumToRender={16}
           keyExtractor={({ songId }) => songId}
           refreshControl={refreshControl}
           renderItem={({ item, index }) => (
             <RotationSong
               isFirst={index === 0}
-              isLast={index === rotation.rows.length - 1}
+              isLast={index === rows.length - 1}
               row={item}
               timeZone={timeZone}
             />

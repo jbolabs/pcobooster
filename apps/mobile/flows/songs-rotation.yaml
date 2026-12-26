@@ -12,3 +12,9 @@ appId: com.pcobooster.ios
     id: "rotation-earlier"
 - assertVisible:
     id: "rotation-list"
+- scrollUntilVisible:
+    element: "Search songs"
+    direction: UP
+- tapOn: "Search songs"
+- inputText: "zzz"
+- assertVisible: "No songs match.*"
