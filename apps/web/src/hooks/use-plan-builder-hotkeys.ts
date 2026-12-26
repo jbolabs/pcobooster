@@ -28,6 +28,7 @@ interface UsePlanBuilderHotkeysOptions {
   onRemove: (itemId: string) => void;
   onAddSong: () => void;
   onAddBasic: (kind: "header" | "item") => void;
+  onDuplicate: (itemId: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   /** Escape hides the details first, then clears the selection. */
@@ -43,6 +44,7 @@ export const usePlanBuilderHotkeys = ({
   onSelect,
   onMove,
   onToggleDetails,
+  onDuplicate,
   onRemove,
   onAddSong,
   onAddBasic,
@@ -135,8 +137,13 @@ export const usePlanBuilderHotkeys = ({
     editingRow
   );
   useHotkey(bindingOf("plan.details"), withSelection(onToggleDetails), onRow);
-  // One removal a press: a held key would clear the plan.
+  // One a press: a held key would clear the plan, or fill it.
   const oncePerPress = { ...editingRow, requireReset: true };
+  useHotkey(
+    bindingOf("plan.duplicate"),
+    withSelection(onDuplicate),
+    oncePerPress
+  );
   useHotkey(bindingOf("plan.remove"), removeSelected, oncePerPress);
   useHotkey("Delete", removeSelected, oncePerPress);
   useHotkey(bindingOf("plan.addSong"), onAddSong, editing);

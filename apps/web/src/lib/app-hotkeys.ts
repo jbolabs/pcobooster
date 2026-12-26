@@ -89,6 +89,7 @@ export const PLAN_BUILDER_SHORTCUTS = [
   { id: "plan.addSong", label: "Add a song", binding: "/" },
   { id: "plan.addHeader", label: "Add a header", binding: "H" },
   { id: "plan.addItem", label: "Add an item", binding: "I" },
+  { id: "plan.duplicate", label: "Duplicate the row", binding: "D" },
   { id: "plan.remove", label: "Remove the row", binding: "Backspace" },
   { id: "plan.undo", label: "Undo", binding: UNDO_HOTKEY },
   { id: "plan.redo", label: "Redo", binding: "Mod+Shift+Z" },
