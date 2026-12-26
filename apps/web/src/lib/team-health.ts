@@ -618,7 +618,10 @@ export const personNotes = (
   signals: readonly PersonSignal[]
 ): string[] => {
   const kinds = new Set(signals.map(({ kind }) => kind));
-  const notes = signals.map(describeNote);
+  // Someone drifting is due as well, and that note already says when they last served.
+  const notes = signals.flatMap((signal) =>
+    signal.kind === "due" && kinds.has("drifting") ? [] : [describeNote(signal)]
+  );
   if (declined180 > 0 && !kinds.has("declining")) {
     notes.push(`${declined180} declined`);
   }

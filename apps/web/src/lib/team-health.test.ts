@@ -419,6 +419,17 @@ describe(personNotes, () => {
     ).toStrictEqual(["Last served 7 weeks ago · usually every 2 weeks"]);
   });
 
+  it("says once when someone drifting last served", () => {
+    expect(
+      personNotes(rhythm({ nextServingOn: null }), [
+        { kind: "drifting", lastServedOn: "2026-07-12", typicalGapDays: 14 },
+        { kind: "due", daysSinceServed: 75, typicalGapDays: 14 },
+      ])
+    ).toStrictEqual([
+      "Last served Jul 12, usually every 2 weeks; nothing scheduled",
+    ]);
+  });
+
   it("counts declines and later requests that no signal mentions", () => {
     expect(
       personNotes(rhythm({ declined180: 1, pendingUpcoming: 2 }), [])
