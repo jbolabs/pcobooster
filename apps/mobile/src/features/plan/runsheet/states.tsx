@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { CARD_HEADER_TINT } from "../../../components/card-header";
+import { LIST_HEADER_TINT } from "../../../components/card-header";
 import { Glyph } from "../../../components/glyph";
 import { PillButton } from "../../../components/pill-button";
 import { Skeleton } from "../../../components/skeleton";
@@ -35,7 +35,7 @@ export const RunSheetSkeleton = () => (
           <View
             key={row.id}
             style={{
-              backgroundColor: tokenColor("surfaceMuted", CARD_HEADER_TINT),
+              backgroundColor: tokenColor("surfaceMuted", LIST_HEADER_TINT),
               justifyContent: "center",
               minHeight: Metrics.minimumTapTarget,
               paddingHorizontal: Spacing.lg,

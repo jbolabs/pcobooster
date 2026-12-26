@@ -4,6 +4,7 @@ import {
   background,
   environment,
   listSectionMargins,
+  listSectionSpacing,
   listStyle,
   refreshable,
   scrollContentBackground,
@@ -145,6 +146,7 @@ export const PlanRunSheet = ({
         <List
           modifiers={[
             listStyle("insetGrouped"),
+            listSectionSpacing(0),
             scrollContentBackground("hidden"),
             background(resolvedTokenColor("surfaceCanvas", variant)),
             environment("editMode", reordering ? "active" : "inactive"),

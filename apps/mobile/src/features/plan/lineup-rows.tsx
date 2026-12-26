@@ -22,7 +22,7 @@ import { Glyph } from "../../components/glyph";
 import { Hairline } from "../../components/hairline";
 import { PersonAvatar } from "../../components/person-avatar";
 import { StatusDot } from "../../components/status-dot";
-import { SurfaceColorProvider } from "../../components/surface-card";
+import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
@@ -32,7 +32,6 @@ import { positionSymbol } from "./position-symbol";
 import { filled, isTemporary, openSlots, personStatus } from "./roster";
 
 const SYMBOL_WIDTH = 22;
-const SECTION_RADIUS = 26;
 const PRESSED_OPACITY = 0.5;
 const LIST_SEPARATOR = tokenColor("hairline", 0.48);
 const styles = StyleSheet.create({
@@ -77,12 +76,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: Spacing.sm + 2,
     paddingHorizontal: Spacing.lg,
-  },
-  section: {
-    backgroundColor: colors.surfaceCard,
-    borderCurve: "continuous",
-    borderRadius: SECTION_RADIUS,
-    overflow: "hidden",
   },
   send: { justifyContent: "center", minHeight: Metrics.minimumTapTarget },
   symbolColumn: { alignItems: "center", width: SYMBOL_WIDTH },
@@ -507,48 +500,46 @@ export const TeamSection = ({
     (position) => usuallyOpenPart(position) ?? []
   );
   return (
-    <SurfaceColorProvider value="surfaceCard">
-      <View style={styles.section}>
-        <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
-        {collapsed ? null : (
-          <>
-            {positions.map((position, index) => (
-              <PositionSection
-                key={position.id}
-                group={group}
-                position={position}
-                isFirst={index === 0}
-                {...rows}
+    <SurfaceCard padding="none">
+      <TeamHeader group={group} collapsed={collapsed} onToggle={onToggle} />
+      {collapsed ? null : (
+        <>
+          {positions.map((position, index) => (
+            <PositionSection
+              key={position.id}
+              group={group}
+              position={position}
+              isFirst={index === 0}
+              {...rows}
+            />
+          ))}
+          {usuallyOpen.length === 0 ? null : (
+            <>
+              {positions.length === 0 ? null : <PositionDivider />}
+              <UsuallyOpenRow
+                count={countUsuallyOpen(group.positions)}
+                expanded={showsUsuallyOpen}
+                onToggle={() => {
+                  setShowsUsuallyOpen(!showsUsuallyOpen);
+                }}
               />
-            ))}
-            {usuallyOpen.length === 0 ? null : (
-              <>
-                {positions.length === 0 ? null : <PositionDivider />}
-                <UsuallyOpenRow
-                  count={countUsuallyOpen(group.positions)}
-                  expanded={showsUsuallyOpen}
-                  onToggle={() => {
-                    setShowsUsuallyOpen(!showsUsuallyOpen);
-                  }}
+            </>
+          )}
+          {showsUsuallyOpen
+            ? usuallyOpen.map((position) => (
+                <PositionSection
+                  key={position.id}
+                  group={group}
+                  position={position}
+                  isFirst={false}
+                  {...rows}
+                  // Recent plans did without them too.
+                  pressing={false}
                 />
-              </>
-            )}
-            {showsUsuallyOpen
-              ? usuallyOpen.map((position) => (
-                  <PositionSection
-                    key={position.id}
-                    group={group}
-                    position={position}
-                    isFirst={false}
-                    {...rows}
-                    // Recent plans did without them too.
-                    pressing={false}
-                  />
-                ))
-              : null}
-          </>
-        )}
-      </View>
-    </SurfaceColorProvider>
+              ))
+            : null}
+        </>
+      )}
+    </SurfaceCard>
   );
 };

@@ -42,7 +42,7 @@ import type {
 import { useState } from "react";
 import { Linking, useWindowDimensions } from "react-native";
 
-import { CARD_HEADER_TINT } from "../../../components/card-header";
+import { LIST_HEADER_TINT } from "../../../components/card-header";
 import {
   resolvedTokenColor,
   tintedTokenColor,
@@ -485,7 +485,7 @@ export const RunSheetRow = (props: RowProps) => {
                 "surfaceMuted",
                 "surfaceCard",
                 variant,
-                CARD_HEADER_TINT
+                LIST_HEADER_TINT
               )
             : resolvedTokenColor("surfaceCard", variant)
         ),
