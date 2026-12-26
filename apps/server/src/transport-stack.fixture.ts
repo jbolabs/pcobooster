@@ -13,6 +13,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
  *   id ends in `-flag-on`.
  * - `GET /__fixture/state` reports what the isolate saw: server builds, Planning Center requests,
  *   outcome log lines, scripted disconnects, and D1 schedule audit rows.
+ * - `POST /__fixture/song-file` reads the PDF it is sent as an assistant's `read_song_file` does.
  * - A request with `x-fixture-abort-after-ms` gets a signal that aborts after that many
  *   milliseconds. Local workerd never aborts `request.signal` when a client disconnects (with or
  *   without `enable_request_signal`), so this stands in for the disconnect. The timer is created
@@ -25,6 +26,7 @@ import { MobileUpdates } from "@pcobooster/api/http/mobile-updates";
 import { PROCEDURE_LOG_MESSAGE } from "@pcobooster/api/http/outcome";
 import { IsolateServer } from "@pcobooster/api/http/procedure-scope";
 import { structuredLogging } from "@pcobooster/api/logging";
+import { readSongFile } from "@pcobooster/api/modules/assistant/song-files";
 import type { FeatureFlags } from "@pcobooster/api/modules/feature-flags/feature-flags";
 import { PlanningCenterRatePacer } from "@pcobooster/api/planning-center/rate-pacer";
 import { emptyUpdateStore } from "@pcobooster/api/testing/mobile-updates";
@@ -58,6 +60,8 @@ import { cachedAcrossRequests } from "./shared-initialization";
 export const FIXTURE_STATE_PATH = "/__fixture/state";
 /** The throwaway stage `alchemy.load.ts` deploys the fixture to on Cloudflare. */
 export const LOAD_STAGE = "load";
+/** Reads the PDF it is sent as `read_song_file` does: PDF.js and PDFium as the Worker bundles them. */
+export const FIXTURE_SONG_FILE_PATH = "/__fixture/song-file";
 export const FIXTURE_ABORT_AFTER_HEADER = "x-fixture-abort-after-ms";
 /** Where the stack test serves this Worker, beside the API Worker's 3010. */
 const FIXTURE_PORT = 3011;
@@ -473,6 +477,34 @@ const workerSubrequestRefusal = (
     })
   );
 
+const readFixtureSongFile = (bytes: ArrayBuffer) =>
+  Effect.map(
+    readSongFile(
+      { songId: "1", fileId: "901" },
+      {
+        getAttachmentsPage: () =>
+          Effect.succeed({
+            data: [
+              {
+                type: "Attachment",
+                id: "901",
+                attributes: { filename: "Still Waters.pdf" },
+              },
+            ],
+            next: null,
+          }),
+        openChartAttachment: () =>
+          Effect.succeed("https://files.s3.amazonaws.com/901"),
+      },
+      async () => await Promise.resolve(new Response(bytes))
+    ),
+    ({ answer: { pages }, picture }) =>
+      HttpServerResponse.jsonUnsafe({
+        pages,
+        picture: picture === null ? null : [...picture.subarray(0, 4)],
+      })
+  );
+
 const fakePlanningCenter = (latencyMs: number | null): HttpClient.HttpClient =>
   HttpClient.make((request: HttpClientRequest.HttpClientRequest, url: URL) => {
     if (url.pathname.includes("subrequest-limit")) {
@@ -713,6 +745,12 @@ export default class TransportStackFixture extends Cloudflare.Worker<TransportSt
         const url = new URL(httpRequest.url, "http://fixture");
         if (url.pathname === FIXTURE_STATE_PATH) {
           return yield* state(url.searchParams.get("requestId"));
+        }
+        if (url.pathname === FIXTURE_SONG_FILE_PATH) {
+          return yield* httpRequest.arrayBuffer.pipe(
+            Effect.flatMap(readFixtureSongFile),
+            Effect.orDie
+          );
         }
         if (url.pathname === FIXTURE_SESSION_PATH) {
           return yield* seedSession;

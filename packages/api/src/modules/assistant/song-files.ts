@@ -1,8 +1,9 @@
 /**
  * A song's files for an assistant: what is attached to the song, its arrangements, and their
- * keys, and the text of one PDF or plain text file. Only text is returned, never a link: Planning
- * Center's links open the file for anyone who has them.
+ * keys, and the text of one PDF or plain text file. A page without text, such as a scan, comes as a
+ * picture. A link is never returned: Planning Center's links open the file for anyone who has them.
  */
+import { drawPdfPage } from "@pcobooster/api/modules/assistant/page-picture";
 import { normalizeArrangements } from "@pcobooster/api/modules/planning-center/get-song-options";
 import { isPlanningCenterPathId } from "@pcobooster/api/modules/planning-center/path-ids";
 import {
@@ -30,7 +31,7 @@ export const MAX_FILE_COLLECTIONS = 24;
 const COLLECTION_CONCURRENCY = 4;
 /** Pages one call reads, and the characters kept of each: an answer must fit in a conversation. */
 export const PAGES_PER_READ = 8;
-export const MAX_PAGE_CHARACTERS = 8000;
+export const MAX_PAGE_CHARACTERS = 6000;
 
 const PLAIN_TEXT_EXTENSION = /\.(?:txt|cho|chopro|crd|pro)$/iu;
 const LINE_END = /\r\n?/gu;
@@ -46,7 +47,7 @@ export interface SongFile {
   readonly key: string | null;
   /** Planning Center draws this chart from the lyrics and chords typed into the arrangement. */
   readonly drawnFromTypedLyrics: boolean;
-  /** `read_song_file` can try it; only opening a PDF shows whether its pages hold text. */
+  /** `read_song_file` can read it. */
   readonly readable: boolean;
 }
 
@@ -62,6 +63,12 @@ export interface SongFileText {
   /** Set when the file has more pages. */
   readonly nextPage: number | null;
   readonly note: string | null;
+}
+
+export interface SongFileReading {
+  readonly answer: SongFileText;
+  /** The page the note names, as a PNG. */
+  readonly picture: Uint8Array | null;
 }
 
 export type SongFilesService = SongAttachmentsService;
@@ -162,55 +169,86 @@ const cutPage = (text: string): string =>
 const noPage = () =>
   new InvalidInput({ message: "This file doesn't have that many pages." });
 
-const readPdfText = (name: string, bytes: Uint8Array, fromPage: number) =>
-  Effect.gen(function* readPages() {
-    const { totalPages, text } = yield* Effect.acquireUseRelease(
+const extractPages = (bytes: Uint8Array, fromPage: number) =>
+  Effect.acquireUseRelease(
+    Effect.tryPromise({
+      try: async () => await getDocumentProxy(bytes),
+      catch: (cause) =>
+        new ExternalServiceFailure({
+          message: "This PDF is damaged or locked with a password.",
+          service: "planning-center",
+          cause,
+        }),
+    }),
+    (document) =>
       Effect.tryPromise({
-        try: async () => await getDocumentProxy(bytes),
+        try: async () =>
+          await extractText(document, {
+            pages: Array.from(
+              { length: PAGES_PER_READ },
+              (_, index) => fromPage + index
+            ),
+          }),
         catch: (cause) =>
           new ExternalServiceFailure({
-            message: "This PDF is damaged or locked with a password.",
+            message: "This PDF's text could not be read.",
             service: "planning-center",
             cause,
           }),
       }),
-      (document) =>
-        Effect.tryPromise({
-          try: async () =>
-            await extractText(document, {
-              pages: Array.from(
-                { length: PAGES_PER_READ },
-                (_, index) => fromPage + index
-              ),
-            }),
-          catch: (cause) =>
-            new ExternalServiceFailure({
-              message: "This PDF's text could not be read.",
-              service: "planning-center",
-              cause,
-            }),
-        }),
-      (document) =>
-        Effect.promise(async () => {
-          await document.loadingTask.destroy();
-        })
+    (document) =>
+      Effect.promise(async () => {
+        await document.loadingTask.destroy();
+      })
+  );
+
+/**
+ * Up to `PAGES_PER_READ` pages of text and one picture: of the first page without text, or of
+ * `fromPage` when asked. The answer stops before a second page that needs a picture.
+ */
+const readPdf = (
+  name: string,
+  bytes: Uint8Array,
+  fromPage: number,
+  asPicture: boolean
+): Effect.Effect<SongFileReading, ExternalServiceFailure | InvalidInput> =>
+  Effect.gen(function* readPages() {
+    // PDF.js takes over the bytes it is given, and a picture needs them again.
+    const { totalPages, text } = yield* extractPages(
+      new Uint8Array(bytes),
+      fromPage
     );
     if (fromPage > totalPages) {
       return yield* noPage();
     }
-    const pages = text.map((pageText, index) => ({
+    const read = text.map((pageText, index) => ({
       page: fromPage + index,
       text: cutPage(pageText.trim()),
     }));
-    const nextPage = fromPage + PAGES_PER_READ;
-    return {
+    const withoutText = read.filter((page) => page.text === "");
+    const pictured = asPicture ? fromPage : withoutText[0]?.page;
+    const stop =
+      withoutText.find(({ page }) => page !== pictured)?.page ??
+      fromPage + PAGES_PER_READ;
+    const answer = {
       name,
       totalPages,
-      pages,
-      nextPage: nextPage > totalPages ? null : nextPage,
-      note: pages.some((page) => page.text === "")
-        ? "Pages without text are pictures, usually a scan, and can't be read here."
-        : null,
+      pages: read.filter(({ page }) => page < stop),
+      nextPage: stop > totalPages ? null : stop,
+    };
+    if (pictured === undefined) {
+      return { answer: { ...answer, note: null }, picture: null };
+    }
+    const picture = yield* drawPdfPage(bytes, pictured);
+    return {
+      answer: {
+        ...answer,
+        note:
+          picture === null
+            ? `Page ${pictured} is too detailed to send as a picture.`
+            : `Page ${pictured} is attached as a picture.`,
+      },
+      picture,
     };
   });
 
@@ -235,11 +273,12 @@ export const readSongFile = (
     readonly arrangementId?: string;
     readonly keyId?: string;
     readonly fromPage?: number;
+    readonly asPicture?: boolean;
   },
   songs: Pick<SongFilesService, "getAttachmentsPage" | "openChartAttachment">,
   fetch: typeof globalThis.fetch
 ): Effect.Effect<
-  SongFileText,
+  SongFileReading,
   PlanningCenterError | ExternalServiceFailure | InvalidInput | NotFound
 > =>
   Effect.gen(function* readFile() {
@@ -295,7 +334,12 @@ export const readSongFile = (
       });
     }
     if (isPdf(bytes)) {
-      return yield* readPdfText(file.name, bytes, fromPage);
+      return yield* readPdf(
+        file.name,
+        bytes,
+        fromPage,
+        input.asPicture ?? false
+      );
     }
     const text = isPlainText(file) ? decodeText(bytes) : null;
     if (text === null) {
@@ -307,10 +351,13 @@ export const readSongFile = (
       return yield* noPage();
     }
     return {
-      name: file.name,
-      totalPages: 1,
-      pages: [{ page: 1, text: cutPage(text) }],
-      nextPage: null,
-      note: null,
+      answer: {
+        name: file.name,
+        totalPages: 1,
+        pages: [{ page: 1, text: cutPage(text) }],
+        nextPage: null,
+        note: null,
+      },
+      picture: null,
     };
   });

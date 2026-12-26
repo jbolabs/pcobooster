@@ -21,6 +21,7 @@ import * as Test from "@alchemy.run/test/Vitest";
 import { assert } from "@effect/vitest";
 import { demoSessionToken } from "@pcobooster/api/auth/demo-access";
 import { resolveReleaseVersion } from "@pcobooster/api/config/release";
+import { pdfWithPages } from "@pcobooster/api/testing/pdf";
 import { testServerConfig } from "@pcobooster/api/testing/server";
 import {
   failureStatus,
@@ -46,6 +47,7 @@ import TransportStackFixture, {
   FIXTURE_RELEASE_VERSION,
   FIXTURE_RETRY_AFTER_SECONDS,
   FIXTURE_SESSION_PATH,
+  FIXTURE_SONG_FILE_PATH,
   FIXTURE_STATE_PATH,
   fixtureSessionSchema,
   fixtureStateSchema,
@@ -676,6 +678,30 @@ test(
       ["plan-a", "plan-b"]
     );
     assert.strictEqual(state.serverBuilds, 1);
+  }),
+  requestTimeout
+);
+
+test(
+  "reads a PDF's text and draws a page without any",
+  Effect.gen(function* songFile() {
+    const url = yield* fixtureUrl;
+    const reading = yield* Effect.promise(async () => {
+      const response = await fetch(`${url}${FIXTURE_SONG_FILE_PATH}`, {
+        method: "POST",
+        body: pdfWithPages([["Lead me by still waters"], { draw: "" }]),
+      });
+      return await response.text();
+    });
+
+    assert.deepStrictEqual(JSON.parse(reading), {
+      pages: [
+        { page: 1, text: "Lead me by still waters" },
+        { page: 2, text: "" },
+      ],
+      // A PNG's first bytes.
+      picture: [137, 80, 78, 71],
+    });
   }),
   requestTimeout
 );

@@ -64,7 +64,9 @@ const planningCenter = createPlanningCenterStub(async (input) => {
   await Promise.resolve();
   const url = input instanceof Request ? input.url : String(input);
   if (url === CHART_LINK) {
-    return new Response(pdfWithPages([["Verse 1", "Lead me by still waters"]]));
+    return new Response(
+      pdfWithPages([["Verse 1", "Lead me by still waters"], { draw: "" }])
+    );
   }
   return url === CLAUDE || url === CLAUDE_CODE
     ? Response.json(metadataDocuments[url])
@@ -308,7 +310,10 @@ const resultOf = async <Value>(
 };
 
 const toolResult = Schema.Struct({
-  content: Schema.Tuple([Schema.Struct({ text: Schema.String })]),
+  content: Schema.TupleWithRest(
+    Schema.Tuple([Schema.Struct({ text: Schema.String })]),
+    [Schema.Struct({ data: Schema.String, mimeType: Schema.String })]
+  ),
   isError: Schema.optional(Schema.Boolean),
 });
 
@@ -323,7 +328,8 @@ const callTool = async (
     params: { name, arguments: input },
   });
   const { content, isError } = await resultOf(response, toolResult);
-  return { text: content[0].text, isError: isError ?? false };
+  const [{ text }, ...pictures] = content;
+  return { text, isError: isError ?? false, pictures };
 };
 
 const connections = async (cookie: string, clientId?: string) =>
@@ -462,11 +468,20 @@ describe(
       });
       expect(JSON.parse(chart.text)).toStrictEqual({
         name: "Abide.pdf",
-        totalPages: 1,
-        pages: [{ page: 1, text: "Verse 1\nLead me by still waters" }],
+        totalPages: 2,
+        pages: [
+          { page: 1, text: "Verse 1\nLead me by still waters" },
+          { page: 2, text: "" },
+        ],
         nextPage: null,
-        note: null,
+        note: "Page 2 is attached as a picture.",
       });
+      expect(
+        chart.pictures.map(({ data, mimeType }) => [
+          mimeType,
+          atob(data).slice(1, 4),
+        ])
+      ).toStrictEqual([["image/png", "PNG"]]);
       expect(chart.text).not.toContain("signature");
     });
 
@@ -633,6 +648,7 @@ describe(
       ).resolves.toStrictEqual({
         text: "Connecting an assistant is not enabled.",
         isError: true,
+        pictures: [],
       });
     });
   }

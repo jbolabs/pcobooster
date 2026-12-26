@@ -11,13 +11,13 @@ The `assistant` [feature flag](environment.md#feature-flags) gates the endpoint,
 | `search_songs` | Title, author, themes, notes, copyright, CCLI number, and last scheduled date | 1 per 100 songs, cached for an hour; key or tempo filters add 1 per song |
 | `song_details` | Past-year use, keys used, upcoming plans, arrangements, and optional lyrics | 3 per song |
 | `song_files` | Files attached to a song, its arrangements, and their keys | 1, plus 1 for the song and for each arrangement and key, up to 25 |
-| `read_song_file` | The text of one PDF or plain text file, 8 pages at a time | 2, then the file itself |
+| `read_song_file` | The text of one PDF or plain text file, 8 pages at a time, with a picture of a page that has none | 2, then the file itself |
 | `find_plans` | Plans over 30 days | The Services list's own |
 | `review_set` | One plan's order, key changes, repeats, and length | The plan page's own |
 
 - **No embeddings and no index.** The assistant turns "songs about surrender" into many words and titles, `search_songs` matches them all at once, and the assistant judges the results. Nothing about a church's songs is stored beyond the shared read cache.
 - **Limits it reports.** The library read stops at 1,500 songs and says so (`libraryTruncated`). Planning Center keeps keys and tempo on arrangements, so those filters read 20 songs per call and return `nextOffset`. Lyrics cannot be searched across the library.
-- **Files.** `read_song_file` returns text, never Planning Center's link, which opens the file for anyone who has it. PDF.js (the `unpdf` build, which runs in Workers) reads the text; the spacing that places chords over words is lost. Scanned pages have no text and the answer says so. Files over 8 MB, other formats, and files Planning Center doesn't allow to be downloaded are refused.
+- **Files.** `read_song_file` returns text and pictures, never Planning Center's link, which opens the file for anyone who has it. PDF.js (the `unpdf` build, which runs in Workers) reads the text; the spacing that places chords over words is lost. A page without text, such as a scan, comes as a PNG that PDFium draws, one per answer, and `asPicture` asks for one of any page. Claude caps an answer near 150,000 characters, so the picture loses shades of gray, then size, until it fits. The original PDF can't be sent: Claude takes [files from connectors](https://claude.com/docs/connectors/building/files.md) only when they are listed in its directory. Files over 8 MB, other formats, and files Planning Center doesn't allow to be downloaded are refused.
 - **Nothing about people.** No tool reads teams or schedules, and a plan item's free-text notes are left out because they can name people.
 
 `packages/api/src/application/assistant-tools.ts` defines the inputs and programs, `modules/assistant/` the behavior, and `http/assistant.ts` the endpoint, which applies the same request cap and outcome lines as the product API.
