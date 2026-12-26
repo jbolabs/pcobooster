@@ -22,6 +22,7 @@ import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { CopyLineupButton } from "@/components/schedule/copy-lineup";
 import { EarlierTeamButton } from "@/components/schedule/earlier-team-dialog";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
 import { LineupTab } from "@/components/schedule/lineup-tab";
@@ -658,6 +659,10 @@ export const DashboardPage = ({
       <FillLineupButton {...lineupPlan} />
       <UsualSpotsButton {...lineupPlan} />
       <EarlierTeamButton {...lineupPlan} />
+      <CopyLineupButton
+        groups={teamPositionGroups}
+        planDate={planReferenceDate}
+      />
     </div>
   );
 
