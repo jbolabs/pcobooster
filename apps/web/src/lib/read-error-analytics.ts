@@ -24,6 +24,7 @@ const decodeReadOperation = Schema.decodeUnknownOption(
     "service-type-positions",
     "usual-staffing",
     "lineup-candidates",
+    "date-trades",
     "roster-blockouts",
     "team-away",
     "my-blockouts",

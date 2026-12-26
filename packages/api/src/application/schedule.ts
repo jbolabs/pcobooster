@@ -25,8 +25,10 @@ import type {
   ScheduleAssignInput,
   ScheduleMoveInput,
   ScheduleRemoveInput,
+  ScheduleTradeInput,
   ScheduleUpdateStatusInput,
 } from "@pcobooster/contracts/http/schedule";
+import { HALF_TRADED } from "@pcobooster/contracts/http/schedule";
 import { isString } from "@pcobooster/planning-center-models/json";
 import { Effect } from "effect";
 
@@ -236,6 +238,63 @@ export const commitScheduledPerson = (
     }
 
     return { success: true as const, data: { id: created.id } };
+  });
+
+/** Each date of a trade, as the replacement it is. */
+const tradedDates = ({
+  first,
+  second,
+  ...position
+}: ScheduleTradeInput): readonly [ScheduleAssignInput, ScheduleAssignInput] => [
+  { ...position, ...first, oneOff: false },
+  { ...position, ...second, oneOff: false },
+];
+
+/** Checks both dates before either changes. */
+export const prepareTrade = (
+  input: ScheduleTradeInput
+): Effect.Effect<
+  readonly [ScheduleAssignmentPreparation, ScheduleAssignmentPreparation],
+  ApplicationFault,
+  PlanningCenterCatalog | PlanningCenterPeople
+> => {
+  const [first, second] = tradedDates(input);
+  return Effect.all([
+    prepareScheduledPerson(first),
+    prepareScheduledPerson(second),
+  ]);
+};
+
+/** Changes the first date, then the second, and says so when only the first changed. */
+export const commitTrade = (
+  input: ScheduleTradeInput,
+  [firstTarget, secondTarget]: readonly [
+    ScheduleAssignmentPreparation,
+    ScheduleAssignmentPreparation,
+  ]
+): Effect.Effect<
+  { readonly success: true },
+  ApplicationFault,
+  | PlanningCenterAccess
+  | PlanningCenterCatalog
+  | PlanningCenterPeople
+  | RequestContext
+  | Server
+> =>
+  Effect.gen(function* commitBothDates() {
+    const [first, second] = tradedDates(input);
+    yield* commitScheduledPerson(first, firstTarget);
+    yield* commitScheduledPerson(second, secondTarget).pipe(
+      Effect.catch((error) =>
+        Effect.fail(
+          new Conflict({
+            message: `Only the first date was traded. ${error.message}`.trim(),
+            reason: HALF_TRADED,
+          })
+        )
+      )
+    );
+    return { success: true as const };
   });
 
 export const updateScheduledPersonStatus = (

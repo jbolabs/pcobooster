@@ -70,7 +70,6 @@ import { RosterConflictLine } from "@/components/schedule/roster-conflict-line";
 import { TeamRosterSkeleton } from "@/components/schedule/schedule-skeletons";
 import { UnsentNotificationMark } from "@/components/schedule/scheduling-notification-mark";
 import { SeatPicker } from "@/components/schedule/seat-picker";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { teamRosterLayoutClassNames } from "@/components/schedule/team-roster-layout";
 import type { TeamRosterLayout } from "@/components/schedule/team-roster-layout";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
@@ -112,6 +111,7 @@ import {
   reorderLineupColumnIds,
 } from "@/lib/lineup-column-order";
 import { ReplayMask } from "@/lib/replay-mask";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 import {
   sortableDropAnimation,
