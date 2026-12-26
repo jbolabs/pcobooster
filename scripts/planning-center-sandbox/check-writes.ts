@@ -83,9 +83,7 @@ const { outcomes } = await runWriteCheck({
     ? await readCredentials("sandbox")
     : { applicationId: "stand-in", secret: "stand-in" },
   viewerCredentials: await readViewer(),
-  transport: real
-    ? globalThis.fetch
-    : makeStandIn({ removalReopensSpot: false }).fetch,
+  transport: real ? globalThis.fetch : makeStandIn().fetch,
   spacingMs: real ? REAL_SPACING_MS : 0,
   pause: real && args.has("--signups") ? waitForPerson : null,
   report: (outcome) => {

@@ -881,6 +881,29 @@ const songLeader: Step = {
   },
 };
 
+const positionLeads: Step = {
+  name: "Can a position lead a song, with nobody named?",
+  run: async (context) => {
+    const { church } = context;
+    const { id } = await songItem(context);
+    const path = `${planPath(context)}/items/${id}/item_assignments`;
+    const { status: code, data } = await church.write("POST", path, {
+      type: "ItemAssignment",
+      attributes: {
+        assignable_type: "TeamPosition",
+        assignable_id: sandboxPositions.keys,
+      },
+    });
+    if (data === null) {
+      return answered(`No. Planning Center answered ${code}.`);
+    }
+    const removed = await church.write("DELETE", `${path}/${data.id}`);
+    return answered(
+      `Yes (${code}). Taking it off again answered ${removed.status}.`
+    );
+  },
+};
+
 const blockSomeoneElse: Step = {
   name: "Can a leader block a day for someone else?",
   run: async ({ church, place }) => {
@@ -1089,6 +1112,7 @@ export const steps: readonly Step[] = [
   swapSong,
   swapKeeps,
   songLeader,
+  positionLeads,
   blockSomeoneElse,
   reminders,
   lastSung,

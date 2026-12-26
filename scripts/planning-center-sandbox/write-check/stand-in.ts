@@ -36,8 +36,6 @@ export const standInViewer = {
 const VIEWER_AUTHORIZATION = `Basic ${Buffer.from(`${standInViewer.applicationId}:${standInViewer.secret}`).toString("base64")}`;
 
 export interface Behavior {
-  /** Unscheduling someone puts their open spot back. */
-  readonly removalReopensSpot: boolean;
   /** A write Planning Center accepts and then ignores, by the end of its path. */
   readonly ignoredWrite?: string;
   /** The organization the credential belongs to. */
@@ -111,7 +109,7 @@ const SERVICE_TYPE_ID = "1700001";
 const BAND_ID = "7100001";
 const FIRST_PLAN_DAY = "2027-02-21";
 
-export const makeStandIn = (behavior: Behavior): StandIn => {
+export const makeStandIn = (behavior: Behavior = {}): StandIn => {
   const rows = new Map<string, Row>();
   const writes: string[] = [];
   let lastId = 9_000_000;
@@ -483,7 +481,7 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
 
   const remove = (row: Row): void => {
     rows.delete(`${row.type}:${row.id}`);
-    if (row.type === "PlanPerson" && behavior.removalReopensSpot) {
+    if (row.type === "PlanPerson") {
       changeSpots(row, 1);
     }
     for (const child of all("Item", relationName(row.type), row.id)) {
@@ -558,6 +556,12 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     }
     if (row === undefined) {
       return new Response(null, { status: 404 });
+    }
+    if (row.type === "NeededPosition" && body.relationships?.time) {
+      return Response.json(
+        { errors: [{ detail: "time_id cannot be assigned" }] },
+        { status: 422 }
+      );
     }
     if (!ignored) {
       apply(row, body);
