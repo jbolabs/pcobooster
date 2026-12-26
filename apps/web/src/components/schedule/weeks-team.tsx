@@ -25,11 +25,16 @@ export const WeeksTeam = ({
   serviceTypeId,
   team,
   weeks,
+  folded,
+  onFold,
   renderCell,
 }: {
   serviceTypeId: string;
   team: WeeksGridTeam;
   weeks: readonly WeekPlan[];
+  folded: boolean;
+  /** Folds the team or opens it again; absent while it has to stay open. */
+  onFold: (() => void) | undefined;
   renderCell: (cell: {
     week: WeekPlan;
     position: TeamPosition | null;
@@ -48,7 +53,7 @@ export const WeeksTeam = ({
     serviceTypeId,
     teamId: team.teamId,
     weeks,
-    onScreen: beenOnScreen,
+    onScreen: beenOnScreen && !folded,
   });
   const coverOf = useScarceCover(serviceTypeId, team.teamId, query.data);
   const conflicts = weeks.map((week) =>
@@ -97,10 +102,12 @@ export const WeeksTeam = ({
         teamId={team.teamId}
         teamName={team.teamName}
         weeks={weeks}
+        folded={folded}
+        onFold={onFold}
         query={query}
       />
-      {rows.map((row) => renderRow(row, false))}
-      {usuallyOpenCount === 0 ? null : (
+      {folded ? null : rows.map((row) => renderRow(row, false))}
+      {folded || usuallyOpenCount === 0 ? null : (
         <tr>
           <td
             colSpan={weeks.length + 1}
@@ -118,7 +125,7 @@ export const WeeksTeam = ({
           </td>
         </tr>
       )}
-      {showsUsuallyOpen
+      {showsUsuallyOpen && !folded
         ? usuallyOpenRows.map((row) => renderRow(row, true))
         : null}
     </tbody>

@@ -72,6 +72,18 @@ export const APP_SHORTCUTS = [
   },
 ] as const;
 
+/** Weeks: around the grid from whatever has focus in it. */
+export const WEEKS_SHORTCUTS = [
+  { id: "weeks.next", label: "Next week", binding: "ArrowRight" },
+  { id: "weeks.previous", label: "Previous week", binding: "ArrowLeft" },
+  { id: "weeks.down", label: "Row below", binding: "ArrowDown" },
+  { id: "weeks.up", label: "Row above", binding: "ArrowUp" },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  binding: RegisterableHotkey;
+}[];
+
 /** Takes back the last change to a plan's order or its times. */
 export const UNDO_HOTKEY = "Mod+Z" satisfies RegisterableHotkey;
 

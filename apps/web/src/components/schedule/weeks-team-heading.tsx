@@ -5,19 +5,23 @@ import type {
   FilledPositionPerson,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
+import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
 import { cn } from "cn";
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 import type { Ref } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
 import { TradeWeeks } from "@/components/schedule/trade-weeks-dialog";
+import { WeekCountsLine } from "@/components/schedule/week-counts";
 import {
   positionColumnWidth,
   weekColumnWidth,
 } from "@/components/schedule/weeks-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Item } from "@/components/ui/item";
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
@@ -200,13 +204,34 @@ const AwayPeople = ({
   );
 };
 
-/** A team's name, with how many of its people are blocked out each week. */
+/** What a folded team still needs each week. */
+const FoldedWeeks = ({
+  teamId,
+  weeks,
+}: {
+  teamId: string;
+  weeks: readonly WeekPlan[];
+}) =>
+  weeks.map(({ plan, groups = [] }) => (
+    <td
+      key={plan.id}
+      className={`${headingClassName} ${weekColumnWidth} text-muted-foreground px-2.5 text-xs tabular-nums`}
+    >
+      <WeekCountsLine
+        counts={countWeek(groups.filter((group) => group.teamId === teamId))}
+      />
+    </td>
+  ));
+
+/** A team's name, which folds it, with how many of its people are blocked out each week. */
 export const WeeksTeamHeading = ({
   ref,
   serviceTypeId,
   teamId,
   teamName,
   weeks,
+  folded,
+  onFold,
   query,
   openingsQuery,
 }: {
@@ -215,11 +240,15 @@ export const WeeksTeamHeading = ({
   teamId: string;
   teamName: string;
   weeks: readonly WeekPlan[];
+  folded: boolean;
+  /** Folds the team or opens it again; absent while it has to stay open. */
+  onFold: (() => void) | undefined;
   query: ReturnType<typeof useTeamAway>;
   /** Who can take which position, where an empty week offers one. */
   openingsQuery?: ReturnType<typeof useTeamPositionPeople>;
 }) => {
   const orgTimeZone = useOrganizationTimeZone();
+  const nameId = useId();
   const awayFailure = loadFailureOf([query]);
   const failure =
     awayFailure ??
@@ -232,43 +261,74 @@ export const WeeksTeamHeading = ({
         className={`${headingClassName} ${positionColumnWidth} sticky left-0 z-10 px-3.5 py-2 text-left text-sm font-semibold`}
       >
         <span className="flex flex-wrap items-center justify-between gap-x-1">
-          {teamName}
-          <TradeWeeks
-            serviceTypeId={serviceTypeId}
-            teamId={teamId}
-            teamName={teamName}
-            awayQuery={query}
-          />
+          {onFold === undefined ? (
+            teamName
+          ) : (
+            <Item
+              size="row"
+              // The chevron sits in the margin, so the name lines up with those under it.
+              className="-my-1 -ml-3.5 w-auto pointer-fine:min-h-8"
+              render={
+                <button
+                  type="button"
+                  aria-expanded={!folded}
+                  aria-labelledby={nameId}
+                />
+              }
+              onClick={onFold}
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "text-muted-foreground -mr-2 -ml-1 size-3 shrink-0 opacity-60",
+                  folded && "-rotate-90"
+                )}
+              />
+              <span id={nameId}>{teamName}</span>
+            </Item>
+          )}
+          {folded ? null : (
+            <TradeWeeks
+              serviceTypeId={serviceTypeId}
+              teamId={teamId}
+              teamName={teamName}
+              awayQuery={query}
+            />
+          )}
         </span>
       </th>
-      {failure === null ? (
-        weeks.map((week) => {
-          const { plan } = week;
-          const people = query.data?.byPlanId.get(plan.id) ?? [];
-          return (
-            <td
-              key={plan.id}
-              className={`${headingClassName} ${weekColumnWidth}`}
-            >
-              {isWaiting(query) ? (
-                <Skeleton variant="text" className="mx-2.5 h-3 w-10" />
-              ) : null}
-              {people.length === 0 ? null : (
-                <AwayPeople
-                  serviceTypeId={serviceTypeId}
-                  teamId={teamId}
-                  teamName={teamName}
-                  week={week}
-                  people={people}
-                  conflictIds={
-                    new Set(weekConflicts(query.data, week, orgTimeZone).keys())
-                  }
-                />
-              )}
-            </td>
-          );
-        })
-      ) : (
+      {folded ? <FoldedWeeks teamId={teamId} weeks={weeks} /> : null}
+      {folded || failure !== null
+        ? null
+        : weeks.map((week) => {
+            const { plan } = week;
+            const people = query.data?.byPlanId.get(plan.id) ?? [];
+            return (
+              <td
+                key={plan.id}
+                className={`${headingClassName} ${weekColumnWidth}`}
+              >
+                {isWaiting(query) ? (
+                  <Skeleton variant="text" className="mx-2.5 h-3 w-10" />
+                ) : null}
+                {people.length === 0 ? null : (
+                  <AwayPeople
+                    serviceTypeId={serviceTypeId}
+                    teamId={teamId}
+                    teamName={teamName}
+                    week={week}
+                    people={people}
+                    conflictIds={
+                      new Set(
+                        weekConflicts(query.data, week, orgTimeZone).keys()
+                      )
+                    }
+                  />
+                )}
+              </td>
+            );
+          })}
+      {folded || failure === null ? null : (
         <td colSpan={weeks.length} className={`${headingClassName} px-3`}>
           <InlineRetry
             label={
