@@ -187,23 +187,46 @@ const PlanNotes = ({
   );
 };
 
-const NewPlanHeader = () => {
+const NewPlanHeader = ({
+  picksSource = false,
+  onBack,
+}: {
+  /** Whether the list of plans to start from is open. */
+  picksSource?: boolean;
+  /** Leaves that list. */
+  onBack?: () => void;
+}) => {
   const router = useRouter();
   return (
     <Stack.Screen
       options={{
-        title: "New plan",
-        unstable_headerLeftItems: () => [],
-        unstable_headerRightItems: () => [
-          {
-            type: "button",
-            label: "Close",
-            icon: { type: "sfSymbol", name: "xmark" },
-            onPress: () => {
-              router.back();
-            },
-          },
-        ],
+        title: picksSource ? "Start from" : "New plan",
+        unstable_headerLeftItems: () =>
+          picksSource
+            ? [
+                {
+                  type: "button",
+                  label: "Back",
+                  icon: { type: "sfSymbol", name: "chevron.backward" },
+                  onPress: () => {
+                    onBack?.();
+                  },
+                },
+              ]
+            : [],
+        unstable_headerRightItems: () =>
+          picksSource
+            ? []
+            : [
+                {
+                  type: "button",
+                  label: "Close",
+                  icon: { type: "sfSymbol", name: "xmark" },
+                  onPress: () => {
+                    router.back();
+                  },
+                },
+              ],
       }}
     />
   );
@@ -321,102 +344,105 @@ const NewPlanForm = ({
     }
   };
 
-  if (picksSource) {
-    return (
-      <SourcePicker
+  return (
+    <>
+      <NewPlanHeader
         onBack={() => {
           setPicksSource(false);
         }}
-        onSelect={(nextSource) => {
-          choose({ source: nextSource });
-          setPicksSource(false);
-        }}
-        selected={ready ? source : undefined}
-        sources={sources}
+        picksSource={picksSource}
       />
-    );
-  }
-
-  return (
-    <>
-      {/* With the form, so it takes the title back from the list of plans to start from. */}
-      <NewPlanHeader />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        style={styles.root}
-        testID="new-plan"
-      >
-        <View style={styles.section}>
-          <SurfaceCard>
-            <PlanFields
-              count={count}
-              day={day}
-              onCount={(nextCount) => {
-                choose({ count: nextCount });
-              }}
-              onDay={(nextDay) => {
-                choose({ day: nextDay });
-              }}
-              onServiceType={(nextId) => {
-                setServiceTypeId(nextId);
-                setChoices({});
-                setFailure(null);
-              }}
-              onOpenSources={() => {
-                setPicksSource(true);
-              }}
-              serviceTypeId={serviceTypeId}
-              sourceName={ready ? described.name : null}
-              serviceTypes={serviceTypes}
+      <View accessibilityElementsHidden={picksSource} style={styles.root}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.root}
+          testID="new-plan"
+        >
+          <View style={styles.section}>
+            <SurfaceCard>
+              <PlanFields
+                count={count}
+                day={day}
+                onCount={(nextCount) => {
+                  choose({ count: nextCount });
+                }}
+                onDay={(nextDay) => {
+                  choose({ day: nextDay });
+                }}
+                onServiceType={(nextId) => {
+                  setServiceTypeId(nextId);
+                  setChoices({});
+                  setFailure(null);
+                }}
+                onOpenSources={() => {
+                  setPicksSource(true);
+                }}
+                serviceTypeId={serviceTypeId}
+                sourceName={ready ? described.name : null}
+                serviceTypes={serviceTypes}
+              />
+            </SurfaceCard>
+            <PlanNotes
+              copiesFrom={ready && source !== null ? described.day : undefined}
+              days={days}
+              isTaken={plannedDays.includes(day)}
             />
-          </SurfaceCard>
-          <PlanNotes
-            copiesFrom={ready && source !== null ? described.day : undefined}
-            days={days}
-            isTaken={plannedDays.includes(day)}
-          />
-        </View>
-        {sources.history.error === null ? null : (
-          <ReadStatus
-            error={sources.history.error}
-            retry={() => {
-              void sources.history.refetch();
+          </View>
+          {sources.history.error === null ? null : (
+            <ReadStatus
+              error={sources.history.error}
+              retry={() => {
+                void sources.history.refetch();
+              }}
+            />
+          )}
+        </ScrollView>
+        {offersSpots ? (
+          <UsualSpotsField
+            disabled={isPending}
+            onToggle={() => {
+              setChoices({ ...choices, opensSpots: !opensSpots });
             }}
+            selected={opensSpots}
+            usual={usual}
           />
+        ) : null}
+        {failure === null ? null : (
+          <View accessibilityRole="alert" style={styles.notes}>
+            <AppText color={colors.destructive} font="meta">
+              {failure}
+            </AppText>
+          </View>
         )}
-      </ScrollView>
-      {offersSpots ? (
-        <UsualSpotsField
-          disabled={isPending}
-          onToggle={() => {
-            setChoices({ ...choices, opensSpots: !opensSpots });
-          }}
-          selected={opensSpots}
-          usual={usual}
-        />
-      ) : null}
-      {failure === null ? null : (
-        <View accessibilityRole="alert" style={styles.notes}>
-          <AppText color={colors.destructive} font="meta">
-            {failure}
-          </AppText>
-        </View>
-      )}
-      <BottomActionBar
-        fadesContent={failure === null && !offersSpots}
-        actions={[
-          {
-            title: createTitle(count, openingOn),
-            onPress: () => {
-              void create();
+        <BottomActionBar
+          fadesContent={failure === null && !offersSpots}
+          actions={[
+            {
+              title: createTitle(count, openingOn),
+              onPress: () => {
+                void create();
+              },
+              disabled: !ready,
+              isBusy: isPending,
+              testID: "new-plan-create",
             },
-            disabled: !ready,
-            isBusy: isPending,
-            testID: "new-plan-create",
-          },
-        ]}
-      />
+          ]}
+        />
+      </View>
+      {/* Over the form, not instead of it: its fields have no height until they are laid out again. */}
+      {picksSource ? (
+        <View style={StyleSheet.absoluteFill}>
+          <SourcePicker
+            onSelect={(nextSource) => {
+              choose({ source: nextSource });
+              setPicksSource(false);
+            }}
+            selected={ready ? source : undefined}
+            sources={sources}
+          />
+        </View>
+      ) : null}
     </>
   );
 };

@@ -1,4 +1,3 @@
-import { Stack } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -36,12 +35,10 @@ export const SourcePicker = ({
   sources,
   selected,
   onSelect,
-  onBack,
 }: {
   sources: PlanSources;
   selected: PlanSource | undefined;
   onSelect: (source: PlanSource) => void;
-  onBack: () => void;
 }) => {
   const [search, setSearch] = useState("");
   return (
@@ -51,20 +48,6 @@ export const SourcePicker = ({
       keyboardVerticalOffset={SHEET_TOP}
       style={styles.root}
     >
-      <Stack.Screen
-        options={{
-          title: "Start from",
-          unstable_headerLeftItems: () => [
-            {
-              type: "button",
-              label: "Back",
-              icon: { type: "sfSymbol", name: "chevron.backward" },
-              onPress: onBack,
-            },
-          ],
-          unstable_headerRightItems: () => [],
-        }}
-      />
       <ScrollView
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
