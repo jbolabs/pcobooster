@@ -13,6 +13,7 @@ import { dateChangeTo } from "@pcobooster/planning-center-models/date-changes";
 import type { DateChange } from "@pcobooster/planning-center-models/date-changes";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { openSlotCount } from "@pcobooster/planning-center-models/open-seats";
 import { canTakeOver } from "@pcobooster/planning-center-models/person-openings";
 import type {
   FilledPositionPerson,
@@ -33,6 +34,7 @@ import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import type { WeekPlan } from "@/hooks/use-weeks";
 import { ReplayMask } from "@/lib/replay-mask";
 import { changeDate } from "@/lib/schedule/change-date";
+import { moveOnPlan } from "@/lib/schedule/move-on-plan";
 import { replaceWithUndo } from "@/lib/schedule/unschedule-with-undo";
 import { canReplaceOn } from "@/lib/schedule/upcoming";
 
@@ -91,8 +93,23 @@ const changeFor = (
   });
 };
 
+/** Whether someone can be dropped on another open position of their team the same day. */
+const canMoveTo = (
+  { week: from, position: held, person: { personId } }: DraggedPerson,
+  { week, position }: WeekSpot,
+  person: FilledPositionPerson | null
+): boolean =>
+  person === null &&
+  week.plan.id === from.plan.id &&
+  position.teamId === held.teamId &&
+  position.id !== held.id &&
+  openSlotCount(position) > 0 &&
+  canReplaceOn({ dateKey: week.dateKey, position }) &&
+  position.filledPeople?.some((filled) => filled.personId === personId) !==
+    true;
+
 /**
- * Lets a mouse drag someone's week to another date or person inside this. Everyone else, and
+ * Lets a mouse drag someone's week to another date, position or person inside this. Everyone else, and
  * everyone on a phone, has the Replace window for the same thing.
  */
 export const WeeksDrag = ({
@@ -225,7 +242,10 @@ const useChangeDate = () => {
   };
 };
 
-/** Somewhere to drop someone: on `person` to trade dates, or on the open spot when it is null. */
+/**
+ * Somewhere to drop someone: on `person` to trade dates, or on the open spot, that day or another,
+ * when it is null.
+ */
 export const WeekDrop = ({
   spot,
   person,
@@ -235,23 +255,40 @@ export const WeekDrop = ({
   person: FilledPositionPerson | null;
   children: ReactNode;
 }) => {
+  const queryClient = useQueryClient();
   const change = useChangeDate();
   const state = use(WeeksDragContext);
   const dragged = state?.dragged ?? null;
-  const dateChange =
-    state === null || dragged === null
+  const dropFor = (): (() => void) | null => {
+    if (state === null || dragged === null) {
+      return null;
+    }
+    const { serviceTypeId, groupsByPlanId } = state;
+    if (canMoveTo(dragged, spot, person)) {
+      return () => {
+        void moveOnPlan(
+          queryClient,
+          {
+            serviceTypeId,
+            planId: dragged.week.plan.id,
+            from: dragged.position,
+            person: dragged.person,
+          },
+          spot.position
+        );
+      };
+    }
+    const dateChange = changeFor(dragged, spot, person, groupsByPlanId);
+    return dateChange === null
       ? null
-      : changeFor(dragged, spot, person, state.groupsByPlanId);
+      : () => {
+          change(serviceTypeId, dragged, dateChange);
+        };
+  };
   return (
     <DropArea
       id={`${spot.week.plan.id}:${spot.position.id}:${person?.planPersonId ?? "open"}`}
-      onDrop={
-        state === null || dragged === null || dateChange === null
-          ? null
-          : () => {
-              change(state.serviceTypeId, dragged, dateChange);
-            }
-      }
+      onDrop={dropFor()}
     >
       {children}
     </DropArea>

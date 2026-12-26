@@ -48,12 +48,10 @@ import { selectionPickerSectionTitleClass } from "@/components/ui/selection-pick
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useServiceTypePositions } from "@/hooks/use-service-type-positions";
 import { ReplayMask } from "@/lib/replay-mask";
+import { moveOnPlan } from "@/lib/schedule/move-on-plan";
 import { saveAssignment } from "@/lib/schedule/save-assignment";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
-import {
-  moveWithUndo,
-  unscheduleWithUndo,
-} from "@/lib/schedule/unschedule-with-undo";
+import { unscheduleWithUndo } from "@/lib/schedule/unschedule-with-undo";
 import { canReplaceOn } from "@/lib/schedule/upcoming";
 
 interface PlanPersonEditDialogProps {
@@ -453,21 +451,19 @@ export const PlanPersonEditDialog = ({
             },
     });
     if (draft.moveTo !== null && timesOwner !== null) {
-      void moveWithUndo(
+      void moveOnPlan(
         queryClient,
         {
-          planPersonId,
-          personId: timesOwner.personId,
-          to: {
-            serviceTypeId: timesOwner.serviceTypeId,
-            planId: timesOwner.planId,
-            teamId,
-            teamName: details.teamName,
-            positionId: draft.moveTo.id,
-            positionName: draft.moveTo.name,
+          serviceTypeId: timesOwner.serviceTypeId,
+          planId: timesOwner.planId,
+          from: { teamId, teamName: details.teamName },
+          person: {
+            planPersonId,
+            personId: timesOwner.personId,
+            name: person.name,
           },
         },
-        person.name
+        draft.moveTo
       );
     }
   };
