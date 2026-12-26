@@ -1,3 +1,4 @@
+import { AlreadyScheduled } from "@pcobooster/contracts/faults/already-scheduled";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -64,6 +65,10 @@ export const addWithUndo = async (
     }
     return true;
   } catch (error) {
+    // Where the list shows them, it is already right.
+    if (error instanceof AlreadyScheduled && !announce) {
+      return true;
+    }
     toast.error(
       error instanceof Error
         ? formatScheduleClientError(error)
