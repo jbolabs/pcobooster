@@ -626,7 +626,8 @@ export default class TransportStackFixture extends Cloudflare.Worker<TransportSt
           featureFlags: fixtureFeatureFlags,
         });
         return { server, db, secret: authContext.secret };
-      })
+      }),
+      { keepAlive: waitUntilAfterDisconnect }
     );
     /** A user with two Planning Center accounts and a session, as native sign-in leaves them. */
     const seedSession = Effect.gen(function* seed() {
