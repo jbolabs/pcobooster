@@ -52,13 +52,6 @@ export class PlanningCenterCatalogService {
     this.caches = caches;
   }
 
-  getTeam(teamId: string): Effect.Effect<PCResource, PlanningCenterError> {
-    return Effect.map(
-      this.core.fetch(`/services/v2/teams/${teamId}`),
-      (response) => response.data
-    );
-  }
-
   /** Root Services `Organization` (account settings include `time_zone`). */
   getOrganization(): Effect.Effect<PCResource, PlanningCenterError> {
     return Effect.flatMap(

@@ -29,6 +29,7 @@
     "sandbox:plan": "bun run secrets:run sandbox -- bun alchemy deploy alchemy.sandbox.ts --stage sandbox --dry-run --no-input",
     "sandbox:apply": "bun run secrets:run sandbox -- bun alchemy deploy alchemy.sandbox.ts --stage sandbox --no-input --yes",
     "sandbox:check-writes": "bun scripts/planning-center-sandbox/check-writes.ts",
+    "pc:check-addresses": "bun run secrets:dev bun scripts/check-pc-addresses.ts",
     "pc:check-contracts": "bun run secrets:dev bun scripts/check-pc-contracts.ts",
     "check": "bun run lint:no-long-dashes && ultracite check --max-warnings 0",
     "fix": "ultracite fix",
