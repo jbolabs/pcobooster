@@ -1,8 +1,7 @@
 import { unansweredPeople } from "@pcobooster/planning-center-models/people-to-check";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { unansweredText } from "@pcobooster/planning-center-models/unanswered-text";
 import { describe, expect, it } from "vitest";
-
-import { unansweredText } from "@/lib/schedule/unanswered-text";
 
 const plan = (planId: string, positionName: string, names: string[]) => ({
   planId,

@@ -104,6 +104,7 @@
     "./earlier-plays": "./src/earlier-plays.ts",
     "./songs-ready": "./src/songs-ready.ts",
     "./recent-sets": "./src/recent-sets.ts",
+    "./unanswered-text": "./src/unanswered-text.ts",
     "./usual-length": "./src/usual-length.ts",
     "./usual-staffing": "./src/usual-staffing.ts",
     "./weeks-grid": "./src/weeks-grid.ts",

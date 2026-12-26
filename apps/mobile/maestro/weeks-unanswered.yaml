@@ -1,0 +1,28 @@
+appId: com.pcobooster.ios
+---
+# Services fixture: from Weeks to who hasn't responded, and into one of their requests.
+- extendedWaitUntil:
+    visible:
+      id: "weeks-link"
+    timeout: 60000
+- tapOn:
+    id: "weeks-link"
+- extendedWaitUntil:
+    visible:
+      id: "weeks-unanswered-link"
+    timeout: 60000
+- takeScreenshot: unanswered-weeks
+- tapOn:
+    id: "weeks-unanswered-link"
+- extendedWaitUntil:
+    visible:
+      id: "weeks-unanswered"
+    timeout: 30000
+- takeScreenshot: unanswered-list
+- tapOn:
+    id: "weeks-request-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Unschedule"
+    timeout: 30000
+- takeScreenshot: unanswered-person
