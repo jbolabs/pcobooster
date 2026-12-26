@@ -156,8 +156,8 @@ export const FeatureScene = ({
   /** The next scene carries the product on: ease back to the whole window to meet it. */
   handOff?: boolean;
   /**
-   * In the 4:5 feed, lays the replica out this wide and scales it into the same window,
-   * for pages whose columns would otherwise truncate their names.
+   * Outside portrait, lays the replica out this wide and scales it into the same window:
+   * wider fits more columns, narrower reads larger.
    */
   canvasWidth?: number;
   /**
@@ -172,8 +172,8 @@ export const FeatureScene = ({
   const base = useFeatureLayout();
   const format = useFormat();
   const layout =
-    // Only the 4:5 feed widens: portrait keeps the phone layout, landscape is already wide.
-    canvasWidth === undefined || format !== "feed"
+    // Portrait keeps the phone layout.
+    canvasWidth === undefined || format === "portrait"
       ? base
       : {
           ...base,

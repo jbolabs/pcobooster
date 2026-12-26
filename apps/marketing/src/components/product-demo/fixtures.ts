@@ -106,6 +106,7 @@ export const plan = {
   serviceType: "Sunday Services",
   title: "Morning gathering",
   when: "Sun, Oct 11, 2026",
+  series: "Open Hands",
 } as const;
 
 /** One plan on the Services list: a service type's plan on a calendar day. */
@@ -114,18 +115,13 @@ export interface DemoServicePlan {
   readonly serviceType: string;
   readonly title: string;
   readonly series: string | null;
-  /** The date tile's parts, as the product prints them. */
+  /** The date's parts, as the product prints them. */
   readonly month: string;
   readonly day: number;
   readonly weekday: string;
-  /** "In 3 days" and so on, for plans in the next two weeks. */
-  readonly relativeDay: string | null;
   /** The visitor is scheduled on it. */
   readonly scheduled: boolean;
 }
-
-/** The sample's "today": the Thursday before the sample plan. */
-export const DEMO_TODAY = { month: "Oct", day: 8 } as const;
 
 /** The plan the Services list opens, the sample plan itself. */
 export const SAMPLE_PLAN_ID = "sun-oct-11";
@@ -140,29 +136,26 @@ export const servicePlans: readonly DemoServicePlan[] = [
     month: "Oct",
     day: 8,
     weekday: "Thu",
-    relativeDay: "Today",
     scheduled: false,
   },
   {
     id: SAMPLE_PLAN_ID,
     serviceType: plan.serviceType,
     title: plan.title,
-    series: "Open Hands",
+    series: plan.series,
     month: "Oct",
     day: 11,
     weekday: "Sun",
-    relativeDay: "In 3 days",
     scheduled: true,
   },
   {
     id: "sun-oct-11-evening",
     serviceType: plan.serviceType,
     title: "Evening gathering",
-    series: "Open Hands",
+    series: plan.series,
     month: "Oct",
     day: 11,
     weekday: "Sun",
-    relativeDay: "In 3 days",
     scheduled: false,
   },
   {
@@ -173,7 +166,6 @@ export const servicePlans: readonly DemoServicePlan[] = [
     month: "Oct",
     day: 14,
     weekday: "Wed",
-    relativeDay: "In 6 days",
     scheduled: true,
   },
   {
@@ -184,29 +176,26 @@ export const servicePlans: readonly DemoServicePlan[] = [
     month: "Oct",
     day: 15,
     weekday: "Thu",
-    relativeDay: "In 7 days",
     scheduled: false,
   },
   {
     id: "sun-oct-18",
     serviceType: plan.serviceType,
     title: plan.title,
-    series: "Open Hands",
+    series: plan.series,
     month: "Oct",
     day: 18,
     weekday: "Sun",
-    relativeDay: "In 10 days",
     scheduled: true,
   },
   {
     id: "sun-oct-25",
     serviceType: plan.serviceType,
     title: plan.title,
-    series: "Open Hands",
+    series: plan.series,
     month: "Oct",
     day: 25,
     weekday: "Sun",
-    relativeDay: null,
     scheduled: false,
   },
 ];

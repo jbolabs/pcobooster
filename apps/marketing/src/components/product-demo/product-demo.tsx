@@ -9,7 +9,7 @@ import MusicNote03Icon from "@hugeicons/core-free-icons/MusicNote03Icon";
 import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
 import UsersIcon from "@hugeicons/core-free-icons/UsersIcon";
 import type { IconSvgElement } from "@hugeicons/react";
-import { ChevronLeft, ChevronRight, Menu, RotateCcw, X } from "lucide-react";
+import { ChevronLeft, Menu, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";
@@ -47,7 +47,7 @@ interface ViewEntry<Id extends DemoView> {
 const planViews: readonly ViewEntry<PlanViewId>[] = [
   { id: "overview", label: "Overview", icon: DashboardSquare01Icon },
   { id: "lineup", label: "Lineup", icon: Layout3ColumnIcon },
-  { id: "plan", label: "Plan", icon: ListMusicIcon },
+  { id: "plan", label: "Order", icon: ListMusicIcon },
   { id: "times", label: "Times", icon: Clock01Icon },
   { id: "brief", label: "Brief", icon: File01Icon },
 ];
@@ -74,11 +74,12 @@ const viewLabel = (view: DemoView) =>
         ?.label ?? "");
 
 const PlanTitle = () => (
-  <h2 className={styles["plan-heading"]}>
-    <strong>{plan.serviceType}</strong>
-    <span> / {plan.title}</span>
-    <span> / {plan.when}</span>
-  </h2>
+  <header className={styles["plan-heading"]}>
+    <h2>{plan.title}</h2>
+    <p>
+      {plan.when} · {plan.serviceType} · {plan.series}
+    </p>
+  </header>
 );
 
 const Sidebar = ({
@@ -127,6 +128,7 @@ const Sidebar = ({
       </ul>
     </nav>
     <div className={styles["sidebar-footer"]}>
+      <span className={styles["sample-badge"]}>Sample data</span>
       <DemoButton variant="nav" onClick={onToggleTheme}>
         <DemoIcon icon={dark ? Sun01Icon : Moon02Icon} />
         {dark ? "Light mode" : "Dark mode"}
@@ -139,30 +141,33 @@ const Sidebar = ({
   </aside>
 );
 
-/** The app shell's breadcrumb: the section, then the open chord chart. */
-const Crumbs = ({ view, songId }: { view: DemoView; songId: string | null }) =>
-  view === "songs" && songId !== null ? (
-    <span className={styles.crumbs}>
-      <DemoButton
-        variant="ghost"
-        onClick={() => {
-          navigateDemo({ songId: null });
-        }}
-      >
-        Songs
-      </DemoButton>
-      <ChevronRight className={styles["crumb-separator"]} aria-hidden />
-      <strong>Chord chart</strong>
-    </span>
-  ) : (
-    <span className={styles.crumbs}>
-      <strong>{viewLabel(view)}</strong>
-    </span>
-  );
+/** The way back from an open chord chart, where a plan has its tabs. */
+const ChartCrumbs = () => (
+  <DemoButton
+    variant="header-tab"
+    onClick={() => {
+      navigateDemo({ songId: null });
+    }}
+  >
+    <ChevronLeft className={styles["back-icon"]} aria-hidden />
+    Songs
+  </DemoButton>
+);
 
-/** The header's plan view tabs, with each view's icon beside its label. */
+/** The header's way back to Services, then the plan's views. */
 const PlanViewTabs = ({ view }: { view: DemoView }) => (
   <nav className={styles["header-tabs"]} aria-label="Plan views">
+    <DemoButton
+      variant="header-tab"
+      aria-label="Back to Services"
+      onClick={() => {
+        navigateDemo({ view: "services" });
+      }}
+    >
+      <ChevronLeft className={styles["back-icon"]} aria-hidden />
+      Services
+    </DemoButton>
+    <span className={styles["header-divider"]} aria-hidden />
     {planViews.map((entry) => (
       <DemoButton
         key={entry.id}
@@ -172,7 +177,6 @@ const PlanViewTabs = ({ view }: { view: DemoView }) => (
           navigateDemo({ view: entry.id });
         }}
       >
-        <DemoIcon icon={entry.icon} />
         {entry.label}
       </DemoButton>
     ))}
@@ -211,7 +215,15 @@ const PhoneHeader = ({
   <header className={styles["phone-header"]}>
     {isPlanView(view) ? (
       <>
-        <ChevronLeft className={styles.icon} aria-hidden />
+        <DemoButton
+          variant="icon"
+          aria-label="Back to Services"
+          onClick={() => {
+            navigateDemo({ view: "services" });
+          }}
+        >
+          <ChevronLeft className={styles.icon} aria-hidden />
+        </DemoButton>
         <div className={styles["phone-title"]}>
           <strong>{plan.title}</strong>
           <span>
@@ -314,6 +326,9 @@ const PhoneMenu = ({
   </nav>
 );
 
+const SongsPage = ({ songId }: { songId: string | null }) =>
+  songId === null ? <SongsView /> : <ChordChartView songId={songId} />;
+
 /** The full clickable replica: app shell, the plan's views, People, and Songs. */
 export const ProductDemo = () => {
   const { view, positionId, songId } = useDemoRoute();
@@ -327,14 +342,11 @@ export const ProductDemo = () => {
     <div className={`${styles.demo} ${dark ? "dark" : ""}`} data-demo-root="">
       <Sidebar view={view} dark={dark} onToggleTheme={toggleTheme} />
       <div className={styles.inset}>
-        <header className={styles.topbar}>
-          {isPlanView(view) ? (
-            <PlanViewTabs view={view} />
-          ) : (
-            <Crumbs view={view} songId={songId} />
-          )}
-          <span className={styles["sample-badge"]}>Sample data</span>
-        </header>
+        {isPlanView(view) || (view === "songs" && songId !== null) ? (
+          <header className={styles.topbar}>
+            {isPlanView(view) ? <PlanViewTabs view={view} /> : <ChartCrumbs />}
+          </header>
+        ) : null}
         <PhoneHeader
           view={view}
           menuOpen={phoneMenuOpen}
@@ -376,10 +388,7 @@ export const ProductDemo = () => {
           {view === "brief" ? <BriefView /> : null}
           {view === "services" ? <ServicesView /> : null}
           {view === "people" ? <PeopleView /> : null}
-          {view === "songs" && songId === null ? <SongsView /> : null}
-          {view === "songs" && songId !== null ? (
-            <ChordChartView songId={songId} />
-          ) : null}
+          {view === "songs" ? <SongsPage songId={songId} /> : null}
         </div>
       </div>
     </div>

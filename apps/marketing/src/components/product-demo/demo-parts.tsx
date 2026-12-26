@@ -60,6 +60,11 @@ export const PositionGlyph = ({ icon }: { icon: PositionIcon }) =>
     <DemoIcon icon={POSITION_ICONS[icon]} className={styles["position-icon"]} />
   );
 
+/** A page's name, which phones already show in their header. */
+export const PageTitle = ({ title }: { title: string }) => (
+  <h2 className={styles["page-title"]}>{title}</h2>
+);
+
 export type Tone = "confirmed" | "pending" | "declined";
 
 export const StatusDot = ({ tone, label }: { tone: Tone; label?: string }) => (

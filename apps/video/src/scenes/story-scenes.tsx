@@ -15,6 +15,7 @@ import { FeatureScene } from "../components/feature-scene";
 import { SavedToast } from "../components/saved-toast";
 import { useFormat } from "../lib/format";
 import type { Beat, Target } from "../lib/replica";
+import { PEOPLE_CANVAS_WIDTH } from "./product-scenes";
 
 import styles from "../../../marketing/src/components/product-demo/product-demo.module.css";
 
@@ -111,8 +112,8 @@ const SUNDAY_PLAN = css(
   '[aria-label="Sunday Services, Sun, Oct 11, 2026: you are scheduled"]'
 );
 const ON_THE_NAME = { x: 0.18, y: 0.32 } as const;
-const YOUR_SERVICES_AND_SUNDAY: Target = {
-  ...css(`.${styles["your-services"]}`),
+const SERVICES_AND_SUNDAY: Target = {
+  ...css('[aria-label="October 2026"]'),
   with: SUNDAY_PLAN,
 };
 
@@ -172,7 +173,7 @@ export const FillSundayScene = ({ duration }: { duration: number }) => {
       shots={[
         // The whole app first, sidebar and all, then in toward Sunday's row.
         { at: 0, duration: 1 },
-        { at: 30, target: YOUR_SERVICES_AND_SUNDAY, pad: 12, duration: 56 },
+        { at: 30, target: SERVICES_AND_SUNDAY, pad: 12, duration: 56 },
         // Sunday opens on the whole window, then a slow push in on its open spots.
         { at: openAt, beat: 1, duration: 1 },
         { at: openAt + 12, target: OPEN_SPOTS, pad: 16, beat: 1, duration: 78 },
@@ -485,7 +486,7 @@ export const KeyTransitionScene = ({ duration }: { duration: number }) => {
         { at: pickAt, target: PLAY_IN_KEY, click: true, travel: 22, beat: 1 },
       ]}
       shots={[
-        { at: 0, target: TRICKY_CHANGE, zoom: 1.8, duration: 1 },
+        { at: 0, target: STEADY_GROUND_ROW, duration: 1 },
         {
           at: openAt + 4,
           target: ROW_AND_PANEL,
@@ -497,7 +498,6 @@ export const KeyTransitionScene = ({ duration }: { duration: number }) => {
         {
           at: pickAt + 2,
           target: STEADY_GROUND_ROW,
-          zoom: 1.9,
           beat: 2,
           duration: 18,
         },
@@ -519,31 +519,11 @@ const section = (title: string): Target => ({
   text: title,
   closest: "section",
 });
-/**
- * The People page's three attention cards truncate names at the feed's 1000px canvas;
- * laid out at this width the names and the due list's "Last served 8 weeks ago" read in
- * full. Phone layouts stack the cards and ignore it.
- */
-const PEOPLE_CANVAS_WIDTH = 1320;
-/** Team health: the verdict, its four numbers, and how the serving is spread. */
-const HEALTH_CARD = css(`.${styles["health-card"]}`);
+/** Team health in three numbers. */
+const HEALTH_CARD = section("Teams you lead");
 const WAITING = section("Haven’t responded");
 const CHECK_IN = section("Check in");
 const DUE = section("Due for a slot");
-/**
- * Where each attention card sits in its frame, in native pixels from its centre. The feed
- * frames it under the whole health card, whose numbers back it up; landscape's shorter
- * window puts it at the top with the gap above it, so no row of the health card is cut.
- * Portrait stacks the cards and only pans.
- */
-const CARD_OFFSET_Y = { feed: -62, landscape: 26, portrait: 0 } as const;
-/**
- * The due card ends at the page's right edge, where the pan clamp holds the camera: pull
- * back past the clamp far enough to keep the window's scroll gutter out of frame.
- */
-const DUE_OFFSET_X = { feed: -96, landscape: -90, portrait: 0 } as const;
-/** Landscape's reply list sits by the sidebar: keep its cut-off footer links out of frame. */
-const WAITING_OFFSET_X = { feed: 0, landscape: 16, portrait: 0 } as const;
 /** At the foot of portrait's stack, just enough zoom to drop the health card's last row. */
 const LOWER_PORTRAIT_ZOOM = 1.03;
 
@@ -558,7 +538,6 @@ export const PeopleScene = ({ duration }: { duration: number }) => {
   const checkInAt = 160;
   const dueAt = 260;
   const lead = 4;
-  const offset = { y: CARD_OFFSET_Y[format] };
   return (
     <FeatureScene
       canvasWidth={PEOPLE_CANVAS_WIDTH}
@@ -592,28 +571,25 @@ export const PeopleScene = ({ duration }: { duration: number }) => {
           // Portrait's window already shows the reply list under the health card; it
           // holds there, and pans once, to the check-in and due lists below.
           target: format === "portrait" ? HEALTH_CARD : WAITING,
-          offset: { ...offset, x: WAITING_OFFSET_X[format] },
           duration: 26,
         },
         {
           at: checkInAt - lead,
           target: CHECK_IN,
-          offset,
           portraitZoom: LOWER_PORTRAIT_ZOOM,
           duration: 26,
         },
         {
           at: dueAt - lead,
           target: DUE,
-          offset: { ...offset, x: DUE_OFFSET_X[format] },
           portraitZoom: LOWER_PORTRAIT_ZOOM,
           duration: 26,
         },
       ]}
     >
-      {/* The phone layout scrolls inside its window, out of the camera's reach; the
-          stacked cards on their own let it pan down to each. */}
-      {format === "portrait" ? <PeopleShowcase /> : <ProductDemo />}
+      {/* The page scrolls inside its window, out of the camera's reach; its cards on
+          their own let it pan down to each. */}
+      <PeopleShowcase />
     </FeatureScene>
   );
 };

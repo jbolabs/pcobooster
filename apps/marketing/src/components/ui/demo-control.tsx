@@ -9,13 +9,13 @@ import styles from "./demo-control.module.css";
  */
 export type DemoButtonVariant =
   | "nav"
-  | "tab"
   | "team-header"
   | "roster-position"
   | "roster-row"
   | "row"
+  | "panel-row"
   | "icon"
-  | "outline"
+  | "add"
   | "status"
   | "menu-item"
   | "destructive-menu-item"
@@ -29,6 +29,7 @@ export type DemoButtonVariant =
   | "cover"
   | "length"
   | "chip"
+  | "key"
   | "icon-xs"
   | "insert"
   | "day";
@@ -88,15 +89,19 @@ export const DemoSwitch = ({
 export const DemoTextInput = ({
   label,
   labelHidden = false,
+  quiet = false,
   ...props
 }: Omit<ComponentProps<"input">, "type" | "className" | "style"> & {
   label: string;
   /** Keep the label for assistive technology only. */
   labelHidden?: boolean;
+  /** Plain text until hovered or focused, for fields on a row. */
+  quiet?: boolean;
 }) => (
   <label
     className={styles["text-field"]}
     data-label-hidden={labelHidden ? "" : undefined}
+    data-quiet={quiet ? "" : undefined}
   >
     <span>{label}</span>
     <input type="text" {...props} />
@@ -106,15 +111,25 @@ export const DemoTextInput = ({
 /** A native select with its label above, an optional control beside the label. */
 export const DemoSelect = ({
   label,
+  labelHidden = false,
+  quiet = false,
   accessory,
   options,
   ...props
 }: Omit<ComponentProps<"select">, "className" | "style" | "children"> & {
   label: string;
+  /** Keep the label for assistive technology only. */
+  labelHidden?: boolean;
+  /** Plain text until hovered or focused, for fields on a row. */
+  quiet?: boolean;
   accessory?: ReactNode;
   options: readonly { readonly value: string; readonly label: string }[];
 }) => (
-  <label className={styles["text-field"]}>
+  <label
+    className={styles["text-field"]}
+    data-label-hidden={labelHidden ? "" : undefined}
+    data-quiet={quiet ? "" : undefined}
+  >
     <span>
       {label}
       {accessory}
