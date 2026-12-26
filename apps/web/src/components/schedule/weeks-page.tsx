@@ -24,6 +24,7 @@ import {
   ReviewTeamSelect,
 } from "@/components/schedule/weeks-review-actions";
 import { WeeksTable } from "@/components/schedule/weeks-table";
+import type { FillPosition } from "@/components/schedule/weeks-team";
 import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
@@ -142,20 +143,30 @@ interface WeeksFill {
   weeks: readonly ReviewWeek[];
   /** The only team to fill; every team when null. */
   teamId: string | null;
+  /** The only position to fill; every one of the team's when null. */
+  position: FillPosition | null;
 }
 
 const seatsToFill = (fill: WeeksFill | null): readonly ReviewWeek[] => {
   if (fill === null) {
     return NOTHING_TO_REVIEW;
   }
-  const { weeks, teamId } = fill;
+  const { weeks, teamId, position } = fill;
   return teamId === null
     ? weeks
     : weeks.flatMap((week) => {
-        const seats = week.seats.filter((seat) => seat.teamId === teamId);
+        const seats = week.seats.filter(
+          (seat) =>
+            seat.teamId === teamId &&
+            (position === null || position.ids.has(seat.positionId))
+        );
         return seats.length === 0 ? [] : [{ ...week, seats }];
       });
 };
+
+/** Whether there are weeks and each shows the plan as it is now, not a saved copy. */
+const areCurrent = (weeks: readonly WeekPlan[]): boolean =>
+  weeks.length > 0 && weeks.every(({ current }) => current);
 
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
@@ -297,10 +308,7 @@ export const WeeksPage = ({
   );
   const fillable = openWeeks(weeks, controls.canScheduleTeam);
   const canSchedule =
-    view === "positions" &&
-    weeks.length > 0 &&
-    weeks.every(({ current }) => current) &&
-    controls.schedule;
+    controls.schedule && view === "positions" && areCurrent(weeks);
   const seatsFor = (planId: string, position: TeamPosition | null) =>
     reviewWeeks
       .find((week) => week.planId === planId)
@@ -308,10 +316,14 @@ export const WeeksPage = ({
         ({ teamId, positionId }) =>
           teamId === position?.teamId && positionId === position.id
       ) ?? [];
-  const startFill = (teamId: string | null) => {
+  const canFill = canSchedule && !isCounting;
+  const startFill = (
+    teamId: string | null,
+    position: FillPosition | null = null
+  ) => {
     reset();
     review.reset();
-    setFilling({ weeks: fillable, teamId });
+    setFilling({ weeks: fillable, teamId, position });
   };
   const startRepeat = (choice: Pick<WeeksRepeat, "rotation" | "teamId">) => {
     reset();
@@ -331,7 +343,7 @@ export const WeeksPage = ({
         serviceTypeId={serviceTypeId}
         view={view}
         weeks={weeks}
-        openCount={canSchedule && !isCounting ? countSeats(fillable) : 0}
+        openCount={canFill ? countSeats(fillable) : 0}
         canRepeat={canSchedule}
         emptyPlans={emptyWeeks(weeks, canSchedule)}
         review={
@@ -350,6 +362,7 @@ export const WeeksPage = ({
                 <ReviewTeamSelect
                   label="Team to fill"
                   teamId={filling.teamId}
+                  position={filling.position}
                   teams={teamsIn(filling.weeks)}
                   disabled={adding !== null}
                   onChange={startFill}
@@ -433,6 +446,11 @@ export const WeeksPage = ({
               added,
               failures,
               adding,
+              onFillPosition: canFill
+                ? (position) => {
+                    startFill(position.teamId, position);
+                  }
+                : undefined,
             }}
           />
         </PersonHighlightProvider>

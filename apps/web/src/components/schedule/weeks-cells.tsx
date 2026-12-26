@@ -43,6 +43,7 @@ import {
   CellSkeleton,
   MissingWeekCell,
 } from "@/components/schedule/weeks-skeletons";
+import type { FillPosition } from "@/components/schedule/weeks-team";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item } from "@/components/ui/item";
 import {
@@ -415,6 +416,8 @@ export interface WeeksFill {
   readonly added: ReadonlySet<string>;
   readonly failures: ReturnType<typeof useFillLineup>["failures"];
   readonly adding: string | null;
+  /** Fills one position in every week; absent where that isn’t possible. */
+  readonly onFillPosition?: (position: FillPosition) => void;
 }
 
 const ReviewedSeat = ({
