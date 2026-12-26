@@ -1,22 +1,29 @@
-/** A small real PDF with one page per entry, each line of text drawn below the last. */
+/** A small real PDF: each page is lines of text, or drawing operators for a page without any. */
 const LINE_HEIGHT = 16;
 const FIRST_PAGE_OBJECT = 4;
 
+type PdfPage = readonly string[] | { readonly draw: string };
+
+const contentOf = (page: PdfPage): string =>
+  "draw" in page
+    ? page.draw
+    : page
+        .map(
+          (line, row) =>
+            `BT /F1 12 Tf 72 ${720 - row * LINE_HEIGHT} Td (${line}) Tj ET`
+        )
+        .join("\n");
+
 export const pdfWithPages = (
-  pages: readonly (readonly string[])[]
+  pages: readonly PdfPage[]
 ): Uint8Array<ArrayBuffer> => {
   const kids = pages.map((_, index) => `${FIRST_PAGE_OBJECT + index * 2} 0 R`);
   const objects = [
     "<</Type/Catalog/Pages 2 0 R>>",
     `<</Type/Pages/Count ${pages.length}/Kids[${kids.join(" ")}]>>`,
     "<</Type/Font/Subtype/Type1/BaseFont/Courier>>",
-    ...pages.flatMap((lines, index) => {
-      const content = lines
-        .map(
-          (line, row) =>
-            `BT /F1 12 Tf 72 ${720 - row * LINE_HEIGHT} Td (${line}) Tj ET`
-        )
-        .join("\n");
+    ...pages.flatMap((page, index) => {
+      const content = contentOf(page);
       return [
         `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents ${FIRST_PAGE_OBJECT + index * 2 + 1} 0 R>>`,
         `<</Length ${content.length}>>stream\n${content}\nendstream`,

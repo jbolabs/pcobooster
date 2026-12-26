@@ -80,7 +80,11 @@ const serving =
 const read = async (
   resource: PCResource,
   body: BodyInit,
-  options: { fileId?: string; fromPage?: number } = {}
+  options: {
+    fileId?: string;
+    fromPage?: number;
+    asPicture?: boolean;
+  } = {}
 ) =>
   await Effect.runPromise(
     readSongFile(
@@ -173,11 +177,14 @@ describe(readSongFile, () => {
         pdfWithPages([["Verse 1", "C        F", "Lead me by still waters"]])
       )
     ).resolves.toStrictEqual({
-      name: "Still Waters.pdf",
-      totalPages: 1,
-      pages: [{ page: 1, text: "Verse 1\nC F\nLead me by still waters" }],
-      nextPage: null,
-      note: null,
+      answer: {
+        name: "Still Waters.pdf",
+        totalPages: 1,
+        pages: [{ page: 1, text: "Verse 1\nC F\nLead me by still waters" }],
+        nextPage: null,
+        note: null,
+      },
+      picture: null,
     });
   });
 
@@ -186,8 +193,8 @@ describe(readSongFile, () => {
       Array.from({ length: 10 }, (_, index) => [`Song ${index + 1}`])
     );
 
-    const first = await read(chart, songbook);
-    const rest = await read(chart, songbook, { fromPage: 9 });
+    const { answer: first } = await read(chart, songbook);
+    const { answer: rest } = await read(chart, songbook, { fromPage: 9 });
 
     expect([
       first.totalPages,
@@ -204,18 +211,53 @@ describe(readSongFile, () => {
     );
   });
 
-  it("says a scan has no text instead of answering with nothing", async () => {
-    const scanned = await read(chart, pdfWithPages([[]]));
+  it("sends a scan's pages as pictures, one per answer", async () => {
+    const scan = pdfWithPages([
+      ["Still Waters"],
+      { draw: "0 0 612 792 re f" },
+      { draw: "0 0 612 792 re f" },
+    ]);
 
-    expect(scanned.note).toBe(
-      "Pages without text are pictures, usually a scan, and can't be read here."
+    const first = await read(chart, scan);
+    const second = await read(chart, scan, { fromPage: 3 });
+
+    expect(first.answer).toStrictEqual({
+      name: "Still Waters.pdf",
+      totalPages: 3,
+      pages: [
+        { page: 1, text: "Still Waters" },
+        { page: 2, text: "" },
+      ],
+      nextPage: 3,
+      note: "Page 2 is attached as a picture.",
+    });
+    expect(first.picture?.subarray(1, 4)).toStrictEqual(
+      new TextEncoder().encode("PNG")
+    );
+    expect(second.answer.nextPage).toBeNull();
+    expect(second.answer.note).toBe("Page 3 is attached as a picture.");
+  });
+
+  it("shows a page with text as a picture when asked", async () => {
+    const { answer, picture } = await read(
+      chart,
+      pdfWithPages([["C        F", "Lead me by still waters"]]),
+      { asPicture: true }
+    );
+
+    expect(answer.pages).toStrictEqual([
+      { page: 1, text: "C F\nLead me by still waters" },
+    ]);
+    expect(answer.note).toBe("Page 1 is attached as a picture.");
+    expect(picture?.subarray(1, 4)).toStrictEqual(
+      new TextEncoder().encode("PNG")
     );
   });
 
   it("reads a plain text chart", async () => {
-    const { pages } = await read(chordPro, "{title: Still}\r\n[C]Lead me\r\n");
+    const { answer } = await read(chordPro, "{title: Still}\r\n[C]Lead me\r\n");
 
-    expect(pages).toStrictEqual([
+    expect(answer.pages).toStrictEqual([
       { page: 1, text: "{title: Still}\n[C]Lead me" },
     ]);
   });

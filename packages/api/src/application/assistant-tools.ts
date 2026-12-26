@@ -136,6 +136,12 @@ export const readSongFileInput = Schema.Struct({
       description: "The previous answer's nextPage, to continue a long PDF.",
     })
   ),
+  asPicture: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description:
+        "Also attach fromPage (the first page by default) as a picture, to see its layout, such as which words the chords sit over.",
+    })
+  ),
 });
 
 export const findPlansInput = Schema.Struct({
