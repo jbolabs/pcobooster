@@ -21,7 +21,7 @@ import { productClient } from "@/product-client";
 
 export interface SetOrderInput {
   readonly itemId: string;
-  /** The song's sections as this plan plays them; Planning Center can't take an empty one. */
+  /** This plan's own order of the song's sections; empty follows the song's usual one. */
   readonly order: readonly string[];
 }
 
