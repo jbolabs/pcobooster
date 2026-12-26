@@ -6,7 +6,7 @@ import { songPlaceOf } from "@pcobooster/planning-center-models/song-place";
 import { useQueries } from "@tanstack/react-query";
 
 import { AddSongs } from "@/components/schedule/add-songs";
-import { useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
+import { songFromList, useAddSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { usePlanServices } from "@/hooks/use-plan-services";
 import { usePlanTimes } from "@/hooks/use-plan-times";
@@ -90,6 +90,9 @@ export const AddSongToSet = ({
       dayLabel={dayLabel}
       service={service}
       pendingSongId={null}
+      onAddList={(songs) => {
+        add.mutate(songs.map(songFromList));
+      }}
       onChooseSong={(song) => {
         add.mutate([
           {

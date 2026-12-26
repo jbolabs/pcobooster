@@ -4,6 +4,7 @@ import {
   insertPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { SungItem } from "@pcobooster/planning-center-models/recent-sets";
+import { optionsInKey } from "@pcobooster/planning-center-models/song-list-text";
 import { withSongsPlaced } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
@@ -42,6 +43,8 @@ interface SetAddress {
   readonly planId: string;
   /** Which service the songs are for, when the plan holds several in one order. */
   readonly timeId: string | null;
+  /** The row to add them after, when one is picked. */
+  readonly afterItemId?: string | null;
 }
 
 export interface SongToAdd {
@@ -49,9 +52,24 @@ export interface SongToAdd {
   /** The song as an earlier set had it, to repeat its key; null for the one it was last used in. */
   readonly earlier: SungItem | null;
   readonly optimisticItemId: string;
+  /** The key asked for, such as `Bb`; without it, or where the song lacks it, the one last used. */
+  readonly inKey?: string | null;
   /** `earlier` is leaving its plan for this one, so its details and team notes come too. */
   readonly isMove?: boolean;
 }
+
+/** A song from a written list, in the key written beside it. */
+export interface ListedSong {
+  readonly song: SongCatalogEntry;
+  readonly inKey: string | null;
+}
+
+export const songFromList = ({ song, inKey }: ListedSong): SongToAdd => ({
+  song,
+  inKey,
+  earlier: null,
+  optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
+});
 
 interface FailedSong {
   readonly song: SongCatalogEntry;
@@ -168,14 +186,21 @@ const bringNotes = async (
 const payloadFor = async (
   queryClient: QueryClient,
   serviceTypeId: string,
-  { song, earlier, isMove = false }: SongToAdd
+  { song, earlier, inKey = null, isMove = false }: SongToAdd
 ) => {
   if (earlier !== null && isMove) {
     return movedSongItem(earlier);
   }
-  return (
-    (earlier === null ? null : songItemAgain(earlier)) ??
-    newSongItem(song, await songOptionsOf(queryClient, song.id, serviceTypeId))
+  const again = earlier === null ? null : songItemAgain(earlier);
+  if (again !== null) {
+    return again;
+  }
+  const options = await songOptionsOf(queryClient, song.id, serviceTypeId);
+  return newSongItem(
+    song,
+    (options === null || inKey === null
+      ? null
+      : optionsInKey(options, inKey)) ?? options
   );
 };
 
@@ -291,7 +316,7 @@ const addSongsMutation = (
   set: SetAddress,
   onSaved: (result: AddedSongs) => void
 ) => {
-  const { serviceTypeId, planId, timeId } = set;
+  const { serviceTypeId, planId, timeId, afterItemId } = set;
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
   return mutationOptions<
     AddedSongs,
@@ -314,6 +339,7 @@ const addSongsMutation = (
                   queryKeys.planTimes(serviceTypeId, planId)
                 ) ?? [],
               timeId,
+              afterItemId,
             })
         ),
       };
@@ -333,7 +359,10 @@ const addSongsMutation = (
       return {
         added,
         failed,
-        isPlaced: await placeAddedSongs(queryClient, set, added, timeId),
+        isPlaced: await placeAddedSongs(queryClient, set, added, {
+          timeId,
+          afterItemId,
+        }),
       };
     },
     onSuccess: onSaved,
@@ -362,9 +391,11 @@ const addSongsMutation = (
 const addSongsAnnounced = (
   queryClient: QueryClient,
   set: SetAddress,
-  dateLabel: string
+  dateLabel: string,
+  onAdded?: (items: readonly PlanItem[]) => void
 ) =>
   addSongsMutation(queryClient, set, (result) => {
+    onAdded?.(result.added);
     announce(dateLabel, result, () => {
       void removeAdded(queryClient, set, result.added);
     });
@@ -382,11 +413,12 @@ export const addSongsToSet = (
   queryClient: QueryClient,
   set: SetAddress,
   dateLabel: string,
-  songs: readonly SongToAdd[]
+  songs: readonly SongToAdd[],
+  onAdded?: (items: readonly PlanItem[]) => void
 ): void => {
   void queryClient
     .getMutationCache()
-    .build(queryClient, addSongsAnnounced(queryClient, set, dateLabel))
+    .build(queryClient, addSongsAnnounced(queryClient, set, dateLabel, onAdded))
     .execute(songs);
 };
 

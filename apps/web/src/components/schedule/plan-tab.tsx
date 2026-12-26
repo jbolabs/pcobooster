@@ -48,6 +48,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog";
+import type { ListedSong } from "@/hooks/use-add-songs-to-set";
 import { useDismissOnOutsidePress } from "@/hooks/use-dismiss-on-outside-press";
 import { useDoubleClickGuard } from "@/hooks/use-double-click-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -284,6 +285,11 @@ const useSongPicker = (
         await (swapItemId === null
           ? controller.addSongToPlan(song, isNew, songPlace)
           : controller.swapSong(swapItemId, song, isNew));
+      });
+    },
+    addSongList: (songs: readonly ListedSong[]) => {
+      runQuietly(async () => {
+        await controller.addSongList(songs, songPlace);
       });
     },
   };
@@ -608,7 +614,7 @@ export const PlanTab = ({
       await controller.createBasicItem(kind, at);
     });
   };
-  const { swapItemId, openSongPicker, chooseSong } = useSongPicker(
+  const { swapItemId, openSongPicker, chooseSong, addSongList } = useSongPicker(
     controller,
     songPlace
   );
@@ -799,6 +805,7 @@ export const PlanTab = ({
         swapItemId={swapItemId}
         team={team}
         onChooseSong={chooseSong}
+        onAddList={addSongList}
       />
       <PlanFiles
         items={items}

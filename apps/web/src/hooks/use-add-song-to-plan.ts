@@ -109,7 +109,7 @@ export const useAddSongToPlan = ({
       return {
         kind: "added",
         item,
-        isPlaced: await placeAddedSongs(queryClient, plan, [item], timeId),
+        isPlaced: await placeAddedSongs(queryClient, plan, [item], { timeId }),
       };
     },
     onSuccess: (result, { plan, timeId }) => {

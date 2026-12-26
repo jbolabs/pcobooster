@@ -5,6 +5,8 @@ import {
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
+import { parseSongList } from "@pcobooster/planning-center-models/song-list-text";
+import type { WrittenSong } from "@pcobooster/planning-center-models/song-list-text";
 import type {
   Musician,
   SongNewcomers,
@@ -523,7 +525,7 @@ const searchPrompt = (
     return `Swap “${swapFor}” for`;
   }
   return dayLabel === undefined
-    ? "Search songs"
+    ? "Search songs or paste a list"
     : `Search songs for ${dayLabel}`;
 };
 
@@ -570,6 +572,8 @@ interface AddSongPaletteProps {
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
   onNewSong: ((title: string) => void) | null;
+  /** Hears a list of songs pasted into the search. */
+  onPasteList: (songs: readonly WrittenSong[]) => void;
 }
 
 /**
@@ -592,6 +596,7 @@ export const AddSongPalette = ({
   pendingSongId,
   onChooseSong,
   onNewSong,
+  onPasteList,
 }: AddSongPaletteProps) => {
   const [keepOpenValue, setKeepOpenValue] = useBrowserStorage(
     KEEP_OPEN_STORAGE_KEY
@@ -729,6 +734,16 @@ export const AddSongPalette = ({
           ref={inputRef}
           value={query}
           onValueChange={setQuery}
+          onPaste={(event) => {
+            const pasted = swapping
+              ? null
+              : parseSongList(event.clipboardData.getData("text/plain"));
+            if (pasted !== null) {
+              event.preventDefault();
+              startFresh();
+              onPasteList(pasted);
+            }
+          }}
           placeholder={searchPrompt(swapFor, dayLabel)}
           autoFocus
         />

@@ -43,8 +43,12 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { moveSongToSet } from "@/hooks/use-add-songs-to-set";
-import type { StartedMove } from "@/hooks/use-add-songs-to-set";
+import {
+  addSongsToSet,
+  moveSongToSet,
+  songFromList,
+} from "@/hooks/use-add-songs-to-set";
+import type { ListedSong, StartedMove } from "@/hooks/use-add-songs-to-set";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
@@ -983,6 +987,33 @@ export const usePlanTabController = ({
     });
   };
 
+  /** Adds a written list's songs after a row, in the list's order. */
+  const addSongList = async (
+    songs: readonly ListedSong[],
+    insertion: PlanInsertion | undefined
+  ) => {
+    if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+      return;
+    }
+    await commitPendingDeletes();
+    addSongsToSet(
+      queryClient,
+      {
+        serviceTypeId,
+        planId,
+        timeId: null,
+        afterItemId: insertion?.afterItemId,
+      },
+      "this plan",
+      songs.map(songFromList),
+      (added) => {
+        for (const { id } of added) {
+          history.record({ kind: "remove", itemId: id });
+        }
+      }
+    );
+  };
+
   /** Puts a song in an item's place, with the arrangement and key it was last used with. */
   const swapSong = async (
     itemId: string,
@@ -1053,6 +1084,7 @@ export const usePlanTabController = ({
       });
     },
     addSongToPlan,
+    addSongList,
     swapSong,
     removeItem,
     moveSong,
