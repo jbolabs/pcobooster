@@ -21,7 +21,7 @@ import type {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, FileMusic, ListMusic } from "lucide-react";
+import { CalendarDays, FileMusic } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -48,11 +48,11 @@ import { FilesCard } from "@/components/songs/song-files-card";
 import { SongLoadError } from "@/components/songs/song-load-error";
 import { NoteCards } from "@/components/songs/song-notes";
 import { SongPageHeader } from "@/components/songs/song-page-header";
+import { SequenceCard } from "@/components/songs/song-sequence";
 import {
   SongBodySkeleton,
   SongPageLayout,
 } from "@/components/songs/songs-skeletons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item } from "@/components/ui/item";
@@ -99,22 +99,6 @@ const ChartLink = ({
     {chartActionLabel(chartKey)}
   </Link>
 );
-
-/** The arrangement's sections in order; one without a sequence takes no room. */
-const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
-  sections.length === 0 ? null : (
-    <SectionCard label="Sequence" icon={ListMusic}>
-      <ol className="flex flex-wrap gap-1 px-3.5 py-3">
-        {sections.map((section, index) => (
-          // Sections repeat ("C" three times), so the position names each.
-          // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- the sequence is fixed and positional
-          <li key={`${index}-${section}`}>
-            <Badge variant="secondary">{section}</Badge>
-          </li>
-        ))}
-      </ol>
-    </SectionCard>
-  );
 
 /** A song without arrangements: one line, and a way to add one here or in Planning Center. */
 const NoArrangements = ({
@@ -303,9 +287,9 @@ const SongBody = ({
       />
     );
   }
-  const canEditNotes = onCreate !== undefined && !arrangement.archived;
+  const canEdit = onCreate !== undefined && !arrangement.archived;
   const hasRail =
-    canEditNotes ||
+    canEdit ||
     arrangement.sequence.length > 0 ||
     songNotes(arrangement, song).length > 0;
   // Beside the pickers where they have room, and beside the chart on phones.
@@ -377,12 +361,17 @@ const SongBody = ({
         rail={
           hasRail ? (
             <>
-              <SequenceCard sections={arrangement.sequence} />
+              <SequenceCard
+                key={`sequence-${arrangement.id}`}
+                songId={song.id}
+                arrangement={arrangement}
+                canEdit={canEdit}
+              />
               <NoteCards
                 key={arrangement.id}
                 arrangement={arrangement}
                 song={song}
-                canEdit={canEditNotes}
+                canEdit={canEdit}
               />
             </>
           ) : null

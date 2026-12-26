@@ -203,6 +203,7 @@ const charts: Step = {
           meter: "6/8",
           length: 275,
           notes: "Capo 2\nStart soft",
+          sequence: ["Verse 1", "Chorus", "Verse 2", "Chorus"],
         },
       })
     );
@@ -215,6 +216,11 @@ const charts: Step = {
     const timed = required(await church.get(path), "arrangement");
     expectSame(timed.attributes.bpm, 68.5, "Tempo");
     expectSame(timed.attributes.meter, "6/8", "Meter");
+    expectSame(
+      timed.attributes.sequence,
+      ["Verse 1", "Chorus", "Verse 2", "Chorus"],
+      "Sequence"
+    );
     expectSame(timed.attributes.notes, "Capo 2\nStart soft", "Notes");
     expectSame(timed.attributes.length ?? 0, 0, "Cleared length");
     expectSame(key.startingKey, "Bb", "New key");

@@ -302,7 +302,7 @@ export const createChordChartArrangement = (
 
 /** The fields that were sent; Services and the contract name these the same. */
 const sentAttributes = (
-  details: Readonly<Record<string, string | number | undefined>>
+  details: Readonly<Record<string, JsonValue | undefined>>
 ): JsonObject =>
   Object.fromEntries(
     Object.entries(details).flatMap(([name, value]) =>
