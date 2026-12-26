@@ -20,6 +20,8 @@ import { addSongsToSet } from "@/hooks/use-add-songs-to-set";
 import { useSongResults } from "@/hooks/use-command-results";
 import type { SongResult } from "@/hooks/use-command-results";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { usePersonDayEntries } from "@/hooks/use-person-day-entries";
+import type { PlanRoster } from "@/hooks/use-person-day-entries";
 import { createPlanItemsQueryOptions } from "@/hooks/use-plan-items";
 import { planServicesOf } from "@/hooks/use-plan-services";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
@@ -139,9 +141,8 @@ const useSongEntries = (
   return { entries, queries: [...orders, ...times] };
 };
 
-/** Positions this person schedules on the day’s plans, those still open first. */
-const usePositionEntries = (plans: readonly ServicePlanRow[], rest: string) => {
-  const navigate = useNavigate();
+/** The day’s plans the signed-in person schedules, with the positions they may fill. */
+const useSchedulablePlans = (plans: readonly ServicePlanRow[]) => {
   const { snapshot, demo } = usePlanningCenterAccess();
   const controlsOf = (serviceTypeId: string) => {
     if (demo) {
@@ -157,24 +158,46 @@ const usePositionEntries = (plans: readonly ServicePlanRow[], rest: string) => {
       createTeamPositionsQueryOptions(serviceTypeId, planId, seriesId)
     ),
   });
-  const positions = schedulable
-    .flatMap((plan, index) =>
-      (queries[index]?.data ?? []).flatMap(
-        ({ teamId, teamName, positions: ofTeam }) =>
-          controlsOf(plan.serviceTypeId)?.canScheduleTeam(teamId) === true
-            ? ofTeam.map(({ id, name, neededCount }) => ({
-                plan,
-                teamId,
-                teamName,
-                positionId: id,
-                name,
-                open: Math.max(0, neededCount ?? 0),
-              }))
-            : []
+  const rosters = schedulable.flatMap((plan, index): PlanRoster[] => {
+    const groups = queries[index]?.data;
+    return groups === undefined
+      ? []
+      : [
+          {
+            plan,
+            groups,
+            canScheduleTeam: (teamId) =>
+              controlsOf(plan.serviceTypeId)?.canScheduleTeam(teamId) === true,
+          },
+        ];
+  });
+  return { rosters, queries };
+};
+
+/** Positions the signed-in person schedules on the day’s plans, those still open first. */
+const usePositionEntries = (
+  rosters: readonly PlanRoster[],
+  rest: string,
+  severalPlans: boolean
+) => {
+  const navigate = useNavigate();
+  const positions = rosters
+    .flatMap(({ plan, groups, canScheduleTeam }) =>
+      groups.flatMap(({ teamId, teamName, positions: ofTeam }) =>
+        canScheduleTeam(teamId)
+          ? ofTeam.map(({ id, name, neededCount }) => ({
+              plan,
+              teamId,
+              teamName,
+              positionId: id,
+              name,
+              open: Math.max(0, neededCount ?? 0),
+            }))
+          : []
       )
     )
     .toSorted((a, b) => Number(b.open > 0) - Number(a.open > 0));
-  const entries = rankCommands(
+  return rankCommands(
     positions,
     ({ name, teamName }) => ({ label: name, keywords: teamName }),
     rest,
@@ -183,8 +206,7 @@ const usePositionEntries = (plans: readonly ServicePlanRow[], rest: string) => {
     id: `position:${plan.planId}:${teamId}:${positionId}`,
     icon: UserAdd01Icon,
     label: name,
-    detail:
-      plans.length > 1 ? `${teamName}, ${plan.serviceTypeName}` : teamName,
+    detail: severalPlans ? `${teamName}, ${plan.serviceTypeName}` : teamName,
     meta: open > 0 ? `${open} open` : undefined,
     run: () => {
       void navigate(
@@ -198,12 +220,11 @@ const usePositionEntries = (plans: readonly ServicePlanRow[], rest: string) => {
       );
     },
   }));
-  return { entries, queries };
 };
 
 /**
  * What a search that names a coming day can do there: "goodness jan 10" adds the song, "drums
- * jan 10" opens the position. Its plans are read only once the search has named their day.
+ * jan 10" opens the position, and "eden jan 10" schedules Eden. Its plans are read only once the search has named their day.
  */
 export const usePlanDayGroup = (
   query: string,
@@ -232,12 +253,22 @@ export const usePlanDayGroup = (
           .slice(0, SONGS_OFFERED);
   const read = settled ? plans : NO_PLANS;
   const songEntries = useSongEntries(read, songs, dateLabel);
-  const positionEntries = usePositionEntries(read, rest);
-  const queries = [...songEntries.queries, ...positionEntries.queries];
+  const schedulable = useSchedulablePlans(read);
+  const positionEntries = usePositionEntries(
+    schedulable.rosters,
+    rest,
+    plans.length > 1
+  );
+  const people = usePersonDayEntries(schedulable.rosters, rest, dateLabel);
+  const queries = [
+    ...songEntries.queries,
+    ...schedulable.queries,
+    ...people.queries,
+  ];
   const group: PaletteGroup = {
     heading: dateLabel,
     score: search?.day.kind === "date" ? NAMED_DATE_SCORE : NAMED_WEEKDAY_SCORE,
-    entries: [...songEntries.entries, ...positionEntries.entries],
+    entries: [...songEntries.entries, ...people.entries, ...positionEntries],
   };
   return {
     group,

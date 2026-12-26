@@ -90,3 +90,43 @@ export const openingsFor = (
           needsSomeone(position)
       );
 };
+
+/** Where someone stands on one plan. */
+type PlanStanding =
+  | { readonly kind: "on"; readonly position: TeamPosition }
+  | { readonly kind: "declined"; readonly position: TeamPosition }
+  /** The positions they could be given: the open ones, or all of theirs when none is. */
+  | {
+      readonly kind: "off";
+      readonly positions: readonly TeamPosition[];
+      readonly open: boolean;
+    };
+
+export const standingOn = (
+  groups: readonly TeamPositionGroup[],
+  personId: string,
+  positionIds: ReadonlySet<string>
+): PlanStanding => {
+  const positions = groups.flatMap((group) => group.positions);
+  const filled = positions.find((position) => isOnPlan([position], personId));
+  if (filled !== undefined) {
+    return { kind: "on", position: filled };
+  }
+  const declined = positions.find(({ declinedPeople = [] }) =>
+    declinedPeople.some((person) => person.personId === personId)
+  );
+  if (declined !== undefined) {
+    return { kind: "declined", position: declined };
+  }
+  const open = openingsFor(groups, personId, positionIds);
+  return {
+    kind: "off",
+    open: open.length > 0,
+    positions:
+      open.length > 0
+        ? open
+        : positions.filter(
+            (position) => positionIds.has(position.id) && usesRoster(position)
+          ),
+  };
+};

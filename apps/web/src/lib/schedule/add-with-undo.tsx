@@ -15,7 +15,8 @@ import type { AssignPersonInput } from "@/lib/schedule/plan-person-writes";
 const announceAdded = (
   queryClient: QueryClient,
   { slot, person }: AssignPersonInput,
-  planPersonId: string
+  planPersonId: string,
+  day: string | null
 ) => {
   const undo = async () => {
     try {
@@ -31,6 +32,7 @@ const announceAdded = (
     <>
       Added <ReplayMask>{person.fullName}</ReplayMask>
       {isNonEmptyString(slot.positionName) ? ` to ${slot.positionName}` : ""}
+      {day === null ? "" : `, ${day}`}
     </>,
     {
       duration: REMOVAL_UNDO_WINDOW_MS,
@@ -47,26 +49,31 @@ const announceAdded = (
 /**
  * Adds someone to a position. It runs outside any component, because the row that was pressed
  * goes away as soon as its last open slot is filled. With `announce`, for a page that doesn't
- * list who is on a position, a toast names them and can take them off again. Answers whether
- * they were added.
+ * list who is on a position, a toast names them and can take them off again; give the day where
+ * no plan is on screen. Answers whether they were added.
  */
 export const addWithUndo = async (
   queryClient: QueryClient,
   input: AssignPersonInput,
-  announce: boolean
+  announce: boolean | { readonly day: string }
 ): Promise<boolean> => {
   try {
     const { data } = await queryClient
       .getMutationCache()
       .build(queryClient, assignPersonMutationOptions(queryClient))
       .execute(input);
-    if (announce) {
-      announceAdded(queryClient, input, data.id);
+    if (announce !== false) {
+      announceAdded(
+        queryClient,
+        input,
+        data.id,
+        announce === true ? null : announce.day
+      );
     }
     return true;
   } catch (error) {
     // Where the list shows them, it is already right.
-    if (error instanceof AlreadyScheduled && !announce) {
+    if (error instanceof AlreadyScheduled && announce === false) {
       return true;
     }
     toast.error(
