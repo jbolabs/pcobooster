@@ -106,7 +106,6 @@ const TextMetric = ({
         <ResponsivePopoverContent
           ref={contentRef}
           title={label}
-          showTitle
           align="start"
           className="w-52"
         >

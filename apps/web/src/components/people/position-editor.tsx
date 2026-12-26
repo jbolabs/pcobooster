@@ -77,7 +77,6 @@ export const PositionEditor = ({
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={position.positionName}
-        showTitle
         align="end"
         className="w-64"
       >

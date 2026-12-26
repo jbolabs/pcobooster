@@ -350,7 +350,6 @@ const SuggestedSeat = ({
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={seat.positionName}
-        showTitle
         align="start"
         className="w-80"
       >

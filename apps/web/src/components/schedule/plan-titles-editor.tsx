@@ -100,7 +100,7 @@ export const PlanTitlesEditor = ({
         align="start"
         className="w-80"
       >
-        <div className="flex flex-col gap-3 p-4 max-md:px-3 max-md:pt-0 max-md:pb-3">
+        <div className="flex flex-col gap-3 p-4 max-md:px-3 max-md:pt-2 max-md:pb-3">
           <Field>
             <FieldLabel htmlFor={`${id}-title`}>Title</FieldLabel>
             <Input

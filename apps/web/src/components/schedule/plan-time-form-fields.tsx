@@ -344,7 +344,6 @@ export const PlanTimeRangePopoverEditor = ({
 
       <ResponsivePopoverContent
         title="Edit time"
-        showTitle
         ref={contentRef}
         align="start"
         className="w-80"

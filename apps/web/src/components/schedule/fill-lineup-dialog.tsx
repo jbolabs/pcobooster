@@ -226,7 +226,6 @@ const SeatRow = ({
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         title={seat.positionName}
-        showTitle
         align="end"
         className="w-80"
       >

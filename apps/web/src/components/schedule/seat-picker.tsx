@@ -128,12 +128,7 @@ export const SeatPicker = ({
       >
         {children}
       </ResponsivePopoverTrigger>
-      <ResponsivePopoverContent
-        title={title}
-        showTitle
-        align="start"
-        className="w-80"
-      >
+      <ResponsivePopoverContent title={title} align="start" className="w-80">
         {note}
         <PickerChoices
           seat={seat}

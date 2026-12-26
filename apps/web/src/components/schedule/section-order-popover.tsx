@@ -51,7 +51,6 @@ export const SectionOrderPopover = ({
       <ResponsivePopoverContent
         ref={contentRef}
         title="Order on this plan"
-        showTitle
         anchor={anchor}
         finalFocus={anchor}
         align="end"
