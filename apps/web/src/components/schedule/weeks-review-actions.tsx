@@ -50,6 +50,40 @@ const ROTATION_LABELS: Record<Rotation, string> = {
   month: "Same week each month",
 };
 
+/** Limits a review to one team; nothing to choose when there is only one. */
+export const ReviewTeamSelect = ({
+  label,
+  teamId,
+  teams,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  /** Every team when null. */
+  teamId: string | null;
+  teams: readonly { id: string; name: string }[];
+  disabled: boolean;
+  onChange: (teamId: string | null) => void;
+}) =>
+  teams.length < 2 && teamId === null ? null : (
+    <NativeSelect
+      aria-label={label}
+      className="min-w-0 max-md:flex-2"
+      value={teamId ?? ""}
+      disabled={disabled}
+      onChange={(event) => {
+        onChange(event.target.value || null);
+      }}
+    >
+      <NativeSelectOption value="">All teams</NativeSelectOption>
+      {teams.map(({ id, name }) => (
+        <NativeSelectOption key={id} value={id}>
+          {name}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
+
 /** Which team takes turns, and how often its turn comes round. */
 export const RepeatChoices = ({
   repeat: { rotation, teamId },
@@ -71,22 +105,15 @@ export const RepeatChoices = ({
         No one to bring back
       </span>
     ) : null}
-    <NativeSelect
-      aria-label="Team to repeat"
-      className="min-w-0 max-md:flex-2"
-      value={teamId ?? ""}
+    <ReviewTeamSelect
+      label="Team to repeat"
+      teamId={teamId}
+      teams={teams}
       disabled={disabled}
-      onChange={(event) => {
-        onChange({ teamId: event.target.value || null });
+      onChange={(next) => {
+        onChange({ teamId: next });
       }}
-    >
-      <NativeSelectOption value="">All teams</NativeSelectOption>
-      {teams.map(({ id, name }) => (
-        <NativeSelectOption key={id} value={id}>
-          {name}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    />
     <NativeSelect
       aria-label="How often"
       className="min-w-0 max-md:flex-3"

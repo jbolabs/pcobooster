@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { REMOVAL_UNDO_WINDOW_MS } from "@/lib/schedule/held-removals";
 import {
   assignPersonMutationOptions,
   formatScheduleClientError,
@@ -141,6 +142,7 @@ export const useFillLineup = ({
     const count =
       new Set(people.map(({ personId }) => personId)).size || added.size;
     toast(`Added ${count} ${count === 1 ? "person" : "people"}`, {
+      duration: REMOVAL_UNDO_WINDOW_MS,
       action:
         people.length === 0
           ? undefined

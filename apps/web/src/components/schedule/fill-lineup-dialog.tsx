@@ -53,7 +53,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import type { LineupPick } from "@/hooks/use-fill-lineup";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { queryKeys } from "@/lib/query-keys";
@@ -473,11 +473,14 @@ export const FillLineupButton = ({
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const { canScheduleTeam } = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const openSeats = useMemo(
-    () => openRosterSeats(planId, groups ?? []),
-    [groups, planId]
+    () =>
+      openRosterSeats(planId, groups ?? []).filter(({ teamId }) =>
+        canScheduleTeam(teamId)
+      ),
+    [canScheduleTeam, groups, planId]
   );
   const [open, setOpen] = useState(false);
   /**
@@ -489,11 +492,7 @@ export const FillLineupButton = ({
     setSeats(openSeats);
   }
   const canSuggest =
-    dateKey !== null &&
-    isUpcoming(dateKey) &&
-    openSeats.length > 0 &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    dateKey !== null && isUpcoming(dateKey) && openSeats.length > 0;
 
   return (
     <>

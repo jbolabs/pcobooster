@@ -1,7 +1,7 @@
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { ListMusic, Repeat, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { BackToServices } from "@/components/back-to-services";
@@ -17,13 +17,14 @@ import {
 import {
   RepeatChoices,
   ReviewActions,
+  ReviewTeamSelect,
 } from "@/components/schedule/weeks-review-actions";
 import { WeeksTable } from "@/components/schedule/weeks-table";
 import { SetsLink } from "@/components/songs/sets-link";
 import { Button } from "@/components/ui/button";
 import { useFillLineup } from "@/hooks/use-fill-lineup";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { useIsCountingOpen } from "@/hooks/use-usual-staffing";
 import { useWeeks, useWeeksReview } from "@/hooks/use-weeks";
@@ -86,12 +87,49 @@ const WeeksUnavailable = ({
   </PageShell>
 );
 
-/** Every week's open seats that have a roster to suggest from. */
-const openWeeks = (weeks: readonly WeekPlan[]): ReviewWeek[] =>
+/** Each week's open seats that have a roster to suggest from, on the teams wanted. */
+const openWeeks = (
+  weeks: readonly WeekPlan[],
+  isWanted: (teamId: string) => boolean
+): ReviewWeek[] =>
   weeks.flatMap(({ plan, dateKey, groups }) => {
-    const seats = openRosterSeats(plan.id, groups ?? []);
+    const seats = openRosterSeats(plan.id, groups ?? []).filter(({ teamId }) =>
+      isWanted(teamId)
+    );
     return seats.length === 0 ? [] : [{ planId: plan.id, dateKey, seats }];
   });
+
+/** The teams with a seat in the review, by name. */
+const teamsIn = (weeks: readonly ReviewWeek[]) => {
+  const names = new Map(
+    weeks.flatMap(({ seats }) =>
+      seats.map(({ teamId, teamName }) => [teamId, teamName] as const)
+    )
+  );
+  return [...names]
+    .map(([id, name]) => ({ id, name }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+};
+
+/** The open seats as they were when suggestions were asked for, so cells stay put. */
+interface WeeksFill {
+  weeks: readonly ReviewWeek[];
+  /** The only team to fill; every team when null. */
+  teamId: string | null;
+}
+
+const seatsToFill = (fill: WeeksFill | null): readonly ReviewWeek[] => {
+  if (fill === null) {
+    return NOTHING_TO_REVIEW;
+  }
+  const { weeks, teamId } = fill;
+  return teamId === null
+    ? weeks
+    : weeks.flatMap((week) => {
+        const seats = week.seats.filter((seat) => seat.teamId === teamId);
+        return seats.length === 0 ? [] : [{ ...week, seats }];
+      });
+};
 
 const countSeats = (weeks: readonly ReviewWeek[]): number =>
   weeks.reduce((total, { seats }) => total + seats.length, 0);
@@ -166,23 +204,23 @@ export const WeeksPage = ({
 }) => {
   const { weeks, plansQuery, error, isRetrying, retryFailed } =
     useWeeks(serviceTypeId);
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const controls = usePlanControls(serviceTypeId);
   const isCounting = useIsCountingOpen(serviceTypeId);
   const serviceTypeMissing = useServiceTypeMissing(serviceTypeId);
   useWeeksTitle(serviceTypeId);
-  /** The open seats as they were when suggestions were asked for, so cells stay put. */
-  const [fillWeeks, setFillWeeks] = useState(NOTHING_TO_REVIEW);
+  const [filling, setFilling] = useState<WeeksFill | null>(null);
+  const fillWeeks = useMemo(() => seatsToFill(filling), [filling]);
   const [repeat, setRepeat] = useState<WeeksRepeat | null>(null);
   const repeated = useWeeksRepeat(serviceTypeId, repeat);
   const reviewWeeks = repeat === null ? fillWeeks : repeated.reviewWeeks;
-  const reviewing = repeat !== null || fillWeeks.length > 0;
+  const reviewing = repeat !== null || filling !== null;
   const review = useWeeksReview(
     serviceTypeId,
     reviewWeeks,
     repeat === null ? null : repeated.earlierTeam
   );
   const closeReview = () => {
-    setFillWeeks(NOTHING_TO_REVIEW);
+    setFilling(null);
     setRepeat(null);
     review.reset();
   };
@@ -193,13 +231,12 @@ export const WeeksPage = ({
   const remaining = [...review.picks.values()].filter(
     ({ seat }) => !added.has(seat.key)
   );
-  const fillable = openWeeks(weeks);
+  const fillable = openWeeks(weeks, controls.canScheduleTeam);
   const canSchedule =
     view === "positions" &&
     weeks.length > 0 &&
     weeks.every(({ current }) => current) &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    controls.schedule;
   const seatsFor = (planId: string, position: TeamPosition | null) =>
     reviewWeeks
       .find((week) => week.planId === planId)
@@ -207,6 +244,11 @@ export const WeeksPage = ({
         ({ teamId, positionId }) =>
           teamId === position?.teamId && positionId === position.id
       ) ?? [];
+  const startFill = (teamId: string | null) => {
+    reset();
+    review.reset();
+    setFilling({ weeks: fillable, teamId });
+  };
   const startRepeat = (choice: Pick<WeeksRepeat, "rotation" | "teamId">) => {
     reset();
     review.reset();
@@ -239,6 +281,15 @@ export const WeeksPage = ({
                 void fill(remaining);
               }}
             >
+              {filling === null ? null : (
+                <ReviewTeamSelect
+                  label="Team to fill"
+                  teamId={filling.teamId}
+                  teams={teamsIn(filling.weeks)}
+                  disabled={adding !== null}
+                  onChange={startFill}
+                />
+              )}
               {repeat === null ? null : (
                 <RepeatChoices
                   repeat={repeat}
@@ -256,8 +307,7 @@ export const WeeksPage = ({
           ) : null
         }
         onFill={() => {
-          reset();
-          setFillWeeks(fillable);
+          startFill(null);
         }}
         onRepeat={() => {
           startRepeat({
