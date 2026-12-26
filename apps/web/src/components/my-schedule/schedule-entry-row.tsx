@@ -15,7 +15,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import type { RefObject } from "react";
 
 import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { Button } from "@/components/ui/button";
@@ -37,48 +38,59 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
 import { useAnswerRequest } from "@/hooks/use-my-schedule-mutations";
+import { useOpenedFromMenu } from "@/hooks/use-opened-from-menu";
+import type {
+  OpenedFromMenu,
+  PopoverOpener,
+} from "@/hooks/use-opened-from-menu";
 import { createPlanTimesQueryOptions } from "@/hooks/use-plan-times";
 import { useSeenTimes } from "@/hooks/use-seen-times";
 import { planWorkspaceLink } from "@/lib/schedule-navigation";
+import { cn } from "@/lib/utils";
 
-const DeclineButton = ({
+/** Asks before declining: from its own button on a request, or from the menu of a service already accepted. */
+const DeclinePopover = ({
   entry,
   label,
   canAnswerByTime,
-  variant,
   blockDay,
   others,
   orgTimeZone,
   onDecline,
+  fromMenu,
 }: {
   entry: MyScheduleEntry;
   /** Names the service and positions to a screen reader. */
   label: string;
   canAnswerByTime: boolean;
-  variant: "outline" | "ghost";
   /** The service's day, null when it can't be blocked too. */
   blockDay: string | null;
   /** The rest of the person's schedule, to name what blocking the day does to it. */
   others: readonly MyScheduleEntry[];
   orgTimeZone: string;
   onDecline: (reason: string | undefined, blockDay: string | undefined) => void;
+  fromMenu?: OpenedFromMenu;
 }) => {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [alsoBlock, setAlsoBlock] = useState(false);
   const reasonId = useId();
+  useOpenedFromMenu(fromMenu?.opener, setOpen);
   const blocking = alsoBlock ? blockDay : null;
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
-      <ResponsivePopoverTrigger
-        render={
-          <Button variant={variant} size="sm" aria-label={`Decline ${label}`} />
-        }
-      >
-        Decline
-      </ResponsivePopoverTrigger>
+      {fromMenu === undefined ? (
+        <ResponsivePopoverTrigger
+          render={
+            <Button variant="ghost" size="sm" aria-label={`Decline ${label}`} />
+          }
+        >
+          Decline
+        </ResponsivePopoverTrigger>
+      ) : null}
       <ResponsivePopoverContent
         align="end"
+        anchor={fromMenu?.anchor}
         title={`Decline ${entry.serviceTypeName}`}
       >
         <form
@@ -137,6 +149,50 @@ const DeclineButton = ({
     </ResponsivePopover>
   );
 };
+
+/** Everything but the answer to a request: rarely needed, so one button holds it. */
+const MoreMenu = ({
+  label,
+  isPending,
+  onSeparate,
+  onDecline,
+  button,
+}: {
+  label: string;
+  isPending: boolean;
+  /** Gives each position its own row; null with one position. */
+  onSeparate: (() => void) | null;
+  /** Opens the question; null when the row has its own Decline button. */
+  onDecline: (() => void) | null;
+  button: RefObject<HTMLButtonElement | null>;
+}) =>
+  onSeparate === null && onDecline === null ? null : (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            ref={button}
+            variant="ghost"
+            size="icon-sm"
+            className="max-sm:order-last"
+            aria-label={`More for ${label}`}
+          />
+        }
+      >
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        {onDecline === null ? null : (
+          <DropdownMenuItem onClick={onDecline}>Decline</DropdownMenuItem>
+        )}
+        {onSeparate === null ? null : (
+          <DropdownMenuItem onClick={onSeparate}>
+            {isPending ? "Answer separately" : "Decline separately"}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
 const ChangedTime = ({ children }: { children: string }) => (
   <span className="text-status-scheduled block">{children}</span>
@@ -232,6 +288,8 @@ export const ScheduleEntryRow = ({
   onSeparate: () => void;
 }) => {
   const answerRequest = useAnswerRequest(orgTimeZone);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const decline = useRef<PopoverOpener>(null);
   const pending = entry.status === "pending";
   const isJoined = positions.length > 1;
   const positionIds = new Set(positions.map(({ id }) => id));
@@ -255,7 +313,10 @@ export const ScheduleEntryRow = ({
   return (
     <li
       ref={ref}
-      className="group/entry flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5"
+      className={cn(
+        "flex items-center gap-x-4 gap-y-2 px-3.5 py-2.5",
+        pending && "flex-wrap"
+      )}
       onPointerEnter={() => {
         onPoint(true);
       }}
@@ -265,7 +326,10 @@ export const ScheduleEntryRow = ({
     >
       <Link
         {...planWorkspaceLink(entry.serviceTypeId, entry.planId, "brief")}
-        className="focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 max-sm:basis-full max-sm:flex-col max-sm:gap-0.5"
+        className={cn(
+          "focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 basis-56 items-start gap-4 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 max-sm:flex-col max-sm:gap-0.5",
+          pending && "max-sm:basis-full"
+        )}
       >
         <span className="text-muted-foreground shrink-0 text-sm tabular-nums sm:w-24">
           {formatCalendarDateLabel(
@@ -292,35 +356,28 @@ export const ScheduleEntryRow = ({
           )}
         </span>
       </Link>
-      <div className="flex flex-wrap items-center gap-2 max-sm:-ml-3 sm:shrink-0 pointer-coarse:ml-0">
-        {isJoined ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="max-sm:order-last"
-                  aria-label={`More for ${label}`}
-                />
-              }
-            >
-              <Ellipsis />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={onSeparate}>
-                {pending ? "Answer separately" : "Decline separately"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-        <DeclineButton
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2 sm:shrink-0",
+          pending ? "max-sm:-ml-3 pointer-coarse:ml-0" : "shrink-0"
+        )}
+      >
+        <MoreMenu
+          label={label}
+          isPending={pending}
+          onSeparate={isJoined ? onSeparate : null}
+          onDecline={pending ? null : () => decline.current?.open()}
+          button={menuButton}
+        />
+        <DeclinePopover
           entry={entry}
           label={label}
           canAnswerByTime={positions.some(
             (position) => position.canAnswerByTime
           )}
-          variant="ghost"
+          fromMenu={
+            pending ? undefined : { opener: decline, anchor: menuButton }
+          }
           blockDay={blockDay}
           others={entries.filter(({ id }) => !positionIds.has(id))}
           orgTimeZone={orgTimeZone}

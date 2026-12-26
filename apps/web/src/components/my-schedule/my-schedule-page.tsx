@@ -36,6 +36,7 @@ import {
   Panel,
   PanelBody,
   PanelHeading,
+  PanelRows,
   PanelSection,
 } from "@/components/ui/panel";
 import { useKeptState } from "@/hooks/use-kept-state";
@@ -50,6 +51,9 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
 import { ReplayMask } from "@/lib/replay-mask";
+
+/** The next few services, so the songs to learn for them stay in view; one more is never hidden alone. */
+const COLLAPSED_SERVICES = 3;
 
 const Section = ({
   title,
@@ -144,7 +148,7 @@ const AcceptTogether = ({
   );
 };
 
-/** Requests to answer, what is coming up, and the days the person is away. */
+/** Requests to answer, what is coming up with its songs, and the days the person is away. */
 export const MySchedulePage = () => {
   useSendHeldRemovals();
   const orgTimeZone = useOrganizationTimeZone();
@@ -162,6 +166,10 @@ export const MySchedulePage = () => {
   const addBlockouts = useAddBlockouts(orgTimeZone);
   const [month, setMonth] = useKeptState("mySchedule.month", () =>
     monthKeyOf(todayKey)
+  );
+  const [showsAll, setShowsAll] = useKeptState(
+    "mySchedule.showsAll",
+    () => false
   );
   const [picked, setPicked] = useState<DaySpan | null>(null);
   const [pointedDay, setPointedDay] = useState<string | null>(null);
@@ -207,14 +215,14 @@ export const MySchedulePage = () => {
     );
   }
 
-  // Requests go above the calendar, so nothing shows until it's known whether there are any.
+  // Requests go above everything else, so nothing shows until it's known whether there are any.
   if (scheduleQuery.isPending) {
     return <MySchedulePageSkeleton />;
   }
 
-  const rows = (listed: readonly MyScheduleService<MyScheduleEntry>[]) => (
-    <PanelBody render={<ul />}>
-      {listed.map(({ service: entry, positions }) => (
+  const rows = (services: readonly MyScheduleService<MyScheduleEntry>[]) => (
+    <ul className="divide-hairline flex flex-col divide-y">
+      {services.map(({ service: entry, positions }) => (
         <ScheduleEntryRow
           key={entry.id}
           service={entry}
@@ -237,11 +245,15 @@ export const MySchedulePage = () => {
           }}
         />
       ))}
-    </PanelBody>
+    </ul>
   );
 
   const requests = joinPositions(pending, separate);
   const upcoming = joinPositions(confirmed, separate);
+  const listed =
+    showsAll || upcoming.length <= COLLAPSED_SERVICES + 1
+      ? upcoming
+      : upcoming.slice(0, COLLAPSED_SERVICES);
 
   return (
     <PageShell>
@@ -265,11 +277,49 @@ export const MySchedulePage = () => {
               />
             }
           >
-            {rows(requests)}
+            <PanelBody>{rows(requests)}</PanelBody>
           </Section>
         ) : null}
 
-        <div className="w-full @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+        <div className="flex min-w-0 flex-col gap-3">
+          <QueryDataBoundary
+            title="Couldn’t load your schedule"
+            query={scheduleQuery}
+          >
+            <Section title="Coming up" count={upcoming.length}>
+              <PanelBody>
+                {rows(listed)}
+                {listed.length < upcoming.length ? (
+                  <PanelRows>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowsAll(true);
+                      }}
+                    >
+                      Show all {upcoming.length}
+                    </Button>
+                  </PanelRows>
+                ) : null}
+              </PanelBody>
+              {loaded && confirmed.length === 0 ? (
+                <PanelSection>
+                  <span className="text-muted-foreground">
+                    Nothing scheduled.
+                  </span>
+                </PanelSection>
+              ) : null}
+            </Section>
+            <SongsToLearn
+              entries={entries}
+              todayKey={todayKey}
+              orgTimeZone={orgTimeZone}
+            />
+          </QueryDataBoundary>
+        </div>
+
+        <div className="w-full @4xl:sticky @4xl:top-0 @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1">
           <ScheduleCalendar
             month={month}
             onMonthChange={setMonth}
@@ -296,26 +346,6 @@ export const MySchedulePage = () => {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
-          <QueryDataBoundary
-            title="Couldn’t load your schedule"
-            query={scheduleQuery}
-          >
-            <Section title="Coming up" count={upcoming.length}>
-              {rows(upcoming)}
-              {loaded && confirmed.length === 0 ? (
-                <PanelSection>
-                  <span className="text-muted-foreground">
-                    Nothing scheduled.
-                  </span>
-                </PanelSection>
-              ) : null}
-            </Section>
-            <SongsToLearn
-              entries={entries}
-              todayKey={todayKey}
-              orgTimeZone={orgTimeZone}
-            />
-          </QueryDataBoundary>
           <QueryDataBoundary
             title="Couldn’t load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}
