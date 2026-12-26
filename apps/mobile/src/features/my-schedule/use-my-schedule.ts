@@ -1,3 +1,4 @@
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type {
   MyBlockout,
   MyBlockoutsPage,
@@ -121,6 +122,7 @@ export const useMySchedule = () => {
       void cache.invalidateQueries({ queryKey: scheduleKey });
       void cache.invalidateQueries({ queryKey: blockoutsKey });
     }
+    windowRostersOf(cache).forget();
     reconciler.release(lists);
     return saved;
   };

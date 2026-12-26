@@ -1,3 +1,4 @@
+import { windowRostersOf } from "@pcobooster/client/window-rosters";
 import type {
   InvalidateQueryFilters,
   QueryClient,
@@ -124,6 +125,7 @@ export class CommitmentAnswers {
             payload: { ...input, status: change },
           })
     );
+    windowRostersOf(this.cache).forget(plan.planId);
     const months = { queryKey: peopleKeys.personFamily(scope, personId) };
     await this.cache.cancelQueries(months);
     const saved = new Map([[planPersonId, change]]);
