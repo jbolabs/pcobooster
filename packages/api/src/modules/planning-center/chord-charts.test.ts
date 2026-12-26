@@ -9,6 +9,7 @@ import {
   getChordChartSong,
   prepareChordChartUpdate,
   updateArrangementDetails,
+  updateSongDetails,
 } from "@pcobooster/api/modules/planning-center/chord-charts";
 import type { ChordChartSongsService } from "@pcobooster/api/modules/planning-center/chord-charts";
 import { PlanningCenterApiError } from "@pcobooster/api/planning-center/api-error";
@@ -340,6 +341,45 @@ describe(updateArrangementDetails, () => {
     );
 
     expect(saved).toMatchObject({ bpm: 72, meter: "6/8", length: null });
+  });
+});
+
+describe(updateSongDetails, () => {
+  it("changes only the credits sent and answers with the song as saved", async () => {
+    const written: unknown[] = [];
+    const saved = await Effect.runPromise(
+      updateSongDetails(
+        { songId: "song-1", author: "", copyright: "2026 Example" },
+        {
+          updateSong: (id, attributes) => {
+            written.push(id, attributes);
+            return Effect.succeed({
+              id,
+              type: "Song",
+              attributes: {
+                title: "Still Waters",
+                author: null,
+                copyright: attributes.copyright,
+                ccli_number: 7,
+              },
+            });
+          },
+        }
+      )
+    );
+
+    expect(saved).toStrictEqual({
+      id: "song-1",
+      title: "Still Waters",
+      author: "",
+      ccliNumber: 7,
+      copyright: "2026 Example",
+      notes: null,
+    });
+    expect(written).toStrictEqual([
+      "song-1",
+      { author: "", copyright: "2026 Example" },
+    ]);
   });
 });
 

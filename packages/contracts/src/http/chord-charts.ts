@@ -114,7 +114,7 @@ export const chordChartUpdateInputSchema = Schema.Struct({
 /** Services holds up to 24 hours. */
 const MAX_LENGTH_SECONDS = 86_400;
 
-/** An arrangement's numbers; only the ones sent change. */
+/** An arrangement's numbers and notes; only the ones sent change. */
 export const arrangementDetailsInputSchema = Schema.Struct({
   songId: requiredId,
   arrangementId: requiredId,
@@ -127,6 +127,30 @@ export const arrangementDetailsInputSchema = Schema.Struct({
       Schema.isGreaterThanOrEqualTo(0),
       Schema.isLessThanOrEqualTo(MAX_LENGTH_SECONDS)
     )
+  ),
+  /** Empty clears them. */
+  notes: Schema.optional(Schema.String),
+});
+
+/** Services' own limits. */
+export const SONG_TITLE_MAX_LENGTH = 100;
+export const SONG_CREDIT_MAX_LENGTH = 511;
+
+/** A song's title and credits; only the ones sent change. */
+export const songDetailsInputSchema = Schema.Struct({
+  songId: requiredId,
+  title: Schema.optional(
+    Schema.Trim.check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(SONG_TITLE_MAX_LENGTH)
+    )
+  ),
+  /** Empty clears it, as it does the copyright. */
+  author: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(SONG_CREDIT_MAX_LENGTH))
+  ),
+  copyright: Schema.optional(
+    Schema.Trim.check(Schema.isMaxLength(SONG_CREDIT_MAX_LENGTH))
   ),
 });
 
@@ -233,6 +257,12 @@ export const chordCharts = planningCenterGroup(
     success: chordChartArrangementSchema,
     feature: "chordCharts",
   }),
+  write.patch("updateSong", "/songs/:songId", {
+    params: Struct.pick(songDetailsInputSchema.fields, ["songId"]),
+    payload: Struct.omit(songDetailsInputSchema.fields, ["songId"]),
+    success: chordChartSongSchema,
+    feature: "chordCharts",
+  }),
   write.post("createSong", "/songs", {
     payload: chordChartSongCreateInputSchema.fields,
     success: chordChartSongOutputSchema,
@@ -264,5 +294,6 @@ export type ChordChartPdfInput = typeof chordChartPdfInputSchema.Type;
 export type ChordChartPdf = typeof chordChartPdfOutputSchema.Type;
 export type LyricsSearchResult = typeof lyricsSearchResultSchema.Type;
 export type LyricsSearchInput = typeof lyricsSearchInputSchema.Type;
+export type SongDetailsInput = typeof songDetailsInputSchema.Type;
 export type ArrangementDetailsInput = typeof arrangementDetailsInputSchema.Type;
 export type ArrangementKeyInput = typeof arrangementKeyInputSchema.Type;

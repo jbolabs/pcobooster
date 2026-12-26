@@ -224,6 +224,7 @@ const songs: Calls<Services["songs"]> = {
   getArrangement: (service) => [service.getArrangement("1", "2")],
   updateArrangement: (service) => [service.updateArrangement("1", "2", {})],
   createArrangement: (service) => [service.createArrangement("1", {})],
+  updateSong: (service) => [service.updateSong("1", { title: "Still Waters" })],
   createSong: (service) => [service.createSong({ title: "Still Waters" })],
   // Callers build the address: files hang off a song, an arrangement, or one of its keys.
   getAttachmentsPage: (service) => [

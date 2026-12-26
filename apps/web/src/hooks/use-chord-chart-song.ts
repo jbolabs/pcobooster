@@ -13,6 +13,7 @@ import type {
   ChordChartSongOutput,
   ChordChartUpdateInput,
   LyricsSearchResult,
+  SongDetailsInput,
 } from "@pcobooster/contracts/http/chord-charts";
 import type { SongLibrary } from "@pcobooster/contracts/http/songs";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
@@ -38,6 +39,7 @@ import { savedSongs } from "@/lib/song-page-cache";
 import {
   rememberAddedKey,
   rememberWrittenArrangement,
+  rememberWrittenSong,
   settleSongCreation,
 } from "@/lib/song-query-state";
 import { productClient } from "@/product-client";
@@ -160,10 +162,15 @@ export const useSaveChordChart = (songId: string) => {
 
 type ArrangementDetails = Pick<
   ArrangementDetailsInput,
-  "bpm" | "length" | "meter"
+  "bpm" | "length" | "meter" | "notes"
 >;
 
-const DETAIL_NAMES = { bpm: "tempo", meter: "meter", length: "length" };
+const DETAIL_NAMES = {
+  bpm: "tempo",
+  meter: "meter",
+  length: "length",
+  notes: "notes",
+};
 
 const detailName = (change: ArrangementDetails): string =>
   Object.entries(DETAIL_NAMES).find(([detail]) => detail in change)?.[1] ??
@@ -218,7 +225,7 @@ const arrangementDetailsMutation = (
   };
 };
 
-/** Saves an arrangement's tempo, meter or length, shown at once and in turn. */
+/** Saves an arrangement's tempo, meter, length or notes, shown at once and in turn. */
 export const useSaveArrangementDetails = (
   songId: string,
   arrangement: ChordChartArrangement
@@ -232,6 +239,65 @@ export const useSaveArrangementDetails = (
   for (const change of unsaved) {
     Object.assign(shown, change);
   }
+  return { shown, save: mutate };
+};
+
+type SongDetails = Omit<SongDetailsInput, "songId">;
+
+const songDetailsMutation = (
+  queryClient: QueryClient,
+  songId: string,
+  setUnsaved: Dispatch<SetStateAction<readonly SongDetails[]>>
+): UseMutationOptions<ChordChartSong, Error, SongDetails> => {
+  const field = `song-${songId}`;
+  return {
+    scope: { id: `song-details-${songId}` },
+    mutationFn: async (change) =>
+      await productClient.run((api) =>
+        api.chordCharts.updateSong({ params: { songId }, payload: change })
+      ),
+    onMutate: (change) => {
+      dismissFailedSave(field);
+      setUnsaved((current) => [...current, change]);
+    },
+    onSuccess: (saved) => {
+      rememberWrittenSong(queryClient, saved);
+    },
+    onError: (error, change) => {
+      showFailedSave({
+        field,
+        name: "the song",
+        error,
+        onRetry: () => {
+          void retryMutation(
+            queryClient,
+            songDetailsMutation(queryClient, songId, setUnsaved),
+            change
+          );
+        },
+      });
+    },
+    onSettled: (_saved, _error, change) => {
+      setUnsaved((current) => current.filter((other) => other !== change));
+    },
+  };
+};
+
+/** Saves a song's title and credits, shown at once and in turn. */
+export const useSaveSongDetails = (songId: string) => {
+  const queryClient = useQueryClient();
+  const [unsaved, setUnsaved] = useState<readonly SongDetails[]>([]);
+  const { mutate } = useMutation(
+    songDetailsMutation(queryClient, songId, setUnsaved)
+  );
+  /** The song with what isn't saved yet. */
+  const shown = (song: ChordChartSong): ChordChartSong => {
+    const current = { ...song };
+    for (const change of unsaved) {
+      Object.assign(current, change);
+    }
+    return current;
+  };
   return { shown, save: mutate };
 };
 

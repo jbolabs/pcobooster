@@ -1,12 +1,13 @@
+import { Conflict } from "@pcobooster/contracts/faults/conflict";
+import { servicesPermissionLevelSchema } from "@pcobooster/planning-center-models/access";
+import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
 /**
  * The list: every change pcobooster makes in Planning Center, and the questions only a real
  * church can answer. A step makes its change through the product API, reads Planning Center
  * itself to see that it took, and puts it back. `answered` steps cannot fail on the answer:
  * they report what Planning Center did.
  */
-import { Conflict } from "@pcobooster/contracts/faults/conflict";
-import { servicesPermissionLevelSchema } from "@pcobooster/planning-center-models/access";
-import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
+import { isString } from "@pcobooster/planning-center-models/json";
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
@@ -197,7 +198,12 @@ const charts: Step = {
     await app.run((api) =>
       api.chordCharts.updateDetails({
         params,
-        payload: { bpm: 68.5, meter: "6/8", length: 275 },
+        payload: {
+          bpm: 68.5,
+          meter: "6/8",
+          length: 275,
+          notes: "Capo 2\nStart soft",
+        },
       })
     );
     await app.run((api) =>
@@ -209,6 +215,7 @@ const charts: Step = {
     const timed = required(await church.get(path), "arrangement");
     expectSame(timed.attributes.bpm, 68.5, "Tempo");
     expectSame(timed.attributes.meter, "6/8", "Meter");
+    expectSame(timed.attributes.notes, "Capo 2\nStart soft", "Notes");
     expectSame(timed.attributes.length ?? 0, 0, "Cleared length");
     expectSame(key.startingKey, "Bb", "New key");
     try {
@@ -222,6 +229,43 @@ const charts: Step = {
     throw new CheckFailureError(
       "An edit of an old chart was saved over a newer one"
     );
+  },
+};
+
+const songCredits: Step = {
+  name: "Rename a song and change its credits, then put them back",
+  run: async ({ app, church, scratch }) => {
+    const [song] = scratch.songs;
+    const params = { songId: song.id };
+    const path = `songs/${song.id}`;
+    const { title } = required(await church.get(path), "song").attributes;
+    if (!isString(title)) {
+      throw new CheckFailureError("The song has no title");
+    }
+    await app.run((api) =>
+      api.chordCharts.updateSong({
+        params,
+        payload: {
+          title: "Renamed song",
+          author: "Jo Writer",
+          copyright: "2026 Example Music",
+        },
+      })
+    );
+    const renamed = required(await church.get(path), "song").attributes;
+    expectSame(renamed.title, "Renamed song", "Title");
+    expectSame(renamed.author, "Jo Writer", "Author");
+    expectSame(renamed.copyright, "2026 Example Music", "Copyright");
+    await app.run((api) =>
+      api.chordCharts.updateSong({
+        params,
+        payload: { title, author: "", copyright: "" },
+      })
+    );
+    const after = required(await church.get(path), "song").attributes;
+    expectSame(after.title, title, "Title put back");
+    expectSame(after.author ?? "", "", "Cleared author");
+    return passed;
   },
 };
 
@@ -1558,6 +1602,7 @@ export const steps: readonly Step[] = [
   planTimes,
   timeAssignments,
   charts,
+  songCredits,
   songFiles,
   runSheet,
   teamNote,

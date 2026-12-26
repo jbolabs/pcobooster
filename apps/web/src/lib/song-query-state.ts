@@ -1,5 +1,6 @@
 import type {
   ChordChartArrangement,
+  ChordChartSong,
   ChordChartSongOutput,
 } from "@pcobooster/contracts/http/chord-charts";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
@@ -104,4 +105,22 @@ export const settleSongCreation = (queryClient: QueryClient) => {
     queryKey: [queryKeys.writtenSong([])[0]],
   });
   void queryClient.invalidateQueries({ queryKey: queryKeys.songSuggestions() });
+};
+
+/** Updates the song everywhere after its title or credits changed. */
+export const rememberWrittenSong = (
+  queryClient: QueryClient,
+  song: ChordChartSong
+) => {
+  const written = queryClient.setQueryData<ChordChartSongOutput>(
+    queryKeys.chordChartSong(song.id),
+    (current) => (current === undefined ? current : { ...current, song })
+  );
+  if (written !== undefined) {
+    savedSongs.write(song.id, written);
+  }
+  settleSongCreation(queryClient);
+  void queryClient.invalidateQueries({
+    queryKey: [queryKeys.planItems(null, null)[0]],
+  });
 };

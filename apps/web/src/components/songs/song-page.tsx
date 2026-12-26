@@ -16,15 +16,14 @@ import {
   sungInPastYearLabel,
 } from "@pcobooster/planning-center-models/song-detail";
 import type {
-  SongNote,
   SongPageSearch,
   SongPageSelection,
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, FileMusic, ListMusic, NotebookText } from "lucide-react";
+import { CalendarDays, FileMusic, ListMusic } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { PageShell } from "@/components/page-shell";
@@ -44,8 +43,10 @@ import {
   RowsSkeleton,
   SectionCard,
 } from "@/components/songs/song-card";
+import { SongDetailsEditor } from "@/components/songs/song-details-editor";
 import { FilesCard } from "@/components/songs/song-files-card";
 import { SongLoadError } from "@/components/songs/song-load-error";
+import { NoteCards } from "@/components/songs/song-notes";
 import { SongPageHeader } from "@/components/songs/song-page-header";
 import {
   SongBodySkeleton,
@@ -56,7 +57,11 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Item } from "@/components/ui/item";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
-import { useShownSong, useSongTitle } from "@/hooks/use-chord-chart-song";
+import {
+  useSaveSongDetails,
+  useShownSong,
+  useSongTitle,
+} from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useSongAttachments } from "@/hooks/use-song-attachments";
@@ -110,80 +115,6 @@ const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
       </ol>
     </SectionCard>
   );
-
-/** Reports whether `text` runs past its clamp, now and whenever its size changes. */
-const observeOverflow = (
-  text: HTMLElement,
-  onOverflow: (overflows: boolean) => void
-): (() => void) => {
-  const observer = new ResizeObserver(() => {
-    onOverflow(text.scrollHeight > text.clientHeight + 1);
-  });
-  observer.observe(text);
-  return () => {
-    observer.disconnect();
-  };
-};
-
-/** A note clamped to four lines, with "More" when it runs longer. */
-const NoteText = ({ note }: { note: SongNote }) => {
-  const textRef = useRef<HTMLParagraphElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  // Measured again whenever the width changes, such as a phone turning.
-  useLayoutEffect(() => {
-    const text = textRef.current;
-    return text === null || expanded
-      ? undefined
-      : observeOverflow(text, setOverflows);
-  }, [expanded]);
-  return (
-    <div className="flex flex-col items-start px-3.5 py-3">
-      <p
-        ref={textRef}
-        className={
-          expanded
-            ? "text-sm wrap-anywhere whitespace-pre-wrap"
-            : "line-clamp-4 text-sm wrap-anywhere whitespace-pre-wrap"
-        }
-      >
-        {note.text}
-      </p>
-      {overflows || expanded ? (
-        <Button
-          variant="link"
-          size="xs"
-          className="-ml-2.5"
-          aria-expanded={expanded}
-          onClick={() => {
-            setExpanded((current) => !current);
-          }}
-        >
-          {expanded ? "Less" : "More"}
-        </Button>
-      ) : null}
-    </div>
-  );
-};
-
-/** The arrangement's notes (band directions), then the song's; none takes no room. */
-const NoteCards = ({
-  arrangement,
-  song,
-}: {
-  arrangement: ChordChartArrangement;
-  song: ChordChartSong;
-}) =>
-  songNotes(arrangement, song).map((note) => (
-    // Keyed by the text too, so new text is measured afresh.
-    <SectionCard
-      key={`${note.source}-${note.text}`}
-      label={`${note.source} notes`}
-      icon={NotebookText}
-    >
-      <NoteText note={note} />
-    </SectionCard>
-  ));
 
 /** A song without arrangements: one line, and a way to add one here or in Planning Center. */
 const NoArrangements = ({
@@ -372,8 +303,11 @@ const SongBody = ({
       />
     );
   }
+  const canEditNotes = onCreate !== undefined && !arrangement.archived;
   const hasRail =
-    arrangement.sequence.length > 0 || songNotes(arrangement, song).length > 0;
+    canEditNotes ||
+    arrangement.sequence.length > 0 ||
+    songNotes(arrangement, song).length > 0;
   // Beside the pickers where they have room, and beside the chart on phones.
   const clickButton = <ClickButton arrangement={arrangement} size="default" />;
   return (
@@ -444,7 +378,12 @@ const SongBody = ({
           hasRail ? (
             <>
               <SequenceCard sections={arrangement.sequence} />
-              <NoteCards arrangement={arrangement} song={song} />
+              <NoteCards
+                key={arrangement.id}
+                arrangement={arrangement}
+                song={song}
+                canEdit={canEditNotes}
+              />
             </>
           ) : null
         }
@@ -479,6 +418,7 @@ export const SongPage = ({
   // One "now" per visit, so "last" and "next" don't move under the reader.
   const now = useMemo(() => currentDate(), []);
   const canCreate = useChordChartEditAccess() === "editor";
+  const { shown, save: handleSaveDetails } = useSaveSongDetails(songId);
   const [createOpen, setCreateOpen] = useState(false);
   const startCreate = canCreate
     ? () => {
@@ -504,7 +444,7 @@ export const SongPage = ({
     );
   }
 
-  const song = chart.data?.song ?? null;
+  const song = chart.data === undefined ? null : shown(chart.data.song);
   const arrangement = selection?.arrangement ?? null;
   return (
     <PageShell>
@@ -513,15 +453,20 @@ export const SongPage = ({
         title={song?.title ?? null}
         credits={song === null ? [] : songCreditParts(song)}
         action={
-          arrangement === null ? null : (
-            <ChartLink
-              songId={songId}
-              arrangementId={arrangement.id}
-              chartKey={selection?.key ?? null}
-              size="sm"
-              className="max-md:hidden"
-            />
-          )
+          <>
+            {arrangement === null ? null : (
+              <ChartLink
+                songId={songId}
+                arrangementId={arrangement.id}
+                chartKey={selection?.key ?? null}
+                size="sm"
+                className="max-md:hidden"
+              />
+            )}
+            {song !== null && canCreate ? (
+              <SongDetailsEditor song={song} onSave={handleSaveDetails} />
+            ) : null}
+          </>
         }
       />
       {song === null || selection === null ? (

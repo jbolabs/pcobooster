@@ -18,6 +18,7 @@ import {
   getChordChartSong,
   prepareChordChartUpdate,
   updateArrangementDetails,
+  updateSongDetails,
 } from "@pcobooster/api/modules/planning-center/chord-charts";
 import type { PreparedChordChartUpdate } from "@pcobooster/api/modules/planning-center/chord-charts";
 import type { Server } from "@pcobooster/api/server";
@@ -28,10 +29,12 @@ import type {
   ChordChartCreateInput,
   ChordChartPdf,
   ChordChartPdfInput,
+  ChordChartSong,
   ChordChartSongCreateInput,
   ChordChartSongInput,
   ChordChartSongOutput,
   ChordChartUpdateInput,
+  SongDetailsInput,
   LyricsSearchInput,
   LyricsSearchResult,
 } from "@pcobooster/contracts/http/chord-charts";
@@ -95,6 +98,20 @@ export const saveArrangementDetails = (
   Effect.gen(function* saveDetails() {
     const songsService = yield* PlanningCenterSongs;
     return yield* updateArrangementDetails(input, songsService);
+  }).pipe(editDenied, withPlanningCenterFaults);
+
+export const saveSongDetails = (
+  input: SongDetailsInput
+): Effect.Effect<
+  ChordChartSong,
+  ApplicationFault,
+  PlanningCenterSongs | PlanningCenterAccess | Server
+> =>
+  Effect.gen(function* saveSong() {
+    const songsService = yield* PlanningCenterSongs;
+    const saved = yield* updateSongDetails(input, songsService);
+    yield* invalidateSongCatalog;
+    return saved;
   }).pipe(editDenied, withPlanningCenterFaults);
 
 export const addKeyToArrangement = (
