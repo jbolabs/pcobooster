@@ -1,6 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
-import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import { insertPlanItem } from "@pcobooster/planning-center-models/plan-item-order";
+import { rowsUnder } from "@pcobooster/planning-center-models/plan-sections";
 import { repeatPlanItem } from "@pcobooster/planning-center-models/repeat-plan-item";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
 import {
@@ -18,6 +18,7 @@ import type { DatedPlan } from "@/hooks/use-plans-after";
 import { inTurn } from "@/lib/in-turn";
 import { isWaiting } from "@/lib/is-waiting";
 import { loadFailureOf } from "@/lib/load-failure";
+import { planItemAgain } from "@/lib/new-song-item";
 import { copyTeamNotes, deletePlanItem } from "@/lib/plan-item-writes";
 import {
   changePlanItems,
@@ -44,6 +45,8 @@ export const useRepeatedItems = (
   const items = own?.data;
   return {
     items: items ?? [],
+    /** How many rows a header takes along. */
+    along: rowsUnder(items ?? [], item.id).length,
     plans: later.map((plan, index) => {
       const there = lists[index]?.data;
       return {
@@ -51,7 +54,7 @@ export const useRepeatedItems = (
         repeated:
           items === undefined || there === undefined
             ? null
-            : repeatPlanItem(item.id, items, there),
+            : repeatPlanItem(item.id, items, there, rowsUnder(items, item.id)),
       };
     }),
     loading: lists.some(isWaiting),
@@ -59,43 +62,57 @@ export const useRepeatedItems = (
   };
 };
 
-/** Adds the item to one plan with its team notes, in its place, or leaves nothing there. */
+/** Whether all of them were removed. */
+const deletePlanItems = async (
+  plan: { readonly serviceTypeId: string; readonly planId: string },
+  items: readonly PlanItem[]
+): Promise<boolean> => {
+  let isComplete = true;
+  for (const { id } of items) {
+    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
+    isComplete = (await deletePlanItem(plan, id)) && isComplete;
+  }
+  return isComplete;
+};
+
+/**
+ * Adds the item to one plan with its team notes, in its place, or leaves nothing there. A header
+ * takes the rows under it.
+ */
 const addToPlan = async (
   queryClient: QueryClient,
   serviceTypeId: string,
   item: PlanItem,
   items: readonly PlanItem[],
   planId: string
-): Promise<PlanItem> => {
+): Promise<readonly PlanItem[]> => {
   const params = { serviceTypeId, planId };
   // The move sends the whole order, and the page's may be old.
   const there = await productClient.run((api) =>
     api.planItems.list({ params })
   );
-  const repeated = repeatPlanItem(item.id, items, there);
+  const under = rowsUnder(items, item.id);
+  const repeated = repeatPlanItem(item.id, items, there, under);
   if (repeated.kind === "same") {
     throw new Error("The plan has it already.");
   }
-  const created = await productClient.run((api) =>
-    api.planItems.create({
-      params,
-      payload: {
-        title: item.title,
-        itemType: item.itemType === "header" ? "header" : "item",
-        servicePosition: item.servicePosition,
-        description: item.description,
-        htmlDetails: item.htmlDetails,
-        length:
-          item.length === null ? undefined : clampPlanItemLength(item.length),
-      },
-    })
-  );
-  const placed = insertPlanItem(there, created, {
-    afterItemId: repeated.after?.id ?? null,
-  });
+  const wanted = new Set([item.id, ...under]);
+  const added: PlanItem[] = [];
+  let placed = there;
   try {
-    await copyTeamNotes(params, created.id, item);
-    if (placed.at(-1)?.id !== created.id) {
+    for (const row of items.filter(({ id }) => wanted.has(id))) {
+      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- saved in order, one write at a time
+      const created = await productClient.run((api) =>
+        api.planItems.create({ params, payload: planItemAgain(row) })
+      );
+      placed = insertPlanItem(placed, created, {
+        afterItemId: added.at(-1)?.id ?? repeated.after?.id ?? null,
+      });
+      added.push(created);
+      // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
+      await copyTeamNotes(params, created.id, row);
+    }
+    if (placed.at(-1)?.id !== added.at(-1)?.id) {
       await productClient.run((api) =>
         api.planItems.reorder({
           params,
@@ -104,7 +121,7 @@ const addToPlan = async (
       );
     }
   } catch (error) {
-    await deletePlanItem(params, created.id);
+    await deletePlanItems(params, added);
     throw error;
   }
   changePlanItems(
@@ -112,8 +129,11 @@ const addToPlan = async (
     queryKeys.planItems(serviceTypeId, planId),
     () => placed
   );
-  return created;
+  return added;
 };
+
+const songIdsOf = (items: readonly PlanItem[]) =>
+  items.flatMap(({ song }) => (song === null ? [] : [song.id]));
 
 const days = new Intl.ListFormat("en-US", { type: "conjunction" });
 
@@ -128,34 +148,41 @@ const repeatMutation = (
         formatCalendarDateLabel(sortDate, timeZone, "monthDay")
       )
     );
-  const settle = (plans: readonly DatedPlan[]) => {
+  const settle = (plans: readonly DatedPlan[], songIds: readonly string[]) => {
     for (const { id } of plans) {
       settlePlanItemsQuery(
         queryClient,
         queryKeys.planItems(serviceTypeId, id),
-        { kind: "item", songIds: [], filesChanged: false }
+        { kind: "item", songIds, filesChanged: songIds.length > 0 }
       );
     }
   };
   const takeBack = async (
-    added: readonly { readonly entry: DatedPlan; readonly result: PlanItem }[]
+    added: readonly {
+      readonly entry: DatedPlan;
+      readonly result: readonly PlanItem[];
+    }[]
   ) => {
     const { failed } = await inTurn(added, async ({ entry, result }) => {
       if (
-        !(await deletePlanItem({ serviceTypeId, planId: entry.id }, result.id))
+        !(await deletePlanItems({ serviceTypeId, planId: entry.id }, result))
       ) {
         throw new Error("Couldn’t remove the item.");
       }
+      const removed = new Set(result.map(({ id }) => id));
       changePlanItems(
         queryClient,
         queryKeys.planItems(serviceTypeId, entry.id),
-        (current) => current?.filter(({ id }) => id !== result.id)
+        (current) => current?.filter(({ id }) => !removed.has(id))
       );
     });
     if (failed.length > 0) {
       toast.error(`Couldn’t undo ${daysOf(failed.map(({ entry }) => entry))}.`);
     }
-    settle(added.map(({ entry }) => entry));
+    settle(
+      added.map(({ entry }) => entry),
+      [...new Set(added.flatMap(({ result }) => songIdsOf(result)))]
+    );
   };
   return mutationOptions({
     mutationFn: async ({
@@ -192,8 +219,12 @@ const repeatMutation = (
         },
       });
     },
-    onSettled: (_result, _error, { plans }) => {
-      settle(plans);
+    onSettled: (result, _error, { plans }) => {
+      settle(plans, [
+        ...new Set(
+          (result?.done ?? []).flatMap((added) => songIdsOf(added.result))
+        ),
+      ]);
     },
   });
 };

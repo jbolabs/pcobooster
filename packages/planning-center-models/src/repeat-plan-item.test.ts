@@ -85,4 +85,18 @@ describe(repeatPlanItem, () => {
     const repeated = repeatPlanItem("h5", two, there);
     expect(repeated.kind === "add" ? repeated.after?.id : null).toBe("t4");
   });
+
+  it("puts a whole section between two others, whatever its own rows match", () => {
+    const from = plan("h", "# Worship", "Welcome", "# Communion", "Prayer");
+    const there = plan(
+      "t",
+      "Prayer",
+      "# Worship",
+      "Welcome",
+      "~ Hope",
+      "# Message"
+    );
+    const repeated = repeatPlanItem("h3", from, there, ["h4"]);
+    expect(repeated.kind === "add" ? repeated.after?.id : null).toBe("t4");
+  });
 });
