@@ -412,6 +412,10 @@ export const teamPositionsSchema = Schema.Struct({
           personId: Schema.String,
           /** The org `YYYY-MM-DD` they were given the position. */
           assignedOn: Schema.NullOr(calendarDayKeySchema),
+          /** How often they asked to serve in it, such as "Every other week". */
+          schedulePreference: Schema.optional(Schema.NullOr(Schema.String)),
+          /** Weeks of the month (1 to 5) they chose, when they chose weeks. */
+          preferredWeeks: Schema.optional(mutableArray(integer)),
         })
       ),
     })

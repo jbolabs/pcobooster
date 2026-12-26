@@ -1,6 +1,9 @@
 import { weekConflicts } from "@pcobooster/client/team-away";
 import type { AwayMember } from "@pcobooster/client/team-away";
+import type { TeamPositions } from "@pcobooster/contracts/http/people-schemas";
 import type { PlanControls } from "@pcobooster/planning-center-models/access";
+import { passedPreferences } from "@pcobooster/planning-center-models/passed-preferences";
+import type { ServingWeek } from "@pcobooster/planning-center-models/passed-preferences";
 import {
   openingsFor,
   positionIdsOf,
@@ -55,10 +58,13 @@ const PersonName = ({
   person,
   served,
   weekCount,
+  passed,
 }: {
   person: WeekPerson;
   served: number;
   weekCount: number;
+  /** What they asked for that these weeks go against. */
+  passed: readonly string[];
 }) => {
   const { people: canSeePeople } = useSectionAccess();
   return (
@@ -80,6 +86,14 @@ const PersonName = ({
         <span className="text-muted-foreground text-xs font-normal tabular-nums">
           {served} of {weekCount}
         </span>
+        {passed.map((preference) => (
+          <span
+            key={preference}
+            className="text-status-scheduled text-xs font-normal"
+          >
+            {preference}
+          </span>
+        ))}
       </span>
     </span>
   );
@@ -237,6 +251,40 @@ const PersonCell = ({
   );
 };
 
+/** The weeks someone serves, with what they asked for in this team's positions. */
+const servingWeeks = (
+  personId: string,
+  weeks: readonly WeekPlan[],
+  cells: readonly WeekPersonCell[],
+  team: TeamPositions | undefined
+): ServingWeek[] =>
+  weeks.flatMap(({ plan, dateKey }, index) => {
+    const assignments = cells[index]?.assignments ?? [];
+    return assignments.length === 0
+      ? []
+      : [
+          {
+            planId: plan.id,
+            date: new Date(dateKey),
+            preferences: assignments.flatMap(({ position }) =>
+              (
+                team?.positions.find(({ id }) => id === position.id)?.people ??
+                []
+              ).flatMap((member) =>
+                member.personId === personId
+                  ? [
+                      {
+                        schedulePreference: member.schedulePreference ?? null,
+                        preferredWeeks: member.preferredWeeks ?? [],
+                      },
+                    ]
+                  : []
+              )
+            ),
+          },
+        ];
+  });
+
 /** One team's people, with where each serves every week, who is away, and how often they serve. */
 export const WeeksPeopleTeam = ({
   serviceTypeId,
@@ -326,6 +374,10 @@ export const WeeksPeopleTeam = ({
                 person={person}
                 served={served}
                 weekCount={weeks.length}
+                passed={passedPreferences(
+                  servingWeeks(person.id, weeks, cells, positions.data),
+                  orgTimeZone
+                )}
               />
             </th>
             {weeks.map((week, index) => {

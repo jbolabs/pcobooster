@@ -1,3 +1,4 @@
+import { decodePersonTeamPositionAssignment } from "@pcobooster/api/modules/planning-center/people/resource-schemas";
 import type { PlanningCenterError } from "@pcobooster/api/planning-center/core-client";
 import type { PlanningCenterPeopleService } from "@pcobooster/api/planning-center/services/people-service";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
@@ -7,12 +8,16 @@ import {
   isString,
 } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 export interface TeamPositionPerson {
   personId: string;
   /** The org `YYYY-MM-DD` they were given the position. */
   assignedOn: string | null;
+  /** How often they asked to serve in it, such as "Every other week". */
+  schedulePreference: string | null;
+  /** Weeks of the month (1 to 5) they chose, when they chose weeks. */
+  preferredWeeks: number[];
 }
 
 export interface TeamPositions {
@@ -51,6 +56,17 @@ const relatedId = (resource: PCResource, name: string) => {
 const sequenceOf = ({ attributes: { sequence } }: PCResource) =>
   isNumber(sequence) ? sequence : Number.MAX_SAFE_INTEGER;
 
+const schedulePreferenceOf = (assignment: PCResource) => {
+  const { schedule_preference: schedulePreference = null, preferred_weeks } =
+    Option.getOrUndefined(decodePersonTeamPositionAssignment(assignment))
+      ?.attributes ?? {};
+  return {
+    schedulePreference,
+    preferredWeeks:
+      schedulePreference === "Choose Weeks" ? (preferred_weeks ?? []) : [],
+  };
+};
+
 /**
  * Every position on a team with the people assigned to it, nobody included. Two Planning Center
  * requests cold for a team with up to a hundred positions and a hundred assignments.
@@ -82,6 +98,7 @@ export const getTeamPositionPeople = (
         assignedOn: isNonEmptyString(createdAt)
           ? formatCalendarDayInTimeZone(new Date(createdAt), orgTimeZone)
           : null,
+        ...schedulePreferenceOf(assignment),
       });
       peopleByPosition.set(positionId, people);
     }

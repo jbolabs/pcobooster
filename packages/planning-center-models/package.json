@@ -88,6 +88,7 @@
     "./candidate-summary": "./src/candidate-summary.ts",
     "./recommendation-strip-order": "./src/recommendation-strip-order.ts",
     "./schedule-days": "./src/schedule-days.ts",
+    "./passed-preferences": "./src/passed-preferences.ts",
     "./ranking-reasons": "./src/ranking-reasons.ts",
     "./my-schedule": "./src/my-schedule.ts",
     "./plan-assignment-labels": "./src/plan-assignment-labels.ts",
