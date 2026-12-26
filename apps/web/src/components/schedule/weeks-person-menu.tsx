@@ -112,7 +112,7 @@ export const WeeksPersonMenu = ({
           open={addingWeeks}
           onOpenChange={setAddingWeeks}
           serviceTypeId={serviceTypeId}
-          position={position}
+          positions={[position]}
           person={{ ...person, personId }}
           weeks={weeks}
         />

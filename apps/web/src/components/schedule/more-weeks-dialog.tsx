@@ -2,15 +2,16 @@ import { personWeek } from "@pcobooster/planning-center-models/more-weeks";
 import type { PersonWeek } from "@pcobooster/planning-center-models/more-weeks";
 import { passedPreferences } from "@pcobooster/planning-center-models/passed-preferences";
 import { describeSchedulePreference } from "@pcobooster/planning-center-models/scheduling-preferences";
-import type {
-  FilledPositionPerson,
-  TeamPosition,
-} from "@pcobooster/planning-center-models/types";
+import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { TirednessScore } from "@/components/people/tiredness-score";
 import { LaterPlansForm } from "@/components/schedule/later-plans-form";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -110,22 +111,29 @@ const PersonPace = ({
 
 interface MoreWeeksProps {
   serviceTypeId: string;
-  position: TeamPosition;
-  person: FilledPositionPerson & { personId: string };
-  /** The weeks to choose from, with the one they are already on. */
+  /** What they can be scheduled as, all on one team. */
+  positions: readonly [TeamPosition, ...TeamPosition[]];
+  person: { personId: string; name: string; photoThumbnailUrl?: string | null };
+  /** The weeks to choose from. */
   weeks: readonly WeekPlan[];
+  /** The plan ticked to begin with. */
+  startOn?: string;
 }
 
 const MoreWeeksForm = ({
   serviceTypeId,
-  position,
+  positions,
   person: { personId, name, photoThumbnailUrl },
   weeks,
+  startOn,
   onClose,
 }: MoreWeeksProps & { onClose: () => void }) => {
+  const [positionId, setPositionId] = useState(positions[0].id);
+  const position =
+    positions.find(({ id }) => id === positionId) ?? positions[0];
   /** The weeks ticked or unticked here, by plan id. */
   const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(
-    () => new Map()
+    () => new Map(startOn === undefined ? [] : [[startOn, true]])
   );
   const { people: canSeePeople } = useSectionAccess();
   const schedule = useScheduleWeeks(serviceTypeId);
@@ -184,7 +192,8 @@ const MoreWeeksForm = ({
       title="Choose weeks"
       source={
         <>
-          <ReplayMask>{name}</ReplayMask>, {position.name}
+          <ReplayMask>{name}</ReplayMask>
+          {positions.length === 1 ? `, ${position.name}` : null}
           {canSeePeople ? (
             <PersonPace
               personId={personId}
@@ -217,7 +226,27 @@ const MoreWeeksForm = ({
           { onSuccess: onClose }
         );
       }}
-    />
+    >
+      {positions.length === 1 ? null : (
+        <div className="max-md:px-4">
+          <NativeSelect
+            aria-label="Position"
+            className="w-full"
+            value={position.id}
+            disabled={schedule.isPending}
+            onChange={(event) => {
+              setPositionId(event.target.value);
+            }}
+          >
+            {positions.map(({ id, name: positionName }) => (
+              <NativeSelectOption key={id} value={id}>
+                {positionName}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
+    </LaterPlansForm>
   );
 };
 
