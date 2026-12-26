@@ -23,10 +23,10 @@ const itemListVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border/50 bg-card divide-border/50 shadow-xs",
+        default: "border-hairline bg-card divide-hairline shadow-xs",
         /** Rows people cannot act on right now, such as unavailable candidates. */
-        dimmed: "border-border/40 bg-card/50 divide-border/40",
-        outline: "border-border/60 bg-background divide-border/60",
+        dimmed: "border-hairline bg-card/50 divide-hairline",
+        outline: "border-hairline bg-background divide-hairline",
       },
       bleed: {
         /** Full width on phones: edge to edge past the page gutter, hairlines only. */
@@ -91,7 +91,7 @@ const itemVariants = cva(
           "border-transparent focus-visible:border-transparent focus-visible:ring-0 [a]:hover:bg-transparent [a]:active:bg-transparent [button]:hover:bg-transparent [button]:active:bg-transparent",
         outline: "border-border dark:border-input dark:bg-card",
         muted:
-          "bg-muted/50 dark:border-border/30 dark:bg-secondary border-transparent",
+          "bg-muted/50 dark:border-hairline dark:bg-secondary border-transparent",
         /** The row that's shown or chosen in a list of options, such as the current arrangement. */
         selected:
           "bg-muted [a]:hover:bg-muted [button]:hover:bg-muted border-transparent font-medium",

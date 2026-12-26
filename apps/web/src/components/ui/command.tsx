@@ -148,7 +148,7 @@ const CommandSeparator = ({
 }: React.ComponentProps<typeof CommandPrimitive.Separator>) => (
   <CommandPrimitive.Separator
     data-slot="command-separator"
-    className={cn("bg-border/50 my-1.5 h-px", className)}
+    className={cn("bg-hairline my-1.5 h-px", className)}
     {...props}
   />
 );

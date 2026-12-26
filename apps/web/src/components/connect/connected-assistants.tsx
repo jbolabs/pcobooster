@@ -8,6 +8,7 @@ import { Check, ChevronLeft, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { EntryHeading } from "@/components/entry-heading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -124,15 +125,10 @@ export const ConnectedAssistants = ({
     <Card>
       <CardContent>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="font-heading text-xl font-semibold tracking-tight">
-              AI assistants
-            </h1>
-            <p className="text-muted-foreground text-pretty">
-              Add this address to your assistant as a connector, then ask it
-              about your songs and sets.
-            </p>
-          </div>
+          <EntryHeading title="AI assistants" centered={false}>
+            Add this address to your assistant as a connector, then ask it about
+            your songs and sets.
+          </EntryHeading>
           <ConnectorAddress url={connections.url} />
           {connections.connected.length === 0 ? null : (
             <ul className="flex flex-col gap-3" aria-label="Connected">

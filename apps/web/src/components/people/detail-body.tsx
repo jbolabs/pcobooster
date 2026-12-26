@@ -98,7 +98,7 @@ const CommitmentList = ({
     );
   }
   return (
-    <ol className="divide-border/60 flex flex-col divide-y">
+    <ol className="divide-hairline flex flex-col divide-y">
       {monthDays.map((entry) => (
         <li
           key={`${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`}
@@ -190,7 +190,7 @@ const Rotation = ({
   tirednessDays: PeopleDashboardPerson["tirednessDays"];
   todayKey: string;
 }) => (
-  <dl className="divide-border/60 flex flex-col divide-y">
+  <dl className="divide-hairline flex flex-col divide-y">
     <RotationRow label="Tiredness">
       <TirednessScore days={tirednessDays} />
     </RotationRow>
@@ -299,7 +299,7 @@ export const PersonDetailBody = ({
             }
           />
           <PanelBody>
-            <div className="divide-border/60 grid grid-cols-1 @max-2xl:divide-y @2xl:grid-cols-[17rem_minmax(0,1fr)] @2xl:divide-x">
+            <div className="divide-hairline grid grid-cols-1 @max-2xl:divide-y @2xl:grid-cols-[17rem_minmax(0,1fr)] @2xl:divide-x">
               <div className="flex flex-col gap-3 p-3.5">
                 <PersonMonthCalendar
                   month={month}

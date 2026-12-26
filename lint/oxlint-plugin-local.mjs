@@ -11,6 +11,9 @@ const POPOVER_CONTENT_PADDING_CLASS =
 const OVERLAY_SECTION_BORDER_CLASS = /(^|\s)border-b(\s|$)/;
 const OVERLAY_SECTION_PADDING_CLASS = /(^|\s)px-[345](\s|$)/;
 const LIST_ROW_BORDER_CLASS = /last:border-b-0/;
+/** A border thinned at the call site: each screen would pick its own strength. */
+const FADED_BORDER_CLASS =
+  /(?:^|[\s:])(?:border|divide)(?:-[xytrbl])?-border\/\d/;
 const TRANSITION_COLORS_CLASS = /transition-colors|transition-plan-item/;
 const ANIMATE_SPIN_CLASS = /(?:^|[\s:!])animate-spin(?=$|[\s!])/;
 // `backdrop-blur`, `backdrop-blur-*`, and the `supports-backdrop-filter:`
@@ -390,6 +393,42 @@ const noOverlaySectionBorderRule = {
           node,
           messageId: "border",
         });
+      },
+    };
+  },
+};
+
+const noFadedBorderRule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallow thinning the border color at a call site, so every light line is the same one.",
+    },
+    messages: {
+      fadedBorder:
+        "Use `border-hairline` or `divide-hairline` for a light line, or `border-border` for a control's edge.",
+    },
+    schema: [],
+  },
+  create(context) {
+    /**
+     * @param {import("oxlint/plugins-dev").Node} node
+     * @param {string} text
+     */
+    const reportIfFaded = (node, text) => {
+      if (FADED_BORDER_CLASS.test(text)) {
+        context.report({ node, messageId: "fadedBorder" });
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") {
+          reportIfFaded(node, node.value);
+        }
+      },
+      TemplateElement(node) {
+        reportIfFaded(node, node.value.raw);
       },
     };
   },
@@ -2485,6 +2524,7 @@ export default {
     "no-absolute-input-overlay": noAbsoluteInputOverlayRule,
     "no-backdrop-blur": noBackdropBlurRule,
     "no-clipped-surface": noClippedSurfaceRule,
+    "no-faded-border": noFadedBorderRule,
     "no-popover-content-padding": noPopoverContentPaddingRule,
     "no-overlay-section-border-b": noOverlaySectionBorderRule,
     "no-nudged-icon": noNudgedIconRule,
@@ -2512,6 +2552,7 @@ export {
   noOverlaySectionBorderRule,
   noPopoverContentPaddingRule,
   menuLabelInsideGroupRule,
+  noFadedBorderRule,
   noTransitionColorsRule,
   noAnimateSpinRule,
   preferSharedControlsRule,

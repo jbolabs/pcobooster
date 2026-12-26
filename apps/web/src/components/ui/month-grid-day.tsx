@@ -13,10 +13,10 @@ const monthGridDayVariants = cva(
         lg: "min-h-10 rounded-md p-1 sm:min-h-16 sm:p-2",
       },
       tone: {
-        empty: "border-border/35 text-muted-foreground",
-        light: "border-border/40 bg-muted text-foreground",
-        busy: "border-border/40 bg-status-confirmed-bright/10 text-foreground",
-        peak: "border-border/40 bg-status-confirmed-bright/20 text-foreground",
+        empty: "border-hairline text-muted-foreground",
+        light: "border-hairline bg-muted text-foreground",
+        busy: "border-hairline bg-status-confirmed-bright/10 text-foreground",
+        peak: "border-hairline bg-status-confirmed-bright/20 text-foreground",
         confirmed:
           "border-status-confirmed/30 bg-status-confirmed/15 text-status-confirmed",
         scheduled:

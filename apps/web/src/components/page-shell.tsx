@@ -190,7 +190,7 @@ export const PhoneSideScroll = ({
           aria-hidden
           className={cn("overflow-hidden", !pinned && "invisible")}
         >
-          <div className="bg-card border-border/60 mr-(--page-gutter) w-fit border-x border-b">
+          <div className="bg-card border-hairline mr-(--page-gutter) w-fit border-x border-b">
             {headings}
           </div>
         </div>

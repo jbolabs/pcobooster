@@ -75,7 +75,7 @@ const SongRow = ({
     },
   ].filter(({ text }) => text !== null);
   return (
-    <li className="hover:bg-muted active:bg-muted relative -mx-2 flex items-start justify-between gap-4 rounded-md px-2 py-1.5 pointer-coarse:py-2.5">
+    <li className="hover:bg-muted active:bg-muted relative -mx-2 flex items-start justify-between gap-4 rounded-lg px-2 py-1.5 pointer-coarse:py-2.5">
       <span className="min-w-0">
         <span className="block font-medium">
           {songId === null ? (
@@ -174,7 +174,7 @@ const SongDays = ({
   const { data: ownPlans, isError } = useMyPastYear(beenOnScreen);
   const own = ownPlans === undefined ? null : { plans: ownPlans, aheadPlanIds };
   return (
-    <div ref={ref} className="divide-border/60 flex flex-col divide-y">
+    <div ref={ref} className="divide-hairline flex flex-col divide-y">
       {days.map(({ dayKey, date, songs, removed }) => (
         <section
           key={dayKey}

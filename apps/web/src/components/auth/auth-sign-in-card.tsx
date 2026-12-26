@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 
 import { BrandRocketLogo } from "@/components/brand-rocket-logo";
+import { EntryHeading } from "@/components/entry-heading";
 import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { Wordmark } from "@/components/wordmark";
 import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { authClient } from "@/lib/auth-client";
 import { SIGN_IN_RETURN_PARAM } from "@/lib/auth-redirect";
@@ -417,7 +419,7 @@ export const AuthSignInCard = ({
       <div className="auth-stagger flex w-full max-w-sm flex-col items-center gap-6">
         <div className="flex items-center gap-2.5" onMouseEnter={replayRocket}>
           <span className="text-2xl tracking-tight">
-            <strong className="font-bold">PCO</strong>Booster
+            <Wordmark />
           </span>
           <div
             ref={rocketRef}
@@ -432,17 +434,12 @@ export const AuthSignInCard = ({
         <Card className="w-full">
           <CardContent>
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5 text-center">
-                <h1 className="font-heading text-xl font-semibold tracking-tight">
-                  {heading}
-                </h1>
-                <p className="text-muted-foreground text-pretty">
-                  {sessionEnding ??
-                    (hasRemembered
-                      ? "Choose an account to keep planning."
-                      : "Plan services and schedule your team with your Planning Center account.")}
-                </p>
-              </div>
+              <EntryHeading title={heading}>
+                {sessionEnding ??
+                  (hasRemembered
+                    ? "Choose an account to keep planning."
+                    : "Plan services and schedule your team with your Planning Center account.")}
+              </EntryHeading>
 
               {signInError === "" ? null : (
                 <p

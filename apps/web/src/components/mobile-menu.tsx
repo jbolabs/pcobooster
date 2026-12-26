@@ -350,7 +350,7 @@ const MenuAccount = ({
       )}
       {row(
         signOutIndex + 1,
-        <div className="border-border/50 mt-3 flex items-center gap-3 border-t pt-4">
+        <div className="border-hairline mt-3 flex items-center gap-3 border-t pt-4">
           {summary === null ? (
             <>
               <Skeleton variant="round" className="size-9 shrink-0" />

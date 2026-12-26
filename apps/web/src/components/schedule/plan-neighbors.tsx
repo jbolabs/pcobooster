@@ -249,7 +249,7 @@ export const PlanSwitcher = ({
             {list("next")}
           </div>
           {isNonEmptyString(openPlan.planningCenterUrl) ? (
-            <div className="border-border/60 border-t p-1.5">
+            <div className="border-hairline border-t p-1.5">
               <Item
                 size="row"
                 render={

@@ -55,7 +55,7 @@
   width: var(--tour-width);
   height: var(--tour-height);
   transform: translate(var(--tour-x), var(--tour-y));
-  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.45);
+  box-shadow: 0 0 0 9999px var(--color-scrim);
 
   @media (prefers-reduced-motion: no-preference) {
     transition:
@@ -132,6 +132,9 @@
 }
 
 @theme inline {
+  /* The one line between rows, cards and panes, and the one shade behind dialogs. */
+  --color-hairline: color-mix(in oklab, var(--border) 60%, transparent);
+  --color-scrim: rgb(0 0 0 / 0.3);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);

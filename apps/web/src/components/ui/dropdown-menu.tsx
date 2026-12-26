@@ -237,7 +237,7 @@ const DropdownMenuSeparator = ({
   <MenuPrimitive.Separator
     data-slot="dropdown-menu-separator"
     className={cn(
-      "bg-border/50 my-1.5 h-px",
+      "bg-hairline my-1.5 h-px",
       inset ? "mx-3 data-horizontal:w-auto" : "-mx-1.5",
       className
     )}

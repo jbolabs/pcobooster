@@ -403,7 +403,7 @@ export const WeeksPeopleTeam = ({
           <tr key={person.id}>
             <th
               scope="row"
-              className={`${positionColumnClassName} bg-card border-border/60 max-w-28 border-t py-1 md:max-w-44`}
+              className={`${positionColumnClassName} bg-card border-hairline max-w-28 border-t py-1 md:max-w-44`}
             >
               <PersonName
                 person={person}
@@ -424,7 +424,7 @@ export const WeeksPeopleTeam = ({
               return (
                 <td
                   key={week.plan.id}
-                  className={`${weekColumnClassName} border-border/60 border-t py-1`}
+                  className={`${weekColumnClassName} border-hairline border-t py-1`}
                 >
                   {cell === undefined ? null : (
                     <PersonCell

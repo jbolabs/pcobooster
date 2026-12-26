@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FloatingBar } from "@/components/ui/floating-bar";
 import { Spinner } from "@/components/ui/spinner";
 import { usePinchZoom } from "@/hooks/use-pinch-zoom";
 import { loadPdfDocument, PDF_PAGE_DARK_CLASS } from "@/lib/pdf-pages";
@@ -162,7 +163,7 @@ export const FilePdfReader = ({ data }: { data: string }) => {
         />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex justify-center px-3">
-        <div className="bg-popover pointer-events-auto flex items-center gap-0.5 rounded-full border p-1 shadow-lg">
+        <FloatingBar>
           {pageCount !== null && pageCount > 1 ? (
             <>
               <Button
@@ -218,7 +219,7 @@ export const FilePdfReader = ({ data }: { data: string }) => {
           >
             <Plus />
           </Button>
-        </div>
+        </FloatingBar>
       </div>
     </div>
   );

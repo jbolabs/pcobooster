@@ -42,7 +42,7 @@ import { canReplaceOn } from "@/lib/schedule/upcoming";
 
 // Opaque, so nothing shows through the name while the weeks scroll under it.
 const headingClassName =
-  "bg-card from-muted/40 to-muted/40 border-border/60 border-t bg-linear-to-r";
+  "bg-card from-muted/40 to-muted/40 border-hairline border-t bg-linear-to-r";
 
 /** Someone away on a day they are on the team for. */
 interface AwaySpot {

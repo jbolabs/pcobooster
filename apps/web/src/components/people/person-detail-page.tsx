@@ -7,6 +7,7 @@ import { useEffect, useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
 import { PageShell } from "@/components/page-shell";
+import { PageTitle } from "@/components/page-title";
 import { PersonDetailBody } from "@/components/people/detail-body";
 import {
   PersonDetailBodySkeleton,
@@ -74,9 +75,9 @@ const PersonHeading = ({
     <div className="flex min-w-0 items-center gap-3">
       <PersonAvatar person={person} size="lg" />
       <div className="min-w-0">
-        <h1 className="line-clamp-2 text-xl font-semibold tracking-tight wrap-break-word md:text-2xl">
+        <PageTitle>
           <ReplayMask>{person.name}</ReplayMask>
-        </h1>
+        </PageTitle>
         {subtitle === "" ? null : (
           <p className="text-muted-foreground line-clamp-2 text-sm">
             {subtitle}

@@ -218,7 +218,7 @@ const ScheduleCard = ({
           Not on a plan in the past year.
         </p>
       ) : (
-        <div className="divide-border/60 flex flex-col divide-y">
+        <div className="divide-hairline flex flex-col divide-y">
           {lists.map((list) => (
             <RowGroup
               key={list.label}

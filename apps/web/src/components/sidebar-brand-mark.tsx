@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef } from "react";
 
 import { BrandRocketLogo } from "@/components/brand-rocket-logo";
 import { useSidebar } from "@/components/ui/sidebar";
+import { Wordmark } from "@/components/wordmark";
 import {
   BRAND_ANIMATION_MS,
   ROCKET_ANIMATION,
@@ -83,7 +84,7 @@ export const SidebarBrandMark = () => {
   return (
     <div ref={brandRef} className="flex min-w-0 items-center gap-2">
       <span data-sidebar-brand-text className="truncate text-base">
-        <strong className="font-bold">PCO</strong>Booster
+        <Wordmark />
       </span>
       <div
         ref={rocketRef}

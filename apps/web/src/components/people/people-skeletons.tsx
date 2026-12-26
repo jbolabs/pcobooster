@@ -59,7 +59,7 @@ export const PersonLineSkeletonList = ({
   rows: number;
   showAvatar?: boolean;
 }) => (
-  <div className="divide-border/60 flex flex-col divide-y">
+  <div className="divide-hairline flex flex-col divide-y">
     {Array.from({ length: rows }, (_, index) => (
       <PersonLineSkeleton key={index} index={index} showAvatar={showAvatar} />
     ))}
@@ -148,7 +148,7 @@ const positionPeopleWidths = ["18rem", "24rem", "12rem", "20rem"];
 /** A team's positions: each name with its count, then the people on it. */
 export const PositionRowsSkeleton = () => (
   <output
-    className="divide-border/60 flex flex-col divide-y"
+    className="divide-hairline flex flex-col divide-y"
     aria-busy
     aria-label="Loading positions"
   >

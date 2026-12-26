@@ -164,7 +164,7 @@ const TeamCoverage = ({
             This team has no positions.
           </p>
         ) : null}
-        <ul className="divide-border/60 divide-y empty:hidden">
+        <ul className="divide-hairline divide-y empty:hidden">
           {shown?.map((position) => (
             <PositionRow
               key={position.id}

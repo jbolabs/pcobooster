@@ -161,7 +161,7 @@ export const SectionOrderEditor = ({
       </DndContext>
       <ul
         aria-label="Add a section"
-        className="border-border/60 flex flex-wrap gap-1 border-t pt-3"
+        className="border-hairline flex flex-wrap gap-1 border-t pt-3"
       >
         {sectionChoices(usual, chart).map((label) => (
           <li key={label}>

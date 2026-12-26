@@ -25,7 +25,7 @@ import { currentDate } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 
 const cellClassName =
-  "border-border/60 group-hover/row:bg-muted h-11 border-t text-sm";
+  "border-hairline group-hover/row:bg-muted h-11 border-t text-sm";
 const dateClassName = `${rotationDateWidth} px-2 text-left max-md:hidden`;
 /** Sticks beside the song's name, `rotationSongWidth` in. */
 const playedClassName = `${rotationDateWidth} bg-card z-10 px-2.5 text-right md:sticky md:left-56`;
@@ -86,7 +86,7 @@ const RotationTable = ({
     index === upcomingCount && upcomingCount > 0 && todayLineClassName;
   return (
     // `clip` rounds the corners without a scroll box, so the headings still stick.
-    <div className="bg-card border-border/60 overflow-clip rounded-xl border md:w-fit md:min-w-full">
+    <div className="bg-card border-hairline overflow-clip rounded-xl border md:w-fit md:min-w-full">
       <table className="w-full border-separate border-spacing-0 tabular-nums">
         <thead className="bg-card text-muted-foreground z-20 text-xs md:sticky md:top-0">
           <tr>

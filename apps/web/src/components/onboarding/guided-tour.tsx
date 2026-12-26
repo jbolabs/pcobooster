@@ -174,7 +174,7 @@ export const GuidedTour = ({
   }
   if (step === null || target === null || rect === null) {
     // Dimmed between one element and the next, so it doesn't flicker.
-    return <div aria-hidden className="fixed inset-0 z-50 bg-black/45" />;
+    return <div aria-hidden className="bg-scrim fixed inset-0 z-50" />;
   }
 
   const count = available.length;

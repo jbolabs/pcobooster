@@ -248,7 +248,7 @@ export const FilesCard = ({
       groups.length === 0 && !files.data.truncated ? (
         <p className="text-muted-foreground px-3.5 py-3 text-sm">No files</p>
       ) : (
-        <div className="divide-border/60 flex flex-col divide-y">
+        <div className="divide-hairline flex flex-col divide-y">
           {groups.map((group) => (
             <RowGroup
               key={group.id}

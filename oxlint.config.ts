@@ -79,6 +79,8 @@ export default defineConfig({
         "local/scroll-container-overscroll": "error",
         // Search fields and numeric fields open the keyboard that fits them.
         "local/field-keyboard-hints": "error",
+        // One light line everywhere: `hairline`, never the border color at a strength of its own.
+        "local/no-faded-border": "error",
       },
     },
     {

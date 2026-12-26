@@ -17,7 +17,7 @@ export const PlanNotes = ({
   <div
     className={cn(
       "flex flex-col text-sm",
-      surface === "screen" ? "divide-border/60 divide-y" : "gap-3"
+      surface === "screen" ? "divide-hairline divide-y" : "gap-3"
     )}
   >
     {categories.map(({ id, name, notes }) => (
