@@ -46,9 +46,15 @@ export const queryKeys = {
     positionId: string | null,
     planId: string | null
   ) => ["people", serviceTypeId, teamId, positionId, planId] as const,
-  /** Scored candidates for open seats, on one plan or several, for suggesting a lineup. */
+  /** Scored candidates for open seats on one plan, one list per seat, for suggesting a lineup. */
   lineupCandidates: (seatKeys: readonly string[]) =>
-    ["lineup-candidates", ...seatKeys] as const,
+    ["lineup-candidates", "seats", ...seatKeys] as const,
+  /** The same across several plans, grouped by plan. */
+  weeksCandidates: (seatKeys: readonly string[]) =>
+    ["lineup-candidates", "weeks", ...seatKeys] as const,
+  /** Who could take one seat, best first. */
+  seatPeople: (seatKey: string) =>
+    ["lineup-candidates", "seat", seatKey] as const,
   dateChanges: (planId: string, positionId: string, personId: string) =>
     ["date-changes", planId, positionId, personId] as const,
   planWindowHistory: (dateKey: string) =>

@@ -280,7 +280,7 @@ export const useWeeksReview = (
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
   const query = useQuery({
-    queryKey: queryKeys.lineupCandidates(
+    queryKey: queryKeys.weeksCandidates(
       weeks.flatMap(({ seats }) => seats.map(({ key }) => key))
     ),
     queryFn: async () =>
