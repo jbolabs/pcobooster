@@ -1,9 +1,6 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
-import {
-  blockoutEffects,
-  monthKeyOf,
-} from "@pcobooster/planning-center-models/my-schedule";
+import { blockoutEffects } from "@pcobooster/planning-center-models/my-schedule";
 import type { DaySpan } from "@pcobooster/planning-center-models/my-schedule";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,26 +11,13 @@ import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { FillInDialog } from "@/components/people/fill-in-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createPeopleDashboardPersonQueryOptions } from "@/hooks/use-people-dashboard-person";
+import { personMonthsQueryOptions } from "@/hooks/use-people-dashboard-person";
 import { useAddPersonBlockout } from "@/hooks/use-person-blockout-mutations";
 import { usePersonBlockouts } from "@/hooks/use-person-blockouts";
 import { readFailureOf } from "@/lib/load-failure";
-import { monthsOfSpan, servicesInMonth } from "@/lib/person-services";
+import { servicesInMonth } from "@/lib/person-services";
 import type { PersonService } from "@/lib/person-services";
 import { ReplayMask } from "@/lib/replay-mask";
-
-const personMonthsQueryOptions = (
-  personId: string,
-  spans: readonly DaySpan[],
-  todayKey: string
-) =>
-  [...new Set(spans.flatMap(monthsOfSpan))].map((month) =>
-    createPeopleDashboardPersonQueryOptions(
-      personId,
-      // The page asks for the current month without naming it.
-      month === monthKeyOf(todayKey) ? null : month
-    )
-  );
 
 /** Reads the months the days fall in, which the page may not be showing. */
 const PersonBlockoutEffects = ({

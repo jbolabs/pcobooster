@@ -23,6 +23,7 @@ import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { isSavedPlanPersonId } from "@/hooks/use-schedule-cache-optimism";
 import { useScheduleWeeks } from "@/hooks/use-schedule-weeks";
 import type { OpenWeek, TakenWeek } from "@/hooks/use-schedule-weeks";
+import { useServingElsewhere } from "@/hooks/use-serving-elsewhere";
 import { useTeamAway } from "@/hooks/use-team-away";
 import { teamPositionPeopleQueryOptions } from "@/hooks/use-team-position-people";
 import { useTeamTiredness } from "@/hooks/use-team-tiredness";
@@ -33,7 +34,11 @@ import { loadFailureOf } from "@/lib/load-failure";
 import { ReplayMask } from "@/lib/replay-mask";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
-const effectOf = (week: PersonWeek, isAway: boolean): string => {
+const effectOf = (
+  week: PersonWeek,
+  isAway: boolean,
+  elsewhere: readonly string[]
+): string => {
   if (week.kind === "scheduled") {
     return listNames(week.positionNames);
   }
@@ -43,7 +48,10 @@ const effectOf = (week: PersonWeek, isAway: boolean): string => {
   if (isAway) {
     return "Away";
   }
-  return week.kind === "open" ? "Open" : "Filled";
+  if (week.kind === "full") {
+    return "Filled";
+  }
+  return elsewhere.length === 0 ? "Open" : `Also on ${listNames(elsewhere)}`;
 };
 
 const plansLabel = (count: number): string =>
@@ -145,6 +153,12 @@ const MoreWeeksForm = ({
     onScreen: true,
   });
   const loading = isWaiting(awayQuery);
+  const elsewhere = useServingElsewhere({
+    personId,
+    serviceTypeId,
+    instants: weeks.map(({ dateKey }) => dateKey),
+    enabled: canSeePeople,
+  });
   const entries = weeks.map(({ plan, dateKey, groups }) => {
     const known =
       groups === undefined ? null : personWeek(groups, personId, position);
@@ -160,6 +174,7 @@ const MoreWeeksForm = ({
         : null;
     const openPosition =
       known?.kind === "open" && !isAway && !loading ? known.position : null;
+    const otherServices = elsewhere.namesOn(dateKey);
     const isOn = known?.kind === "scheduled";
     const canChoose = planPersonId !== null || openPosition !== null;
     return {
@@ -168,7 +183,8 @@ const MoreWeeksForm = ({
       effect:
         known === null || (loading && known.kind === "open")
           ? null
-          : effectOf(known, isAway),
+          : effectOf(known, isAway, otherServices),
+      isWarning: openPosition !== null && otherServices.length > 0,
       planPersonId,
       openPosition,
       canChoose,
@@ -211,7 +227,7 @@ const MoreWeeksForm = ({
       }}
       rows={entries}
       loading={loading}
-      failure={loadFailureOf([awayQuery])}
+      failure={loadFailureOf([awayQuery, ...elsewhere.queries])}
       saving={schedule.isPending}
       onChoose={(planId, checked) => {
         setChoices(new Map(choices).set(planId, checked));

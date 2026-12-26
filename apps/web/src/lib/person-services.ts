@@ -2,7 +2,10 @@ import type {
   PeopleDashboardMonth,
   PeopleDashboardMonthDay,
 } from "@pcobooster/contracts/http/people-schemas";
-import { zonedWallTimeToUtcIso } from "@pcobooster/planning-center-models/calendar";
+import {
+  formatCalendarDayInTimeZone,
+  zonedWallTimeToUtcIso,
+} from "@pcobooster/planning-center-models/calendar";
 import {
   monthKeyOf,
   shiftMonth,
@@ -106,4 +109,27 @@ export const servicesInMonth = (
       },
     ];
   });
+};
+
+/** The other service types someone serves in, by org day. */
+export const servingElsewhere = (
+  services: readonly PersonService[],
+  serviceTypeId: string,
+  orgTimeZone: string
+): ReadonlyMap<string, readonly string[]> => {
+  const byDay = new Map<string, string[]>();
+  for (const service of services) {
+    if (
+      service.serviceTypeId === null ||
+      service.serviceTypeId === serviceTypeId
+    ) {
+      continue;
+    }
+    const day = formatCalendarDayInTimeZone(service.sortDate, orgTimeZone);
+    const names = byDay.get(day) ?? [];
+    if (!names.includes(service.serviceTypeName)) {
+      byDay.set(day, [...names, service.serviceTypeName]);
+    }
+  }
+  return byDay;
 };
