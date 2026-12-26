@@ -125,6 +125,11 @@ const people: Calls<Services["people"]> = {
     service.answerSchedule("1", "accept", undefined, onPlan),
     service.answerSchedule("1", "decline", "Away", onPlan),
   ],
+  getPersonSignupsPage: (service) => [service.getPersonSignupsPage("1", 0)],
+  getPersonSignupSheetsPage: (service) => [
+    service.getPersonSignupSheetsPage("1", "2", 0),
+  ],
+  acceptSignupSheet: (service) => [service.acceptSignupSheet("1", "2", onPlan)],
   createPersonBlockout: (service) => [
     service.createPersonBlockout("1", {
       startsAt: "2026-05-01T07:00:00Z",

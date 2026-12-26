@@ -27,7 +27,8 @@ export type ScheduleOperation =
   | "remove"
   | "updateStatus"
   | "move"
-  | "answer";
+  | "answer"
+  | "signUp";
 
 const eventTypes = {
   assign: "schedule_attempt",
@@ -36,6 +37,7 @@ const eventTypes = {
   updateStatus: "schedule_status_change",
   move: "schedule_move",
   answer: "schedule_answer",
+  signUp: "schedule_signup",
 } as const satisfies Record<ScheduleOperation, string>;
 
 /** The input fields any schedule write may carry; each operation's payload is one of these. */

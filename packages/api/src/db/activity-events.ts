@@ -16,6 +16,7 @@ export type ActivityEventType =
   | "schedule_move"
   | "schedule_trade"
   | "schedule_answer"
+  | "schedule_signup"
   | "auth_session_created"
   | "auth_session_deleted"
   | "auth_account_linked"

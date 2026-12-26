@@ -26,6 +26,7 @@ import {
   MySchedulePageSkeleton,
   PAGE_GRID,
 } from "@/components/my-schedule/my-schedule-skeletons";
+import { OpenSpotsPanel } from "@/components/my-schedule/open-spots-panel";
 import { ScheduleCalendar } from "@/components/my-schedule/schedule-calendar";
 import { ScheduleEntryRow } from "@/components/my-schedule/schedule-entry-row";
 import { SongsToLearn } from "@/components/my-schedule/songs-to-learn";
@@ -177,7 +178,7 @@ export const MySchedulePage = () => {
     setPicked(null);
   }, []);
 
-  const dayOf = (entry: MyScheduleEntry) =>
+  const dayOf = (entry: Pick<MyScheduleEntry, "sortDate">) =>
     formatCalendarDayInTimeZone(entry.sortDate, orgTimeZone);
   // The dialog names every request it would decline, so it waits for the whole schedule.
   const loaded = scheduleQuery.data !== undefined && !scheduleQuery.hasNextPage;
@@ -325,6 +326,15 @@ export const MySchedulePage = () => {
               orgTimeZone={orgTimeZone}
             />
           </QueryDataBoundary>
+          <OpenSpotsPanel
+            orgTimeZone={orgTimeZone}
+            noteFor={(spot) =>
+              requestNote(spot, entries, blockedDates, orgTimeZone)
+            }
+            onPoint={(spot) => {
+              setPointedDay(spot === null ? null : dayOf(spot));
+            }}
+          />
           <QueryDataBoundary
             title="Couldn’t load your blocked days"
             query={failedDatesQuery ?? blockoutsQuery}

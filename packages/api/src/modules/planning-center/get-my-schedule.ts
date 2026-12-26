@@ -13,7 +13,10 @@ import type { JsonValue } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
-const relatedId = (resource: PCResource, name: string): string | null => {
+export const relatedId = (
+  resource: PCResource,
+  name: string
+): string | null => {
   const data = resource.relationships?.[name]?.data;
   return data && !Array.isArray(data) ? data.id : null;
 };

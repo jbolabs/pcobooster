@@ -44,6 +44,8 @@ const decodeReadOperation = Schema.decodeUnknownOption(
     "team-position-people",
     "blockouts",
     "my-scheduled-plans",
+    "my-signups",
+    "open-spots",
     "plan-items",
     "plan-times",
     "song-search",

@@ -26,6 +26,8 @@ export interface StandIn {
   readonly fetch: typeof fetch;
   /** Every write it received, in order. */
   readonly writes: readonly string[];
+  /** Offers every open spot on a signup sheet, as a leader does in the browser. */
+  readonly turnOnSignups: () => void;
 }
 
 /** The credential that signs in to the stand-in as a Scheduled Viewer. */
@@ -68,6 +70,7 @@ const TYPES = new Map(
   Object.entries({
     arrangements: "Arrangement",
     attachments: "Attachment",
+    available_signups: "AvailableSignup",
     blockouts: "Blockout",
     item_assignments: "ItemAssignment",
     item_note_categories: "ItemNoteCategory",
@@ -83,6 +86,7 @@ const TYPES = new Map(
     plans: "Plan",
     schedules: "PlanPerson",
     service_types: "ServiceType",
+    signup_sheets: "SignupSheet",
     songs: "Song",
     team_members: "PlanPerson",
     team_positions: "TeamPosition",
@@ -334,6 +338,76 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
     return true;
   };
 
+  const turnOnSignups = (): void => {
+    const signup = add(
+      "AvailableSignup",
+      { service_type_name: "Agent Sandbox • Sunday", signups_available: true },
+      {
+        person: { type: "Person", id: sandboxPeople.jake },
+        service_type: ref(serviceType),
+        organization: { type: "Organization", id: sandboxOrganization.id },
+      }
+    );
+    for (const spot of all("NeededPosition")) {
+      const planId = linkId(spot, "plan") ?? "";
+      const times = all("PlanTime", "plan", planId).map(({ attributes }) =>
+        add("SignupSheetMetadata", { ...attributes, conflicts: {} })
+      );
+      add(
+        "SignupSheet",
+        {
+          position_name: spot.attributes.team_position_name ?? null,
+          team_name: "Sandbox Band",
+          sort_date: find("Plan", planId)?.attributes.sort_date ?? null,
+        },
+        {
+          available_signup: ref(signup),
+          plan: { type: "Plan", id: planId },
+          signup_sheet_metadata: times.map(ref),
+        }
+      );
+    }
+  };
+
+  /** Adds the person as confirmed, and the sheet is gone. */
+  const takeSpot = (personId: string, sheetId: string): boolean => {
+    const sheet = find("SignupSheet", sheetId);
+    const planId = sheet === undefined ? undefined : linkId(sheet, "plan");
+    if (sheet === undefined || planId === undefined) {
+      return false;
+    }
+    rows.delete(`SignupSheet:${sheetId}`);
+    const member = add(
+      "PlanPerson",
+      {
+        status: "C",
+        team_position_name: sheet.attributes.position_name ?? null,
+      },
+      {
+        person: { type: "Person", id: personId },
+        plan: { type: "Plan", id: planId },
+        team: ref(band),
+        times: all("PlanTime", "plan", planId).map(ref),
+      }
+    );
+    changeSpots(member, -1);
+    return true;
+  };
+
+  /** Takes a spot on a signup sheet, or answers a request. */
+  const respondToPerson = (
+    path: readonly string[],
+    answer: string,
+    body: Body
+  ): Response => {
+    const id = path.at(-2) ?? "";
+    const done =
+      path.at(-3) === "signup_sheets"
+        ? takeSpot(path[1] ?? "", id)
+        : answerRequest(id, answer, body);
+    return new Response(null, { status: done ? 204 : 404 });
+  };
+
   /** Unlike notes, assignments are found through their item's own list. */
   const assign = (row: Row): void => {
     const { assignable_type: type, assignable_id: id } = row.attributes;
@@ -510,8 +584,7 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
       return new Response(null, { status: 204 });
     }
     if (action === "accept" || action === "decline") {
-      const done = answerRequest(path.at(-2) ?? "", action, body);
-      return new Response(null, { status: done ? 204 : 404 });
+      return respondToPerson(path, action, body);
     }
     if (action === "open") {
       return openAttachment(path.at(-2) ?? "", url);
@@ -638,5 +711,6 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
   return {
     fetch: send,
     writes,
+    turnOnSignups,
   };
 };

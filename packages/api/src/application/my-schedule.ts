@@ -17,6 +17,10 @@ import {
   getMyBlockoutDatesPage,
   getMyBlockoutsPage,
 } from "@pcobooster/api/modules/planning-center/my-blockouts";
+import {
+  getMySignupsPage,
+  getOpenSpotsPage,
+} from "@pcobooster/api/modules/planning-center/my-signups";
 import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import type {
@@ -24,6 +28,9 @@ import type {
   BlockDaysInput,
   MyBlockoutsPage,
   MyScheduleAnswerInput,
+  MySignupsPage,
+  OpenSpotsPage,
+  SignUpInput,
 } from "@pcobooster/contracts/http/my-schedule";
 import { Effect } from "effect";
 
@@ -159,6 +166,49 @@ export const addMyBlockout = (input: BlockDaysInput) =>
 export const removeMyBlockout = (blockoutId: string) =>
   Effect.gen(function* unblockDays() {
     return yield* unblock(yield* requireMyPersonId, blockoutId);
+  }).pipe(withPlanningCenterFaults);
+
+export const getMySignups = (offset: number) =>
+  Effect.gen(function* readMySignups() {
+    const peopleService = yield* PlanningCenterPeople;
+    const catalogService = yield* PlanningCenterCatalog;
+    const personId = yield* myPersonId;
+    if (personId === null) {
+      const none: MySignupsPage = { signups: [], nextOffset: null };
+      return none;
+    }
+    return yield* getMySignupsPage(personId, offset, {
+      people: peopleService,
+      catalog: catalogService,
+    });
+  }).pipe(withPlanningCenterFaults);
+
+export const getMyOpenSpots = (signupId: string, offset: number) =>
+  Effect.gen(function* readMyOpenSpots() {
+    const peopleService = yield* PlanningCenterPeople;
+    const personId = yield* myPersonId;
+    if (personId === null) {
+      const none: OpenSpotsPage = { spots: [], nextOffset: null };
+      return none;
+    }
+    return yield* getOpenSpotsPage(personId, signupId, offset, peopleService);
+  }).pipe(withPlanningCenterFaults);
+
+export const signUpForSpot = (input: SignUpInput) =>
+  Effect.gen(function* takeSpot() {
+    const peopleService = yield* PlanningCenterPeople;
+    const catalogService = yield* PlanningCenterCatalog;
+    const personId = yield* requireMyPersonId;
+    const { signupId, spotId, serviceTypeId, planId } = input;
+    yield* ensureRequestIsOpen;
+    yield* peopleService
+      .acceptSignupSheet(signupId, spotId, { personId, serviceTypeId, planId })
+      .pipe(
+        explainPlanningCenterMissing("This spot is no longer open.", "signup")
+      );
+    catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
+    peopleService.invalidatePlanWindowRosters();
+    return success;
   }).pipe(withPlanningCenterFaults);
 
 const blockoutsDenied = explainPlanningCenterDenial(

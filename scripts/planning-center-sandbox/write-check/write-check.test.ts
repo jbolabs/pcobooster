@@ -17,7 +17,10 @@ const rehearse = async (behavior?: Parameters<typeof makeStandIn>[0]) => {
     viewerCredentials: standInViewer,
     transport: church.fetch,
     spacingMs: 0,
-    pause: null,
+    pause: async () => {
+      church.turnOnSignups();
+      await Promise.resolve();
+    },
     report: ignoreReport,
   });
   return { ...check, church };
@@ -68,6 +71,14 @@ describe("write check", () => {
         answer:
           "Now on Guitar, keeping their answer (U). Open Guitar spots went from 1 to 0.",
       });
+      const signUp = named(
+        outcomes,
+        "Can a volunteer take an open spot? (PR 541)"
+      );
+      // The plan's day follows today's date.
+      expect(signUp?.kind === "answered" ? signUp.answer : signUp).toMatch(
+        /^Yes, as C \(organization 524200, times listed, sort_date \d{4}-\d{2}-\d{2}T10:00:00Z\)\.$/u
+      );
       expect(
         named(outcomes, "What can a Scheduled Viewer read?")
       ).toStrictEqual({

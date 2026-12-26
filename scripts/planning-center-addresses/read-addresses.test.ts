@@ -85,6 +85,11 @@ describe("reading every address", () => {
       },
       {
         address:
+          "/services/v2/people/{person}/available_signups/{available_signup}/signup_sheets",
+        result: { kind: "skipped", missing: "available_signup" },
+      },
+      {
+        address:
           "/services/v2/people/{person}/blockouts/{blockout}/blockout_dates",
         result: { kind: "skipped", missing: "blockout" },
       },

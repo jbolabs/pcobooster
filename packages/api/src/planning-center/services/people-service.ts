@@ -919,6 +919,62 @@ export class PlanningCenterPeopleService {
       );
   }
 
+  /**
+   * One page of the service types with a signup sheet for the person. Never cached: a spot is
+   * gone as soon as anyone takes it.
+   */
+  getPersonSignupsPage(
+    personId: string,
+    offset: number
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    return this.core.fetchPage(
+      `/services/v2/people/${personId}/available_signups`,
+      {},
+      offset
+    );
+  }
+
+  /** One page of a signup sheet's open spots, with the times each one covers. */
+  getPersonSignupSheetsPage(
+    personId: string,
+    signupId: string,
+    offset: number
+  ): Effect.Effect<PlanningCenterPage, PlanningCenterError> {
+    return this.core.fetchPage(
+      `/services/v2/people/${personId}/available_signups/${signupId}/signup_sheets`,
+      { include: "signup_sheet_metadata" },
+      offset
+    );
+  }
+
+  /** Takes an open spot: Planning Center adds the person to the plan as confirmed. */
+  acceptSignupSheet(
+    signupId: string,
+    signupSheetId: string,
+    location: {
+      readonly personId: string;
+      readonly serviceTypeId: string;
+      readonly planId: string;
+    }
+  ): Effect.Effect<void, PlanningCenterError> {
+    return this.core
+      .request(
+        `/services/v2/people/${location.personId}/available_signups/${signupId}/signup_sheets/${signupSheetId}/accept`,
+        {
+          method: "POST",
+          body: { data: { type: "SignupSheet", attributes: {} } },
+        }
+      )
+      .pipe(
+        Effect.asVoid,
+        Effect.tap(() =>
+          Effect.sync(() => {
+            this.invalidateScheduleReadCaches(location);
+          })
+        )
+      );
+  }
+
   /** Adds a blockout in this organization only, not in the person's linked accounts. */
   createPersonBlockout(
     personId: string,

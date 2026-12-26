@@ -1689,7 +1689,7 @@ const viewerReads: Step = {
 const signUp: Step = {
   name: "Can a volunteer take an open spot? (PR 541)",
   run: async (context) => {
-    const { church, pause, scratch } = context;
+    const { app, church, pause, scratch } = context;
     if (pause === null) {
       return skipped("run with --signups to turn on the signup sheet by hand");
     }
@@ -1722,10 +1722,27 @@ const signUp: Step = {
       `times ${sheet.relationships?.signup_sheet_metadata === undefined ? "missing" : "listed"}`,
       `sort_date ${text(sheet, "sort_date")}`,
     ].join(", ");
-    const { status: code } = await church.write(
-      "POST",
-      `${me}/${signup.id}/signup_sheets/${sheet.id}/accept`,
-      { type: "SignupSheet", attributes: {} }
+    const listed = await app.run((api) =>
+      api.mySchedule.signups({ query: {} })
+    );
+    expectSame(
+      listed.signups.some(({ id }) => id === signup.id),
+      true,
+      `Signup sheet in My schedule (${facts})`
+    );
+    const { spots } = await app.run((api) =>
+      api.mySchedule.openSpots({ params: { signupId: signup.id }, query: {} })
+    );
+    expectSame(
+      spots.some(({ id }) => id === sheet.id),
+      true,
+      `Open spot in My schedule (${facts})`
+    );
+    await app.run((api) =>
+      api.mySchedule.signUp({
+        params: { signupId: signup.id, spotId: sheet.id },
+        payload: planParams(context),
+      })
     );
     const people = await church.list(`${planPath(context)}/team_members`);
     const added = people.find(
@@ -1736,7 +1753,7 @@ const signUp: Step = {
     }
     await closeSpots(context, "Keys");
     return answered(
-      `${added === undefined ? "No" : `Yes, as ${text(added, "status")}`} (${code}; ${facts}).`
+      `${added === undefined ? "No" : `Yes, as ${text(added, "status")}`} (${facts}).`
     );
   },
 };

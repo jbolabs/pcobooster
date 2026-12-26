@@ -155,14 +155,14 @@ export const dayToBlock = (
   return blocked.some((span) => spanCoversDay(span, day)) ? null : day;
 };
 
-/** What else is on a request's day, when it matters to the answer. */
+/** What else is on the day of a request or an open spot, when it matters to the answer. */
 export const requestNote = (
-  request: MyScheduleRequest,
+  request: Pick<MyScheduleRequest, "planId" | "sortDate">,
   schedule: readonly MyScheduleRequest[],
   blocked: readonly DaySpan[],
   orgTimeZone: string
 ): string | null => {
-  const dayOf = ({ sortDate }: MyScheduleRequest) =>
+  const dayOf = ({ sortDate }: Pick<MyScheduleRequest, "sortDate">) =>
     formatCalendarDayInTimeZone(sortDate, orgTimeZone);
   const day = dayOf(request);
   if (blocked.some((span) => spanCoversDay(span, day))) {

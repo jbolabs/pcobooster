@@ -195,6 +195,24 @@ const addedSinceCutover = [
     planningCenter: true,
   },
   {
+    tag: "mySchedule.signups",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.openSpots",
+    kind: "read",
+    feature: null,
+    planningCenter: true,
+  },
+  {
+    tag: "mySchedule.signUp",
+    kind: "write",
+    feature: null,
+    planningCenter: true,
+  },
+  {
     tag: "people.addBlockout",
     kind: "write",
     feature: null,

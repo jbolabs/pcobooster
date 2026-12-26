@@ -102,6 +102,10 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   }),
   get(`${TEAM}/team_positions`),
   get(PERSON),
+  get(`${PERSON}/available_signups`),
+  get(`${PERSON}/available_signups/{available_signup}/signup_sheets`, {
+    include: ["signup_sheet_metadata"],
+  }),
   get(`${PERSON}/blockouts`),
   get(`${PERSON}/blockouts/{blockout}/blockout_dates`),
   get(`${PERSON}/person_team_position_assignments`, {
@@ -160,6 +164,10 @@ export const planningCenterAddresses: readonly PlanningCenterAddress[] = [
   write("POST", `${PLAN}/team_members`),
   write("PATCH", `${PLAN}/team_members/{plan_person}`),
   write("DELETE", `${PLAN}/team_members/{plan_person}`),
+  write(
+    "POST",
+    `${PERSON}/available_signups/{available_signup}/signup_sheets/{signup_sheet}/accept`
+  ),
   write("POST", POSITION_ASSIGNMENTS),
   write("PATCH", `${POSITION_ASSIGNMENTS}/{person_team_position_assignment}`),
   write("DELETE", `${POSITION_ASSIGNMENTS}/{person_team_position_assignment}`),

@@ -78,14 +78,20 @@ const readViewer = async () => {
   }
   return args.has("--viewer") ? await readCredentials("sandbox-viewer") : null;
 };
+const standIn = makeStandIn();
+const turnOnStandInSignups = async (): Promise<void> => {
+  standIn.turnOnSignups();
+  await Promise.resolve();
+};
+const signupPause = args.has("--signups") ? waitForPerson : null;
 const { outcomes } = await runWriteCheck({
   credentials: real
     ? await readCredentials("sandbox")
     : { applicationId: "stand-in", secret: "stand-in" },
   viewerCredentials: await readViewer(),
-  transport: real ? globalThis.fetch : makeStandIn().fetch,
+  transport: real ? globalThis.fetch : standIn.fetch,
   spacingMs: real ? REAL_SPACING_MS : 0,
-  pause: real && args.has("--signups") ? waitForPerson : null,
+  pause: real ? signupPause : turnOnStandInSignups,
   report: (outcome) => {
     process.stdout.write(line(outcome));
   },
