@@ -8,11 +8,9 @@ import {
   historyDateLabel,
   historyNamesArrangements,
   historyRowDetail,
-  planningCenterArrangementUrl,
   planningCenterSongUrl,
   serviceTypeLabel,
   songCreditParts,
-  songFileGroups,
   songNotes,
   splitSongHistory,
   sungInPastYearLabel,
@@ -24,21 +22,7 @@ import type {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import {
-  AudioLines,
-  CalendarDays,
-  Clapperboard,
-  ExternalLink,
-  File,
-  FileMusic,
-  FileText,
-  Image,
-  Link2,
-  ListMusic,
-  NotebookText,
-  Paperclip,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { CalendarDays, FileMusic, ListMusic, NotebookText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -54,7 +38,13 @@ import {
   KeyTabs,
   useSongSelection,
 } from "@/components/songs/song-arrangement-controls";
-import { SongFileViewer } from "@/components/songs/song-file-viewer";
+import {
+  PlanningCenterLink,
+  RowGroup,
+  RowsSkeleton,
+  SectionCard,
+} from "@/components/songs/song-card";
+import { FilesCard } from "@/components/songs/song-files-card";
 import { SongLoadError } from "@/components/songs/song-load-error";
 import { SongPageHeader } from "@/components/songs/song-page-header";
 import {
@@ -64,18 +54,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Item, ItemMedia } from "@/components/ui/item";
-import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Item } from "@/components/ui/item";
 import { useChordChartEditAccess } from "@/hooks/use-chord-chart-access";
 import { useShownSong, useSongTitle } from "@/hooks/use-chord-chart-song";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePageTitle } from "@/hooks/use-page-title";
-import {
-  useOpenSongAttachment,
-  useSongAttachments,
-} from "@/hooks/use-song-attachments";
-import type { SongAttachment } from "@/hooks/use-song-attachments";
+import { useSongAttachments } from "@/hooks/use-song-attachments";
 import { useSongHistory } from "@/hooks/use-song-history";
 import { currentDate } from "@/lib/clock";
 import { readFailureOf } from "@/lib/load-failure";
@@ -85,8 +69,6 @@ import { rememberRecentSong } from "@/lib/recent-songs";
 const UPCOMING_PREVIEW_ROWS = 3;
 /** Past plans shown before "Show all". */
 const PAST_PREVIEW_ROWS = 5;
-/** Files shown before "Show all", so a key's stems don't push the schedule off the screen. */
-const FILE_PREVIEW_ROWS = 6;
 
 /** "Chart in G": the song's main action, to Planning Center's chart in the chosen key. */
 const ChartLink = ({
@@ -113,45 +95,6 @@ const ChartLink = ({
   </Link>
 );
 
-/** One of the page's cards (Files, Schedule, a note), titled as a person's are. */
-const SectionCard = ({
-  label,
-  icon: Icon,
-  summary,
-  action,
-  children,
-}: {
-  label: string;
-  icon: LucideIcon;
-  summary?: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) => (
-  <Panel aria-label={label}>
-    <PanelHeading
-      icon={<Icon />}
-      title={label}
-      summary={summary}
-      action={action}
-    />
-    <PanelBody>{children}</PanelBody>
-  </Panel>
-);
-
-const ROW_SKELETONS = ["first", "second", "third"];
-
-const RowsSkeleton = ({ label }: { label: string }) => (
-  <output
-    className="flex flex-col gap-3 px-3.5 py-3.5"
-    aria-busy
-    aria-label={label}
-  >
-    {ROW_SKELETONS.map((row) => (
-      <Skeleton key={row} variant="text" className="h-3.5 w-48 max-w-full" />
-    ))}
-  </output>
-);
-
 /** The arrangement's sections in order; one without a sequence takes no room. */
 const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
   sections.length === 0 ? null : (
@@ -167,314 +110,6 @@ const SequenceCard = ({ sections }: { sections: readonly string[] }) =>
       </ol>
     </SectionCard>
   );
-
-const attachmentIcon: Record<SongAttachment["kind"], LucideIcon> = {
-  pdf: FileText,
-  image: Image,
-  audio: AudioLines,
-  video: Clapperboard,
-  document: FileText,
-  link: Link2,
-  other: File,
-};
-
-const BYTES_PER_KB = 1024;
-const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB;
-
-const fileSizeLabel = (bytes: number | null): string | null => {
-  if (bytes === null || bytes <= 0) {
-    return null;
-  }
-  if (bytes >= BYTES_PER_MB) {
-    return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
-  }
-  return `${Math.max(1, Math.round(bytes / BYTES_PER_KB))} KB`;
-};
-
-const attachmentName = (attachment: SongAttachment): string =>
-  attachment.name || attachment.filename;
-
-const AttachmentRowContent = ({
-  attachment,
-  note,
-}: {
-  attachment: SongAttachment;
-  note: string | null;
-}) => {
-  const Icon =
-    attachment.chart === undefined
-      ? attachmentIcon[attachment.kind]
-      : FileMusic;
-  const detail = note ?? fileSizeLabel(attachment.fileSize);
-  return (
-    <>
-      <ItemMedia variant="icon">
-        <Icon className="text-muted-foreground" aria-hidden />
-      </ItemMedia>
-      <span className="min-w-0 flex-1 truncate">
-        {attachmentName(attachment)}
-      </span>
-      {detail === null ? null : (
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {detail}
-        </span>
-      )}
-    </>
-  );
-};
-
-/**
- * A key's chord chart opens the chart page in that key; a link opens where it lives; a stored
- * PDF (Planning Center's lyrics sheet included) opens in the app's reader; any other stored file
- * opens from a fresh signed link.
- */
-const AttachmentRow = ({
-  songId,
-  arrangementId,
-  attachment,
-  onOpen,
-  onView,
-}: {
-  songId: string;
-  arrangementId: string;
-  attachment: SongAttachment;
-  onOpen: (attachment: SongAttachment) => Promise<void>;
-  onView: (attachment: SongAttachment) => void;
-}) => {
-  if (attachment.chart === "chord" && attachment.keyId !== null) {
-    // Planning Center's chord chart for a key: the chart page shows it, in that key.
-    return (
-      <Item
-        size="flush"
-        render={
-          <Link
-            to="/songs/$songId/chart"
-            params={{ songId }}
-            search={{ arrangement: arrangementId, key: attachment.keyId }}
-            aria-label={attachmentName(attachment)}
-          />
-        }
-      >
-        <AttachmentRowContent attachment={attachment} note="Chart" />
-      </Item>
-    );
-  }
-  if (attachment.kind === "link" && attachment.linkUrl !== null) {
-    return (
-      <Item
-        size="flush"
-        render={
-          <a
-            href={attachment.linkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={attachmentName(attachment)}
-          />
-        }
-      >
-        <AttachmentRowContent attachment={attachment} note="Link" />
-      </Item>
-    );
-  }
-  if (!attachment.downloadable && !attachment.streamable) {
-    // Licensed charts and the like: Planning Center shows them, this app can't.
-    return (
-      <Item
-        size="flush"
-        render={
-          <a
-            href={planningCenterArrangementUrl(songId, arrangementId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${attachmentName(attachment)}, in Planning Center`}
-          />
-        }
-      >
-        <AttachmentRowContent
-          attachment={attachment}
-          note="In Planning Center"
-        />
-      </Item>
-    );
-  }
-  return (
-    <Item
-      size="flush"
-      render={<button type="button" aria-label={attachmentName(attachment)} />}
-      onClick={() => {
-        if (attachment.kind === "pdf" && attachment.downloadable) {
-          onView(attachment);
-          return;
-        }
-        void onOpen(attachment);
-      }}
-    >
-      <AttachmentRowContent attachment={attachment} note={null} />
-    </Item>
-  );
-};
-
-/** Edge-to-edge rows under a quiet label, capped with "Show all N". */
-const RowGroup = <Row,>({
-  label,
-  accessibleLabel = label,
-  rows,
-  previewRows,
-  rowKey,
-  renderRow,
-}: {
-  label: string;
-  accessibleLabel?: string;
-  rows: readonly Row[];
-  previewRows: number;
-  rowKey: (row: Row) => string;
-  renderRow: (row: Row) => ReactNode;
-}) => {
-  const [showAll, setShowAll] = useState(false);
-  // "Show all" takes a row itself, so it only appears when it hides two or more.
-  const capped = rows.length > previewRows + 1;
-  const shown = capped && !showAll ? rows.slice(0, previewRows) : rows;
-  return (
-    <section aria-label={accessibleLabel} className="flex min-w-0 flex-col">
-      <h3 className="text-muted-foreground px-3.5 pt-3 pb-1 text-xs tabular-nums">
-        {label}
-      </h3>
-      <div className="flex min-w-0 flex-col items-start">
-        <ul className="divide-border/60 flex w-full min-w-0 flex-col divide-y">
-          {shown.map((row) => (
-            <li key={rowKey(row)}>{renderRow(row)}</li>
-          ))}
-        </ul>
-        {capped ? (
-          <div className="border-border/60 w-full border-t px-1.5 py-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                setShowAll((current) => !current);
-              }}
-            >
-              {showAll ? "Show less" : `Show all ${rows.length}`}
-            </Button>
-          </div>
-        ) : null}
-      </div>
-    </section>
-  );
-};
-
-const PlanningCenterLink = ({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) => (
-  <a
-    href={href}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-  >
-    {children}
-    <ExternalLink className="size-3" aria-hidden />
-  </a>
-);
-
-/**
- * Files people uploaded to the arrangement and its keys, grouped as Planning Center groups
- * them: the arrangement's own (every key), then the chosen key's. Planning Center's own chord
- * chart and lyrics renders are listed too, as Planning Center lists them.
- */
-const FilesCard = ({
-  songId,
-  arrangement,
-  chartKey,
-}: {
-  songId: string;
-  arrangement: ChordChartArrangement;
-  chartKey: KeyOption | null;
-}) => {
-  const files = useSongAttachments(songId, arrangement.id);
-  const openAttachment = useOpenSongAttachment(songId, arrangement.id);
-  const [viewing, setViewing] = useState<SongAttachment | null>(null);
-  let body: ReactNode = <RowsSkeleton label="Loading files" />;
-  const failure = readFailureOf([files]);
-  if (failure !== null) {
-    body = (
-      <div className="px-3.5 py-3">
-        <InlineRetry label="Couldn’t load files." failure={failure} />
-      </div>
-    );
-  } else if (files.data !== undefined) {
-    const groups = songFileGroups(
-      files.data.attachments,
-      arrangement.keys,
-      chartKey?.id ?? null
-    );
-    body =
-      groups.length === 0 && !files.data.truncated ? (
-        <p className="text-muted-foreground px-3.5 py-3 text-sm">
-          No files ·{" "}
-          <PlanningCenterLink
-            href={planningCenterArrangementUrl(songId, arrangement.id)}
-          >
-            Add in Planning Center
-          </PlanningCenterLink>
-        </p>
-      ) : (
-        <div className="divide-border/60 flex flex-col divide-y">
-          {groups.map((group) => (
-            <RowGroup
-              key={group.id}
-              label={group.id === "arrangement" ? "Every key" : group.label}
-              accessibleLabel={`${group.label} files`}
-              rows={group.files}
-              previewRows={FILE_PREVIEW_ROWS}
-              rowKey={(attachment) => attachment.id}
-              renderRow={(attachment) => (
-                <AttachmentRow
-                  songId={songId}
-                  arrangementId={arrangement.id}
-                  attachment={attachment}
-                  onOpen={openAttachment}
-                  onView={setViewing}
-                />
-              )}
-            />
-          ))}
-          {files.data.truncated ? (
-            <p className="text-muted-foreground px-3.5 py-2.5 text-xs">
-              Some files aren’t listed ·{" "}
-              <PlanningCenterLink
-                href={planningCenterArrangementUrl(songId, arrangement.id)}
-              >
-                Open in Planning Center
-              </PlanningCenterLink>
-            </p>
-          ) : null}
-        </div>
-      );
-  }
-  return (
-    <SectionCard label="Files" icon={Paperclip}>
-      {body}
-      <SongFileViewer
-        songId={songId}
-        arrangementId={arrangement.id}
-        attachment={viewing}
-        name={viewing === null ? "" : attachmentName(viewing)}
-        onOpenOriginal={(attachment) => {
-          void openAttachment(attachment);
-        }}
-        onClose={() => {
-          setViewing(null);
-        }}
-      />
-    </SectionCard>
-  );
-};
 
 /** Reports whether `text` runs past its clamp, now and whenever its size changes. */
 const observeOverflow = (

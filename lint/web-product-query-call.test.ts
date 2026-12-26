@@ -18,6 +18,7 @@ const productClientRunAllowed = new Set([
   "apps/web/src/hooks/use-create-plans.ts",
   "apps/web/src/hooks/use-duplicate-plan-rows.ts",
   "apps/web/src/hooks/use-edit-set.ts",
+  "apps/web/src/hooks/use-edit-song-files.ts",
   "apps/web/src/hooks/use-feedback-draft.ts",
   "apps/web/src/hooks/use-my-schedule-mutations.ts",
   "apps/web/src/hooks/use-person-blockout-mutations.ts",

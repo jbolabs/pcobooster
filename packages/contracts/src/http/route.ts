@@ -20,8 +20,8 @@ export interface ProcedureRoute {
   readonly path: `/${string}`;
   /** Input fields that travel in the path, in path order. */
   readonly params: readonly string[];
-  /** Where the rest of the input travels: URL query params, a JSON body, or nowhere. */
-  readonly input: "query" | "body" | "none";
+  /** Where the rest of the input travels: URL query params, a JSON body, a file, or nowhere. */
+  readonly input: "query" | "body" | "file" | "none";
   readonly kind: ProcedureKindValue;
   /** The flag the procedure belongs to; it answers `NotFound` while the flag is off. */
   readonly feature: FeatureFlagName | null;

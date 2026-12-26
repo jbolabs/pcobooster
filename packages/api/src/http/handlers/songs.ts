@@ -17,8 +17,10 @@ import {
   suggestRunSheetSongs,
 } from "@pcobooster/api/application/run-sheet";
 import {
+  addFileToSong,
   readSongAttachmentLink,
   readSongAttachments,
+  removeFileFromSong,
 } from "@pcobooster/api/application/song-attachments";
 import { readSongLibrary } from "@pcobooster/api/application/song-library";
 import { preparedWrite } from "@pcobooster/api/http/write";
@@ -36,6 +38,12 @@ export const SongHandlers = Layer.mergeAll(
       .handle("schedule", ({ params }) => getRunSheetSongSchedule(params))
       .handle("options", ({ params }) => getRunSheetSongOptions(params))
       .handle("attachments", ({ params }) => readSongAttachments(params))
+      .handle("addAttachment", ({ params, query, payload }) =>
+        addFileToSong({ ...params, ...query }, payload)
+      )
+      .handle("removeAttachment", ({ params, query }) =>
+        removeFileFromSong({ ...params, ...query })
+      )
       .handle("attachmentLink", ({ params, query }) =>
         readSongAttachmentLink({ ...params, ...query })
       )

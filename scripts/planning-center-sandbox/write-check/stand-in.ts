@@ -8,7 +8,7 @@ import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
 import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
-import { SERVICES } from "./guard";
+import { SERVICES, UPLOAD_URL } from "./guard";
 
 type Json = Schema.Json;
 interface Identifier {
@@ -67,6 +67,7 @@ type Body = (typeof bodySchema.Type)["data"];
 const TYPES = new Map(
   Object.entries({
     arrangements: "Arrangement",
+    attachments: "Attachment",
     blockouts: "Blockout",
     item_assignments: "ItemAssignment",
     item_note_categories: "ItemNoteCategory",
@@ -546,6 +547,11 @@ export const makeStandIn = (behavior: Behavior = {}): StandIn => {
         : read(path, url);
     }
     writes.push(`${request.method} ${url.pathname}`);
+    if (request.url === UPLOAD_URL) {
+      return Response.json({
+        data: [{ type: "File", id: "us1-1620", attributes: {} }],
+      });
+    }
     const row = find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "");
     const ignored =
       behavior.ignoredWrite !== undefined &&
