@@ -63,6 +63,37 @@ export const openSpots = async (
   }
 };
 
+interface PlansToOpen {
+  readonly serviceTypeId: string;
+  readonly planIds: readonly string[];
+  readonly spots: readonly UsualSpot[];
+}
+
+/**
+ * Opens the same spots on several plans and returns the plans that didn't get them all. One plan
+ * at a time, since together they would pass Planning Center's limits; a plan that fails doesn't
+ * stop the next. `onPlan` hears which plan is next, from 1.
+ */
+export const openSpotsOnPlans = async (
+  client: Pick<ProductClient, "run">,
+  { serviceTypeId, planIds, spots }: PlansToOpen,
+  onPlan?: (number: number) => void,
+  results: readonly OpenSpotsResult[] = []
+): Promise<string[]> => {
+  const planId = planIds[results.length];
+  if (planId === undefined) {
+    return planIds.filter((_, index) => results[index].failed.length > 0);
+  }
+  onPlan?.(results.length + 1);
+  const result = await openSpots(client, { serviceTypeId, planId }, spots);
+  return await openSpotsOnPlans(
+    client,
+    { serviceTypeId, planIds, spots },
+    onPlan,
+    [...results, result]
+  );
+};
+
 /** Takes back what `openSpots` made. */
 export const closeSpots = async (
   client: Pick<ProductClient, "run">,
