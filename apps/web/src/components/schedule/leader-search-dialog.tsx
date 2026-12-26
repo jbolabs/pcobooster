@@ -3,6 +3,7 @@ import {
   orgCalendarDaysBetween,
 } from "@pcobooster/planning-center-models/calendar";
 import {
+  keyChangeLabel,
   keysStartTicked,
   positionForAnyService,
 } from "@pcobooster/planning-center-models/plan-leaders";
@@ -72,7 +73,7 @@ const songKeyLabel = ({ item, change }: LedSong, changes: boolean): string => {
   if (change === null || !changes) {
     return keyLabelOf(item.key) ?? "No key";
   }
-  return change.from === null ? change.to : `${change.from} to ${change.to}`;
+  return keyChangeLabel(item, change);
 };
 
 const songNote = (

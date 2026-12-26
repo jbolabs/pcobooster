@@ -155,6 +155,21 @@ const changeTo = (
 };
 
 /**
+ * "A to G": the keys a song starts in now and would start in. One that rises, "G to A", would read
+ * as another change.
+ */
+export const keyChangeLabel = (
+  item: PlanItem,
+  { key, from, to }: KeyChange,
+  write: (key: string) => string = String
+): string => {
+  const start = write(key.startingKey ?? to);
+  return from === null
+    ? start
+    : `${write(item.key?.startingKey ?? from)} to ${start}`;
+};
+
+/**
  * Each song as this person would lead it. "Led" means they were in this position, for any service,
  * when a past plan sang it there: churches rarely say who led which one. Null until the past orders
  * that decide it are known.

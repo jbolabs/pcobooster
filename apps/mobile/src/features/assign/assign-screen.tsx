@@ -111,6 +111,10 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
       ? null
       : {
           person: detail,
+          songsDone: model.addable.includes(detail)
+            ? model.songsDone.of(detail.id)
+            : null,
+          ledSongs: model.ledSongs,
           slot: model.slot,
           date: model.date,
           zone: model.zone,
@@ -119,7 +123,16 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
           canSchedule: model.canSchedule,
           showsPersonLink: model.features.data?.people === true,
           onAdd: () => {
-            model.add(detail);
+            const changes = model.ledSongs?.changes ?? [];
+            if (changes.length === 0) {
+              model.add(detail);
+              return;
+            }
+            // The Undo bar would be under the sheet.
+            if (!beside) {
+              model.setSelected(null);
+            }
+            model.addWithKeys(detail, changes);
           },
           onStatus: () => {
             model.showStatus(model.rosterPerson(detail));
