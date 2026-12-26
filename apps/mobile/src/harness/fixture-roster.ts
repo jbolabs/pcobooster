@@ -76,20 +76,13 @@ const editTimeAssignments = (
   input: typeof planTimesUpdateInputSchema.Type,
   removed: boolean
 ): TeamPositionGroup[] => {
-  const assignedSlots = new Set(input.assignedNeededPositionIds);
-  const clearedSlots = new Set(input.clearedNeededPositionIds);
   const assignedPeople = new Set(input.assignedPlanPersonIds);
   const clearedPeople = new Set(input.clearedPlanPersonIds);
   return groups.map((group) => ({
     ...group,
     positions: group.positions.map((position) => {
       let { timeId } = position;
-      if (assignedSlots.has(position.neededPositionId ?? "")) {
-        timeId = input.planTimeId;
-      } else if (
-        clearedSlots.has(position.neededPositionId ?? "") ||
-        (removed && timeId === input.planTimeId)
-      ) {
+      if (removed && timeId === input.planTimeId) {
         timeId = null;
       }
       return {
@@ -447,6 +440,14 @@ export const makeFixtureRoster = () => {
       return encodeGroups(groups);
     }
     if (tag === "schedule.assign") {
+      const { replaces, serviceTypeId, planId } = Schema.decodeUnknownSync(
+        scheduleAssignInputSchema
+      )(payload);
+      if (replaces !== undefined) {
+        const removal = { serviceTypeId, planId, ...replaces };
+        mutateStatus("schedule.remove", removal);
+        recordAnswer("schedule.remove", removal);
+      }
       return assignFixture(payload);
     }
     if (tag === "people.positionCandidates") {

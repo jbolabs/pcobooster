@@ -1,3 +1,4 @@
+import type { OtherKeys, VoiceParts } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   PLAYBACK_RATES,
@@ -43,7 +44,6 @@ import { useAudioLoop } from "@/hooks/use-audio-loop";
 import { usePlanFileLink } from "@/hooks/use-plan-files";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import { continuingFile } from "@/lib/plan-files";
-import type { OtherKeys, VoiceParts } from "@/lib/plan-files";
 import {
   RECORDING_FAILURE,
   STOPPED_RECORDING as STOPPED,

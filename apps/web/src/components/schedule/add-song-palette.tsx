@@ -5,6 +5,8 @@ import {
   songPreviewFacts,
 } from "@pcobooster/planning-center-models/song-library";
 import type { PreviousSong } from "@pcobooster/planning-center-models/song-library";
+import { parseSongList } from "@pcobooster/planning-center-models/song-list-text";
+import type { WrittenSong } from "@pcobooster/planning-center-models/song-list-text";
 import type {
   Musician,
   SongNewcomers,
@@ -37,7 +39,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -426,11 +427,18 @@ const PaletteFooter = ({
   onKeepOpenChange,
 }: {
   keepOpen: boolean;
-  onKeepOpenChange: (keepOpen: boolean) => void;
+  /** Null when only one song can be chosen. */
+  onKeepOpenChange: ((keepOpen: boolean) => void) | null;
 }) => {
   const keepOpenId = useId();
   return (
-    <div className="text-muted-foreground flex items-center gap-4 px-4 py-2.5 text-xs">
+    <div
+      className={cn(
+        "border-border text-muted-foreground flex items-center gap-4 border-t px-4 py-2.5 text-xs",
+        // The rest is keys, which a phone doesn't have.
+        onKeepOpenChange === null && "pointer-coarse:hidden"
+      )}
+    >
       <span className="flex items-center gap-1.5 pointer-coarse:hidden">
         <KbdGroup>
           <Kbd>↑</Kbd>
@@ -446,15 +454,17 @@ const PaletteFooter = ({
         <Kbd>Esc</Kbd>
         Close
       </span>
-      <span className="ml-auto flex items-center gap-2 pointer-coarse:min-h-8">
-        <label htmlFor={keepOpenId}>Add several</label>
-        <Switch
-          id={keepOpenId}
-          size="sm"
-          checked={keepOpen}
-          onCheckedChange={onKeepOpenChange}
-        />
-      </span>
+      {onKeepOpenChange === null ? null : (
+        <span className="ml-auto flex items-center gap-2 pointer-coarse:min-h-8">
+          <label htmlFor={keepOpenId}>Add several</label>
+          <Switch
+            id={keepOpenId}
+            size="sm"
+            checked={keepOpen}
+            onCheckedChange={onKeepOpenChange}
+          />
+        </span>
+      )}
     </div>
   );
 };
@@ -466,12 +476,14 @@ const PaletteFooter = ({
 const TappedSongPreview = ({
   song,
   pending,
+  swapping,
   onBack,
   onAdd,
   ...previewProps
 }: {
   song: SongCatalogEntry;
   pending: boolean;
+  swapping: boolean;
   onBack: () => void;
   onAdd: (song: SongCatalogEntry) => void;
   serviceTypeId: string | null;
@@ -499,11 +511,23 @@ const TappedSongPreview = ({
           onAdd(song);
         }}
       >
-        Add to plan
+        {swapping ? "Swap song" : "Add to plan"}
       </Button>
     </div>
   </div>
 );
+
+const searchPrompt = (
+  swapFor: string | undefined,
+  dayLabel: string | undefined
+): string => {
+  if (swapFor !== undefined) {
+    return `Swap “${swapFor}” for`;
+  }
+  return dayLabel === undefined
+    ? "Search songs or paste a list"
+    : `Search songs for ${dayLabel}`;
+};
 
 const ServiceTabs = ({ choice }: { choice: ServiceChoice | undefined }) =>
   choice === undefined || choice.services.length === 0 ? null : (
@@ -540,12 +564,16 @@ interface AddSongPaletteProps {
   otherSets?: ReadonlyMap<string, string>;
   /** The set's day, such as "Jan 10", where the page behind shows several. */
   dayLabel?: string;
+  /** The title of the song the chosen one takes the place of, when it isn't one more. */
+  swapFor?: string;
   /** Which service to add to, where the plan holds several. */
   service?: ServiceChoice;
   pendingSongId: string | null;
   onChooseSong: (song: SongCatalogEntry) => void;
   /** Adds a song Planning Center doesn't have yet; null for people who can't. */
   onNewSong: ((title: string) => void) | null;
+  /** Hears a list of songs pasted into the search. */
+  onPasteList: (songs: readonly WrittenSong[]) => void;
 }
 
 /**
@@ -563,15 +591,19 @@ export const AddSongPalette = ({
   players,
   otherSets,
   dayLabel,
+  swapFor,
   service,
   pendingSongId,
   onChooseSong,
   onNewSong,
+  onPasteList,
 }: AddSongPaletteProps) => {
   const [keepOpenValue, setKeepOpenValue] = useBrowserStorage(
     KEEP_OPEN_STORAGE_KEY
   );
-  const keepOpen = keepOpenValue === "true";
+  const swapping = swapFor !== undefined;
+  const dialogTitle = swapping ? "Swap song" : "Add song";
+  const keepOpen = !swapping && keepOpenValue === "true";
   const inputRef = useRef<HTMLInputElement>(null);
   const isNewPress = useDoubleClickGuard();
   // Chosen since the dialog opened, so the highlight moves on before the plan shows them.
@@ -667,7 +699,7 @@ export const AddSongPalette = ({
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Add song"
+      title={dialogTitle}
       description="Search the song catalog"
       className="sm:max-w-2xl"
     >
@@ -676,6 +708,7 @@ export const AddSongPalette = ({
           key={tappedSong.id}
           song={tappedSong}
           pending={pendingSongId === tappedSong.id}
+          swapping={swapping}
           onBack={() => {
             setTappedSong(null);
           }}
@@ -695,17 +728,23 @@ export const AddSongPalette = ({
           hold();
           setHighlightedSongId(songId);
         }}
-        label="Add song"
+        label={dialogTitle}
       >
         <CommandInput
           ref={inputRef}
           value={query}
           onValueChange={setQuery}
-          placeholder={
-            dayLabel === undefined
-              ? "Search songs"
-              : `Search songs for ${dayLabel}`
-          }
+          onPaste={(event) => {
+            const pasted = swapping
+              ? null
+              : parseSongList(event.clipboardData.getData("text/plain"));
+            if (pasted !== null) {
+              event.preventDefault();
+              startFresh();
+              onPasteList(pasted);
+            }
+          }}
+          placeholder={searchPrompt(swapFor, dayLabel)}
           autoFocus
         />
         <ServiceTabs choice={service} />
@@ -776,12 +815,15 @@ export const AddSongPalette = ({
             </div>
           )}
         </div>
-        <Separator />
         <PaletteFooter
           keepOpen={keepOpen}
-          onKeepOpenChange={(next) => {
-            setKeepOpenValue(next ? "true" : null);
-          }}
+          onKeepOpenChange={
+            swapping
+              ? null
+              : (next) => {
+                  setKeepOpenValue(next ? "true" : null);
+                }
+          }
         />
       </Command>
     </CommandDialog>

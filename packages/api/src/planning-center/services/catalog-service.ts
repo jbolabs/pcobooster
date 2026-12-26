@@ -8,7 +8,6 @@ import { pagesFor } from "@pcobooster/api/planning-center/request-budget";
 import { cachedRead } from "@pcobooster/api/planning-center/services/cached-read";
 import { PlanningCenterReadCache } from "@pcobooster/api/planning-center/services/read-cache";
 import { MAX_SERVICE_TYPES } from "@pcobooster/contracts/http/people-schemas";
-import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { PCResource } from "@pcobooster/planning-center-models/types";
 import { Effect } from "effect";
 
@@ -178,26 +177,32 @@ export class PlanningCenterCatalogService {
     ).pipe(Effect.map(cloneResourceResponse));
   }
 
-  updateServiceTypePlanNeededPositionTime(
+  /**
+   * Opens spots for one of a team's positions, and returns the new record's id. For a team that
+   * serves the whole plan: one split by service time was never tried.
+   */
+  createServiceTypePlanNeededPosition(
     serviceTypeId: string,
     planId: string,
-    neededPositionId: string,
-    planTimeId: string | null
-  ): Effect.Effect<PCResource, PlanningCenterError> {
+    {
+      teamId,
+      positionId,
+      quantity,
+    }: { teamId: string; positionId: string; quantity: number }
+  ): Effect.Effect<string, PlanningCenterError> {
     return this.core
       .fetch(
-        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/needed_positions/${neededPositionId}`,
+        `/services/v2/service_types/${serviceTypeId}/plans/${planId}/needed_positions`,
         {
-          method: "PATCH",
+          method: "POST",
           body: {
             data: {
               type: "NeededPosition",
-              id: neededPositionId,
+              attributes: { quantity },
               relationships: {
-                time: {
-                  data: isNonEmptyString(planTimeId)
-                    ? { type: "PlanTime", id: planTimeId }
-                    : null,
+                team: { data: { type: "Team", id: teamId } },
+                team_position: {
+                  data: { type: "TeamPosition", id: positionId },
                 },
               },
             },
@@ -205,10 +210,13 @@ export class PlanningCenterCatalogService {
         }
       )
       .pipe(
-        Effect.map((response) => {
-          this.invalidateNeededPositionsCache(serviceTypeId, planId);
-          return response.data;
-        })
+        Effect.map(({ data }) => data.id),
+        // A failed answer can still have opened them.
+        Effect.ensuring(
+          Effect.sync(() => {
+            this.invalidateNeededPositionsCache(serviceTypeId, planId);
+          })
+        )
       );
   }
 

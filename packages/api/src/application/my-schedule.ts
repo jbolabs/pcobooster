@@ -1,7 +1,9 @@
-/** What the signed-in person does with their own schedule: answer requests, block out days. */
+/** Answering one’s own requests, and blocking out days for oneself or for someone else. */
 import { ensureRequestIsOpen } from "@pcobooster/api/application/context";
 import { currentUserPersonId } from "@pcobooster/api/application/people";
 import {
+  explainMissingServicesPerson,
+  explainPlanningCenterDenial,
   explainPlanningCenterMissing,
   PlanningCenterAccess,
   withPlanningCenterFaults,
@@ -9,8 +11,9 @@ import {
 import { PlanningCenterCatalog } from "@pcobooster/api/application/planning-center/catalog";
 import { OrganizationTimeZone } from "@pcobooster/api/application/planning-center/organization-time-zone";
 import { PlanningCenterPeople } from "@pcobooster/api/application/planning-center/people";
+import { forgetPerson } from "@pcobooster/api/application/schedule";
 import {
-  addMyBlockout as addBlockout,
+  addWholeDayBlockout,
   getMyBlockoutDatesPage,
   getMyBlockoutsPage,
 } from "@pcobooster/api/modules/planning-center/my-blockouts";
@@ -18,7 +21,7 @@ import { Forbidden } from "@pcobooster/contracts/faults/forbidden";
 import { InvalidInput } from "@pcobooster/contracts/faults/invalid-input";
 import type {
   MyBlockoutDatesPage,
-  MyBlockoutInput,
+  BlockDaysInput,
   MyBlockoutsPage,
   MyScheduleAnswerInput,
 } from "@pcobooster/contracts/http/my-schedule";
@@ -66,6 +69,7 @@ export const answerMySchedule = (input: MyScheduleAnswerInput) =>
       );
     catalogService.invalidateNeededPositionsCache(serviceTypeId, planId);
     peopleService.invalidatePlanWindowRosters();
+    yield* forgetPerson(personId);
     return success;
   }).pipe(withPlanningCenterFaults);
 
@@ -109,24 +113,31 @@ export const getMyBlockoutDates = (blockoutId: string, offset: number) =>
     );
   }).pipe(withPlanningCenterFaults);
 
-export const addMyBlockout = (input: MyBlockoutInput) =>
-  Effect.gen(function* blockDays() {
-    if (input.endDay < input.startDay) {
-      return yield* Effect.fail(
+const requireDaysInOrder = ({ startDay, endDay }: BlockDaysInput) =>
+  endDay < startDay
+    ? Effect.fail(
         new InvalidInput({ message: "The last day is before the first." })
-      );
-    }
+      )
+    : Effect.void;
+
+const blockWholeDays = (personId: string, input: BlockDaysInput) =>
+  Effect.gen(function* blockDaysOf() {
     const peopleService = yield* PlanningCenterPeople;
-    const personId = yield* requireMyPersonId;
     const orgTimeZone = yield* yield* OrganizationTimeZone;
     yield* ensureRequestIsOpen;
-    return yield* addBlockout(personId, input, orgTimeZone, peopleService);
-  }).pipe(withPlanningCenterFaults);
+    const blockout = yield* addWholeDayBlockout(
+      personId,
+      input,
+      orgTimeZone,
+      peopleService
+    );
+    yield* forgetPerson(personId);
+    return blockout;
+  });
 
-export const removeMyBlockout = (blockoutId: string) =>
-  Effect.gen(function* unblockDays() {
+const unblock = (personId: string, blockoutId: string) =>
+  Effect.gen(function* unblockDaysOf() {
     const peopleService = yield* PlanningCenterPeople;
-    const personId = yield* requireMyPersonId;
     yield* ensureRequestIsOpen;
     yield* peopleService
       .deletePersonBlockout(personId, blockoutId)
@@ -137,4 +148,45 @@ export const removeMyBlockout = (blockoutId: string) =>
         )
       );
     return success;
+  });
+
+export const addMyBlockout = (input: BlockDaysInput) =>
+  Effect.gen(function* blockDays() {
+    yield* requireDaysInOrder(input);
+    return yield* blockWholeDays(yield* requireMyPersonId, input);
   }).pipe(withPlanningCenterFaults);
+
+export const removeMyBlockout = (blockoutId: string) =>
+  Effect.gen(function* unblockDays() {
+    return yield* unblock(yield* requireMyPersonId, blockoutId);
+  }).pipe(withPlanningCenterFaults);
+
+const blockoutsDenied = explainPlanningCenterDenial(
+  "Planning Center didn’t let you change this person’s blockouts. They can do it themselves, or ask a Planning Center administrator."
+);
+
+/** Blocks days for anyone the account may schedule; Planning Center decides who that is. */
+export const addPersonBlockout = (personId: string, input: BlockDaysInput) =>
+  Effect.gen(function* blockDaysForPerson() {
+    yield* requireDaysInOrder(input);
+    const { id, startsAt, endsAt, timeZone, reason } = yield* blockWholeDays(
+      personId,
+      input
+    );
+    return {
+      id,
+      reason,
+      startsAt,
+      endsAt,
+      description: "",
+      share: false,
+      timeZone,
+    };
+  }).pipe(
+    blockoutsDenied,
+    explainMissingServicesPerson,
+    withPlanningCenterFaults
+  );
+
+export const removePersonBlockout = (personId: string, blockoutId: string) =>
+  unblock(personId, blockoutId).pipe(blockoutsDenied, withPlanningCenterFaults);

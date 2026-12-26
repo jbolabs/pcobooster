@@ -23,7 +23,7 @@ export interface UsualPosition {
 
 /** Ids can differ between plans, so positions match by team and name. */
 const usualKey = (
-  { teamId }: TeamPositionGroup,
+  { teamId }: Pick<TeamPositionGroup, "teamId">,
   { name }: TeamPosition
 ): string => `${teamId}:${name.trim().toLowerCase()}`;
 
@@ -87,7 +87,8 @@ export const foldUsuallyOpen = (
       const now = filledCount(position);
       const needed = neededOf(position);
       const added = Math.max(0, now + needed - asked);
-      const open = Math.min(needed, Math.max(0, filled - now) + added);
+      // People past what is usual are on the added spots, so those close as they fill.
+      const open = Math.min(needed, Math.max(0, filled + added - now));
       return open === needed
         ? position
         : {
@@ -128,3 +129,61 @@ export const usuallyOpenPart = ({
   usuallyOpenCount === 0
     ? null
     : { ...position, neededCount: usuallyOpenCount };
+
+/** Open spots to add to a plan for one position. */
+export interface UsualSpot {
+  readonly teamId: string;
+  readonly positionId: string;
+  readonly positionName: string;
+  readonly quantity: number;
+}
+
+export interface UsualTeamSpots {
+  readonly teamId: string;
+  readonly teamName: string;
+  readonly spots: readonly UsualSpot[];
+}
+
+export interface UsualSpots {
+  readonly teams: readonly UsualTeamSpots[];
+  /** Teams recent plans had people on that can't be opened here, by name. */
+  readonly splitTeamNames: readonly string[];
+}
+
+/**
+ * The spots a plan with no positions would need to be like recent ones: as many as they had
+ * people, not as many as they asked for. A position the service type no longer has is left out,
+ * and so is a team whose people are scheduled by service time, whose spots need one each.
+ */
+export const usualSpots = (
+  usual: readonly UsualPosition[],
+  all: readonly TeamPositionGroup[]
+): UsualSpots => {
+  const filledByKey = new Map(usual.map(({ key, filled }) => [key, filled]));
+  const teams: UsualTeamSpots[] = [];
+  const splitTeamNames: string[] = [];
+  for (const { teamId, teamName, splitByTime, positions } of all) {
+    const spots = positions.flatMap((position): UsualSpot[] => {
+      const quantity = filledByKey.get(usualKey({ teamId }, position)) ?? 0;
+      return quantity === 0
+        ? []
+        : [
+            {
+              teamId,
+              positionId: position.id,
+              positionName: position.name,
+              quantity,
+            },
+          ];
+    });
+    if (spots.length > 0 && splitByTime === true) {
+      splitTeamNames.push(teamName);
+    } else if (spots.length > 0) {
+      teams.push({ teamId, teamName, spots });
+    }
+  }
+  return { teams, splitTeamNames };
+};
+
+export const countSpots = (spots: readonly UsualSpot[]): number =>
+  spots.reduce((sum, { quantity }) => sum + quantity, 0);

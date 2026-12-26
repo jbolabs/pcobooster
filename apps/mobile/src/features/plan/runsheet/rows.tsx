@@ -27,12 +27,18 @@ import { notesFor } from "@pcobooster/planning-center-models/plan-item-cues";
 import type { KeyTransition } from "@pcobooster/planning-center-models/plan-set-insights";
 import { removedSongsNote } from "@pcobooster/planning-center-models/seen-songs";
 import type { RemovedSong } from "@pcobooster/planning-center-models/seen-songs";
+import { newToEverySongLabel } from "@pcobooster/planning-center-models/song-newcomers";
+import type {
+  Musician,
+  SongNewcomers,
+} from "@pcobooster/planning-center-models/song-newcomers";
 import type {
   ArrangementOption,
   KeyOption,
   PlanItem,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
+import { useState } from "react";
 import { Linking, useWindowDimensions } from "react-native";
 
 import { CARD_HEADER_TINT } from "../../../components/card-header";
@@ -86,6 +92,8 @@ interface RowProps {
   recent: number | null;
   /** No service sang it in the past year. */
   isNew: boolean;
+  /** Who of its players is new to it. */
+  newcomers: SongNewcomers | undefined;
   /** "Now in A, was G", when someone else changed the song since the reader last looked. */
   change: string | null;
   options?: SongOptionSet;
@@ -117,21 +125,34 @@ const InsertMenu = ({
     />
   ));
 
-/** "3w ago" for a song sung shortly before this plan, or "New"; null for any other. */
-const playHintOf = (recent: number | null, isNew: boolean) => {
-  if (recent !== null) {
-    return (
-      <NativeLabel font="meta" color="statusPendingText" lines={1}>
-        ◷ {recentLabel(recent)}
-      </NativeLabel>
-    );
-  }
-  return isNew ? (
-    <NativeLabel font="meta" color="inkSecondary" lines={1}>
-      New
-    </NativeLabel>
-  ) : null;
-};
+const hint = (text: string, color: "inkSecondary" | "statusPendingText") => (
+  <NativeLabel key={text} font="meta" color={color} lines={1} tabular>
+    {text}
+  </NativeLabel>
+);
+
+/**
+ * "3w ago" for a song sung shortly before this plan, or "New"; and "New to 4 of 11", which opening
+ * the song explains.
+ */
+const hintsOf = ({
+  recent,
+  isNew,
+  newcomers,
+}: Pick<RowProps, "recent" | "isNew" | "newcomers">) => [
+  ...(recent === null
+    ? []
+    : [hint(`◷ ${recentLabel(recent)}`, "statusPendingText")]),
+  ...(recent === null && isNew ? [hint("New", "inkSecondary")] : []),
+  ...(newcomers === undefined
+    ? []
+    : [
+        hint(
+          `New to ${newcomers.people.length} of ${newcomers.total}`,
+          "inkSecondary"
+        ),
+      ]),
+];
 
 /** What someone else changed on the plan since the reader last looked. */
 const ChangeNote = ({ note }: { note: string | null }) =>
@@ -142,7 +163,7 @@ const ChangeNote = ({ note }: { note: string | null }) =>
   );
 
 const RowContent = (props: RowProps) => {
-  const { item, actions, canEdit, options, recent, isNew } = props;
+  const { item, actions, canEdit, options } = props;
   const variant = useColorVariant();
   const { fontScale } = useWindowDimensions();
   const largeText = useIsAccessibilitySize();
@@ -188,8 +209,9 @@ const RowContent = (props: RowProps) => {
       </HStack>
     );
   }
-  const playHint = playHintOf(recent, isNew);
-  const facts = rowFacts(item, options, playHint !== null);
+  const hints = hintsOf(props);
+  const hasHint = hints.length > 0;
+  const facts = rowFacts(item, options, hasHint);
   const [length, ...lengthNotes] = timeFacts(item);
   const factsLine =
     facts === "" ? null : (
@@ -197,7 +219,7 @@ const RowContent = (props: RowProps) => {
       <NativeLabel
         font="meta"
         color="inkSecondary"
-        lines={playHint === null || largeText ? undefined : 1}
+        lines={hasHint && !largeText ? 1 : undefined}
       >
         {facts}
       </NativeLabel>
@@ -265,13 +287,13 @@ const RowContent = (props: RowProps) => {
         {largeText ? (
           <>
             {factsLine}
-            {playHint}
+            {hints}
           </>
         ) : null}
-        {largeText || (factsLine === null && playHint === null) ? null : (
+        {largeText || (factsLine === null && !hasHint) ? null : (
           <HStack spacing={8}>
             {factsLine}
-            {playHint}
+            {hints}
           </HStack>
         )}
         <ChangeNote note={props.change} />
@@ -315,6 +337,52 @@ export const RemovedSongsRow = ({
       ]}
     >
       <ChangeNote note={note} />
+    </VStack>
+  );
+};
+
+/** "1 person is new to every song", under the order; pressing it says who. */
+export const NewToEverySongRow = ({
+  people,
+}: {
+  people: readonly Musician[];
+}) => {
+  const variant = useColorVariant();
+  const [expanded, setExpanded] = useState(false);
+  return people.length === 0 ? null : (
+    <VStack
+      alignment="leading"
+      spacing={4}
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        listRowBackground(resolvedTokenColor("surfaceCard", variant)),
+        listRowInsets({ top: 12, leading: 16, bottom: 12, trailing: 16 }),
+        listRowSeparator("hidden"),
+        onTapGesture(() => {
+          setExpanded(!expanded);
+        }),
+        accessibilityIdentifier("run-sheet-new-to-every-song"),
+      ]}
+    >
+      <HStack spacing={6}>
+        <NativeLabel font="meta" color="inkSecondary">
+          {newToEverySongLabel(people.length)}
+        </NativeLabel>
+        <Image
+          systemName={expanded ? "chevron.down" : "chevron.right"}
+          modifiers={[
+            swiftFont({ textStyle: "caption2", weight: "semibold" }),
+            foregroundStyle(resolvedTokenColor("inkTertiary", variant)),
+          ]}
+        />
+      </HStack>
+      {expanded
+        ? people.map(({ personId, name, positions }) => (
+            <NativeLabel key={personId} font="rowDetail">
+              {`${name}, ${positions.join(", ")}`}
+            </NativeLabel>
+          ))
+        : null}
     </VStack>
   );
 };

@@ -46,7 +46,7 @@ The shared `@pcobooster/analytics` package owns configuration and the outbound e
 | `workflow failed` | A selected product write rejected | `operation`, bounded `error_code` |
 | `$exception` | An uncaught browser error, a caught React error, or a terminal query failure, on authenticated product routes | `$exception_list`, `$exception_level`; reads also carry `operation`, `error_code`, `outcome = read_failed` |
 
-Tracked writes: schedule assign/remove/status; plan-item create/update/delete/reorder; plan-time create/update/delete; account selection; needed-position adjustment; plan-person times; chord-chart update/create/song creation; feedback submission. Background queries and optimistic UI updates do not count as completed writes. Health charts measure client-observed write outcomes; they do not monitor uptime. Terminal query failures are separately captured as `$exception` events, including background reads and expected API faults. A successful automatic retry produces no terminal query failure. A network failure after a provider committed a write can still appear as a failure from the browser's perspective.
+Tracked writes: schedule assign/remove/status; plan-item create/update/delete/reorder; plan-time create/update/delete; account selection; needed-position adjustment and opening; plan-person times; chord-chart update/create/song creation; feedback submission. Background queries and optimistic UI updates do not count as completed writes. Health charts measure client-observed write outcomes; they do not monitor uptime. Terminal query failures are separately captured as `$exception` events, including background reads and expected API faults. A successful automatic retry produces no terminal query failure. A network failure after a provider committed a write can still appear as a failure from the browser's perspective.
 
 Active users are distinct authenticated application users with pageviews. Marketing visitors are browser/cookie identities. `app opened` is not a signup event. The marketing funnel includes returning signed-in users; the sign-in funnel measures started sign-in to app access, not new registrations. Do Not Track, ad blockers, and failed network delivery can reduce counts.
 
@@ -62,6 +62,8 @@ The API mirrors every `activity_events` audit row to PostHog, keyed by the same 
 | `schedule assign attempted` | `schedule_attempt` | `success`, `status_code`, `error_code`, `service_type_id`, `plan_id`, `team_id`, `position_id`, `one_off` |
 | `schedule status changed` | `schedule_status_change` | Same as above plus `schedule_status` |
 | `schedule person removed` | `schedule_remove` | Same as assign |
+| `schedule person moved` | `schedule_move` | Same as assign |
+| `schedule dates traded` | `schedule_trade` | Same as assign |
 | `feedback submitted` | `feedback` row (see [Feedback](#feedback)) | `feedback_id`, `message`, `path`, `$session_id`; `$set` like `signed in` |
 | `$exception` | Unexpected API failure or provider-rejected write (see [Error tracking](#error-tracking)) | `$exception_list`, `$exception_fingerprint`, `error_code`, `path`, `method`, `request_id`, `procedure`; provider rejections also carry `provider_errors` |
 

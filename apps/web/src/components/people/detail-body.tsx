@@ -20,6 +20,7 @@ import {
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { BlockPersonDays } from "@/components/people/block-person-days";
 import { formatWeekday } from "@/components/people/calendar";
 import { CommitmentStatus } from "@/components/people/commitment-status";
 import { PersonBlockouts } from "@/components/people/person-blockouts";
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/panel";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import type { PersonBlockoutsQuery } from "@/hooks/use-person-blockouts";
+import { useCanSchedule } from "@/hooks/use-person-openings";
 import {
   describeCadence,
   describeDaysAgo,
@@ -269,6 +271,8 @@ export const PersonDetailBody = ({
 }) => {
   const { person, month } = data;
   const orgTimeZone = useOrganizationTimeZone();
+  // Planning Center lets Schedulers and up block days for their people.
+  const canSchedule = useCanSchedule();
   const blockoutsByDay = useMemo(
     () => groupBlockoutsByDay(month, blockouts.data ?? [], orgTimeZone),
     [blockouts.data, month, orgTimeZone]
@@ -349,10 +353,24 @@ export const PersonDetailBody = ({
           </PanelBody>
         </Panel>
         <Panel>
-          <PanelHeading icon={<CalendarOff />} title="Blockouts" />
+          <PanelHeading
+            icon={<CalendarOff />}
+            title="Blockouts"
+            action={
+              canSchedule ? (
+                <BlockPersonDays
+                  person={person}
+                  todayKey={todayKey}
+                  orgTimeZone={orgTimeZone}
+                />
+              ) : undefined
+            }
+          />
           <PanelBody>
             <PanelSection>
               <PersonBlockouts
+                personId={person.id}
+                canUnblock={canSchedule}
                 query={blockouts}
                 orgTimeZone={orgTimeZone}
                 todayKey={todayKey}

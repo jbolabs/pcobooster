@@ -42,7 +42,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { productClient } from "@/product-client";
 
 const ROSTER_STALE_TIME_MS = 5 * 60 * 1000;
-const ACTIVITY_STALE_TIME_MS = 2 * 60 * 1000;
+export const ACTIVITY_STALE_TIME_MS = 2 * 60 * 1000;
 /** A search loads its unloaded matches once typing pauses this long. */
 const SEARCH_LOAD_DELAY_MS = 400;
 const NO_BATCHES: readonly string[][] = [];
@@ -95,6 +95,17 @@ const fetchActivity = async (
   }
   return [...batch.people, ...(await fetchActivity(deferred, context))];
 };
+
+/** How each of these people has been serving, read and refreshed together. */
+export const peopleActivityQueryOptions = (personIds: readonly string[]) => ({
+  queryKey: queryKeys.peopleDashboardActivity(personIds),
+  queryFn: async (context: QueryFunctionContext) => {
+    const people = await fetchActivity(personIds, context);
+    writeCachedPeopleDashboardActivity(people);
+    return people;
+  },
+  staleTime: ACTIVITY_STALE_TIME_MS,
+});
 
 const activityState = (
   queryClient: QueryClient,
@@ -225,13 +236,7 @@ export const usePeopleDashboard = ({
     queries: batches.map((personIds, index) => {
       const gate = batches[index - PEOPLE_DASHBOARD_BATCH_CONCURRENCY];
       return {
-        queryKey: queryKeys.peopleDashboardActivity(personIds),
-        queryFn: async (context: QueryFunctionContext) => {
-          const people = await fetchActivity(personIds, context);
-          writeCachedPeopleDashboardActivity(people);
-          return people;
-        },
-        staleTime: ACTIVITY_STALE_TIME_MS,
+        ...peopleActivityQueryOptions(personIds),
         // Start a batch once the one `concurrency` places ahead has answered.
         enabled:
           gate === undefined ||

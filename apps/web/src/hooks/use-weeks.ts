@@ -1,4 +1,11 @@
-import type { SuggestedLineup } from "@pcobooster/planning-center-models/lineup-suggestions";
+import {
+  addCalendarDaysToDayKey,
+  formatCalendarDayInTimeZone,
+} from "@pcobooster/planning-center-models/calendar";
+import type {
+  EarlierTeam,
+  SuggestedLineup,
+} from "@pcobooster/planning-center-models/lineup-suggestions";
 import type { OpenRosterSeat } from "@pcobooster/planning-center-models/open-seats";
 import { choosePlanSeat } from "@pcobooster/planning-center-models/second-seats";
 import type {
@@ -6,6 +13,7 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import {
+  repeatWeeks,
   suggestWeeks,
   weeksChoices,
 } from "@pcobooster/planning-center-models/weeks-lineup";
@@ -21,15 +29,19 @@ import {
   loadScoredCandidates,
   toPlanDateKey,
 } from "@/hooks/use-position-candidates";
+import { planWindowQueryOptions } from "@/hooks/use-recent-sets";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { useFoldUsuallyOpen } from "@/hooks/use-usual-staffing";
 import { currentDate } from "@/lib/clock";
 import { savedTeamPositions } from "@/lib/plan-cache";
 import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
-
-/** Enough to schedule a month ahead without reading more rosters than one screen shows. */
-const WEEKS_SHOWN = 6;
+import {
+  CATALOG_DAYS_AHEAD,
+  MONTH_DAYS,
+  needsAnotherMonth,
+  weeksPagePlans,
+} from "@/lib/schedule/weeks-page-plans";
 
 export interface WeekPlan {
   plan: Plan;
@@ -43,25 +55,117 @@ export interface WeekPlan {
   current: boolean;
 }
 
-/** A service type's next plans with a date, each with its positions as they load. */
-export const useWeeks = (serviceTypeId: string) => {
+interface PlanAhead {
+  readonly plan: Plan;
+  readonly dateKey: string;
+  /** The org `YYYY-MM-DD` it is on. */
+  readonly day: string;
+}
+
+interface PlansAhead {
+  readonly plans: readonly PlanAhead[];
+  /** How many months past the catalog to read. */
+  readonly wanted: number;
+}
+
+/** The plans with those of each later month read so far. */
+const addMonths = (
+  catalog: readonly PlanAhead[],
+  from: string | undefined,
+  readMonth: (index: number) => PlanAhead[] | undefined
+): PlansAhead => {
+  const plans = [...catalog];
+  const counts: number[] = [];
+  while (needsAnotherMonth(plans, from, counts)) {
+    const month = readMonth(counts.length);
+    if (month === undefined) {
+      return { plans, wanted: counts.length + 1 };
+    }
+    counts.push(month.length);
+    plans.push(...month);
+  }
+  return { plans, wanted: counts.length };
+};
+
+const DAYS_PAST_CATALOG = CATALOG_DAYS_AHEAD + 1;
+
+/**
+ * Every plan with a date from now on, read a month at a time as far as the weeks from `from`
+ * need. Without `furtherAhead`, only what the catalog has.
+ */
+const usePlansAhead = (
+  serviceTypeId: string,
+  { from, furtherAhead }: { from: string | undefined; furtherAhead: boolean }
+) => {
   const queryClient = useQueryClient();
+  const orgTimeZone = useOrganizationTimeZone();
   const plansQuery = usePlans(serviceTypeId);
   // Fixed for the visit, so a plan starting now does not drop out from under a review.
   const openedAt = useMemo(() => currentDate(), []);
-  const upcoming = useMemo(
-    () =>
-      (plansQuery.data ?? [])
-        .flatMap((plan) => {
-          const dateKey = toPlanDateKey(plan.sortDate ?? null);
-          return dateKey === null || new Date(dateKey) < openedAt
-            ? []
-            : [{ plan, dateKey }];
+  const today = formatCalendarDayInTimeZone(openedAt, orgTimeZone);
+  const monthQuery = (index: number) =>
+    planWindowQueryOptions(serviceTypeId, {
+      startDay: addCalendarDaysToDayKey(
+        today,
+        DAYS_PAST_CATALOG + index * MONTH_DAYS
+      ),
+      days: "30",
+    });
+  const datePlans = (list: readonly Plan[]): PlanAhead[] =>
+    list
+      .flatMap((plan) => {
+        const dateKey = toPlanDateKey(plan.sortDate ?? null);
+        return dateKey === null || new Date(dateKey) < openedAt
+          ? []
+          : [
+              {
+                plan,
+                dateKey,
+                day: formatCalendarDayInTimeZone(
+                  new Date(dateKey),
+                  orgTimeZone
+                ),
+              },
+            ];
+      })
+      .toSorted((a, b) => a.dateKey.localeCompare(b.dateKey));
+
+  const { plans, wanted } =
+    furtherAhead && plansQuery.data !== undefined
+      ? addMonths(datePlans(plansQuery.data), from, (index) => {
+          const month = queryClient.getQueryData<Plan[]>(
+            monthQuery(index).queryKey
+          );
+          return month === undefined ? undefined : datePlans(month);
         })
-        .toSorted((a, b) => a.dateKey.localeCompare(b.dateKey))
-        .slice(0, WEEKS_SHOWN),
-    [openedAt, plansQuery.data]
-  );
+      : { plans: datePlans(plansQuery.data ?? []), wanted: 0 };
+  const months = useQueries({
+    queries: Array.from({ length: wanted }, (_, index) => monthQuery(index)),
+  });
+  return { plansQuery, plans, months };
+};
+
+/**
+ * Six of a service type's plans, the next ones or the ones from the day `from`, each with its
+ * positions as they load.
+ */
+export const useWeeks = (
+  serviceTypeId: string,
+  /** For stepping past the plans the catalog has. */
+  ahead?: { from: string | undefined }
+) => {
+  const queryClient = useQueryClient();
+  const { plansQuery, plans, months } = usePlansAhead(serviceTypeId, {
+    from: ahead?.from,
+    furtherAhead: ahead !== undefined,
+  });
+  const isReadingOn = months.some(({ isPending }) => isPending);
+  const { shown, earlier, later } = weeksPagePlans(plans, ahead?.from);
+  // Until the day asked for is reached, the last plans known aren't the ones to show.
+  const upcoming =
+    isReadingOn && plans.every(({ day }) => day < (ahead?.from ?? ""))
+      ? []
+      : shown;
   const positionQueries = useQueries({
     queries: upcoming.map(({ plan }) => {
       const options = createTeamPositionsQueryOptions(
@@ -76,26 +180,30 @@ export const useWeeks = (serviceTypeId: string) => {
     }),
   });
   const fold = useFoldUsuallyOpen(serviceTypeId);
-  const weeks = upcoming.map((week, index): WeekPlan => {
+  const weeks = upcoming.map(({ plan, dateKey }, index): WeekPlan => {
     const groups = positionQueries[index]?.data;
     return {
-      ...week,
+      plan,
+      dateKey,
       groups: groups === undefined ? undefined : fold(groups),
       failed: positionQueries[index]?.isLoadingError ?? false,
       // A saved roster reads as last updated at time zero.
       current: (positionQueries[index]?.dataUpdatedAt ?? 0) > 0,
     };
   });
-  const failed = positionQueries.find(({ isError }) => isError);
+  const reads = [...months, ...positionQueries];
+  const failed = reads.find(({ isError }) => isError);
   return {
     weeks,
+    earlier,
+    later,
+    /** Whether the plans themselves are still on their way. */
+    isPending: plansQuery.isPending || (weeks.length === 0 && isReadingOn),
     plansQuery,
     error: failed?.error ?? null,
-    isRetrying: positionQueries.some(
-      ({ isError, isFetching }) => isError && isFetching
-    ),
+    isRetrying: reads.some(({ isError, isFetching }) => isError && isFetching),
     retryFailed: () => {
-      for (const query of positionQueries) {
+      for (const query of reads) {
         if (query.isError) {
           void query.refetch();
         }
@@ -160,10 +268,14 @@ const loadWeeksSeats = async (
 const NO_LINEUP: SuggestedLineup = new Map();
 const NO_PLANS: PlanSeats[] = [];
 
-/** Suggests people for open seats across weeks, and keeps changes made to them. */
+/**
+ * Suggests people for open seats across weeks, and keeps changes made to them. With an earlier
+ * team, everyone on it comes back to their own seat where they can.
+ */
 export const useWeeksReview = (
   serviceTypeId: string,
-  weeks: readonly ReviewWeek[]
+  weeks: readonly ReviewWeek[],
+  earlierTeam: EarlierTeam | null
 ) => {
   const queryClient = useQueryClient();
   const orgTimeZone = useOrganizationTimeZone();
@@ -180,8 +292,11 @@ export const useWeeksReview = (
   });
   const plans = query.data ?? NO_PLANS;
   const suggested = useMemo(
-    () => suggestWeeks(plans, orgTimeZone),
-    [orgTimeZone, plans]
+    () =>
+      earlierTeam === null
+        ? suggestWeeks(plans, orgTimeZone)
+        : repeatWeeks(plans, earlierTeam, orgTimeZone),
+    [earlierTeam, orgTimeZone, plans]
   );
   const [edited, setEdited] = useState<SuggestedLineup>(NO_LINEUP);
   const lineup = edited.size === 0 ? suggested : edited;
@@ -203,6 +318,7 @@ export const useWeeksReview = (
     query,
     choices,
     picks,
+    earlierTeam,
     /** Drops the changes, for starting another review. */
     reset: () => {
       setEdited(NO_LINEUP);

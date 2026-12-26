@@ -7,13 +7,18 @@
     "./abort-signal": "./src/abort-signal.ts",
     "./blocked-times": "./src/blocked-times.ts",
     "./create-plans": "./src/create-plans.ts",
+    "./open-spots": "./src/open-spots.ts",
+    "./past-songs": "./src/past-songs.ts",
+    "./people-past-plans": "./src/people-past-plans.ts",
     "./product-client": "./src/product-client.ts",
     "./query": "./src/query.ts",
     "./quiet-reads": "./src/quiet-reads.ts",
     "./request-scheduler": "./src/request-scheduler.ts",
     "./same-time-plans": "./src/same-time-plans.ts",
+    "./song-files": "./src/song-files.ts",
     "./team-away": "./src/team-away.ts",
-    "./usual-staffing": "./src/usual-staffing.ts"
+    "./usual-staffing": "./src/usual-staffing.ts",
+    "./window-rosters": "./src/window-rosters.ts"
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/client/src",

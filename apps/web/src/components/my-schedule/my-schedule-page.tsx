@@ -6,6 +6,7 @@ import {
   joinPositions,
   monthKeyOf,
   requestNote,
+  requestsWithoutNote,
   statusByDay,
 } from "@pcobooster/planning-center-models/my-schedule";
 import type {
@@ -19,6 +20,7 @@ import { useCallback, useState } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { BlockDaysDialog } from "@/components/my-schedule/block-days-dialog";
+import { BlockoutEffects } from "@/components/my-schedule/blockout-effects";
 import { ImportCalendar } from "@/components/my-schedule/import-calendar";
 import {
   MySchedulePageSkeleton,
@@ -39,7 +41,11 @@ import {
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useMySchedule } from "@/hooks/use-my-schedule";
 import type { MyScheduleEntry } from "@/hooks/use-my-schedule";
-import { useUnblockWithUndo } from "@/hooks/use-my-schedule-mutations";
+import {
+  useAcceptWithUndo,
+  useAddBlockouts,
+  useUnblockMeWithUndo,
+} from "@/hooks/use-my-schedule-mutations";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useSendHeldRemovals } from "@/hooks/use-send-held-removals";
 import { currentDate } from "@/lib/clock";
@@ -49,11 +55,13 @@ const Section = ({
   icon,
   title,
   count,
+  action,
   children,
 }: {
   icon: ReactNode;
   title: string;
   count?: number;
+  action?: ReactNode;
   children: ReactNode;
 }) => (
   <Panel>
@@ -61,13 +69,14 @@ const Section = ({
       icon={icon}
       title={title}
       summary={count === undefined || count === 0 ? undefined : count}
+      action={action}
     />
     {children}
   </Panel>
 );
 
 const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
-  const unblock = useUnblockWithUndo();
+  const unblock = useUnblockMeWithUndo();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const days = formatDaySpan(blockout);
   const detail = [
@@ -107,6 +116,38 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
   );
 };
 
+/** Accepts every request with nothing else on its day. The rest say why they are left. */
+const AcceptTogether = ({
+  requests,
+  clear,
+  disabled,
+  orgTimeZone,
+}: {
+  requests: readonly MyScheduleService<MyScheduleEntry>[];
+  clear: readonly MyScheduleService<MyScheduleEntry>[];
+  disabled: boolean;
+  orgTimeZone: string;
+}) => {
+  const acceptWithUndo = useAcceptWithUndo(orgTimeZone);
+  if (clear.length < 2) {
+    return null;
+  }
+  const isEvery = clear.length === requests.length;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      aria-label={isEvery ? undefined : `Accept ${clear.length} requests`}
+      onClick={() => {
+        acceptWithUndo(clear);
+      }}
+    >
+      {isEvery ? "Accept all" : `Accept ${clear.length}`}
+    </Button>
+  );
+};
+
 /** Requests to answer, what is coming up, and the days the person is away. */
 export const MySchedulePage = () => {
   useSendHeldRemovals();
@@ -122,6 +163,7 @@ export const MySchedulePage = () => {
     blockouts,
     blockedDates,
   } = useMySchedule();
+  const addBlockouts = useAddBlockouts(orgTimeZone);
   const [month, setMonth] = useKeptState("mySchedule.month", () =>
     monthKeyOf(todayKey)
   );
@@ -214,6 +256,19 @@ export const MySchedulePage = () => {
             icon={<MailQuestionMark />}
             title="Waiting for your answer"
             count={requests.length}
+            action={
+              <AcceptTogether
+                requests={requests}
+                clear={requestsWithoutNote(
+                  requests,
+                  entries,
+                  blockedDates,
+                  orgTimeZone
+                )}
+                disabled={!knowsBlocked}
+                orgTimeZone={orgTimeZone}
+              />
+            }
           >
             {rows(requests)}
           </Section>
@@ -292,9 +347,18 @@ export const MySchedulePage = () => {
       </div>
       <BlockDaysDialog
         span={picked}
+        heading="Block days"
+        reasonPlaceholder="Optional, your leaders see it"
         todayKey={todayKey}
-        entries={entries}
-        orgTimeZone={orgTimeZone}
+        blocked={blockedDates}
+        addBlockouts={addBlockouts}
+        renderEffects={(spans) => (
+          <BlockoutEffects
+            spans={spans}
+            entries={entries}
+            orgTimeZone={orgTimeZone}
+          />
+        )}
         onClose={closeDialog}
       />
     </PageShell>

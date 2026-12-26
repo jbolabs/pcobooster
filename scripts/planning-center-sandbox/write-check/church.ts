@@ -37,10 +37,18 @@ export interface WriteBody {
   readonly relationships?: Attributes;
 }
 
+/** What a read answered, refused or not. */
+export interface Peek {
+  readonly status: number;
+  /** The first page’s records, then anything included with them. */
+  readonly rows: readonly Resource[];
+}
+
 /** Planning Center's own API, past every cache pcobooster keeps. */
 export interface ChurchApi {
   readonly get: (path: string) => Promise<Resource | null>;
   readonly list: (path: string) => Promise<Resource[]>;
+  readonly peek: (path: string) => Promise<Peek>;
   readonly write: (
     method: "POST" | "PATCH" | "DELETE",
     path: string,
@@ -113,6 +121,16 @@ export const makeChurchApi = (
       }
       throw new CheckFailureError(`${path} has more than ${MAX_PAGES} pages`);
     },
+    peek: async (path) => {
+      const response = await send("GET", path);
+      const document = response.ok
+        ? Schema.decodeUnknownSync(documentSchema)(await response.json())
+        : null;
+      return {
+        status: response.status,
+        rows: [...[document?.data ?? []].flat(), ...(document?.included ?? [])],
+      };
+    },
     write: async (method, path, body) => {
       const response = await send(method, path, body);
       const decoded = Schema.decodeUnknownOption(documentSchema)(
@@ -162,6 +180,8 @@ export interface CheckContext {
   readonly place: Place;
   /** The plan and songs every step but the first two writes to. */
   readonly scratch: Scratch;
+  /** Planning Center as the lowest-access volunteer sees it; it can only read. */
+  readonly viewer: Pick<ChurchApi, "peek"> | null;
   /** Waits for a person to change a setting only the browser has; null when nobody is there. */
   readonly pause: ((instruction: string) => Promise<void>) | null;
 }
@@ -298,6 +318,40 @@ export const assign = async (
   expectSame(added.attributes.status, "U", "Status after scheduling");
   expectSame(isPosition(added, position), true, `Scheduled as ${position}`);
   return data.id;
+};
+
+const LISTING_TRIES = 20;
+const LISTING_WAIT_MS = 1500;
+
+/**
+ * Waits until a new request is in the person's own schedule, where pcobooster finds it, and says
+ * how many seconds that took.
+ */
+export const awaitRequest = async (
+  { church, scratch }: CheckContext,
+  person: PersonName,
+  planPersonId: string
+): Promise<number> => {
+  const path = `people/${sandboxPeople[person]}/schedules`;
+  const started = Date.now();
+  let otherId: string | undefined;
+  for (let tries = 0; tries < LISTING_TRIES; tries += 1) {
+    if (tries > 0) {
+      // eslint-disable-next-line no-await-in-loop -- Gives Planning Center time to list it.
+      await delay(LISTING_WAIT_MS);
+    }
+    // eslint-disable-next-line no-await-in-loop -- As above.
+    const rows = await church.list(path);
+    if (rows.some(({ id }) => id === planPersonId)) {
+      return Math.round((Date.now() - started) / 1000);
+    }
+    otherId = rows.find((row) => relatedId(row, "plan") === scratch.planId)?.id;
+  }
+  throw new CheckFailureError(
+    otherId === undefined
+      ? "The request never reached the person’s schedule"
+      : "The person’s schedule lists the request under another id"
+  );
 };
 
 export const unassign = async (

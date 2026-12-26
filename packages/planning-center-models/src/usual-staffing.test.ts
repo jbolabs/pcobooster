@@ -6,6 +6,7 @@ import {
   allOpenSlots,
   foldUsuallyOpen,
   isUsuallyLeftOpen,
+  usualSpots,
   usualStaffing,
   usuallyOpenPart,
 } from "@pcobooster/planning-center-models/usual-staffing";
@@ -86,6 +87,18 @@ describe(foldUsuallyOpen, () => {
     });
   });
 
+  it("closes a spot added for this plan once someone takes it", () => {
+    const week = plan({ Keys: [1, 2] });
+    const recent = [week, week, week];
+    expect([
+      fold(plan({ Keys: [1, 3] }), recent),
+      fold(plan({ Keys: [2, 2] }), recent),
+    ]).toStrictEqual([
+      { Keys: { open: 1, usuallyOpen: 2 } },
+      { Keys: { open: 0, usuallyOpen: 2 } },
+    ]);
+  });
+
   it("matches a position whose id is new on every plan", () => {
     const [a = [], b = [], c = [], current = []] = ["a", "b", "c", "d"].map(
       (id) => plan({ "Camera 1": [0, 1], Keys: [1, 0] }, id)
@@ -145,5 +158,65 @@ describe(usuallyOpenPart, () => {
 
   it("adds up with the open ones to everything Planning Center asks for", () => {
     expect(allOpenSlots(position)).toBe(5);
+  });
+});
+
+describe(usualSpots, () => {
+  it("offers as many spots as recent plans filled, by team", () => {
+    const usual = usualStaffing([
+      plan({ Vocals: [3, 1], Drums: [1, 0], Strings: [0, 2] }),
+      plan({ Vocals: [2, 2], Drums: [1, 0], Strings: [0, 2] }),
+      plan({ Vocals: [2, 2], Drums: [0, 1], Trumpet: [1, 0] }),
+    ]);
+    const kids: TeamPositionGroup = {
+      teamId: "kids",
+      teamName: "Kids",
+      positions: [{ id: "k1", name: "Teacher", teamId: "kids" }],
+    };
+    expect(
+      usualSpots(usual ?? [], [
+        // Trumpet is no longer one of the team's positions.
+        ...plan({ Drums: [0, 0], Strings: [0, 0], Vocals: [0, 0] }, "now-"),
+        kids,
+      ])
+    ).toStrictEqual({
+      teams: [
+        {
+          teamId: "band",
+          teamName: "Band",
+          spots: [
+            {
+              teamId: "band",
+              positionId: "now-Drums",
+              positionName: "Drums",
+              quantity: 1,
+            },
+            {
+              teamId: "band",
+              positionId: "now-Vocals",
+              positionName: "Vocals",
+              quantity: 3,
+            },
+          ],
+        },
+      ],
+      splitTeamNames: [],
+    });
+  });
+
+  it("names a team scheduled by service time instead of offering its spots", () => {
+    const usual = usualStaffing([
+      plan({ Drums: [1, 0] }),
+      plan({ Drums: [1, 0] }),
+      plan({ Drums: [1, 0] }),
+    ]);
+    const split = plan({ Drums: [0, 0] }).map((group) => ({
+      ...group,
+      splitByTime: true,
+    }));
+    expect(usualSpots(usual ?? [], split)).toStrictEqual({
+      teams: [],
+      splitTeamNames: ["Band"],
+    });
   });
 });

@@ -3,6 +3,7 @@ import type {
   ServicesPermissionLevel,
 } from "@pcobooster/planning-center-models/access";
 import {
+  canTakeOver,
   openingsFor,
   teamsToSchedule,
 } from "@pcobooster/planning-center-models/person-openings";
@@ -80,6 +81,25 @@ describe("positions someone could take on a plan", () => {
       dakota: names(groups),
       simon: openingsFor(groups, "simon", plays).map(({ name }) => name),
     }).toStrictEqual({ dakota: [], simon: ["keys"] });
+  });
+});
+
+describe(canTakeOver, () => {
+  it("is for whoever plays it and isn't on the plan yet", () => {
+    const keys = position("keys", { filledPeople: [dakota] });
+    const groups = band(keys, position("bass", { neededCount: 1 }));
+    const canTakeKeys = (personId: string, positionIds: string[]) =>
+      canTakeOver(groups, keys, personId, new Set(positionIds));
+
+    expect({
+      simonPlaysKeys: canTakeKeys("simon", ["keys"]),
+      simonPlaysBass: canTakeKeys("simon", ["bass"]),
+      dakotaHasIt: canTakeKeys("dakota", ["keys"]),
+    }).toStrictEqual({
+      simonPlaysKeys: true,
+      simonPlaysBass: false,
+      dakotaHasIt: false,
+    });
   });
 });
 

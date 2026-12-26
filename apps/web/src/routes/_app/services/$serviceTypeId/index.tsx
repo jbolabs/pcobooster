@@ -8,12 +8,13 @@ import { parseWeeksView } from "@/lib/weeks-view";
 
 const WeeksRoute = () => {
   const { serviceTypeId } = Route.useParams();
-  const { view } = Route.useSearch();
+  const { view, from } = Route.useSearch();
   return (
     <WeeksPage
       key={serviceTypeId}
       serviceTypeId={serviceTypeId}
       view={parseWeeksView(view)}
+      from={from}
     />
   );
 };

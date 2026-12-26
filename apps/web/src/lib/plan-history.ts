@@ -1,4 +1,5 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
+import { isSameLeader } from "@pcobooster/planning-center-models/item-leaders";
 import {
   invertPlanItemEdit,
   reapplyPlanItemEdit,
@@ -9,7 +10,14 @@ import {
   planItemsHaveSameOrder,
   returnPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
-import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { plannedSongOf } from "@pcobooster/planning-center-models/planned-song";
+import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import { playedSequence } from "@pcobooster/planning-center-models/practice";
+import { isSameSectionOrder } from "@pcobooster/planning-center-models/section-order";
+import type {
+  PlanItem,
+  PlanItemLeader,
+} from "@pcobooster/planning-center-models/types";
 
 /** Older changes than this many are forgotten. */
 const HISTORY_LIMIT = 50;
@@ -20,15 +28,49 @@ interface NoteChange {
   readonly content: string;
 }
 
+/** The plan a song was moved to, and which of its services, when it holds several. */
+export interface SongMove {
+  readonly serviceTypeId: string;
+  readonly planId: string;
+  readonly timeId: string | null;
+  readonly dateLabel: string;
+}
+
 /** One change to a run sheet, kept so it can be made to take back another. */
 export type PlanChange =
-  /** Put the item back where it was in `order`. */
-  | { kind: "move"; itemId: string; order: readonly string[] }
+  /** Put the item back where it was in `order`, with the rows a header took along. */
+  | {
+      kind: "move";
+      itemId: string;
+      order: readonly string[];
+      movedWith?: readonly string[];
+    }
   | { kind: "edit"; edit: PlanItemEdit }
   | { kind: "note"; note: NoteChange }
-  | { kind: "remove"; itemId: string }
+  /** Put a song in the item in place of the one it has. */
+  | { kind: "song"; itemId: string; to: PlannedSong }
+  /** Play the song's sections in this order. */
+  | {
+      kind: "order";
+      itemId: string;
+      songId: string | undefined;
+      order: readonly string[];
+    }
+  | { kind: "leader"; itemId: string; leader: PlanItemLeader; leads: boolean }
+  /** With `to`, the song goes to that plan rather than away. A header can take rows along. */
+  | {
+      kind: "remove";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    }
   /** Possible only until the removal reaches Planning Center. */
-  | { kind: "restore"; itemId: string };
+  | {
+      kind: "restore";
+      itemId: string;
+      to?: SongMove;
+      removedWith?: readonly string[];
+    };
 
 export type HistoryDirection = "undo" | "redo";
 
@@ -50,7 +92,8 @@ const editStep = (
   item: PlanItem | undefined,
   recorded: PlanItemEdit
 ): HistoryStep | null => {
-  if (item === undefined) {
+  // Another song's arrangement and key can't go on this one.
+  if (item === undefined || item.song?.id !== recorded.item.song?.id) {
     return null;
   }
   const edit = reapplyPlanItemEdit(recorded, item);
@@ -79,6 +122,46 @@ const noteStep = (
       };
 };
 
+const songStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "song" }>
+): HistoryStep | null => {
+  const from = item === undefined ? null : plannedSongOf(item);
+  return from === null || from.song.id === change.to.song.id
+    ? null
+    : {
+        itemId: change.itemId,
+        change,
+        inverse: { kind: "song", itemId: change.itemId, to: from },
+      };
+};
+
+const orderStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "order" }>
+): HistoryStep | null => {
+  // Another song has its own sections.
+  const order =
+    item === undefined || item.song?.id !== change.songId
+      ? []
+      : playedSequence(item);
+  return order.length === 0 || isSameSectionOrder(order, change.order)
+    ? null
+    : { itemId: change.itemId, change, inverse: { ...change, order } };
+};
+
+const leaderStep = (
+  item: PlanItem | undefined,
+  change: Extract<PlanChange, { kind: "leader" }>
+): HistoryStep | null => {
+  const leads = (item?.leaders ?? []).some((leader) =>
+    isSameLeader(leader, change.leader)
+  );
+  return item === undefined || leads === change.leads
+    ? null
+    : { itemId: item.id, change, inverse: { ...change, leads } };
+};
+
 /** What a recorded change does to the plan as it is now, or null when it would do nothing. */
 export const stepOf = (
   items: PlanItem[],
@@ -88,13 +171,16 @@ export const stepOf = (
   const find = (itemId: string) => items.find((item) => item.id === itemId);
   switch (change.kind) {
     case "move": {
-      const { itemId, order } = change;
-      return planItemsHaveSameOrder(items, returnPlanItem(items, itemId, order))
+      const { itemId, order, movedWith } = change;
+      return planItemsHaveSameOrder(
+        items,
+        returnPlanItem(items, itemId, order, movedWith)
+      )
         ? null
         : {
             itemId,
             change,
-            inverse: { kind: "move", itemId, order: items.map(({ id }) => id) },
+            inverse: { ...change, order: items.map(({ id }) => id) },
           };
     }
     case "edit": {
@@ -103,17 +189,26 @@ export const stepOf = (
     case "note": {
       return noteStep(find(change.note.itemId), change.note);
     }
+    case "song": {
+      return songStep(find(change.itemId), change);
+    }
+    case "order": {
+      return orderStep(find(change.itemId), change);
+    }
+    case "leader": {
+      return leaderStep(find(change.itemId), change);
+    }
     case "restore": {
       const { itemId } = change;
       return removedItemIds.has(itemId)
-        ? { itemId, change, inverse: { kind: "remove", itemId } }
+        ? { itemId, change, inverse: { ...change, kind: "remove" } }
         : null;
     }
     case "remove": {
       const { itemId } = change;
       return find(itemId) === undefined
         ? null
-        : { itemId, change, inverse: { kind: "restore", itemId } };
+        : { itemId, change, inverse: { ...change, kind: "restore" } };
     }
     default: {
       return null;

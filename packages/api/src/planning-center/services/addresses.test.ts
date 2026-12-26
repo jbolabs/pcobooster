@@ -43,8 +43,12 @@ const catalog: Calls<Services["catalog"]> = {
   getServiceTypePlanNeededPositionsWithTeams: (service) => [
     service.getServiceTypePlanNeededPositionsWithTeams("1", "2"),
   ],
-  updateServiceTypePlanNeededPositionTime: (service) => [
-    service.updateServiceTypePlanNeededPositionTime("1", "2", "3", "4"),
+  createServiceTypePlanNeededPosition: (service) => [
+    service.createServiceTypePlanNeededPosition("1", "2", {
+      teamId: "3",
+      positionId: "4",
+      quantity: 2,
+    }),
   ],
   updateServiceTypePlanNeededPositionQuantity: (service) => [
     service.updateServiceTypePlanNeededPositionQuantity("1", "2", "3", 4),
@@ -121,6 +125,7 @@ const people: Calls<Services["people"]> = {
     service.updatePlanPersonStatus("1", "C", onPlan),
     service.updatePlanPersonStatus("1", "C", onPerson),
   ],
+  movePlanPerson: (service) => [service.movePlanPerson("1", "Vocals", onPlan)],
   updatePlanPersonTimes: (service) => [
     service.updatePlanPersonTimes({
       ...onPlan,
@@ -156,6 +161,10 @@ const planItems: Calls<Services["planItems"]> = {
   createItemNote: (service) => [service.createItemNote(item, "4", "Quietly")],
   updateItemNote: (service) => [service.updateItemNote(item, "4", "Loudly")],
   deleteItemNote: (service) => [service.deleteItemNote(item, "4")],
+  createItemAssignment: (service) => [
+    service.createItemAssignment(item, { kind: "person", id: "4" }),
+  ],
+  deleteItemAssignment: (service) => [service.deleteItemAssignment(item, "4")],
 };
 
 const plans: Calls<Services["plans"]> = {
@@ -203,6 +212,8 @@ const plans: Calls<Services["plans"]> = {
 };
 
 const songs: Calls<Services["songs"]> = {
+  createKey: (service) => [service.createKey("1", "2", {})],
+  updateKey: (service) => [service.updateKey("1", "2", "3", {})],
   getSongsCatalogCached: (service) => [service.getSongsCatalogCached("1")],
   getSong: (service) => [service.getSong("1")],
   getSongArrangementsWithKeys: (service) => [
@@ -214,6 +225,7 @@ const songs: Calls<Services["songs"]> = {
   getArrangement: (service) => [service.getArrangement("1", "2")],
   updateArrangement: (service) => [service.updateArrangement("1", "2", {})],
   createArrangement: (service) => [service.createArrangement("1", {})],
+  updateSong: (service) => [service.updateSong("1", { title: "Still Waters" })],
   createSong: (service) => [service.createSong({ title: "Still Waters" })],
   // Callers build the address: files hang off a song, an arrangement, or one of its keys.
   getAttachmentsPage: (service) => [
@@ -223,6 +235,30 @@ const songs: Calls<Services["songs"]> = {
     ),
     service.getAttachmentsPage(
       "/services/v2/songs/1/arrangements/2/keys/3/attachments"
+    ),
+  ],
+  createAttachment: (service) => [
+    service.createAttachment(
+      "/services/v2/songs/1/arrangements/2/attachments",
+      new File(["%PDF-"], "Lead sheet.pdf")
+    ),
+    service.createAttachment(
+      "/services/v2/songs/1/arrangements/2/keys/3/attachments",
+      new File(["%PDF-"], "Lead sheet.pdf")
+    ),
+  ],
+  createLink: (service) => [
+    service.createLink("/services/v2/songs/1/arrangements/2/attachments", {
+      url: "https://example.com/a",
+      name: "Demo",
+    }),
+  ],
+  deleteAttachment: (service) => [
+    service.deleteAttachment(
+      "/services/v2/songs/1/arrangements/2/attachments/4"
+    ),
+    service.deleteAttachment(
+      "/services/v2/songs/1/arrangements/2/keys/3/attachments/4"
     ),
   ],
   openChartAttachment: (service) => [
@@ -264,6 +300,11 @@ describe("the addresses the services ask Planning Center for", () => {
           new URL(url).pathname
         );
         sent.add(`${method} ${address?.path}`);
+        if (address?.path === "/v2/files") {
+          return Response.json({
+            data: [{ type: "File", id: "us1-1620", attributes: {} }],
+          });
+        }
         return await Promise.resolve(
           Response.json({ errors: [{ title: "Not found" }] }, { status: 404 })
         );

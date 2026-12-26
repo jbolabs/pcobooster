@@ -3,6 +3,7 @@ import {
   orgCalendarDaysBetween,
 } from "@pcobooster/planning-center-models/calendar";
 import {
+  keyChangeLabel,
   keysStartTicked,
   positionForAnyService,
 } from "@pcobooster/planning-center-models/plan-leaders";
@@ -25,7 +26,6 @@ import {
   PersonFact,
   SeatChoicesSkeleton,
 } from "@/components/schedule/seat-choices";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import { TirednessScore } from "@/components/schedule/tiredness-score";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -52,6 +52,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { ReplayMask } from "@/lib/replay-mask";
 import { PERSON_STEP } from "@/lib/schedule/schedule-leader";
 import type { LeaderKeyChange } from "@/lib/schedule/schedule-leader";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 
 const NOBODY: readonly PersonWithAvailability[] = [];
 
@@ -72,7 +73,7 @@ const songKeyLabel = ({ item, change }: LedSong, changes: boolean): string => {
   if (change === null || !changes) {
     return keyLabelOf(item.key) ?? "No key";
   }
-  return change.from === null ? change.to : `${change.from} to ${change.to}`;
+  return keyChangeLabel(item, change);
 };
 
 const songNote = (

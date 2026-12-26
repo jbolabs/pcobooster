@@ -20,9 +20,13 @@ import { warmUpIdOf } from "@pcobooster/planning-center-models/warm-up";
 const LEADS_SONGS =
   /^(?:(?:worship|song|music|praise|service|band)\s+)?leaders?\b|^wl$/iu;
 
+/** Whether the position is named for leading songs, such as "Worship Leader". */
+export const isSongLeaderPosition = (positionName: string): boolean =>
+  LEADS_SONGS.test(positionName.trim());
+
 /** Whether someone in the position may lead songs: named for it, or a voice in churches that don't. */
 export const mayLeadSongs = (positionName: string, teamName: string): boolean =>
-  LEADS_SONGS.test(positionName.trim()) ||
+  isSongLeaderPosition(positionName) ||
   resolvePositionIconId(positionName, teamName) === "mic-vocal";
 
 const WHICH_SERVICE =
@@ -148,6 +152,21 @@ const changeTo = (
     pitchNameOf(key.startingKey) === pitchNameOf(item.key?.startingKey)
     ? null
     : { arrangement, key, from: keyLabelOf(item.key), to };
+};
+
+/**
+ * "A to G": the keys a song starts in now and would start in. One that rises, "G to A", would read
+ * as another change.
+ */
+export const keyChangeLabel = (
+  item: PlanItem,
+  { key, from, to }: KeyChange,
+  write: (key: string) => string = String
+): string => {
+  const start = write(key.startingKey ?? to);
+  return from === null
+    ? start
+    : `${write(item.key?.startingKey ?? from)} to ${start}`;
 };
 
 /**

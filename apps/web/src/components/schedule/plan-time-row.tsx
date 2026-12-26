@@ -2,6 +2,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { CalendarSync } from "lucide-react";
 
 import {
   planTimeRangeParts,
@@ -13,6 +14,7 @@ import {
   PlanTimeRangePopoverEditor,
 } from "@/components/schedule/plan-time-form-fields";
 import { Button } from "@/components/ui/button";
+import { HoverLabel } from "@/components/ui/hover-card";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -29,6 +31,8 @@ interface PlanTimeRowProps {
   onCommitEdit: (patch: Partial<EditablePlanTime>) => void;
   onPersist: () => void;
   onDelete: () => void;
+  /** Puts it on the plans that follow; null when there are none. */
+  onRepeat: (() => void) | null;
 }
 
 /** One time in the plan, for someone who can’t change it. */
@@ -44,7 +48,6 @@ export const PlanTimeReadRow = ({
       : timeAssignmentLabel(assignmentGroups, {
           teamIds: edit.assignedTeamIds,
           positionIds: edit.assignedPositionIds,
-          neededPositionIds: edit.assignedNeededPositionIds,
           planPersonIds: edit.assignedPlanPersonIds,
         });
   return (
@@ -77,6 +80,7 @@ export const PlanTimeRow = ({
   onCommitEdit,
   onPersist,
   onDelete,
+  onRepeat,
 }: PlanTimeRowProps) => {
   const name = edit.name || "Untitled time";
 
@@ -94,7 +98,24 @@ export const PlanTimeRow = ({
         onCommitEdit={onCommitEdit}
         onPersist={onPersist}
       />
-      <div className="@3xl:order-last">
+      <div className="flex @3xl:order-last">
+        {onRepeat === null ? null : (
+          <HoverLabel
+            label="Use on other plans"
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Use ${name} on other plans`}
+                disabled={saving || !valid}
+                onClick={onRepeat}
+              />
+            }
+          >
+            <CalendarSync />
+          </HoverLabel>
+        )}
         <Button
           type="button"
           variant="ghost"

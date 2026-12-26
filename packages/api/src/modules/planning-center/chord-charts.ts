@@ -18,6 +18,9 @@ import { Conflict } from "@pcobooster/contracts/faults/conflict";
 import { ExternalServiceFailure } from "@pcobooster/contracts/faults/external-service-failure";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
+  ArrangementDetailsInput,
+  ArrangementKeyInput,
+  ArrangementKeyNameInput,
   ChordChartArrangement,
   ChordChartCreateInput,
   ChordChartLayout,
@@ -27,6 +30,7 @@ import type {
   ChordChartSongCreateInput,
   ChordChartSongOutput,
   ChordChartUpdateInput,
+  SongDetailsInput,
 } from "@pcobooster/contracts/http/chord-charts";
 import {
   isNonEmptyString,
@@ -50,6 +54,8 @@ export type ChordChartSongsService = Pick<
   | "getArrangement"
   | "updateArrangement"
   | "createArrangement"
+  | "createKey"
+  | "updateKey"
   | "createSong"
   | "openChartAttachment"
 >;
@@ -294,6 +300,53 @@ export const createChordChartArrangement = (
   Effect.map(
     songs.createArrangement(input.songId, buildChordChartAttributes(input)),
     normalizeArrangementResponse
+  );
+
+/** The fields that were sent; Services and the contract name these the same. */
+const sentAttributes = (
+  details: Readonly<Record<string, JsonValue | undefined>>
+): JsonObject =>
+  Object.fromEntries(
+    Object.entries(details).flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, value]]
+    )
+  );
+
+/** Writes only the details sent, so an edit made meanwhile in Services is kept. */
+export const updateArrangementDetails = (
+  { songId, arrangementId, ...details }: ArrangementDetailsInput,
+  songs: Pick<ChordChartSongsService, "updateArrangement">
+): Effect.Effect<ChordChartArrangement, PlanningCenterError> =>
+  Effect.map(
+    songs.updateArrangement(songId, arrangementId, sentAttributes(details)),
+    normalizeArrangementResponse
+  );
+
+export const addArrangementKey = (
+  { songId, arrangementId, startingKey }: ArrangementKeyInput,
+  songs: Pick<ChordChartSongsService, "createKey">
+): Effect.Effect<KeyOption, PlanningCenterError> =>
+  Effect.map(
+    songs.createKey(songId, arrangementId, { starting_key: startingKey }),
+    normalizeKeyOption
+  );
+
+export const nameArrangementKey = (
+  { songId, arrangementId, keyId, name }: ArrangementKeyNameInput,
+  songs: Pick<ChordChartSongsService, "updateKey">
+): Effect.Effect<KeyOption, PlanningCenterError> =>
+  Effect.map(
+    songs.updateKey(songId, arrangementId, keyId, { name }),
+    normalizeKeyOption
+  );
+
+export const updateSongDetails = (
+  { songId, ...details }: SongDetailsInput,
+  songs: Pick<PlanningCenterSongsService, "updateSong">
+): Effect.Effect<ChordChartSong, PlanningCenterError> =>
+  Effect.map(
+    songs.updateSong(songId, sentAttributes(details)),
+    normalizeChordChartSong
   );
 
 const DEFAULT_ARRANGEMENT_NAME = "Default";

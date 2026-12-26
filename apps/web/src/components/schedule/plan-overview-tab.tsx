@@ -39,7 +39,6 @@ import {
   TimesCard,
 } from "@/components/schedule/plan-overview-cards";
 import type { PlanRef } from "@/components/schedule/plan-overview-cards";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { usePlanItems } from "@/hooks/use-plan-items";
@@ -52,6 +51,7 @@ import { usePlanNewSongs } from "@/hooks/use-song-histories";
 import { useSongNewcomers } from "@/hooks/use-song-newcomers";
 import { useSongsWithoutFiles } from "@/hooks/use-songs-without-files";
 import { queryKeys } from "@/lib/query-keys";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
 /**

@@ -21,6 +21,7 @@ import { useNoteCategories } from "@/hooks/use-note-categories";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { isOptimisticItemId } from "@/hooks/use-plan-tab-controller";
 import type { RefusedText } from "@/hooks/use-refused-text";
+import { useSavedField } from "@/hooks/use-saved-field";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
 import { isUpcoming } from "@/lib/schedule/upcoming";
 
@@ -53,6 +54,45 @@ const LastNotes = ({
       </div>
       <TeamNotes notes={last.notes} />
     </div>
+  );
+};
+
+const TeamNoteField = ({
+  id,
+  label,
+  content,
+  refusedText,
+  autoFocus,
+  onLeave,
+  onSave,
+}: {
+  id: string;
+  label: string;
+  content: string;
+  refusedText: string | undefined;
+  autoFocus: boolean;
+  onLeave: () => void;
+  onSave: (text: string) => void;
+}) => {
+  const field = useSavedField<HTMLTextAreaElement>(
+    refusedText ?? content,
+    onSave
+  );
+  const invalid = refusedText === undefined ? undefined : true;
+  return (
+    <Field data-invalid={invalid} onBlur={onLeave}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea
+        id={id}
+        className="min-h-0"
+        rows={1}
+        autoFocus={autoFocus}
+        key={field.key}
+        {...field.props}
+        aria-invalid={invalid}
+      />
+      <NotSaved text={refusedText} onRetry={onSave} />
+    </Field>
   );
 };
 
@@ -129,36 +169,23 @@ export const TeamNoteFields = ({
     <div className="flex flex-col gap-3">
       {shown.map((category) => {
         const content = contentOf(category);
-        const fieldId = `note-${item.id}-${category.id}`;
-        const refusedText = refusedTextOf(category);
-        const text = refusedText ?? content;
-        const invalid = refusedText === undefined ? undefined : true;
         return (
-          <Field key={category.id} data-invalid={invalid}>
-            <FieldLabel htmlFor={fieldId}>{category.name}</FieldLabel>
-            <Textarea
-              id={fieldId}
-              className="min-h-0"
-              rows={1}
-              autoFocus={category.id === openedId && content === ""}
-              // Remounts when the note changes elsewhere, so the field shows it.
-              key={text}
-              defaultValue={text}
-              aria-invalid={invalid}
-              onBlur={(event) => {
-                if (category.id === openedId) {
-                  setOpenedId(null);
-                }
-                void save(category, event.currentTarget.value.trim());
-              }}
-            />
-            <NotSaved
-              text={refusedText}
-              onRetry={(retried) => {
-                void save(category, retried);
-              }}
-            />
-          </Field>
+          <TeamNoteField
+            key={category.id}
+            id={`note-${item.id}-${category.id}`}
+            label={category.name}
+            content={content}
+            refusedText={refusedTextOf(category)}
+            autoFocus={category.id === openedId && content === ""}
+            onLeave={() => {
+              if (category.id === openedId) {
+                setOpenedId(null);
+              }
+            }}
+            onSave={(text) => {
+              void save(category, text.trim());
+            }}
+          />
         );
       })}
       {last === null || shown.length > 0 ? null : (

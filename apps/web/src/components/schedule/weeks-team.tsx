@@ -16,6 +16,7 @@ import {
 import { WeeksTeamHeading } from "@/components/schedule/weeks-team-heading";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
+import { useScarceCover } from "@/hooks/use-scarce-cover";
 import { useTeamAway } from "@/hooks/use-team-away";
 import type { WeekPlan } from "@/hooks/use-weeks";
 
@@ -24,15 +25,24 @@ export const WeeksTeam = ({
   serviceTypeId,
   team,
   weeks,
+  folded,
+  onFold,
   renderCell,
 }: {
   serviceTypeId: string;
   team: WeeksGridTeam;
   weeks: readonly WeekPlan[];
+  folded: boolean;
+  /** Folds the team or opens it again; absent while it has to stay open. */
+  onFold: (() => void) | undefined;
   renderCell: (cell: {
     week: WeekPlan;
     position: TeamPosition | null;
     conflicts: ReturnType<typeof weekConflicts> | undefined;
+    /** Everyone on the team who is away that week; undefined until that is known. */
+    awayIds: ReadonlySet<string> | undefined;
+    /** How few people are left for its open spots; null while there is a choice. */
+    cover: string | null;
     /** Only the spots usually left open, which a lineup under review leaves alone. */
     usuallyOpen: boolean;
   }) => ReactNode;
@@ -43,11 +53,18 @@ export const WeeksTeam = ({
     serviceTypeId,
     teamId: team.teamId,
     weeks,
-    onScreen: beenOnScreen,
+    onScreen: beenOnScreen && !folded,
   });
+  const coverOf = useScarceCover(serviceTypeId, team.teamId, query.data);
   const conflicts = weeks.map((week) =>
     weekConflicts(query.data, week, orgTimeZone)
   );
+  const awayIds = weeks.map(({ plan }) => {
+    const members = query.data?.byPlanId.get(plan.id);
+    return members === undefined
+      ? undefined
+      : new Set(members.map(({ person }) => person.id));
+  });
   const [showsUsuallyOpen, setShowsUsuallyOpen] = useState(false);
   const { rows, usuallyOpenRows, usuallyOpenCount } = splitUsuallyOpen(
     team.rows
@@ -68,7 +85,9 @@ export const WeeksTeam = ({
           {renderCell({
             week,
             position: row.cells[index] ?? null,
+            cover: usuallyOpen ? null : coverOf(week, row.cells[index] ?? null),
             conflicts: conflicts[index],
+            awayIds: awayIds[index],
             usuallyOpen,
           })}
         </td>
@@ -79,12 +98,16 @@ export const WeeksTeam = ({
     <tbody>
       <WeeksTeamHeading
         ref={ref}
+        serviceTypeId={serviceTypeId}
+        teamId={team.teamId}
         teamName={team.teamName}
         weeks={weeks}
+        folded={folded}
+        onFold={onFold}
         query={query}
       />
-      {rows.map((row) => renderRow(row, false))}
-      {usuallyOpenCount === 0 ? null : (
+      {folded ? null : rows.map((row) => renderRow(row, false))}
+      {folded || usuallyOpenCount === 0 ? null : (
         <tr>
           <td
             colSpan={weeks.length + 1}
@@ -102,7 +125,7 @@ export const WeeksTeam = ({
           </td>
         </tr>
       )}
-      {showsUsuallyOpen
+      {showsUsuallyOpen && !folded
         ? usuallyOpenRows.map((row) => renderRow(row, true))
         : null}
     </tbody>

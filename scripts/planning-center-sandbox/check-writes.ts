@@ -7,11 +7,16 @@ import { createInterface } from "node:readline/promises";
 import { readKeychain } from "../secrets/keychain";
 import { runWriteCheck } from "./write-check/run";
 import type { Outcome } from "./write-check/run";
-import { makeStandIn } from "./write-check/stand-in";
+import { makeStandIn, standInViewer } from "./write-check/stand-in";
 
 const REAL_SPACING_MS = 250;
 const args = new Set(process.argv.slice(2));
-const known = new Set(["--sandbox", "--apple-review-is-over", "--signups"]);
+const known = new Set([
+  "--sandbox",
+  "--apple-review-is-over",
+  "--signups",
+  "--viewer",
+]);
 const unknown = [...args].filter((arg) => !known.has(arg));
 if (unknown.length > 0) {
   throw new Error(`Unknown option: ${unknown.join(", ")}`);
@@ -52,12 +57,12 @@ const waitForPerson = async (instruction: string): Promise<void> => {
   prompt.close();
 };
 
-const readCredentials = async () => {
-  const saved = await readKeychain("sandbox");
+const readCredentials = async (scope: "sandbox" | "sandbox-viewer") => {
+  const saved = await readKeychain(scope);
   const applicationId = saved.PLANNING_CENTER_CLIENT ?? "";
   const secret = saved.PLANNING_CENTER_PAT ?? "";
   if (applicationId === "" || secret === "") {
-    throw new Error("Missing Planning Center credentials for sandbox.");
+    throw new Error(`Missing Planning Center credentials for ${scope}.`);
   }
   return { applicationId, secret };
 };
@@ -67,13 +72,18 @@ process.stdout.write(
     ? "Checking writes on the sandbox church.\n\n"
     : "Rehearsal on a made-up church. Its ANSWER lines are assumptions, not facts.\n\n"
 );
+const readViewer = async () => {
+  if (!real) {
+    return standInViewer;
+  }
+  return args.has("--viewer") ? await readCredentials("sandbox-viewer") : null;
+};
 const { outcomes } = await runWriteCheck({
   credentials: real
-    ? await readCredentials()
+    ? await readCredentials("sandbox")
     : { applicationId: "stand-in", secret: "stand-in" },
-  transport: real
-    ? globalThis.fetch
-    : makeStandIn({ removalReopensSpot: false }).fetch,
+  viewerCredentials: await readViewer(),
+  transport: real ? globalThis.fetch : makeStandIn().fetch,
   spacingMs: real ? REAL_SPACING_MS : 0,
   pause: real && args.has("--signups") ? waitForPerson : null,
   report: (outcome) => {

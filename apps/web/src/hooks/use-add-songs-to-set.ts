@@ -4,6 +4,7 @@ import {
   insertPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { SungItem } from "@pcobooster/planning-center-models/recent-sets";
+import { optionsInKey } from "@pcobooster/planning-center-models/song-list-text";
 import { withSongsPlaced } from "@pcobooster/planning-center-models/song-place";
 import type {
   PlanItem,
@@ -19,9 +20,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
-import { newSongItem, songItemAgain } from "@/lib/new-song-item";
+import { movedSongItem, newSongItem, songItemAgain } from "@/lib/new-song-item";
 import { placeAddedSongs } from "@/lib/place-added-songs";
+import type { SongMove } from "@/lib/plan-history";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
+import { copyTeamNotes, deletePlanItem } from "@/lib/plan-item-writes";
 import {
   applyPlanItemsOptimisticUpdate,
   changePlanItems,
@@ -41,6 +44,8 @@ interface SetAddress {
   readonly planId: string;
   /** Which service the songs are for, when the plan holds several in one order. */
   readonly timeId: string | null;
+  /** The row to add them after, when one is picked. */
+  readonly afterItemId?: string | null;
 }
 
 export interface SongToAdd {
@@ -48,7 +53,24 @@ export interface SongToAdd {
   /** The song as an earlier set had it, to repeat its key; null for the one it was last used in. */
   readonly earlier: SungItem | null;
   readonly optimisticItemId: string;
+  /** The key asked for, such as `Bb`; without it, or where the song lacks it, the one last used. */
+  readonly inKey?: string | null;
+  /** `earlier` is leaving its plan for this one, so its details and team notes come too. */
+  readonly isMove?: boolean;
 }
+
+/** A song from a written list, in the key written beside it. */
+export interface ListedSong {
+  readonly song: SongCatalogEntry;
+  readonly inKey: string | null;
+}
+
+export const songFromList = ({ song, inKey }: ListedSong): SongToAdd => ({
+  song,
+  inKey,
+  earlier: null,
+  optimisticItemId: `optimistic-song-${song.id}-${crypto.randomUUID()}`,
+});
 
 interface FailedSong {
   readonly song: SongCatalogEntry;
@@ -108,43 +130,50 @@ const optimisticItemOf = ({
       };
 };
 
-/** Whether the item was removed. */
-const deleteItem = async (set: SetAddress, itemId: string) => {
-  try {
-    await productClient.run((api) =>
-      api.planItems.delete({
-        params: {
-          itemId,
-          serviceTypeId: set.serviceTypeId,
-          planId: set.planId,
-        },
-      })
-    );
-    return true;
-  } catch {
-    return false;
+const payloadFor = async (
+  queryClient: QueryClient,
+  serviceTypeId: string,
+  { song, earlier, inKey = null, isMove = false }: SongToAdd
+) => {
+  if (earlier !== null && isMove) {
+    return movedSongItem(earlier);
   }
+  const again = earlier === null ? null : songItemAgain(earlier);
+  if (again !== null) {
+    return again;
+  }
+  const options = await songOptionsOf(queryClient, song.id, serviceTypeId);
+  return newSongItem(
+    song,
+    (options === null || inKey === null
+      ? null
+      : optionsInKey(options, inKey)) ?? options
+  );
 };
 
 /** Saves one song already shown in the set; if it can't be, it leaves the set. */
 const saveSong = async (
   queryClient: QueryClient,
   set: SetAddress,
-  { song, earlier, optimisticItemId }: SongToAdd
+  songToAdd: SongToAdd
 ): Promise<PlanItem | FailedSong> => {
+  const { song, earlier, optimisticItemId, isMove = false } = songToAdd;
   try {
-    const payload =
-      (earlier === null ? null : songItemAgain(earlier)) ??
-      newSongItem(
-        song,
-        await songOptionsOf(queryClient, song.id, set.serviceTypeId)
-      );
+    const payload = await payloadFor(queryClient, set.serviceTypeId, songToAdd);
     const created = await productClient.run((api) =>
       api.planItems.create({
         params: { serviceTypeId: set.serviceTypeId, planId: set.planId },
         payload,
       })
     );
+    if (earlier !== null && isMove) {
+      try {
+        await copyTeamNotes(set, created.id, earlier);
+      } catch (error) {
+        await deletePlanItem(set, created.id);
+        throw error;
+      }
+    }
     const { item } = await confirmPlanItemCreation({
       queryClient,
       queryKey: queryKeys.planItems(set.serviceTypeId, set.planId),
@@ -177,7 +206,7 @@ const removeAdded = async (
   const kept: PlanItem[] = [];
   for (const item of added) {
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- one write at a time stays inside Planning Center's rate limit
-    if (!(await deleteItem(set, item.id))) {
+    if (!(await deletePlanItem(set, item.id))) {
       kept.push(item);
       changePlanItems(queryClient, queryKey, (current = []) =>
         insertPlanItem(current, item)
@@ -194,13 +223,26 @@ const removeAdded = async (
   );
 };
 
+interface AddedSongs {
+  readonly added: readonly PlanItem[];
+  readonly failed: readonly FailedSong[];
+  readonly isPlaced: boolean;
+}
+
+const announcePlace = ({ added, isPlaced }: AddedSongs) => {
+  if (!isPlaced) {
+    toast.error(
+      `${quoted(added)} couldn’t be moved up to the other songs. Look at the end of the plan.`
+    );
+  }
+};
+
 const announce = (
   dateLabel: string,
-  added: readonly PlanItem[],
-  failed: readonly FailedSong[],
-  isPlaced: boolean,
+  result: AddedSongs,
   onUndo: () => void
 ) => {
+  const { added, failed } = result;
   const [first] = added;
   if (first !== undefined) {
     toast(
@@ -208,11 +250,7 @@ const announce = (
       { duration: UNDO_MS, action: { label: "Undo", onClick: onUndo } }
     );
   }
-  if (!isPlaced) {
-    toast.error(
-      `${quoted(added)} couldn’t be moved up to the other songs. Look at the end of the plan.`
-    );
-  }
+  announcePlace(result);
   const [failure] = failed;
   if (failure !== undefined) {
     const message = `Couldn’t add ${quoted(failed.map(({ song }) => song))}.`;
@@ -228,12 +266,12 @@ const announce = (
 const addSongsMutation = (
   queryClient: QueryClient,
   set: SetAddress,
-  dateLabel: string
+  onSaved: (result: AddedSongs) => void
 ) => {
-  const { serviceTypeId, planId, timeId } = set;
+  const { serviceTypeId, planId, timeId, afterItemId } = set;
   const queryKey = queryKeys.planItems(serviceTypeId, planId);
   return mutationOptions<
-    { added: PlanItem[]; failed: FailedSong[]; isPlaced: boolean },
+    AddedSongs,
     Error,
     readonly SongToAdd[],
     { snapshot: PlanItemsOptimisticSnapshot }
@@ -253,6 +291,7 @@ const addSongsMutation = (
                   queryKeys.planTimes(serviceTypeId, planId)
                 ) ?? [],
               timeId,
+              afterItemId,
             })
         ),
       };
@@ -272,14 +311,13 @@ const addSongsMutation = (
       return {
         added,
         failed,
-        isPlaced: await placeAddedSongs(queryClient, set, added, timeId),
+        isPlaced: await placeAddedSongs(queryClient, set, added, {
+          timeId,
+          afterItemId,
+        }),
       };
     },
-    onSuccess: ({ added, failed, isPlaced }) => {
-      announce(dateLabel, added, failed, isPlaced, () => {
-        void removeAdded(queryClient, set, added);
-      });
-    },
+    onSuccess: onSaved,
     onSettled: (result, _error, _songs, context) => {
       discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
       // A song that failed without a clear refusal may still have been added.
@@ -302,22 +340,94 @@ const addSongsMutation = (
   });
 };
 
+const addSongsAnnounced = (
+  queryClient: QueryClient,
+  set: SetAddress,
+  dateLabel: string,
+  onAdded?: (items: readonly PlanItem[]) => void
+) =>
+  addSongsMutation(queryClient, set, (result) => {
+    onAdded?.(result.added);
+    announce(dateLabel, result, () => {
+      void removeAdded(queryClient, set, result.added);
+    });
+  });
+
 /**
  * Adds songs to one set after those it has, shown there at once. They are saved one after
  * another, so they land in the order given, and one that fails leaves the others in place.
  */
 export const useAddSongsToSet = (set: SetAddress, dateLabel: string) =>
-  useMutation(addSongsMutation(useQueryClient(), set, dateLabel));
+  useMutation(addSongsAnnounced(useQueryClient(), set, dateLabel));
 
 /** The same, from something that closes as it is chosen, such as a search result. */
 export const addSongsToSet = (
   queryClient: QueryClient,
   set: SetAddress,
   dateLabel: string,
-  songs: readonly SongToAdd[]
+  songs: readonly SongToAdd[],
+  onAdded?: (items: readonly PlanItem[]) => void
 ): void => {
   void queryClient
     .getMutationCache()
-    .build(queryClient, addSongsMutation(queryClient, set, dateLabel))
+    .build(queryClient, addSongsAnnounced(queryClient, set, dateLabel, onAdded))
     .execute(songs);
+};
+
+export interface StartedMove {
+  /** Whether the song reached the other plan, so it may leave this one. */
+  readonly saved: Promise<boolean>;
+  /** Takes the song off the other plan again. */
+  readonly takeBack: () => void;
+}
+
+/** Puts a song on another plan as it is on this one. Taking it off this one is the caller's. */
+export const moveSongToSet = (
+  queryClient: QueryClient,
+  to: SongMove,
+  item: SungItem
+): StartedMove => {
+  const save = async (): Promise<readonly PlanItem[]> => {
+    try {
+      const { added, failed } = await queryClient
+        .getMutationCache()
+        .build(queryClient, addSongsMutation(queryClient, to, announcePlace))
+        .execute([
+          {
+            song: { ...item.song, hidden: false },
+            earlier: item,
+            optimisticItemId: `optimistic-song-${item.song.id}-${crypto.randomUUID()}`,
+            isMove: true,
+          },
+        ]);
+      const [failure] = failed;
+      if (failure !== undefined) {
+        throw failure.error;
+      }
+      return added;
+    } catch (error) {
+      toast.error(
+        failureMessage(
+          error instanceof Error ? error : new Error(String(error)),
+          `Couldn’t move ${quoted([item])} to ${to.dateLabel}.`
+        )
+      );
+      return [];
+    }
+  };
+  const saving = save();
+  return {
+    saved: (async () => {
+      const added = await saving;
+      return added.length > 0;
+    })(),
+    takeBack: () => {
+      void (async () => {
+        const added = await saving;
+        if (added.length > 0) {
+          await removeAdded(queryClient, to, added);
+        }
+      })();
+    },
+  };
 };

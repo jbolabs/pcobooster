@@ -5,6 +5,7 @@ import type {
   PlanWindowHistoryBatch,
   PositionCandidates,
 } from "@pcobooster/contracts/http/people-schemas";
+import { addPosition } from "@pcobooster/planning-center-models/add-position";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { coverOldestDecline } from "@pcobooster/planning-center-models/open-seats";
 import type {
@@ -30,6 +31,7 @@ import {
   clearCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 
 export type OptimisticPlanPersonStatusCode = "C" | "U" | "D";
 
@@ -476,6 +478,7 @@ export const invalidateCandidateHistoryQueries = async (
   queryClient: QueryClient
 ): Promise<void> => {
   clearCachedPositionCandidates();
+  windowRostersOf(queryClient).forget();
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: WINDOW_HISTORY_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: CANDIDATE_DETAILS_QUERY_KEY }),
@@ -525,6 +528,9 @@ export const settleScheduleMutationQueries = (
 ) => {
   clearSavedMySchedule();
   clearCachedCandidateSchedules();
+  windowRostersOf(queryClient).forget(
+    isNonEmptyString(context.planId) ? context.planId : undefined
+  );
   clearCachedPeopleDashboards();
   savedTeamPositions.clear();
   const filtersList = getScheduleMutationQueryFilters(context);
@@ -613,6 +619,17 @@ const removeFilledPerson = (
     return position;
   }
   return recalculateFilledCounts({ ...position, filledPeople });
+};
+
+/** Takes someone off a position, which reopens their spot in Planning Center. */
+const vacateSpot = (
+  position: TeamPosition,
+  planPersonId: string
+): TeamPosition => {
+  const vacated = removeFilledPerson(position, planPersonId);
+  return vacated === position
+    ? position
+    : { ...vacated, neededCount: (position.neededCount ?? 0) + 1 };
 };
 
 const updateFilledPersonStatus = (
@@ -1003,10 +1020,69 @@ export const optimisticallyUnschedulePlanPerson = (
       groups?.map((group) => ({
         ...group,
         positions: group.positions.map((position) =>
-          removeFilledPerson(position, planPersonId)
+          vacateSpot(position, planPersonId)
         ),
       }))
   );
+
+  updateCandidateRosterLabels(queryClient, snapshot);
+  snapshot.applied = snapshotScheduleCaches(queryClient);
+  return snapshot;
+};
+
+/**
+ * Puts someone on another position of their team, bringing that position onto the plan when it
+ * isn't there. They keep their answer and times, and take an open slot if there is one.
+ */
+export const optimisticallyMovePlanPerson = (
+  queryClient: QueryClient,
+  planPersonId: string,
+  to: OptimisticScheduleSlot & { teamName: string; positionName: string }
+): ScheduleMutationSnapshot => {
+  const snapshot = snapshotScheduleCaches(queryClient);
+
+  queryClient.setQueriesData<TeamPositionGroup[]>(
+    { queryKey: ["team-positions", to.serviceTypeId, to.planId] },
+    (groups) => {
+      const person = groups
+        ?.flatMap(({ positions }) =>
+          positions.flatMap(({ filledPeople }) => filledPeople ?? [])
+        )
+        .find((filled) => filled.planPersonId === planPersonId);
+      if (groups === undefined || person === undefined) {
+        return groups;
+      }
+      const { position: target, groups: withTarget } = addPosition(groups, {
+        teamId: to.teamId,
+        teamName: to.teamName,
+        name: to.positionName,
+        id: to.positionId,
+      });
+      return withTarget.map((group) => ({
+        ...group,
+        positions: group.positions.map((position) => {
+          if (group.teamId !== to.teamId || position.id !== target.id) {
+            return removeFilledPerson(position, planPersonId);
+          }
+          const filled = takeOpenSlot(position, person.personId ?? person.id);
+          return recalculateFilledCounts({
+            ...filled,
+            filledPeople: [...(filled.filledPeople ?? []), person],
+          });
+        }),
+      }));
+    }
+  );
+  // The refetch marks them on the new position's list.
+  updateCandidates(queryClient, CANDIDATES_QUERY_KEY, (candidate) =>
+    candidate.selectedPlanSlot?.planPersonId === planPersonId
+      ? { ...candidate, selectedPlanSlot: null }
+      : candidate
+  );
+  updateWindowRosterRows(queryClient, planPersonId, (row) => ({
+    ...row,
+    teamPositionName: to.positionName,
+  }));
 
   updateCandidateRosterLabels(queryClient, snapshot);
   snapshot.applied = snapshotScheduleCaches(queryClient);

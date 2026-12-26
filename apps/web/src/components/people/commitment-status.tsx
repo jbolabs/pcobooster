@@ -1,6 +1,8 @@
 import type { PeopleDashboardMonthDay } from "@pcobooster/contracts/http/people-schemas";
 import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeftRight } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -9,7 +11,9 @@ import {
   commitmentStatusLabel,
   isConfirmedStatus,
 } from "@/components/people/calendar";
+import { ReplaceOnPlanDialog } from "@/components/people/replace-on-plan-dialog";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePlanningCenterAccess } from "@/hooks/use-planning-center-access";
 import { parsePlanRoute } from "@/lib/app-routes";
 import { declineWithUndo } from "@/lib/schedule/unschedule-with-undo";
@@ -27,6 +31,7 @@ export const CommitmentStatus = ({
 }) => {
   const queryClient = useQueryClient();
   const { snapshot, demo } = usePlanningCenterAccess();
+  const [replacing, setReplacing] = useState(false);
   const { planPersonId, planUrl } = entry;
   const plan = planUrl === undefined ? null : parsePlanRoute(planUrl);
   const canChange =
@@ -73,7 +78,28 @@ export const CommitmentStatus = ({
         onError={(message) => {
           toast.error(message);
         }}
-      />
+      >
+        <DropdownMenuItem
+          onSelect={() => {
+            setReplacing(true);
+          }}
+        >
+          <ArrowLeftRight className="size-3.5" aria-hidden />
+          Replace
+        </DropdownMenuItem>
+      </PlanPersonStatusMenu>
+      {replacing ? (
+        <ReplaceOnPlanDialog
+          person={person}
+          planPersonId={planPersonId}
+          positionName={entry.positionName}
+          serviceTypeId={plan.serviceTypeId}
+          planId={plan.planId}
+          onClose={() => {
+            setReplacing(false);
+          }}
+        />
+      ) : null}
     </span>
   );
 };

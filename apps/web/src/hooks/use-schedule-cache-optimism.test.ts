@@ -12,6 +12,7 @@ import {
   cancelScheduleMutationQueries,
   invalidateCandidateHistoryQueries,
   isSavedPlanPersonId,
+  optimisticallyMovePlanPerson,
   optimisticallySchedulePerson,
   optimisticallyUnschedulePlanPerson,
   optimisticallyUpdatePlanPersonStatus,
@@ -30,6 +31,7 @@ import {
   writeCachedPositionCandidates,
 } from "@/lib/position-candidates-cache";
 import { queryKeys, scheduleMutationKey } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 
 const createQueryClient = () =>
   new QueryClient({
@@ -231,6 +233,19 @@ describe(isSavedPlanPersonId, () => {
   });
 });
 
+/** Someone’s place on a plan, as window histories carry it. */
+const drumsRow = (planId: string) => ({
+  id: `plan-person-${planId}`,
+  planId,
+  teamId: "team-1",
+  teamPositionName: "Drums",
+  status: "C",
+  createdAt: "2026-05-01T00:00:00Z",
+  timeIds: [],
+  serviceTimeIds: [],
+  declineReason: null,
+});
+
 describe("schedule cache optimism", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -329,6 +344,72 @@ describe("schedule cache optimism", () => {
 
     restoreScheduleCaches(queryClient, snapshot);
     expect(openSlots()).toBe(1);
+  });
+
+  it("moves someone with their answer and times into an open spot, and back when undone", () => {
+    const queryClient = createQueryClient();
+    const key = queryKeys.teamPositions("service-type-1", "plan-1", null);
+    const position = { teamId: "team-1", teamName: "Band" };
+    queryClient.setQueryData<TeamPositionGroup[]>(key, [
+      {
+        ...position,
+        positions: [
+          {
+            ...position,
+            id: "vocals",
+            name: "Vocals",
+            neededCount: 0,
+            filledPeople: [
+              {
+                id: "avery",
+                personId: "avery",
+                planPersonId: "pp-1",
+                name: "Avery Lane",
+                status: "confirmed",
+                rawStatus: "C",
+                assignedTimeIds: ["nine", "eleven"],
+                notification: null,
+              },
+            ],
+          },
+          { ...position, id: "guitar", name: "Guitar", neededCount: 1 },
+        ],
+      },
+    ]);
+    const lineup = () =>
+      queryClient
+        .getQueryData<TeamPositionGroup[]>(key)?.[0]
+        ?.positions.map(({ name, neededCount, filledPeople }) => ({
+          name,
+          open: neededCount,
+          people: (filledPeople ?? []).map(
+            ({ name: who, status, assignedTimeIds }) => [
+              who,
+              status,
+              assignedTimeIds,
+            ]
+          ),
+        }));
+    const avery = ["Avery Lane", "confirmed", ["nine", "eleven"]];
+
+    const snapshot = optimisticallyMovePlanPerson(queryClient, "pp-1", {
+      serviceTypeId: "service-type-1",
+      planId: "plan-1",
+      teamId: "team-1",
+      teamName: "Band",
+      positionId: "guitar",
+      positionName: "Guitar",
+    });
+    expect(lineup()).toStrictEqual([
+      { name: "Vocals", open: 0, people: [] },
+      { name: "Guitar", open: 0, people: [avery] },
+    ]);
+
+    restoreScheduleCaches(queryClient, snapshot);
+    expect(lineup()).toStrictEqual([
+      { name: "Vocals", open: 0, people: [avery] },
+      { name: "Guitar", open: 1, people: [] },
+    ]);
   });
 
   it("covers the oldest decline when someone is added and brings it back when that fails", () => {
@@ -880,6 +961,39 @@ describe("schedule cache optimism", () => {
       // Only details that carry schedule history; blockouts are untouched.
       { queryKey: ["people-candidate-details"], filtered: true },
     ]);
+  });
+
+  it("reads a changed plan’s roster again, and every one when the plan isn’t known", () => {
+    const queryClient = createQueryClient();
+    const rosters = windowRostersOf(queryClient);
+    rosters.startRead().complete("service-type-1", {
+      plans: [],
+      planTimes: [],
+      people: [
+        {
+          personId: "person-1",
+          rows: [drumsRow("plan-1"), drumsRow("plan-2")],
+        },
+      ],
+      loadedPlanCount: 2,
+      deferredPlans: [],
+      deferredRanges: [],
+    });
+    const known = () => rosters.startRead().knownPlanIds("service-type-1");
+
+    const before = known();
+    settleScheduleMutationQueries(queryClient, {
+      serviceTypeId: "service-type-1",
+      planId: "plan-1",
+    });
+    const afterOnePlan = known();
+    settleScheduleMutationQueries(queryClient, { personId: "person-1" });
+
+    expect({ before, afterOnePlan, afterUnknown: known() }).toStrictEqual({
+      before: ["plan-1", "plan-2"],
+      afterOnePlan: ["plan-2"],
+      afterUnknown: [],
+    });
   });
 
   it("settles optimistic mutations without immediately refetching the active view", () => {

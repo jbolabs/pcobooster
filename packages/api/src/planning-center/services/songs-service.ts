@@ -166,6 +166,39 @@ export class PlanningCenterSongsService {
       );
   }
 
+  createKey(
+    songId: string,
+    arrangementId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(
+        `/services/v2/songs/${songId}/arrangements/${arrangementId}/keys`,
+        {
+          method: "POST",
+          body: { data: { type: "Key", attributes } },
+        }
+      )
+      .pipe(Effect.map((response) => response.data));
+  }
+
+  updateKey(
+    songId: string,
+    arrangementId: string,
+    keyId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(
+        `/services/v2/songs/${songId}/arrangements/${arrangementId}/keys/${keyId}`,
+        {
+          method: "PATCH",
+          body: { data: { type: "Key", id: keyId, attributes } },
+        }
+      )
+      .pipe(Effect.map((response) => response.data));
+  }
+
   createArrangement(
     songId: string,
     attributes: JsonObject
@@ -195,6 +228,19 @@ export class PlanningCenterSongsService {
       .pipe(Effect.map((response) => response.data));
   }
 
+  /** As `createSong`, a title or credit change makes the song catalog out of date. */
+  updateSong(
+    songId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(`/services/v2/songs/${songId}`, {
+        method: "PATCH",
+        body: { data: { type: "Song", id: songId, attributes } },
+      })
+      .pipe(Effect.map((response) => response.data));
+  }
+
   /**
    * The first page of an attachments collection: an arrangement's own files or one key's.
    * `next` is set when Planning Center has more.
@@ -208,6 +254,57 @@ export class PlanningCenterSongsService {
     return this.core
       .fetchFirstPages(attachmentsPath, {}, 1)
       .pipe(Effect.map(({ data, next }) => ({ data, next })));
+  }
+
+  /** Uploads a file, then attaches it where `attachmentsPath` lists files. */
+  createAttachment(
+    attachmentsPath: string,
+    file: File
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    const { core } = this;
+    return core.uploadFile(file).pipe(
+      Effect.flatMap((uploadId) =>
+        core.fetch(attachmentsPath, {
+          method: "POST",
+          body: {
+            data: {
+              type: "Attachment",
+              attributes: {
+                file_upload_identifier: uploadId,
+                filename: file.name,
+              },
+            },
+          },
+        })
+      ),
+      Effect.map((response) => response.data)
+    );
+  }
+
+  /** Attaches a link where `attachmentsPath` lists files; Planning Center keeps the address only. */
+  createLink(
+    attachmentsPath: string,
+    link: { readonly url: string; readonly name: string }
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(attachmentsPath, {
+        method: "POST",
+        body: {
+          data: {
+            type: "Attachment",
+            attributes: { remote_link: link.url, filename: link.name },
+          },
+        },
+      })
+      .pipe(Effect.map((response) => response.data));
+  }
+
+  deleteAttachment(
+    attachmentPath: string
+  ): Effect.Effect<void, PlanningCenterError> {
+    return Effect.asVoid(
+      this.core.request(attachmentPath, { method: "DELETE" })
+    );
   }
 
   /**

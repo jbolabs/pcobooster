@@ -7,8 +7,8 @@ import { isString } from "@pcobooster/planning-center-models/json";
 import { Schema } from "effect";
 
 import { sandboxOrganization } from "../api";
-import { sandboxPeople, sandboxPositions } from "../roster";
-import { SERVICES } from "./guard";
+import { sandboxPeople, sandboxPositions, sandboxViewer } from "../roster";
+import { SERVICES, UPLOAD_URL } from "./guard";
 
 type Json = Schema.Json;
 interface Identifier {
@@ -28,9 +28,14 @@ export interface StandIn {
   readonly writes: readonly string[];
 }
 
+/** The credential that signs in to the stand-in as a Scheduled Viewer. */
+export const standInViewer = {
+  applicationId: "stand-in-viewer",
+  secret: "stand-in-viewer",
+};
+const VIEWER_AUTHORIZATION = `Basic ${Buffer.from(`${standInViewer.applicationId}:${standInViewer.secret}`).toString("base64")}`;
+
 export interface Behavior {
-  /** Unscheduling someone puts their open spot back. */
-  readonly removalReopensSpot: boolean;
   /** A write Planning Center accepts and then ignores, by the end of its path. */
   readonly ignoredWrite?: string;
   /** The organization the credential belongs to. */
@@ -62,11 +67,13 @@ type Body = (typeof bodySchema.Type)["data"];
 const TYPES = new Map(
   Object.entries({
     arrangements: "Arrangement",
+    attachments: "Attachment",
     blockouts: "Blockout",
     item_assignments: "ItemAssignment",
     item_note_categories: "ItemNoteCategory",
     item_notes: "ItemNote",
     items: "Item",
+    keys: "Key",
     needed_positions: "NeededPosition",
     people: "Person",
     person_team_position_assignments: "PersonTeamPositionAssignment",
@@ -82,7 +89,14 @@ const TYPES = new Map(
     teams: "Team",
   })
 );
-const parentTypes = ["Item", "Plan", "Song", "Person", "ServiceType"] as const;
+const parentTypes = [
+  "Arrangement",
+  "Item",
+  "Plan",
+  "Song",
+  "Person",
+  "ServiceType",
+] as const;
 /** `song_id` in a body is the `song` relationship in the answer. */
 const LINKS = new Map(
   Object.entries({
@@ -104,7 +118,7 @@ const SERVICE_TYPE_ID = "1700001";
 const BAND_ID = "7100001";
 const FIRST_PLAN_DAY = "2027-02-21";
 
-export const makeStandIn = (behavior: Behavior): StandIn => {
+export const makeStandIn = (behavior: Behavior = {}): StandIn => {
   const rows = new Map<string, Row>();
   const writes: string[] = [];
   let lastId = 9_000_000;
@@ -319,6 +333,22 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     return true;
   };
 
+  /** Unlike notes, assignments are found through their item's own list. */
+  const assign = (row: Row): void => {
+    const { assignable_type: type, assignable_id: id } = row.attributes;
+    const item = find("Item", linkId(row, "item") ?? "");
+    if (item === undefined || !isString(type) || !isString(id)) {
+      return;
+    }
+    row.relationships.assignable = { data: { type, id } };
+    item.relationships.item_assignments = {
+      data: [
+        ...identifiers(item.relationships.item_assignments?.data),
+        ref(row),
+      ],
+    };
+  };
+
   const finishNew = (row: Row): void => {
     const planId = linkId(row, "plan");
     if (row.type === "Item") {
@@ -333,6 +363,9 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
           find("Plan", planId ?? "")?.attributes.sort_date ?? null;
       }
     }
+    if (row.type === "ItemAssignment") {
+      assign(row);
+    }
     if (row.type === "PlanPerson") {
       row.relationships.times = {
         data: all("PlanTime", "plan", planId).map(ref),
@@ -342,6 +375,9 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     if (row.type === "NeededPosition") {
       const position = find("TeamPosition", linkId(row, "team_position") ?? "");
       row.attributes.team_position_name = position?.attributes.name ?? null;
+    }
+    if (row.type === "Attachment" && isString(row.attributes.remote_link)) {
+      row.attributes.pco_type = "AttachmentLink";
     }
     if (row.type === "Blockout") {
       for (const request of all(
@@ -457,12 +493,48 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
 
   const remove = (row: Row): void => {
     rows.delete(`${row.type}:${row.id}`);
-    if (row.type === "PlanPerson" && behavior.removalReopensSpot) {
+    if (row.type === "PlanPerson") {
       changeSpots(row, 1);
     }
     for (const child of all("Item", relationName(row.type), row.id)) {
       rows.delete(`Item:${child.id}`);
     }
+  };
+
+  /**
+   * What Planning Center’s help says of a Scheduled Viewer: no Songs or People page, but the
+   * songs on plans they serve on. That the API follows the help is an assumption.
+   */
+  const viewerMayRead = ([kind, id]: readonly string[]): boolean => {
+    if (kind === "people") {
+      return id === sandboxPeople[sandboxViewer];
+    }
+    const plans = new Set(
+      all("PlanPerson", "person", sandboxPeople[sandboxViewer]).map((row) =>
+        linkId(row, "plan")
+      )
+    );
+    return (
+      kind !== "songs" ||
+      all("Item", "song", id ?? "").some((item) =>
+        plans.has(linkId(item, "plan"))
+      )
+    );
+  };
+
+  const readAsViewer = (path: readonly string[], url: URL): Response => {
+    const me = find("Person", sandboxPeople[sandboxViewer]);
+    if (path[0] === "me" && me !== undefined) {
+      const attributes = {
+        ...me.attributes,
+        max_plan_permissions: "Scheduled Viewer",
+        song_permissions: "Scheduled Viewer",
+      };
+      return Response.json({ data: { ...me, attributes } });
+    }
+    return viewerMayRead(path)
+      ? read(path, url)
+      : Response.json({ errors: [{ title: "Forbidden" }] }, { status: 403 });
   };
 
   const respond = async (request: Request): Promise<Response> => {
@@ -473,9 +545,16 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
       .split("/")
       .filter((part) => part !== "");
     if (request.method === "GET") {
-      return read(path, url);
+      return request.headers.get("Authorization") === VIEWER_AUTHORIZATION
+        ? readAsViewer(path, url)
+        : read(path, url);
     }
     writes.push(`${request.method} ${url.pathname}`);
+    if (request.url === UPLOAD_URL) {
+      return Response.json({
+        data: [{ type: "File", id: "us1-1620", attributes: {} }],
+      });
+    }
     const row = find(TYPES.get(path.at(-2) ?? "") ?? "", path.at(-1) ?? "");
     const ignored =
       behavior.ignoredWrite !== undefined &&
@@ -494,6 +573,12 @@ export const makeStandIn = (behavior: Behavior): StandIn => {
     }
     if (row === undefined) {
       return new Response(null, { status: 404 });
+    }
+    if (row.type === "NeededPosition" && body.relationships?.time) {
+      return Response.json(
+        { errors: [{ detail: "time_id cannot be assigned" }] },
+        { status: 422 }
+      );
     }
     if (!ignored) {
       apply(row, body);

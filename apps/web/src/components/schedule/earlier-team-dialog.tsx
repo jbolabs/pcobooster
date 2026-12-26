@@ -27,7 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { useEarlierPlans } from "@/hooks/use-plan-sources";
-import { useServiceTypeAbilities } from "@/hooks/use-planning-center-access";
+import { usePlanControls } from "@/hooks/use-planning-center-access";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { planDayLabel } from "@/lib/plan-day-label";
 import { isUpcoming } from "@/lib/schedule/upcoming";
@@ -66,13 +66,19 @@ const EarlierTeamReview = ({
       source.plan.seriesId ?? null
     )
   );
+  const { canScheduleTeam } = usePlanControls(plan.serviceTypeId);
+  const { data: earlier } = query;
   const team = useMemo(() => {
-    if (query.data === undefined) {
+    if (earlier === undefined) {
       return null;
     }
-    const left = earlierTeamSeats(plan.planId, query.data, groups);
+    const seatsToFill = (current: Groups) =>
+      earlierTeamSeats(plan.planId, earlier, current).filter(({ seat }) =>
+        canScheduleTeam(seat.teamId)
+      );
+    const left = seatsToFill(groups);
     return {
-      hadPeople: earlierTeamSeats(plan.planId, query.data, []).length > 0,
+      hadPeople: seatsToFill([]).length > 0,
       seats: left.map(({ seat }) => seat),
       people: new Map(
         left.flatMap(({ seat, person }) =>
@@ -80,7 +86,7 @@ const EarlierTeamReview = ({
         )
       ),
     };
-  }, [groups, plan.planId, query.data]);
+  }, [canScheduleTeam, groups, earlier, plan.planId]);
 
   return (
     <QueryDataBoundary query={query} title="Couldn’t load that team">
@@ -183,7 +189,7 @@ export const EarlierTeamButton = ({
   planId: string;
   dateKey: string | null;
 }) => {
-  const abilities = useServiceTypeAbilities(serviceTypeId);
+  const controls = usePlanControls(serviceTypeId);
   const [open, setOpen] = useState(false);
   /** The plan as it was on opening, so rows stay put while people are added. */
   const [groupsBefore, setGroupsBefore] = useState(NO_GROUPS);
@@ -191,10 +197,7 @@ export const EarlierTeamButton = ({
     return null;
   }
   const canBringBack =
-    groups !== undefined &&
-    isUpcoming(dateKey) &&
-    // Someone who schedules only the teams they lead can't fill a whole plan.
-    abilities?.scheduleAllTeams !== false;
+    groups !== undefined && isUpcoming(dateKey) && controls.schedule;
 
   return (
     <>

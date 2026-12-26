@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
 import { LeaderSearchContext } from "@/components/schedule/leader-search-context";
-import type { PickerSeat } from "@/components/schedule/seat-picker";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 
 const LeaderSearchDialog = lazy(
   async () => await import("@/components/schedule/leader-search-dialog")

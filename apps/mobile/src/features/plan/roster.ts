@@ -92,8 +92,8 @@ const declinesAfter = (
 };
 
 /**
- * Declines and removals take the person off the roster without changing requested open slots. A
- * declined person stays on the position as a decline to cover.
+ * Declines and removals take the person off the roster. Planning Center reopens the spot of someone
+ * removed; a declined person stays on the position as a decline to cover.
  */
 export const editRosterPerson = (
   groups: readonly TeamPositionGroup[],
@@ -145,6 +145,10 @@ export const editRosterPerson = (
       return {
         ...position,
         filledPeople: updatedPeople,
+        neededCount:
+          status === "remove"
+            ? (position.neededCount ?? 0) + 1
+            : position.neededCount,
         declinedPeople: declinesAfter(
           position.declinedPeople ?? [],
           person,

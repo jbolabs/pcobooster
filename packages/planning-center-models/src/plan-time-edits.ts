@@ -17,7 +17,6 @@ export interface EditablePlanTime {
   endTime: string;
   assignedTeamIds: string[];
   assignedPositionIds: string[];
-  assignedNeededPositionIds: string[];
   assignedPlanPersonIds: string[];
 }
 
@@ -64,25 +63,6 @@ export const getInvalidPlanTimeEditMessage = (
   return "Fix this time before saving.";
 };
 
-const getNeededPositionIdsForTime = (
-  groups: TeamPositionGroup[] | undefined,
-  planTimeId: string
-): string[] => {
-  const neededPositionIds: string[] = [];
-  for (const group of groups ?? []) {
-    for (const position of group.positions) {
-      if (
-        position.timeId === planTimeId &&
-        position.neededPositionId !== undefined &&
-        position.neededPositionId !== ""
-      ) {
-        neededPositionIds.push(position.neededPositionId);
-      }
-    }
-  }
-  return neededPositionIds;
-};
-
 const getPlanPersonIdsForTime = (
   groups: TeamPositionGroup[] | undefined,
   planTimeId: string
@@ -119,10 +99,6 @@ export const buildEditablePlanTime = (
     endTime: ends?.timeValue ?? "",
     assignedTeamIds: planTime.assignedTeamIds,
     assignedPositionIds: planTime.assignedPositionIds,
-    assignedNeededPositionIds: getNeededPositionIdsForTime(
-      teamPositionGroups,
-      planTime.id
-    ),
     assignedPlanPersonIds: getPlanPersonIdsForTime(
       teamPositionGroups,
       planTime.id
@@ -150,10 +126,6 @@ export const planTimeEditHasChanges = (
     original.endTime !== edit.endTime ||
     !haveSameIds(original.assignedTeamIds, edit.assignedTeamIds) ||
     !haveSameIds(original.assignedPositionIds, edit.assignedPositionIds) ||
-    !haveSameIds(
-      original.assignedNeededPositionIds,
-      edit.assignedNeededPositionIds
-    ) ||
     !haveSameIds(original.assignedPlanPersonIds, edit.assignedPlanPersonIds)
   );
 };
@@ -164,15 +136,9 @@ export const buildPlanTimeDraftPatch = (
   edit: EditablePlanTime,
   timeZone: string
 ) => {
-  const originalNeededPositionIds = original.assignedNeededPositionIds;
   const originalPlanPersonIds = original.assignedPlanPersonIds;
-  const originalNeededPositionIdSet = new Set(originalNeededPositionIds);
   const originalPlanPersonIdSet = new Set(originalPlanPersonIds);
-  const editedNeededPositionIdSet = new Set(edit.assignedNeededPositionIds);
   const editedPlanPersonIdSet = new Set(edit.assignedPlanPersonIds);
-  const newlyAssignedNeededPositionIds = edit.assignedNeededPositionIds.filter(
-    (id) => !originalNeededPositionIdSet.has(id)
-  );
   const newlyAssignedPlanPersonIds = edit.assignedPlanPersonIds.filter(
     (id) => !originalPlanPersonIdSet.has(id)
   );
@@ -189,10 +155,6 @@ export const buildPlanTimeDraftPatch = (
       : null,
     assigned_team_ids: edit.assignedTeamIds,
     assigned_position_ids: edit.assignedPositionIds,
-    assigned_needed_position_ids: newlyAssignedNeededPositionIds,
-    cleared_needed_position_ids: originalNeededPositionIds.filter(
-      (id) => !editedNeededPositionIdSet.has(id)
-    ),
     assigned_plan_person_ids: newlyAssignedPlanPersonIds,
     cleared_plan_person_ids: originalPlanPersonIds.filter(
       (id) => !editedPlanPersonIdSet.has(id)
@@ -234,7 +196,6 @@ export const buildDefaultNewPlanTimeEdit = (
     endTime: ends?.timeValue ?? "",
     assignedTeamIds: template?.assignedTeamIds ?? [],
     assignedPositionIds: template?.assignedPositionIds ?? [],
-    assignedNeededPositionIds: [],
     assignedPlanPersonIds: [],
   };
 };

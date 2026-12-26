@@ -1,3 +1,4 @@
+import { filesInOtherKeys } from "@pcobooster/client/song-files";
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { useState } from "react";
 import {
@@ -20,9 +21,10 @@ import { colors } from "../../../design/colors";
 import { ReadStatus } from "../read-status";
 import { planReads } from "../reads";
 import type { PlanIds } from "../reads";
-import { groupPlanFiles, planFileLook } from "./model";
+import { groupPlanFiles, planFileDetail, planFileLook } from "./model";
 import { PlanFilePreview } from "./preview";
 import { usePlanFiles } from "./use-plan-files";
+import { useVoiceParts } from "./use-voice-parts";
 
 export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
   const context = useProductClient();
@@ -31,7 +33,9 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
   const items = useVisibleQuery(planReads.items(context, ids));
   const [selected, setSelected] = useState<PlanFile | null>(null);
   const files = query.data?.pages.flatMap((page) => page.files) ?? [];
-  const groups = groupPlanFiles(files, items.data ?? []);
+  const { ownPart } = useVoiceParts(ids.planId, files);
+  const groups = groupPlanFiles(files, items.data ?? [], ownPart);
+  const otherKeys = filesInOtherKeys(files, items.data ?? []);
   return (
     <>
       <ScrollView
@@ -74,7 +78,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
               <Pressable
                 key={file.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${file.name}`}
+                accessibilityLabel={`Open ${file.name}, ${planFileDetail(file, otherKeys)}`}
                 testID={`plan-file-${file.id}`}
                 onPress={() => {
                   setSelected(file);
@@ -103,7 +107,7 @@ export const PlanFiles = ({ ids }: { ids: PlanIds }) => {
                     {file.name}
                   </AppText>
                   <AppText font="meta" color={colors.inkSecondary}>
-                    {planFileLook(file).label}
+                    {planFileDetail(file, otherKeys)}
                   </AppText>
                 </View>
                 <Glyph

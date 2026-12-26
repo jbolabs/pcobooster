@@ -266,14 +266,12 @@ export const PlanTimeAssignmentField = ({
     value={{
       teamIds: edit.assignedTeamIds,
       positionIds: edit.assignedPositionIds,
-      neededPositionIds: edit.assignedNeededPositionIds,
       planPersonIds: edit.assignedPlanPersonIds,
     }}
     onChange={(assignment) => {
       onCommitEdit({
         assignedTeamIds: assignment.teamIds,
         assignedPositionIds: assignment.positionIds,
-        assignedNeededPositionIds: assignment.neededPositionIds,
         assignedPlanPersonIds: assignment.planPersonIds,
       });
     }}

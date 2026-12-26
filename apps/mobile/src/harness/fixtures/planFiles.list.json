@@ -70,6 +70,156 @@
         ],
         "nextOffset": null
       }
+    },
+    {
+      "match": {
+        "planId": "881261011"
+      },
+      "output": {
+        "files": [
+          {
+            "contentType": "application/pdf",
+            "fileType": "pdf",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": false,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89001",
+            "name": "Glory Rising in G",
+            "filename": "Glory Rising in G.pdf"
+          },
+          {
+            "contentType": "application/pdf",
+            "fileType": "pdf",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": false,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89002",
+            "name": "Glory Rising in A",
+            "filename": "Glory Rising in A.pdf"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89003",
+            "name": "Glory Rising - Demo in G",
+            "filename": "Glory Rising - Demo in G.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89004",
+            "name": "Glory Rising - Soprano",
+            "filename": "Glory Rising - Soprano.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89005",
+            "name": "Glory Rising - Alto",
+            "filename": "Glory Rising - Alto.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55241",
+            "id": "89006",
+            "name": "Glory Rising - Tenor",
+            "filename": "Glory Rising - Tenor.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55071",
+            "id": "89011",
+            "name": "Lanterns - Band",
+            "filename": "Lanterns - Band.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55071",
+            "id": "89012",
+            "name": "Lanterns-sop",
+            "filename": "Lanterns-sop.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55071",
+            "id": "89013",
+            "name": "Lanterns-alt",
+            "filename": "Lanterns-alt.wav"
+          },
+          {
+            "contentType": "audio/wav",
+            "fileType": "audio",
+            "providerType": "Attachment",
+            "size": 2048,
+            "hasPreview": true,
+            "downloadable": true,
+            "streamable": true,
+            "ownerType": "Arrangement",
+            "ownerId": "55071",
+            "id": "89014",
+            "name": "Lanterns-ten",
+            "filename": "Lanterns-ten.wav"
+          }
+        ],
+        "nextOffset": null
+      }
     }
   ]
 }

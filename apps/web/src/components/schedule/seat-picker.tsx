@@ -1,10 +1,6 @@
 import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
-import { seatChoices } from "@pcobooster/planning-center-models/second-seats";
-import type {
-  PersonWithAvailability,
-  TeamPosition,
-} from "@pcobooster/planning-center-models/types";
+import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -26,60 +22,25 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
-import { loadScoredCandidates } from "@/hooks/use-position-candidates";
 import { useSongsDone } from "@/hooks/use-songs-done";
-import { queryKeys } from "@/lib/query-keys";
 import { planSlotLink } from "@/lib/schedule-navigation";
 import { addWithUndo } from "@/lib/schedule/add-with-undo";
+import { seatPeopleQueryOptions } from "@/lib/schedule/seat-people";
+import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { cn } from "@/lib/utils";
 
-export interface PickerSeat {
-  serviceTypeId: string;
-  planId: string;
-  /** The plan's sort instant as an ISO string. */
-  dateKey: string;
-  position: TeamPosition;
-}
-
-const PickerChoices = ({
-  seat: { serviceTypeId, planId, dateKey, position },
+/** Everyone who could take a seat, best first. */
+export const PickerChoices = ({
+  seat,
   onChoose,
 }: {
   seat: PickerSeat;
   onChoose: (person: PersonWithAvailability) => void;
 }) => {
+  const { serviceTypeId, planId, dateKey, position } = seat;
   const queryClient = useQueryClient();
-  const key = `${planId}:${position.teamId}:${position.id}`;
-  const query = useQuery({
-    queryKey: queryKeys.lineupCandidates([key]),
-    queryFn: async () =>
-      await loadScoredCandidates(queryClient, [
-        {
-          serviceTypeId,
-          teamId: position.teamId,
-          positionId: position.id,
-          planId,
-          dateKey,
-          timePreferenceOptionId: position.timePreferenceOptionId ?? null,
-        },
-      ]),
-    // Its parts are cached and kept current by schedule writes; the combined list is not.
-    gcTime: 0,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  const choices =
-    seatChoices(
-      [
-        {
-          key,
-          teamId: position.teamId,
-          teamName: position.teamName ?? "",
-          positionName: position.name,
-          people: query.data?.[0] ?? [],
-        },
-      ],
-      planId
-    ).get(key) ?? [];
+  const query = useQuery(seatPeopleQueryOptions(queryClient, seat));
+  const choices = query.data ?? [];
   const songsDone = useSongsDone(
     {
       serviceTypeId,

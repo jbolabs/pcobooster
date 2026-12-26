@@ -1,61 +1,122 @@
+import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import { usesRoster } from "@pcobooster/planning-center-models/open-seats";
 import type {
   FilledPositionPerson,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
 import { Link } from "@tanstack/react-router";
-import { CalendarSearch } from "lucide-react";
+import { ArrowLeftRight, CalendarPlus, CalendarSearch } from "lucide-react";
+import { use, useState } from "react";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
 
+import { MoreWeeksDialog } from "@/components/schedule/more-weeks-dialog";
 import { getPlanPersonStatusValue } from "@/components/schedule/plan-person-status";
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";
+import { ReplacePersonDialog } from "@/components/schedule/replace-person-dialog";
+import { ShownWeeksContext } from "@/components/schedule/shown-weeks";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { planSlotLink } from "@/lib/schedule-navigation";
+import { canReplaceOn } from "@/lib/schedule/upcoming";
 
-/** What to do about someone scheduled: change their status, or open their position. */
+/** What to do about someone scheduled: change their status, replace them, or open their position. */
 export const WeeksPersonMenu = ({
   serviceTypeId,
   planId,
+  dateKey,
   position,
   person,
   trigger,
 }: {
   serviceTypeId: string;
   planId: string;
+  /** The plan's sort instant as an ISO string; null when it has none. */
+  dateKey: string | null;
   position: TeamPosition;
   person: FilledPositionPerson;
   /** What opens the menu; the status itself when absent. */
   trigger?: ComponentProps<typeof PlanPersonStatusMenu>["trigger"];
-}) => (
-  <PlanPersonStatusMenu
-    planPersonId={person.planPersonId}
-    currentStatus={getPlanPersonStatusValue(person)}
-    serviceTypeId={serviceTypeId}
-    personId={person.personId}
-    personName={person.name}
-    planId={planId}
-    teamId={position.teamId}
-    positionId={position.id}
-    onError={(message) => {
-      toast.error(message);
-    }}
-    trigger={trigger}
-  >
-    <DropdownMenuItem
-      render={
-        <Link
-          {...planSlotLink({
-            serviceTypeId,
-            planId,
-            view: "assign",
-            teamId: position.teamId,
-            positionId: position.id,
-          })}
+}) => {
+  const [replacing, setReplacing] = useState(false);
+  const [addingWeeks, setAddingWeeks] = useState(false);
+  const weeks = use(ShownWeeksContext);
+  const { personId } = person;
+  const canAddWeeks =
+    weeks.length > 1 && usesRoster(position) && isNonEmptyString(personId);
+  const seat =
+    dateKey === null ? null : { serviceTypeId, planId, dateKey, position };
+  const replaceable = seat !== null && canReplaceOn(seat);
+  return (
+    <>
+      <PlanPersonStatusMenu
+        planPersonId={person.planPersonId}
+        currentStatus={getPlanPersonStatusValue(person)}
+        serviceTypeId={serviceTypeId}
+        personId={person.personId}
+        personName={person.name}
+        planId={planId}
+        teamId={position.teamId}
+        positionId={position.id}
+        onError={(message) => {
+          toast.error(message);
+        }}
+        trigger={trigger}
+      >
+        {replaceable ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              setReplacing(true);
+            }}
+          >
+            <ArrowLeftRight className="size-3.5" aria-hidden />
+            Replace
+          </DropdownMenuItem>
+        ) : null}
+        {canAddWeeks ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              setAddingWeeks(true);
+            }}
+          >
+            <CalendarPlus className="size-3.5" aria-hidden />
+            Choose weeks
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem
+          render={
+            <Link
+              {...planSlotLink({
+                serviceTypeId,
+                planId,
+                view: "assign",
+                teamId: position.teamId,
+                positionId: position.id,
+              })}
+            />
+          }
+        >
+          <CalendarSearch className="size-3.5" aria-hidden />
+          Open in Lineup
+        </DropdownMenuItem>
+      </PlanPersonStatusMenu>
+      {replaceable ? (
+        <ReplacePersonDialog
+          open={replacing}
+          onOpenChange={setReplacing}
+          person={person}
+          seat={seat}
         />
-      }
-    >
-      <CalendarSearch className="size-3.5" aria-hidden />
-      Open in Lineup
-    </DropdownMenuItem>
-  </PlanPersonStatusMenu>
-);
+      ) : null}
+      {canAddWeeks ? (
+        <MoreWeeksDialog
+          open={addingWeeks}
+          onOpenChange={setAddingWeeks}
+          serviceTypeId={serviceTypeId}
+          positions={[position]}
+          person={{ ...person, personId }}
+          weeks={weeks}
+        />
+      ) : null}
+    </>
+  );
+};

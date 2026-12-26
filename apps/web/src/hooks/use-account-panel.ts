@@ -20,6 +20,7 @@ import { clearAccountScopedCaches } from "@/lib/account-scoped-caches";
 import { authClient } from "@/lib/auth-client";
 import { writeBrowserStorage } from "@/lib/browser-storage";
 import { queryKeys } from "@/lib/query-keys";
+import { windowRostersOf } from "@/lib/window-rosters";
 import { productClient } from "@/product-client";
 
 export const fetchAccounts = async ({
@@ -119,6 +120,7 @@ export const useAccountPanel = () => {
       }
       resetAnalytics();
       queryClient.clear();
+      windowRostersOf(queryClient).forget();
       clearAccountScopedCaches();
       if (demo) {
         // The home page is the marketing site, outside this app's router.

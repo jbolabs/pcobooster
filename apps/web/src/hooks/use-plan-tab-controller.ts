@@ -17,9 +17,15 @@ import {
   planItemsHaveSameOrder,
   replacePlanItem,
   returnPlanItem,
-  shiftPlanItem,
 } from "@pcobooster/planning-center-models/plan-item-order";
 import type { PlanInsertion } from "@pcobooster/planning-center-models/plan-item-order";
+import { shiftPlanRows } from "@pcobooster/planning-center-models/plan-sections";
+import {
+  plannedSongOf,
+  suggestedPlannedSong,
+} from "@pcobooster/planning-center-models/planned-song";
+import type { PlannedSong } from "@pcobooster/planning-center-models/planned-song";
+import { playedSequence } from "@pcobooster/planning-center-models/practice";
 import type {
   PlanItem,
   SongCatalogEntry,
@@ -38,12 +44,23 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import {
+  addSongsToSet,
+  moveSongToSet,
+  songFromList,
+} from "@/hooks/use-add-songs-to-set";
+import type { ListedSong, StartedMove } from "@/hooks/use-add-songs-to-set";
+import { useDuplicatePlanRows } from "@/hooks/use-duplicate-plan-rows";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
 import { useSeenSongs } from "@/hooks/use-seen-songs";
+import { useSetItemLeader } from "@/hooks/use-set-item-leader";
+import type { SetLeaderInput } from "@/hooks/use-set-item-leader";
 import { useSetItemNote } from "@/hooks/use-set-item-note";
 import type { SetNoteInput } from "@/hooks/use-set-item-note";
+import { useSetItemOrder } from "@/hooks/use-set-item-order";
+import type { SetOrderInput } from "@/hooks/use-set-item-order";
 import { createSongOptionsQueryOptions } from "@/hooks/use-song-options";
 import {
   dismissFailedSave,
@@ -54,7 +71,11 @@ import { isWaiting } from "@/lib/is-waiting";
 import { newSongItem } from "@/lib/new-song-item";
 import { savedPlanItems } from "@/lib/plan-cache";
 import { createPlanHistory, noteContent, stepOf } from "@/lib/plan-history";
-import type { HistoryDirection, PlanChange } from "@/lib/plan-history";
+import type {
+  HistoryDirection,
+  PlanChange,
+  SongMove,
+} from "@/lib/plan-history";
 import { confirmPlanItemCreation } from "@/lib/plan-item-creation";
 import type { ConfirmedPlanItemCreation } from "@/lib/plan-item-creation";
 import {
@@ -74,11 +95,11 @@ import type {
 } from "@/lib/plan-items-query-state";
 import { queryKeys } from "@/lib/query-keys";
 import { requestScheduler } from "@/lib/request-priority";
-import { savePlanItemEdit } from "@/lib/save-plan-item-edit";
+import { savePlanItemEdit, savePlannedSong } from "@/lib/save-plan-item-edit";
 import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
-export type AddedPlanItemKind = "song" | "header" | "item";
+export type AddedPlanItemKind = "song" | "header" | "item" | "copy";
 
 interface UsePlanTabControllerArgs {
   serviceTypeId: string | null;
@@ -102,10 +123,26 @@ interface PendingDelete {
   item: PlanItem;
   timer: ReturnType<typeof setTimeout>;
   toastId: string | number;
+  /** Set when the item is on its way to another plan rather than being deleted. */
+  move: StartedMove | null;
 }
 
 export const isOptimisticItemId = (itemId: string) =>
   itemId.startsWith("optimistic-");
+
+const removalMessage = (
+  { title }: PlanItem,
+  along: number,
+  to: SongMove | undefined
+): string => {
+  const name = `“${title || "Untitled item"}”`;
+  if (to !== undefined) {
+    return `Moved ${name} to ${to.dateLabel}`;
+  }
+  return along === 0
+    ? `Removed ${name}`
+    : `Removed ${name} and ${along} ${along === 1 ? "row" : "rows"}`;
+};
 
 export const usePlanTabController = ({
   serviceTypeId,
@@ -131,6 +168,8 @@ export const usePlanTabController = ({
     history.canUndo
   );
   const { mutateAsync: writeNote } = useSetItemNote(serviceTypeId, planId);
+  const { mutateAsync: writeOrder } = useSetItemOrder(serviceTypeId, planId);
+  const { mutateAsync: writeLeader } = useSetItemLeader(serviceTypeId, planId);
   const pendingDeletes = useRef(new Map<string, PendingDelete>());
   const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -431,6 +470,24 @@ export const usePlanTabController = ({
     },
   });
 
+  const { mutateAsync: copyRows } = useDuplicatePlanRows(
+    serviceTypeId,
+    planId,
+    ([first, ...along], [firstRow]) => {
+      if (first === undefined || firstRow === undefined) {
+        return;
+      }
+      history.record({
+        kind: "remove",
+        itemId: first.id,
+        ...(along.length === 0
+          ? undefined
+          : { removedWith: along.map(({ id }) => id) }),
+      });
+      onItemAdded?.(first.id, "copy", firstRow.optimisticItemId);
+    }
+  );
+
   const cachedItems = (): readonly PlanItem[] =>
     queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
 
@@ -487,6 +544,14 @@ export const usePlanTabController = ({
     },
   });
 
+  const showItem = (itemId: string) => {
+    setPendingDeleteIds((current) => {
+      const next = new Set(current);
+      next.delete(itemId);
+      return next;
+    });
+  };
+
   const commitDelete = async (itemId: string) => {
     const pending = pendingDeletes.current.get(itemId);
     if (pending === undefined) {
@@ -496,6 +561,10 @@ export const usePlanTabController = ({
     pendingDeletes.current.delete(itemId);
     toast.dismiss(pending.toastId);
     history.endRestore(itemId);
+    if (pending.move !== null && !(await pending.move.saved)) {
+      showItem(itemId);
+      return;
+    }
     await deleteItemMutation.mutateAsync(pending.item);
   };
 
@@ -517,43 +586,100 @@ export const usePlanTabController = ({
     clearTimeout(pending.timer);
     pendingDeletes.current.delete(itemId);
     toast.dismiss(pending.toastId);
-    setPendingDeleteIds((current) => {
-      const next = new Set(current);
-      next.delete(itemId);
-      return next;
-    });
+    pending.move?.takeBack();
+    showItem(itemId);
   };
 
-  /** Hides the item now and deletes it once the undo window passes. */
-  const hideItem = (item: PlanItem) => {
-    const itemId = item.id;
-    setPendingDeleteIds((current) => new Set(current).add(itemId));
-    const toastId = toast(`Removed “${item.title || "Untitled item"}”`, {
+  /**
+   * Hides the item, and any rows it takes along, now and deletes them once the undo window
+   * passes. With `to`, its song is put on that plan first, and stays here if it can't be.
+   */
+  const hideItem = (
+    item: PlanItem,
+    { to, along = [] }: { to?: SongMove; along?: readonly PlanItem[] } = {}
+  ) => {
+    const { song } = item;
+    const rows = [item, ...along];
+    const move =
+      to === undefined || song === null
+        ? null
+        : moveSongToSet(queryClient, to, { ...item, song });
+    const bringBack = () => {
+      history.forgetRestore(item.id);
+      for (const { id } of rows) {
+        restoreItem(id);
+      }
+    };
+    setPendingDeleteIds(
+      (current) => new Set([...current, ...rows.map(({ id }) => id)])
+    );
+    const toastId = toast(removalMessage(item, along.length, to), {
       duration: DELETE_UNDO_WINDOW_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          history.forgetRestore(itemId);
-          restoreItem(itemId);
-        },
-      },
+      action: { label: "Undo", onClick: bringBack },
     });
-    pendingDeletes.current.set(itemId, {
-      item,
-      toastId,
-      timer: setTimeout(() => {
-        void commitDelete(itemId);
-      }, DELETE_UNDO_WINDOW_MS),
+    for (const row of rows) {
+      pendingDeletes.current.set(row.id, {
+        item: row,
+        toastId,
+        move,
+        timer: setTimeout(() => {
+          void commitDelete(row.id);
+        }, DELETE_UNDO_WINDOW_MS),
+      });
+    }
+    if (move !== null) {
+      void (async () => {
+        if (!(await move.saved)) {
+          bringBack();
+        }
+      })();
+    }
+  };
+
+  /** The rows still on the plan, without any whose save hasn't answered. */
+  const savedRows = (itemIds: readonly string[]) => {
+    const wanted = new Set(itemIds);
+    return items.filter(({ id }) => wanted.has(id) && !isOptimisticItemId(id));
+  };
+
+  /** Takes an item off, and with a header the rows named, as one change. */
+  const removeItem = (itemId: string, removedWith: readonly string[] = []) => {
+    const [item] = savedRows([itemId]);
+    if (item === undefined) {
+      return;
+    }
+    hideItem(item, { along: savedRows(removedWith) });
+    history.record({
+      kind: "restore",
+      itemId,
+      ...(removedWith.length === 0 ? undefined : { removedWith }),
     });
   };
 
-  const removeItem = (itemId: string) => {
+  /** Puts a second one under a row, or under its section for a header with the rows named. */
+  const duplicateItem = async (itemId: string, along: readonly string[]) => {
+    const rows = savedRows([itemId, ...along]).map((item) => ({
+      item,
+      optimisticItemId: `optimistic-copy-${crypto.randomUUID()}`,
+    }));
+    const [first] = rows;
+    const last = rows.at(-1);
+    if (first?.item.id !== itemId || last === undefined) {
+      return;
+    }
+    await commitPendingDeletes();
+    onItemAdded?.(first.optimisticItemId, "copy");
+    await copyRows({ rows, afterItemId: last.item.id });
+  };
+
+  /** Takes a song to another plan, with its key, arrangement, details and team notes. */
+  const moveSong = (itemId: string, to: SongMove) => {
     const item = items.find((candidate) => candidate.id === itemId);
     if (item === undefined || isOptimisticItemId(itemId)) {
       return;
     }
-    hideItem(item);
-    history.record({ kind: "restore", itemId });
+    hideItem(item, { to });
+    history.record({ kind: "restore", itemId, to });
   };
 
   // Closing the tab, or leaving the app on a phone, can end the page before the timer does.
@@ -588,11 +714,15 @@ export const usePlanTabController = ({
           current?.filter((item) => !deletes.has(item.id))
         );
       }
-      for (const { item, timer, toastId } of deletes.values()) {
+      for (const { item, timer, toastId, move } of deletes.values()) {
         clearTimeout(timer);
         toast.dismiss(toastId);
         if (isNonEmptyString(serviceTypeId) && isNonEmptyString(planId)) {
           void (async () => {
+            if (move !== null && !(await move.saved)) {
+              void queryClient.invalidateQueries({ queryKey: itemsKey });
+              return;
+            }
             try {
               await productClient.run((api) =>
                 api.planItems.delete({
@@ -738,6 +868,65 @@ export const usePlanTabController = ({
   };
   const updateItemMutation = useMutation(updateItemOptions);
 
+  const swapSongMutation = useMutation<
+    PlanItem,
+    Error,
+    { item: PlanItem; to: PlannedSong },
+    { snapshot: PlanItemsOptimisticSnapshot | undefined }
+  >({
+    mutationKey: queryKey,
+    scope: mutationScope,
+    mutationFn: async ({ item, to }) => {
+      if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+        throw new Error("A service type and plan must be selected.");
+      }
+      return await savePlannedSong({ serviceTypeId, planId }, item.id, to);
+    },
+    onMutate: async ({ item, to }) => {
+      setPendingItemId(item.id);
+      await queryClient.cancelQueries({ queryKey });
+      return {
+        snapshot: applyPlanItemsOptimisticUpdate(
+          queryClient,
+          queryKey,
+          (current) =>
+            current.map((candidate) =>
+              candidate.id === item.id ? { ...candidate, ...to } : candidate
+            )
+        ),
+      };
+    },
+    onSuccess: (updatedItem) => {
+      changePlanItems(queryClient, queryKey, (current = EMPTY_PLAN_ITEMS) =>
+        replacePlanItem(current, updatedItem)
+      );
+    },
+    onError: (error, _input, context) => {
+      restorePlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
+      toast.error(failureMessage(error, "Couldn’t swap the song."));
+    },
+    onSettled: (_result, error, { item, to }, context) => {
+      discardPlanItemsSnapshot(queryClient, queryKey, context?.snapshot);
+      setPendingItemId(null);
+      settlePlanItems(
+        {
+          kind: "item",
+          songIds: [...(item.song === null ? [] : [item.song.id]), to.song.id],
+          filesChanged: true,
+        },
+        error
+      );
+    },
+  });
+
+  const writeSong = async (itemId: string, to: PlannedSong) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item !== undefined) {
+      await commitPendingDeletes();
+      await swapSongMutation.mutateAsync({ item, to });
+    }
+  };
+
   const writeEdit = async (edit: PlanItemEdit) => {
     await commitPendingDeletes();
     await updateItemMutation.mutateAsync(edit);
@@ -745,6 +934,16 @@ export const usePlanTabController = ({
   const setNote = async (input: SetNoteInput) => {
     await commitPendingDeletes();
     await writeNote(input);
+  };
+
+  const setOrder = async (input: SetOrderInput) => {
+    await commitPendingDeletes();
+    await writeOrder(input);
+  };
+
+  const setLeader = async (input: SetLeaderInput) => {
+    await commitPendingDeletes();
+    await writeLeader(input);
   };
 
   /** Saves a change that `inverse` takes back; a refused change leaves nothing to undo. */
@@ -763,7 +962,8 @@ export const usePlanTabController = ({
 
   const reorderUndoably = async (
     nextItems: PlanItem[],
-    movedItemId: string
+    movedItemId: string,
+    movedWith?: readonly string[]
   ) => {
     if (planItemsHaveSameOrder(items, nextItems)) {
       return;
@@ -773,6 +973,7 @@ export const usePlanTabController = ({
         kind: "move",
         itemId: movedItemId,
         order: items.map((item) => item.id),
+        movedWith,
       },
       async () => {
         await reorderTo(nextItems);
@@ -784,7 +985,9 @@ export const usePlanTabController = ({
   const applyChange = async (change: PlanChange) => {
     switch (change.kind) {
       case "move": {
-        await reorderTo(returnPlanItem(items, change.itemId, change.order));
+        await reorderTo(
+          returnPlanItem(items, change.itemId, change.order, change.movedWith)
+        );
         return;
       }
       case "edit": {
@@ -795,14 +998,31 @@ export const usePlanTabController = ({
         await setNote(change.note);
         return;
       }
+      case "song": {
+        await writeSong(change.itemId, change.to);
+        return;
+      }
+      case "order": {
+        await setOrder(change);
+        return;
+      }
+      case "leader": {
+        await setLeader(change);
+        return;
+      }
       case "restore": {
-        restoreItem(change.itemId);
+        for (const id of [change.itemId, ...(change.removedWith ?? [])]) {
+          restoreItem(id);
+        }
         return;
       }
       case "remove": {
         const item = items.find((candidate) => candidate.id === change.itemId);
         if (item !== undefined) {
-          hideItem(item);
+          hideItem(item, {
+            to: change.to,
+            along: savedRows(change.removedWith ?? []),
+          });
         }
         return;
       }
@@ -848,6 +1068,61 @@ export const usePlanTabController = ({
     });
   };
 
+  /** Adds a written list's songs after a row, in the list's order. */
+  const addSongList = async (
+    songs: readonly ListedSong[],
+    insertion: PlanInsertion | undefined
+  ) => {
+    if (!isNonEmptyString(serviceTypeId) || !isNonEmptyString(planId)) {
+      return;
+    }
+    await commitPendingDeletes();
+    addSongsToSet(
+      queryClient,
+      {
+        serviceTypeId,
+        planId,
+        timeId: null,
+        afterItemId: insertion?.afterItemId,
+      },
+      "this plan",
+      songs.map(songFromList),
+      (added) => {
+        for (const { id } of added) {
+          history.record({ kind: "remove", itemId: id });
+        }
+      }
+    );
+  };
+
+  /** Puts a song in an item's place, with the arrangement and key it was last used with. */
+  const swapSong = async (
+    itemId: string,
+    song: SongCatalogEntry,
+    isNew: boolean
+  ) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    const from = item === undefined ? null : plannedSongOf(item);
+    if (
+      from === null ||
+      from.song.id === song.id ||
+      !isNonEmptyString(serviceTypeId)
+    ) {
+      return;
+    }
+    if (isNew) {
+      // As when adding it: nothing has loaded its arrangement yet.
+      await prefetchSongOptions(song.id);
+    }
+    const options =
+      queryClient.getQueryData<SongOptionSet | null>(
+        createSongOptionsQueryOptions(song.id, serviceTypeId).queryKey
+      ) ?? null;
+    await writeUndoable({ kind: "song", itemId, to: from }, async () => {
+      await writeSong(itemId, suggestedPlannedSong(song, options));
+    });
+  };
+
   return {
     items,
     canUndo,
@@ -858,6 +1133,29 @@ export const usePlanTabController = ({
         { kind: "note", note: { ...input, content: noteContent(item, input) } },
         async () => {
           await setNote(input);
+        }
+      );
+    },
+    handleSetOrder: async ({ itemId, order }: SetOrderInput) => {
+      const item = items.find((candidate) => candidate.id === itemId);
+      const before = item === undefined ? [] : playedSequence(item);
+      if (before.length === 0) {
+        // Planning Center can't go back to no order at all.
+        await setOrder({ itemId, order });
+        return;
+      }
+      await writeUndoable(
+        { kind: "order", itemId, songId: item?.song?.id, order: before },
+        async () => {
+          await setOrder({ itemId, order });
+        }
+      );
+    },
+    handleSetLeader: async ({ itemId, leader, leads }: SetLeaderInput) => {
+      await writeUndoable(
+        { kind: "leader", itemId, leader, leads: !leads },
+        async () => {
+          await setLeader({ itemId, leader, leads });
         }
       );
     },
@@ -882,12 +1180,28 @@ export const usePlanTabController = ({
       });
     },
     addSongToPlan,
+    addSongList,
+    swapSong,
+    duplicateItem,
     removeItem,
-    reorderItems: async (nextItems: PlanItem[], movedItemId: string) => {
-      await reorderUndoably(nextItems, movedItemId);
+    moveSong,
+    reorderItems: async (
+      nextItems: PlanItem[],
+      movedItemId: string,
+      movedWith: readonly string[]
+    ) => {
+      await reorderUndoably(nextItems, movedItemId, movedWith);
     },
-    moveItem: async (itemId: string, offset: -1 | 1) => {
-      await reorderUndoably(shiftPlanItem(items, itemId, offset), itemId);
+    /** Moves neighboring rows one place, as one change. */
+    moveRows: async (rowIds: readonly string[], offset: -1 | 1) => {
+      const [itemId, ...along] = rowIds;
+      if (itemId !== undefined) {
+        await reorderUndoably(
+          shiftPlanRows(items, rowIds, offset),
+          itemId,
+          along
+        );
+      }
     },
     getItemIntentProps,
     saveItem: async (input: PlanItemEdit) => {

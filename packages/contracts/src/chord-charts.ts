@@ -37,3 +37,21 @@ export const CHORD_CHART_CHORD_COLORS = [
   "Purple",
   "Red",
 ] as const;
+/** Time signatures Services offers for an arrangement. */
+export const ARRANGEMENT_METERS = [
+  "2/2",
+  "2/4",
+  "3/2",
+  "3/4",
+  "4/2",
+  "4/4",
+  "5/4",
+  "6/4",
+  "3/8",
+  "6/8",
+  "7/4",
+  "7/8",
+  "9/8",
+  "12/4",
+  "12/8",
+] as const;

@@ -52,6 +52,28 @@ export const positionIdsOf = (
 const needsSomeone = (position: TeamPosition): boolean =>
   allOpenSlots(position) > 0 || (position.declinedPeople ?? []).length > 0;
 
+const isOnPlan = (
+  positions: readonly TeamPosition[],
+  personId: string
+): boolean =>
+  positions.some((position) =>
+    (position.filledPeople ?? []).some((person) => person.personId === personId)
+  );
+
+/** Whether they could have a filled spot: on that position's roster, and not on the plan yet. */
+export const canTakeOver = (
+  groups: readonly TeamPositionGroup[],
+  position: TeamPosition,
+  personId: string,
+  positionIds: ReadonlySet<string>
+): boolean =>
+  positionIds.has(position.id) &&
+  usesRoster(position) &&
+  !isOnPlan(
+    groups.flatMap((group) => group.positions),
+    personId
+  );
+
 /** The open positions on one plan they could take; none once they are on that plan. */
 export const openingsFor = (
   groups: readonly TeamPositionGroup[],
@@ -59,10 +81,7 @@ export const openingsFor = (
   positionIds: ReadonlySet<string>
 ): TeamPosition[] => {
   const positions = groups.flatMap((group) => group.positions);
-  const isOnPlan = positions.some((position) =>
-    (position.filledPeople ?? []).some((person) => person.personId === personId)
-  );
-  return isOnPlan
+  return isOnPlan(positions, personId)
     ? []
     : positions.filter(
         (position) =>

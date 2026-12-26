@@ -1,4 +1,5 @@
 import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
+import { songsDoneLabel } from "@pcobooster/planning-center-models/songs-done";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
 import {
   ActivityIndicator,
@@ -20,6 +21,7 @@ import type {
   CandidatePresentation,
   TirednessPresentation,
 } from "./presentation";
+import type { SongsDone } from "./use-songs-done";
 
 const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, paddingVertical: 14 },
@@ -112,6 +114,7 @@ export const TirednessMeter = ({
 interface CandidateRowProps {
   person: PersonWithAvailability;
   presentation: CandidatePresentation;
+  songsDone: SongsDone;
   date: Date;
   zone: string;
   history: boolean;
@@ -163,12 +166,17 @@ const CandidateFacts = ({
 const CandidateIdentity = ({
   person,
   presentation,
+  songsDone,
   selected,
   onDetails,
 }: Pick<
   CandidateRowProps,
-  "person" | "presentation" | "selected" | "onDetails"
+  "person" | "presentation" | "selected" | "songsDone" | "onDetails"
 >) => {
+  const songs =
+    songsDone === null || songsDone === "unread"
+      ? null
+      : songsDoneLabel(songsDone);
   const unavailable = unavailableOf(presentation);
   const stacked = useIsAccessibilitySize();
   return (
@@ -176,6 +184,7 @@ const CandidateIdentity = ({
       accessibilityRole="button"
       accessibilityLabel={person.fullName}
       accessibilityState={{ selected }}
+      accessibilityValue={songs === null ? undefined : { text: songs }}
       accessibilityHint="Shows their history and ranking"
       onPress={onDetails}
       style={stacked ? styles.identityStacked : styles.identity}
@@ -199,6 +208,12 @@ const CandidateIdentity = ({
         >
           {person.fullName}
         </AppText>
+        {/* Its line is there while the count is read, so the rows below don't move. */}
+        {songsDone === null ? null : (
+          <AppText font="meta" color={colors.inkSecondary} tabular>
+            {songs ?? " "}
+          </AppText>
+        )}
         <CandidateFacts presentation={presentation} />
       </View>
     </Pressable>
@@ -217,7 +232,10 @@ const CandidateAction = ({
   busy,
   onAdd,
   onStatus,
-}: Omit<CandidateRowProps, "date" | "zone" | "history" | "onDetails">) => {
+}: Omit<
+  CandidateRowProps,
+  "date" | "zone" | "history" | "songsDone" | "onDetails"
+>) => {
   if (presentation.scheduled) {
     const status = presentation.status ?? "pending";
     return (
@@ -314,6 +332,7 @@ export const CandidateRow = (props: CandidateRowProps) => {
         <CandidateIdentity
           person={person}
           presentation={presentation}
+          songsDone={props.songsDone}
           selected={props.selected}
           onDetails={onDetails}
         />
