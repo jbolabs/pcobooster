@@ -101,10 +101,9 @@ export const WeeksDrag = ({
   children: ReactNode;
 }) => {
   const [dragged, setDragged] = useState<DraggedPerson | null>(null);
-  const mouse = useSensor(MouseSensor, {
-    activationConstraint: { distance: 6 },
-  });
-  const sensors = useSensors(disabled ? null : mouse);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } })
+  );
   const value = useMemo(
     () => ({
       serviceTypeId,
@@ -128,7 +127,9 @@ export const WeeksDrag = ({
       onDragCancel={stop}
       onDragEnd={stop}
     >
-      <WeeksDragContext value={value}>{children}</WeeksDragContext>
+      <WeeksDragContext value={disabled ? null : value}>
+        {children}
+      </WeeksDragContext>
       <DragOverlay zIndex={60} dropAnimation={null}>
         {dragged === null ? null : (
           <div className="bg-popover flex min-h-10 w-fit cursor-grabbing items-center gap-2 rounded-lg px-1.5 py-1 shadow-lg">
@@ -225,6 +226,7 @@ export const DraggablePerson = ({
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id,
     disabled:
+      state === null ||
       !isNonEmptyString(personId) ||
       !isSavedPlanPersonId(planPersonId) ||
       !canReplaceOn({ dateKey: spot.week.dateKey, position: spot.position }),
