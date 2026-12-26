@@ -199,6 +199,7 @@ const charts: Step = {
       api.chordCharts.updateDetails({
         params,
         payload: {
+          name: "Acoustic",
           bpm: 68.5,
           meter: "6/8",
           length: 275,
@@ -213,7 +214,16 @@ const charts: Step = {
     const key = await app.run((api) =>
       api.chordCharts.addKey({ params, payload: { startingKey: "Bb" } })
     );
+    const named = await app.run((api) =>
+      api.chordCharts.renameKey({
+        params: { ...params, keyId: key.id },
+        payload: { name: "Jordan" },
+      })
+    );
+    expectSame(named.name, "Jordan", "Key’s name");
+    expectSame(named.startingKey, "Bb", "Key after naming it");
     const timed = required(await church.get(path), "arrangement");
+    expectSame(timed.attributes.name, "Acoustic", "Arrangement’s name");
     expectSame(timed.attributes.bpm, 68.5, "Tempo");
     expectSame(timed.attributes.meter, "6/8", "Meter");
     expectSame(

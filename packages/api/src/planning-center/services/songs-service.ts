@@ -182,6 +182,23 @@ export class PlanningCenterSongsService {
       .pipe(Effect.map((response) => response.data));
   }
 
+  updateKey(
+    songId: string,
+    arrangementId: string,
+    keyId: string,
+    attributes: JsonObject
+  ): Effect.Effect<PCResource, PlanningCenterError> {
+    return this.core
+      .fetch(
+        `/services/v2/songs/${songId}/arrangements/${arrangementId}/keys/${keyId}`,
+        {
+          method: "PATCH",
+          body: { data: { type: "Key", id: keyId, attributes } },
+        }
+      )
+      .pipe(Effect.map((response) => response.data));
+  }
+
   createArrangement(
     songId: string,
     attributes: JsonObject

@@ -27,16 +27,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { PageShell } from "@/components/page-shell";
-import { AddKeyButton } from "@/components/songs/add-key-button";
 import { AddToPlanButton } from "@/components/songs/add-to-plan-button";
+import { ArrangementControls } from "@/components/songs/arrangement-controls";
 import { ArrangementStats } from "@/components/songs/arrangement-stats";
 import { ChordChartCreateDialog } from "@/components/songs/chord-chart-create-dialog";
 import { ClickButton } from "@/components/songs/click-button";
-import {
-  ArrangementPicker,
-  KeyTabs,
-  useSongSelection,
-} from "@/components/songs/song-arrangement-controls";
+import { useSongSelection } from "@/components/songs/song-arrangement-controls";
 import {
   PlanningCenterLink,
   RowGroup,
@@ -297,27 +293,13 @@ const SongBody = ({
   return (
     <>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
-        <ArrangementPicker
-          arrangements={selection.arrangements}
+        <ArrangementControls
+          songId={song.id}
+          selection={selection}
           arrangement={arrangement}
           onShow={show}
           onCreate={onCreate}
         />
-        <KeyTabs
-          arrangement={arrangement}
-          keyId={chartKey?.id ?? null}
-          onShow={show}
-        />
-        {onCreate === undefined || arrangement.archived ? null : (
-          <AddKeyButton
-            key={arrangement.id}
-            songId={song.id}
-            arrangement={arrangement}
-            onAdded={(added) => {
-              show({ arrangement: arrangement.id, key: added.id });
-            }}
-          />
-        )}
         <div className="max-md:hidden">{clickButton}</div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 md:hidden">

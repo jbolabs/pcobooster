@@ -5,6 +5,7 @@ import {
   commitChordChartUpdate,
   bytesToBase64,
   createChordChartSong,
+  nameArrangementKey,
   getChordChartPdf,
   getChordChartSong,
   prepareChordChartUpdate,
@@ -91,6 +92,14 @@ const createSongs = () => {
     createKey: vi.fn<ChordChartSongsService["createKey"]>(
       (_songId, _arrangementId, attributes) =>
         Effect.succeed({ id: "key-2", type: "Key", attributes })
+    ),
+    updateKey: vi.fn<ChordChartSongsService["updateKey"]>(
+      (_songId, _arrangementId, keyId, attributes) =>
+        Effect.succeed({
+          id: keyId,
+          type: "Key",
+          attributes: { starting_key: "A", ending_key: "A", ...attributes },
+        })
     ),
     createSong: vi.fn<ChordChartSongsService["createSong"]>((attributes) =>
       Effect.succeed({ id: "song-2", type: "Song", attributes })
@@ -398,6 +407,24 @@ describe(updateSongDetails, () => {
       "song-1",
       { author: "", copyright: "2026 Example" },
     ]);
+  });
+});
+
+describe(nameArrangementKey, () => {
+  it.each([
+    { name: "Jordan’s key", shown: "Jordan’s key" },
+    { name: "", shown: "A" },
+  ])("answers with the key named “$shown”", async ({ name, shown }) => {
+    const named = await Effect.runPromise(
+      nameArrangementKey({ ...target, keyId: "key-7", name }, createSongs())
+    );
+
+    expect(named).toStrictEqual({
+      id: "key-7",
+      name: shown,
+      startingKey: "A",
+      endingKey: "A",
+    });
   });
 });
 

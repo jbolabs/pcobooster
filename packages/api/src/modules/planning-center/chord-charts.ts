@@ -20,6 +20,7 @@ import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type {
   ArrangementDetailsInput,
   ArrangementKeyInput,
+  ArrangementKeyNameInput,
   ChordChartArrangement,
   ChordChartCreateInput,
   ChordChartLayout,
@@ -54,6 +55,7 @@ export type ChordChartSongsService = Pick<
   | "updateArrangement"
   | "createArrangement"
   | "createKey"
+  | "updateKey"
   | "createSong"
   | "openChartAttachment"
 >;
@@ -326,6 +328,15 @@ export const addArrangementKey = (
 ): Effect.Effect<KeyOption, PlanningCenterError> =>
   Effect.map(
     songs.createKey(songId, arrangementId, { starting_key: startingKey }),
+    normalizeKeyOption
+  );
+
+export const nameArrangementKey = (
+  { songId, arrangementId, keyId, name }: ArrangementKeyNameInput,
+  songs: Pick<ChordChartSongsService, "updateKey">
+): Effect.Effect<KeyOption, PlanningCenterError> =>
+  Effect.map(
+    songs.updateKey(songId, arrangementId, keyId, { name }),
     normalizeKeyOption
   );
 

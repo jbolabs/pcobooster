@@ -69,7 +69,7 @@ export const rememberWrittenArrangement = (
 };
 
 /** The same after a key was added, whose files (its chart) Planning Center makes too. */
-export const rememberAddedKey = (
+export const rememberWrittenKey = (
   queryClient: QueryClient,
   songId: string,
   arrangementId: string,
@@ -81,7 +81,9 @@ export const rememberAddedKey = (
   if (arrangement !== undefined) {
     rememberWrittenArrangement(queryClient, songId, {
       ...arrangement,
-      keys: [...arrangement.keys, key],
+      keys: arrangement.keys.some(({ id }) => id === key.id)
+        ? arrangement.keys.map((other) => (other.id === key.id ? key : other))
+        : [...arrangement.keys, key],
     });
   }
   // Its other keys, and the version a chart edit starts from, may have changed with it.

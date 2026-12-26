@@ -114,10 +114,20 @@ export const chordChartUpdateInputSchema = Schema.Struct({
 /** Services holds up to 24 hours. */
 const MAX_LENGTH_SECONDS = 86_400;
 
-/** An arrangement's numbers and notes; only the ones sent change. */
+/** Services' own limits. */
+export const ARRANGEMENT_NAME_MAX_LENGTH = 100;
+export const KEY_NAME_MAX_LENGTH = 255;
+
+/** An arrangement's name, numbers and notes; only the ones sent change. */
 export const arrangementDetailsInputSchema = Schema.Struct({
   songId: requiredId,
   arrangementId: requiredId,
+  name: Schema.optional(
+    Schema.Trim.check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(ARRANGEMENT_NAME_MAX_LENGTH)
+    )
+  ),
   /** Services can't clear a tempo or meter once set. */
   bpm: Schema.optional(finiteNumber.check(Schema.isGreaterThan(0))),
   meter: Schema.optional(Schema.Literals(ARRANGEMENT_METERS)),
@@ -167,6 +177,14 @@ export const arrangementKeyInputSchema = Schema.Struct({
   arrangementId: requiredId,
   /** The key the song starts and ends in, such as "Bb" or "F#m". */
   startingKey: requiredId,
+});
+
+export const arrangementKeyNameInputSchema = Schema.Struct({
+  songId: requiredId,
+  arrangementId: requiredId,
+  keyId: requiredId,
+  /** Such as the singer it is for; empty clears it. */
+  name: Schema.Trim.check(Schema.isMaxLength(KEY_NAME_MAX_LENGTH)),
 });
 
 export const chordChartCreateInputSchema = Schema.Struct({
@@ -259,6 +277,16 @@ export const chordCharts = planningCenterGroup(
     success: keyOptionSchema,
     feature: "chordCharts",
   }),
+  write.patch(
+    "renameKey",
+    "/songs/:songId/arrangements/:arrangementId/keys/:keyId",
+    {
+      params: Struct.omit(arrangementKeyNameInputSchema.fields, ["name"]),
+      payload: Struct.pick(arrangementKeyNameInputSchema.fields, ["name"]),
+      success: keyOptionSchema,
+      feature: "chordCharts",
+    }
+  ),
   write.post("create", "/songs/:songId/arrangements", {
     params: Struct.pick(chordChartCreateInputSchema.fields, ["songId"]),
     payload: Struct.omit(chordChartCreateInputSchema.fields, ["songId"]),
@@ -304,4 +332,5 @@ export type LyricsSearchResult = typeof lyricsSearchResultSchema.Type;
 export type LyricsSearchInput = typeof lyricsSearchInputSchema.Type;
 export type SongDetailsInput = typeof songDetailsInputSchema.Type;
 export type ArrangementDetailsInput = typeof arrangementDetailsInputSchema.Type;
+export type ArrangementKeyNameInput = typeof arrangementKeyNameInputSchema.Type;
 export type ArrangementKeyInput = typeof arrangementKeyInputSchema.Type;
