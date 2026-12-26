@@ -1,5 +1,4 @@
 import {
-  AiChat02Icon,
   ArrowDown01Icon,
   Calendar04Icon,
   CalendarUserIcon,
@@ -100,7 +99,6 @@ import {
   useAccountsQuery,
 } from "@/hooks/use-account-panel";
 import { useSongTitle } from "@/hooks/use-chord-chart-song";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { usePersonName } from "@/hooks/use-people-dashboard-person";
 import { usePlanParent } from "@/hooks/use-plan-parent";
 import { usePlanRoute } from "@/hooks/use-plan-route";
@@ -311,7 +309,6 @@ const SidebarAccountPanel = ({
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { openReview, restricted } = useAccessReview();
   const { startWelcome } = useOnboarding();
-  const assistantEnabled = useFeatureEnabled("assistant");
   const {
     data,
     demo,
@@ -450,16 +447,6 @@ const SidebarAccountPanel = ({
                 ) : null}
               </DropdownMenuItem>
             )}
-
-            {assistantEnabled && !demo ? (
-              <DropdownMenuItem render={<Link to="/connect" />}>
-                <SidebarNavIcon
-                  icon={AiChat02Icon}
-                  className="text-muted-foreground"
-                />
-                <span className="flex-1">AI assistants</span>
-              </DropdownMenuItem>
-            ) : null}
 
             <DropdownMenuItem
               onSelect={() => {

@@ -1,6 +1,5 @@
 import { useRender } from "@base-ui/react/use-render";
 import {
-  AiChat02Icon,
   BubbleChatEditIcon,
   HelpCircleIcon,
   LaptopIcon,
@@ -47,7 +46,6 @@ import {
   useAccountPanel,
   useAccountsQuery,
 } from "@/hooks/use-account-panel";
-import { useFeatureEnabled } from "@/hooks/use-feature-enabled";
 import { useSectionAccess } from "@/hooks/use-planning-center-access";
 import { getAppSection } from "@/lib/app-routes";
 import { ReplayMask } from "@/lib/replay-mask";
@@ -187,15 +185,10 @@ const AccountRow = ({
   });
 
 /**
- * Theme, getting started, sign out, and the profile row; feedback, access, switch account, and
- * assistants (behind their flag) unless demo.
+ * Theme, getting started, sign out, and the profile row; feedback, access, and switch account
+ * unless demo.
  */
-const accountItemCount = (demo: boolean, assistants: boolean): number => {
-  if (demo) {
-    return 4;
-  }
-  return assistants ? 8 : 7;
-};
+const accountItemCount = (demo: boolean): number => (demo ? 4 : 7);
 
 const MenuAccount = ({
   panel,
@@ -230,8 +223,7 @@ const MenuAccount = ({
   const guideIndex = startIndex + 1;
   const feedbackIndex = startIndex + 2;
   const accessIndex = startIndex + 3;
-  const assistantsShown = useFeatureEnabled("assistant") && !demo;
-  const switchIndex = accessIndex + (assistantsShown ? 2 : 1);
+  const switchIndex = accessIndex + 1;
   const signOutIndex = demo ? startIndex + 2 : switchIndex + 1;
   const row = (index: number, children: ReactNode) => (
     <MobileMenuItem as="div" index={index} count={itemCount}>
@@ -314,15 +306,6 @@ const MenuAccount = ({
               ) : null}
             </AccountRow>
           )}
-      {assistantsShown
-        ? row(
-            accessIndex + 1,
-            <AccountRow render={<Link to="/connect" />}>
-              <SidebarNavIcon icon={AiChat02Icon} />
-              AI assistants
-            </AccountRow>
-          )
-        : null}
       {demo
         ? null
         : row(
@@ -426,11 +409,9 @@ export const MobileHeader = ({
   const menu = useMobileMenu();
   const entries = useMenuEntries();
   const accountPanel = useAccountPanel();
-  const assistantEnabled = useFeatureEnabled("assistant");
   const { openPalette } = useCommandPalette();
   const navCount = entries.length + 1;
-  const itemCount =
-    navCount + accountItemCount(accountPanel.demo, assistantEnabled);
+  const itemCount = navCount + accountItemCount(accountPanel.demo);
   const router = useRouter();
   // The server may send the closed menu before it has the account. A page that hydrates later
   // would then disagree with it, and React would draw that whole page again.

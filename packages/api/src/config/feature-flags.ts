@@ -46,8 +46,8 @@ export const featureFlags = {
   assistant: {
     key: "assistant",
     description:
-      "Lets Claude or ChatGPT read a church's songs and plans through /mcp, and shows the Connect page. Production serves it only to targeted users. Managed by Alchemy; dashboard edits are overwritten on deploy.",
-    enabled: { local: true, preview: true, production: false },
+      "Lets Claude or ChatGPT read a church's songs and plans through /mcp, and shows the Connect page. Managed by Alchemy; dashboard edits are overwritten on deploy.",
+    enabled: { local: true, preview: true, production: true },
   },
 } as const satisfies Readonly<Record<FeatureFlagName, BooleanFeatureFlag>>;
 
