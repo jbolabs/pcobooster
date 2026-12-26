@@ -196,7 +196,9 @@ const TradeWeeksForm = ({
     >
       <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>Trade weeks</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>{teamName}</ResponsiveDialogDescription>
+        <ResponsiveDialogDescription>
+          {teamName}. Everyone who moves gets a new request.
+        </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
       {failure === null ? null : (
         <InlineRetry label="Couldn’t check who’s away." failure={failure} />
