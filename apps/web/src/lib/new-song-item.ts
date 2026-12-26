@@ -1,6 +1,7 @@
 import { clampPlanItemLength } from "@pcobooster/planning-center-models/plan-item-draft";
 import type { SungItem } from "@pcobooster/planning-center-models/recent-sets";
 import type {
+  PlanItem,
   SongCatalogEntry,
   SongOptionSet,
 } from "@pcobooster/planning-center-models/types";
@@ -69,3 +70,20 @@ export const movedSongItem = ({
   length: length === null ? null : clampPlanItemLength(length),
   customArrangementSequence,
 });
+
+/** Any row of a plan just as it is, for a second one beside it. */
+export const planItemAgain = (item: PlanItem) => {
+  const { song, servicePosition } = item;
+  if (song !== null) {
+    return { ...movedSongItem({ ...item, song }), servicePosition };
+  }
+  const { title, description, htmlDetails, itemType, length } = item;
+  return {
+    title,
+    description,
+    htmlDetails,
+    servicePosition,
+    itemType: itemType === "header" ? ("header" as const) : ("item" as const),
+    length: length === null ? undefined : clampPlanItemLength(length),
+  };
+};

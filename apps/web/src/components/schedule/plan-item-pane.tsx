@@ -38,6 +38,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   CalendarArrowUp,
+  CopyPlus,
   ChevronRight,
   ExternalLink,
   Music,
@@ -143,6 +144,8 @@ interface PlanItemPaneProps {
   onSwapSong: (itemId: string) => void;
   /** Take the song to another plan. */
   onMoveSong: (itemId: string, to: SongMove) => void;
+  /** Put a second one under it; a header takes its section along. */
+  onDuplicate: (itemId: string) => void;
   onRemove: (itemId: string) => void;
   /** What a header has under it, to take off with it; null without any. */
   section: { readonly handleRemove: () => void } | null;
@@ -240,8 +243,10 @@ const PaneHeader = ({
   refusedTitle,
   onSaveTitle,
   onSwapSong,
+  onDuplicate,
   onRemove,
   onClose,
+  section,
   inSheet,
   ...move
 }: Pick<
@@ -254,8 +259,10 @@ const PaneHeader = ({
   | "planDate"
   | "onSwapSong"
   | "onMoveSong"
+  | "onDuplicate"
   | "onRemove"
   | "onClose"
+  | "section"
 > & {
   refusedTitle: string | undefined;
   onSaveTitle: (title: string) => void;
@@ -367,6 +374,26 @@ const PaneHeader = ({
         ) : null}
         {canEdit ? (
           <HoverLabel
+            label={section === null ? "Duplicate" : "Duplicate section"}
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={
+                  section === null ? "Duplicate" : "Duplicate section"
+                }
+                onClick={() => {
+                  onDuplicate(item.id);
+                }}
+              />
+            }
+          >
+            <CopyPlus />
+          </HoverLabel>
+        ) : null}
+        {canEdit ? (
+          <HoverLabel
             label="Remove"
             trigger={
               <Button
@@ -407,6 +434,7 @@ const SheetActions = ({
   item,
   canEdit,
   onSwapSong,
+  onDuplicate,
   onRemove,
   section,
   ...move
@@ -419,6 +447,7 @@ const SheetActions = ({
   | "planDate"
   | "onSwapSong"
   | "onMoveSong"
+  | "onDuplicate"
   | "onRemove"
   | "section"
 >) => {
@@ -504,6 +533,19 @@ const SheetActions = ({
             serviceTypeId={move.serviceTypeId}
             planId={move.planId}
           />
+        ) : null}
+        {canEdit ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full"
+            onClick={() => {
+              onDuplicate(item.id);
+            }}
+          >
+            <CopyPlus />
+            {section === null ? "Duplicate" : "Duplicate section"}
+          </Button>
         ) : null}
         {canEdit ? (
           <Button
@@ -1055,6 +1097,7 @@ export const PlanItemPane = ({
   onChangeKey,
   onSwapSong,
   onMoveSong,
+  onDuplicate,
   onRemove,
   section,
   onOpenFile,
@@ -1111,8 +1154,10 @@ export const PlanItemPane = ({
         planDate={planDate}
         onSwapSong={onSwapSong}
         onMoveSong={onMoveSong}
+        onDuplicate={onDuplicate}
         onRemove={onRemove}
         onClose={onClose}
+        section={section}
         inSheet={inSheet}
       />
       <CardContent className="min-h-0 overflow-y-auto overscroll-contain">
@@ -1186,6 +1231,7 @@ export const PlanItemPane = ({
           planDate={planDate}
           onSwapSong={onSwapSong}
           onMoveSong={onMoveSong}
+          onDuplicate={onDuplicate}
           onRemove={onRemove}
           section={section}
         />

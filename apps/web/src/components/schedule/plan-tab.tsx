@@ -249,24 +249,42 @@ const useSelectedRow = () => {
   );
   // A header or item just added, whose title is selected so typing names it.
   const [titleFocusItemId, setTitleFocusItemId] = useState<string | null>(null);
+  const select = (itemId: string | null) => {
+    setSelectedItemId(itemId);
+    setTitleFocusItemId(null);
+  };
   return {
     selectedItemId,
     detailsOpen,
     setDetailsOpen,
     titleFocusItemId,
-    select: (itemId: string | null) => {
-      setSelectedItemId(itemId);
-      setTitleFocusItemId(null);
+    select,
+    openDetails: (itemId: string) => {
+      select(itemId);
+      setDetailsOpen(true);
     },
-    selectForNaming: (itemId: string) => {
-      setSelectedItemId(itemId);
-      setTitleFocusItemId(itemId);
-    },
-    /** Follows a new row to its saved id, unless something else was selected meanwhile. */
-    replace: (itemId: string, savedItemId: string) => {
-      setSelectedItemId((current) =>
-        current === itemId ? savedItemId : current
-      );
+    /** Selects a new row, then follows it to its saved id. */
+    showAdded: (
+      itemId: string,
+      kind: AddedPlanItemKind,
+      replacedItemId?: string
+    ) => {
+      if (replacedItemId === undefined) {
+        select(itemId);
+        if (kind === "copy") {
+          // Out of the way of the copy, which is next dragged to its place.
+          setDetailsOpen(false);
+        }
+      } else if (kind === "song" || kind === "copy") {
+        // Unless something else was selected meanwhile.
+        setSelectedItemId((current) =>
+          current === replacedItemId ? itemId : current
+        );
+      } else {
+        setSelectedItemId(itemId);
+        setTitleFocusItemId(itemId);
+        setDetailsOpen(true);
+      }
     },
   };
 };
@@ -308,15 +326,17 @@ const useSongPicker = (
 };
 
 /** Takes rows off the plan right away; the toast can bring them back. */
-const takingRowsOff = (
+const rowActions = (
   {
     items,
+    duplicateItem,
     removeItem,
     moveSong,
   }: Pick<
     ReturnType<typeof usePlanTabController>,
-    "items" | "removeItem" | "moveSong"
+    "items" | "duplicateItem" | "removeItem" | "moveSong"
   >,
+  isNewPress: () => boolean,
   onTakenOff: (itemId: string, neighborId: string | null) => void
 ) => {
   const takenOff = (itemId: string, along = 0) => {
@@ -325,6 +345,13 @@ const takingRowsOff = (
     onTakenOff(itemId, neighbor?.id ?? null);
   };
   return {
+    handleDuplicate: (itemId: string) => {
+      if (isNewPress()) {
+        runQuietly(async () => {
+          await duplicateItem(itemId, rowsUnder(items, itemId));
+        });
+      }
+    },
     handleRemove: (itemId: string) => {
       removeItem(itemId);
       takenOff(itemId);
@@ -602,24 +629,10 @@ export const PlanTab = ({
   const paneRef = useRef<HTMLElement>(null);
   const isNewPress = useDoubleClickGuard();
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const onItemAdded = (
-    itemId: string,
-    kind: AddedPlanItemKind,
-    replacedItemId?: string
-  ) => {
-    if (replacedItemId === undefined) {
-      select(itemId);
-    } else if (kind === "song") {
-      row.replace(replacedItemId, itemId);
-    } else {
-      row.selectForNaming(itemId);
-      setDetailsOpen(true);
-    }
-  };
   const controller = usePlanTabController({
     serviceTypeId,
     planId,
-    onItemAdded,
+    onItemAdded: row.showAdded,
   });
   const { items, isLoading, planItemsQuery, saveItem } = controller;
   const refused = useRefusedText();
@@ -649,10 +662,6 @@ export const PlanTab = ({
       focusRow(itemId);
     }
   };
-  const openDetails = (itemId: string) => {
-    select(itemId);
-    setDetailsOpen(true);
-  };
   const closeDetails = () => {
     blurWithin(paneRef.current);
     setDetailsOpen(false);
@@ -660,16 +669,14 @@ export const PlanTab = ({
       focusRow(selectedItemId);
     }
   };
-  const { handleRemove, handleMoveSong, sectionAt } = takingRowsOff(
-    controller,
-    (itemId, neighborId) => {
+  const { handleDuplicate, handleRemove, handleMoveSong, sectionAt } =
+    rowActions(controller, isNewPress, (itemId, neighborId) => {
       if (selectedItemId === itemId) {
         // Showing the neighbor's details would put its Remove button under a second tap.
         setDetailsOpen(false);
         selectAndFocus(neighborId);
       }
-    }
-  );
+    });
 
   const drag = usePlanBuilderDrag({
     items,
@@ -706,11 +713,12 @@ export const PlanTab = ({
       focusRow(itemId);
     },
     onToggleDetails: (itemId) => {
-      openDetails(itemId);
+      row.openDetails(itemId);
       requestAnimationFrame(() => {
         focusFirstControl(paneRef.current);
       });
     },
+    onDuplicate: handleDuplicate,
     onRemove: handleRemove,
     onAddSong: () => {
       openSongPicker();
@@ -734,7 +742,12 @@ export const PlanTab = ({
   });
 
   const handlers: PlanItemRowHandlers = {
-    onOpen: openDetails,
+    onOpen: (itemId) => {
+      // Duplicate closes the details, so a double tap's second half lands on a row.
+      if (isNewPress()) {
+        row.openDetails(itemId);
+      }
+    },
     onRemove: (itemId) => {
       // The next row slides under the pointer, so a double click must not take it too.
       if (isNewPress()) {
@@ -788,6 +801,7 @@ export const PlanTab = ({
         }}
         onSwapSong={openSongPicker}
         onMoveSong={handleMoveSong}
+        onDuplicate={handleDuplicate}
         onRemove={handleRemove}
         section={sectionAt(detailItem.id)}
         onOpenFile={fileDialog.openFor(detailItem.id)}

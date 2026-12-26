@@ -49,6 +49,7 @@ import {
   songFromList,
 } from "@/hooks/use-add-songs-to-set";
 import type { ListedSong, StartedMove } from "@/hooks/use-add-songs-to-set";
+import { useDuplicatePlanRows } from "@/hooks/use-duplicate-plan-rows";
 import { useIntentPrefetch } from "@/hooks/use-intent-prefetch";
 import { usePrefetchPlanFiles } from "@/hooks/use-plan-files";
 import { usePlanItems } from "@/hooks/use-plan-items";
@@ -95,7 +96,7 @@ import { savePlanItemEdit, savePlannedSong } from "@/lib/save-plan-item-edit";
 import { forgetOwnRemoval, rememberOwnRemoval } from "@/lib/seen-songs";
 import { productClient } from "@/product-client";
 
-export type AddedPlanItemKind = "song" | "header" | "item";
+export type AddedPlanItemKind = "song" | "header" | "item" | "copy";
 
 interface UsePlanTabControllerArgs {
   serviceTypeId: string | null;
@@ -465,6 +466,24 @@ export const usePlanTabController = ({
     },
   });
 
+  const { mutateAsync: copyRows } = useDuplicatePlanRows(
+    serviceTypeId,
+    planId,
+    ([first, ...along], [firstRow]) => {
+      if (first === undefined || firstRow === undefined) {
+        return;
+      }
+      history.record({
+        kind: "remove",
+        itemId: first.id,
+        ...(along.length === 0
+          ? undefined
+          : { removedWith: along.map(({ id }) => id) }),
+      });
+      onItemAdded?.(first.id, "copy", firstRow.optimisticItemId);
+    }
+  );
+
   const cachedItems = (): readonly PlanItem[] =>
     queryClient.getQueryData<PlanItem[]>(queryKey) ?? [];
 
@@ -631,6 +650,22 @@ export const usePlanTabController = ({
       itemId,
       ...(removedWith.length === 0 ? undefined : { removedWith }),
     });
+  };
+
+  /** Puts a second one under a row, or under its section for a header with the rows named. */
+  const duplicateItem = async (itemId: string, along: readonly string[]) => {
+    const rows = savedRows([itemId, ...along]).map((item) => ({
+      item,
+      optimisticItemId: `optimistic-copy-${crypto.randomUUID()}`,
+    }));
+    const [first] = rows;
+    const last = rows.at(-1);
+    if (first?.item.id !== itemId || last === undefined) {
+      return;
+    }
+    await commitPendingDeletes();
+    onItemAdded?.(first.optimisticItemId, "copy");
+    await copyRows({ rows, afterItemId: last.item.id });
   };
 
   /** Takes a song to another plan, with its key, arrangement, details and team notes. */
@@ -1119,6 +1154,7 @@ export const usePlanTabController = ({
     addSongToPlan,
     addSongList,
     swapSong,
+    duplicateItem,
     removeItem,
     moveSong,
     reorderItems: async (
