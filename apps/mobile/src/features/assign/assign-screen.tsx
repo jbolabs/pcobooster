@@ -96,7 +96,7 @@ const AssignLoaded = (props: Parameters<typeof useAssignModel>[0]) => {
   if (model === null) {
     return (
       <EmptyState
-        title="No slots found"
+        title="Position not found"
         artwork="plan"
         description="This plan has no team positions yet."
       />

@@ -1,5 +1,9 @@
 import { buildScheduleDays } from "@pcobooster/planning-center-models/schedule-days";
-import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
+import type { TeamTiredness } from "@pcobooster/planning-center-models/tiredness";
+import type {
+  PersonWithAvailability,
+  TeamPosition,
+} from "@pcobooster/planning-center-models/types";
 import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
@@ -17,6 +21,7 @@ import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { ScheduleStatus } from "../../design/status";
+import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
 import { ReadStatus } from "../plan/read-status";
 import { filled } from "../plan/roster";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
@@ -28,6 +33,7 @@ import { DayDates } from "./day-bars";
 import {
   candidatePresentation,
   emptyCandidatesMessage,
+  openFacts,
   someoneElseDisabledReason,
 } from "./presentation";
 import { OffRosterRow, SlotStepper, SomeoneElseRow } from "./slot-rows";
@@ -58,6 +64,8 @@ const styles = StyleSheet.create({
     rowGap: 4,
     alignItems: "center",
   },
+  /** At the largest text sizes, so what follows wraps under it. */
+  ownRow: { width: "100%" },
   dates: { paddingHorizontal: 16, marginTop: -6, marginBottom: 6 },
   selected: { backgroundColor: colors.surfaceHighlight },
   error: {
@@ -178,6 +186,34 @@ const CandidateListRow = ({
   );
 };
 
+/** Under "Add someone": spots open here, counted as Lineup counts them, and who is worn out. */
+const SlotFacts = ({
+  position,
+  tiredness: { tired, measured, wornOut },
+}: {
+  position: TeamPosition;
+  tiredness: TeamTiredness;
+}) => {
+  const facts = openFacts(position);
+  if (facts.length === 0 && tired === 0) {
+    return null;
+  }
+  return (
+    <AppText font="meta" tabular color={colors.inkSecondary}>
+      {facts.join(" · ")}
+      {facts.length > 0 && tired > 0 ? " · " : null}
+      {tired === 0 ? null : (
+        <AppText
+          font="meta"
+          color={wornOut ? colors.statusDeclinedText : colors.inkSecondary}
+        >
+          {`${tired} of ${measured} tired`}
+        </AppText>
+      )}
+    </AppText>
+  );
+};
+
 /**
  * The candidate list for the open position (Swift `AssignCandidateList`): Scheduled (on the
  * slot, then off-roster people; left out while empty), Add someone (ending with Someone else), and
@@ -193,6 +229,7 @@ export const AssignList = ({
 }) => {
   const { slot, candidates, canSchedule, refresh } = model;
   const filledCount = filled(slot.position);
+  const isAccessibilitySize = useIsAccessibilitySize();
   const stepper = (
     <SlotStepper slot={slot} writer={model.writer} canSchedule={canSchedule} />
   );
@@ -296,20 +333,13 @@ export const AssignList = ({
           )}
           <View>
             <View style={styles.header}>
-              <SectionHeader title="Add someone" />
-              {model.tiredness.tired === 0 ? null : (
-                <AppText
-                  font="meta"
-                  tabular
-                  color={
-                    model.tiredness.wornOut
-                      ? colors.statusDeclinedText
-                      : colors.inkSecondary
-                  }
-                >
-                  {`${model.tiredness.tired} of ${model.tiredness.measured} tired`}
-                </AppText>
-              )}
+              <View style={isAccessibilitySize ? styles.ownRow : { flex: 1 }}>
+                <SectionHeader title="Add someone" />
+                <SlotFacts
+                  position={slot.position}
+                  tiredness={model.tiredness}
+                />
+              </View>
               {filledCount === 0 ? stepper : null}
             </View>
             {dates}

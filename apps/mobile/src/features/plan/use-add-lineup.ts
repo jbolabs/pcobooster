@@ -59,7 +59,7 @@ const useOfferLineupUndo = () => {
   return async (added: readonly AddedPerson[]) => {
     const held = new HeldWrite();
     offerUndo(
-      `Added ${added.length} ${added.length === 1 ? "person" : "people"}`,
+      `Filled ${added.length} ${added.length === 1 ? "spot" : "spots"}`,
       held
     );
     if (await held.released) {
