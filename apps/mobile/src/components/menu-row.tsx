@@ -23,6 +23,7 @@ import {
 import type { ReactNode } from "react";
 
 import { Spacing } from "../design/metrics";
+import { keepWordWhole } from "../design/single-word";
 import { useAccessibilityTextSize } from "../design/text-size";
 
 /** As tall as the date's control, so the rows are evenly spaced. */
@@ -36,7 +37,11 @@ export const FieldRow = ({
   label: string;
   children: ReactNode;
 }) => {
-  const title = <Text modifiers={[accessibilityHidden()]}>{label}</Text>;
+  const title = (
+    <Text modifiers={[accessibilityHidden(), ...keepWordWhole(label)]}>
+      {label}
+    </Text>
+  );
   return useAccessibilityTextSize() ? (
     <VStack
       alignment="leading"

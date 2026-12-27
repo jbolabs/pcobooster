@@ -19,7 +19,7 @@ import { Hairline } from "../../../components/hairline";
 import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { useOfferUndo } from "../../../lib/undo";
 import { useContentAccess } from "../content-access";
@@ -53,7 +53,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   // Its labels can’t grow with the text, and the rows say the same.
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   const times = useQuery(planReads.times(context, ids));
   const groups = useQuery(planReads.groups(context, ids));
   const plan = useQuery(planReads.plan(context, ids));

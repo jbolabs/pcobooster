@@ -13,7 +13,7 @@ import { AppText } from "../design/app-text";
 import { colors, tokenColor } from "../design/colors";
 import { playHaptic } from "../design/haptics";
 import { Spacing } from "../design/metrics";
-import { useIsAccessibilitySize } from "../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../design/text-size";
 import { UNDO_WINDOW_MS, UndoClearanceContext, UndoContext } from "../lib/undo";
 import type { OfferUndo, Undoable } from "../lib/undo";
 import { TapShield } from "./tap-shield";
@@ -68,7 +68,7 @@ export const UndoBar = ({
   testID: string;
   aboveButtons?: boolean;
 }) => {
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <View
       pointerEvents="box-none"

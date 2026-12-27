@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 
 import { useProductClient } from "../../../app-shell/queries";
 import { useVisibleQuery as useQuery } from "../../../app-shell/visible-queries";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { offlineLabel } from "../../practice/offline-label";
 import type { SavedSetControls } from "../../practice/use-saved-set";
@@ -92,7 +92,7 @@ const Ends = ({
   children: [ReactNode, ReactNode];
 }) =>
   // Side by side there, a length would break in two.
-  useIsAccessibilitySize() ? (
+  useAccessibilityTextSize() ? (
     <VStack alignment="leading">
       {first}
       {last}

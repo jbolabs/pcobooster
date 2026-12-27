@@ -12,7 +12,7 @@ import { solidHeaderOptions } from "../../app-shell/header-options";
 import { isPad } from "../../app-shell/is-pad";
 import { Glyph } from "../../components/glyph";
 import { AppText } from "../../design/app-text";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { planMenuItems } from "./plan-menu-items";
 import type { PlanSegment } from "./reads";
 
@@ -54,7 +54,7 @@ export const PlanTitle = ({
   onMenu: () => void;
 }) => {
   const { width } = useWindowDimensions();
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   const maxFontSizeMultiplier = isPad ? undefined : HEADER_MAX_SCALE;
   return (
     <Pressable

@@ -21,7 +21,7 @@ import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import type { ScheduleStatus } from "../../design/status";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { ReadStatus } from "../plan/read-status";
 import { filled } from "../plan/roster";
 import { useOpenPlanningCenterPerson } from "../plan/roster-links";
@@ -229,7 +229,7 @@ export const AssignList = ({
 }) => {
   const { slot, candidates, canSchedule, refresh } = model;
   const filledCount = filled(slot.position);
-  const isAccessibilitySize = useIsAccessibilitySize();
+  const isAccessibilitySize = useAccessibilityTextSize();
   const stepper = (
     <SlotStepper slot={slot} writer={model.writer} canSchedule={canSchedule} />
   );

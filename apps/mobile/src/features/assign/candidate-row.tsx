@@ -14,7 +14,7 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { unbroken } from "../../lib/unbroken";
 import { DayBars } from "./day-bars";
 import type {
@@ -178,7 +178,7 @@ const CandidateIdentity = ({
       ? null
       : songsDoneLabel(songsDone);
   const unavailable = unavailableOf(presentation);
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <Pressable
       accessibilityRole="button"
@@ -322,7 +322,7 @@ const CandidateAction = ({
 
 export const CandidateRow = (props: CandidateRowProps) => {
   const { person, presentation, date, zone, history, onDetails } = props;
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <View testID={`candidate-${person.id}`} style={styles.row}>
       <View

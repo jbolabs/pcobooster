@@ -7,7 +7,7 @@ import { Glyph } from "../../../components/glyph";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
 import { Metrics, Spacing } from "../../../design/metrics";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { EditorSection } from "../editor-sheet";
 
 const CHECK_SIZE = 15;
@@ -86,7 +86,7 @@ export const SongRows = ({
   row: SongRowContext;
   onSelect: (song: SongCatalogEntry) => void;
 }) => {
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return songs.length === 0 ? null : (
     <EditorSection title={title}>
       {songs.map(({ song, sungAt }) => (
