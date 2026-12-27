@@ -10,6 +10,7 @@ import {
   formatPlanDetail,
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
+import type { StaffingNeed } from "@pcobooster/planning-center-models/week-staffing";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -59,6 +60,8 @@ interface PlanListProps {
   selectedPlanId: string | null;
   /** The person's own answer on each plan that has them. */
   myStatusByPlan: ReadonlyMap<string, MyScheduleStatus>;
+  /** What the coming week’s plans still need, for someone who can schedule them. */
+  needByPlan: ReadonlyMap<string, StaffingNeed>;
   handleSelectRow: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -131,10 +134,16 @@ const ScheduledMark = ({ status }: { status: MyScheduleStatus }) => {
   );
 };
 
+const needTones: Record<StaffingNeed["tone"], string> = {
+  declined: "text-status-declined",
+  pending: "text-status-scheduled",
+};
+
 const PlanAgendaRow = ({
   row,
   isActive,
   myStatus,
+  need,
   onSelect,
   getPlanIntentProps,
   orgTimeZone,
@@ -142,6 +151,7 @@ const PlanAgendaRow = ({
   row: ServicePlanRow;
   isActive: boolean;
   myStatus: MyScheduleStatus | null;
+  need: StaffingNeed | null;
   onSelect: (row: ServicePlanRow) => void;
   getPlanIntentProps: GetIntentPrefetchProps<ServicePlanRow>;
   orgTimeZone: string;
@@ -151,6 +161,7 @@ const PlanAgendaRow = ({
     row.serviceTypeName,
     formatPlanDate(row.sortDate, orgTimeZone),
     detail,
+    need?.label ?? null,
   ]
     .filter((part) => part !== null)
     .join(", ");
@@ -189,7 +200,18 @@ const PlanAgendaRow = ({
           </span>
         )}
       </span>
-      {myStatus === null ? null : <ScheduledMark status={myStatus} />}
+      {need === null ? null : (
+        <span
+          aria-hidden
+          className={cn("shrink-0 text-sm tabular-nums", needTones[need.tone])}
+        >
+          {need.label}
+        </span>
+      )}
+      {/* Columns on wider screens, so a need that loads later moves nothing. */}
+      <span className="flex shrink-0 justify-end md:w-24">
+        {myStatus === null ? null : <ScheduledMark status={myStatus} />}
+      </span>
       <ChevronRight
         className="text-muted-foreground/60 size-4 shrink-0 md:hidden"
         aria-hidden
@@ -228,6 +250,7 @@ const PlanAgendaDay = ({
   todayKey,
   selectedPlanId,
   myStatusByPlan,
+  needByPlan,
   handleSelectRow,
   getPlanIntentProps,
   orgTimeZone,
@@ -252,6 +275,7 @@ const PlanAgendaDay = ({
               row={row}
               isActive={row.planId === selectedPlanId}
               myStatus={myStatusByPlan.get(row.planId) ?? null}
+              need={needByPlan.get(row.planId) ?? null}
               onSelect={handleSelectRow}
               getPlanIntentProps={getPlanIntentProps}
               orgTimeZone={orgTimeZone}
@@ -516,6 +540,7 @@ export const ServicePlanTableSelector = ({
     pastSearch,
     requestsToAnswer,
     myStatusByPlan,
+    needByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,
@@ -637,6 +662,7 @@ export const ServicePlanTableSelector = ({
   const dayProps = {
     selectedPlanId,
     myStatusByPlan,
+    needByPlan,
     handleSelectRow,
     getPlanIntentProps,
     orgTimeZone,

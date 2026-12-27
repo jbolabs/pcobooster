@@ -41,23 +41,6 @@ export const canAddSlot = (position: TeamPosition): boolean =>
 export const canRemoveSlot = (position: TeamPosition): boolean =>
   allOpenSlots(position) > 0;
 
-export const staffing = (groups: readonly TeamPositionGroup[]) => {
-  const result = { confirmed: 0, pending: 0, declined: 0, open: 0 };
-  for (const group of groups) {
-    for (const position of group.positions) {
-      result.confirmed += position.filledConfirmedCount ?? 0;
-      result.pending += position.filledPendingCount ?? 0;
-      result.open += openSlots(position);
-      result.declined +=
-        (position.declinedPeople?.length ?? 0) +
-        (position.filledPeople ?? []).filter(
-          (person) => personStatus(person) === "declined"
-        ).length;
-    }
-  }
-  return result;
-};
-
 /** Format an English list of names in lineup order, also on Hermes. */
 export const listFormat = (names: readonly string[]): string => {
   if (names.length < 2) {

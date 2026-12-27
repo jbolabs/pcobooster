@@ -1,11 +1,11 @@
 import { makeProductClient } from "@pcobooster/client/product-client";
+import { summarizeStaffing } from "@pcobooster/planning-center-models/plan-overview";
 import { suggestWeeks } from "@pcobooster/planning-center-models/weeks-lineup";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import { makeControlledFixture } from "../../harness/testing/controlled-fixture";
 import { loadLineupWeeks, loadWeeksCandidates } from "./lineup-weeks";
-import { staffing } from "./roster";
 
 const ids = { serviceTypeId: "1101", planId: "881261011" };
 
@@ -60,7 +60,7 @@ describe("spots a church usually leaves open", () => {
       "Keys",
       "Livestream",
     ]);
-    expect(staffing(week?.groups ?? []).open).toBe(3);
+    expect(summarizeStaffing(week?.groups ?? []).open).toBe(3);
   });
 });
 
