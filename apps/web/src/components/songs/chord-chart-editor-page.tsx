@@ -1632,11 +1632,7 @@ const ChartEditor = ({
         allowNavigation={allowNavigation}
       />
       {/* The PDF loads only while the sheet is open, so typing on a phone costs no renders. */}
-      <Drawer
-        open={isMobile && previewOpen}
-        onOpenChange={setPreviewOpen}
-        showSwipeHandle
-      >
+      <Drawer open={isMobile && previewOpen} onOpenChange={setPreviewOpen}>
         <DrawerContent className="h-[calc(100dvh-3rem)]">
           <DrawerHeader>
             <DrawerTitle>Planning Center preview</DrawerTitle>
