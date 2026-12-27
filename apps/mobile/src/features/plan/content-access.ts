@@ -23,7 +23,7 @@ export const contentAccess = (
   if (demo) {
     notice = "Read-only demo. Changes are turned off here.";
   } else if (!canEdit) {
-    notice = `Your Planning Center access here is ${abilities?.level ?? "limited"}. Editing the run sheet and service times needs Editor.`;
+    notice = `Your Planning Center access here is ${abilities?.level ?? "limited"}. Editing the order and times needs Editor.`;
   }
   return {
     canEdit,

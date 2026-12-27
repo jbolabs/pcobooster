@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
-  ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
@@ -39,9 +38,6 @@ export const MobileFeedbackDialog = ({
         >
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Send feedback</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>
-              Found a bug or something confusing? Tell us what happened.
-            </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="max-md:px-4">
             <Textarea
@@ -50,7 +46,7 @@ export const MobileFeedbackDialog = ({
                 setDraft(event.target.value);
               }}
               aria-label="Feedback"
-              placeholder="What happened?"
+              placeholder="A bug, an idea, or something confusing"
               maxLength={FEEDBACK_MESSAGE_MAX_LENGTH}
               className="max-h-64 min-h-32"
             />
