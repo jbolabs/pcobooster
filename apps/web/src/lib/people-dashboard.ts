@@ -23,8 +23,6 @@ export const PEOPLE_DASHBOARD_TEAM_SCOPE_LIMIT = 160;
 export const PEOPLE_DASHBOARD_BATCH_CONCURRENCY = 2;
 /** Service days the month matrix shows at once. */
 export const MATRIX_DAY_COUNT = 5;
-/** As many as a phone fits beside the names. */
-export const PHONE_MATRIX_DAY_COUNT = 3;
 const DAYS_IN_LONGEST_MONTH = 31;
 
 /** How many people serve on one day of the month. */
