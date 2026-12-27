@@ -25,6 +25,7 @@ import type { ColorVariant } from "../design/colors";
 import { actionButtonStyle } from "../design/glass-capability";
 import { Spacing } from "../design/metrics";
 import { hasLiquidGlass } from "../design/native-glass";
+import { keepWordWhole } from "../design/single-word";
 
 export interface GlassAction {
   readonly title: string;
@@ -127,6 +128,7 @@ const GlassActionButton = ({
           modifiers={[
             font({ textStyle: "body", weight: "semibold" }),
             foregroundStyle(label),
+            ...keepWordWhole(action.title),
           ]}
         >
           {action.title}

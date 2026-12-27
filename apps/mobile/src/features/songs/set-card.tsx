@@ -14,6 +14,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { ReadStatus } from "../plan/read-status";
 import { planHref, planReads } from "../plan/reads";
 import { planSongHref } from "./reads";
@@ -85,6 +86,7 @@ export const SetCard = ({
   const navigationPath = useNavigationPath();
   const ids = { serviceTypeId, planId: plan.id };
   const items = useVisibleQuery(planReads.items(useProductClient(), ids));
+  const isLargeText = useAccessibilityTextSize();
   const songs = items.data?.filter(({ itemType }) => itemType === "song");
   return (
     <SurfaceCard padding="none" style={styles.card}>
@@ -101,7 +103,14 @@ export const SetCard = ({
       >
         <CardHeader
           accessory={
-            <Glyph color={colors.inkTertiary} size={13} symbol="chevronRight" />
+            // Large text puts it under the date, where it points at nothing.
+            isLargeText ? null : (
+              <Glyph
+                color={colors.inkTertiary}
+                size={13}
+                symbol="chevronRight"
+              />
+            )
           }
           title={formatCalendarDateLabel(
             plan.sortDate,

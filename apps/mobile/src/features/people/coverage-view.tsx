@@ -28,7 +28,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { toneColors } from "../../design/status";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { normalizeQuery, peopleCount, teamLabel, teamScope } from "./dashboard";
 import type { PeopleDashboard, PeopleRow } from "./dashboard";
 import { useOpenPerson } from "./person-selection";
@@ -118,7 +118,7 @@ const PositionRow = ({
   separated: boolean;
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   const { depth, name, people } = position;
   const depthText = describePositionDepth(position);
   const isEmpty = people.length === 0;

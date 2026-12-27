@@ -23,7 +23,7 @@ import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors, tokenColor } from "../../../design/colors";
 import { Spacing } from "../../../design/metrics";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { useOrgTimeZone } from "../../../lib/environment";
 import { displayKey, spokenKey } from "../../../lib/song-keys";
 import { RemovedSongs } from "../removed-songs";
@@ -109,7 +109,7 @@ const TimeRow = ({
 }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <View
       accessible
@@ -236,7 +236,7 @@ const ItemRow = ({
 }) => {
   const timeZone = useOrgTimeZone();
   const timeColumn = useTimeColumn();
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   const layout = stacked ? "stacked" : "beside";
   const start = briefStartLabel(item, timeZone);
   const length = item.length === null ? null : formatDuration(item.length);
@@ -368,7 +368,7 @@ const PositionRow = ({
   position: BriefPosition;
   divided: boolean;
 }) => {
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <View
       accessible

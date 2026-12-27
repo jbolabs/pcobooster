@@ -13,6 +13,7 @@ import type { AppTextProps } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 import { hasLiquidGlass } from "../../design/native-glass";
+import { SMALLEST_WORD_SCALE } from "../../design/single-word";
 
 /** The system header's close button and grabber, for sheets that draw their own header. */
 const CLOSE_ICON_SIZE = 22;
@@ -83,6 +84,14 @@ export const EditorSection = ({
       color={colors.inkSecondary}
       font="sectionLabel"
       style={styles.label}
+      // One long word shrinks to its line at large text; it would break mid-word.
+      {...(title.includes(" ")
+        ? {}
+        : {
+            adjustsFontSizeToFit: true,
+            minimumFontScale: SMALLEST_WORD_SCALE,
+            numberOfLines: 1,
+          })}
     >
       {title}
     </AppText>

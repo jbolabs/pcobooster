@@ -48,7 +48,7 @@ import {
   tintedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { useToasts } from "../../../lib/toasts";
 import { NativeLabel } from "../native-label";
 import {
@@ -137,7 +137,7 @@ const RowContent = (props: RowProps) => {
   const { item, actions, canEdit } = props;
   const variant = useColorVariant();
   const { fontScale } = useWindowDimensions();
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   if (item.itemType === "header") {
     return (
       <HStack

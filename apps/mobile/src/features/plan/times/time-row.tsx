@@ -29,7 +29,7 @@ import {
   resolvedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
-import { useIsAccessibilitySize } from "../../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../../design/text-size";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
 import {
@@ -44,6 +44,7 @@ import {
 import { timeTint } from "./time-colors";
 
 const styles = StyleSheet.create({
+  assigned: { alignItems: "center", flexDirection: "row", gap: 8 },
   details: { flex: 1, gap: 4 },
   detailsStacked: { gap: 4 },
   // A ring in the card's color keeps overlapping initials apart.
@@ -77,7 +78,7 @@ const TimeRowContent = ({
   const people = peopleAtTime(time.id, groups);
   const summary = rowAssignments(time, groups);
   const end = endClock(time, zone);
-  const stacked = useIsAccessibilitySize();
+  const stacked = useAccessibilityTextSize();
   return (
     <Pressable
       testID={`time-row-${time.id}`}
@@ -116,7 +117,7 @@ const TimeRowContent = ({
             {timeKindLine(time)}
           </AppText>
         </View>
-        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        <View style={styles.assigned}>
           {summary === null ? null : (
             <Glyph symbol="people" size={13} color={colors.inkTertiary} />
           )}
@@ -127,7 +128,8 @@ const TimeRowContent = ({
           >
             {summary ?? "No teams assigned"}
           </AppText>
-          {people.length === 0 ? null : (
+          {/* Large text needs the whole line for who it is for. */}
+          {stacked || people.length === 0 ? null : (
             <View style={{ flexDirection: "row" }}>
               {people.slice(0, 3).map((person, index) => (
                 <View

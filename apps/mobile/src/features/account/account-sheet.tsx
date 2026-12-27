@@ -24,7 +24,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Spacing } from "../../design/metrics";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useClock } from "../../lib/environment";
 import { MAX_DEVICE_ACCOUNTS } from "../../session/device-session";
 import type { DeviceAccount } from "../../session/device-session";
@@ -108,7 +108,7 @@ const identityOf = (
 const IdentityCard = () => {
   const session = useSession();
   const accounts = useQuery(sharedReads.accounts(useProductClient())).data;
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   if (session.isDemo) {
     return (
       <SurfaceCard contentStyle={[styles.identity, styles.identityPadding]}>
@@ -175,7 +175,7 @@ const DeviceAccountRow = ({
   onRemove: () => void;
 }) => {
   const now = useClock().now();
-  const lines = useIsAccessibilitySize() ? undefined : 1;
+  const lines = useAccessibilityTextSize() ? undefined : 1;
   const name = accountDisplayName(account);
   const detail = account.needsSignIn
     ? "Sign in again"

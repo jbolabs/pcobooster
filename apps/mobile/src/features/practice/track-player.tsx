@@ -11,6 +11,7 @@ import { useEvent } from "expo";
 import { useVideoPlayer } from "expo-video";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useProductClient } from "../../app-shell/queries";
@@ -22,6 +23,7 @@ import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { playHaptic } from "../../design/haptics";
 import { Metrics, Spacing } from "../../design/metrics";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { planFileRead } from "../plan/files/reads";
 import type { PlanIds } from "../plan/reads";
 import { previewFiles } from "../songs/preview-files";
@@ -60,6 +62,10 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1 },
   track: {
     flex: 1,
+    justifyContent: "center",
+    minHeight: Metrics.minimumTapTarget,
+  },
+  trackAbove: {
     justifyContent: "center",
     minHeight: Metrics.minimumTapTarget,
   },
@@ -119,6 +125,51 @@ const LoopButton = ({
     testID="practice-loop"
     title={loopLabel(loop)}
   />
+);
+
+/** What is playing and how far along it is. Pressing it offers the song's other recordings. */
+const TrackName = ({
+  name,
+  detail,
+  onChooseTrack,
+  style,
+}: {
+  name: string;
+  detail: string;
+  onChooseTrack: (() => void) | null;
+  style: StyleProp<ViewStyle>;
+}) => (
+  <Pressable
+    accessibilityHint={
+      onChooseTrack === null ? undefined : "Choose another recording"
+    }
+    accessibilityRole={onChooseTrack === null ? "text" : "button"}
+    disabled={onChooseTrack === null}
+    onPress={() => {
+      onChooseTrack?.();
+    }}
+    style={style}
+    testID="practice-track"
+  >
+    <View style={styles.name}>
+      <AppText font="rowDetail" numberOfLines={1} style={styles.title}>
+        {name}
+      </AppText>
+      {onChooseTrack === null ? null : (
+        <Glyph color={colors.inkSecondary} size={10} symbol="chevronUpDown" />
+      )}
+    </View>
+    {detail === "" ? null : (
+      <AppText
+        color={colors.inkSecondary}
+        font="meta"
+        numberOfLines={1}
+        tabular
+      >
+        {detail}
+      </AppText>
+    )}
+  </Pressable>
 );
 
 /**
@@ -185,6 +236,8 @@ const TrackControls = ({
   }, [loop, player]);
 
   const insets = useSafeAreaInsets();
+  // Beside the buttons there, a name would have room for one letter.
+  const isLargeText = useAccessibilityTextSize();
   const failed = source.isError || status === "error";
   const ready = status === "readyToPlay";
   const loading = wanted && !failed && !ready;
@@ -225,12 +278,21 @@ const TrackControls = ({
   ]
     .filter((part) => part !== null)
     .join(" · ");
+  const name = (
+    <TrackName
+      detail={detailText}
+      name={track.name}
+      onChooseTrack={onChooseTrack}
+      style={isLargeText ? styles.trackAbove : styles.track}
+    />
+  );
 
   return (
     <View
       style={[styles.bar, { paddingBottom: insets.bottom + Spacing.sm }]}
       testID="practice-player"
     >
+      {isLargeText ? name : null}
       <View style={styles.controls}>
         <PillButton
           disabled={loading}
@@ -240,41 +302,7 @@ const TrackControls = ({
           testID="practice-play"
           title={isPlaying ? "Pause" : "Play"}
         />
-        <Pressable
-          accessibilityHint={
-            onChooseTrack === null ? undefined : "Choose another recording"
-          }
-          accessibilityRole={onChooseTrack === null ? "text" : "button"}
-          disabled={onChooseTrack === null}
-          onPress={() => {
-            onChooseTrack?.();
-          }}
-          style={styles.track}
-          testID="practice-track"
-        >
-          <View style={styles.name}>
-            <AppText font="rowDetail" numberOfLines={1} style={styles.title}>
-              {track.name}
-            </AppText>
-            {onChooseTrack === null ? null : (
-              <Glyph
-                color={colors.inkSecondary}
-                size={10}
-                symbol="chevronUpDown"
-              />
-            )}
-          </View>
-          {detailText === "" ? null : (
-            <AppText
-              color={colors.inkSecondary}
-              font="meta"
-              numberOfLines={1}
-              tabular
-            >
-              {detailText}
-            </AppText>
-          )}
-        </Pressable>
+        {isLargeText ? null : name}
         <LoopButton
           loop={loop}
           onPress={() => {

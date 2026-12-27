@@ -114,13 +114,19 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Grows with the title beside it. A round button keeps its size, so its symbol does too. */
-const useSymbolSize = (
-  font: FontName | TextStyleName,
-  isFixed: boolean
-): number => {
+/** How far a round button grows with the text, so two still fit beside a title. */
+const ROUND_MAX_SCALE = 1.5;
+
+/** The button's height and its symbol's size, which grow with the text. */
+const usePillSize = (size: PillSize, isRound: boolean) => {
   const { fontScale } = useWindowDimensions();
-  return fontSize(font) * ICON_SCALE * (isFixed ? 1 : Math.max(1, fontScale));
+  const { font, minHeight } = sizes[size];
+  const growth = Math.max(1, fontScale);
+  const roundGrowth = Math.min(growth, ROUND_MAX_SCALE);
+  return {
+    minHeight: isRound ? minHeight * roundGrowth : minHeight,
+    symbolSize: fontSize(font) * ICON_SCALE * (isRound ? roundGrowth : growth),
+  };
 };
 
 /** One line, except across a full width at the largest text sizes, where a second line fits. */
@@ -188,10 +194,10 @@ export const PillButton = ({
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
   const metrics = sizes[size];
-  const symbolSize = useSymbolSize(metrics.font, iconOnly);
+  const { minHeight, symbolSize } = usePillSize(size, iconOnly);
   // Most sizes are shorter than a tap target; the slop makes up the difference. A title is wide
   // enough already, and slop beside it would reach into the next button.
-  const slop = Math.max(0, (Metrics.minimumTapTarget - metrics.minHeight) / 2);
+  const slop = Math.max(0, (Metrics.minimumTapTarget - minHeight) / 2);
   const ink = foreground[kind];
   const isPressed = pressed && !disabled;
   return (
@@ -220,10 +226,10 @@ export const PillButton = ({
             backgroundColor: background(kind, isPressed),
             borderColor: colors.hairline,
             borderWidth: kind === "outline" ? StyleSheet.hairlineWidth : 0,
-            minHeight: metrics.minHeight,
+            minHeight,
             opacity: disabled ? DISABLED_OPACITY : 1,
             paddingHorizontal: iconOnly ? 0 : metrics.paddingHorizontal,
-            width: iconOnly ? metrics.minHeight : undefined,
+            width: iconOnly ? minHeight : undefined,
             transform: [
               { translateY: isPressed ? 1 : 0 },
               { scale: isPressed && !reduceMotion ? PRESSED_SCALE : 1 },

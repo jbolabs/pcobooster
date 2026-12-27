@@ -24,7 +24,7 @@ import {
   useColorVariant,
 } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
@@ -154,7 +154,7 @@ export const ScheduleEntryRow = ({
   onSeparate: () => void;
 }) => {
   const timeZone = useOrgTimeZone();
-  const isAccessibilitySize = useIsAccessibilitySize();
+  const isAccessibilitySize = useAccessibilityTextSize();
   const today = formatCalendarDayInTimeZone(useClock().now(), timeZone);
   const day = formatCalendarDayInTimeZone(entry.sortDate, timeZone);
   const isPending = entry.status === "pending";
@@ -277,7 +277,7 @@ export const BlockoutRow = ({
   blockout: MyScheduleModel["blockouts"][number];
   onUnblock: () => void;
 }) => {
-  const isAccessibilitySize = useIsAccessibilitySize();
+  const isAccessibilitySize = useAccessibilityTextSize();
   const { startsAt, endsAt, timeZone, allDay, repeats, reason } = blockout;
   const detail = [
     allDay

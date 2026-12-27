@@ -13,7 +13,7 @@ import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
-import { useIsAccessibilitySize } from "../../design/use-accessibility-size";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { useOrgTimeZone } from "../../lib/environment";
 import { assignHref } from "../plan/reads";
 import { SEPARATOR } from "./dashboard";
@@ -65,7 +65,7 @@ const ScheduleButton = ({
   const router = useRouter();
   const navigationPath = useNavigationPath();
   const zone = useOrgTimeZone();
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   const plan = useNextOpenPlan(member, serviceTypeId);
   if (plan === undefined || plan === null) {
     return null;
@@ -100,7 +100,7 @@ const VolunteerRow = ({
   separated: boolean;
 }) => {
   const { open, selectedId } = useOpenPerson();
-  const largeText = useIsAccessibilitySize();
+  const largeText = useAccessibilityTextSize();
   const {
     member,
     nextServingOn,

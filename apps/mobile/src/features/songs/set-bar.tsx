@@ -1,4 +1,5 @@
 import { FloatingGlassBar } from "../../components/floating-glass-bar";
+import { useAccessibilityTextSize } from "../../design/text-size";
 import { displayKey } from "../../lib/song-keys";
 import type { SetSong } from "./set-navigation";
 
@@ -27,6 +28,8 @@ export const SetBar = ({
   };
   onOpen: (song: SetSong) => void;
 }) => {
+  // A song's name is wider than the screen there, so the bar keeps its arrows only.
+  const fitsTitle = !useAccessibilityTextSize();
   const actions = [
     ...(previous === null
       ? []
@@ -37,7 +40,7 @@ export const SetBar = ({
             spokenTitle: `Previous song, ${previous.title}`,
             systemImage: "chevron.backward" as const,
             // The way back is named only at the end of the set, where there is no next song.
-            showsTitle: next === null,
+            showsTitle: fitsTitle && next === null,
             testID: "set-previous",
             onPress: () => {
               onOpen(previous);
@@ -52,6 +55,7 @@ export const SetBar = ({
             title: songLabel(next),
             spokenTitle: `Next song, ${next.title}`,
             systemImage: "chevron.forward" as const,
+            showsTitle: fitsTitle,
             testID: "set-next",
             onPress: () => {
               onOpen(next);
