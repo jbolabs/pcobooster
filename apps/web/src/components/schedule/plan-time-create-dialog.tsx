@@ -73,7 +73,6 @@ const PlanTimeCreateDialogForm = ({
         <PlanTimeFormFields
           idPrefix="plan-time-create"
           edit={draft}
-          valid={valid}
           assignmentGroups={assignmentGroups}
           onEditChange={onDraftChange}
         />

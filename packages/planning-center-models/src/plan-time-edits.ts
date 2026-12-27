@@ -28,10 +28,8 @@ const haveSameIds = (a: string[], b: string[]): boolean => {
   return b.every((id) => aSet.has(id));
 };
 
-export const isValidPlanTimeEdit = (edit: EditablePlanTime): boolean => {
-  if (!edit.name.trim()) {
-    return false;
-  }
+/** It starts, and doesn’t end before it does. */
+export const isValidPlanTimeRange = (edit: EditablePlanTime): boolean => {
   if (!edit.startDate || !edit.startTime) {
     return false;
   }
@@ -43,6 +41,9 @@ export const isValidPlanTimeEdit = (edit: EditablePlanTime): boolean => {
   const end = Date.parse(`${edit.endDate}T${edit.endTime}:00`);
   return Number.isFinite(start) && Number.isFinite(end) && end >= start;
 };
+
+export const isValidPlanTimeEdit = (edit: EditablePlanTime): boolean =>
+  edit.name.trim() !== "" && isValidPlanTimeRange(edit);
 
 export const getInvalidPlanTimeEditMessage = (
   edit: EditablePlanTime

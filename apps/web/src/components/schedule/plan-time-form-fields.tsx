@@ -1,5 +1,6 @@
 import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { isValidPlanTimeRange } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { format } from "date-fns";
@@ -227,12 +228,10 @@ export const PlanTimeNameField = ({
   id,
   edit,
   variant,
-  valid,
   onEditChange,
   onCommitEdit,
   ...props
 }: PlanTimeFieldProps & {
-  valid: boolean;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
   "aria-label"?: string;
 }) => (
@@ -243,7 +242,7 @@ export const PlanTimeNameField = ({
     value={edit.name}
     placeholder="Untitled time"
     enterKeyHint="done"
-    aria-invalid={!valid || undefined}
+    aria-invalid={edit.name.trim() === "" || undefined}
     onChange={(event) => {
       onEditChange({ name: event.target.value });
     }}
@@ -423,7 +422,6 @@ export const PlanTimeRangePopoverEditor = ({
 interface PlanTimeFormFieldsProps {
   idPrefix: string;
   edit: EditablePlanTime;
-  valid: boolean;
   assignmentGroups: TeamPositionGroup[] | undefined;
   onEditChange: (patch: Partial<EditablePlanTime>) => void;
 }
@@ -432,7 +430,6 @@ interface PlanTimeFormFieldsProps {
 export const PlanTimeFormFields = ({
   idPrefix,
   edit,
-  valid,
   assignmentGroups,
   onEditChange,
 }: PlanTimeFormFieldsProps) => (
@@ -440,7 +437,7 @@ export const PlanTimeFormFields = ({
     <PlanTimeRangeInlineFields
       idPrefix={idPrefix}
       edit={edit}
-      invalid={!valid}
+      invalid={!isValidPlanTimeRange(edit)}
       onEditChange={onEditChange}
     />
 
@@ -449,7 +446,6 @@ export const PlanTimeFormFields = ({
       <PlanTimeNameField
         id={`${idPrefix}-name`}
         edit={edit}
-        valid={valid}
         onEditChange={onEditChange}
         onCommitEdit={onEditChange}
       />
