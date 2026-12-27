@@ -25,6 +25,8 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PageScrollArea } from "@/components/page-shell";
+import { ChartLookSheet } from "@/components/practice/chart-look-sheet";
+import type { CapoControls } from "@/components/practice/chart-look-sheet";
 import { NoChart } from "@/components/practice/no-chart";
 import { PracticeChart } from "@/components/practice/practice-chart";
 import {
@@ -317,12 +319,21 @@ const ChartPdf = ({
   </StagePanel>
 );
 
-/** The song's chord controls, shown only while the text chart is up in chords. */
-const ChordControls = ({
+/** The key the song is practiced in, as heard. */
+const soundingKey = (
+  item: PlanItem,
+  arrangement: ChordChartArrangement,
+  song: SongPractice
+) =>
+  parseKey(song.key) ??
+  parseKey(item.key?.startingKey) ??
+  parseKey(arrangement.chordChartKey);
+
+/** The key and what the chart is written for, shown only while the text chart is up in chords. */
+const KeyControl = ({
   item,
   arrangement,
   song,
-  showCapo,
   onSong,
   instrument,
   onInstrument,
@@ -330,42 +341,26 @@ const ChordControls = ({
   item: PlanItem;
   arrangement: ChordChartArrangement;
   song: SongPractice;
-  /** Numbers read the same with or without a capo. */
-  showCapo: boolean;
   onSong: (song: SongPractice) => void;
   instrument: TransposingInstrument | undefined;
   onInstrument: (instrument: TransposingInstrument | undefined) => void;
 }) => {
   const written = parseKey(arrangement.chordChartKey);
-  const sounding =
-    parseKey(song.key) ?? parseKey(item.key?.startingKey) ?? written;
-  return (
-    <>
-      {sounding === null ? null : (
-        <KeyMenu
-          sounding={sounding}
-          planKey={item.key?.startingKey ?? written?.name ?? null}
-          renderedKeys={arrangement.keys.flatMap((key) =>
-            key.startingKey === null ? [] : [key.startingKey]
-          )}
-          chosen={song.key}
-          onChoose={(key) => {
-            onSong({ ...song, key });
-          }}
-          instrument={written === null ? undefined : instrument}
-          onInstrument={written === null ? undefined : onInstrument}
-        />
+  const sounding = soundingKey(item, arrangement, song);
+  return sounding === null ? null : (
+    <KeyMenu
+      sounding={sounding}
+      planKey={item.key?.startingKey ?? written?.name ?? null}
+      renderedKeys={arrangement.keys.flatMap((key) =>
+        key.startingKey === null ? [] : [key.startingKey]
       )}
-      {showCapo && instrument === undefined ? (
-        <CapoMenu
-          sounding={written === null ? null : sounding}
-          capo={song.capo}
-          onChoose={(capo) => {
-            onSong({ ...song, capo });
-          }}
-        />
-      ) : null}
-    </>
+      chosen={song.key}
+      onChoose={(key) => {
+        onSong({ ...song, key });
+      }}
+      instrument={written === null ? undefined : instrument}
+      onInstrument={written === null ? undefined : onInstrument}
+    />
   );
 };
 
@@ -528,6 +523,109 @@ const StageBody = ({
 };
 
 /**
+ * The controls over the chart. On phones how it reads is behind one button, so the tools keep
+ * to one row and the chart starts higher.
+ */
+const StageTools = ({
+  item,
+  arrangement,
+  mode,
+  onMode,
+  song,
+  onSong,
+  prefs,
+  updatePrefs,
+  isText,
+  click,
+  files,
+}: {
+  item: PlanItem;
+  arrangement: ChordChartArrangement | null;
+  /** Null while a file is up instead of the chart. */
+  mode: ChartMode | null;
+  onMode: (mode: ChartMode) => void;
+  song: SongPractice;
+  onSong: (song: SongPractice) => void;
+  prefs: ReturnType<typeof useSongPractice>["prefs"];
+  updatePrefs: ReturnType<typeof useSongPractice>["updatePrefs"];
+  /** Whether the chart is drawn as text, which can be sized. */
+  isText: boolean;
+  click: ClickControls | null;
+  files: ReactNode;
+}) => {
+  // Numbers read the same with or without a capo.
+  const capo: CapoControls | null =
+    arrangement === null || mode !== "chords" || prefs.instrument !== undefined
+      ? null
+      : {
+          sounding:
+            parseKey(arrangement.chordChartKey) === null
+              ? null
+              : soundingKey(item, arrangement, song),
+          capo: song.capo,
+          onChoose: (fret) => {
+            onSong({ ...song, capo: fret });
+          },
+        };
+  const textSize = isText ? (
+    <TextSizeControl
+      size={prefs.textSize}
+      onStep={(step) => {
+        updatePrefs((current) => ({
+          ...current,
+          textSize: stepTextSize(current.textSize, step),
+        }));
+      }}
+    />
+  ) : null;
+  return (
+    <>
+      {arrangement === null ? null : (
+        <>
+          <TabsList className="max-md:hidden">
+            <TabsTrigger value="chords">Chords</TabsTrigger>
+            <TabsTrigger value="numbers">Numbers</TabsTrigger>
+            <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
+          </TabsList>
+          <div className="md:hidden">
+            <ChartLookSheet
+              mode={mode}
+              onMode={onMode}
+              capo={capo}
+              textSize={textSize}
+            />
+          </div>
+        </>
+      )}
+      {arrangement === null || mode === null || mode === "lyrics" ? null : (
+        <KeyControl
+          item={item}
+          arrangement={arrangement}
+          song={song}
+          onSong={onSong}
+          instrument={prefs.instrument}
+          onInstrument={(instrument) => {
+            updatePrefs((current) => ({ ...current, instrument }));
+          }}
+        />
+      )}
+      {capo === null ? null : (
+        <div className="max-md:hidden">
+          <CapoMenu {...capo} />
+        </div>
+      )}
+      <div className="ml-auto flex min-w-0 items-center gap-1">
+        <PracticeClickButton controls={click} />
+        {textSize === null ? null : (
+          <div className="max-md:hidden">{textSize}</div>
+        )}
+        {files}
+      </div>
+    </>
+  );
+};
+
+/**
  * One item on the stage: its title and the song's details, the controls for how the chart
  * reads, the chart (or a chart file, lead sheet, or video), notes, and the player for its
  * recordings. It remounts for each item, so choices made for one song start fresh on the next.
@@ -592,14 +690,17 @@ export const PracticeStage = ({
 
   const resolved = useResolvedChart(view, chart.arrangement, item);
   const hasFiles = allFiles(menuFiles).length > 0;
+  const showMode = (mode: ChartMode) => {
+    stage.setChosen(mode);
+    updatePrefs((current) => ({ ...current, mode }));
+  };
 
   return (
     <Tabs
       value={stage.source ?? "none"}
       onValueChange={(value: string) => {
         if (isChartMode(value)) {
-          stage.setChosen(value);
-          updatePrefs((current) => ({ ...current, mode: value }));
+          showMode(value);
         }
       }}
       className="group/panes min-h-0 flex-1"
@@ -612,42 +713,18 @@ export const PracticeStage = ({
           chart.arrangement === null &&
           click === null &&
           !hasFiles ? undefined : (
-            <>
-              {chart.arrangement === null ? null : (
-                <TabsList>
-                  <TabsTrigger value="chords">Chords</TabsTrigger>
-                  <TabsTrigger value="numbers">Numbers</TabsTrigger>
-                  <TabsTrigger value="lyrics">Lyrics</TabsTrigger>
-                </TabsList>
-              )}
-              {stage.textMode !== null &&
-              stage.textMode !== "lyrics" &&
-              chart.arrangement !== null ? (
-                <ChordControls
-                  item={item}
-                  arrangement={chart.arrangement}
-                  song={song}
-                  showCapo={stage.textMode === "chords"}
-                  onSong={setSong}
-                  instrument={prefs.instrument}
-                  onInstrument={(instrument) => {
-                    updatePrefs((current) => ({ ...current, instrument }));
-                  }}
-                />
-              ) : null}
-              <div className="ml-auto flex min-w-0 items-center gap-1">
-                <PracticeClickButton controls={click} />
-                {resolved?.kind === "text" ? (
-                  <TextSizeControl
-                    size={prefs.textSize}
-                    onStep={(step) => {
-                      updatePrefs((current) => ({
-                        ...current,
-                        textSize: stepTextSize(current.textSize, step),
-                      }));
-                    }}
-                  />
-                ) : null}
+            <StageTools
+              item={item}
+              arrangement={chart.arrangement}
+              mode={stage.textMode}
+              onMode={showMode}
+              song={song}
+              onSong={setSong}
+              prefs={prefs}
+              updatePrefs={updatePrefs}
+              isText={resolved?.kind === "text"}
+              click={click}
+              files={
                 <FilesMenu
                   files={menuFiles}
                   selected={stage.shownFile}
@@ -655,8 +732,8 @@ export const PracticeStage = ({
                     stage.setChosen(fileSource(file));
                   }}
                 />
-              </div>
-            </>
+              }
+            />
           )
         }
       >
