@@ -62,7 +62,6 @@ const styles = StyleSheet.create({
   },
   clock: { alignItems: "flex-end", width: 74 },
   overlap: { marginLeft: -8 },
-  wrapping: { flexWrap: "wrap" },
 });
 
 const TimeRowContent = ({
@@ -118,7 +117,7 @@ const TimeRowContent = ({
             {timeKindLine(time)}
           </AppText>
         </View>
-        <View style={[styles.assigned, stacked ? styles.wrapping : null]}>
+        <View style={styles.assigned}>
           {summary === null ? null : (
             <Glyph symbol="people" size={13} color={colors.inkTertiary} />
           )}
@@ -129,7 +128,8 @@ const TimeRowContent = ({
           >
             {summary ?? "No teams assigned"}
           </AppText>
-          {people.length === 0 ? null : (
+          {/* Large text needs the whole line for who it is for. */}
+          {stacked || people.length === 0 ? null : (
             <View style={{ flexDirection: "row" }}>
               {people.slice(0, 3).map((person, index) => (
                 <View
