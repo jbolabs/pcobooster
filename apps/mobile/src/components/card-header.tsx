@@ -31,8 +31,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   textBeside: { flex: 1 },
-  /** At large text a control that no longer fits goes under the title, not beside its broken words. */
-  textWrapping: { flexBasis: "auto", flexGrow: 1, flexShrink: 1 },
+  /** At large text a control goes under the title, not beside its broken words. */
+  textWrapping: { flexBasis: "100%" },
   wrapping: { flexWrap: "wrap" },
 });
 
