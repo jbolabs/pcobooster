@@ -752,7 +752,11 @@ const EditFields = ({
         <FieldLabel htmlFor={`pane-notes-${item.id}`}>Notes</FieldLabel>
         <Textarea
           id={`pane-notes-${item.id}`}
-          placeholder="How it starts, where it goes"
+          placeholder={
+            item.itemType === "header"
+              ? undefined
+              : "How it starts, where it goes"
+          }
           className="min-h-20"
           key={notesField.key}
           {...notesField.props}

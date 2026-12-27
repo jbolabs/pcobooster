@@ -149,7 +149,7 @@ const HardKeyChange = ({
   handlers: PlanItemRowHandlers;
 }) =>
   transition === null || transition.level === "smooth" ? null : (
-    <span className="pointer-events-auto -ml-2.5 self-start pointer-coarse:ml-0">
+    <span className="pointer-events-auto -ml-2.5 self-start pointer-coarse:-ml-3">
       <KeyTransitionPopover
         labeled
         transition={transition}
