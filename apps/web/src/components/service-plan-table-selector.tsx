@@ -284,6 +284,25 @@ const PlanListEmpty = ({
   </div>
 );
 
+/** The person's unanswered requests, once each; gone when every one has an answer. */
+const RequestsToAnswer = ({ count }: { count: number }) =>
+  count === 0 ? null : (
+    <Link
+      to="/my-schedule"
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "xs" }),
+        "-my-1 shrink-0 pointer-coarse:-my-2"
+      )}
+    >
+      <span
+        aria-hidden
+        className="bg-status-scheduled-bright size-2 rounded-full"
+      />
+      {count} to answer
+      <ChevronRight aria-hidden data-icon="inline-end" />
+    </Link>
+  );
+
 type AgendaDayProps = Omit<
   PlanListProps,
   "isInitialLoading" | "visibleRows" | "searchedThrough" | "searching"
@@ -291,31 +310,41 @@ type AgendaDayProps = Omit<
 
 const PlanMonths = ({
   rows,
+  requestsToAnswer = 0,
   ...dayProps
-}: AgendaDayProps & { rows: readonly ServicePlanRow[] }) => {
+}: AgendaDayProps & {
+  rows: readonly ServicePlanRow[];
+  /** Shown beside the first month, where arriving late moves nothing. */
+  requestsToAnswer?: number;
+}) => {
   const todayKey = formatCalendarDayInTimeZone(
     currentDate(),
     dayProps.orgTimeZone
   );
-  return groupPlansByMonthAndDay(rows, dayProps.orgTimeZone).map((month) => (
-    <section key={month.heading} aria-label={month.heading}>
-      <h2 className="bg-background text-foreground sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 px-4 pt-3 pb-2 text-sm font-medium md:top-0 md:mx-0 md:px-0">
-        {month.heading}
-      </h2>
-      <Panel render={<div />}>
-        <PanelBody render={<ul />}>
-          {month.days.map((day) => (
-            <PlanAgendaDay
-              key={day.dayKey}
-              day={day}
-              todayKey={todayKey}
-              {...dayProps}
-            />
-          ))}
-        </PanelBody>
-      </Panel>
-    </section>
-  ));
+  return groupPlansByMonthAndDay(rows, dayProps.orgTimeZone).map(
+    (month, index) => (
+      <section key={month.heading} aria-label={month.heading}>
+        <div className="bg-background sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 flex items-center justify-between gap-3 px-4 pt-3 pb-2 md:top-0 md:mx-0 md:px-0">
+          <h2 className="text-foreground text-sm font-medium">
+            {month.heading}
+          </h2>
+          {index === 0 ? <RequestsToAnswer count={requestsToAnswer} /> : null}
+        </div>
+        <Panel render={<div />}>
+          <PanelBody render={<ul />}>
+            {month.days.map((day) => (
+              <PlanAgendaDay
+                key={day.dayKey}
+                day={day}
+                todayKey={todayKey}
+                {...dayProps}
+              />
+            ))}
+          </PanelBody>
+        </Panel>
+      </section>
+    )
+  );
 };
 
 const PlanAgenda = ({
@@ -323,8 +352,9 @@ const PlanAgenda = ({
   visibleRows,
   searchedThrough,
   searching,
+  requestsToAnswer,
   ...dayProps
-}: PlanListProps) => {
+}: PlanListProps & { requestsToAnswer: number }) => {
   if (isInitialLoading) {
     return <PlanAgendaSkeleton />;
   }
@@ -340,7 +370,13 @@ const PlanAgenda = ({
       />
     );
   }
-  return <PlanMonths rows={visibleRows} {...dayProps} />;
+  return (
+    <PlanMonths
+      rows={visibleRows}
+      requestsToAnswer={requestsToAnswer}
+      {...dayProps}
+    />
+  );
 };
 
 type PastSearch = ReturnType<typeof useServicePlanSelection>["pastSearch"];
@@ -428,25 +464,6 @@ const AgendaFooter = ({
     </div>
   );
 };
-
-/** The person's unanswered requests, once each; gone when every one has an answer. */
-const RequestsToAnswer = ({ count }: { count: number }) =>
-  count === 0 ? null : (
-    <Link
-      to="/my-schedule"
-      className={cn(
-        buttonVariants({ variant: "ghost" }),
-        "shrink-0 self-start"
-      )}
-    >
-      <span
-        aria-hidden
-        className="bg-status-scheduled-bright size-2 rounded-full"
-      />
-      {count} to answer
-      <ChevronRight aria-hidden data-icon="inline-end" />
-    </Link>
-  );
 
 /** Weeks shows one service type at a time; its page switches between them. */
 const WeeksLink = ({
@@ -679,8 +696,6 @@ export const ServicePlanTableSelector = ({
           </Toolbar>
         </div>
 
-        <RequestsToAnswer count={requestsToAnswer} />
-
         <LoadingBar
           active={isNavigating || isRefreshing}
           className="shrink-0"
@@ -702,6 +717,7 @@ export const ServicePlanTableSelector = ({
                 visibleRows={visibleRows}
                 searchedThrough={searchedThrough}
                 searching={searching}
+                requestsToAnswer={requestsToAnswer}
                 {...dayProps}
               />
             ) : null}
