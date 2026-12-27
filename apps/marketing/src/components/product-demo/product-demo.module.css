@@ -893,6 +893,7 @@
   background: color-mix(in oklab, var(--background) 80%, var(--card));
 }
 .overview-card-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -910,9 +911,11 @@
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
-.overview-card-head > button,
 .head-end {
   margin-left: auto;
+}
+.overview-card-head > .row-chevron {
+  margin: 0 8px 0 auto;
 }
 .overview-card-head > .head-end {
   padding-right: 8px;
@@ -972,6 +975,15 @@
 .row-chevron {
   flex-shrink: 0;
   color: var(--muted-foreground);
+}
+.team-staffing {
+  flex: 1;
+  min-width: 0;
+}
+.team-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 .filled-bar {
   display: flex;
