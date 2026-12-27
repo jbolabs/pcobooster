@@ -19,6 +19,7 @@ import {
   missingChartLabel,
   planningCenterArrangementUrl,
   copyrightLabel,
+  keyChoiceLabel,
   keyContextLabel,
   songCreditParts,
   sungAgoLabel,
@@ -331,6 +332,15 @@ describe("keys", () => {
     expect(keyEndingLabel(key("1", "G", { endingKey: "G" }))).toBeNull();
     expect(keyContextLabel(key("1", "G", { endingKey: "A" }))).toBe("G → A");
     expect(keyContextLabel(key("2", "Bb"))).toBe("Bb");
+  });
+
+  it("offers a key by where it goes and the name someone gave it", () => {
+    expect(keyChoiceLabel(key("1", "G"))).toBe("G");
+    expect(keyChoiceLabel(key("1", "G", { endingKey: "A" }))).toBe("G → A");
+    expect(
+      keyChoiceLabel(key("1", "G", { endingKey: "A", name: "Jordan’s key" }))
+    ).toBe("G → A · Jordan’s key");
+    expect(keyChoiceLabel(key("2", null, { name: "Choir" }))).toBe("Choir");
   });
 
   it("names the chart action and a missing chart by the key", () => {

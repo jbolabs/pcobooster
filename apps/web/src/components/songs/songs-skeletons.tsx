@@ -192,7 +192,7 @@ export const SongPageLayout = ({
   </div>
 );
 
-const STAT_SKELETONS = ["key", "tempo", "meter", "length"];
+const STAT_SKELETONS = ["tempo", "meter", "length"];
 
 const CardSkeleton = ({ rows }: { rows: number }) => (
   <Panel>
@@ -218,7 +218,7 @@ export const SongBodySkeleton = () => (
       <>
         <output className="block" aria-busy aria-label="Loading arrangement">
           <Panel>
-            <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
+            <PanelCells className="grid-cols-3">
               {STAT_SKELETONS.map((stat) => (
                 <li key={stat} className="px-3.5 py-3">
                   <Skeleton variant="text" className="h-3 w-12" />

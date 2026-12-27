@@ -12,7 +12,6 @@ import type { ChartTextStyle } from "@pcobooster/planning-center-models/chord-ch
 import {
   chartActionLabel,
   keyContextLabel,
-  keyEndingLabel,
   missingChartLabel,
   planningCenterArrangementUrl,
   planningCenterSongUrl,
@@ -801,30 +800,19 @@ interface ChartViewProps {
   takeFocus: boolean;
 }
 
-/**
- * The chosen key in words, on touch too: "G" or "G → A" with one key (no tabs show), and
- * "Ends in A" beside the tabs when the chosen key changes.
- */
+/** The key in words, "G" or "G → A", when there is only one and no tabs show. */
 const KeyContext = ({
   arrangement,
   chartKey,
 }: {
   arrangement: ChordChartArrangement;
   chartKey: KeyOption | null;
-}) => {
-  if (chartKey === null) {
-    return null;
-  }
-  const label =
-    arrangement.keys.length > 1
-      ? keyEndingLabel(chartKey)
-      : keyContextLabel(chartKey);
-  return label === null ? null : (
+}) =>
+  chartKey === null || arrangement.keys.length > 1 ? null : (
     <p className="text-muted-foreground shrink-0 text-sm tabular-nums">
-      {label}
+      {keyContextLabel(chartKey)}
     </p>
   );
-};
 
 /** Why editing isn't offered: the permissions read failed, with a way to try again. */
 const AccessUnavailable = () => {

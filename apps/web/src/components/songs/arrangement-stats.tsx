@@ -8,11 +8,7 @@ import {
   tappedTempo,
 } from "@pcobooster/planning-center-models/click-track";
 import { parseLengthText } from "@pcobooster/planning-center-models/plan-item-draft";
-import {
-  formatLength,
-  keyContextLabel,
-} from "@pcobooster/planning-center-models/song-detail";
-import type { KeyOption } from "@pcobooster/planning-center-models/types";
+import { formatLength } from "@pcobooster/planning-center-models/song-detail";
 import { useRef } from "react";
 import { toast } from "sonner";
 
@@ -195,7 +191,7 @@ const EditableStats = ({
     <>
       <TextMetric
         label="Tempo"
-        value={shown.bpm === null ? null : `${shown.bpm} bpm`}
+        value={shown.bpm === null ? null : String(shown.bpm)}
         text={shown.bpm === null ? "" : String(shown.bpm)}
         placeholder="72"
         inputMode="decimal"
@@ -235,7 +231,7 @@ const ReadOnlyStats = ({
   arrangement: ChordChartArrangement;
 }) => (
   <>
-    <Metric label="Tempo" value={bpm === null ? UNSET : `${bpm} bpm`} />
+    <Metric label="Tempo" value={bpm === null ? UNSET : String(bpm)} />
     <Metric label="Meter" value={meter ?? UNSET} />
     <Metric
       label="Length"
@@ -245,27 +241,21 @@ const ReadOnlyStats = ({
 );
 
 /**
- * Key, tempo, meter, and length, always all four, so arrangements read the same way. People who
- * can edit songs change the last three here; Planning Center keeps archived arrangements as is.
+ * Tempo, meter, and length, always all three, so arrangements read the same way. People who can
+ * edit songs change them here; Planning Center keeps archived arrangements as is.
  */
 export const ArrangementStats = ({
   songId,
   arrangement,
-  chartKey,
 }: {
   songId: string;
   arrangement: ChordChartArrangement;
-  chartKey: KeyOption | null;
 }) => {
   const canEdit =
     useChordChartEditAccess() === "editor" && !arrangement.archived;
   return (
     <Panel>
-      <PanelCells className="grid-cols-2 @3xl:grid-cols-4">
-        <Metric
-          label="Key"
-          value={chartKey === null ? UNSET : keyContextLabel(chartKey)}
-        />
+      <PanelCells className="grid-cols-3">
         {canEdit ? (
           <EditableStats
             key={arrangement.id}
