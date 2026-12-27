@@ -5,8 +5,8 @@ import type {
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, useRef } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
 import {
   buildCalendarCells,
@@ -40,11 +40,6 @@ import {
   PanelHeading,
   PanelSection,
 } from "@/components/ui/panel";
-import {
-  ResponsivePopover,
-  ResponsivePopoverContent,
-  ResponsivePopoverTrigger,
-} from "@/components/ui/responsive-popover";
 import type { GetIntentPrefetchProps } from "@/hooks/use-intent-prefetch";
 import { useKeptState } from "@/hooks/use-kept-state";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -52,7 +47,6 @@ import {
   buildMonthDays,
   MATRIX_DAY_COUNT,
   matrixPageStart,
-  PHONE_MATRIX_DAY_COUNT,
   serviceDays,
 } from "@/lib/people-dashboard";
 import type { PeopleDashboardDay } from "@/lib/people-dashboard";
@@ -114,7 +108,7 @@ const DayPeople = ({
   if (scheduled.length === 0) {
     return (
       <p className="text-muted-foreground px-3.5 py-3 text-sm">
-        No one is scheduled on this day.
+        No one is scheduled.
       </p>
     );
   }
@@ -195,59 +189,41 @@ const HeatmapCell = ({
   cell,
   month,
   monthDay,
-  people,
   selectedDay,
   onSelectDay,
-  ...callbacks
-}: PersonCallbacks & {
+}: {
   cell: CalendarCell;
   month: PeopleDashboardMonth;
   monthDay: PeopleDashboardDay | undefined;
-  people: readonly PeopleDashboardPerson[];
   selectedDay: number;
   onSelectDay: (day: number) => void;
 }) => {
-  // Phones cannot hover, so a tap opens the day's people as a sheet instead.
-  const isMobile = useIsMobile();
   if (cell.day === null) {
     return <div className="aspect-square min-h-10 w-full sm:min-h-16" />;
   }
   const { day } = cell;
   const label = `${formatWeekdayMonthDay(month, day)}: ${describeDay(monthDay)}`;
-  const button = (
-    <MonthGridDay
-      size="lg"
-      tone={heatLevelTone(
-        monthDay?.serviceCount ?? 0,
-        monthDay?.rehearsalCount ?? 0
-      )}
-      selected={!isMobile && day === selectedDay}
-      aria-label={label}
-      onClick={() => {
-        onSelectDay(day);
-      }}
-    >
-      <HeatmapDayContent day={day} monthDay={monthDay} />
-    </MonthGridDay>
-  );
-  if (isMobile) {
-    return (
-      <ResponsivePopover>
-        <ResponsivePopoverTrigger render={button} />
-        <ResponsivePopoverContent
-          title={formatWeekdayMonthDay(month, day)}
-          description={describeDay(monthDay)}
-        >
-          <div className="pb-4">
-            <DayPeople people={people} day={day} {...callbacks} />
-          </div>
-        </ResponsivePopoverContent>
-      </ResponsivePopover>
-    );
-  }
   return (
     <HoverCard>
-      <HoverCardTrigger render={button} />
+      <HoverCardTrigger
+        render={
+          <MonthGridDay
+            size="lg"
+            tone={heatLevelTone(
+              monthDay?.serviceCount ?? 0,
+              monthDay?.rehearsalCount ?? 0
+            )}
+            selected={day === selectedDay}
+            aria-pressed={day === selectedDay}
+            aria-label={label}
+            onClick={() => {
+              onSelectDay(day);
+            }}
+          >
+            <HeatmapDayContent day={day} monthDay={monthDay} />
+          </MonthGridDay>
+        }
+      />
       <HoverCardContent side="top" variant="label">
         {label}
       </HoverCardContent>
@@ -264,15 +240,12 @@ const heatmapLegendLabels = {
 const MonthHeatmap = ({
   month,
   monthDays,
-  people,
   selectedDay,
   onSelectDay,
   coverageNote,
-  ...callbacks
-}: PersonCallbacks & {
+}: {
   month: PeopleDashboardMonth;
   monthDays: readonly PeopleDashboardDay[];
-  people: readonly PeopleDashboardPerson[];
   selectedDay: number;
   onSelectDay: (day: number) => void;
   coverageNote: ReactNode;
@@ -300,10 +273,8 @@ const MonthHeatmap = ({
                 monthDay={
                   cell.day === null ? undefined : monthDays[cell.day - 1]
                 }
-                people={people}
                 selectedDay={selectedDay}
                 onSelectDay={onSelectDay}
-                {...callbacks}
               />
             ))}
           </div>
@@ -329,29 +300,17 @@ const MatrixDay = ({
   month: PeopleDashboardMonth;
   day: number;
 }) => {
-  const isMobile = useIsMobile();
   const marker = pickCalendarMarker(
     person.monthDays.filter((entry) => entry.day === day)
   );
   if (marker === null) {
     return (
-      <div className="flex justify-center py-2 md:px-2">
+      <div className="flex justify-center px-2 py-2">
         <span aria-hidden className="bg-border size-2 rounded-full" />
       </div>
     );
   }
   const commitmentSummary = `${formatMonthDay(month, day)}: ${engagementLabel(marker.kind, marker.status)}`;
-  if (isMobile) {
-    return (
-      <div className="flex justify-center py-2 md:px-2">
-        <Dot entry={marker} />
-        <span className="sr-only">
-          <ReplayMask>{person.name}</ReplayMask>
-          {`, ${commitmentSummary}`}
-        </span>
-      </div>
-    );
-  }
   return (
     <div className="flex justify-center px-2 py-1">
       <HoverCard>
@@ -389,7 +348,7 @@ type MatrixStyle = CSSProperties & { "--matrix-days": number };
 
 /** A person column, then one column per service day on the page. */
 const matrixGridClassName =
-  "grid max-md:pr-1.5 grid-cols-[minmax(0,1fr)_repeat(var(--matrix-days),3.25rem)] max-[19rem]:grid-cols-[minmax(0,1fr)_repeat(var(--matrix-days),2.5rem)] md:grid-cols-[minmax(10.5rem,1.2fr)_repeat(var(--matrix-days),minmax(3.5rem,1fr))]";
+  "grid grid-cols-[minmax(10.5rem,1.2fr)_repeat(var(--matrix-days),minmax(3.5rem,1fr))]";
 
 /** People against a page of service days, paged with the selected day. */
 const PeopleMonthMatrix = ({
@@ -406,13 +365,12 @@ const PeopleMonthMatrix = ({
   selectedDay: number;
   onSelectDay: (day: number) => void;
 }) => {
-  const dayCount = useIsMobile() ? PHONE_MATRIX_DAY_COUNT : MATRIX_DAY_COUNT;
-  const start = matrixPageStart(days, selectedDay, dayCount);
-  const pageDays = days.slice(start, start + dayCount);
+  const start = matrixPageStart(days, selectedDay, MATRIX_DAY_COUNT);
+  const pageDays = days.slice(start, start + MATRIX_DAY_COUNT);
   const scheduled = people.filter((person) => person.monthDays.length > 0);
   const unscheduledCount = people.length - scheduled.length;
-  const previousDay = days[start - dayCount];
-  const nextDay = days[start + dayCount];
+  const previousDay = days[start - MATRIX_DAY_COUNT];
+  const nextDay = days[start + MATRIX_DAY_COUNT];
   const columns: MatrixStyle = { "--matrix-days": pageDays.length };
 
   return (
@@ -421,12 +379,12 @@ const PeopleMonthMatrix = ({
       <PanelHeading
         title="Who serves when"
         summary={
-          days.length <= dayCount
+          days.length <= MATRIX_DAY_COUNT
             ? `${days.length} service ${days.length === 1 ? "day" : "days"}`
             : `Service days ${start + 1} to ${start + pageDays.length} of ${days.length}`
         }
         action={
-          days.length > dayCount ? (
+          days.length > MATRIX_DAY_COUNT ? (
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -468,7 +426,7 @@ const PeopleMonthMatrix = ({
             <div
               className={cn(
                 matrixGridClassName,
-                "bg-card border-hairline text-muted-foreground sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 border-b text-xs font-medium md:-top-4"
+                "bg-card border-hairline text-muted-foreground sticky -top-4 z-10 border-b text-xs font-medium"
               )}
             >
               <div className="px-3.5 py-2">Person</div>
@@ -476,7 +434,7 @@ const PeopleMonthMatrix = ({
                 <div
                   key={day}
                   className={cn(
-                    "py-2 text-center tabular-nums md:px-2",
+                    "px-2 py-2 text-center tabular-nums",
                     day === selectedDay && "text-foreground"
                   )}
                 >
@@ -539,18 +497,26 @@ const SelectedDayPanel = ({
   day,
   monthDay,
   people,
+  headingRef,
   ...callbacks
 }: PersonCallbacks & {
+  headingRef: Ref<HTMLDivElement>;
   month: PeopleDashboardMonth;
   day: number;
   monthDay: PeopleDashboardDay | undefined;
   people: readonly PeopleDashboardPerson[];
 }) => (
-  <Panel className="max-md:hidden">
-    <PanelHeading
-      title={formatWeekdayMonthDay(month, day)}
-      summary={describeDay(monthDay)}
-    />
+  <Panel>
+    <div ref={headingRef} className="scroll-mb-48">
+      <PanelHeading
+        title={formatWeekdayMonthDay(month, day)}
+        summary={
+          (monthDay?.serviceCount ?? 0) + (monthDay?.rehearsalCount ?? 0) > 0
+            ? describeDay(monthDay)
+            : undefined
+        }
+      />
+    </div>
     <PanelBody>
       <DayPeople people={people} day={day} {...callbacks} />
     </PanelBody>
@@ -578,13 +544,16 @@ export const MonthView = ({
   const monthDays = useMemo(() => buildMonthDays(people), [people]);
   const days = useMemo(() => serviceDays(monthDays), [monthDays]);
   const [chosenDay, setChosenDay] = useKeptState("people.day", () => null);
-  // Until the viewer picks a day: the next service day from today, else the first.
+  // Until the viewer picks a day: the next service day from today, else the last.
   const selectedDay =
     chosenDay ??
     days.find((day) => today === null || day >= today) ??
-    days[0] ??
+    days.at(-1) ??
     today ??
     1;
+
+  const isMobile = useIsMobile();
+  const headingRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="grid shrink-0 grid-cols-1 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -592,22 +561,30 @@ export const MonthView = ({
         <MonthHeatmap
           month={month}
           monthDays={monthDays}
-          people={people}
           selectedDay={selectedDay}
-          onSelectDay={setChosenDay}
+          onSelectDay={(day) => {
+            setChosenDay(day);
+            // On a phone the list can start below the screen; bring its first people up.
+            if (isMobile) {
+              headingRef.current?.scrollIntoView({ block: "nearest" });
+            }
+          }}
           coverageNote={coverageNote}
-          {...callbacks}
         />
-        <PeopleMonthMatrix
-          people={people}
-          month={month}
-          days={days}
-          selectedDay={selectedDay}
-          onSelectDay={setChosenDay}
-          {...callbacks}
-        />
+        {/* A phone fits too few days for the grid to say anything. */}
+        {isMobile ? null : (
+          <PeopleMonthMatrix
+            people={people}
+            month={month}
+            days={days}
+            selectedDay={selectedDay}
+            onSelectDay={setChosenDay}
+            {...callbacks}
+          />
+        )}
       </section>
       <SelectedDayPanel
+        headingRef={headingRef}
         month={month}
         day={selectedDay}
         monthDay={monthDays[selectedDay - 1]}

@@ -365,7 +365,7 @@ export const PeoplePage = ({
             }}
           >
             <TabsList className="max-md:w-full">
-              <TabsTrigger value="health">Health</TabsTrigger>
+              <TabsTrigger value="health">List</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
               <TabsTrigger value="month">Month</TabsTrigger>
             </TabsList>

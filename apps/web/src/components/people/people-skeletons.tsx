@@ -97,7 +97,7 @@ export const MonthViewSkeleton = () => (
         </PanelBody>
       </Panel>
     </div>
-    <Panel className="max-md:hidden">
+    <Panel>
       <PanelHeader>
         <div className="pl-2">
           <Skeleton variant="text" className="h-4 w-28" />
@@ -120,8 +120,8 @@ const HealthViewSkeleton = () => (
         </div>
       </PanelHeader>
       <PanelBody>
-        <PanelCells className="grid-cols-2 @3xl:grid-cols-5">
-          {Array.from({ length: 5 }, (_, index) => (
+        <PanelCells className="grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
             <li key={index} className="px-3.5 py-3">
               <Skeleton variant="control" className="h-10" />
             </li>
