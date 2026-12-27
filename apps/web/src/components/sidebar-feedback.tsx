@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
-  PopoverDescription,
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -65,19 +64,14 @@ export const SidebarFeedback = () => {
               void send();
             }}
           >
-            <div className="flex flex-col gap-1">
-              <PopoverTitle>Send feedback</PopoverTitle>
-              <PopoverDescription>
-                Found a bug or something confusing? Tell us what happened.
-              </PopoverDescription>
-            </div>
+            <PopoverTitle>Send feedback</PopoverTitle>
             <Textarea
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);
               }}
               aria-label="Feedback"
-              placeholder="What happened?"
+              placeholder="A bug, an idea, or something confusing"
               maxLength={FEEDBACK_MESSAGE_MAX_LENGTH}
               className="max-h-64 min-h-28"
               autoFocus

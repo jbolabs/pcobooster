@@ -83,7 +83,9 @@ const FeatureAccessRow = ({ entry }: { entry: FeatureAccess }) => (
         <span
           className={cn(
             "text-xs font-normal",
-            availabilityClassName[entry.availability]
+            availabilityClassName[entry.availability],
+            // The check already says it; words are for what’s held back.
+            entry.availability === "full" && "sr-only"
           )}
         >
           {availabilityLabel[entry.availability]}

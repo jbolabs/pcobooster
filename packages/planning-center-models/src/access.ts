@@ -140,9 +140,9 @@ export const APP_FEATURES = [
 export const APP_FEATURE_LABELS: Record<AppFeature, string> = {
   plans: "See plans",
   scheduling: "Schedule people",
-  planEditing: "Edit run sheets and times",
+  planEditing: "Edit the order and times",
   peopleSearch: "Schedule anyone in your church",
-  peopleDashboard: "People dashboard",
+  peopleDashboard: "See everyone’s schedule",
   songs: "Chord charts",
 };
 
@@ -274,14 +274,14 @@ const planEditingAccess = (services: GrantedServices): FeatureAccess => {
     return feature(
       "planEditing",
       "limited",
-      "You can edit run sheets and service times in some service types.",
+      "You can edit the order and times in some service types.",
       "Editor in Services"
     );
   }
   return feature(
     "planEditing",
     "none",
-    "Run sheets and service times are view-only for you.",
+    "The order and times are view-only for you.",
     "Editor in Services"
   );
 };
