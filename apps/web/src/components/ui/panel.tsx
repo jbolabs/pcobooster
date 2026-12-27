@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 
 const panelVariants = cva(
@@ -87,22 +88,55 @@ const PanelTitle = ({
   </h3>
 );
 
-/** A panel's header for a page section: what it is, its one-line state, and a way in. */
+/** The title as the link or button that opens the panel's page, with the whole header to press. */
+const PanelHeadingTrigger = ({
+  render,
+  children,
+}: {
+  render: React.ReactElement;
+  children: React.ReactNode;
+}) =>
+  useRender({
+    render,
+    props: {
+      className:
+        "outline-none after:absolute after:inset-0 after:rounded-t-xl in-[[data-slot=panel-header]:only-child]:after:rounded-b-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+      children,
+    },
+  });
+
+/**
+ * A panel's header for a page section: what it is, its one-line state, and a way in. `opens` is
+ * the link or button that the whole header becomes; use `action` when it does something else.
+ */
 const PanelHeading = ({
   title,
   summary,
   action,
+  opens,
 }: {
   title: React.ReactNode;
   summary?: React.ReactNode;
   action?: React.ReactNode;
+  opens?: React.ReactElement;
 }) => (
   // An action that would cover the title goes under it instead.
-  <PanelHeader className="flex-wrap">
+  <PanelHeader
+    className={cn(
+      "flex-wrap",
+      opens !== undefined && "hover:bg-muted active:bg-muted relative"
+    )}
+  >
     <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
       {/* A summary that doesn’t fit beside the title moves under it, and wraps there. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-sm font-semibold tracking-tight">
+          {opens === undefined ? (
+            title
+          ) : (
+            <PanelHeadingTrigger render={opens}>{title}</PanelHeadingTrigger>
+          )}
+        </h2>
         {summary === undefined ? null : (
           <div className="text-muted-foreground min-w-0 text-sm tabular-nums">
             {summary}
@@ -111,6 +145,12 @@ const PanelHeading = ({
       </div>
     </div>
     {action}
+    {opens === undefined ? null : (
+      <ChevronRight
+        className="text-muted-foreground mr-2 size-4 shrink-0"
+        aria-hidden
+      />
+    )}
   </PanelHeader>
 );
 

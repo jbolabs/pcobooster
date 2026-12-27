@@ -212,6 +212,14 @@ const pageOfFiles = (nextOffset: number | null) => ({
   pageParams: [0],
 });
 
+const openPosition = (id: string, name: string, neededCount: number) => ({
+  id,
+  name,
+  teamId: "band",
+  source: "team_position" as const,
+  neededCount,
+});
+
 describe("plan Overview when everything else is ready", () => {
   const readyPlan = {
     teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([
@@ -252,6 +260,26 @@ describe("plan Overview when everything else is ready", () => {
     ]);
     return await renderOverview(client, { ...readyPlan, conflicts });
   };
+
+  it("names the positions a team still needs, three at most", async () => {
+    const band = async (...positions: ReturnType<typeof openPosition>[]) =>
+      await renderOverview(createClient(), {
+        teamPositionsQuery: loadedQuery<TeamPositionGroup[]>([
+          { teamId: "band", teamName: "Band", positions },
+        ]),
+      });
+    await expect(
+      band(openPosition("keys", "Keys", 1), openPosition("drums", "Drums", 2))
+    ).resolves.toContain("Needs Keys, Drums (2)<");
+    await expect(
+      band(
+        openPosition("keys", "Keys", 1),
+        openPosition("drums", "Drums", 1),
+        openPosition("bass", "Bass", 1),
+        openPosition("guitar", "Guitar", 1)
+      )
+    ).resolves.toContain("Needs Keys, Drums, Bass and 1 more<");
+  });
 
   it("says Ready only once everyone has been checked", async () => {
     const nobody = new Map();

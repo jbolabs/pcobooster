@@ -122,7 +122,10 @@ const viewLabel: Record<PlanView, string> = {
   brief: "Brief",
 };
 
-/** A titled block of rows: a tinted top row, then rows divided by hairlines. */
+/**
+ * A titled block of rows: a tinted top row, then rows divided by hairlines. With an `action`,
+ * the whole top row opens that view.
+ */
 export const OverviewCard = ({
   title,
   summary,
@@ -141,15 +144,20 @@ export const OverviewCard = ({
       <h3>{title}</h3>
       {summary === undefined ? null : <p>{summary}</p>}
       {action === undefined ? null : (
-        <DemoButton
-          variant="ghost"
-          onClick={() => {
-            navigateDemo({ view: action });
-          }}
-        >
-          {viewLabel[action]}
-          <ChevronRight aria-hidden size={14} />
-        </DemoButton>
+        <>
+          <ChevronRight
+            aria-hidden
+            size={16}
+            className={styles["row-chevron"]}
+          />
+          <DemoButton
+            variant="cover"
+            aria-label={`${title}. Open ${viewLabel[action]}`}
+            onClick={() => {
+              navigateDemo({ view: action });
+            }}
+          />
+        </>
       )}
     </header>
     {children}
@@ -228,18 +236,18 @@ const ReadinessCard = ({
   );
 };
 
-/** The team's first position that still needs someone. */
-const useFirstOpenPosition = () => {
+/** The team's positions that still need someone. */
+const useOpenPositions = () => {
   const assignments = useAssignments();
   const totals = useSlotTotals();
   return (team: DemoTeam) =>
-    team.positions.find(
+    team.positions.filter(
       (position) => slotSummary(position, assignments, totals).open > 0
     );
 };
 
 const PeopleCard = ({ staffing }: { staffing: Staffing }) => {
-  const firstOpenPosition = useFirstOpenPosition();
+  const openPositions = useOpenPositions();
   return (
     <OverviewCard
       title="People"
@@ -250,30 +258,46 @@ const PeopleCard = ({ staffing }: { staffing: Staffing }) => {
         {staffing.byTeam.map((entry) => {
           const { team, confirmed, pending, open } = entry;
           const filled = confirmed + pending;
+          const needed = openPositions(team);
+          const [firstNeeded] = needed;
+          const needs =
+            firstNeeded === undefined
+              ? null
+              : `Needs ${needed.map(({ name }) => name).join(", ")}`;
           return (
             <li key={team.id}>
               <DemoButton
                 variant="panel-row"
-                aria-label={`${team.name}, ${filled} of ${filled + open} filled`}
+                aria-label={[
+                  team.name,
+                  `${filled} of ${filled + open} filled`,
+                  ...(needs === null ? [] : [needs]),
+                ].join(", ")}
                 onClick={() => {
-                  const position = firstOpenPosition(team);
                   navigateDemo(
-                    position === undefined
+                    firstNeeded === undefined
                       ? { view: "lineup" }
-                      : { view: "assign", positionId: position.id }
+                      : { view: "assign", positionId: firstNeeded.id }
                   );
                 }}
               >
                 <PositionGlyph icon={team.icon} />
-                <span className={`${styles.truncate} ${styles.grow}`}>
-                  {team.name}
-                </span>
-                <FilledBar {...entry} />
-                <span
-                  className={styles["team-count"]}
-                  data-open={open > 0 ? "" : undefined}
-                >
-                  {filled}/{filled + open}
+                <span className={styles["team-staffing"]}>
+                  <span className={styles["team-line"]}>
+                    <span className={`${styles.truncate} ${styles.grow}`}>
+                      {team.name}
+                    </span>
+                    <FilledBar {...entry} />
+                    <span
+                      className={styles["team-count"]}
+                      data-open={open > 0 ? "" : undefined}
+                    >
+                      {filled}/{filled + open}
+                    </span>
+                  </span>
+                  {needs === null ? null : (
+                    <span className={styles["muted-inline"]}>{needs}</span>
+                  )}
                 </span>
               </DemoButton>
             </li>

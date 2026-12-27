@@ -38,13 +38,11 @@ import { TeamPickerIcon } from "@/components/schedule/position-picker-icon";
 import { SeatPicker } from "@/components/schedule/seat-picker";
 import { UsuallyOpenToggle } from "@/components/schedule/usually-open-toggle";
 import { NewSongMark } from "@/components/songs/new-song-mark";
-import { SetsLink } from "@/components/songs/sets-link";
 import { SongLink } from "@/components/songs/song-link";
 import {
   NewToEverySongMark,
   SongNewcomersMark,
 } from "@/components/songs/song-newcomers-mark";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
   Panel,
@@ -85,16 +83,6 @@ const checkLink = (plan: PlanRef, { id, state, view }: ReadinessCheck) => {
 
 const viewLink = (plan: PlanRef, view: PlanView) =>
   planSlotLink({ ...plan, view, teamId: null, positionId: null });
-
-const OpenViewLink = ({ plan, view }: { plan: PlanRef; view: PlanView }) => (
-  <Link
-    {...viewLink(plan, view)}
-    className={buttonVariants({ variant: "ghost", size: "sm" })}
-  >
-    {getPlanViewLabel(view)}
-    <ChevronRight className="size-4" aria-hidden data-icon="inline-end" />
-  </Link>
-);
 
 const RowsSkeleton = ({ rows }: { rows: number }) =>
   Array.from({ length: rows }, (_, index) => (
@@ -416,46 +404,77 @@ const OpenPositionRow = ({
   );
 };
 
-/** How full a team is. While it has open positions, it opens the first of them in Assign. */
+/** How many open positions a team's row names; Lineup has the rest. */
+const NAMED_POSITIONS = 3;
+
+/** "Needs Keys, Drums (2)", or "Needs Keys, Drums, Bass and 2 more" early on. */
+const describeNeeds = (positions: readonly OpenPosition[]): string => {
+  const names = positions
+    .slice(0, NAMED_POSITIONS)
+    .map(({ positionName, openCount }) =>
+      openCount === 1 ? positionName : `${positionName} (${openCount})`
+    )
+    .join(", ");
+  const more = positions.length - NAMED_POSITIONS;
+  return more > 0 ? `Needs ${names} and ${more} more` : `Needs ${names}`;
+};
+
+/** How full a team is, and who it needs. While it has open positions, it opens the first of them in Assign. */
 const TeamRow = ({
   plan,
   team,
-  firstOpen,
+  openPositions,
   getSlotIntentProps,
 }: {
   plan: PlanRef;
   team: TeamStaffing;
-  firstOpen: OpenPosition | undefined;
+  openPositions: readonly OpenPosition[];
   getSlotIntentProps: GetIntentPrefetchProps<SlotRef>;
 }) => {
   const canSchedule = usePlanControls(plan.serviceTypeId).canScheduleTeam(
     team.teamId
   );
+  const [firstOpen] = openPositions;
   const filled = team.confirmed + team.pending;
   const total = filled + team.open;
   const content = (
     <>
-      <span className="text-muted-foreground flex size-6 shrink-0 items-center justify-center">
-        <TeamPickerIcon teamName={team.teamName} />
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {team.teamName}
-      </span>
-      <FilledBar
-        confirmed={team.confirmed}
-        pending={team.pending}
-        total={total}
-        className="h-1.5 w-24 shrink-0 max-[19rem]:hidden lg:w-36"
-      />
+      {/* Level with the team's own line when what it needs goes under. */}
       <span
         className={cn(
-          "w-9 text-right text-sm tabular-nums",
-          team.open === 0
-            ? "text-muted-foreground"
-            : "text-foreground font-medium"
+          "text-muted-foreground -my-0.5 flex size-6 shrink-0 items-center justify-center",
+          firstOpen !== undefined && "self-start"
         )}
       >
-        {filled}/{total}
+        <TeamPickerIcon teamName={team.teamName} />
+      </span>
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {team.teamName}
+          </span>
+          <FilledBar
+            confirmed={team.confirmed}
+            pending={team.pending}
+            total={total}
+            className="h-1.5 w-24 shrink-0 max-[22rem]:hidden lg:w-36"
+          />
+          <span
+            className={cn(
+              "w-9 text-right tabular-nums",
+              team.open === 0
+                ? "text-muted-foreground"
+                : "text-foreground font-medium"
+            )}
+          >
+            {filled}/{total}
+          </span>
+        </span>
+        {firstOpen === undefined ? null : (
+          <span className="text-muted-foreground block">
+            {describeNeeds(openPositions)}
+          </span>
+        )}
       </span>
     </>
   );
@@ -477,7 +496,7 @@ const TeamRow = ({
           })}
         />
       }
-      aria-label={`${team.teamName}, ${filled} of ${total} filled. Open in Lineup`}
+      aria-label={`${team.teamName}, ${filled} of ${total} filled. ${describeNeeds(openPositions)}`}
       {...getSlotIntentProps(slotOf(firstOpen))}
     >
       {content}
@@ -519,7 +538,7 @@ export const PeopleCard = ({
         summary={
           staffing === null ? <SummarySkeleton /> : describeStaffing(staffing)
         }
-        action={<OpenViewLink plan={plan} view="lineup" />}
+        opens={<Link {...viewLink(plan, "lineup")} />}
       />
       <PanelBody render={<ul />}>
         {staffing === null ? (
@@ -531,7 +550,7 @@ export const PeopleCard = ({
                 <TeamRow
                   plan={plan}
                   team={team}
-                  firstOpen={staffing.openPositions.find(
+                  openPositions={staffing.openPositions.filter(
                     ({ teamId }) => teamId === team.teamId
                   )}
                   getSlotIntentProps={getSlotIntentProps}
@@ -691,29 +710,14 @@ export const SongsCard = ({
             <>
               {describeOrder(order, services, newSongs)}
               {changedSongs === 0 ? null : (
-                <Link
-                  {...viewLink(plan, "plan")}
-                  className="text-status-scheduled relative ml-2 whitespace-nowrap underline-offset-4 after:absolute after:-inset-2 hover:underline"
-                >
+                <span className="text-status-scheduled ml-2 whitespace-nowrap">
                   {changedSongs} changed
-                </Link>
+                </span>
               )}
             </>
           )
         }
-        action={
-          <div className="flex pointer-coarse:gap-1.5">
-            <SetsLink serviceTypeId={plan.serviceTypeId}>
-              Sets
-              <ChevronRight
-                className="size-4"
-                aria-hidden
-                data-icon="inline-end"
-              />
-            </SetsLink>
-            <OpenViewLink plan={plan} view="plan" />
-          </div>
-        }
+        opens={<Link {...viewLink(plan, "plan")} />}
       />
       <PanelBody render={<ol />}>
         {order === null ? <RowsSkeleton rows={3} /> : null}
@@ -783,7 +787,7 @@ export const TimesCard = ({
     <Panel>
       <PanelHeading
         title="Times"
-        action={<OpenViewLink plan={plan} view="times" />}
+        opens={<Link {...viewLink(plan, "times")} />}
       />
       <PanelBody render={<ul />}>
         {schedule === null ? <RowsSkeleton rows={2} /> : null}

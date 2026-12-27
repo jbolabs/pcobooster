@@ -606,15 +606,7 @@ export const PlanFilesBrowser = (props: Props) => (
       </DialogTrigger>
     ) : (
       <Panel>
-        <PanelHeading
-          title="Files"
-          action={
-            <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-              Browse
-              <ChevronRight aria-hidden data-icon="inline-end" />
-            </DialogTrigger>
-          }
-        />
+        <PanelHeading title="Files" opens={<DialogTrigger />} />
       </Panel>
     )}
     <DialogContent variant="viewer" showCloseButton={false}>
