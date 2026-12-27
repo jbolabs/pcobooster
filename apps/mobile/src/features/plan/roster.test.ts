@@ -16,7 +16,6 @@ import {
   listFormat,
   openSlots,
   personStatus,
-  staffing,
 } from "./roster";
 
 const person: FilledPositionPerson = {
@@ -47,6 +46,16 @@ const identity = {
   teamId: "band",
   positionId: "keys",
   personId: "p",
+};
+
+/** What the roster's one position holds. */
+const countsOf = ([group]: readonly TeamPositionGroup[]) => {
+  const [counted] = group.positions;
+  return {
+    pending: counted.filledPendingCount,
+    declined: counted.declinedPeople?.length ?? 0,
+    open: counted.neededCount,
+  };
 };
 
 describe("lineup rules", () => {
@@ -107,18 +116,17 @@ describe("lineup rules", () => {
     expect(
       declined[0].positions[0].declinedPeople?.map(({ name }) => name)
     ).toStrictEqual([person.name]);
-    expect(staffing(declined)).toStrictEqual({
-      confirmed: 0,
+    expect(countsOf(declined)).toStrictEqual({
       pending: 0,
       declined: 1,
       open: 1,
     });
     expect(
-      staffing(restoreRosterPerson(declined, { position, person }))
-    ).toStrictEqual({ confirmed: 0, pending: 1, declined: 0, open: 1 });
+      countsOf(restoreRosterPerson(declined, { position, person }))
+    ).toStrictEqual({ pending: 1, declined: 0, open: 1 });
     expect(
-      staffing(editRosterPerson(declined, identity, "remove"))
-    ).toStrictEqual({ confirmed: 0, pending: 0, declined: 0, open: 1 });
+      countsOf(editRosterPerson(declined, identity, "remove"))
+    ).toStrictEqual({ pending: 0, declined: 0, open: 1 });
   });
 
   it("leaves missing people and the source roster unchanged", () => {
@@ -145,13 +153,7 @@ describe("lineup rules", () => {
     );
   });
 
-  it("counts staffing and formats names in lineup order", () => {
-    expect(staffing(groups)).toStrictEqual({
-      confirmed: 0,
-      pending: 1,
-      declined: 0,
-      open: 1,
-    });
+  it("formats names in lineup order", () => {
     expect(listFormat(["Eden", "Drew", "Cameron"])).toBe(
       "Eden, Drew, and Cameron"
     );

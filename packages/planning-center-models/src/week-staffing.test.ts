@@ -18,6 +18,17 @@ const row = (planId: string, sortDate: string): ServicePlanRow => ({
   sortDate: new Date(sortDate),
 });
 
+const people = (count: number, rawStatus: string) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `${rawStatus}${index}`,
+    personId: `${rawStatus}${index}`,
+    planPersonId: `on-plan-${rawStatus}${index}`,
+    name: "Avery",
+    status: rawStatus === "D" ? ("confirmed" as const) : ("pending" as const),
+    rawStatus,
+    notification: null,
+  }));
+
 const team = (counts: {
   open?: number;
   pending?: number;
@@ -32,17 +43,10 @@ const team = (counts: {
       name: "Keys",
       neededCount: counts.open ?? 0,
       filledPendingCount: counts.pending ?? 0,
-      filledPeople: Array.from(
-        { length: counts.declined ?? 0 },
-        (_, index) => ({
-          id: `p${index}`,
-          planPersonId: `pp${index}`,
-          name: "Avery",
-          status: "pending" as const,
-          rawStatus: "D",
-          notification: null,
-        })
-      ),
+      filledPeople: [
+        ...people(counts.pending ?? 0, "U"),
+        ...people(counts.declined ?? 0, "D"),
+      ],
     },
   ],
 });
@@ -75,17 +79,25 @@ describe("this week's staffing", () => {
   it("names the most pressing need across a plan's teams", () => {
     expect(
       staffingNeed([team({ open: 2, pending: 4 }), team({ open: 1 })])
-    ).toStrictEqual({ label: "3 open", tone: "declined" });
+    ).toStrictEqual({ kind: "open", label: "3 open", tone: "declined" });
     expect(
       staffingNeed([team({ declined: 1, open: 3, pending: 4 })])
     ).toStrictEqual({
+      kind: "declined",
       label: "1 declined",
       tone: "declined",
     });
     expect(staffingNeed([team({ pending: 4 })])).toStrictEqual({
+      kind: "pending",
       label: "4 pending",
       tone: "pending",
     });
     expect(staffingNeed([team({})])).toBeNull();
+  });
+
+  it("counts someone asked for two positions once, as Overview does", () => {
+    expect(
+      staffingNeed([team({ pending: 1 }), team({ pending: 1 })])
+    ).toStrictEqual({ kind: "pending", label: "1 pending", tone: "pending" });
   });
 });

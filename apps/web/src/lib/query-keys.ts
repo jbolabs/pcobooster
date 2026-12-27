@@ -16,6 +16,8 @@ export const queryKeys = {
     ["plans", serviceTypeId, "window", startDay, days] as const,
   usualStaffing: (serviceTypeId: string) =>
     ["usual-staffing", serviceTypeId] as const,
+  staffingNeed: (serviceTypeId: string, planId: string) =>
+    ["staffing-need", serviceTypeId, planId] as const,
   noteCategories: (serviceTypeId: string) =>
     ["note-categories", serviceTypeId] as const,
   planHistory: (serviceTypeId: string) =>

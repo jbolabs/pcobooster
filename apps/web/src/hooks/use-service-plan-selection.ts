@@ -21,6 +21,7 @@ import {
 } from "@/hooks/use-page-prefetch";
 import { usePastPlans } from "@/hooks/use-past-plans";
 import { useServiceTypes } from "@/hooks/use-service-types";
+import { useWeekStaffing } from "@/hooks/use-week-staffing";
 import {
   readSavedAgendaWindow,
   writeSavedAgendaWindow,
@@ -249,6 +250,8 @@ export const useServicePlanSelection = ({
     matchesPlanSearch(row, normalizedSearch, orgTimeZone);
   const visibleRows = rows.filter(matchesSearch);
 
+  const needByPlan = useWeekStaffing(rows, !isInitialLoading);
+
   const { getIntentProps, cancelIntent } = usePagePrefetch();
   const getPlanIntentProps = useCallback(
     (row: ServicePlanRow) => getIntentProps({ page: "plan", ...row }),
@@ -343,6 +346,7 @@ export const useServicePlanSelection = ({
       : joinPositions(myScheduledPlansQuery.entries).filter(
           ({ service }) => service.status === "pending"
         ).length,
+    needByPlan,
     myStatusByPlan: statusByPlan(myScheduledPlansQuery.entries),
     handleSelectRow,
     getPlanIntentProps,

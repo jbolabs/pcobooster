@@ -20,6 +20,7 @@
     "./person-openings": "./src/person-openings.ts",
     "./scarce-cover": "./src/scarce-cover.ts",
     "./varied-pairings": "./src/varied-pairings.ts",
+    "./week-staffing": "./src/week-staffing.ts",
     "./weeks-lineup": "./src/weeks-lineup.ts",
     "./tiredness": "./src/tiredness.ts",
     "./team-coverage": "./src/team-coverage.ts",

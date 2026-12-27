@@ -12,6 +12,7 @@ import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types
 import { foldUsuallyOpen } from "@pcobooster/planning-center-models/usual-staffing";
 import type { UsualPosition } from "@pcobooster/planning-center-models/usual-staffing";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useCallback, useMemo } from "react";
 
@@ -19,7 +20,7 @@ import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import { planWindowQueryOptions } from "@/hooks/use-recent-sets";
 import { createTeamPositionsQueryOptions } from "@/hooks/use-team-positions";
 import { currentDate } from "@/lib/clock";
-import { useHydrateQueryFromCache } from "@/lib/query-cache-hydration";
+import { hydrateQueryFromCache } from "@/lib/query-cache-hydration";
 import { queryKeys } from "@/lib/query-keys";
 import { readAllQuietly } from "@/lib/read-quietly";
 import { createSavedAnswerCache } from "@/lib/saved-answer-cache";
@@ -38,23 +39,19 @@ const savedUsual = createSavedAnswerCache(
   )
 );
 
-/**
- * What a service type's last few plans had on each position. It loads behind everything on
- * screen and is kept in this browser, so counts settle once rather than on every visit.
- */
-export const useUsualStaffing = (
-  serviceTypeId: string | null,
-  enabled: boolean
+/** One service type's usual staffing, seeded from this browser when it was read lately. */
+export const usualStaffingQueryOptions = (
+  queryClient: QueryClient,
+  id: string,
+  orgTimeZone: string
 ) => {
-  const queryClient = useQueryClient();
-  const orgTimeZone = useOrganizationTimeZone();
-  const id = serviceTypeId ?? "";
   const queryKey = queryKeys.usualStaffing(id);
-  const readSaved = useCallback(() => savedUsual.read(id), [id]);
-  useHydrateQueryFromCache(queryKey, readSaved);
-  return useQuery({
+  hydrateQueryFromCache(queryClient, queryKey, () => savedUsual.read(id));
+  return {
     queryKey,
-    queryFn: async ({ signal }): Promise<UsualPosition[] | null> => {
+    queryFn: async ({
+      signal,
+    }: QueryFunctionContext): Promise<UsualPosition[] | null> => {
       const usual = await readUsualStaffing(
         { now: currentDate(), orgTimeZone },
         {
@@ -82,8 +79,24 @@ export const useUsualStaffing = (
       savedUsual.write(id, usual);
       return usual;
     },
-    enabled: enabled && id !== "",
     staleTime: USUAL_STAFFING_STALE_TIME_MS,
+  };
+};
+
+/**
+ * What a service type's last few plans had on each position. It loads behind everything on
+ * screen and is kept in this browser, so counts settle once rather than on every visit.
+ */
+export const useUsualStaffing = (
+  serviceTypeId: string | null,
+  enabled: boolean
+) => {
+  const queryClient = useQueryClient();
+  const orgTimeZone = useOrganizationTimeZone();
+  const id = serviceTypeId ?? "";
+  return useQuery({
+    ...usualStaffingQueryOptions(queryClient, id, orgTimeZone),
+    enabled: enabled && id !== "",
     retry: retryTransientReadFailure,
     retryDelay: readRetryDelay,
   });

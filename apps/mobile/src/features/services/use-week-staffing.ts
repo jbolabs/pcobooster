@@ -4,6 +4,11 @@ import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
 import { foldUsuallyOpen } from "@pcobooster/planning-center-models/usual-staffing";
 import type { UsualPosition } from "@pcobooster/planning-center-models/usual-staffing";
+import {
+  staffingNeed,
+  weekPlans,
+} from "@pcobooster/planning-center-models/week-staffing";
+import type { StaffingNeed } from "@pcobooster/planning-center-models/week-staffing";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -18,8 +23,6 @@ import { rosterAccess } from "../plan/access";
 import { planReads } from "../plan/reads";
 import type { PlanIds } from "../plan/reads";
 import { usualStaffingKey } from "../plan/usual-staffing";
-import { staffingNeed, weekPlans } from "./week-staffing";
-import type { StaffingNeed } from "./week-staffing";
 
 /** The agenda's counts may be this old; opening the plan reads its roster again. */
 const STAFFING_STALE_MS = 600_000;
