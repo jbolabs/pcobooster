@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/responsive-popover";
 import { ReplayMask } from "@/lib/replay-mask";
 
-/** A few words that name people when pressed. */
+/** A few words that name people when pressed. They arrive after their row, so they take only a line’s height. */
 const WhoMark = ({
   label,
   describedAs,
@@ -34,7 +34,7 @@ const WhoMark = ({
           type="button"
           variant="link"
           size="xs"
-          className="pointer-events-auto -mx-2.5 pointer-coarse:-mx-3"
+          className="pointer-events-auto -mx-2.5 -my-1 pointer-coarse:-mx-3 pointer-coarse:-my-2"
           aria-label={describedAs}
         />
       }

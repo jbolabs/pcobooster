@@ -276,7 +276,7 @@ const KeyChange = ({
   return transition === null ? (
     <p className="text-status-scheduled text-xs">{note}</p>
   ) : (
-    <span className="-ml-2.5 self-start">
+    <span className="-ml-2.5 self-start pointer-coarse:-ml-3">
       <KeyTransitionPopover labeled transition={transition} />
     </span>
   );
