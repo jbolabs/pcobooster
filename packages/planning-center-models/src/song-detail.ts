@@ -401,6 +401,17 @@ export const keyContextLabel = (key: KeyOption): string => {
   return keyEndingLabel(key) === null ? start : `${start} → ${key.endingKey}`;
 };
 
+/** A key as a choice: "G", "G → A", or "G → A · Jordan's key". */
+export const keyChoiceLabel = (key: KeyOption): string => {
+  if (keyEndingLabel(key) === null) {
+    return keyLabel(key);
+  }
+  const name = ownKeyName(key).trim();
+  return name === "" || name === "Original"
+    ? keyContextLabel(key)
+    : `${keyContextLabel(key)} · ${name}`;
+};
+
 /** The primary chart action: "Chart in G", or "Chart" for the lyrics sheet. */
 export const chartActionLabel = (key: KeyOption | null): string => {
   if (key === null) {

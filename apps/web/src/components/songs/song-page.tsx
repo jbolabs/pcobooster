@@ -308,11 +308,7 @@ const SongBody = ({
       <SongPageLayout
         main={
           <>
-            <ArrangementStats
-              songId={song.id}
-              arrangement={arrangement}
-              chartKey={chartKey}
-            />
+            <ArrangementStats songId={song.id} arrangement={arrangement} />
             <FilesCard
               key={arrangement.id}
               songId={song.id}

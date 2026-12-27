@@ -2,8 +2,7 @@ import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-cha
 import {
   arrangementDisplayName,
   arrangementPickerDetail,
-  keyEndingLabel,
-  keyLabel,
+  keyChoiceLabel,
   songPageSelection,
 } from "@pcobooster/planning-center-models/song-detail";
 import type {
@@ -24,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { HoverLabel } from "@/components/ui/hover-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /** The song's page and its chart, which share `?arrangement=&key=`. */
@@ -214,8 +212,7 @@ export const ArrangementPicker = ({
 
 /**
  * The arrangement's keys as the app's segmented tabs, only when it has two or more: the key
- * picks which chart opens and which key's files show. A key that ends elsewhere says so on
- * hover.
+ * picks which chart opens and which key's files show.
  */
 export const KeyTabs = ({
   arrangement,
@@ -244,26 +241,11 @@ export const KeyTabs = ({
         aria-label="Key"
         className="max-w-full justify-start overflow-x-auto overscroll-x-contain"
       >
-        {arrangement.keys.map((key) => {
-          const ending = keyEndingLabel(key);
-          if (ending === null) {
-            return (
-              <TabsTrigger key={key.id} value={key.id} className="flex-none">
-                {keyLabel(key)}
-              </TabsTrigger>
-            );
-          }
-          return (
-            <HoverLabel
-              key={key.id}
-              label={ending}
-              side="bottom"
-              trigger={<TabsTrigger value={key.id} className="flex-none" />}
-            >
-              {keyLabel(key)}
-            </HoverLabel>
-          );
-        })}
+        {arrangement.keys.map((key) => (
+          <TabsTrigger key={key.id} value={key.id} className="flex-none">
+            {keyChoiceLabel(key)}
+          </TabsTrigger>
+        ))}
       </TabsList>
     </Tabs>
   );
