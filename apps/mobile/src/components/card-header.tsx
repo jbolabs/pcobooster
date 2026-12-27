@@ -27,10 +27,10 @@ const styles = StyleSheet.create({
   text: {
     alignItems: "baseline",
     columnGap: Spacing.sm + 2,
-    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
   },
+  textBeside: { flex: 1 },
   /** At large text a control that no longer fits goes under the title, not beside its broken words. */
   textWrapping: { flexBasis: "auto", flexGrow: 1, flexShrink: 1 },
   wrapping: { flexWrap: "wrap" },
@@ -60,7 +60,7 @@ export const CardHeader = ({
         accessibilityLabel={summary === null ? title : `${title}, ${summary}`}
         accessibilityRole="header"
         accessible
-        style={[styles.text, wraps ? styles.textWrapping : null]}
+        style={[styles.text, wraps ? styles.textWrapping : styles.textBeside]}
       >
         <AppText font="subheadline" weight="semibold">
           {title}

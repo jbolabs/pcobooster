@@ -35,6 +35,7 @@ const destructive = { role: "destructive" } as const;
 
 const styles = StyleSheet.create({
   actions: {
+    alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.sm,
@@ -54,6 +55,8 @@ const styles = StyleSheet.create({
   },
   /** The menu's button stands beside what is coming up, and under it at large text. */
   entryBeside: { alignItems: "center", flexDirection: "row" },
+  /** A full tap target that leaves the row as tall as Accept and Decline. */
+  menuBesideAnswers: { marginVertical: -Spacing.xs },
   open: { gap: Spacing.xxs },
   openBeside: { flex: 1 },
   pressed: { opacity: 0.6 },
@@ -79,7 +82,10 @@ const MoreMenu = ({
 }) => {
   const variant = useColorVariant();
   return onDecline === null && onSeparate === null ? null : (
-    <Host matchContents>
+    <Host
+      matchContents
+      style={onDecline === null ? styles.menuBesideAnswers : null}
+    >
       <Menu
         label={
           <Image
