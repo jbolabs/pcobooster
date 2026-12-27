@@ -251,22 +251,3 @@ export const commitmentLines = (
       .join(SEPARATOR),
   };
 };
-
-/** The plan of their next service when the month on screen holds it. */
-export const nextServingPlan = (
-  nextServingOn: string | null,
-  month: DashboardMonth,
-  monthDays: readonly MonthDay[]
-): PlanIds | null => {
-  if (
-    nextServingOn === null ||
-    !nextServingOn.startsWith(`${monthKey(month)}-`)
-  ) {
-    return null;
-  }
-  const day = Number(nextServingOn.slice(8));
-  const entry = monthDays.find(
-    (candidate) => candidate.day === day && candidate.kind === "service"
-  );
-  return entry === undefined ? null : commitmentPlan(entry);
-};

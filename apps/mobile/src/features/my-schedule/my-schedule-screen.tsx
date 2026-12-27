@@ -56,6 +56,8 @@ import { useSongsToLearn } from "./use-songs-to-learn";
 const UNDO_BAR_CLEARANCE = 92;
 /** At least the rows a screen shows before it is scrolled. */
 const FIRST_ROWS = 6;
+/** The next few services, so their songs stay in view; one more is never hidden alone. */
+const COLLAPSED_SERVICES = 3;
 
 const styles = StyleSheet.create({
   belowMonth: { paddingBottom: Spacing.lg, paddingHorizontal: Spacing.lg },
@@ -65,6 +67,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
   },
+  footer: { alignItems: "flex-start", padding: Spacing.lg },
   scroll: { backgroundColor: colors.surfaceCanvas },
   plain: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm + 2 },
 });
@@ -221,7 +224,7 @@ const Entries = ({
   ));
 };
 
-/** Requests to answer, a month to block days on, what is coming up and its songs, and days blocked. */
+/** Requests to answer, what is coming up and its songs, a month to block days on, and days blocked. */
 export const MyScheduleScreen = () => {
   const model = useMySchedule();
   const cache = useQueryClient();
@@ -245,6 +248,11 @@ export const MyScheduleScreen = () => {
     ({ service }) => noteOn(service, model) === null
   );
   const upcoming = joinPositions(model.confirmed, separate);
+  const [showsAll, setShowsAll] = useState(false);
+  const listed =
+    showsAll || upcoming.length <= COLLAPSED_SERVICES + 1
+      ? upcoming
+      : upcoming.slice(0, COLLAPSED_SERVICES);
   const pull = usePullToRefresh(
     async () =>
       await Promise.all([
@@ -285,8 +293,8 @@ export const MyScheduleScreen = () => {
     });
   };
 
-  // Requests go above the calendar and can be any height, so the calendar waits for them: drawn
-  // now, it would jump down once they arrive.
+  // Requests and what is coming up go above the calendar and can be any height, so the calendar
+  // waits for them: drawn now, it would jump down once they arrive.
   if (!model.isLoaded && model.scheduleError === null) {
     return (
       <>
@@ -323,8 +331,6 @@ export const MyScheduleScreen = () => {
       <ScrollView
         key="page"
         ref={scroll}
-        // With no request above it the calendar rests below the bar, at an offset under zero.
-        scrollToOverflowEnabled={model.pending.length === 0}
         // Only the reason field needs room; the decline prompt keeps its own.
         automaticallyAdjustKeyboardInsets={picked !== null}
         contentContainerStyle={styles.content}
@@ -378,6 +384,49 @@ export const MyScheduleScreen = () => {
             />
           </Section>
         )}
+        {model.isLoaded ? (
+          <Section count={upcoming.length} title="Coming up">
+            <Entries
+              services={listed}
+              model={model}
+              onScreen={firstRows - requests.length}
+              onSeparate={separatePlan}
+            />
+            {listed.length === upcoming.length ? null : (
+              <>
+                <Hairline color={colors.hairlineSubtle} />
+                <View style={styles.footer}>
+                  <PillButton
+                    kind="secondary"
+                    onPress={() => {
+                      setShowsAll(true);
+                    }}
+                    size="small"
+                    testID={myScheduleTestIds.allComing}
+                    title={`Show all ${upcoming.length}`}
+                  />
+                </View>
+              </>
+            )}
+            {model.confirmed.length === 0 ? (
+              <AppText
+                color={colors.inkSecondary}
+                font="rowDetail"
+                style={styles.plain}
+              >
+                Nothing scheduled.
+              </AppText>
+            ) : null}
+          </Section>
+        ) : null}
+        <SongsToLearn
+          isOnScreen={songsOnScreen}
+          model={songs}
+          onTop={(songsTop) => {
+            trackSongs({ songsTop });
+          }}
+          todayKey={todayKey}
+        />
         <View
           onLayout={({ nativeEvent }) => {
             calendarTop.current = nativeEvent.layout.y;
@@ -421,33 +470,6 @@ export const MyScheduleScreen = () => {
             </View>
           </SurfaceCard>
         </View>
-        {model.isLoaded ? (
-          <Section count={upcoming.length} title="Coming up">
-            <Entries
-              services={upcoming}
-              model={model}
-              onScreen={firstRows - requests.length}
-              onSeparate={separatePlan}
-            />
-            {model.confirmed.length === 0 ? (
-              <AppText
-                color={colors.inkSecondary}
-                font="rowDetail"
-                style={styles.plain}
-              >
-                Nothing scheduled.
-              </AppText>
-            ) : null}
-          </Section>
-        ) : null}
-        <SongsToLearn
-          isOnScreen={songsOnScreen}
-          model={songs}
-          onTop={(songsTop) => {
-            trackSongs({ songsTop });
-          }}
-          todayKey={todayKey}
-        />
         {model.blockoutsError === null ? null : (
           <Failure
             detail={model.blockoutsError}

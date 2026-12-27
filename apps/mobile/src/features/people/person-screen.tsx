@@ -5,7 +5,10 @@ import {
   isAwayNow,
   upcomingBlockouts,
 } from "@pcobooster/planning-center-models/blockouts";
-import { orgCalendarDaysRefMinusItem } from "@pcobooster/planning-center-models/calendar";
+import {
+  describeLastServed,
+  describeNextServing,
+} from "@pcobooster/planning-center-models/serving-summary";
 import {
   describeTiredness,
   measureTiredness,
@@ -59,25 +62,14 @@ import {
   describeCommitment,
   describeMonth,
   formatMonthDay,
-  nextServingPlan,
   parseMonthParam,
 } from "./person-detail";
 import { peopleTestIds } from "./routes";
 import { SchedulePersonButton } from "./schedule-person";
-import {
-  describeCadence,
-  describeDaysAgo,
-  describePersonTiredness,
-  describeSignal,
-  formatWeekdayDayKey,
-} from "./team-health";
 import type { MonthDay, PersonDetail } from "./types";
 import { useCommitmentChanges } from "./use-commitment-changes";
 import { usePersonDetail } from "./use-person-detail";
 import type { PersonDetailModel } from "./use-person-detail";
-
-const capitalized = (text: string): string =>
-  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** Fits "Wed, Sep 30" at the default text size. */
 const DAY_WIDTH = 86;
@@ -106,30 +98,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
   },
   empty: { paddingTop: Spacing.huge },
-  fact: {
-    alignItems: "center",
-    borderTopColor: colors.hairlineSubtle,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: Spacing.md,
-    minHeight: Metrics.minimumTapTarget,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  factText: {
-    alignItems: "center",
-    columnGap: Spacing.md,
-    flex: 1,
-    flexDirection: "row",
-  },
-  /** With a second line under the value, the label stays beside the first. */
-  factTextDetailed: { alignItems: "flex-start" },
-  factTextStacked: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    rowGap: Spacing.xxs,
-  },
-  factValue: { alignItems: "flex-end", flexShrink: 1, marginLeft: "auto" },
   fills: { flex: 1 },
   groupTitle: {
     borderTopColor: colors.hairlineSubtle,
@@ -157,6 +125,15 @@ const styles = StyleSheet.create({
   datedStacked: { flexDirection: "column", gap: Spacing.xxs },
   opens: { alignItems: "center", flexDirection: "row", gap: Spacing.md },
   opensText: { flex: 1, gap: Spacing.xxs },
+  reasons: {
+    borderTopColor: colors.hairlineSubtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    // A row of its own among the figures at large text.
+    width: "100%",
+  },
   row: {
     borderTopColor: colors.hairlineSubtle,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -201,87 +178,61 @@ const Card = ({
   </SurfaceCard>
 );
 
-/**
- * A label and its value on one line, or the value under the label at accessibility text sizes;
- * pressable when it opens something.
- */
-const Fact = ({
-  label,
-  value,
-  detail,
-  onPress,
+/** The days behind their tiredness, opened by its number. */
+const TirednessReasons = ({
+  days,
+  teamLoad,
 }: {
-  label: string;
-  value: string;
-  detail?: string;
-  onPress?: () => void;
-}) => {
-  const stacked = useAccessibilityTextSize();
-  const align = { textAlign: stacked ? "left" : "right" } as const;
-  const body = (
-    <>
-      <View
-        style={[
-          styles.factText,
-          detail === undefined ? null : styles.factTextDetailed,
-          stacked ? styles.factTextStacked : null,
-        ]}
-      >
-        <AppText color={colors.inkSecondary} font="rowDetail">
-          {label}
-        </AppText>
-        <View style={stacked ? null : styles.factValue}>
-          <AppText color={colors.ink} font="rowDetail" style={align} tabular>
-            {value}
-          </AppText>
-          {detail === undefined ? null : (
-            <AppText color={colors.inkSecondary} font="meta" style={align}>
-              {detail}
-            </AppText>
-          )}
-        </View>
-      </View>
-      {onPress === undefined ? null : <Chevron />}
-    </>
-  );
-  const spoken = [label, value, detail]
-    .filter((part) => part !== undefined)
-    .join(", ");
-  return onPress === undefined ? (
-    <View accessibilityLabel={spoken} accessible style={styles.fact}>
-      {body}
-    </View>
-  ) : (
-    <Pressable
-      accessibilityHint="Opens the plan"
-      accessibilityLabel={spoken}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.fact, pressed ? styles.pressed : null]}
-    >
-      {body}
-    </Pressable>
-  );
-};
+  days: PersonDetail["person"]["tirednessDays"];
+  teamLoad: string | null;
+}) => (
+  <View style={styles.reasons}>
+    {[
+      ...describeTiredness(days, "today"),
+      ...(teamLoad === null ? [] : [teamLoad]),
+    ].map((reason) => (
+      <AppText color={colors.ink} font="rowDetail" key={reason}>
+        {reason}
+      </AppText>
+    ))}
+  </View>
+);
 
 /** Served looks back, scheduled looks ahead (the web's `ServingNumbers`). */
 const ServingNumbers = ({
-  rhythm,
-  tirednessDays,
-}: Pick<PersonDetail["person"], "rhythm" | "tirednessDays">) => {
+  person: { rhythm, tirednessDays },
+  teamLoad,
+}: {
+  person: PersonDetail["person"];
+  teamLoad: string | null;
+}) => {
+  const [showsReasons, setShowsReasons] = useState(false);
+  const stacked = useAccessibilityTextSize();
   const score = measureTiredness(tirednessDays);
+  const reasons = showsReasons ? (
+    <TirednessReasons days={tirednessDays} teamLoad={teamLoad} />
+  ) : null;
   return (
     <SurfaceCard padding="none" style={styles.card}>
       <CardCells>
         <CardCell
+          expanded={showsReasons}
           label="Tiredness"
+          onPress={() => {
+            setShowsReasons(!showsReasons);
+          }}
+          testID={peopleTestIds.tiredness}
           value={`${score} ${TIREDNESS_LABELS[tirednessLevel(score)]}`}
         />
+        {/* One figure to a row there, so the reasons fit right under theirs. */}
+        {stacked ? reasons : null}
         <CardCell
+          caption={describeLastServed(rhythm).join("\n")}
           label="Served, last 30 days"
           value={String(rhythm.servedDays30)}
         />
         <CardCell
+          caption={describeNextServing(rhythm).join("\n") || null}
           label="Scheduled, next 30 days"
           value={String(rhythm.upcomingDays30)}
         />
@@ -294,69 +245,8 @@ const ServingNumbers = ({
           }
         />
       </CardCells>
+      {stacked ? null : reasons}
     </SurfaceCard>
-  );
-};
-
-/** When they last served, when they serve next (opening that plan when this month holds it), and how often. */
-const Rotation = ({
-  detail,
-  todayKey,
-  onOpenPlan,
-}: {
-  detail: PersonDetail;
-  todayKey: string;
-  onOpenPlan: (plan: PlanIds) => void;
-}) => {
-  const { rhythm, monthDays, tirednessDays } = detail.person;
-  const next = nextServingPlan(rhythm.nextServingOn, detail.month, monthDays);
-  return (
-    <Card title="Rotation">
-      <Fact
-        detail={
-          rhythm.lastServedOn === null
-            ? undefined
-            : describeDaysAgo(
-                orgCalendarDaysRefMinusItem(rhythm.lastServedOn, todayKey)
-              )
-        }
-        label="Last served"
-        value={
-          rhythm.lastServedOn === null
-            ? "Not in 6 months"
-            : formatWeekdayDayKey(rhythm.lastServedOn)
-        }
-      />
-      <Fact
-        label="Next serving"
-        onPress={
-          next === null
-            ? undefined
-            : () => {
-                onOpenPlan(next);
-              }
-        }
-        value={
-          rhythm.nextServingOn === null
-            ? "Not scheduled"
-            : formatWeekdayDayKey(rhythm.nextServingOn)
-        }
-      />
-      <Fact
-        label="Usually serves"
-        value={
-          rhythm.typicalGapDays === null
-            ? "Not enough history"
-            : capitalized(describeCadence(rhythm.typicalGapDays))
-        }
-      />
-      <Fact label="Served, last 90 days" value={String(rhythm.servedDays90)} />
-      <Fact
-        detail={describeTiredness(tirednessDays, "today").join("\n")}
-        label="Tiredness"
-        value={describePersonTiredness(tirednessDays)}
-      />
-    </Card>
   );
 };
 
@@ -666,26 +556,6 @@ const Blockouts = ({ model }: { model: PersonDetailModel }) => {
   );
 };
 
-/** Hidden when nothing needs attention. */
-const Signals = ({ model }: { model: PersonDetailModel }) =>
-  model.signals.length === 0 ? null : (
-    <Card title="Signals">
-      {model.signals.map((signal) => {
-        const text = describeSignal(signal);
-        return (
-          <View accessible key={signal.kind} style={styles.row}>
-            <AppText color={colors.ink} font="rowTitleEmphasized">
-              {text.label}
-            </AppText>
-            <AppText color={colors.inkSecondary} font="meta">
-              {text.detail}
-            </AppText>
-          </View>
-        );
-      })}
-    </Card>
-  );
-
 const Loaded = ({
   model,
   detail,
@@ -722,17 +592,8 @@ const Loaded = ({
           />
         </View>
       )}
-      <ServingNumbers
-        rhythm={detail.person.rhythm}
-        tirednessDays={detail.person.tirednessDays}
-      />
+      <ServingNumbers person={detail.person} teamLoad={model.teamLoad} />
       <Month detail={detail} model={model} onOpenPlan={openPlan} />
-      <Signals model={model} />
-      <Rotation
-        detail={detail}
-        onOpenPlan={openPlan}
-        todayKey={model.todayKey}
-      />
       <Blockouts model={model} />
     </>
   );

@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "../design/app-text";
 import { colors, tokenColor } from "../design/colors";
 import { Metrics, Spacing } from "../design/metrics";
+import { useAccessibilityTextSize } from "../design/text-size";
 
 /** How much of the muted surface tints a card's top row. */
 export const CARD_HEADER_TINT = 0.4;
@@ -26,10 +27,13 @@ const styles = StyleSheet.create({
   text: {
     alignItems: "baseline",
     columnGap: Spacing.sm + 2,
-    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
   },
+  textBeside: { flex: 1 },
+  /** At large text a control goes under the title, not beside its broken words. */
+  textWrapping: { flexBasis: "100%" },
+  wrapping: { flexWrap: "wrap" },
 });
 
 interface CardHeaderProps {
@@ -48,23 +52,26 @@ export const CardHeader = ({
   title,
   summary = null,
   accessory,
-}: CardHeaderProps) => (
-  <View style={styles.header}>
-    <View
-      accessibilityLabel={summary === null ? title : `${title}, ${summary}`}
-      accessibilityRole="header"
-      accessible
-      style={styles.text}
-    >
-      <AppText font="subheadline" weight="semibold">
-        {title}
-      </AppText>
-      {summary === null ? null : (
-        <AppText color={colors.inkSecondary} font="subheadline" tabular>
-          {summary}
+}: CardHeaderProps) => {
+  const wraps = useAccessibilityTextSize();
+  return (
+    <View style={[styles.header, wraps ? styles.wrapping : null]}>
+      <View
+        accessibilityLabel={summary === null ? title : `${title}, ${summary}`}
+        accessibilityRole="header"
+        accessible
+        style={[styles.text, wraps ? styles.textWrapping : styles.textBeside]}
+      >
+        <AppText font="subheadline" weight="semibold">
+          {title}
         </AppText>
-      )}
+        {summary === null ? null : (
+          <AppText color={colors.inkSecondary} font="subheadline" tabular>
+            {summary}
+          </AppText>
+        )}
+      </View>
+      {accessory}
     </View>
-    {accessory}
-  </View>
-);
+  );
+};

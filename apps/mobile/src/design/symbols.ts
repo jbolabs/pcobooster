@@ -51,6 +51,7 @@ export const AppSymbol = {
   chevronRight: sf("chevron.right"),
   chevronLeft: sf("chevron.left"),
   chevronDown: sf("chevron.down"),
+  chevronUp: sf("chevron.up"),
   chevronUpDown: sf("chevron.up.chevron.down"),
   more: sf("ellipsis"),
   moreCircle: sf("ellipsis.circle"),

@@ -7,7 +7,6 @@ import {
   commitmentPlan,
   describeCommitment,
   describeMonth,
-  nextServingPlan,
   parseMonthParam,
   placeholderDetail,
 } from "./person-detail";
@@ -15,9 +14,10 @@ import {
   computeTeamHealth,
   describeHealth,
   describePersonTiredness,
-  describeSignal,
+  describeTeamLoad,
   isListSignal,
   personSignals,
+  signalLabel,
 } from "./team-health";
 import type { DashboardMonth, MonthDay, Roster, ServingRhythm } from "./types";
 
@@ -93,17 +93,12 @@ describe("The person's month", () => {
     expect(describeMonth([])).toBe("Nothing scheduled");
   });
 
-  it("opens the plan a commitment belongs to, and the next serving plan only in this month", () => {
+  it("opens the plan a commitment belongs to", () => {
     expect(commitmentPlan(later)).toStrictEqual({
       serviceTypeId: "1101",
       planId: "9",
     });
     expect(commitmentPlan({ planUrl: "/elsewhere" })).toBeNull();
-    expect(nextServingPlan("2026-10-04", october, entries)).toStrictEqual({
-      serviceTypeId: "1101",
-      planId: "8",
-    });
-    expect(nextServingPlan("2026-11-01", october, entries)).toBeNull();
   });
 
   it("accepts only YYYY-MM month params", () => {
@@ -167,9 +162,6 @@ describe("Signals on the organization's day", () => {
     expect(waiting).toStrictEqual([
       { kind: "waiting", nextPendingOn: "2026-10-08", pending: 2 },
     ]);
-    expect(waiting.map(describeSignal)).toStrictEqual([
-      { label: "Pending", detail: "Hasn’t responded for Thu, Oct 8 (2 open)." },
-    ]);
     const notServing = personSignals(rhythm(), "2026-10-04", null);
     expect(notServing).toStrictEqual([
       { kind: "due", daysSinceServed: null, typicalGapDays: null },
@@ -204,6 +196,29 @@ describe("Signals on the organization's day", () => {
     ).toStrictEqual([
       { kind: "overloaded", basis: "recent", days: 4, teamPace: 3 },
     ]);
+  });
+
+  it("names each signal in a word or two", () => {
+    expect(
+      [
+        { kind: "waiting", nextPendingOn: "2026-10-08", pending: 2 } as const,
+        { kind: "due", daysSinceServed: null, typicalGapDays: null } as const,
+        { kind: "due", daysSinceServed: 64, typicalGapDays: null } as const,
+      ].map(signalLabel)
+    ).toStrictEqual(["Pending", "Not serving", "Due"]);
+  });
+
+  it("compares a heavy load with the team, and leaves out counts already shown", () => {
+    expect(
+      describeTeamLoad([
+        { kind: "overloaded", basis: "team-pace", days: 9, teamPace: 4 },
+      ])
+    ).toBe("Served 9 days in 90 (team median 4)");
+    expect(
+      describeTeamLoad([
+        { kind: "overloaded", basis: "recent", days: 4, teamPace: 3 },
+      ])
+    ).toBeNull();
   });
 
   it("summarizes team health over loaded members", () => {

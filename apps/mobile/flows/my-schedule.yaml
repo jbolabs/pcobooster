@@ -12,6 +12,18 @@ appId: com.pcobooster.ios
     id: "my-schedule-accept-71000002"
 - assertNotVisible:
     id: "my-schedule-accept-71000002"
+# Declining what is already accepted is in the row's menu.
+- scrollUntilVisible:
+    element:
+      id: "my-schedule-more-71000001"
+    centerElement: true
+- tapOn:
+    id: "my-schedule-more-71000001"
+- tapOn:
+    id: "my-schedule-decline-71000001"
+- assertVisible: "Decline Sunday Gathering?"
+- takeScreenshot: my-schedule-menu-decline
+- tapOn: "Cancel"
 - scrollUntilVisible:
     element:
       id: "my-schedule-day-2026-10-14"
