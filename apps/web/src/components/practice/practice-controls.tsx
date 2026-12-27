@@ -5,10 +5,6 @@ import {
 } from "@pcobooster/planning-center-models/chord-chart-chords";
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import {
-  MAX_CAPO,
-  capoKeys,
-} from "@pcobooster/planning-center-models/chord-chart-lines";
-import {
   CHART_TEXT_SIZES,
   INSTRUMENT_NAMES,
   instrumentKey,
@@ -23,6 +19,8 @@ import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
 import { Fragment } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";
+import { capoChoices } from "@/components/practice/capo-choices";
+import type { CapoControls } from "@/components/practice/chart-look-sheet";
 import { FileKeyNote } from "@/components/schedule/file-key-note";
 import { PlanFileIcon } from "@/components/schedule/plan-file-icon";
 import { ClickToggle } from "@/components/songs/click-button";
@@ -42,6 +40,7 @@ import { HoverLabel } from "@/components/ui/hover-card";
 import type { ClickControls } from "@/hooks/use-practice-click";
 import { practiceBinding } from "@/lib/app-hotkeys";
 import type { PracticeFiles } from "@/lib/practice";
+import { cn } from "@/lib/utils";
 
 const PITCH_CLASSES = 12;
 const PLAN_KEY = "plan";
@@ -208,64 +207,48 @@ export const KeyMenu = ({
 };
 
 /** A capo, with the chord shapes each fret plays the song with. */
-export const CapoMenu = ({
-  sounding,
-  capo,
-  onChoose,
-}: {
-  /** The key heard; null when the chart's key is unknown, so shapes can't be named. */
-  sounding: MusicalKey | null;
-  capo: number;
-  onChoose: (capo: number) => void;
-}) => {
-  const frets = Array.from({ length: MAX_CAPO + 1 }, (_, fret) => fret);
-  const fingeredOn = (fret: number) => capoKeys(sounding, fret).fingered?.name;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant={capo === 0 ? "ghost" : "secondary"}
-            size="sm"
-            aria-label={
-              capo === 0
-                ? "No capo. Add a capo"
-                : `Capo ${String(capo)}. Change capo`
-            }
-          />
-        }
-      >
-        {capo === 0 ? "Capo" : `Capo ${String(capo)}`}
-        <ChevronDown data-icon="inline-end" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-96 w-52">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Capo, as text</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={String(capo)}
-            onValueChange={(value: string) => {
-              onChoose(Number(value));
-            }}
-          >
-            {frets.map((fret) => {
-              const fingered = fingeredOn(fret);
-              return (
-                <DropdownMenuRadioItem key={fret} value={String(fret)}>
-                  {fret === 0 ? "No capo" : `Fret ${String(fret)}`}
-                  {fret === 0 || fingered === undefined ? null : (
-                    <span className="text-muted-foreground ml-auto text-xs">
-                      {fingered} shapes
-                    </span>
-                  )}
-                </DropdownMenuRadioItem>
-              );
-            })}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
+export const CapoMenu = ({ sounding, capo, onChoose }: CapoControls) => (
+  <DropdownMenu>
+    <DropdownMenuTrigger
+      render={
+        <Button
+          variant={capo === 0 ? "ghost" : "secondary"}
+          size="sm"
+          aria-label={
+            capo === 0
+              ? "No capo. Add a capo"
+              : `Capo ${String(capo)}. Change capo`
+          }
+        />
+      }
+    >
+      {capo === 0 ? "Capo" : `Capo ${String(capo)}`}
+      <ChevronDown data-icon="inline-end" />
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start" className="max-h-96 w-52">
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Capo, as text</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={String(capo)}
+          onValueChange={(value: string) => {
+            onChoose(Number(value));
+          }}
+        >
+          {capoChoices(sounding).map(({ fret, name, playedIn }) => (
+            <DropdownMenuRadioItem key={fret} value={String(fret)}>
+              {name}
+              {playedIn === null ? null : (
+                <span className="text-muted-foreground ml-auto text-xs">
+                  {playedIn}
+                </span>
+              )}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
 
 /** The song's click, with its key. Nothing without a tempo. */
 export const PracticeClickButton = ({
@@ -365,7 +348,13 @@ export const FilesMenu = ({
         }
       >
         <Paperclip />
-        <span className="max-w-48 truncate">
+        {/* On phones the paperclip says it alone, so the tools keep to one row. */}
+        <span
+          className={cn(
+            "max-w-48 truncate",
+            selected === null && "max-md:hidden"
+          )}
+        >
           {selected === null ? "Files" : selected.name}
         </span>
         <FileKeyNote
