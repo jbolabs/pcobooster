@@ -1,7 +1,14 @@
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  isValidPlanTimeEdit,
+  isValidPlanTimeRange,
+} from "@pcobooster/planning-center-models/plan-time-edits";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
-import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import type {
+  PlanTime,
+  TeamPositionGroup,
+} from "@pcobooster/planning-center-models/types";
 import { Ellipsis } from "lucide-react";
 
 import {
@@ -26,6 +33,25 @@ import {
 } from "@/components/ui/native-select";
 import { timeAssignmentLabel } from "@/lib/time-assignment-label";
 
+/** A time as it reads now, with what was typed and not yet saved. */
+export interface PlanTimeEntry {
+  planTime: PlanTime;
+  edit: EditablePlanTime;
+  canChange: boolean;
+}
+
+export interface TimesListProps {
+  entries: PlanTimeEntry[];
+  savingId: string | null;
+  assignmentGroups: TeamPositionGroup[] | undefined;
+  onEditChange: (planTime: PlanTime, patch: Partial<EditablePlanTime>) => void;
+  onCommitEdit: (planTime: PlanTime, patch: Partial<EditablePlanTime>) => void;
+  onPersist: (planTime: PlanTime) => void;
+  onDelete: (planTime: PlanTime) => void;
+  /** Puts a time on the plans that follow; null when there are none. */
+  onRepeat: ((planTime: PlanTime) => void) | null;
+}
+
 interface PlanTimeRowProps {
   planTimeId: string;
   edit: EditablePlanTime;
@@ -41,7 +67,7 @@ interface PlanTimeRowProps {
 }
 
 /** One time in the plan, for someone who can’t change it. */
-export const PlanTimeReadRow = ({
+const PlanTimeReadRow = ({
   edit,
   assignmentGroups,
 }: Pick<PlanTimeRowProps, "edit" | "assignmentGroups">) => {
@@ -56,7 +82,7 @@ export const PlanTimeReadRow = ({
           planPersonIds: edit.assignedPlanPersonIds,
         });
   return (
-    <li className="grid min-h-12 grid-cols-1 items-center gap-x-1 gap-y-0.5 px-4.5 py-2.5 text-sm @3xl:grid-cols-[18rem_minmax(0,1fr)_8rem_10rem]">
+    <li className="grid min-h-12 grid-cols-[18rem_minmax(0,1fr)_8rem_10rem] items-center gap-x-1 px-4.5 py-2.5 text-sm">
       <span className="flex flex-wrap gap-x-3 tabular-nums">
         {day === null ? null : (
           <span className="w-23 shrink-0 font-medium">{day}</span>
@@ -64,18 +90,16 @@ export const PlanTimeReadRow = ({
         <span className="text-muted-foreground">{time}</span>
       </span>
       <span className="font-medium">{edit.name || type?.label}</span>
-      <span className="text-muted-foreground flex gap-x-3 @3xl:contents">
-        <span className="empty:hidden @3xl:empty:inline">
-          {edit.name === "" ? null : type?.label}
-        </span>
-        <span className="min-w-0 truncate">{assigned}</span>
+      <span className="text-muted-foreground">
+        {edit.name === "" ? null : type?.label}
       </span>
+      <span className="text-muted-foreground min-w-0 truncate">{assigned}</span>
     </li>
   );
 };
 
 /** Delete, and with plans to come after this one, a menu that puts the time on those too. */
-const TimeActions = ({
+export const TimeActions = ({
   name,
   saving,
   canRepeat,
@@ -123,7 +147,7 @@ const TimeActions = ({
   );
 
 /** One time in the plan, edited in place: when, its name, its type, and who it's for. */
-export const PlanTimeRow = ({
+const PlanTimeRow = ({
   planTimeId,
   edit,
   valid,
@@ -141,63 +165,108 @@ export const PlanTimeRow = ({
     <li
       aria-label={name}
       aria-busy={saving}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 py-2 @3xl:grid-cols-[18rem_minmax(0,1fr)_8rem_10rem_auto] @3xl:gap-1 @3xl:py-1.5"
+      className="grid grid-cols-[18rem_minmax(0,1fr)_8rem_10rem_auto] items-center gap-1 px-2 py-1.5"
     >
       <PlanTimeRangePopoverEditor
         idPrefix={`plan-time-${planTimeId}-range`}
         edit={edit}
-        invalid={!valid}
+        invalid={!isValidPlanTimeRange(edit)}
         onEditChange={onEditChange}
         onCommitEdit={onCommitEdit}
         onPersist={onPersist}
       />
-      <div className="flex @3xl:order-last">
-        <TimeActions
-          name={name}
-          saving={saving}
-          canRepeat={valid}
-          onDelete={onDelete}
-          onRepeat={onRepeat}
-        />
-      </div>
-      <div className="@max-3xl:col-span-full">
-        <PlanTimeNameField
-          aria-label="Name"
-          variant="quiet"
-          edit={edit}
-          valid={valid}
-          onEditChange={onEditChange}
-          onCommitEdit={onCommitEdit}
-        />
-      </div>
-      <div className="col-span-full grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 @3xl:contents">
-        <NativeSelect
-          aria-label="Type"
-          className="w-full"
-          variant="quiet"
-          value={edit.timeType}
-          onChange={(event) => {
-            const picked = timeTypeOptions.find(
-              ({ value }) => value === event.target.value
-            );
-            if (picked !== undefined) {
-              onCommitEdit({ timeType: picked.value });
-            }
-          }}
-        >
-          {timeTypeOptions.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <PlanTimeAssignmentField
-          edit={edit}
-          variant="quiet"
-          groups={assignmentGroups}
-          onCommitEdit={onCommitEdit}
-        />
-      </div>
+      <PlanTimeNameField
+        aria-label="Name"
+        variant="quiet"
+        edit={edit}
+        onEditChange={onEditChange}
+        onCommitEdit={onCommitEdit}
+      />
+      <NativeSelect
+        aria-label="Type"
+        className="w-full"
+        variant="quiet"
+        value={edit.timeType}
+        onChange={(event) => {
+          const picked = timeTypeOptions.find(
+            ({ value }) => value === event.target.value
+          );
+          if (picked !== undefined) {
+            onCommitEdit({ timeType: picked.value });
+          }
+        }}
+      >
+        {timeTypeOptions.map((option) => (
+          <NativeSelectOption key={option.value} value={option.value}>
+            {option.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <PlanTimeAssignmentField
+        edit={edit}
+        variant="quiet"
+        groups={assignmentGroups}
+        onCommitEdit={onCommitEdit}
+      />
+      <TimeActions
+        name={name}
+        saving={saving}
+        canRepeat={valid}
+        onDelete={onDelete}
+        onRepeat={onRepeat}
+      />
     </li>
   );
 };
+
+/** The plan's times with room to edit each in its row. */
+export const PlanTimeWideList = ({
+  entries,
+  savingId,
+  assignmentGroups,
+  onEditChange,
+  onCommitEdit,
+  onPersist,
+  onDelete,
+  onRepeat,
+}: TimesListProps) => (
+  <ul className="divide-hairline divide-y @max-3xl:hidden">
+    {entries.map(({ planTime, edit, canChange }) =>
+      canChange ? (
+        <PlanTimeRow
+          key={planTime.id}
+          planTimeId={planTime.id}
+          edit={edit}
+          valid={isValidPlanTimeEdit(edit)}
+          saving={savingId === planTime.id}
+          assignmentGroups={assignmentGroups}
+          onEditChange={(patch) => {
+            onEditChange(planTime, patch);
+          }}
+          onCommitEdit={(patch) => {
+            onCommitEdit(planTime, patch);
+          }}
+          onPersist={() => {
+            onPersist(planTime);
+          }}
+          onDelete={() => {
+            onDelete(planTime);
+          }}
+          onRepeat={
+            onRepeat === null
+              ? null
+              : () => {
+                  onRepeat(planTime);
+                }
+          }
+        />
+      ) : (
+        <PlanTimeReadRow
+          key={planTime.id}
+          edit={edit}
+          assignmentGroups={assignmentGroups}
+        />
+      )
+    )}
+  </ul>
+);

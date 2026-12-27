@@ -107,6 +107,10 @@ const panelScrollers = new Map([
     "a dialog's list of people",
   ],
   [
+    "apps/web/src/components/schedule/plan-time-edit-dialog.tsx",
+    "a dialog body on phones",
+  ],
+  [
     "apps/web/src/components/schedule/plan-time-create-dialog.tsx",
     "a dialog body",
   ],

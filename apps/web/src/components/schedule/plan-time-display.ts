@@ -76,3 +76,36 @@ export const formatPlanTimeRangeLabel = (edit: PlanTimeRange): string => {
   const { day, time } = planTimeRangeParts(edit);
   return day === null ? time : `${day} · ${time}`;
 };
+
+interface PlanTimeClocks {
+  start: string | null;
+  end: string | null;
+}
+
+/** The start over the end, for a narrow list; an overnight end says its weekday. */
+export const planTimeClocks = (edit: PlanTimeRange): PlanTimeClocks => {
+  if (!edit.startTime) {
+    return { start: null, end: null };
+  }
+  const start = formatTime12(edit.startTime);
+  if (!edit.endTime) {
+    return { start, end: null };
+  }
+  const end = formatTime12(edit.endTime);
+  const endDate = parseCalendarDay(edit.endDate);
+  return {
+    start,
+    end:
+      endDate === undefined || edit.endDate === edit.startDate
+        ? end
+        : `${format(endDate, "EEE")} ${end}`,
+  };
+};
+
+/** The times under the day they start on, in the order they come. */
+export const planTimeDays = <Entry extends { edit: PlanTimeRange }>(
+  entries: readonly Entry[]
+): { day: string | null; entries: Entry[] }[] =>
+  [...Map.groupBy(entries, ({ edit }) => planTimeRangeParts(edit).day)].map(
+    ([day, onDay]) => ({ day, entries: onDay })
+  );

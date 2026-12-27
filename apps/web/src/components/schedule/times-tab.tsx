@@ -1,8 +1,4 @@
-import type { PlanControls } from "@pcobooster/planning-center-models/access";
-import {
-  buildEditablePlanTime,
-  isValidPlanTimeEdit,
-} from "@pcobooster/planning-center-models/plan-time-edits";
+import { buildEditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Clock3, Plus, Undo2 } from "lucide-react";
@@ -11,11 +7,10 @@ import { useState } from "react";
 import { LoadErrorAlert } from "@/components/load-error";
 import { PageScrollArea } from "@/components/page-shell";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
+import { PlanTimeCompactList } from "@/components/schedule/plan-time-compact-list";
 import { PlanTimeCreateDialog } from "@/components/schedule/plan-time-create-dialog";
-import {
-  PlanTimeReadRow,
-  PlanTimeRow,
-} from "@/components/schedule/plan-time-row";
+import { PlanTimeWideList } from "@/components/schedule/plan-time-row";
+import type { TimesListProps } from "@/components/schedule/plan-time-row";
 import { RepeatTimeDialog } from "@/components/schedule/repeat-time-dialog";
 import { TimesTabSkeleton } from "@/components/schedule/schedule-skeletons";
 import { ShortcutButton } from "@/components/schedule/shortcut-button";
@@ -42,49 +37,29 @@ interface TimesTabProps {
 }
 
 interface TimesPanelProps {
-  planTimes: PlanTime[];
-  edits: ReturnType<typeof useTimesTabController>["edits"];
-  timeZone: string;
-  teamPositionGroups: ReturnType<
-    typeof useTimesTabController
-  >["teamPositionGroups"];
-  savingId: string | null;
-  creating: boolean;
-  canManageTimes: boolean;
-  canChangeTime: PlanControls["canChangeTime"];
+  list: TimesListProps;
+  canAdd: boolean;
+  addDisabled: boolean;
   canUndo: boolean;
   onUndo: () => void;
   onAddTime: () => void;
-  onEditChange: ReturnType<typeof useTimesTabController>["updateEdit"];
-  onCommitEdit: ReturnType<typeof useTimesTabController>["commitEdit"];
-  onPersist: ReturnType<typeof useTimesTabController>["persistIfChanged"];
-  onDelete: ReturnType<typeof useTimesTabController>["removePlanTime"];
-  onRepeat: ((planTime: PlanTime) => void) | null;
 }
 
 const TimesPanel = ({
-  planTimes,
-  edits,
-  timeZone,
-  teamPositionGroups,
-  savingId,
-  creating,
-  canManageTimes,
-  canChangeTime,
+  list,
+  canAdd,
+  addDisabled,
   canUndo,
   onUndo,
   onAddTime,
-  onEditChange,
-  onCommitEdit,
-  onPersist,
-  onDelete,
-  onRepeat,
 }: TimesPanelProps) => (
   <Panel>
     <PanelHeading
-      title={planTimes.length === 1 ? "1 time" : `${planTimes.length} times`}
+      title={
+        list.entries.length === 1 ? "1 time" : `${list.entries.length} times`
+      }
       action={
-        canChangeTime("rehearsal") ? (
+        canAdd ? (
           <div className="flex items-center gap-1">
             <ShortcutButton
               label="Undo"
@@ -106,7 +81,7 @@ const TimesPanel = ({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={creating || !canManageTimes}
+              disabled={addDisabled}
               onClick={onAddTime}
             >
               <Plus aria-hidden data-icon="inline-start" />
@@ -116,51 +91,9 @@ const TimesPanel = ({
         ) : null
       }
     />
-    <PanelBody render={<ul />}>
-      {planTimes.map((planTime) => {
-        const edit =
-          edits[planTime.id] ??
-          buildEditablePlanTime(planTime, timeZone, teamPositionGroups);
-        if (!canChangeTime(planTime.timeType)) {
-          return (
-            <PlanTimeReadRow
-              key={planTime.id}
-              edit={edit}
-              assignmentGroups={teamPositionGroups}
-            />
-          );
-        }
-
-        return (
-          <PlanTimeRow
-            key={planTime.id}
-            planTimeId={planTime.id}
-            edit={edit}
-            valid={isValidPlanTimeEdit(edit)}
-            saving={savingId === planTime.id}
-            assignmentGroups={teamPositionGroups}
-            onEditChange={(patch) => {
-              onEditChange(planTime, patch);
-            }}
-            onCommitEdit={(patch) => {
-              onCommitEdit(planTime, patch);
-            }}
-            onPersist={() => {
-              onPersist(planTime);
-            }}
-            onDelete={() => {
-              onDelete(planTime);
-            }}
-            onRepeat={
-              onRepeat === null
-                ? null
-                : () => {
-                    onRepeat(planTime);
-                  }
-            }
-          />
-        );
-      })}
+    <PanelBody>
+      <PlanTimeWideList {...list} />
+      <PlanTimeCompactList {...list} />
     </PanelBody>
   </Panel>
 );
@@ -205,18 +138,17 @@ const TimesTabContent = ({
   const { plan, later } = usePlansAfter(serviceTypeId, planId);
   const [repeating, setRepeating] = useState<PlanTime | null>(null);
 
-  const panelProps = {
-    planTimes,
-    edits,
-    timeZone,
-    teamPositionGroups,
+  const addDisabled = creating || !canManageTimes;
+  const list: TimesListProps = {
+    entries: planTimes.map((planTime) => ({
+      planTime,
+      edit:
+        edits[planTime.id] ??
+        buildEditablePlanTime(planTime, timeZone, teamPositionGroups),
+      canChange: canChangeTime(planTime.timeType),
+    })),
     savingId,
-    creating,
-    canManageTimes,
-    canChangeTime,
-    canUndo,
-    onUndo: undoLastChange,
-    onAddTime: openAddTime,
+    assignmentGroups: teamPositionGroups,
     onEditChange: updateEdit,
     onCommitEdit: commitEdit,
     onPersist: persistIfChanged,
@@ -271,7 +203,7 @@ const TimesTabContent = ({
               <Button
                 type="button"
                 size="sm"
-                disabled={creating || !canManageTimes}
+                disabled={addDisabled}
                 onClick={openAddTime}
               >
                 Add time
@@ -303,7 +235,14 @@ const TimesTabContent = ({
             query={planTimesQuery}
             title="Couldn’t refresh times"
           >
-            <TimesPanel {...panelProps} />
+            <TimesPanel
+              list={list}
+              canAdd={canChangeTime("rehearsal")}
+              addDisabled={addDisabled}
+              canUndo={canUndo}
+              onUndo={undoLastChange}
+              onAddTime={openAddTime}
+            />
           </QueryDataBoundary>
         </div>
       </PageScrollArea>
