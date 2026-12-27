@@ -351,7 +351,7 @@ export const PracticeTab = ({
         planFiles={planFiles}
         onSelect={select}
       />
-      <Drawer open={setlistOpen} onOpenChange={setSetlistOpen} showSwipeHandle>
+      <Drawer open={setlistOpen} onOpenChange={setSetlistOpen}>
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
           <DrawerHeader>
             <DrawerTitle>Setlist</DrawerTitle>

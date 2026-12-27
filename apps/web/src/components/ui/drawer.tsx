@@ -5,7 +5,6 @@ import * as React from "react";
 interface DrawerContextProps {
   hasSnapPoints: boolean;
   modal: DrawerPrimitive.Root.Props["modal"];
-  showSwipeHandle: boolean;
   swipeDirection: NonNullable<DrawerPrimitive.Root.Props["swipeDirection"]>;
 }
 
@@ -23,18 +22,15 @@ const useDrawer = () => {
 
 const Drawer = ({
   modal = true,
-  showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
   ...props
-}: DrawerPrimitive.Root.Props & {
-  showSwipeHandle?: boolean;
-}) => {
+}: DrawerPrimitive.Root.Props) => {
   const hasSnapPoints =
     snapPoints !== undefined && snapPoints !== null && snapPoints.length > 0;
   const contextValue = React.useMemo(
-    () => ({ hasSnapPoints, modal, showSwipeHandle, swipeDirection }),
-    [hasSnapPoints, modal, showSwipeHandle, swipeDirection]
+    () => ({ hasSnapPoints, modal, swipeDirection }),
+    [hasSnapPoints, modal, swipeDirection]
   );
 
   return (
@@ -100,7 +96,7 @@ const DrawerContent = ({
   initialFocus = skipFocusOnTouch,
   ...props
 }: DrawerPrimitive.Popup.Props) => {
-  const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer();
+  const { hasSnapPoints, modal, swipeDirection } = useDrawer();
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
 
@@ -148,7 +144,7 @@ const DrawerContent = ({
           initialFocus={initialFocus}
           {...props}
         >
-          {showSwipeHandle && <DrawerSwipeHandle />}
+          <DrawerSwipeHandle />
           <DrawerPrimitive.Content
             data-slot="drawer-content"
             className={cn(

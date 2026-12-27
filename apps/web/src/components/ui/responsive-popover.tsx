@@ -57,7 +57,6 @@ const ResponsivePopover = ({
           open={open}
           defaultOpen={defaultOpen}
           onOpenChange={handleOpenChange}
-          showSwipeHandle
         >
           {children}
         </Drawer>

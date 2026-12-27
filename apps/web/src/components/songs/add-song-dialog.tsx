@@ -1,6 +1,7 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
 import { useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -17,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
-  ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
@@ -165,6 +165,7 @@ export const AddSongDialog = ({
     setPrefilledFrom(initialTitle);
     setFields((current) => ({ ...current, title: initialTitle }));
   }
+  const [showCredits, setShowCredits] = useState(false);
   const update = (change: Partial<SongFields>) => {
     setFields((current) => ({ ...current, ...change }));
   };
@@ -190,6 +191,13 @@ export const AddSongDialog = ({
           rememberRecentSong(song);
           onOpenChange(false);
           setFields(EMPTY_FIELDS);
+          setShowCredits(false);
+          // Planning Center keeps a number it can’t find as the song’s title.
+          if (lookupNumber !== undefined && song.title.trim() === title) {
+            toast.warning(
+              `Planning Center didn’t find CCLI song ${title}, so that’s its title for now.`
+            );
+          }
           if (onChoose !== undefined) {
             onChoose(newLibrarySong(song));
             return;
@@ -224,11 +232,6 @@ export const AddSongDialog = ({
         >
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>New song</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>
-              {onChoose === undefined
-                ? "Adds the song to your Planning Center library with a Default arrangement, then opens its chord chart."
-                : "Adds the song to your Planning Center library and this plan."}
-            </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="flex flex-col gap-3 max-md:px-4">
             <TextField
@@ -259,10 +262,25 @@ export const AddSongDialog = ({
                 });
               }}
             />
-            {lookupNumber === undefined ? (
+            {lookupNumber === undefined && !showCredits ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onClick={() => {
+                  setShowCredits(true);
+                }}
+              >
+                <Plus aria-hidden data-icon="inline-start" />
+                Credits
+              </Button>
+            ) : null}
+            {lookupNumber === undefined && showCredits ? (
               <>
                 <TextField
                   label="Writers"
+                  autoFocus
                   value={fields.author}
                   placeholder="Optional"
                   onChange={(value) => {
@@ -300,7 +318,9 @@ export const AddSongDialog = ({
               disabled={title === "" || ccliInvalid || createSong.isPending}
             >
               {createSong.isPending ? <Spinner aria-hidden /> : null}
-              Add to Planning Center
+              {onChoose === undefined
+                ? "Add to Planning Center"
+                : "Add to plan"}
             </Button>
           </ResponsiveDialogFooter>
         </form>

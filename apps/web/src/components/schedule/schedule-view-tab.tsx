@@ -667,7 +667,6 @@ const ScheduleViewContent = ({
       <Drawer
         open={pickerOpen && !isWidePickerLayout}
         onOpenChange={setPickerOpen}
-        showSwipeHandle
       >
         <DrawerContent className="h-[min(40rem,calc(100dvh-5rem))] lg:hidden">
           <DrawerHeader>
