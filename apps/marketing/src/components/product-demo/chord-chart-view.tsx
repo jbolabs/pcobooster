@@ -1,4 +1,4 @@
-import { Check, ChevronDown, FileInput, Plus } from "lucide-react";
+import { Check, ChevronDown, FileInput, Plus } from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 

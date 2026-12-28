@@ -1,8 +1,8 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
+import { Plus } from "@pcobooster/ui/icons";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { PlusIcon } from "lucide-react";
 
 const Accordion = ({ className, ...props }: AccordionPrimitive.Root.Props) => (
   <AccordionPrimitive.Root
@@ -68,9 +68,8 @@ const AccordionTrigger = ({
       {...props}
     >
       {children}
-      <PlusIcon
+      <Plus
         aria-hidden
-        strokeWidth={1.75}
         className="text-muted-foreground group-hover/accordion-trigger:text-foreground group-aria-expanded/accordion-trigger:text-foreground ease-snappy size-4.5 shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-45"
       />
     </AccordionPrimitive.Trigger>

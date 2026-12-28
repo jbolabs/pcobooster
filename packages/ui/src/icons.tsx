@@ -1,4 +1,9 @@
 import {
+  ArrowUpRight01Icon,
+  Coffee01Icon,
+  HandPrayerIcon,
+  Loading03Icon,
+  SquareLock02Icon,
   AArrowDownIcon,
   AArrowUpIcon,
   Alert02Icon,
@@ -109,12 +114,12 @@ import type { ReactElement } from "react";
 /**
  * Every icon in the product, from one set (Hugeicons) with one line width. A name says what the
  * icon shows, so a screen never picks between two drawings of the same thing. Size an icon with
- * a class; its lines stay as thick as they are at every other size. An icon is decoration next
+ * a class (or `size` where a page has no utilities); its lines stay as thick as they are at every other size. An icon is decoration next
  * to words: name the button, not the icon.
  */
 export type IconProps = Omit<
   HugeiconsIconProps,
-  "absoluteStrokeWidth" | "altIcon" | "icon" | "showAlt" | "size"
+  "absoluteStrokeWidth" | "altIcon" | "icon" | "showAlt"
 >;
 
 export type Icon = (props: IconProps) => ReactElement;
@@ -275,3 +280,8 @@ export const WifiOff = icon(WifiDisconnected01Icon);
 export const X = icon(Cancel01Icon);
 export const ComputerKeyboard = icon(computerKeyboard);
 export const PianoKeys = icon(pianoKeys);
+export const ArrowUpRight = icon(ArrowUpRight01Icon);
+export const Coffee = icon(Coffee01Icon);
+export const HandPrayer = icon(HandPrayerIcon);
+export const Loader = icon(Loading03Icon);
+export const Lock = icon(SquareLock02Icon);

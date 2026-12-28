@@ -1,5 +1,5 @@
 import type { KeyTransitionLevel } from "@pcobooster/planning-center-models/key-transition-advice";
-import { ArrowLeftRight, ArrowRight } from "lucide-react";
+import { ArrowLeftRight, ArrowRight } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 
 import {

@@ -27,10 +27,10 @@ const CUTS_BY_FORMAT = {
   feed: FEED_CUT_IDS,
 } as const;
 
-/** Holds the first frame until Inter has loaded, so no frame renders in a fallback font. */
+/** Holds the first frame until Figtree has loaded, so no frame renders in a fallback font. */
 const WithFonts = ({ cut }: { cut: CutId }) => {
   useLayoutEffect(() => {
-    const handle = delayRender("Loading Inter");
+    const handle = delayRender("Loading Figtree");
     void (async () => {
       try {
         await fontsReady();

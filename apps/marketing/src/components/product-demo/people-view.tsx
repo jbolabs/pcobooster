@@ -2,7 +2,7 @@ import {
   TIREDNESS_LABELS,
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
-import { Search } from "lucide-react";
+import { Search } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { DemoSearchInput } from "../ui/demo-control";

@@ -1,10 +1,10 @@
+import { ArrowRight, ArrowUpRight } from "@pcobooster/ui/icons";
 import {
   MobileMenuIcon,
   MobileMenuItem,
   MobileMenuOverlay,
   useMobileMenu,
 } from "@pcobooster/ui/mobile-menu";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { RocketMark } from "./graphics/rocket-mark";

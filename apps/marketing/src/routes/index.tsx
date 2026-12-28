@@ -1,6 +1,6 @@
+import { Check } from "@pcobooster/ui/icons";
 import { StarField } from "@pcobooster/ui/star-field";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DemoFrame } from "../components/demo-frame";
@@ -150,7 +150,7 @@ const Checklist = ({
       <li key={item} className="flex items-start gap-3 text-sm">
         <span aria-hidden="true" className="flex h-lh shrink-0 items-center">
           <span className="bg-brand-soft text-brand grid size-5.5 grid-cols-1 place-items-center rounded-full">
-            <Check className="size-3.5" strokeWidth={2.5} />
+            <Check className="size-3.5" strokeWidth={2} />
           </span>
         </span>
         {item}

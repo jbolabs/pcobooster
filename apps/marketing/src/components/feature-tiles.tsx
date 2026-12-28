@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -8,7 +7,8 @@ import {
   Clock,
   Key,
   Lock,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
 import { openInDemo } from "./product-demo/demo-model";
@@ -42,7 +42,7 @@ const Todo = () => (
 );
 const Done = () => (
   <span className="border-status-confirmed text-status-confirmed grid size-3.5 shrink-0 grid-cols-1 place-items-center rounded-full border">
-    <Check className="size-2.5" strokeWidth={3} />
+    <Check className="size-2.5" strokeWidth={2} />
   </span>
 );
 

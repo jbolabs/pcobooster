@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@pcobooster/ui/icons";
 import type { ComponentProps, ReactNode } from "react";
 
 import styles from "./demo-control.module.css";

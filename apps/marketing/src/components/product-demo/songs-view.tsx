@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import {

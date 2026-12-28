@@ -70,7 +70,7 @@ export default defineConfig({
   overrides: [
     {
       // One icon set, one name per icon (docs/design.md).
-      files: ["apps/web/**"],
+      files: ["apps/web/**", "apps/marketing/**"],
       rules: {
         "no-restricted-imports": [
           "error",

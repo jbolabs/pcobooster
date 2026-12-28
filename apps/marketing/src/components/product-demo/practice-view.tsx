@@ -10,7 +10,7 @@ import type {
   ChartLine,
   ChartSection,
 } from "@pcobooster/planning-center-models/chord-chart-lines";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "@pcobooster/ui/icons";
 import { useEffect, useState } from "react";
 
 import { DemoButton, DemoPillSelect, DemoSegments } from "../ui/demo-control";

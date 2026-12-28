@@ -1,6 +1,6 @@
-import interLatinUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import figtreeLatinUrl from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/figtree/wght.css";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -50,7 +50,7 @@ export const Route = createRootRoute({
       links: [
         {
           rel: "preload",
-          href: interLatinUrl,
+          href: figtreeLatinUrl,
           as: "font",
           type: "font/woff2",
           crossOrigin: "anonymous",

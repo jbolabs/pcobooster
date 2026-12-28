@@ -30,7 +30,7 @@ The feed cuts are scored with "Busted Jazz" from Holizna's _Lo-Fi and Chill_, re
 
 ## Brand and logo notes
 
-- Look: the site's sage stage, Inter at 450 with tight tracking, and brand-green emphasis.
+- Look: the site's sage stage, Figtree at 450 with tight tracking, and brand-green emphasis.
 - The Planning Center Services mark is shown unaltered, in full color on a light background, with clear space of at least its height. It is never locked up with the PCOBooster rocket or set inside a phrase ([Planning Center's logo rules](https://www.planningcenter.com/logos)).
 - The end card carries the "not affiliated with, sponsored by, or endorsed by Planning Center" note and "Sample data shown"; every person and song is the replica's fictional sample.
 - SongSelect and ChordPro appear by name only, as the import menu lists them. Add their marks only with permission.

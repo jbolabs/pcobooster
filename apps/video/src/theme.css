@@ -14,7 +14,7 @@
     0 40px 80px -48px rgb(29 48 40 / 0.35);
   --color-mask-visible: #fff;
   --color-mask-hidden: #000;
-  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 html,
@@ -24,7 +24,6 @@ body {
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-feature-settings: "cv11", "ss01";
 }
 
 /*

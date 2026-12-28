@@ -1,6 +1,10 @@
-import MinusSignIcon from "@hugeicons/core-free-icons/MinusSignIcon";
-import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
-import { CalendarPlus, Loader2, Search } from "lucide-react";
+import {
+  CalendarPlus,
+  Loader,
+  Minus,
+  Plus,
+  Search,
+} from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 
 import { DemoButton, DemoSearchInput, DemoSwitch } from "../ui/demo-control";
@@ -160,7 +164,7 @@ const AddButton = ({
       }}
     >
       {adding ? (
-        <Loader2 className={styles.spin} aria-hidden size={14} />
+        <Loader className={styles.spin} aria-hidden size={14} />
       ) : (
         <CalendarPlus aria-hidden size={14} />
       )}
@@ -410,7 +414,7 @@ const SlotStepper = ({ positionId }: { positionId: string }) => {
           adjustOpenSlots(found.position, "remove");
         }}
       >
-        <DemoIcon icon={MinusSignIcon} className={styles["stepper-icon"]} />
+        <DemoIcon icon={Minus} className={styles["stepper-icon"]} />
       </DemoButton>
       <span
         className={styles["stepper-count"]}
@@ -425,7 +429,7 @@ const SlotStepper = ({ positionId }: { positionId: string }) => {
           adjustOpenSlots(found.position, "add");
         }}
       >
-        <DemoIcon icon={PlusSignIcon} className={styles["stepper-icon"]} />
+        <DemoIcon icon={Plus} className={styles["stepper-icon"]} />
       </DemoButton>
     </fieldset>
   );

@@ -1,4 +1,4 @@
-import { Music2, Plus, Type } from "lucide-react";
+import { MusicNote, Plus, Type } from "@pcobooster/ui/icons";
 import { useMemo, useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";
@@ -56,7 +56,7 @@ const Toolbar = ({
           onAdd("song");
         }}
       >
-        <Music2 aria-hidden size={16} />
+        <MusicNote aria-hidden size={16} />
         Add song
       </DemoButton>
     </div>
