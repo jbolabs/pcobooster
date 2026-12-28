@@ -1,15 +1,20 @@
-import Calendar04Icon from "@hugeicons/core-free-icons/Calendar04Icon";
-import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
-import DashboardSquare01Icon from "@hugeicons/core-free-icons/DashboardSquare01Icon";
-import File01Icon from "@hugeicons/core-free-icons/File01Icon";
-import Layout3ColumnIcon from "@hugeicons/core-free-icons/Layout3ColumnIcon";
-import ListMusicIcon from "@hugeicons/core-free-icons/ListMusicIcon";
-import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
-import MusicNote03Icon from "@hugeicons/core-free-icons/MusicNote03Icon";
-import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
-import UsersIcon from "@hugeicons/core-free-icons/UsersIcon";
-import type { IconSvgElement } from "@hugeicons/react";
-import { ChevronLeft, Menu, RotateCcw, X } from "lucide-react";
+import {
+  Calendar,
+  ChevronLeft,
+  Clock,
+  Columns,
+  FileText,
+  LayoutGrid,
+  ListMusic,
+  Menu,
+  Moon,
+  Music,
+  RefreshCw,
+  Sun,
+  Users,
+  X,
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";
@@ -40,21 +45,21 @@ import styles from "./product-demo.module.css";
 interface ViewEntry<Id extends DemoView> {
   readonly id: Id;
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: Icon;
 }
 
 /** The plan's views, in the order the product lists them. */
 const planViews: readonly ViewEntry<PlanViewId>[] = [
-  { id: "overview", label: "Overview", icon: DashboardSquare01Icon },
-  { id: "lineup", label: "Lineup", icon: Layout3ColumnIcon },
-  { id: "plan", label: "Order", icon: ListMusicIcon },
-  { id: "times", label: "Times", icon: Clock01Icon },
-  { id: "brief", label: "Brief", icon: File01Icon },
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "lineup", label: "Lineup", icon: Columns },
+  { id: "plan", label: "Order", icon: ListMusic },
+  { id: "times", label: "Times", icon: Clock },
+  { id: "brief", label: "Brief", icon: FileText },
 ];
 
 const sections: readonly ViewEntry<"people" | "songs">[] = [
-  { id: "people", label: "People", icon: UsersIcon },
-  { id: "songs", label: "Songs", icon: MusicNote03Icon },
+  { id: "people", label: "People", icon: Users },
+  { id: "songs", label: "Songs", icon: Music },
 ];
 
 const resetDemo = () => {
@@ -107,7 +112,7 @@ const Sidebar = ({
               navigateDemo({ view: "services" });
             }}
           >
-            <DemoIcon icon={Calendar04Icon} />
+            <DemoIcon icon={Calendar} />
             Services
           </DemoButton>
         </li>
@@ -130,11 +135,11 @@ const Sidebar = ({
     <div className={styles["sidebar-footer"]}>
       <span className={styles["sample-badge"]}>Sample data</span>
       <DemoButton variant="nav" onClick={onToggleTheme}>
-        <DemoIcon icon={dark ? Sun01Icon : Moon02Icon} />
+        <DemoIcon icon={dark ? Sun : Moon} />
         {dark ? "Light mode" : "Dark mode"}
       </DemoButton>
       <DemoButton variant="nav" onClick={resetDemo}>
-        <RotateCcw className={styles.icon} aria-hidden />
+        <RefreshCw className={styles.icon} aria-hidden />
         Reset demo
       </DemoButton>
     </div>
@@ -277,7 +282,7 @@ const PhoneMenu = ({
             onClose();
           }}
         >
-          <DemoIcon icon={Calendar04Icon} />
+          <DemoIcon icon={Calendar} />
           Services
         </DemoButton>
       </li>
@@ -306,7 +311,7 @@ const PhoneMenu = ({
             onClose();
           }}
         >
-          <DemoIcon icon={dark ? Sun01Icon : Moon02Icon} />
+          <DemoIcon icon={dark ? Sun : Moon} />
           {dark ? "Light mode" : "Dark mode"}
         </DemoButton>
       </li>
@@ -318,7 +323,7 @@ const PhoneMenu = ({
             onClose();
           }}
         >
-          <RotateCcw className={styles.icon} aria-hidden />
+          <RefreshCw className={styles.icon} aria-hidden />
           Reset demo
         </DemoButton>
       </li>

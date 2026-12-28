@@ -11,7 +11,7 @@ The test for every screen: someone new knows what it is, what they can press, an
 
 ## Type and icons (web)
 
-Figtree, in six styles. The live view, the practice stage and chord charts keep their own larger sizes, because people read them from across a room.
+Figtree on the web app, the website and in the video. The app has six styles. The live view, the practice stage and chord charts keep their own larger sizes, because people read them from across a room.
 
 | Style         | Size             | For                                       |
 | ------------- | ---------------- | ----------------------------------------- |

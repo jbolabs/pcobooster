@@ -1,4 +1,4 @@
-import { Trash2, X } from "lucide-react";
+import { Trash, X } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import {
@@ -169,7 +169,7 @@ export const PlanPane = ({
           onRemove(item.id);
         }}
       >
-        <Trash2 aria-hidden size={14} />
+        <Trash aria-hidden size={14} />
       </DemoButton>
       <DemoButton variant="icon" aria-label="Close details" onClick={onClose}>
         <X aria-hidden size={14} />

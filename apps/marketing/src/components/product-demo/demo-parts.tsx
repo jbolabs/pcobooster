@@ -1,21 +1,20 @@
-import Camera01Icon from "@hugeicons/core-free-icons/Camera01Icon";
-import Coffee01Icon from "@hugeicons/core-free-icons/Coffee01Icon";
-import DrumIcon from "@hugeicons/core-free-icons/DrumIcon";
-import GuitarIcon from "@hugeicons/core-free-icons/GuitarIcon";
-import HandPrayerIcon from "@hugeicons/core-free-icons/HandPrayerIcon";
-import LiveStreaming01Icon from "@hugeicons/core-free-icons/LiveStreaming01Icon";
-import MicVocalIcon from "@hugeicons/core-free-icons/MicVocalIcon";
-import MusicNote01Icon from "@hugeicons/core-free-icons/MusicNote01Icon";
-import Speaker01Icon from "@hugeicons/core-free-icons/Speaker01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-// Per-icon imports: the package barrel references Grid*x* files whose on-disk
-// names are Grid*X*, which breaks bundlers on case-sensitive filesystems.
 import {
   TIREDNESS_LABELS,
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
-import { KeyboardMusic } from "lucide-react";
+import {
+  Camera,
+  Coffee,
+  Drum,
+  Guitar,
+  HandPrayer,
+  Live,
+  MicVocal,
+  MusicNote,
+  PianoKeys,
+  Speaker,
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 import { useEffect, useEffectEvent } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 
@@ -25,40 +24,31 @@ import type { DemoPerson, PositionIcon } from "./fixtures";
 
 import styles from "./product-demo.module.css";
 
-const POSITION_ICONS: Record<Exclude<PositionIcon, "keys">, IconSvgElement> = {
-  guitar: GuitarIcon,
-  bass: GuitarIcon,
-  drum: DrumIcon,
-  mic: MicVocalIcon,
-  sound: Speaker01Icon,
-  lyrics: MusicNote01Icon,
-  camera: Camera01Icon,
-  livestream: LiveStreaming01Icon,
-  coffee: Coffee01Icon,
-  greeter: HandPrayerIcon,
+const POSITION_ICONS: Record<PositionIcon, Icon> = {
+  keys: PianoKeys,
+  guitar: Guitar,
+  bass: Guitar,
+  drum: Drum,
+  mic: MicVocal,
+  sound: Speaker,
+  lyrics: MusicNote,
+  camera: Camera,
+  livestream: Live,
+  coffee: Coffee,
+  greeter: HandPrayer,
 };
 
 export const DemoIcon = ({
-  icon,
+  icon: Glyph,
   className = styles.icon,
 }: {
-  icon: IconSvgElement;
+  icon: Icon;
   className?: string;
-}) => (
-  <HugeiconsIcon
-    icon={icon}
-    strokeWidth={2}
-    className={className}
-    aria-hidden
-  />
-);
+}) => <Glyph className={className} />;
 
-export const PositionGlyph = ({ icon }: { icon: PositionIcon }) =>
-  icon === "keys" ? (
-    <KeyboardMusic className={styles["position-icon"]} aria-hidden />
-  ) : (
-    <DemoIcon icon={POSITION_ICONS[icon]} className={styles["position-icon"]} />
-  );
+export const PositionGlyph = ({ icon }: { icon: PositionIcon }) => (
+  <DemoIcon icon={POSITION_ICONS[icon]} className={styles["position-icon"]} />
+);
 
 /** A page's name, which phones already show in their header. */
 export const PageTitle = ({ title }: { title: string }) => (

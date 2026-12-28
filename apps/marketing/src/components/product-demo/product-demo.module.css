@@ -130,7 +130,7 @@
 }
 .sample-badge {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .phone-header,
@@ -163,7 +163,7 @@
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 .plan-heading h2 {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -225,7 +225,7 @@
   box-shadow: var(--panel-shadow);
 }
 .team-panel h3 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -265,7 +265,7 @@
 .avatar-status > .avatar {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .avatar-status > .dot {
   position: absolute;
@@ -290,7 +290,7 @@
   font-variant-numeric: tabular-nums;
 }
 .open-count {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--destructive);
   font-variant-numeric: tabular-nums;
@@ -367,7 +367,7 @@
 }
 .candidate-facts {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -561,7 +561,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--popover-foreground);
   background: var(--popover);
   box-shadow: 0 8px 24px -8px
@@ -679,7 +679,7 @@
 }
 .state-label {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--status-declined);
 }
@@ -803,7 +803,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
   background: var(--popover);
   box-shadow: 0 8px 24px -8px
@@ -902,7 +902,7 @@
 }
 .overview-card-head h3,
 .people-head h3 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -1056,7 +1056,7 @@
 }
 .brief-note {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .brief-position {
   align-self: baseline;
@@ -1234,7 +1234,7 @@
 }
 .plan-start {
   padding-left: 10px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.2;
   color: var(--muted-foreground);
 }
@@ -1269,7 +1269,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.025em;
   text-overflow: ellipsis;
@@ -1277,7 +1277,7 @@
   white-space: nowrap;
 }
 .plan-length {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
@@ -1309,7 +1309,7 @@
 .plan-notes {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
   white-space: pre-line;
   -webkit-box-orient: vertical;
@@ -1394,11 +1394,11 @@
   padding: 14px 16px 8px;
 }
 .transition-head h4 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .transition-head p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .suggestions {
@@ -1422,7 +1422,7 @@
   font-weight: 500;
 }
 .suggestion-text > span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .suggestion-text > span strong {
@@ -1450,7 +1450,7 @@
   border-top: 1px solid var(--border);
 }
 .alternates > span {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .alternates > div {
@@ -1504,7 +1504,7 @@
 .pane-hint {
   grid-column: 1 / -1;
   margin-top: -4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 
@@ -1624,7 +1624,7 @@
   border-left: 1px solid var(--hairline);
 }
 .health-stats dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .health-stats dd {
@@ -1668,7 +1668,7 @@
   color: var(--muted-foreground);
 }
 .person-row small {
-  font-size: 12px;
+  font-size: 13px;
 }
 .person-cell {
   display: flex;
@@ -1681,7 +1681,7 @@
   min-width: 0;
 }
 .person-who > span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 
@@ -1820,7 +1820,7 @@
     grid-column: 1 / -1;
     margin-top: -8px;
     padding-left: 46px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .phone-header {
     display: flex;
@@ -1848,7 +1848,7 @@
   }
   .phone-title span {
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted-foreground);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1971,7 +1971,7 @@
 
 .menu-label {
   padding: 4px 8px 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--muted-foreground);
 }
@@ -1995,7 +1995,7 @@
   letter-spacing: -0.01em;
 }
 .chart-title p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .chart-actions {
@@ -2021,7 +2021,7 @@
   align-items: center;
   gap: 5px;
   min-width: 168px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -2106,7 +2106,7 @@
   background: #e6e6e6;
 }
 .chart-paper header strong {
-  font-family: Inter, system-ui, sans-serif;
+  font-family: "Figtree Variable", system-ui, sans-serif;
   font-size: 14px;
 }
 .chart-paper header span {
@@ -2204,7 +2204,7 @@
 }
 .practice-key,
 .practice-time {
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }

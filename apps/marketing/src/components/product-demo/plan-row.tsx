@@ -2,11 +2,11 @@ import {
   AlignLeft,
   Check,
   GripVertical,
-  Music2,
+  MusicNote,
   Plus,
-  Trash2,
+  Trash,
   Type,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 
 import { DemoButton, DemoTextInput } from "../ui/demo-control";
@@ -213,7 +213,7 @@ const InsertAfter = ({
                   choose("song");
                 }}
               >
-                <Music2 aria-hidden size={16} />
+                <MusicNote aria-hidden size={16} />
                 Song
               </DemoButton>
               <DemoButton
@@ -259,7 +259,7 @@ const RemoveButton = ({
         onRemove(item.id);
       }}
     >
-      <Trash2 aria-hidden size={14} />
+      <Trash aria-hidden size={14} />
     </DemoButton>
   </span>
 );

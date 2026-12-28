@@ -1,8 +1,8 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
+import { Check, ChevronDown } from "@pcobooster/ui/icons";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
 
 const Select = SelectPrimitive.Root;
 
@@ -66,7 +66,7 @@ const SelectTrigger = ({
     {children}
     <SelectPrimitive.Icon
       render={
-        <ChevronDownIcon
+        <ChevronDown
           aria-hidden="true"
           className="text-muted-foreground size-4"
         />
@@ -144,7 +144,7 @@ const SelectItem = ({
         <span className="pointer-events-none absolute right-3 flex items-center justify-center" />
       }
     >
-      <CheckIcon aria-hidden="true" className="size-4" />
+      <Check aria-hidden="true" className="size-4" />
     </SelectPrimitive.ItemIndicator>
   </SelectPrimitive.Item>
 );

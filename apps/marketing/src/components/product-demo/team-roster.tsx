@@ -1,4 +1,4 @@
-import { ChevronDown, UserPlus } from "lucide-react";
+import { ChevronDown, UserPlus } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";

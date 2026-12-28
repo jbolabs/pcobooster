@@ -78,7 +78,7 @@ const PACES = {
 >;
 
 /**
- * Display type in the site's voice (Inter 450, tight tracking). Doubles as the burned-in
+ * Display type in the site's voice (Figtree 450, tight tracking). Doubles as the burned-in
  * caption, so it stays on screen through its beat.
  */
 export const Headline = ({

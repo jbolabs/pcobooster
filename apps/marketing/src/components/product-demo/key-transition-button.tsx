@@ -1,5 +1,4 @@
-import Key01Icon from "@hugeicons/core-free-icons/Key01Icon";
-import { Check, NotebookPen } from "lucide-react";
+import { Check, Key, NotebookPen } from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 
 import { DemoButton } from "../ui/demo-control";
@@ -70,7 +69,7 @@ export const KeyTransitionButton = ({
         }}
       >
         <span className={styles["key-icon"]} data-level={transition.level}>
-          <DemoIcon icon={Key01Icon} className={styles.icon} />
+          <DemoIcon icon={Key} className={styles.icon} />
         </span>
       </DemoButton>
       {open ? (

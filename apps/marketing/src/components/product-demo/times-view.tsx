@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Users } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { DemoSelect, DemoTextInput } from "../ui/demo-control";

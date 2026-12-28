@@ -17,12 +17,12 @@ describe("build-time fonts", () => {
 
     expect(marketingRoot).not.toContain("fonts.googleapis.com");
     expect(marketingRoot).toContain(
-      'import "@fontsource-variable/inter/wght.css"'
+      'import "@fontsource-variable/figtree/wght.css"'
     );
     expect(marketingRoot).toContain(
-      "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url"
+      "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url"
     );
-    expect(marketingPackage).toContain('"@fontsource-variable/inter"');
+    expect(marketingPackage).toContain('"@fontsource-variable/figtree"');
   });
 
   it("keeps the product build independent of Google Fonts", async () => {

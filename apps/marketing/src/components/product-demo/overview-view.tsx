@@ -1,4 +1,4 @@
-import { ChevronRight, CircleAlert } from "lucide-react";
+import { ChevronRight, CircleAlert } from "@pcobooster/ui/icons";
 import type { CSSProperties, ReactNode } from "react";
 
 import { DemoButton } from "../ui/demo-control";

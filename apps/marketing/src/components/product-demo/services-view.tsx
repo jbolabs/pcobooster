@@ -1,4 +1,4 @@
-import { ChevronsUpDown, Search } from "lucide-react";
+import { ChevronsUpDown, Search } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { DemoButton, DemoSearchInput } from "../ui/demo-control";
