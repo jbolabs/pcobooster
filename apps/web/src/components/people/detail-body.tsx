@@ -10,8 +10,8 @@ import {
   describeLastServed,
   describeNextServing,
 } from "@pcobooster/planning-center-models/serving-summary";
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 
 import { BlockPersonDays } from "@/components/people/block-person-days";

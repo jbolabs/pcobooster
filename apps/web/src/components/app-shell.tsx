@@ -1,24 +1,23 @@
-import {
-  ArrowDown01Icon,
-  Calendar04Icon,
-  CalendarUserIcon,
-  HelpCircleIcon,
-  KeyboardIcon,
-  LaptopIcon,
-  Logout01Icon,
-  UserSwitchIcon,
-  Moon02Icon,
-  MusicNote03Icon,
-  Search01Icon,
-  Settings02Icon,
-  ShieldUserIcon,
-  Sun01Icon,
-  UsersIcon,
-} from "@hugeicons/core-free-icons";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import {
+  Calendar,
+  CalendarUser,
+  ChevronDown,
+  ChevronLeft,
+  CircleHelp,
+  ComputerKeyboard,
+  Laptop,
+  LogOut,
+  Moon,
+  Music,
+  Search,
+  ShieldUser,
+  Sun,
+  UserSwitch,
+  Users,
+} from "@pcobooster/ui/icons";
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -124,9 +123,9 @@ const APP_CHROME_ROW = "flex h-12 shrink-0 items-center gap-2";
 const APP_CHROME_HEADER_CLASS = cn(APP_CHROME_ROW, "px-2");
 
 const themeOptions = [
-  { value: "light", label: "Light", icon: Sun01Icon },
-  { value: "dark", label: "Dark", icon: Moon02Icon },
-  { value: "system", label: "System", icon: LaptopIcon },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Laptop },
 ] as const;
 
 const usePathname = (): string =>
@@ -358,7 +357,7 @@ const SidebarAccountPanel = ({
               </>
             )}
             <SidebarNavIcon
-              icon={ArrowDown01Icon}
+              icon={ChevronDown}
               className={cn(
                 "text-muted-foreground ml-auto size-3.5 transition-transform group-data-[collapsible=icon]:hidden",
                 accountMenuOpen ? "rotate-180" : null
@@ -441,7 +440,7 @@ const SidebarAccountPanel = ({
                 }}
               >
                 <SidebarNavIcon
-                  icon={ShieldUserIcon}
+                  icon={ShieldUser}
                   className="text-muted-foreground"
                 />
                 <span className="flex-1">Your access</span>
@@ -459,7 +458,7 @@ const SidebarAccountPanel = ({
               }}
             >
               <SidebarNavIcon
-                icon={HelpCircleIcon}
+                icon={CircleHelp}
                 className="text-muted-foreground"
               />
               <span className="flex-1">Getting started</span>
@@ -471,7 +470,7 @@ const SidebarAccountPanel = ({
               }}
             >
               <SidebarNavIcon
-                icon={KeyboardIcon}
+                icon={ComputerKeyboard}
                 className="text-muted-foreground"
               />
               <span className="flex-1">Keyboard shortcuts</span>
@@ -497,7 +496,7 @@ const SidebarAccountPanel = ({
                   void switchAccount();
                 }}
               >
-                <SidebarNavIcon icon={UserSwitchIcon} />
+                <SidebarNavIcon icon={UserSwitch} />
                 Switch account
               </DropdownMenuItem>
             )}
@@ -509,11 +508,7 @@ const SidebarAccountPanel = ({
                 void signOut();
               }}
             >
-              {isSigningOut ? (
-                <Spinner />
-              ) : (
-                <SidebarNavIcon icon={Logout01Icon} />
-              )}
+              {isSigningOut ? <Spinner /> : <SidebarNavIcon icon={LogOut} />}
               {signOutLabel(demo, isSigningOut)}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -563,7 +558,7 @@ const AppSidebar = ({
                   tooltip="Search"
                   onClick={openPalette}
                 >
-                  <SidebarNavIcon icon={Search01Icon} />
+                  <SidebarNavIcon icon={Search} />
                   <span className="flex-1">Search</span>
                   <HotkeyChord
                     id="sidebar-search"
@@ -580,7 +575,7 @@ const AppSidebar = ({
                   isActive={getAppSection(pathname) === "services"}
                   tooltip="Services"
                 >
-                  <SidebarNavIcon icon={Calendar04Icon} />
+                  <SidebarNavIcon icon={Calendar} />
                   <span>Services</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -591,7 +586,7 @@ const AppSidebar = ({
                     isActive={pathname.startsWith("/my-schedule")}
                     tooltip="My schedule"
                   >
-                    <SidebarNavIcon icon={CalendarUserIcon} />
+                    <SidebarNavIcon icon={CalendarUser} />
                     <span>My schedule</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -603,7 +598,7 @@ const AppSidebar = ({
                     isActive={pathname.startsWith("/people")}
                     tooltip="People"
                   >
-                    <SidebarNavIcon icon={UsersIcon} />
+                    <SidebarNavIcon icon={Users} />
                     <span>People</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -615,7 +610,7 @@ const AppSidebar = ({
                     isActive={pathname.startsWith("/songs")}
                     tooltip="Songs"
                   >
-                    <SidebarNavIcon icon={MusicNote03Icon} />
+                    <SidebarNavIcon icon={Music} />
                     <span>Songs</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -634,7 +629,7 @@ const AppSidebar = ({
                 tooltip="Shortcuts"
                 onClick={openShortcuts}
               >
-                <SidebarNavIcon icon={Settings02Icon} />
+                <SidebarNavIcon icon={ComputerKeyboard} />
                 <span>Shortcuts</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -695,7 +690,7 @@ const MobileChromeHeader = () => {
       {detail ? (
         <MobileBackLink detail={detail} />
       ) : (
-        <p className="text-lg font-semibold tracking-tight">
+        <p className="type-page">
           {getAppSectionLabel(getAppSection(pathname))}
         </p>
       )}
@@ -710,7 +705,7 @@ const MobileChromeHeader = () => {
         className={cn(!presentationMode && "ml-auto")}
         onClick={openPalette}
       >
-        <SidebarNavIcon icon={Search01Icon} />
+        <SidebarNavIcon icon={Search} />
       </Button>
     </MobileHeader>
   );

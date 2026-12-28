@@ -32,8 +32,8 @@ import type {
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
 import { isOffUsualLength } from "@pcobooster/planning-center-models/usual-length";
+import { ChevronRight, ExternalLink, X } from "@pcobooster/ui/icons";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 

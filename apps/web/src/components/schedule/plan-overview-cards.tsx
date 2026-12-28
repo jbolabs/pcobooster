@@ -21,14 +21,14 @@ import type {
   SongNewcomers,
 } from "@pcobooster/planning-center-models/song-newcomers";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
-import { Link, linkOptions } from "@tanstack/react-router";
 import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
   ExternalLink,
   UserPlus,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
+import { Link, linkOptions } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 

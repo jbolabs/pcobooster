@@ -14,7 +14,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { sectionChoices } from "@pcobooster/planning-center-models/section-order";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@pcobooster/ui/icons";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";

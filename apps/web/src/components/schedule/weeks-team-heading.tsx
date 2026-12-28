@@ -6,8 +6,8 @@ import type {
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
 import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
+import { ChevronDown } from "@pcobooster/ui/icons";
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { Ref } from "react";
 
@@ -278,7 +278,7 @@ export const WeeksTeamHeading = ({
             <ChevronDown
               aria-hidden
               className={cn(
-                "text-muted-foreground -mr-2.5 -ml-1 size-3 shrink-0 opacity-60",
+                "text-muted-foreground -mr-2 -ml-1.5 size-3 shrink-0 opacity-60",
                 folded && "-rotate-90"
               )}
             />

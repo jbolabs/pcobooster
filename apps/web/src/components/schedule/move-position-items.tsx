@@ -1,7 +1,7 @@
 import { positionsToMoveTo } from "@pcobooster/planning-center-models/move-position";
 import type { MoveTarget } from "@pcobooster/planning-center-models/move-position";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown } from "@pcobooster/ui/icons";
 
 import {
   DropdownMenuItem,

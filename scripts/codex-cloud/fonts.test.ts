@@ -32,15 +32,15 @@ describe("build-time fonts", () => {
     ]);
 
     expect(webRoot).not.toContain("fonts.googleapis.com");
-    expect(webRoot).toContain('import "@fontsource-variable/inter/wght.css"');
+    expect(webRoot).toContain('import "@fontsource-variable/figtree/wght.css"');
     expect(webRoot).toContain(
       'import "@fontsource-variable/geist-mono/wght.css"'
     );
     expect(webRoot).toContain(
-      "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url"
+      "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url"
     );
     expect(webPackage).toMatch(
-      /"@fontsource-variable\/geist-mono"[\s\S]*"@fontsource-variable\/inter"/u
+      /"@fontsource-variable\/figtree"[\s\S]*"@fontsource-variable\/geist-mono"/u
     );
   });
 });

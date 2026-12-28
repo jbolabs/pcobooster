@@ -6,8 +6,8 @@ import {
   measureTiredness,
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
+import { ArrowDown, ArrowUp } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -330,7 +330,7 @@ export const PeopleTable = ({
   const isEmpty = !isLoading && rows.length === 0;
   const heading = (
     <span className="flex min-w-0 items-center gap-2">
-      <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+      <h2 className="type-title">{title}</h2>
       {isLoading ? null : (
         <span className="text-muted-foreground ml-1 text-sm font-normal tabular-nums">
           {rows.length}

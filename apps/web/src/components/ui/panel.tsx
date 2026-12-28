@@ -1,9 +1,9 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { ChevronDown, ChevronRight } from "@pcobooster/ui/icons";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import type * as React from "react";
 
 import { Item } from "@/components/ui/item";
@@ -82,10 +82,7 @@ const PanelTitle = ({
 }: React.ComponentProps<"h3">) => (
   <h3
     data-slot="panel-title"
-    className={cn(
-      "min-w-0 flex-1 truncate px-1.5 text-sm font-semibold tracking-tight",
-      className
-    )}
+    className={cn("type-title min-w-0 flex-1 truncate px-1.5", className)}
     {...props}
   >
     {children}
@@ -134,7 +131,7 @@ const PanelHeading = ({
     <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
       {/* A summary that doesn’t fit beside the title moves under it, and wraps there. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-        <h2 className="text-sm font-semibold tracking-tight">
+        <h2 className="type-title">
           {opens === undefined ? (
             title
           ) : (

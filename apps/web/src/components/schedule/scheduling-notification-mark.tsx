@@ -1,6 +1,6 @@
 import { describeSchedulingNotification } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { PlanPersonNotification } from "@pcobooster/planning-center-models/types";
-import { Mail } from "lucide-react";
+import { Mail } from "@pcobooster/ui/icons";
 
 import { HoverLabel } from "@/components/ui/hover-card";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";

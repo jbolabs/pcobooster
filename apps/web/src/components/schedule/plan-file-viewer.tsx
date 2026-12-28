@@ -3,7 +3,7 @@ import type {
   PlanFileLink,
   PlanFileOpenMode,
 } from "@pcobooster/contracts/http/plan-files";
-import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, ExternalLink, RefreshCw } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -50,7 +50,7 @@ export const PhoneHeading = ({
   detail?: string;
 }) => (
   <div aria-hidden className="min-w-0 flex-1 px-1 sm:hidden">
-    <p className="truncate text-sm font-semibold">{heading.title}</p>
+    <p className="type-title truncate">{heading.title}</p>
     <p className="text-muted-foreground truncate text-xs">
       {[detail, heading.subtitle].filter(Boolean).join(" · ")}
     </p>

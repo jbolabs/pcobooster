@@ -1,5 +1,5 @@
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
+import { Plus } from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 
 import { CommandRetry } from "@/components/command-retry";

@@ -2,9 +2,9 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { mayLeadSongs } from "@pcobooster/planning-center-models/plan-leaders";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
+import { ChevronRight } from "@pcobooster/ui/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 

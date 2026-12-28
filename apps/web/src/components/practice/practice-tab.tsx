@@ -7,10 +7,15 @@ import {
   stepPosition,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ListMusic,
+  Maximize,
+} from "@pcobooster/ui/icons";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, ListMusic, Maximize } from "lucide-react";
 import { useState } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";

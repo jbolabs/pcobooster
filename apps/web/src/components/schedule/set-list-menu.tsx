@@ -6,7 +6,7 @@ import {
 import type { TransposingInstrument } from "@pcobooster/planning-center-models/practice";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronDown, ListMusic } from "lucide-react";
+import { ChevronDown, ListMusic } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { PrintedPages } from "@/components/printed-pages";

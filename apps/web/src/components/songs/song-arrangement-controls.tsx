@@ -9,8 +9,8 @@ import type {
   SongPageSearch,
   SongPageSelection,
 } from "@pcobooster/planning-center-models/song-detail";
+import { Check, ChevronsUpDown, Plus } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";

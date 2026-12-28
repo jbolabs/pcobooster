@@ -1,6 +1,7 @@
-import { Menu, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+
+import { Menu, X } from "./icons";
 
 /**
  * The phone menu shared by marketing and the product (`@pcobooster/ui/mobile-menu`): a full-screen

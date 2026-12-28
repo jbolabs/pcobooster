@@ -2,7 +2,7 @@ import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/cale
 import { formatTimeOfDay } from "@pcobooster/planning-center-models/plan-overview";
 import type { ServiceLength } from "@pcobooster/planning-center-models/service-parts";
 import { setListText } from "@pcobooster/planning-center-models/set-list-text";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@pcobooster/ui/icons";
 
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";

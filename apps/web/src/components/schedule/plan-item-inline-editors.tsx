@@ -10,7 +10,7 @@ import type {
   KeyOption,
   PlanItem,
 } from "@pcobooster/planning-center-models/types";
-import { Trash2 } from "lucide-react";
+import { Trash } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
@@ -191,7 +191,7 @@ export const SongKeyMenu = ({
               onRemove();
             }}
           >
-            <Trash2 />
+            <Trash />
             Remove song
           </Button>
         )}

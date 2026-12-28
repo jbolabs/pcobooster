@@ -12,9 +12,9 @@ import {
   serviceTimeNotes,
   timeChangeNote,
 } from "@pcobooster/planning-center-models/seen-times";
+import { Ellipsis } from "@pcobooster/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Ellipsis } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { RefObject } from "react";
 

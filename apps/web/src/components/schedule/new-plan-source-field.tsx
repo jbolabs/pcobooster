@@ -6,7 +6,7 @@ import {
 } from "@pcobooster/planning-center-models/new-plan";
 import type { DatedPlan } from "@pcobooster/planning-center-models/new-plan";
 import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronsUpDown, Search } from "@pcobooster/ui/icons";
 import { useDeferredValue, useState } from "react";
 import type { ReactNode } from "react";
 

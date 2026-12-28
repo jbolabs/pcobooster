@@ -4,7 +4,7 @@ import type {
   UsualSpot,
   UsualSpots,
 } from "@pcobooster/planning-center-models/usual-staffing";
-import { ListPlus } from "lucide-react";
+import { ListPlus } from "@pcobooster/ui/icons";
 import { useId, useState } from "react";
 
 import { PositionPickerIcon } from "@/components/schedule/position-picker-icon";

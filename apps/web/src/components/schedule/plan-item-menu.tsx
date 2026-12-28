@@ -1,7 +1,7 @@
 import { orgCalendarDaysBetween } from "@pcobooster/planning-center-models/calendar";
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis } from "@pcobooster/ui/icons";
 import { useRef, useState } from "react";
 
 import { MoveSongPopover } from "@/components/schedule/move-song-popover";

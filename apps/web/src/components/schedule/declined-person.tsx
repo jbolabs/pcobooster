@@ -1,6 +1,6 @@
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import type { DeclinedPositionPerson } from "@pcobooster/planning-center-models/types";
-import { UserPlus } from "lucide-react";
+import { UserPlus } from "@pcobooster/ui/icons";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";
 import { ScarceCoverLine } from "@/components/schedule/scarce-cover-line";

@@ -94,7 +94,7 @@
 
 /* Fontsource families imported by the root route. */
 :root {
-  --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-figtree: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono:
     "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -105,6 +105,9 @@
  * Tinos and Arimo match Times and Helvetica glyph for glyph where those are not installed.
  */
 @theme {
+  /* Small text, a step under the 14px rows and still easy to read. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
   /* The countdown on the live view: as large as a phone or a stage screen holds. */
   --text-stage-clock: clamp(5rem, 17vw, 15rem);
   --font-chart-times: Times, "Times New Roman", Tinos, serif;
@@ -135,14 +138,42 @@
   /* The one line between rows, cards and panes, and the one shade behind dialogs. */
   --color-hairline: color-mix(in oklab, var(--border) 60%, transparent);
   --color-scrim: rgb(0 0 0 / 0.3);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
   --color-chord-blue: var(--chord-blue);
   --color-chord-green: var(--chord-green);
   --color-chord-orange: var(--chord-orange);
   --color-chord-purple: var(--chord-purple);
   --color-chord-red: var(--chord-red);
+}
+
+/* The name of a page, a plan or a position: one per screen. */
+@utility type-page {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  letter-spacing: -0.02em;
+
+  @variant md {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+}
+
+/* The name of a card, a dialog or a section of a page. */
+@utility type-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+/* A number to read at a glance, above or beside its label. */
+@utility type-figure {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
 }
 
 /*

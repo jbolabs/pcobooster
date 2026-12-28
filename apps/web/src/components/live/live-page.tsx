@@ -14,8 +14,8 @@ import {
   keyLabelOf,
 } from "@pcobooster/planning-center-models/plan-overview";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { X } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Centered, LiveScreen } from "@/components/live/live-screen";

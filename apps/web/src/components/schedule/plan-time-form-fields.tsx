@@ -1,8 +1,7 @@
-import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { isValidPlanTimeRange } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { EditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { ChevronsUpDown } from "@pcobooster/ui/icons";
 import { format } from "date-fns";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -80,9 +79,7 @@ export const DatePickerField = ({
               <span className="text-muted-foreground"> and {more} more</span>
             ) : null}
           </span>
-          <HugeiconsIcon
-            icon={UnfoldMoreIcon}
-            strokeWidth={2}
+          <ChevronsUpDown
             className="text-muted-foreground size-4 shrink-0"
             aria-hidden
           />

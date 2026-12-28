@@ -1,5 +1,5 @@
+import { CalendarPlus, UserPlus } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { PeopleSearchPicker } from "@/components/people-search-picker";

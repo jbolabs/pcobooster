@@ -1,7 +1,7 @@
 import { buildEditablePlanTime } from "@pcobooster/planning-center-models/plan-time-edits";
 import type { PlanTime } from "@pcobooster/planning-center-models/types";
+import { Clock, Plus, Undo } from "@pcobooster/ui/icons";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { Clock3, Plus, Undo2 } from "lucide-react";
 import { useState } from "react";
 
 import { LoadErrorAlert } from "@/components/load-error";
@@ -75,7 +75,7 @@ const TimesPanel = ({
                 />
               }
             >
-              <Undo2 />
+              <Undo />
             </ShortcutButton>
             <Button
               type="button"
@@ -195,7 +195,7 @@ const TimesTabContent = ({
           <Empty className="max-w-sm">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <Clock3 />
+                <Clock />
               </EmptyMedia>
               <EmptyTitle>No times yet</EmptyTitle>
             </EmptyHeader>

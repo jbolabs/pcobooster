@@ -9,6 +9,21 @@ The test for every screen: someone new knows what it is, what they can press, an
 - One green button per screen, for the main action. Red and amber are only for real problems within seven days.
 - One word per status: “Pending”, “Accepted”, “Declined”.
 
+## Type and icons (web)
+
+Figtree, in six styles. The live view, the practice stage and chord charts keep their own larger sizes, because people read them from across a room.
+
+| Style         | Size             | For                                       |
+| ------------- | ---------------- | ----------------------------------------- |
+| `type-page`   | 24, 20 on phones | The name of the page, plan or position    |
+| `type-figure` | 16               | A number to read at a glance              |
+| `type-title`  | 15               | The name of a card, dialog or section     |
+| `text-sm`     | 14               | Rows, buttons and fields                  |
+| `text-xs`     | 13               | What supports a row: teams, dates, counts |
+| `text-base`   | 16               | Fields and menu links on touch screens    |
+
+Icons come from `@pcobooster/ui/icons`: one set (Hugeicons), one line width at every size, one name per icon. To use a new one, add it there. The set has no piano, so `PianoKeys` is drawn to match.
+
 ## Web
 
 | What | Rule | Where it lives |

@@ -55,7 +55,7 @@ export const SetList = ({
 }) => (
   <section>
     {instrument === undefined ? null : <PagesFor instrument={instrument} />}
-    <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
+    <h1 className="type-page mb-6">{title}</h1>
     <ol className="flex flex-col gap-3">
       {charts.map(({ item, arrangement }, index) => (
         <li key={item.id} className="flex items-baseline gap-3">

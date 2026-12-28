@@ -1,6 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { X } from "@pcobooster/ui/icons";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
@@ -85,7 +84,7 @@ const DialogContent = ({
             />
           }
         >
-          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+          <X />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       )}
@@ -129,7 +128,7 @@ const DialogFooter = ({
 const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => (
   <DialogPrimitive.Title
     data-slot="dialog-title"
-    className={cn("font-heading text-base leading-none font-medium", className)}
+    className={cn("type-title", className)}
     {...props}
   />
 );

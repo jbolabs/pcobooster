@@ -1,7 +1,6 @@
-import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
 import { allOpenSlots } from "@pcobooster/planning-center-models/usual-staffing";
+import { Minus, Plus } from "@pcobooster/ui/icons";
 
 import { Button } from "@/components/ui/button";
 import { HoverLabel } from "@/components/ui/hover-card";
@@ -47,7 +46,7 @@ export const NeededSlotsStepper = ({
           />
         }
       >
-        <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
+        <Minus />
       </HoverLabel>
       <span className="min-w-12 px-1 text-center text-xs font-medium tabular-nums">
         {total} {total === 1 ? "spot" : "spots"}
@@ -70,7 +69,7 @@ export const NeededSlotsStepper = ({
           />
         }
       >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
+        <Plus />
       </HoverLabel>
     </div>
   );

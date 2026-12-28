@@ -1,8 +1,8 @@
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
+import { CalendarPlus, Check } from "@pcobooster/ui/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarPlus, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

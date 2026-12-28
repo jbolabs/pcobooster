@@ -41,7 +41,7 @@ const SectionFrame = ({
 }) => (
   <section ref={ref} aria-label={name} className="flex flex-col gap-2">
     <div className="sticky left-0 flex w-fit items-center gap-1 px-1">
-      <h2 className="text-base font-semibold">{name}</h2>
+      <h2 className="type-title">{name}</h2>
       {more}
     </div>
     {children}

@@ -1,14 +1,10 @@
 import {
-  Add01Icon,
-  MusicNote03Icon,
-  UserAdd01Icon,
-} from "@hugeicons/core-free-icons";
-import {
   ALL_PLAN_CONTROLS,
   planControls,
 } from "@pcobooster/planning-center-models/access";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { ServicePlanRow } from "@pcobooster/planning-center-models/service-plans";
+import { Music, Plus, UserPlus } from "@pcobooster/ui/icons";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -97,7 +93,7 @@ const useSongEntries = (
         return [
           {
             id,
-            icon: MusicNote03Icon,
+            icon: Music,
             label: song.title,
             detail: serviceName,
             meta: "On this plan",
@@ -110,7 +106,7 @@ const useSongEntries = (
       const services = planServicesOf(items, planTimes.data ?? [], timeZone);
       return (services.length === 0 ? [null] : services).map((service) => ({
         id: `${id}:${service?.timeId ?? ""}`,
-        icon: Add01Icon,
+        icon: Plus,
         label: `Add ${song.title}`,
         detail: serviceName,
         meta: service?.label,
@@ -204,7 +200,7 @@ const usePositionEntries = (
     POSITIONS_OFFERED
   ).map(({ item: { plan, teamId, teamName, positionId, name, open } }) => ({
     id: `position:${plan.planId}:${teamId}:${positionId}`,
-    icon: UserAdd01Icon,
+    icon: UserPlus,
     label: name,
     detail: severalPlans ? `${teamName}, ${plan.serviceTypeName}` : teamName,
     meta: open > 0 ? `${open} open` : undefined,

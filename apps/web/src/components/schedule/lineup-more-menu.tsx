@@ -1,6 +1,6 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { Check, Copy, Ellipsis, History } from "lucide-react";
+import { Check, Copy, Ellipsis, History } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { EarlierTeamDialog } from "@/components/schedule/earlier-team-dialog";

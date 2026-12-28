@@ -20,9 +20,9 @@ import type {
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
 import { countWeek } from "@pcobooster/planning-center-models/weeks-grid";
+import { CircleAlert, Plus, UserPlus } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CircleAlert, Plus, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { AvatarStatus } from "@/components/schedule/avatar-status";

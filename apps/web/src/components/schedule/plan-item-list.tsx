@@ -32,7 +32,14 @@ import type {
   PlanItem,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { AlignLeft, FileMusic, Music2, Plus, Trash2, Type } from "lucide-react";
+import {
+  AlignLeft,
+  FileMusic,
+  MusicNote,
+  Plus,
+  Trash,
+  Type,
+} from "@pcobooster/ui/icons";
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 
@@ -549,7 +556,7 @@ export const PlanItemRow = ({
             disabled={isBusy}
             aria-label={`Remove ${itemActionLabel}`}
           >
-            <Trash2 className="size-3.5" />
+            <Trash className="size-3.5" />
           </Button>
         </div>
       ) : null}
@@ -610,7 +617,7 @@ const InsertAfter = ({
               onInsert("song");
             }}
           >
-            <Music2 />
+            <MusicNote />
             Song
           </DropdownMenuItem>
           <DropdownMenuItem

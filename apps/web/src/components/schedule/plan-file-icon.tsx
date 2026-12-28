@@ -1,25 +1,25 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import {
   AudioLines,
+  ChainLink,
   Clapperboard,
   File,
   FileMusic,
   FileText,
   Image,
-  Link2,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 
 import { planFileKind } from "@/lib/plan-files";
 import type { FileKind } from "@/lib/plan-files";
 
-const kindIcon: Record<FileKind, LucideIcon> = {
+const kindIcon: Record<FileKind, Icon> = {
   pdf: FileText,
   audio: AudioLines,
   video: Clapperboard,
   image: Image,
   document: FileText,
-  link: Link2,
+  link: ChainLink,
   unknown: File,
 };
 

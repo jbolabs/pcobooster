@@ -1,13 +1,9 @@
-import {
-  CancelCircleIcon,
-  CheckmarkCircle02Icon,
-  MinusSignCircleIcon,
-} from "@hugeicons/core-free-icons";
 import type {
   FeatureAccess,
   FeatureAvailability,
 } from "@pcobooster/planning-center-models/access";
 import { hasRestrictedAccess } from "@pcobooster/planning-center-models/access";
+import { CircleCheck, CircleMinus, CircleX } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 
@@ -51,10 +47,10 @@ const AccessReviewContext = createContext<AccessReviewContextValue>({
 export const useAccessReview = (): AccessReviewContextValue =>
   use(AccessReviewContext);
 
-const availabilityIcon: Record<FeatureAvailability, typeof CancelCircleIcon> = {
-  full: CheckmarkCircle02Icon,
-  limited: MinusSignCircleIcon,
-  none: CancelCircleIcon,
+const availabilityIcon: Record<FeatureAvailability, typeof CircleX> = {
+  full: CircleCheck,
+  limited: CircleMinus,
+  none: CircleX,
 };
 
 const availabilityClassName: Record<FeatureAvailability, string> = {

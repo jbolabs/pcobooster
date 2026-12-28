@@ -4,14 +4,14 @@ import type {
   FilledPositionPerson,
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   CalendarPlus,
   CalendarSearch,
   UserPlus,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { use, useState } from "react";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";

@@ -8,8 +8,8 @@ import type {
   TeamPosition,
 } from "@pcobooster/planning-center-models/types";
 import type { WeekPerson } from "@pcobooster/planning-center-models/weeks-people";
+import { CalendarPlus, Plus } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Plus } from "lucide-react";
 import { use, useId, useState } from "react";
 import type { ReactNode } from "react";
 

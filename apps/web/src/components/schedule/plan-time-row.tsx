@@ -1,5 +1,3 @@
-import { Delete02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   isValidPlanTimeEdit,
   isValidPlanTimeRange,
@@ -9,7 +7,7 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, Trash } from "@pcobooster/ui/icons";
 
 import {
   planTimeRangeParts,
@@ -118,7 +116,7 @@ export const TimeActions = ({
       disabled={saving}
       onClick={onDelete}
     >
-      <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+      <Trash />
     </Button>
   ) : (
     <DropdownMenu>

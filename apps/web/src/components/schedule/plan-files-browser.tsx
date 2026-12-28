@@ -13,7 +13,7 @@ import {
   PanelLeftOpen,
   Search,
   X,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";

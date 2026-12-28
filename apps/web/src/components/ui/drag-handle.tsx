@@ -1,7 +1,7 @@
+import { GripVertical } from "@pcobooster/ui/icons";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { GripVertical } from "lucide-react";
 import type * as React from "react";
 
 const dragHandleVariants = cva(

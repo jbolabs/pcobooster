@@ -1,29 +1,29 @@
 import { planningCenterArrangementUrl } from "@pcobooster/planning-center-models/song-detail";
-import { Link } from "@tanstack/react-router";
 import {
   AudioLines,
+  ChainLink,
   Clapperboard,
   File,
   FileMusic,
   FileText,
   Image,
-  Link2,
   X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
+import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { Item, ItemMedia } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import type { SongAttachment } from "@/hooks/use-song-attachments";
 
-const attachmentIcon: Record<SongAttachment["kind"], LucideIcon> = {
+const attachmentIcon: Record<SongAttachment["kind"], Icon> = {
   pdf: FileText,
   image: Image,
   audio: AudioLines,
   video: Clapperboard,
   document: FileText,
-  link: Link2,
+  link: ChainLink,
   other: File,
 };
 

@@ -1,5 +1,3 @@
-import { Key01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   keyName,
   parseMusicalKey,
@@ -21,7 +19,7 @@ import type {
   ArrangementOption,
   KeyOption,
 } from "@pcobooster/planning-center-models/types";
-import { Check, NotebookPen } from "lucide-react";
+import { Check, Key, NotebookPen } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
@@ -273,11 +271,7 @@ export const KeyTransitionPopover = ({
           />
         }
       >
-        <HugeiconsIcon
-          icon={Key01Icon}
-          strokeWidth={2}
-          className={KEY_ICON_TONES[transition.level]}
-        />
+        <Key className={KEY_ICON_TONES[transition.level]} />
         {label === null ? null : (
           <span className="text-muted-foreground font-normal">{label}</span>
         )}

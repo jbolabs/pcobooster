@@ -19,8 +19,8 @@ import {
 import type { SongSuggestionLists } from "@pcobooster/planning-center-models/song-offer";
 import type { ReadySong } from "@pcobooster/planning-center-models/songs-ready";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
+import { Check, ChevronLeft, Plus } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useDeferredValue, useId, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 

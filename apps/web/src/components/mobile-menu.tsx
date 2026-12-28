@@ -1,16 +1,16 @@
 import { useRender } from "@base-ui/react/use-render";
-import {
-  BubbleChatEditIcon,
-  HelpCircleIcon,
-  LaptopIcon,
-  Logout01Icon,
-  UserSwitchIcon,
-  Moon02Icon,
-  ShieldUserIcon,
-  Sun01Icon,
-} from "@hugeicons/core-free-icons";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
+import {
+  CircleHelp,
+  Laptop,
+  LogOut,
+  MessagePen,
+  Moon,
+  ShieldUser,
+  Sun,
+  UserSwitch,
+} from "@pcobooster/ui/icons";
 import {
   MobileMenuIcon,
   MobileMenuItem,
@@ -54,9 +54,9 @@ import { cn } from "@/lib/utils";
 const MOBILE_MENU_ID = "mobile-menu";
 
 const themeOptions = [
-  { value: "light", label: "Light", icon: Sun01Icon },
-  { value: "dark", label: "Dark", icon: Moon02Icon },
-  { value: "system", label: "System", icon: LaptopIcon },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Laptop },
 ] as const;
 
 /** A large menu link, set like the marketing menu. */
@@ -269,7 +269,7 @@ const MenuAccount = ({
             startWelcome();
           }}
         >
-          <SidebarNavIcon icon={HelpCircleIcon} />
+          <SidebarNavIcon icon={CircleHelp} />
           Getting started
         </AccountRow>
       )}
@@ -284,7 +284,7 @@ const MenuAccount = ({
                 onOpenFeedback();
               }}
             >
-              <SidebarNavIcon icon={BubbleChatEditIcon} />
+              <SidebarNavIcon icon={MessagePen} />
               Feedback
             </AccountRow>
           )}
@@ -299,7 +299,7 @@ const MenuAccount = ({
                 openReview();
               }}
             >
-              <SidebarNavIcon icon={ShieldUserIcon} />
+              <SidebarNavIcon icon={ShieldUser} />
               <span className="flex-1">Your access</span>
               {restricted ? (
                 <span className="text-status-scheduled text-sm">Limited</span>
@@ -317,7 +317,7 @@ const MenuAccount = ({
                 void switchAccount();
               }}
             >
-              <SidebarNavIcon icon={UserSwitchIcon} />
+              <SidebarNavIcon icon={UserSwitch} />
               Switch account
             </AccountRow>
           )}
@@ -336,11 +336,7 @@ const MenuAccount = ({
               void signOut();
             }}
           >
-            {isSigningOut ? (
-              <Spinner />
-            ) : (
-              <SidebarNavIcon icon={Logout01Icon} />
-            )}
+            {isSigningOut ? <Spinner /> : <SidebarNavIcon icon={LogOut} />}
             {signOutLabel(demo, isSigningOut)}
           </AccountRow>
           {panelError ? (

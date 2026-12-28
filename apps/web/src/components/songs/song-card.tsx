@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 import { useState } from "react";
 

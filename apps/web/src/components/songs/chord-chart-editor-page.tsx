@@ -18,9 +18,6 @@ import {
 } from "@pcobooster/planning-center-models/song-detail";
 import type { SongPageSearch } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
-import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpDown,
   Check,
@@ -35,8 +32,11 @@ import {
   Plus,
   Search,
   TriangleAlert,
-  Undo2,
-} from "lucide-react";
+  Undo,
+} from "@pcobooster/ui/icons";
+import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
+import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactElement, ReactNode, RefObject } from "react";
 import { toast } from "sonner";
@@ -1540,7 +1540,7 @@ const ChartEditor = ({
                   setDialog("revert");
                 }}
               >
-                <Undo2 aria-hidden />
+                <Undo aria-hidden />
                 Revert all changes…
               </DropdownMenuItem>
             </ChartMoreMenu>

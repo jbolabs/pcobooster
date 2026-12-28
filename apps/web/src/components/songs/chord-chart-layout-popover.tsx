@@ -8,7 +8,7 @@ import {
   CHORD_CHART_PAGE_SIZES,
 } from "@pcobooster/contracts/chord-charts";
 import type { ChordChartLayout } from "@pcobooster/contracts/http/chord-charts";
-import { Settings2 } from "lucide-react";
+import { SlidersHorizontal } from "@pcobooster/ui/icons";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -113,7 +113,7 @@ export const ChordChartLayoutPopover = ({
           />
         }
       >
-        <Settings2 aria-hidden />
+        <SlidersHorizontal aria-hidden />
         <span className="max-sm:hidden">Formatting</span>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent

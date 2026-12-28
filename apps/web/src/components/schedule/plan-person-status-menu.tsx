@@ -1,5 +1,5 @@
+import { Check, Ellipsis, Trash } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Ellipsis, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -172,7 +172,7 @@ export const PlanPersonStatusMenu = ({
             }
           }}
         >
-          <Trash2 className="size-3.5" aria-hidden />
+          <Trash className="size-3.5" aria-hidden />
           <span className="flex-1">Unschedule</span>
         </DropdownMenuItem>
         {more === undefined ? null : (

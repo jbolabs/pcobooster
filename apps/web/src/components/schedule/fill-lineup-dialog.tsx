@@ -23,8 +23,8 @@ import type {
   PersonWithAvailability,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { Check, ChevronsUpDown, Sparkles } from "@pcobooster/ui/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { QueryDataBoundary } from "@/components/query-data-boundary";

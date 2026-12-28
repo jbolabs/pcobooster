@@ -1,4 +1,4 @@
-import type { IconSvgElement } from "@hugeicons/react";
+import type { Icon } from "@pcobooster/ui/icons";
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import type { ReactNode } from "react";
 
@@ -6,7 +6,7 @@ import type { PageTarget } from "@/lib/page-target";
 
 export interface PaletteEntry {
   readonly id: string;
-  readonly icon: IconSvgElement;
+  readonly icon: Icon;
   readonly label: ReactNode;
   /** Beside the name: what the plan is about, who wrote the song. */
   readonly detail?: string | null;

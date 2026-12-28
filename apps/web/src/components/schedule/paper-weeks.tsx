@@ -35,7 +35,7 @@ export const PaperWeeks = ({
   teams: readonly PaperTeam[];
 }) => (
   <section className="paper-landscape">
-    <h1 className="mb-3 text-2xl font-semibold tracking-tight">{title}</h1>
+    <h1 className="type-page mb-3">{title}</h1>
     <table className="w-full table-fixed text-left text-xs">
       <thead>
         <tr className="align-bottom">

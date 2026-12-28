@@ -1,22 +1,22 @@
 import {
-  CalendarAdd01Icon,
-  ComputerIcon,
-  HelpCircleIcon,
-  KeyboardIcon,
-  LiveStreaming01Icon,
-  Logout01Icon,
-  Moon02Icon,
-  ShieldUserIcon,
-  SidebarLeftIcon,
-  Sun01Icon,
-  UserSwitchIcon,
-  Calendar04Icon,
-  Calendar03Icon,
-  CalendarUserIcon,
-  MusicNote03Icon,
-  UsersIcon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+  Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarUser,
+  CircleHelp,
+  Computer,
+  ComputerKeyboard,
+  Live,
+  LogOut,
+  Moon,
+  Music,
+  PanelLeft,
+  ShieldUser,
+  Sun,
+  UserSwitch,
+  Users,
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -56,7 +56,7 @@ export interface PaletteAction {
   readonly id: string;
   readonly label: string;
   readonly keywords: string;
-  readonly icon: IconSvgElement;
+  readonly icon: Icon;
   readonly binding?: RegisterableHotkey;
   readonly run: () => void;
 }
@@ -98,7 +98,7 @@ export const usePlanViewActions = (): readonly PlanViewAction[] => {
       id: "view:live",
       label: "Follow live",
       keywords: "this plan sunday now next countdown services live",
-      icon: LiveStreaming01Icon,
+      icon: Live,
       current: false,
       run: () => {
         void navigate({
@@ -141,7 +141,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:services",
       label: "Services",
       keywords: "go to plans home",
-      icon: Calendar04Icon,
+      icon: Calendar,
       binding: SECTION_HOTKEYS.services,
       run: () => {
         void navigate({ to: "/services" });
@@ -151,7 +151,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:weeks",
       label: "Weeks",
       keywords: "go to grid schedule side by side",
-      icon: Calendar03Icon,
+      icon: CalendarDays,
       binding: SECTION_HOTKEYS.weeks,
       run: () => {
         void openWeeks();
@@ -163,7 +163,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:led-teams-weeks",
       label: "Weeks for teams I lead",
       keywords: "go to my teams grid schedule side by side all services",
-      icon: Calendar03Icon,
+      icon: CalendarDays,
       run: () => {
         void navigate({ to: "/services/teams-i-lead" });
       },
@@ -174,7 +174,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:my-schedule",
       label: "My schedule",
       keywords: "go to requests accept decline block out dates blockout",
-      icon: CalendarUserIcon,
+      icon: CalendarUser,
       binding: SECTION_HOTKEYS.mySchedule,
       run: () => {
         void navigate({ to: "/my-schedule" });
@@ -186,7 +186,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:people",
       label: "People",
       keywords: "go to teams",
-      icon: UsersIcon,
+      icon: Users,
       binding: SECTION_HOTKEYS.people,
       run: () => {
         void navigate({ to: "/people" });
@@ -198,7 +198,7 @@ export const useSectionActions = (): readonly PaletteAction[] => {
       id: "go:songs",
       label: "Songs",
       keywords: "go to library",
-      icon: MusicNote03Icon,
+      icon: Music,
       binding: SECTION_HOTKEYS.songs,
       run: () => {
         void navigate({ to: "/songs" });
@@ -221,14 +221,14 @@ export const useSongViewActions = (): readonly PaletteAction[] => {
           id: "go:sets",
           label: "Sets",
           keywords: "go to songs setlists recent coming up",
-          icon: MusicNote03Icon,
+          icon: Music,
           run: open("sets"),
         },
         {
           id: "go:rotation",
           label: "Song rotation",
           keywords: "go to songs how often played overused",
-          icon: MusicNote03Icon,
+          icon: Music,
           run: open("rotation"),
         },
       ]
@@ -247,20 +247,20 @@ export const useCreateActions = (): readonly PaletteAction[] => {
           id: "new-plan",
           label: "New plan",
           keywords: "create add plans service",
-          icon: CalendarAdd01Icon,
+          icon: CalendarPlus,
           run: openNewPlan,
         },
       ];
 };
 
 const themeActions = [
-  { value: "light", label: "Use light theme", icon: Sun01Icon },
-  { value: "dark", label: "Use dark theme", icon: Moon02Icon },
-  { value: "system", label: "Use system theme", icon: ComputerIcon },
+  { value: "light", label: "Use light theme", icon: Sun },
+  { value: "dark", label: "Use dark theme", icon: Moon },
+  { value: "system", label: "Use system theme", icon: Computer },
 ] as const satisfies readonly {
   value: ThemePreference;
   label: string;
-  icon: IconSvgElement;
+  icon: Icon;
 }[];
 
 /** Settings and account actions; they appear once someone types for them. */
@@ -294,7 +294,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         id: "sidebar",
         label: "Toggle sidebar",
         keywords: "hide show menu",
-        icon: SidebarLeftIcon,
+        icon: PanelLeft,
         binding: SIDEBAR_TOGGLE_HOTKEY,
         run: toggleSidebar,
       },
@@ -302,7 +302,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         id: "shortcuts",
         label: "Keyboard shortcuts",
         keywords: "keys help hotkeys",
-        icon: KeyboardIcon,
+        icon: ComputerKeyboard,
         binding: SHORTCUTS_PALETTE_HOTKEY,
         run: openShortcuts,
       }
@@ -312,7 +312,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
     id: "welcome",
     label: "Getting started",
     keywords: "help guide tour",
-    icon: HelpCircleIcon,
+    icon: CircleHelp,
     run: startWelcome,
   });
   if (!demo) {
@@ -321,14 +321,14 @@ export const useSettingActions = (): readonly PaletteAction[] => {
         id: "access",
         label: "Your access",
         keywords: "permissions",
-        icon: ShieldUserIcon,
+        icon: ShieldUser,
         run: openReview,
       },
       {
         id: "switch-account",
         label: "Switch account",
         keywords: "organization church",
-        icon: UserSwitchIcon,
+        icon: UserSwitch,
         run: () => {
           void switchAccount();
         },
@@ -339,7 +339,7 @@ export const useSettingActions = (): readonly PaletteAction[] => {
     id: "sign-out",
     label: signOutLabel(demo, isSigningOut),
     keywords: "log out",
-    icon: Logout01Icon,
+    icon: LogOut,
     run: () => {
       void signOut();
     },

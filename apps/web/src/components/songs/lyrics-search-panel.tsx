@@ -1,6 +1,6 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import type { LyricsSearchResult } from "@pcobooster/contracts/http/chord-charts";
-import { Search } from "lucide-react";
+import { Search } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";

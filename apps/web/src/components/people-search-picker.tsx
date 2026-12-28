@@ -1,6 +1,6 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
-import { Check } from "lucide-react";
+import { Check } from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 

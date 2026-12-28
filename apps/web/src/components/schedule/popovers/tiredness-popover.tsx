@@ -7,7 +7,6 @@ import {
   TIREDNESS_LABELS,
   tirednessLevel,
 } from "@pcobooster/planning-center-models/tiredness";
-import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
   CalendarCheck,
@@ -16,7 +15,8 @@ import {
   MicVocal,
   SlidersHorizontal,
   Sparkles,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 import type { ReactElement } from "react";
 
 import {
@@ -25,7 +25,7 @@ import {
   ResponsivePopoverTrigger,
 } from "@/components/ui/responsive-popover";
 
-const factIcon: Record<RankingFactKind, LucideIcon> = {
+const factIcon: Record<RankingFactKind, Icon> = {
   history: History,
   fresh: Sparkles,
   service: CalendarCheck,

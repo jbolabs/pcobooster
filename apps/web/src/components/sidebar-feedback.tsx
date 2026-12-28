@@ -1,5 +1,5 @@
-import { BubbleChatEditIcon } from "@hugeicons/core-free-icons";
 import { FEEDBACK_MESSAGE_MAX_LENGTH } from "@pcobooster/contracts/feedback";
+import { MessagePen } from "@pcobooster/ui/icons";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
@@ -48,7 +48,7 @@ export const SidebarFeedback = () => {
     <SidebarMenuItem>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<SidebarMenuButton tooltip="Feedback" />}>
-          <SidebarNavIcon icon={BubbleChatEditIcon} />
+          <SidebarNavIcon icon={MessagePen} />
           <span>Feedback</span>
         </PopoverTrigger>
         <PopoverContent

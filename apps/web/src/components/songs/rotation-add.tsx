@@ -1,7 +1,7 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
+import { Plus } from "@pcobooster/ui/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";

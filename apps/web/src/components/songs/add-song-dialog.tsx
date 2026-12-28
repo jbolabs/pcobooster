@@ -1,7 +1,7 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import type { SongCatalogEntry } from "@pcobooster/planning-center-models/types";
+import { Plus } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 import { toast } from "sonner";
 

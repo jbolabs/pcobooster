@@ -1,8 +1,8 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import { openRosterSeats } from "@pcobooster/planning-center-models/open-seats";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
+import { Sparkles } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { BackToServices } from "@/components/back-to-services";

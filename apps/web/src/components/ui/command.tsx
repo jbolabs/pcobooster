@@ -1,6 +1,5 @@
-import { SearchIcon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { matchesSearchText } from "@pcobooster/planning-center-models/search-text";
+import { Check, Search } from "@pcobooster/ui/icons";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import * as React from "react";
@@ -89,11 +88,7 @@ const CommandInput = ({
         {...props}
       />
       <InputGroupAddon>
-        <HugeiconsIcon
-          icon={SearchIcon}
-          strokeWidth={2}
-          className="size-4 shrink-0 opacity-50"
-        />
+        <Search className="size-4 shrink-0 opacity-50" />
       </InputGroupAddon>
     </InputGroup>
   </div>
@@ -173,11 +168,7 @@ const CommandItem = ({
   >
     {children}
     {checked === undefined ? null : (
-      <HugeiconsIcon
-        icon={Tick02Icon}
-        strokeWidth={2}
-        className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100"
-      />
+      <Check className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100" />
     )}
   </CommandPrimitive.Item>
 );

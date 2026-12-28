@@ -17,12 +17,7 @@ export const TirednessScore = ({ tiredness }: { tiredness: number }) => {
   const level = tirednessLevel(tiredness);
   return (
     <span className="flex shrink-0 items-baseline gap-1">
-      <span
-        className={cn(
-          "text-base leading-none font-semibold tabular-nums",
-          tirednessText[level]
-        )}
-      >
+      <span className={cn("type-figure leading-none", tirednessText[level])}>
         {tiredness}
       </span>
       <span className="text-muted-foreground text-xs">

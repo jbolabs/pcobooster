@@ -1,4 +1,4 @@
-import { RotateCw } from "lucide-react";
+import { RefreshCw } from "@pcobooster/ui/icons";
 
 import { CommandItem } from "@/components/ui/command";
 import type { LoadFailure } from "@/lib/load-failure";
@@ -18,7 +18,7 @@ export const CommandRetry = ({
     disabled={failure.retrying}
     onSelect={failure.handleRetry}
   >
-    <RotateCw aria-hidden />
+    <RefreshCw aria-hidden />
     <span className="min-w-0 flex-1 truncate">{label}</span>
     <span
       data-slot="command-shortcut"
