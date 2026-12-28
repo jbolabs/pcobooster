@@ -3,8 +3,8 @@ import type {
   AssistantConnections,
   ConnectedAssistant,
 } from "@pcobooster/contracts/http/assistants";
+import { Check, ChevronLeft, Copy } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronLeft, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 

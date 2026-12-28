@@ -1,5 +1,5 @@
+import { Plus } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { PeopleSearchPicker } from "@/components/people-search-picker";

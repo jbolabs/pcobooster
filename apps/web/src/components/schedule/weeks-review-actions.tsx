@@ -82,9 +82,7 @@ export const ReviewHeader = ({
         <SidebarChromeTrigger when="inset" />
       </div>
       <div className="min-w-0 flex-1">
-        <h1 className="text-xl leading-tight font-semibold tracking-tight">
-          {title}
-        </h1>
+        <h1 className="type-page">{title}</h1>
         <ReviewScope serviceTypeName={serviceTypeName} weeks={weeks} />
       </div>
       <div className="contents max-md:hidden">

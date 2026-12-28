@@ -7,7 +7,7 @@ import type {
   KeyOption,
   ServiceType,
 } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
+import { Plus } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { UpcomingPlanPicker } from "@/components/schedule/upcoming-plan-picker";

@@ -25,9 +25,7 @@ export const SectionHeader = ({
     <div className="contents max-md:hidden">
       <SidebarChromeTrigger when="inset" />
     </div>
-    <h1 className="text-xl font-semibold tracking-tight max-md:sr-only">
-      {title}
-    </h1>
+    <h1 className="type-page max-md:sr-only">{title}</h1>
     <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-md:hidden md:order-last md:flex-none">
       {views}
     </div>

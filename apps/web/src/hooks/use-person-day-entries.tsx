@@ -1,4 +1,3 @@
-import { UserAdd01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import type { PeopleDashboardRosterPerson } from "@pcobooster/contracts/http/people-schemas";
 import {
   isAwayFor,
@@ -13,6 +12,7 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { User, UserPlus } from "@pcobooster/ui/icons";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -173,7 +173,7 @@ export const usePersonDayEntries = (
         return [
           {
             id,
-            icon: UserIcon,
+            icon: User,
             label: name,
             detail,
             meta: `${standing.kind === "on" ? "On" : "Declined"} ${position.name}`,
@@ -198,7 +198,7 @@ export const usePersonDayEntries = (
         return [
           {
             id,
-            icon: UserIcon,
+            icon: User,
             label: name,
             detail,
             meta: "Away",
@@ -213,7 +213,7 @@ export const usePersonDayEntries = (
       }
       return standing.positions.slice(0, POSITIONS_OFFERED).map((position) => ({
         id: `${id}:${position.id}`,
-        icon: UserAdd01Icon,
+        icon: UserPlus,
         label: <>Add {name}</>,
         detail,
         meta: offerLabel(position, standing.open, on),

@@ -16,7 +16,7 @@ import type {
   TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "@pcobooster/ui/icons";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 

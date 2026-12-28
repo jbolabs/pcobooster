@@ -1,7 +1,6 @@
-import { UnfoldMoreIcon, UsersIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
+import { ChevronsUpDown, Users } from "@pcobooster/ui/icons";
 import { useId, useMemo, useRef, useState } from "react";
 
 import {
@@ -120,16 +119,10 @@ export const TimeAssignmentSelector = ({
         }
       >
         <span className="flex min-w-0 items-center gap-2">
-          <HugeiconsIcon
-            icon={UsersIcon}
-            strokeWidth={2}
-            className="text-muted-foreground size-4 shrink-0"
-          />
+          <Users className="text-muted-foreground size-4 shrink-0" />
           <span className="truncate text-left">{label}</span>
         </span>
-        <HugeiconsIcon
-          icon={UnfoldMoreIcon}
-          strokeWidth={2}
+        <ChevronsUpDown
           className="text-muted-foreground pointer-events-none size-4 shrink-0"
           aria-hidden
         />

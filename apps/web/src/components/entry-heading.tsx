@@ -14,9 +14,7 @@ export const EntryHeading = ({
   children: ReactNode;
 }) => (
   <div className={cn("flex flex-col gap-1.5", centered && "text-center")}>
-    <h1 className="font-heading text-xl font-semibold tracking-tight text-balance">
-      {title}
-    </h1>
+    <h1 className="type-page text-balance">{title}</h1>
     <p className="text-muted-foreground text-pretty">{children}</p>
   </div>
 );

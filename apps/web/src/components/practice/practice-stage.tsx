@@ -20,7 +20,7 @@ import type {
   TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { NotebookText } from "lucide-react";
+import { NotebookText } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

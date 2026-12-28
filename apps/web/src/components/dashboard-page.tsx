@@ -4,9 +4,9 @@ import type {
   Plan,
   ServiceType,
 } from "@pcobooster/planning-center-models/types";
+import { ChevronLeft, ChevronRight, Live, Pencil } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Pencil, Radio } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -127,7 +127,7 @@ const PlanMessage = ({ children }: { children: ReactNode }) => (
   <PageShell layout="fill">
     <MobileHeader className="-mx-4" subbar={<MobilePlanViewTabs />}>
       <MobilePlanBack onBack={null} />
-      <span className="text-lg font-semibold tracking-tight">Plan</span>
+      <span className="type-page">Plan</span>
     </MobileHeader>
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       {children}
@@ -167,7 +167,7 @@ const FollowLiveLink = ({
         className: "shrink-0 max-md:size-9 max-md:rounded-full max-md:px-0",
       })}
     >
-      <Radio className="size-4 md:hidden" aria-hidden />
+      <Live className="size-4 md:hidden" aria-hidden />
       <span className="max-md:hidden">Live</span>
     </Link>
   ) : null;
@@ -442,7 +442,7 @@ const DashboardPlanHeader = ({
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
             <h1 className="grid min-w-0 grid-cols-1">
-              <span className="truncate text-2xl leading-tight font-semibold tracking-tight">
+              <span className="type-page truncate">
                 {planName ?? serviceTypeName}
               </span>
               <span className="text-muted-foreground flex min-w-0 gap-1.5 text-sm font-normal tabular-nums">

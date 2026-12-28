@@ -1,5 +1,5 @@
 import { clickTrack } from "@pcobooster/planning-center-models/click-track";
-import { Metronome } from "lucide-react";
+import { Metronome } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";

@@ -39,11 +39,7 @@ const CardTitle = ({
   children,
   ...props
 }: React.ComponentProps<"h2">) => (
-  <h2
-    data-slot="card-title"
-    className={cn("font-heading text-base font-medium", className)}
-    {...props}
-  >
+  <h2 data-slot="card-title" className={cn("type-title", className)} {...props}>
     {children}
   </h2>
 );

@@ -4,7 +4,7 @@ import { positionFromLabel } from "@pcobooster/planning-center-models/plan-assig
 import { preferenceConflicts } from "@pcobooster/planning-center-models/ranking-reasons";
 import { songsDoneLabel } from "@pcobooster/planning-center-models/songs-done";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
-import { UserX } from "lucide-react";
+import { UserX } from "@pcobooster/ui/icons";
 
 import { SongsDoneSlot } from "@/components/schedule/songs-done-count";
 import { TirednessScore } from "@/components/schedule/tiredness-score";

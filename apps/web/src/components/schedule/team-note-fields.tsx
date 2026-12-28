@@ -1,7 +1,7 @@
 import type { NoteCategory } from "@pcobooster/contracts/http/plan-items";
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
+import { Plus } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { NotSaved } from "@/components/schedule/not-saved";

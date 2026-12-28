@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "@pcobooster/ui/icons";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";

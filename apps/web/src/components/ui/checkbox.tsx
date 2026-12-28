@@ -1,6 +1,5 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { Tick02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Check } from "@pcobooster/ui/icons";
 import { cn } from "cn";
 
 const Checkbox = ({ className, ...props }: CheckboxPrimitive.Root.Props) => (
@@ -16,7 +15,7 @@ const Checkbox = ({ className, ...props }: CheckboxPrimitive.Root.Props) => (
       data-slot="checkbox-indicator"
       className="flex items-center justify-center"
     >
-      <HugeiconsIcon icon={Tick02Icon} strokeWidth={3} className="size-3" />
+      <Check strokeWidth={2} className="size-3" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 );

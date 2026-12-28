@@ -1,8 +1,8 @@
 import { isNonEmptyString } from "@pcobooster/planning-center-models/json";
 import type { Plan } from "@pcobooster/planning-center-models/types";
+import { ChevronDown, Pencil } from "@pcobooster/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";
@@ -206,7 +206,7 @@ export const PlanSwitcher = ({
           }
         >
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="min-w-0 text-base leading-tight font-semibold tracking-tight">
+            <span className="type-title min-w-0">
               <MiddleTruncate text={heading ?? neighbors.serviceTypeName} />
             </span>
             <span className="text-muted-foreground truncate text-xs tabular-nums">

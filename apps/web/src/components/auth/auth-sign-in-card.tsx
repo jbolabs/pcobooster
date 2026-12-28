@@ -1,6 +1,6 @@
 import { captureAnalytics } from "@pcobooster/analytics/client";
 import { getInitials } from "@pcobooster/planning-center-models/initials";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, X } from "@pcobooster/ui/icons";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 

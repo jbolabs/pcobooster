@@ -10,8 +10,8 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { ArrowLeftRight, CircleAlert, Trash } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, CircleAlert, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import {
@@ -372,7 +372,7 @@ const PlanPersonEditDialogBody = ({
           className="sm:mr-auto"
           onClick={onUnschedule}
         >
-          <Trash2 className="size-4" aria-hidden />
+          <Trash className="size-4" aria-hidden />
           Unschedule
         </Button>
         {onReplace === undefined ? null : (

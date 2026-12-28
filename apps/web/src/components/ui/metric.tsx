@@ -1,5 +1,5 @@
+import { ChevronDown } from "@pcobooster/ui/icons";
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 
 /** One number in a `PanelCells` row: its label, its value and what stands behind it. */
@@ -14,7 +14,7 @@ export const Metric = ({
 }) => (
   <li className="min-w-0 px-3.5 py-3">
     <p className="text-muted-foreground text-xs text-pretty">{label}</p>
-    <p className="mt-0.5 text-base font-semibold tabular-nums">{value}</p>
+    <p className="type-figure mt-0.5">{value}</p>
     {details?.map((detail) => (
       <p
         key={detail}
@@ -47,7 +47,7 @@ export const MetricButton = ({
       <span className="text-muted-foreground block text-xs">{label}</span>
       <span
         className={cn(
-          "mt-0.5 block text-base font-semibold tabular-nums",
+          "type-figure mt-0.5 block",
           unset && "text-muted-foreground"
         )}
       >

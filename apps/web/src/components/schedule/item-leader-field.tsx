@@ -1,5 +1,3 @@
-import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   itemLeaders,
   leaderChoices,
@@ -10,6 +8,7 @@ import type {
   PlanItemLeader,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { ChevronsUpDown } from "@pcobooster/ui/icons";
 
 import { ItemLeaders } from "@/components/schedule/item-leaders";
 import { Button } from "@/components/ui/button";
@@ -91,12 +90,7 @@ export const ItemLeaderField = ({
           ) : (
             <ItemLeaders labeled leaders={leaders} className="truncate" />
           )}
-          <HugeiconsIcon
-            icon={UnfoldMoreIcon}
-            strokeWidth={2}
-            className="text-muted-foreground"
-            aria-hidden
-          />
+          <ChevronsUpDown className="text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"

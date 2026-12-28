@@ -15,8 +15,8 @@ import {
 import { seatChoices } from "@pcobooster/planning-center-models/second-seats";
 import { servicePartsOf } from "@pcobooster/planning-center-models/service-parts";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
+import { Check } from "@pcobooster/ui/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { InlineRetry } from "@/components/inline-retry";

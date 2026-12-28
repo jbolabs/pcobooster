@@ -1,10 +1,5 @@
-import {
-  ArrowRight01Icon,
-  Layout3ColumnIcon,
-  ListMusicIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
+import { ChevronRight, Columns, ListMusic } from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 
@@ -34,19 +29,19 @@ type DemoEntryState = "starting" | "ready" | "launching" | "inactive";
 interface DemoHighlight {
   readonly title: string;
   readonly description: string;
-  readonly icon: IconSvgElement;
+  readonly icon: Icon;
 }
 
 const highlights: readonly DemoHighlight[] = [
   {
     title: "Lineup",
     description: "Fill an open position with who’s available and rested.",
-    icon: Layout3ColumnIcon,
+    icon: Columns,
   },
   {
     title: "Plan",
     description: "The run sheet, with songs, keys, and arrangements.",
-    icon: ListMusicIcon,
+    icon: ListMusic,
   },
 ];
 
@@ -112,12 +107,7 @@ const WelcomeCard = ({
         >
           {state === "ready" ? "Explore the demo" : "Opening the demo…"}
           {state === "ready" ? (
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              strokeWidth={2}
-              data-icon="inline-end"
-              aria-hidden
-            />
+            <ChevronRight data-icon="inline-end" aria-hidden />
           ) : (
             <Spinner data-icon="inline-end" />
           )}

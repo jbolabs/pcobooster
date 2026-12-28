@@ -1,7 +1,7 @@
 import type { MusicalKey } from "@pcobooster/planning-center-models/chord-chart-chords";
 import { CHART_MODES } from "@pcobooster/planning-center-models/practice";
 import type { ChartMode } from "@pcobooster/planning-center-models/practice";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@pcobooster/ui/icons";
 import { useId } from "react";
 import type { ReactNode } from "react";
 

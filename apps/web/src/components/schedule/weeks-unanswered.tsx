@@ -8,8 +8,8 @@ import type {
   UnansweredRequest,
 } from "@pcobooster/planning-center-models/people-to-check";
 import { unansweredText } from "@pcobooster/planning-center-models/unanswered-text";
+import { Check, Copy } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { getPlanPersonStatusMeta } from "@/components/schedule/plan-person-status";

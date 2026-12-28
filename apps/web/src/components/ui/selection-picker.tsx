@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@pcobooster/ui/icons";
 import type { ComponentProps } from "react";
 
 import { CommandItem } from "@/components/ui/command";

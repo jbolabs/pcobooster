@@ -1,6 +1,6 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { FileMusic } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { FileMusic } from "lucide-react";
 
 import { LoadErrorPage } from "@/components/load-error";
 import { buttonVariants } from "@/components/ui/button-variants";

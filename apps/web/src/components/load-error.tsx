@@ -1,5 +1,5 @@
 import { failureMessage } from "@pcobooster/client/product-client";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";

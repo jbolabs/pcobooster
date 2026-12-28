@@ -44,7 +44,7 @@ import {
   Mail,
   Plus,
   UserPlus,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
@@ -817,7 +817,7 @@ const TeamPanel = ({
                   : "can-hover:group-hover/sortable:opacity-0 can-hover:group-has-[[data-slot=drag-handle]:focus-visible]/sortable:opacity-0"
               }
             />
-            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
+            <h2 className="type-title min-w-0 flex-1 truncate">
               {group.teamName}
             </h2>
             {collapsed && openCount > 0 ? (

@@ -1,9 +1,4 @@
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowDownIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { cn } from "cn";
 import * as React from "react";
 import {
@@ -39,21 +34,16 @@ const CalendarChevron = ({
   orientation,
   ...chevronProps
 }: ChevronProps) => {
-  let icon = ArrowDownIcon;
+  let Chevron = ChevronDown;
 
   if (orientation === "left") {
-    icon = ArrowLeftIcon;
+    Chevron = ChevronLeft;
   } else if (orientation === "right") {
-    icon = ArrowRightIcon;
+    Chevron = ChevronRight;
   }
 
   return (
-    <HugeiconsIcon
-      icon={icon}
-      strokeWidth={2}
-      className={cn("size-4", chevronClassName)}
-      {...chevronProps}
-    />
+    <Chevron className={cn("size-4", chevronClassName)} {...chevronProps} />
   );
 };
 

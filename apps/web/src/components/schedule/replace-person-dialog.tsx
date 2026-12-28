@@ -4,8 +4,8 @@ import type {
   FilledPositionPerson,
   PersonWithAvailability,
 } from "@pcobooster/planning-center-models/types";
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 

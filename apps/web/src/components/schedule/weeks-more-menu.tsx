@@ -1,5 +1,4 @@
 import { buildWeeksGrid } from "@pcobooster/planning-center-models/weeks-grid";
-import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   Check,
@@ -8,7 +7,8 @@ import {
   ListMusic,
   Printer,
   Repeat,
-} from "lucide-react";
+} from "@pcobooster/ui/icons";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { PrintedPages } from "@/components/printed-pages";

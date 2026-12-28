@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw, X } from "lucide-react";
+import { ExternalLink, RefreshCw, X } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 
 import { FilePdfReader } from "@/components/schedule/file-pdf-reader";

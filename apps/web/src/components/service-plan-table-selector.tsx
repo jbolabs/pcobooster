@@ -11,8 +11,13 @@ import {
   groupPlansByMonthAndDay,
 } from "@pcobooster/planning-center-models/service-plans";
 import type { StaffingNeed } from "@pcobooster/planning-center-models/week-staffing";
+import {
+  CalendarDays,
+  ChevronRight,
+  Columns,
+  Search,
+} from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, Columns3, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -505,7 +510,7 @@ const WeeksLink = ({
       data-tour="weeks"
       className={buttonVariants({ variant: "secondary" })}
     >
-      <Columns3 aria-hidden />
+      <Columns aria-hidden />
       Weeks
     </Link>
   );

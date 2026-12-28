@@ -1,7 +1,7 @@
 import type { PlanFile } from "@pcobooster/contracts/http/plan-files";
 import { arrangementLabelOf } from "@pcobooster/planning-center-models/plan-item-labels";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 

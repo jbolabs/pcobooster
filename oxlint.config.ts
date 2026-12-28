@@ -69,6 +69,30 @@ export default defineConfig({
   },
   overrides: [
     {
+      // One icon set, one name per icon (docs/design.md).
+      files: ["apps/web/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "lucide-react",
+                message: "Use an icon from @pcobooster/ui/icons.",
+              },
+            ],
+            patterns: [
+              {
+                group: ["@hugeicons/*"],
+                message:
+                  "Use an icon from @pcobooster/ui/icons, or add it there.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
       // The surfaces people open on phones: the product, marketing, and their shared UI
       // (docs/mobile-native-audit.md).
       files: ["apps/web/**", "apps/marketing/**", "packages/ui/**"],

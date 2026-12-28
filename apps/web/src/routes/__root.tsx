@@ -1,7 +1,7 @@
-import interLatinUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import figtreeLatinUrl from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 
 import "@fontsource-variable/geist-mono/wght.css";
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/figtree/wght.css";
 // Chord chart fonts; browsers fetch them only for a chart editor that lacks the system font.
 import "@fontsource-variable/noto-sans/wght.css";
 import "@fontsource/arimo/400.css";
@@ -78,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       links: [
         {
           rel: "preload",
-          href: interLatinUrl,
+          href: figtreeLatinUrl,
           as: "font",
           type: "font/woff2",
           crossOrigin: "anonymous",

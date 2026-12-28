@@ -1,7 +1,6 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import type { BaseUIEvent } from "@base-ui/react/types";
-import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Check, ChevronRight } from "@pcobooster/ui/icons";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -131,11 +130,7 @@ const DropdownMenuSubTrigger = ({
     {...props}
   >
     {children}
-    <HugeiconsIcon
-      icon={ArrowRight01Icon}
-      strokeWidth={2}
-      className="ml-auto"
-    />
+    <ChevronRight className="ml-auto" />
   </MenuPrimitive.SubmenuTrigger>
 );
 
@@ -185,7 +180,7 @@ const DropdownMenuCheckboxItem = ({
       data-slot="dropdown-menu-checkbox-item-indicator"
     >
       <MenuPrimitive.CheckboxItemIndicator>
-        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
+        <Check />
       </MenuPrimitive.CheckboxItemIndicator>
     </span>
     {children}
@@ -220,7 +215,7 @@ const DropdownMenuRadioItem = ({
       data-slot="dropdown-menu-radio-item-indicator"
     >
       <MenuPrimitive.RadioItemIndicator>
-        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
+        <Check />
       </MenuPrimitive.RadioItemIndicator>
     </span>
     {children}

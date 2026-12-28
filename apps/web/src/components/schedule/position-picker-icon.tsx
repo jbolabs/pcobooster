@@ -1,37 +1,35 @@
-import {
-  Camera01Icon,
-  CameraVideoIcon,
-  DrumIcon,
-  GuitarIcon,
-  LiveStreaming01Icon,
-  MicVocalIcon,
-  Music01Icon,
-  MusicNote01Icon,
-  Speaker01Icon,
-  UsersIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { resolvePositionIconId } from "@pcobooster/planning-center-models/position-icon";
 import type { PositionIconId } from "@pcobooster/planning-center-models/position-icon";
-import { KeyboardMusic } from "lucide-react";
+import {
+  Camera,
+  Drum,
+  Guitar,
+  Live,
+  MicVocal,
+  Music,
+  MusicNote,
+  PianoKeys,
+  Speaker,
+  Users,
+  Video,
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 
 import { cn } from "@/lib/utils";
 
 const POSITION_ICONS = {
-  camera: Camera01Icon,
-  "camera-video": CameraVideoIcon,
-  drum: DrumIcon,
-  guitar: GuitarIcon,
-  livestream: LiveStreaming01Icon,
-  "mic-vocal": MicVocalIcon,
-  sound: Speaker01Icon,
-  music: Music01Icon,
-  "music-note": MusicNote01Icon,
-  people: UsersIcon,
-} satisfies Record<Exclude<PositionIconId, "piano">, typeof Camera01Icon>;
-
-const positionPickerIconClassName = (className?: string) =>
-  cn("text-muted-foreground size-4 shrink-0 opacity-80", className);
+  camera: Camera,
+  "camera-video": Video,
+  drum: Drum,
+  guitar: Guitar,
+  livestream: Live,
+  "mic-vocal": MicVocal,
+  sound: Speaker,
+  music: Music,
+  "music-note": MusicNote,
+  people: Users,
+  piano: PianoKeys,
+} satisfies Record<PositionIconId, Icon>;
 
 export const PositionPickerIcon = ({
   positionName,
@@ -42,24 +40,15 @@ export const PositionPickerIcon = ({
   teamName: string;
   className?: string;
 }) => {
-  const iconId = resolvePositionIconId(positionName, teamName);
-
-  if (iconId === "piano") {
-    return (
-      <KeyboardMusic
-        className={positionPickerIconClassName(className)}
-        strokeWidth={2}
-        aria-hidden
-      />
-    );
-  }
+  const PositionIcon =
+    POSITION_ICONS[resolvePositionIconId(positionName, teamName)];
 
   return (
-    <HugeiconsIcon
-      icon={POSITION_ICONS[iconId]}
-      strokeWidth={2}
-      className={positionPickerIconClassName(className)}
-      aria-hidden
+    <PositionIcon
+      className={cn(
+        "text-muted-foreground size-4 shrink-0 opacity-80",
+        className
+      )}
     />
   );
 };

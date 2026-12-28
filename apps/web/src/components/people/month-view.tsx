@@ -4,7 +4,7 @@ import type {
   PeopleDashboardPerson,
   PeopleDashboardRosterPerson,
 } from "@pcobooster/contracts/http/people-schemas";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 

@@ -1,5 +1,5 @@
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";

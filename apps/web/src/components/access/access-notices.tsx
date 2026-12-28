@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import { Eye } from "@pcobooster/ui/icons";
 
 import { useAccessReview } from "@/components/access/access-review";
 import { PageShell } from "@/components/page-shell";

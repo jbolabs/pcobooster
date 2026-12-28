@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@pcobooster/ui/icons";
 
 import { MobileHeader } from "@/components/mobile-menu";
 import { ParentLink } from "@/components/parent-link";

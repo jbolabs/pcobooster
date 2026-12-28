@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@pcobooster/ui/icons";
 import { useId } from "react";
 
 import { Item } from "@/components/ui/item";

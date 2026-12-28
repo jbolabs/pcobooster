@@ -1,6 +1,5 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { X } from "@pcobooster/ui/icons";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -71,7 +70,7 @@ const SheetContent = ({
             />
           }
         >
-          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+          <X />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
       )}
@@ -98,10 +97,7 @@ const SheetFooter = ({ className, ...props }: React.ComponentProps<"div">) => (
 const SheetTitle = ({ className, ...props }: SheetPrimitive.Title.Props) => (
   <SheetPrimitive.Title
     data-slot="sheet-title"
-    className={cn(
-      "font-heading text-foreground text-base font-medium",
-      className
-    )}
+    className={cn("type-title text-foreground", className)}
     {...props}
   />
 );

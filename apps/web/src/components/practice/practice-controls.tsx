@@ -15,7 +15,12 @@ import type {
   ChartTextSize,
   TransposingInstrument,
 } from "@pcobooster/planning-center-models/practice";
-import { AArrowDown, AArrowUp, ChevronDown, Paperclip } from "lucide-react";
+import {
+  AArrowDown,
+  AArrowUp,
+  ChevronDown,
+  Paperclip,
+} from "@pcobooster/ui/icons";
 import { Fragment } from "react";
 
 import { HotkeyChord } from "@/components/hotkey-chord";

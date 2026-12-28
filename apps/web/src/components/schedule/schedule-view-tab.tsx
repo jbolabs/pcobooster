@@ -18,8 +18,8 @@ import type {
   TeamPosition,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { ArrowRight } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 

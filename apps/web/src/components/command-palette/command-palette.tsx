@@ -1,10 +1,6 @@
-import {
-  Calendar04Icon,
-  MusicNote03Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
 import { formatNearbyDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { formatPlanDetail } from "@pcobooster/planning-center-models/service-plans";
+import { Calendar, Music, User } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -123,7 +119,7 @@ const usePaletteGroups = (query: string) => {
     entries: plans.results.flatMap(({ item }): PaletteEntry[] => {
       const row = {
         id: `plan:${item.planId}`,
-        icon: Calendar04Icon,
+        icon: Calendar,
         label: item.serviceTypeName,
         detail: formatPlanDetail(item),
       };
@@ -169,7 +165,7 @@ const usePaletteGroups = (query: string) => {
     score: songs.results[0]?.score ?? 0,
     entries: songs.results.map(({ item }) => ({
       id: `song:${item.id}`,
-      icon: MusicNote03Icon,
+      icon: Music,
       label: item.title,
       detail: item.author,
       target: { page: "song", songId: item.id },
@@ -183,7 +179,7 @@ const usePaletteGroups = (query: string) => {
     score: people.results[0]?.score ?? 0,
     entries: people.results.map(({ item }) => ({
       id: `person:${item.id}`,
-      icon: UserIcon,
+      icon: User,
       label: <ReplayMask>{item.name}</ReplayMask>,
       detail: item.teams,
       target: { page: "person", personId: item.id },

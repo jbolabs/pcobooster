@@ -28,7 +28,7 @@ const FieldLegend = ({
     data-slot="field-legend"
     data-variant={variant}
     className={cn(
-      "mb-3 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
+      "data-[variant=legend]:type-title mb-3 data-[variant=label]:text-sm data-[variant=label]:font-medium",
       className
     )}
     {...props}

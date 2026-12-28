@@ -1,7 +1,7 @@
 import type { PeopleDashboardMonthDay } from "@pcobooster/contracts/http/people-schemas";
 import { serviceTypeAbilities } from "@pcobooster/planning-center-models/access";
+import { ArrowLeftRight } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 

@@ -42,7 +42,7 @@ const AvatarFallback = ({
     // Initials stand in for the photo; the name beside them is what gets read.
     aria-hidden
     className={cn(
-      "bg-muted text-muted-foreground flex size-full items-center justify-center overflow-hidden rounded-full text-sm whitespace-nowrap group-data-[size=sm]/avatar:text-xs",
+      "bg-muted text-muted-foreground flex size-full items-center justify-center overflow-hidden rounded-full text-sm whitespace-nowrap group-data-[size=sm]/avatar:text-[0.6875rem]",
       className
     )}
     {...props}

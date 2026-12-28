@@ -1,6 +1,6 @@
 import type { TeamTiredness } from "@pcobooster/planning-center-models/tiredness";
 import type { TeamPosition } from "@pcobooster/planning-center-models/types";
-import { ChevronLeft, ChevronsUpDown, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronsUpDown, Search, X } from "@pcobooster/ui/icons";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -92,7 +92,7 @@ export const SelectedPositionHeader = ({
             <span
               className={cn(
                 "block min-w-0",
-                "text-lg leading-tight font-semibold tracking-tight",
+                "type-page",
                 isTemporaryPosition && "italic"
               )}
             >
@@ -125,7 +125,7 @@ export const SelectedPositionHeader = ({
           <div className="flex min-w-0 flex-col">
             <p
               className={cn(
-                "truncate text-2xl leading-tight font-semibold tracking-tight",
+                "type-page truncate",
                 isTemporaryPosition && "italic"
               )}
             >

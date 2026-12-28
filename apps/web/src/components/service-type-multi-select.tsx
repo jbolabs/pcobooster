@@ -1,6 +1,5 @@
-import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { ChevronsUpDown } from "@pcobooster/ui/icons";
 import { useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -100,9 +99,7 @@ export const ServiceTypeMultiSelect = ({
         }
       >
         <span className="truncate text-left">{label}</span>
-        <HugeiconsIcon
-          icon={UnfoldMoreIcon}
-          strokeWidth={2}
+        <ChevronsUpDown
           className="text-muted-foreground pointer-events-none size-4 shrink-0"
           aria-hidden
         />

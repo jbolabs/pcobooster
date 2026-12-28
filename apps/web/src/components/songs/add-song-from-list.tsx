@@ -1,7 +1,7 @@
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { Plus } from "@pcobooster/ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { UpcomingPlanPicker } from "@/components/schedule/upcoming-plan-picker";

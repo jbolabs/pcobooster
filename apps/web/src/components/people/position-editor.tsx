@@ -3,7 +3,7 @@ import type {
   PersonPosition,
   PositionPreference,
 } from "@pcobooster/contracts/http/people-schemas";
-import { Check, Trash2 } from "lucide-react";
+import { Check, Trash } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -132,7 +132,7 @@ export const PositionEditor = ({
               onRemove();
             }}
           >
-            <Trash2 />
+            <Trash />
             Remove
           </Button>
         </div>

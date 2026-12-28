@@ -1,5 +1,13 @@
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { CopyPlus, Music2, Plus, Trash2, Type, Undo2, X } from "lucide-react";
+import {
+  CopyPlus,
+  MusicNote,
+  Plus,
+  Trash,
+  Type,
+  Undo,
+  X,
+} from "@pcobooster/ui/icons";
 
 import { RepeatRowsButton } from "@/components/schedule/repeat-item";
 import { ShortcutButton } from "@/components/schedule/shortcut-button";
@@ -97,7 +105,7 @@ const SelectionActions = ({
         />
       }
     >
-      <Trash2 />
+      <Trash />
       <span className="@max-[20rem]:sr-only">Remove</span>
     </ShortcutButton>
     <ShortcutButton
@@ -142,7 +150,7 @@ const AddActions = ({
         />
       }
     >
-      <Undo2 />
+      <Undo />
     </ShortcutButton>
     <ShortcutButton
       label="Add a header"
@@ -192,7 +200,7 @@ const AddActions = ({
         />
       }
     >
-      <Music2 className="size-4 @max-[22rem]:hidden" />
+      <MusicNote className="size-4 @max-[22rem]:hidden" />
       {/* Large text on a phone leaves no room for both words. */}
       <span className="@max-[17rem]:hidden">Add song</span>
       <span className="hidden @max-[17rem]:inline">Song</span>

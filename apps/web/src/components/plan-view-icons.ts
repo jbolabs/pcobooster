@@ -1,21 +1,21 @@
-import {
-  Clock01Icon,
-  DashboardSquare01Icon,
-  File01Icon,
-  HeadphonesIcon,
-  Layout3ColumnIcon,
-  ListMusicIcon,
-  UserAdd01Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import type { PlanView } from "@pcobooster/planning-center-models/plan-overview";
+import {
+  Clock,
+  Columns,
+  FileText,
+  Headphones,
+  LayoutGrid,
+  ListMusic,
+  UserPlus,
+} from "@pcobooster/ui/icons";
+import type { Icon } from "@pcobooster/ui/icons";
 
-export const planViewIcons: Record<PlanView, IconSvgElement> = {
-  overview: DashboardSquare01Icon,
-  assign: UserAdd01Icon,
-  lineup: Layout3ColumnIcon,
-  plan: ListMusicIcon,
-  times: Clock01Icon,
-  practice: HeadphonesIcon,
-  brief: File01Icon,
+export const planViewIcons: Record<PlanView, Icon> = {
+  overview: LayoutGrid,
+  assign: UserPlus,
+  lineup: Columns,
+  plan: ListMusic,
+  times: Clock,
+  practice: Headphones,
+  brief: FileText,
 };

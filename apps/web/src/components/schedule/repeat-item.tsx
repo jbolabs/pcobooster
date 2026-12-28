@@ -1,6 +1,6 @@
 import type { RepeatedItem } from "@pcobooster/planning-center-models/repeat-plan-item";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
-import { CalendarSync } from "lucide-react";
+import { CalendarSync } from "@pcobooster/ui/icons";
 import { useState } from "react";
 
 import { LaterPlansForm } from "@/components/schedule/later-plans-form";

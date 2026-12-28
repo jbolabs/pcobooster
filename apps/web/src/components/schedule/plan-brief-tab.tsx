@@ -36,8 +36,8 @@ import type {
   PlanTime,
   TeamPositionGroup,
 } from "@pcobooster/planning-center-models/types";
+import { Check, Copy, Printer } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Printer } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -110,7 +110,7 @@ const Section = ({
   children: ReactNode;
 }) => (
   <section className="flex min-w-0 flex-col gap-2">
-    <h2 className="flex min-h-8 items-center gap-2 text-base font-semibold tracking-tight">
+    <h2 className="type-title flex min-h-8 items-center gap-2">
       {title}
       {detail === null ? null : (
         <span className="text-muted-foreground text-sm font-normal tracking-normal">
@@ -595,9 +595,7 @@ const PaperBrief = ({
   return (
     <section>
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {heading.title}
-        </h1>
+        <h1 className="type-page">{heading.title}</h1>
         <p className="text-muted-foreground text-sm">{heading.detail}</p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-x-8">

@@ -1,5 +1,5 @@
+import { WifiOff } from "@pcobooster/ui/icons";
 import { onlineManager, useMutationState } from "@tanstack/react-query";
-import { WifiOff } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { describeOffline } from "@/lib/offline";

@@ -4,8 +4,8 @@ import type {
   PeopleDashboardTeam,
 } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
+import { Search } from "@pcobooster/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo } from "react";
 
 import { LoadErrorPage } from "@/components/load-error";

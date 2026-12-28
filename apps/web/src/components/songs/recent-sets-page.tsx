@@ -6,8 +6,8 @@ import {
 } from "@pcobooster/planning-center-models/recent-sets";
 import type { DatedPlan } from "@pcobooster/planning-center-models/recent-sets";
 import type { PlanItem } from "@pcobooster/planning-center-models/types";
+import { Plus, Repeat } from "@pcobooster/ui/icons";
 import { Link } from "@tanstack/react-router";
-import { Plus, Repeat } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 

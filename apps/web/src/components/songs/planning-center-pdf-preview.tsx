@@ -1,7 +1,7 @@
 import { failureMessage } from "@pcobooster/client/product-client";
 import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type { ChordChartArrangement } from "@pcobooster/contracts/http/chord-charts";
-import { ExternalLink, FileMusic } from "lucide-react";
+import { ExternalLink, FileMusic } from "@pcobooster/ui/icons";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

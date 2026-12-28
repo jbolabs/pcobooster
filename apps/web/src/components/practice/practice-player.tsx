@@ -8,17 +8,17 @@ import {
   initialLoop,
 } from "@pcobooster/planning-center-models/practice";
 import type { LoopRegion } from "@pcobooster/planning-center-models/practice";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import {
   AudioLines,
   ChevronDown,
   Ellipsis,
   Pause,
   Play,
-  Repeat2,
-  RotateCcw,
-  RotateCw,
-} from "lucide-react";
+  Repeat,
+  SkipBack,
+  SkipForward,
+} from "@pcobooster/ui/icons";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ReactNode, RefObject } from "react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
@@ -389,7 +389,7 @@ const PhoneLoopToggle = ({
     disabled={disabled}
     onClick={onLoop}
   >
-    <Repeat2 />
+    <Repeat />
   </Button>
 );
 
@@ -429,7 +429,7 @@ const TransportControls = ({
           />
         }
       >
-        <RotateCcw />
+        <SkipBack />
       </HoverLabel>
       <HoverLabel
         label={forward}
@@ -445,7 +445,7 @@ const TransportControls = ({
           />
         }
       >
-        <RotateCw />
+        <SkipForward />
       </HoverLabel>
       <HoverLabel
         label={loopLabel(loop)}
@@ -460,7 +460,7 @@ const TransportControls = ({
           />
         }
       >
-        <Repeat2 />
+        <Repeat />
       </HoverLabel>
       <RateMenu rate={rate} onRate={onRate} />
     </div>
@@ -507,7 +507,7 @@ const PhonePlaybackMenu = ({
               onSeek(-SEEK_SECONDS);
             }}
           >
-            <RotateCcw />
+            <SkipBack />
             Back 5 seconds
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -516,7 +516,7 @@ const PhonePlaybackMenu = ({
               onSeek(SEEK_SECONDS);
             }}
           >
-            <RotateCw />
+            <SkipForward />
             Forward 5 seconds
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -637,7 +637,7 @@ const SeekButton = ({
   const seconds = String(Math.abs(by));
   const label =
     by < 0 ? `Back ${seconds} seconds` : `Forward ${seconds} seconds`;
-  const Arrow = by < 0 ? RotateCcw : RotateCw;
+  const Arrow = by < 0 ? SkipBack : SkipForward;
   return (
     <Button
       variant="ghost"
@@ -650,7 +650,7 @@ const SeekButton = ({
       }}
     >
       <span aria-hidden className="relative flex items-center justify-center">
-        <Arrow className="size-8" strokeWidth={1.5} />
+        <Arrow className="size-8" />
         <span className="absolute text-xs font-semibold tabular-nums">
           {seconds}
         </span>
@@ -767,7 +767,7 @@ const PlayerStage = ({
           className="bg-muted text-muted-foreground flex aspect-square w-full max-w-60 items-center justify-center self-center rounded-4xl max-sm:landscape:hidden"
         >
           {scrub === null ? (
-            <AudioLines className="size-20" strokeWidth={1.25} />
+            <AudioLines className="size-20" strokeWidth={2} />
           ) : (
             <ScrubReadout scrub={scrub} duration={playback.duration} />
           )}
@@ -796,7 +796,7 @@ const PlayerStage = ({
               disabled={!loopable}
               onClick={onLoop}
             >
-              <Repeat2 />
+              <Repeat />
               {loop === null
                 ? "Loop"
                 : `${formatPlaybackTime(loop.start)} - ${formatPlaybackTime(loop.end)}`}

@@ -1,19 +1,11 @@
-import type { IconSvgElement } from "@hugeicons/react";
-import { HugeiconsIcon } from "@hugeicons/react";
+import type { Icon } from "@pcobooster/ui/icons";
 
 import { cn } from "@/lib/utils";
 
 export const SidebarNavIcon = ({
-  icon,
+  icon: NavIcon,
   className,
 }: {
-  icon: IconSvgElement;
+  icon: Icon;
   className?: string;
-}) => (
-  <HugeiconsIcon
-    icon={icon}
-    strokeWidth={2}
-    className={cn("size-[1.125rem] shrink-0", className)}
-    aria-hidden
-  />
-);
+}) => <NavIcon className={cn("size-[1.125rem] shrink-0", className)} />;

@@ -5,8 +5,8 @@ import {
   songFileGroups,
 } from "@pcobooster/planning-center-models/song-detail";
 import type { KeyOption } from "@pcobooster/planning-center-models/types";
+import { ChainLink, Paperclip, Plus } from "@pcobooster/ui/icons";
 import { cn } from "cn";
-import { Link2, Paperclip, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
@@ -104,7 +104,7 @@ const AddButton = ({
               setLinking(true);
             }}
           >
-            <Link2 aria-hidden />
+            <ChainLink aria-hidden />
             Link
           </DropdownMenuItem>
         </DropdownMenuContent>

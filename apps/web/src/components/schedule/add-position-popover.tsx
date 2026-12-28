@@ -2,7 +2,7 @@ import { positionsToAdd } from "@pcobooster/planning-center-models/add-position"
 import type { NewPosition } from "@pcobooster/planning-center-models/add-position";
 import type { SlotRef } from "@pcobooster/planning-center-models/scheduling-notifications";
 import type { TeamPositionGroup } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
+import { Plus } from "@pcobooster/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 

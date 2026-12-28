@@ -5,8 +5,8 @@ import type {
 import { formatCalendarDateLabel } from "@pcobooster/planning-center-models/calendar";
 import { compactDate } from "@pcobooster/planning-center-models/song-detail";
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { Eye, EyeOff, Plus, Search } from "@pcobooster/ui/icons";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eye, EyeOff, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 

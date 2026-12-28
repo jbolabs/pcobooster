@@ -11,7 +11,7 @@ import {
 } from "@pcobooster/planning-center-models/tiredness";
 import type { TirednessLevel } from "@pcobooster/planning-center-models/tiredness";
 import type { PersonWithAvailability } from "@pcobooster/planning-center-models/types";
-import { Plus } from "lucide-react";
+import { Plus } from "@pcobooster/ui/icons";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PlanPersonStatusMenu } from "@/components/schedule/plan-person-status-menu";

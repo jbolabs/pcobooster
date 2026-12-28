@@ -11,7 +11,7 @@ import type {
   DaySpan,
   MyScheduleStatus,
 } from "@pcobooster/planning-center-models/my-schedule";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@pcobooster/ui/icons";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ReactNode } from "react";
 
