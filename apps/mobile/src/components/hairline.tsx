@@ -6,21 +6,15 @@ import { colors } from "../design/colors";
 interface HairlineProps {
   /** Leading inset, to align with row text. */
   readonly inset?: number;
-  readonly trailing?: number;
   readonly color?: ColorValue;
-  readonly thickness?: number;
-  readonly overlap?: boolean;
   readonly axis?: "horizontal" | "vertical";
 }
 
-/** A one-device-pixel line in a hairline token (Swift `Hairline`). */
+/** The one line between rows and sections, as light as the edge of the card around them. */
 export const Hairline = ({
   inset = 0,
-  trailing = 0,
-  color = colors.hairline,
+  color = colors.hairlineSubtle,
   axis = "horizontal",
-  thickness = StyleSheet.hairlineWidth,
-  overlap = false,
 }: HairlineProps) => (
   <View
     accessibilityElementsHidden
@@ -29,15 +23,13 @@ export const Hairline = ({
       axis === "horizontal"
         ? {
             backgroundColor: color,
-            height: thickness,
-            marginTop: overlap ? -thickness : 0,
+            height: StyleSheet.hairlineWidth,
             marginLeft: inset,
-            marginRight: trailing,
           }
         : {
             alignSelf: "stretch",
             backgroundColor: color,
-            width: thickness,
+            width: StyleSheet.hairlineWidth,
           }
     }
   />

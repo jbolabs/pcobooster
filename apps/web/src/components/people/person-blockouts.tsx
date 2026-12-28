@@ -70,7 +70,7 @@ export const PersonBlockouts = ({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-mr-2"
+                className="-mr-2 pointer-coarse:mr-0"
                 aria-label={`Unblock ${days}`}
                 onClick={() => {
                   unblock(blockout, days);

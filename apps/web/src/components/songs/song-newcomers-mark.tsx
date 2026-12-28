@@ -34,7 +34,7 @@ const WhoMark = ({
           type="button"
           variant="link"
           size="xs"
-          className="pointer-events-auto -mx-2.5 -my-1 pointer-coarse:-mx-3 pointer-coarse:-my-2"
+          className="pointer-events-auto -mx-2 -my-1 pointer-coarse:-mx-3 pointer-coarse:-my-2"
           aria-label={describedAs}
         />
       }

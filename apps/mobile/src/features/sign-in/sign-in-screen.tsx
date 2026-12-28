@@ -201,12 +201,7 @@ const RememberedAccounts = ({
       <SurfaceCard padding="none">
         {accounts.map((account, index) => (
           <Fragment key={account.userId}>
-            {index > 0 ? (
-              <Hairline
-                color={colors.hairlineSubtle}
-                inset={ROW_DIVIDER_INSET}
-              />
-            ) : null}
+            {index > 0 ? <Hairline inset={ROW_DIVIDER_INSET} /> : null}
             <RememberedAccountRow
               account={account}
               now={now}

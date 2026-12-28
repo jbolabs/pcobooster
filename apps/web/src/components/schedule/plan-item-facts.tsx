@@ -22,7 +22,7 @@ export const ItemKey = ({ item }: { item: PlanItem }) =>
 
 /** The item's length on a run sheet that is only read. */
 export const ItemLength = ({ item }: { item: PlanItem }) => (
-  <span className="text-muted-foreground pl-2.75 text-xs tabular-nums">
+  <span className="text-muted-foreground pl-3.5 text-xs tabular-nums">
     {lengthOf(item)}
   </span>
 );

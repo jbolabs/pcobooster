@@ -19,19 +19,18 @@ const ItemGroup = ({ className, ...props }: React.ComponentProps<"ul">) => (
 );
 
 const itemListVariants = cva(
-  "flex flex-col divide-y overflow-hidden rounded-xl border",
+  "divide-hairline ring-foreground/5 dark:ring-foreground/10 flex flex-col divide-y overflow-hidden rounded-xl ring-1",
   {
     variants: {
       variant: {
-        default: "border-hairline bg-card divide-hairline shadow-xs",
+        default: "bg-card shadow-xs",
         /** Rows people cannot act on right now, such as unavailable candidates. */
-        dimmed: "border-hairline bg-card/50 divide-hairline",
-        outline: "border-hairline bg-background divide-hairline",
+        dimmed: "bg-card/50",
+        outline: "bg-background",
       },
       bleed: {
         /** Full width on phones: edge to edge past the page gutter, hairlines only. */
-        phone:
-          "max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0",
+        phone: "max-sm:-mx-(--page-gutter) max-sm:rounded-none",
         none: "",
       },
     },
@@ -43,7 +42,7 @@ const itemListVariants = cva(
 );
 
 /**
- * A bordered list of flush rows. Rows drop their own radius so the list's
+ * A list of flush rows with the edge of a `Panel`. Rows drop their own radius so the list's
  * clipped corners are the only corners, and hover backgrounds follow its border.
  */
 const ItemList = ({
@@ -101,7 +100,7 @@ const itemVariants = cva(
         sm: "gap-3.5 px-3.5 py-3 pointer-coarse:min-h-11",
         xs: "gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0 pointer-coarse:min-h-11",
         /** Dense rows inside cards, such as lineup positions and people. */
-        row: "min-h-10 gap-2 rounded-lg px-1.5 py-1 pointer-coarse:min-h-11",
+        row: "min-h-10 gap-2 rounded-lg px-1.75 py-1 pointer-coarse:min-h-11",
         /** Rows that run edge to edge in a panel, which clips their corners. */
         flush:
           "min-h-11 gap-3 rounded-none border-0 px-3.5 py-2 focus-visible:ring-inset",

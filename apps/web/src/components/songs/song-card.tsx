@@ -2,8 +2,12 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Panel, PanelBody, PanelHeading } from "@/components/ui/panel";
+import {
+  Panel,
+  PanelBody,
+  PanelHeading,
+  PanelMore,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** One of the page's cards (Files, Schedule, a note), titled as a person's are. */
@@ -70,17 +74,14 @@ export const RowGroup = <Row,>({
           ))}
         </ul>
         {capped ? (
-          <div className="border-hairline w-full border-t px-1.5 py-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => {
+          <div className="border-hairline w-full border-t">
+            <PanelMore
+              total={rows.length}
+              expanded={showAll}
+              onToggle={() => {
                 setShowAll((current) => !current);
               }}
-            >
-              {showAll ? "Show less" : `Show all ${rows.length}`}
-            </Button>
+            />
           </div>
         ) : null}
       </div>

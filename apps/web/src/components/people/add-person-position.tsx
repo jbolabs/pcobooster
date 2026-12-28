@@ -1,4 +1,5 @@
 import type { ServiceType } from "@pcobooster/planning-center-models/types";
+import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CommandRetry } from "@/components/command-retry";
@@ -138,6 +139,7 @@ export const AddPersonPosition = (
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
       <ResponsivePopoverTrigger render={<Button variant="ghost" size="sm" />}>
+        <Plus aria-hidden data-icon="inline-start" />
         Add
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent

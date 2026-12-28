@@ -234,9 +234,7 @@ export const WeeksTeam = ({
       <CardHeader title={teamName} />
       {rows.map((row, index) => (
         <View key={row.person.id}>
-          {index === 0 ? null : (
-            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-          )}
+          {index === 0 ? null : <Hairline inset={Spacing.lg} />}
           <PersonRow
             row={row}
             serviceTypeId={serviceTypeId}

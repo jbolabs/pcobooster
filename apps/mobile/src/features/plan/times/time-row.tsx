@@ -29,6 +29,7 @@ import {
   resolvedTokenColor,
   useColorVariant,
 } from "../../../design/colors";
+import { Spacing } from "../../../design/metrics";
 import { useAccessibilityTextSize } from "../../../design/text-size";
 import { NativeLabel } from "../native-label";
 import { isPlaceholderId } from "../placeholder-ids";
@@ -89,8 +90,8 @@ const TimeRowContent = ({
         flexDirection: stacked ? "column" : "row",
         backgroundColor: colors.surfaceCard,
         gap: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.md,
         opacity: isPlaceholderId(time.id) ? 0.55 : 1,
       }}
     >

@@ -3,8 +3,10 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type * as React from "react";
+
+import { Item } from "@/components/ui/item";
 
 const panelVariants = cva(
   "group/panel text-foreground ring-foreground/5 dark:ring-foreground/10 flex min-w-0 flex-col overflow-hidden rounded-xl ring-1",
@@ -18,8 +20,10 @@ const panelVariants = cva(
          * `group/panes` marked `data-to-edge` it runs off the bottom of the page like a list.
          */
         pane: "bg-card min-h-0 flex-1 shadow-xs group-data-to-edge/panes:md:rounded-b-none",
-        /** Picked up and following the pointer, such as a team being dragged. */
-        lifted: "bg-muted/80 shadow-2xl",
+        /** A table wider or taller than the screen. `clip` keeps its headings able to stick. */
+        grid: "bg-card w-fit overflow-clip shadow-xs",
+        /** Picked up and following the pointer, such as a team or a plan item being dragged. */
+        lifted: "bg-card shadow-2xl",
       },
     },
     defaultVariants: { variant: "default" },
@@ -221,12 +225,45 @@ const PanelRows = ({
     state: { slot: "panel-rows" },
   });
 
+/** The last row of a list cut short: shows the rest, or the few again. */
+const PanelMore = ({
+  total,
+  expanded = false,
+  noun,
+  onToggle,
+}: {
+  total: number;
+  expanded?: boolean;
+  /** What is counted, when the panel's title doesn't say. */
+  noun?: string;
+  onToggle: () => void;
+}) => (
+  <Item
+    size="flush"
+    className="text-muted-foreground font-medium"
+    render={
+      <button type="button" aria-expanded={expanded} onClick={onToggle}>
+        <span className="flex-1 text-left">
+          {expanded
+            ? "Show less"
+            : ["Show all", total, noun].filter(Boolean).join(" ")}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4 shrink-0", expanded && "rotate-180")}
+        />
+      </button>
+    }
+  />
+);
+
 export {
   Panel,
   PanelBody,
   PanelCells,
   PanelHeader,
   PanelHeading,
+  PanelMore,
   PanelRows,
   PanelSection,
   PanelTitle,

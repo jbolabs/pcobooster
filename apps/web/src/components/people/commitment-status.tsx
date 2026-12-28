@@ -64,7 +64,7 @@ export const CommitmentStatus = ({
   };
   return (
     // Above the link that covers the whole row on touch.
-    <span className="relative z-10 -my-1 -mr-3 shrink-0 pointer-coarse:-mr-2">
+    <span className="relative z-10 -my-1 -mr-2 shrink-0 pointer-coarse:mr-0">
       <PlanPersonStatusMenu
         planPersonId={planPersonId}
         currentStatus={

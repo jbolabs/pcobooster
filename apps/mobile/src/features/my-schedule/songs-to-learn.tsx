@@ -261,7 +261,7 @@ export const SongsToLearn = ({
         ) : null}
         {listed.map(({ dayKey, date, songs, removed }, index) => (
           <Fragment key={dayKey}>
-            {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+            {index > 0 ? <Hairline /> : null}
             <View
               // A row turned back from a stack keeps the stack's sizes, and loses its keys.
               key={stacked ? "stacked" : "beside"}
@@ -292,9 +292,7 @@ export const SongsToLearn = ({
         ))}
         {error === null && !isCut ? null : (
           <>
-            {listed.length === 0 ? null : (
-              <Hairline color={colors.hairlineSubtle} />
-            )}
+            {listed.length === 0 ? null : <Hairline />}
             <View style={styles.footer}>
               {error === null ? null : (
                 <>

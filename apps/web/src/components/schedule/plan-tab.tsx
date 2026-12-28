@@ -46,6 +46,7 @@ import { PlanTabToolbar } from "@/components/schedule/plan-tab-toolbar";
 import { RunSheetSummary } from "@/components/schedule/run-sheet-summary";
 import { PlanItemListSkeleton } from "@/components/schedule/schedule-skeletons";
 import { NewToEverySongMark } from "@/components/songs/song-newcomers-mark";
+import { Panel } from "@/components/ui/panel";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -176,7 +177,7 @@ const PlanBuilderDragPreview = ({
   return (
     <DragOverlay zIndex={60} dropAnimation={sortableDropAnimation}>
       {item ? (
-        <div className="bg-card rotate-[0.2deg] overflow-hidden rounded-lg shadow-2xl">
+        <Panel variant="lifted" className="rotate-[0.2deg]" render={<div />}>
           <PlanItemRow
             item={item}
             entry={runSheet.get(item.id)}
@@ -194,7 +195,7 @@ const PlanBuilderDragPreview = ({
             canEdit
             handlers={handlers}
           />
-        </div>
+        </Panel>
       ) : null}
     </DragOverlay>
   );

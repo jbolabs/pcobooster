@@ -67,7 +67,7 @@ export const PositionEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            className="-mr-2"
+            className="-mr-2 pointer-coarse:mr-0"
             disabled={disabled}
             aria-label={`${position.positionName}: ${label}`}
           />

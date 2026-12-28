@@ -510,7 +510,7 @@ export const SongArrangementsSection = ({
   if (rows.length > 0) {
     body = rows.map((row, index) => (
       <View key={row.id}>
-        {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+        {index > 0 ? <Hairline /> : null}
         <ArrangementRow model={model} row={row} />
       </View>
     ));
@@ -628,7 +628,7 @@ const HistoryRows = ({
 }) =>
   entries.map((entry, index) => (
     <View key={`${entry.planId ?? ""}-${entry.sortDate.toISOString()}`}>
-      {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+      {index > 0 ? <Hairline /> : null}
       <HistoryRow entry={entry} namesArrangement={namesArrangement} now={now} />
     </View>
   ));
@@ -690,7 +690,7 @@ export const SongHistorySection = ({ model }: { model: SongDetailModel }) => {
             />
             {past.length > HISTORY_PREVIEW ? (
               <>
-                <Hairline color={colors.hairlineSubtle} />
+                <Hairline />
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {

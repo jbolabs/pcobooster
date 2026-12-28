@@ -16,9 +16,9 @@ import { BackToServices } from "@/components/back-to-services";
 import { LoadErrorPage } from "@/components/load-error";
 import { MobileHeader } from "@/components/mobile-menu";
 import { NotFoundMessage } from "@/components/not-found-message";
+import { OpenInPlanningCenter } from "@/components/open-in-planning-center";
 import { PageShell } from "@/components/page-shell";
 import { MobilePlanViewTabs } from "@/components/plan-view-tabs";
-import { PlanningCenterServicesIcon } from "@/components/planning-center-services-icon";
 import { PracticeTab } from "@/components/practice/practice-tab";
 import { QueryDataBoundary } from "@/components/query-data-boundary";
 import { FillLineupButton } from "@/components/schedule/fill-lineup-dialog";
@@ -139,30 +139,6 @@ const WorkspaceUnavailable = () => (
   <PlanMessage>
     <NotFoundMessage title="Plan not found" action={<BackToServices />} />
   </PlanMessage>
-);
-
-const PlanningCenterLink = ({ href }: { href: string }) => (
-  <HoverLabel
-    label="Open in Planning Center"
-    side="bottom"
-    align="end"
-    sideOffset={8}
-    trigger={
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Open in Planning Center"
-        className={buttonVariants({
-          variant: "outline",
-          size: "icon-sm",
-          className: "shrink-0",
-        })}
-      />
-    }
-  >
-    <PlanningCenterServicesIcon className="size-4" />
-  </HoverLabel>
 );
 
 /** On the day of the plan, the way into the full-screen view that follows the service. */
@@ -499,6 +475,9 @@ const DashboardPlanHeader = ({
                 plan={plan}
               />
             ) : null}
+          </div>
+          {/* At the end of the row, so they stay under the pointer whatever the next plan is called. */}
+          <div className="flex shrink-0 items-center gap-2">
             <div className="flex shrink-0 items-center">
               <PlanStepButton
                 direction="previous"
@@ -511,15 +490,13 @@ const DashboardPlanHeader = ({
                 stepper={stepper}
               />
             </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
             <FollowLiveLink
               serviceTypeId={neighbors.serviceTypeId}
               planId={neighbors.planId}
               sortDate={sortDate}
             />
             {isNonEmptyString(planningCenterUrl) ? (
-              <PlanningCenterLink href={planningCenterUrl} />
+              <OpenInPlanningCenter href={planningCenterUrl} />
             ) : null}
           </div>
         </div>

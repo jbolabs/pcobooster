@@ -442,7 +442,7 @@ const TeamRow = ({
       {/* Level with the team's own line when what it needs goes under. */}
       <span
         className={cn(
-          "text-muted-foreground -my-0.5 flex size-6 shrink-0 items-center justify-center",
+          "text-muted-foreground -my-0.5 flex h-6 w-4 shrink-0 items-center",
           firstOpen !== undefined && "self-start"
         )}
       >
@@ -640,7 +640,7 @@ const SongRow = ({
   newcomers?: SongNewcomers;
 }) => (
   <li className="relative flex min-h-11 items-center gap-3 px-3.5 text-sm">
-    <span className="text-muted-foreground w-4 shrink-0 text-center tabular-nums">
+    <span className="text-muted-foreground w-4 shrink-0 tabular-nums">
       {number}
     </span>
     <span className="min-w-0 flex-1 truncate font-medium">

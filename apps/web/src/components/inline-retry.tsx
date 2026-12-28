@@ -20,7 +20,7 @@ export const InlineRetry = ({
         type="button"
         variant="link"
         size="xs"
-        className="-mx-2.5 pointer-coarse:-mx-3"
+        className="-mx-2 pointer-coarse:-mx-3"
         disabled={openReview === null && failure.retrying}
         onClick={openReview ?? failure.handleRetry}
       >

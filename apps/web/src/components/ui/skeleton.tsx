@@ -6,7 +6,7 @@ const skeletonVariants = cva("skeleton-shimmer", {
   variants: {
     variant: {
       /** Cards, panels, and other large surfaces. */
-      block: "rounded-2xl",
+      block: "rounded-xl",
       /** Controls such as buttons, inputs, and calendar cells. */
       control: "rounded-lg",
       /** Single lines of text. */

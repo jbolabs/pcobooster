@@ -77,6 +77,7 @@ Build every app and site to the bar of Linear's website or Apple Notes: simple p
 - Use `camelCase` for variables/functions, `PascalCase` for components/types.
 - Keep endpoint handlers as transport layers. Put behavior in explicit feature modules and raw external API calls in services.
 - Use `oxlint.config.ts` and `oxfmt.config.ts` as the standards source of truth. Keep all selected presets enabled and fix the underlying cause of findings. Prefer runtime validation and type narrowing to assertions; comments should explain verified invariants.
+- Read [docs/design.md](docs/design.md) before changing a screen: card, margin, corner, line, and button rules for web and iPhone.
 - Shared UI primitives own appearance through variants; compose layout at call sites and use semantic color tokens. Reuse existing variants. Add a variant only for an intentional, reusable design treatment, never solely to relocate forbidden caller styles.
 
 ## Testing Guidelines

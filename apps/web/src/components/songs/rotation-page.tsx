@@ -18,6 +18,7 @@ import {
 } from "@/components/songs/songs-skeletons";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Panel } from "@/components/ui/panel";
 import { useKeptState } from "@/hooks/use-kept-state";
 import { usePlansToAddTo } from "@/hooks/use-plans-to-add-to";
 import { useSongRotation } from "@/hooks/use-song-rotation";
@@ -86,7 +87,11 @@ const RotationTable = ({
     index === upcomingCount && upcomingCount > 0 && todayLineClassName;
   return (
     // `clip` rounds the corners without a scroll box, so the headings still stick.
-    <div className="bg-card border-hairline overflow-clip rounded-xl border md:w-fit md:min-w-full">
+    <Panel
+      variant="grid"
+      className="max-md:w-full md:min-w-full"
+      render={<div />}
+    >
       <table className="w-full border-separate border-spacing-0 tabular-nums">
         <thead className="bg-card text-muted-foreground z-20 text-xs md:sticky md:top-0">
           <tr>
@@ -228,7 +233,7 @@ const RotationTable = ({
           ))}
         </tbody>
       </table>
-    </div>
+    </Panel>
   );
 };
 

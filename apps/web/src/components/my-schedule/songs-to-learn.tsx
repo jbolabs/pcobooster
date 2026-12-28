@@ -19,12 +19,11 @@ import { InlineRetry } from "@/components/inline-retry";
 import { ScheduleRowsSkeleton } from "@/components/my-schedule/my-schedule-skeletons";
 import { RemovedSongs } from "@/components/songs/removed-songs";
 import { SongLink } from "@/components/songs/song-link";
-import { Button } from "@/components/ui/button";
 import {
   Panel,
   PanelBody,
   PanelHeading,
-  PanelRows,
+  PanelMore,
   PanelSection,
 } from "@/components/ui/panel";
 import { useBeenOnScreen } from "@/hooks/use-been-on-screen";
@@ -247,17 +246,13 @@ export const SongsToLearn = ({
             </PanelSection>
           )}
           {listed.length < days.length ? (
-            <PanelRows>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setExpanded(true);
-                }}
-              >
-                Show all {total} songs
-              </Button>
-            </PanelRows>
+            <PanelMore
+              total={total}
+              noun="songs"
+              onToggle={() => {
+                setExpanded(true);
+              }}
+            />
           ) : null}
         </PanelBody>
       )}

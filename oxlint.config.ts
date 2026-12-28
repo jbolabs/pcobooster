@@ -84,6 +84,14 @@ export default defineConfig({
       },
     },
     {
+      // Cards in the product come from `Panel` and `ItemList`; marketing draws its own.
+      files: ["apps/web/src/**"],
+      excludeFiles: ["**/*.test.{ts,tsx}"],
+      rules: {
+        "local/no-hand-made-card": "error",
+      },
+    },
+    {
       // Everything people read on the web and iPhone, and the shared wording it is built from.
       files: [
         "apps/web/src/**",

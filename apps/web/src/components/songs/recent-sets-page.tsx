@@ -291,7 +291,7 @@ const SetAction = ({
     type="button"
     variant="ghost"
     size="sm"
-    className="-ml-3 pointer-coarse:ml-0"
+    className="-ml-2 pointer-coarse:ml-0"
     aria-label={`${label}, ${formatCalendarDateLabel(plan.sortDate, timeZone, "weekdayMonthDay")}`}
     onClick={onPress}
   >

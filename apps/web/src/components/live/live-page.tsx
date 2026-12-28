@@ -22,6 +22,7 @@ import { Centered, LiveScreen } from "@/components/live/live-screen";
 import { LoadErrorPage } from "@/components/load-error";
 import { NotesMenu } from "@/components/schedule/notes-menu";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { Panel } from "@/components/ui/panel";
 import { Spinner } from "@/components/ui/spinner";
 import { useLiveService } from "@/hooks/use-live-service";
 import { useNoteCategory } from "@/hooks/use-note-category";
@@ -136,19 +137,23 @@ const Upcoming = ({
   const detail = detailOf(next.item);
   return (
     <section aria-label="Next" className="flex min-h-0 min-w-0 flex-col gap-8">
-      <div className="bg-card flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
-        <p className="text-muted-foreground font-medium">Next</p>
-        <div className="flex flex-col gap-1">
-          <h2 className="flex items-baseline justify-between gap-4 text-2xl font-semibold tracking-tight sm:text-3xl">
-            <span className="min-w-0 text-balance">{next.item.title}</span>
-            <span className="shrink-0 text-lg sm:text-xl">{timeOf(next)}</span>
-          </h2>
-          {detail === "" ? null : (
-            <p className="text-muted-foreground text-lg">{detail}</p>
-          )}
+      <Panel render={<div />}>
+        <div className="flex flex-col gap-3 p-5 sm:p-6">
+          <p className="text-muted-foreground font-medium">Next</p>
+          <div className="flex flex-col gap-1">
+            <h2 className="flex items-baseline justify-between gap-4 text-2xl font-semibold tracking-tight sm:text-3xl">
+              <span className="min-w-0 text-balance">{next.item.title}</span>
+              <span className="shrink-0 text-lg sm:text-xl">
+                {timeOf(next)}
+              </span>
+            </h2>
+            {detail === "" ? null : (
+              <p className="text-muted-foreground text-lg">{detail}</p>
+            )}
+          </div>
+          <Cues item={next.item} category={category} size="next" />
         </div>
-        <Cues item={next.item} category={category} size="next" />
-      </div>
+      </Panel>
       {later.length === 0 ? null : (
         <ol className="flex flex-col gap-3 px-5 text-lg sm:px-6">
           {later.map((entry) => (

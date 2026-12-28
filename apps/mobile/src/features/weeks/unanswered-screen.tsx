@@ -126,9 +126,7 @@ const PeopleCard = ({
       />
       {people.map(({ key, person, requests }, index) => (
         <View key={key}>
-          {index === 0 ? null : (
-            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-          )}
+          {index === 0 ? null : <Hairline inset={Spacing.lg} />}
           <View style={styles.person}>
             <AppText font="rowTitle" style={styles.name}>
               {person.name}

@@ -11,6 +11,7 @@ import { Hairline } from "../../components/hairline";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { fieldStyle } from "../../design/field";
 import { Metrics, Spacing } from "../../design/metrics";
 import type { AppSymbolName } from "../../design/symbols";
 import { rosterAccess } from "../plan/access";
@@ -25,12 +26,8 @@ const SYMBOL_WIDTH = 24;
 
 const styles = StyleSheet.create({
   field: {
+    ...fieldStyle,
     backgroundColor: colors.surfaceSecondary,
-    borderRadius: 12,
-    color: colors.ink,
-    fontSize: 17,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
   },
   name: { flex: 1 },
   row: {

@@ -36,7 +36,7 @@ import {
   Panel,
   PanelBody,
   PanelHeading,
-  PanelRows,
+  PanelMore,
   PanelSection,
 } from "@/components/ui/panel";
 import { useKeptState } from "@/hooks/use-kept-state";
@@ -105,6 +105,7 @@ const BlockoutRow = ({ blockout }: { blockout: MyBlockout }) => {
         <Button
           variant="ghost"
           size="sm"
+          className="-mr-2 pointer-coarse:mr-0"
           aria-label={`Unblock ${days}`}
           onClick={() => {
             unblock(blockout);
@@ -137,6 +138,7 @@ const AcceptTogether = ({
   return (
     <Button
       size="sm"
+      className="sm:mr-2"
       disabled={disabled}
       aria-label={isEvery ? undefined : `Accept ${clear.length} requests`}
       onClick={() => {
@@ -290,17 +292,12 @@ export const MySchedulePage = () => {
               <PanelBody>
                 {rows(listed)}
                 {listed.length < upcoming.length ? (
-                  <PanelRows>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setShowsAll(true);
-                      }}
-                    >
-                      Show all {upcoming.length}
-                    </Button>
-                  </PanelRows>
+                  <PanelMore
+                    total={upcoming.length}
+                    onToggle={() => {
+                      setShowsAll(true);
+                    }}
+                  />
                 ) : null}
               </PanelBody>
               {loaded && confirmed.length === 0 ? (

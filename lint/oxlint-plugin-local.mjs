@@ -14,6 +14,9 @@ const LIST_ROW_BORDER_CLASS = /last:border-b-0/;
 /** A border thinned at the call site: each screen would pick its own strength. */
 const FADED_BORDER_CLASS =
   /(?:^|[\s:])(?:border|divide)(?:-[xytrbl])?-border\/\d/;
+/** A card drawn by hand: the shared surface with its own corners. */
+const CARD_SURFACE_CLASS = /(?:^|\s)bg-card(?=\s|$)/;
+const ROUNDED_CLASS = /(?:^|\s)rounded(?:-(?!none|full)\w+)?(?=\s|$)/;
 const TRANSITION_COLORS_CLASS = /transition-colors|transition-plan-item/;
 const ANIMATE_SPIN_CLASS = /(?:^|[\s:!])animate-spin(?=$|[\s!])/;
 // `backdrop-blur`, `backdrop-blur-*`, and the `supports-backdrop-filter:`
@@ -393,6 +396,45 @@ const noOverlaySectionBorderRule = {
           node,
           messageId: "border",
         });
+      },
+    };
+  },
+};
+
+const noHandMadeCardRule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Disallow drawing a card at a call site, so every card has the same corners, edge and shadow.",
+    },
+    messages: {
+      handMadeCard:
+        'Use `Panel` (`variant="grid"` for a wide table) or `ItemList` from the shared UI instead of a rounded `bg-card`.',
+    },
+    schema: [],
+  },
+  create(context) {
+    if (context.filename.includes(SHARED_UI_DIRECTORY)) {
+      return {};
+    }
+    /**
+     * @param {import("oxlint/plugins-dev").Node} node
+     * @param {string} text
+     */
+    const reportIfCard = (node, text) => {
+      if (CARD_SURFACE_CLASS.test(text) && ROUNDED_CLASS.test(text)) {
+        context.report({ node, messageId: "handMadeCard" });
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") {
+          reportIfCard(node, node.value);
+        }
+      },
+      TemplateElement(node) {
+        reportIfCard(node, node.value.raw);
       },
     };
   },
@@ -2525,6 +2567,7 @@ export default {
     "no-backdrop-blur": noBackdropBlurRule,
     "no-clipped-surface": noClippedSurfaceRule,
     "no-faded-border": noFadedBorderRule,
+    "no-hand-made-card": noHandMadeCardRule,
     "no-popover-content-padding": noPopoverContentPaddingRule,
     "no-overlay-section-border-b": noOverlaySectionBorderRule,
     "no-nudged-icon": noNudgedIconRule,
@@ -2553,6 +2596,7 @@ export {
   noPopoverContentPaddingRule,
   menuLabelInsideGroupRule,
   noFadedBorderRule,
+  noHandMadeCardRule,
   noTransitionColorsRule,
   noAnimateSpinRule,
   preferSharedControlsRule,

@@ -6,6 +6,7 @@ import { useSession } from "../../app-shell/session";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { fieldStyle } from "../../design/field";
 import { Spacing } from "../../design/metrics";
 import { demoKeyFromText } from "../../session/app-link";
 
@@ -17,10 +18,8 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
   },
   input: {
+    ...fieldStyle,
     backgroundColor: colors.surfaceCard,
-    color: colors.ink,
-    padding: Spacing.lg,
-    borderRadius: 12,
   },
   space: { flex: 1 },
 });

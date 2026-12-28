@@ -89,7 +89,7 @@ export const PracticeSetlist = ({
                       />
                     }
                   >
-                    <span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
+                    <span className="text-muted-foreground w-4 shrink-0 text-xs tabular-nums">
                       {number ?? ""}
                     </span>
                     <span

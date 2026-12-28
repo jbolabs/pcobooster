@@ -279,7 +279,7 @@ const FilesList = ({
           />
           {group.attachments.map((attachment, index) => (
             <View key={`${attachment.keyId ?? ""}-${attachment.id}`}>
-              {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+              {index > 0 ? <Hairline /> : null}
               <AttachmentRow
                 attachment={attachment}
                 open={open}

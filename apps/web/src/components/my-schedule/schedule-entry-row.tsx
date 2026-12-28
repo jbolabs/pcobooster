@@ -174,7 +174,7 @@ const MoreMenu = ({
             ref={button}
             variant="ghost"
             size="icon-sm"
-            className="max-sm:order-last"
+            className="-mr-2 max-sm:order-last pointer-coarse:mr-0"
             aria-label={`More for ${label}`}
           />
         }
@@ -359,7 +359,7 @@ export const ScheduleEntryRow = ({
       <div
         className={cn(
           "flex flex-wrap items-center gap-2 sm:shrink-0",
-          pending ? "max-sm:-ml-3 pointer-coarse:ml-0" : "shrink-0"
+          pending ? "max-sm:-ml-2 pointer-coarse:ml-0" : "shrink-0"
         )}
       >
         <MoreMenu

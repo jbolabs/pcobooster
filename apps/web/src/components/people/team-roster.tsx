@@ -21,7 +21,12 @@ import {
 } from "@/components/people/shared-components";
 import { TirednessScore } from "@/components/people/tiredness-score";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
+import {
+  Panel,
+  PanelBody,
+  PanelHeader,
+  PanelMore,
+} from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -124,7 +129,7 @@ const ColumnHead = ({
       <Button
         variant="ghost"
         size="xs"
-        className="-ml-2.5"
+        className="-ml-2 pointer-coarse:ml-0"
         onClick={() => {
           sorting.onSort(active ? "name" : sort);
         }}
@@ -418,16 +423,14 @@ export const PeopleTable = ({
         </PanelBody>
       </div>
       {overflows ? (
-        <div className="border-hairline border-t px-1.5 py-1.5">
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => {
+        <div className="border-hairline border-t">
+          <PanelMore
+            total={rows.length}
+            expanded={expanded}
+            onToggle={() => {
               setExpanded((value) => !value);
             }}
-          >
-            {expanded ? "Show fewer" : `Show all ${rows.length}`}
-          </Button>
+          />
         </div>
       ) : null}
       {footer === undefined ? null : (

@@ -10,7 +10,7 @@ const inputVariants = cva("", {
       default: "bg-input/50",
       /** A field in a table row: plain text until it's pointed at or focused. */
       quiet:
-        "hover:bg-input/50 focus-visible:bg-input/50 pointer-coarse:bg-muted/50 bg-transparent",
+        "hover:bg-input/50 focus-visible:bg-input/50 pointer-coarse:bg-muted/50 bg-transparent px-1.75 pointer-coarse:px-3",
     },
   },
   defaultVariants: { variant: "default" },

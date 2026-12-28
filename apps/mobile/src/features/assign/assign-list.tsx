@@ -20,6 +20,7 @@ import { SectionHeader } from "../../components/section-header";
 import { SurfaceColorProvider } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { Spacing } from "../../design/metrics";
 import type { ScheduleStatus } from "../../design/status";
 import { useAccessibilityTextSize } from "../../design/text-size";
 import { ReadStatus } from "../plan/read-status";
@@ -181,7 +182,7 @@ const CandidateListRow = ({
           </AppText>
         </View>
       )}
-      <Hairline inset={16} trailing={16} />
+      <Hairline inset={Spacing.lg} />
     </>
   );
 };

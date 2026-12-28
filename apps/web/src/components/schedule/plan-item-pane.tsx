@@ -655,7 +655,7 @@ const HistorySection = ({
             type="button"
             variant="ghost"
             size="sm"
-            className="-ml-3 self-start pointer-coarse:ml-0"
+            className="-ml-2 self-start pointer-coarse:ml-0"
           />
         }
       >

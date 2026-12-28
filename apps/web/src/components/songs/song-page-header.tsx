@@ -1,10 +1,8 @@
 import { planningCenterSongUrl } from "@pcobooster/planning-center-models/song-detail";
-import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { OpenInPlanningCenter } from "@/components/open-in-planning-center";
 import { PageTitle } from "@/components/page-title";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { HoverLabel } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const SongPageHeaderSkeleton = () => (
@@ -57,27 +55,7 @@ export const SongPageHeader = ({
     )}
     <div className="flex shrink-0 items-center gap-2">
       {action}
-      <HoverLabel
-        label="Open in Planning Center"
-        side="bottom"
-        align="end"
-        sideOffset={8}
-        trigger={
-          <a
-            href={planningCenterSongUrl(songId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open in Planning Center"
-            className={buttonVariants({
-              variant: "outline",
-              size: "icon-sm",
-              className: "shrink-0",
-            })}
-          />
-        }
-      >
-        <ExternalLink className="size-4" aria-hidden />
-      </HoverLabel>
+      <OpenInPlanningCenter href={planningCenterSongUrl(songId)} />
     </div>
   </header>
 );

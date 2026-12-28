@@ -124,9 +124,7 @@ const PositionRow = ({
   const isEmpty = people.length === 0;
   return (
     <View>
-      {separated ? (
-        <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-      ) : null}
+      {separated ? <Hairline inset={Spacing.lg} /> : null}
       <Pressable
         accessibilityLabel={`${name}, ${depthText}`}
         accessibilityRole={isEmpty ? "text" : "button"}
@@ -329,9 +327,7 @@ const TeamChoice = ({
       <CardHeader title="Choose a team" />
       {shown.map((team, index) => (
         <View key={team.id}>
-          {index === 0 ? null : (
-            <Hairline color={colors.hairlineSubtle} inset={Spacing.lg} />
-          )}
+          {index === 0 ? null : <Hairline inset={Spacing.lg} />}
           <Pressable
             accessibilityRole="button"
             onPress={() => {

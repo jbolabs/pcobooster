@@ -21,6 +21,7 @@ import { useVisibleQuery as useQuery } from "../../app-shell/visible-queries";
 import { BottomActionBar } from "../../components/bottom-action-bar";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { fieldStyle } from "../../design/field";
 import { Spacing } from "../../design/metrics";
 import { useToasts } from "../../lib/toasts";
 import { accessReview } from "./access-review";
@@ -58,13 +59,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceCanvas },
   content: { padding: Spacing.lg, gap: Spacing.lg },
   editor: {
-    minHeight: 200,
+    ...fieldStyle,
     backgroundColor: colors.surfaceCard,
-    color: colors.ink,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderRadius: 12,
-    fontSize: 17,
+    minHeight: 200,
   },
   note: { paddingHorizontal: Spacing.lg },
   fact: { padding: Spacing.lg, gap: Spacing.sm },

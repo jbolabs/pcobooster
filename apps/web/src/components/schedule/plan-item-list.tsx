@@ -149,7 +149,7 @@ const HardKeyChange = ({
   handlers: PlanItemRowHandlers;
 }) =>
   transition === null || transition.level === "smooth" ? null : (
-    <span className="pointer-events-auto -ml-2.5 self-start pointer-coarse:-ml-3">
+    <span className="pointer-events-auto -ml-2 self-start pointer-coarse:-ml-3">
       <KeyTransitionPopover
         labeled
         transition={transition}
@@ -371,7 +371,7 @@ const rowSurfaceClassName = (
 };
 
 /** A row without controls keeps the space they left at its edges. */
-const readPadding = (isHeader: boolean) => (isHeader ? "px-3" : "pr-3");
+const readPadding = (isHeader: boolean) => (isHeader ? "px-3.5" : "pr-1.5");
 
 /**
  * One run sheet row, laid out like Planning Center's order (grip, length, title and
@@ -490,7 +490,10 @@ export const PlanItemRow = ({
           {timingLabels.map((label) => (
             <span
               key={label}
-              className="text-muted-foreground pointer-events-none pl-2.75 text-xs leading-tight whitespace-nowrap tabular-nums"
+              className={cn(
+                "text-muted-foreground pointer-events-none text-xs leading-tight whitespace-nowrap tabular-nums",
+                canEdit ? "pl-2 pointer-coarse:pl-3" : "pl-3.5"
+              )}
             >
               {label}
             </span>
