@@ -27,12 +27,12 @@
   "dependencies": {
     "@pcobooster/contracts": "workspace:*",
     "@pcobooster/planning-center-models": "workspace:*",
-    "@tanstack/query-core": "5.104.3",
+    "@tanstack/query-core": "5.108.9",
     "effect": "4.2.2"
   },
   "devDependencies": {
     "@pcobooster/config": "workspace:*",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
