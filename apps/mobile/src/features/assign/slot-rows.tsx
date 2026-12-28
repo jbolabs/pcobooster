@@ -6,6 +6,7 @@ import { Glyph } from "../../components/glyph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel } from "../../design/status";
 import {
   canAddSlot,
@@ -21,8 +22,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 16,
-    paddingVertical: 14,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   circle: {
     width: 40,

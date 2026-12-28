@@ -72,14 +72,11 @@ export const AgendaMonthCard = ({
     <SurfaceCard padding="none" style={styles.card}>
       {month.days.map((day, dayIndex) => (
         <Fragment key={day.dayKey}>
-          {dayIndex > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+          {dayIndex > 0 ? <Hairline /> : null}
           {day.rows.map((row, index) => (
             <Fragment key={row.planId}>
               {index > 0 ? (
-                <Hairline
-                  color={colors.hairlineSubtle}
-                  inset={Spacing.lg + dayWidth + Spacing.lg}
-                />
+                <Hairline inset={Spacing.lg + dayWidth + Spacing.lg} />
               ) : null}
               <AgendaPlanRow
                 mine={partIn(row.planId, plansToAnswer, myPlanIds)}

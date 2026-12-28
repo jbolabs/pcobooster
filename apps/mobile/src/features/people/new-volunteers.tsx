@@ -117,9 +117,7 @@ const VolunteerRow = ({
     .join(SEPARATOR);
   return (
     <View style={selected ? styles.highlighted : null}>
-      {separated ? (
-        <Hairline color={colors.hairlineSubtle} inset={AVATAR_INSET} />
-      ) : null}
+      {separated ? <Hairline inset={AVATAR_INSET} /> : null}
       <View
         key={largeText ? "stacked" : "beside"}
         style={[styles.row, largeText ? styles.rowStacked : null]}

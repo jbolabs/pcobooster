@@ -468,7 +468,7 @@ const StageBody = ({
   }
   if (chart.loading && stage.chosen === null) {
     return (
-      <div className="p-4">
+      <div className="p-3.5">
         <ChartSkeleton />
       </div>
     );
@@ -480,7 +480,7 @@ const StageBody = ({
   ) {
     return (
       <PageScrollArea contained>
-        <div className="p-4 md:pb-0">
+        <div className="p-3.5 md:pb-0">
           <TextChart
             arrangement={chart.arrangement}
             item={item}
@@ -508,7 +508,7 @@ const StageBody = ({
     );
   }
   return (
-    <div className="flex flex-1 flex-col p-4">
+    <div className="flex flex-1 flex-col p-3.5">
       {planFiles.loading ? (
         <ChartSkeleton />
       ) : (

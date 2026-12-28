@@ -19,6 +19,7 @@ import { Hairline } from "../../../components/hairline";
 import { SurfaceCard } from "../../../components/surface-card";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
+import { Spacing } from "../../../design/metrics";
 import { useAccessibilityTextSize } from "../../../design/text-size";
 import { useClock, useOrgTimeZone } from "../../../lib/environment";
 import { useOfferUndo } from "../../../lib/undo";
@@ -132,7 +133,7 @@ export const PlanTimes = ({ ids }: { ids: PlanIds }) => {
             {day.times.map((time, index) => (
               <View key={time.id}>
                 {index === 0 && (day.times.length < 2 || largeText) ? null : (
-                  <Hairline inset={16} trailing={16} />
+                  <Hairline inset={Spacing.lg} />
                 )}
                 <TimeRow
                   time={time}

@@ -12,6 +12,7 @@ import {
   noOverlaySectionBorderRule,
   noPopoverContentPaddingRule,
   noFadedBorderRule,
+  noHandMadeCardRule,
   noTransitionColorsRule,
   noAnimateSpinRule,
   preferSharedControlsRule,
@@ -250,6 +251,32 @@ ruleTester.run(
         name: "conditional class inside cn",
         code: `<Icon className={cn("size-4", busy && "animate-spin")} />`,
         errors: [{ messageId: "animateSpin" }],
+      },
+    ],
+  }
+);
+
+ruleTester.run(
+  "no-hand-made-card",
+  noHandMadeCardRule as Parameters<typeof ruleTester.run>[1],
+  {
+    valid: [
+      { name: "the surface alone", code: `<th className="bg-card sticky" />` },
+      {
+        name: "square corners",
+        code: `<td className="bg-card rounded-none" />`,
+      },
+      {
+        name: "the shared primitive",
+        code: `cva("bg-card rounded-xl")`,
+        filename: "/repo/apps/web/src/components/ui/panel.tsx",
+      },
+    ],
+    invalid: [
+      {
+        name: "a rounded card",
+        code: `<div className="bg-card border-hairline rounded-xl border" />`,
+        errors: [{ messageId: "handMadeCard" }],
       },
     ],
   }

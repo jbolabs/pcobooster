@@ -101,7 +101,9 @@ const PositionRow = ({
         ))}
       </ul>
       {addButton === null ? null : (
-        <div className="-my-1.5 shrink-0 pointer-coarse:my-0">{addButton}</div>
+        <div className="-my-1.5 -mr-2 shrink-0 pointer-coarse:my-0 pointer-coarse:mr-0">
+          {addButton}
+        </div>
       )}
     </div>
   </li>

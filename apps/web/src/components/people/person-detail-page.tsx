@@ -2,10 +2,10 @@ import { NotFound } from "@pcobooster/contracts/faults/not-found";
 import type { PeopleDashboardPerson } from "@pcobooster/contracts/http/people-schemas";
 import { formatCalendarDayInTimeZone } from "@pcobooster/planning-center-models/calendar";
 import { planningCenterPersonUrl } from "@pcobooster/planning-center-models/planning-center-person-url";
-import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { LoadErrorAlert, LoadErrorPage } from "@/components/load-error";
+import { OpenInPlanningCenter } from "@/components/open-in-planning-center";
 import { PageShell } from "@/components/page-shell";
 import { PageTitle } from "@/components/page-title";
 import { PersonDetailBody } from "@/components/people/detail-body";
@@ -23,7 +23,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { HoverLabel } from "@/components/ui/hover-card";
 import { LoadingBar } from "@/components/ui/loading-bar";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
 import {
@@ -36,30 +35,6 @@ import { currentDate } from "@/lib/clock";
 import { rememberRecentPerson } from "@/lib/recent-people";
 import { ReplayMask } from "@/lib/replay-mask";
 import { describeTeamLoad, personSignals } from "@/lib/team-health";
-
-const PlanningCenterPersonLink = ({ personId }: { personId: string }) => (
-  <HoverLabel
-    label="Open in Planning Center"
-    side="bottom"
-    align="end"
-    sideOffset={8}
-    trigger={
-      <a
-        href={planningCenterPersonUrl(personId)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Open in Planning Center"
-        className={buttonVariants({
-          variant: "outline",
-          size: "icon-sm",
-          className: "shrink-0 max-md:size-9 max-md:rounded-full",
-        })}
-      />
-    }
-  >
-    <ExternalLink className="size-4" aria-hidden />
-  </HoverLabel>
-);
 
 const PersonHeading = ({
   person,
@@ -88,7 +63,7 @@ const PersonHeading = ({
   );
 };
 
-const OpenInPlanningCenter = ({ personId }: { personId: string }) => (
+const PlanningCenterButton = ({ personId }: { personId: string }) => (
   <a
     href={planningCenterPersonUrl(personId)}
     target="_blank"
@@ -112,7 +87,7 @@ const NotInServices = ({ personId }: { personId: string }) => (
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <OpenInPlanningCenter personId={personId} />
+        <PlanningCenterButton personId={personId} />
       </EmptyContent>
     </Empty>
   </PageShell>
@@ -139,7 +114,7 @@ const PersonLoadError = ({
       error={error}
       retrying={retrying}
       onRetry={onRetry}
-      action={<OpenInPlanningCenter personId={personId} />}
+      action={<PlanningCenterButton personId={personId} />}
     />
   </PageShell>
 );
@@ -190,7 +165,7 @@ export const PersonDetailPage = ({
         <header className="flex shrink-0 items-center justify-between gap-3">
           <PersonHeaderSkeleton />
           <div className="ml-auto shrink-0">
-            <PlanningCenterPersonLink personId={personId} />
+            <OpenInPlanningCenter href={planningCenterPersonUrl(personId)} />
           </div>
         </header>
         <PersonDetailBodySkeleton />
@@ -221,7 +196,7 @@ export const PersonDetailPage = ({
               blockouts={blockouts}
               className="max-md:hidden"
             />
-            <PlanningCenterPersonLink personId={personId} />
+            <OpenInPlanningCenter href={planningCenterPersonUrl(personId)} />
           </div>
         </div>
         {/* On its own row on phones, so the name keeps its room. */}

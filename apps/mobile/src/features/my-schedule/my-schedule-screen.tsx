@@ -171,7 +171,7 @@ const Entries = ({
   };
   return services.map(({ service: entry, positions }, index) => (
     <Fragment key={entry.id}>
-      {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+      {index > 0 ? <Hairline /> : null}
       <ScheduleEntryRow
         service={entry}
         positions={positions}
@@ -394,7 +394,7 @@ export const MyScheduleScreen = () => {
             />
             {listed.length === upcoming.length ? null : (
               <>
-                <Hairline color={colors.hairlineSubtle} />
+                <Hairline />
                 <View style={styles.footer}>
                   <PillButton
                     kind="secondary"
@@ -483,7 +483,7 @@ export const MyScheduleScreen = () => {
           <Section count={model.blockouts.length} title="Blocked">
             {model.blockouts.map((blockout, index) => (
               <Fragment key={blockout.id}>
-                {index > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+                {index > 0 ? <Hairline /> : null}
                 <BlockoutRow
                   blockout={blockout}
                   onUnblock={() => {

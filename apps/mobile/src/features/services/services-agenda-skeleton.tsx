@@ -4,7 +4,6 @@ import { StyleSheet, View } from "react-native";
 import { Hairline } from "../../components/hairline";
 import { Skeleton } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
-import { colors } from "../../design/colors";
 import { Metrics, Spacing } from "../../design/metrics";
 
 /** Placeholder days and their rows (the web's `PlanAgendaSkeleton`). */
@@ -53,7 +52,7 @@ export const ServicesAgendaSkeleton = () => (
     <SurfaceCard padding="none" style={styles.card}>
       {PLACEHOLDER_DAYS.map((day, dayIndex) => (
         <Fragment key={day.id}>
-          {dayIndex > 0 ? <Hairline color={colors.hairlineSubtle} /> : null}
+          {dayIndex > 0 ? <Hairline /> : null}
           <View style={styles.day}>
             <Skeleton
               height={14}

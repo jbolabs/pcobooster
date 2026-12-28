@@ -33,7 +33,6 @@ import { filled, isTemporary, openSlots, personStatus } from "./roster";
 
 const SYMBOL_WIDTH = 22;
 const PRESSED_OPACITY = 0.5;
-const LIST_SEPARATOR = tokenColor("hairline", 0.48);
 const styles = StyleSheet.create({
   fills: { flex: 1 },
   notify: {
@@ -372,9 +371,7 @@ const OpenRow = ({
   );
 };
 
-const PositionDivider = () => (
-  <Hairline inset={Spacing.lg} thickness={1} color={LIST_SEPARATOR} overlap />
-);
+const PositionDivider = () => <Hairline inset={Spacing.lg} />;
 
 /** One position with everyone on it, who said no, and what is still open. */
 const PositionSection = ({

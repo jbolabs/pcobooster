@@ -51,7 +51,7 @@ export const SongsDoneMark = ({ songs }: { songs: readonly SongDone[] }) => {
             type="button"
             variant="link"
             size="xs"
-            className="-mx-2.5 -my-2 pointer-coarse:-mx-3 pointer-coarse:-my-3"
+            className="-mx-2 -my-2 pointer-coarse:-mx-3 pointer-coarse:-my-3"
           />
         }
       >

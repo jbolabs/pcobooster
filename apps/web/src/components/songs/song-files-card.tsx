@@ -195,7 +195,7 @@ const FileDrop = ({
     >
       {children}
       {dragging ? (
-        <div className="bg-card absolute inset-0 flex gap-2 rounded-xl p-2">
+        <div className="bg-popover absolute inset-0 flex gap-2 rounded-xl p-2">
           {targets.map((target) => (
             <DropZone key={target.label} target={target} onAdd={onAdd} />
           ))}

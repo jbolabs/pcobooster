@@ -53,7 +53,7 @@ const NoteText = ({ note }: { note: SongNote }) => {
         <Button
           variant="link"
           size="xs"
-          className="-ml-2.5"
+          className="-ml-2 pointer-coarse:-ml-3"
           aria-expanded={expanded}
           onClick={() => {
             setExpanded((current) => !current);

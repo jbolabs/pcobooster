@@ -13,8 +13,8 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { PillButton } from "../../components/pill-button";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
-import { Metrics, Radius, Spacing } from "../../design/metrics";
-import { fontSize } from "../../design/typography";
+import { fieldStyle } from "../../design/field";
+import { Spacing } from "../../design/metrics";
 import type { MyScheduleEntry } from "./data";
 import { myScheduleTestIds } from "./routes";
 
@@ -24,13 +24,8 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   effects: { gap: Spacing.xxs },
   input: {
+    ...fieldStyle,
     backgroundColor: colors.surfaceMuted,
-    borderCurve: "continuous",
-    borderRadius: Radius.control,
-    color: colors.ink,
-    fontSize: fontSize("body"),
-    minHeight: Metrics.minimumTapTarget,
-    paddingHorizontal: Spacing.md,
   },
   panel: { gap: Spacing.md, paddingTop: Spacing.md },
 });

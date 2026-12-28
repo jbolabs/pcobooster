@@ -32,6 +32,7 @@ import { SkeletonRow } from "../../components/skeleton";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { fieldStyle } from "../../design/field";
 import { Spacing } from "../../design/metrics";
 import { useClock, useOrgTimeZone } from "../../lib/environment";
 import {
@@ -61,11 +62,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxxl,
   },
   input: {
-    color: colors.ink,
+    ...fieldStyle,
     backgroundColor: colors.surfaceCard,
-    padding: Spacing.md,
-    fontSize: 17,
-    borderRadius: 12,
   },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   section: { gap: Spacing.sm },

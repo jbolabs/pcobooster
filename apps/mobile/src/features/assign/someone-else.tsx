@@ -9,18 +9,16 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { SurfaceCard } from "../../components/surface-card";
 import { AppText } from "../../design/app-text";
 import { colors } from "../../design/colors";
+import { fieldStyle } from "../../design/field";
+import { Spacing } from "../../design/metrics";
 import { EditorSheet } from "../plan/editor-sheet";
 import { ReadStatus } from "../plan/read-status";
 import { assignReads } from "./reads";
 
 const styles = StyleSheet.create({
   input: {
-    color: colors.ink,
+    ...fieldStyle,
     backgroundColor: colors.surfaceSecondary,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 17,
   },
   row: {
     flexDirection: "row",
@@ -89,7 +87,7 @@ export const SomeoneElse = ({
         <SurfaceCard padding="none">
           {people.map((person, index) => (
             <View key={person.id}>
-              {index === 0 ? null : <Hairline inset={16} trailing={16} />}
+              {index === 0 ? null : <Hairline inset={Spacing.lg} />}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Add ${person.fullName}`}

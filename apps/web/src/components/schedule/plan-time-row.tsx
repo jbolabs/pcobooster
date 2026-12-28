@@ -82,7 +82,7 @@ const PlanTimeReadRow = ({
           planPersonIds: edit.assignedPlanPersonIds,
         });
   return (
-    <li className="grid min-h-12 grid-cols-[18rem_minmax(0,1fr)_8rem_10rem] items-center gap-x-1 px-4.5 py-2.5 text-sm">
+    <li className="grid min-h-12 grid-cols-[18rem_minmax(0,1fr)_8rem_10rem] items-center gap-x-1 px-3.5 py-2.5 text-sm">
       <span className="flex flex-wrap gap-x-3 tabular-nums">
         {day === null ? null : (
           <span className="w-23 shrink-0 font-medium">{day}</span>
@@ -165,7 +165,7 @@ const PlanTimeRow = ({
     <li
       aria-label={name}
       aria-busy={saving}
-      className="grid grid-cols-[18rem_minmax(0,1fr)_8rem_10rem_auto] items-center gap-1 px-2 py-1.5"
+      className="grid grid-cols-[18rem_minmax(0,1fr)_8rem_10rem_auto] items-center gap-1 px-1.5 py-1.5"
     >
       <PlanTimeRangePopoverEditor
         idPrefix={`plan-time-${planTimeId}-range`}

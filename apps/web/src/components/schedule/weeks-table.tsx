@@ -17,6 +17,7 @@ import {
 import { WeeksTeam } from "@/components/schedule/weeks-team";
 import { WeeksUnanswered } from "@/components/schedule/weeks-unanswered";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Panel } from "@/components/ui/panel";
 import { useFoldedTeams } from "@/hooks/use-folded-teams";
 import { useGridArrowKeys } from "@/hooks/use-grid-arrow-keys";
 import { useOrganizationTimeZone } from "@/hooks/use-organization-timezone";
@@ -140,7 +141,7 @@ export const WeeksTable = ({
             weeks={weeks}
             disabled={fill?.reviewing === true}
           >
-            <div className="bg-card border-hairline w-fit overflow-clip rounded-xl border">
+            <Panel variant="grid" render={<div />}>
               <table
                 ref={tableRef}
                 // Focus moved by key stops clear of the pinned dates and names.
@@ -221,7 +222,7 @@ export const WeeksTable = ({
                 )}
                 <NoWeekPositions weeks={shown} />
               </table>
-            </div>
+            </Panel>
           </WeeksDrag>
         </ShownWeeksContext>
       )}

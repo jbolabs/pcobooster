@@ -61,6 +61,14 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       {
+        // Unfilled at rest, so what people see is the label: 8px of padding and edge around it
+        // on every size, which `-ml-2` or `-mr-2` takes back to line it up with a column.
+        variant: ["ghost", "ghost-destructive", "link", "value"],
+        size: ["xs", "sm", "default"],
+        class:
+          "pointer-fine:px-1.75 pointer-fine:has-data-[icon=inline-end]:pr-1.75 pointer-fine:has-data-[icon=inline-start]:pl-1.75",
+      },
+      {
         variant: "input",
         size: "default",
         // The text size and inset of the inputs and selects it sits among.

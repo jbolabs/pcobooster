@@ -137,9 +137,7 @@ export const PersonListRow = ({
     days === undefined ? "" : `Tiredness ${describePersonTiredness(days)}`;
   return (
     <View>
-      {separated ? (
-        <Hairline color={colors.hairlineSubtle} inset={AVATAR_INSET} />
-      ) : null}
+      {separated ? <Hairline inset={AVATAR_INSET} /> : null}
       <Pressable
         accessibilityHint="Shows their serving, month, and blockouts"
         accessibilityLabel={[person.name, roles, line, tiredness]

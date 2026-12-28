@@ -13,6 +13,7 @@ import { Glyph } from "../../components/glyph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { AppText } from "../../design/app-text";
 import { colors, tokenColor } from "../../design/colors";
+import { Spacing } from "../../design/metrics";
 import { scheduleStatusLabel, toneColors } from "../../design/status";
 import { useAccessibilityTextSize } from "../../design/text-size";
 import { unbroken } from "../../lib/unbroken";
@@ -24,7 +25,7 @@ import type {
 import type { SongsDone } from "./use-songs-done";
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 16, paddingVertical: 14 },
+  row: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   main: { flexDirection: "row", alignItems: "center", gap: 12 },
   mainStacked: { alignItems: "stretch", flexDirection: "column", gap: 12 },
   controls: {

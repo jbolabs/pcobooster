@@ -291,13 +291,7 @@ const DeviceAccounts = () => {
     <AccountSection footer={footer} title="On this device">
       {session.accounts.map((account, index) => (
         <Fragment key={account.userId}>
-          {index > 0 ? (
-            <Hairline
-              color={colors.hairlineSubtle}
-              inset={ROW_DIVIDER_INSET}
-              trailing={Spacing.lg}
-            />
-          ) : null}
+          {index > 0 ? <Hairline inset={ROW_DIVIDER_INSET} /> : null}
           <DeviceAccountRow
             account={account}
             isActive={account.userId === activeUserId}
@@ -326,11 +320,7 @@ const DeviceAccounts = () => {
       {session.accounts.length < MAX_DEVICE_ACCOUNTS ? (
         <>
           {session.accounts.length > 0 ? (
-            <Hairline
-              color={colors.hairlineSubtle}
-              inset={ROW_DIVIDER_INSET}
-              trailing={Spacing.lg}
-            />
+            <Hairline inset={ROW_DIVIDER_INSET} />
           ) : null}
           <AccountRow
             disabled={session.signInActivity.kind !== "idle"}

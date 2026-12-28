@@ -18,6 +18,7 @@ import { EmptyState } from "../../../components/empty-state";
 import { KeyBadge } from "../../../components/key-badge";
 import { AppText } from "../../../design/app-text";
 import { colors } from "../../../design/colors";
+import { fieldStyle } from "../../../design/field";
 import { Spacing } from "../../../design/metrics";
 import { useClock } from "../../../lib/environment";
 import type { PlanContentWriter } from "../content-writes";
@@ -350,14 +351,7 @@ export const SongPalette = ({
         accessibilityLabel="Search songs"
         testID="song-search-field"
         placeholder="Search songs"
-        style={{
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          borderRadius: 12,
-          color: colors.ink,
-          backgroundColor: colors.surfaceSecondary,
-          fontSize: 17,
-        }}
+        style={{ ...fieldStyle, backgroundColor: colors.surfaceSecondary }}
         value={query}
         onChangeText={setQuery}
       />

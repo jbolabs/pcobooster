@@ -278,7 +278,7 @@ export const WeeksTeamHeading = ({
             <ChevronDown
               aria-hidden
               className={cn(
-                "text-muted-foreground -mr-2 -ml-1 size-3 shrink-0 opacity-60",
+                "text-muted-foreground -mr-2.5 -ml-1 size-3 shrink-0 opacity-60",
                 folded && "-rotate-90"
               )}
             />

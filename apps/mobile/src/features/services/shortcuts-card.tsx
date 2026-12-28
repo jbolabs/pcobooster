@@ -97,10 +97,7 @@ export const ShortcutsCard = ({
         />
       )}
       {mySchedule === null || weeksServiceTypeId === undefined ? null : (
-        <Hairline
-          color={colors.hairlineSubtle}
-          inset={Spacing.lg + ICON_WIDTH + Spacing.md}
-        />
+        <Hairline inset={Spacing.lg + ICON_WIDTH + Spacing.md} />
       )}
       {weeksServiceTypeId === undefined ? null : (
         <Shortcut

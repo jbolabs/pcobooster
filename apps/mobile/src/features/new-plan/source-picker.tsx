@@ -8,7 +8,8 @@ import {
 import { initialWindowMetrics } from "react-native-safe-area-context";
 
 import { colors } from "../../design/colors";
-import { Radius, Spacing } from "../../design/metrics";
+import { fieldStyle } from "../../design/field";
+import { Spacing } from "../../design/metrics";
 import type { PlanSource } from "./source";
 import { SourceList } from "./source-list";
 import type { PlanSources } from "./use-plan-sources";
@@ -20,13 +21,8 @@ const styles = StyleSheet.create({
   content: { gap: Spacing.xl, padding: Spacing.lg },
   root: { backgroundColor: colors.surfaceCanvas, flex: 1 },
   search: {
+    ...fieldStyle,
     backgroundColor: colors.surfaceSecondary,
-    borderCurve: "continuous",
-    borderRadius: Radius.control,
-    color: colors.ink,
-    fontSize: 17,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
   },
 });
 
