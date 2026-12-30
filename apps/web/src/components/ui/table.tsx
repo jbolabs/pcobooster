@@ -48,11 +48,12 @@ const TableFooter = ({
   />
 );
 
+/** Its first cell paints the row's hover; a row's own `::before` would count as another cell. */
 const TableRow = ({ className, ...props }: React.ComponentProps<"tr">) => (
   <tr
     data-slot="table-row"
     className={cn(
-      "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted border-hairline border-b",
+      "group/table-row border-hairline relative isolate border-b",
       className
     )}
     {...props}
@@ -75,6 +76,8 @@ const TableCell = ({ className, ...props }: React.ComponentProps<"td">) => (
     data-slot="table-cell"
     className={cn(
       "p-3 align-middle whitespace-nowrap first:pl-3.5 last:pr-3.5 [&:has([role=checkbox])]:pr-0",
+      "first:before:pointer-events-none first:before:absolute first:before:inset-1 first:before:-z-1 first:before:rounded-lg",
+      "group-hover/table-row:first:before:bg-muted group-has-aria-expanded/table-row:first:before:bg-muted group-data-[state=selected]/table-row:first:before:bg-muted",
       className
     )}
     {...props}

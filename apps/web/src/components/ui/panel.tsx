@@ -32,8 +32,8 @@ const panelVariants = cva(
 
 /**
  * A titled block of rows on a page, such as a lineup team. The panel
- * clips its own corners, so headers and rows inside never round themselves; rows sit inset
- * (`PanelRows`), so their hover and selection keep their own rounded corners.
+ * clips its own corners, so headers and rows inside never round themselves. What a row shows on
+ * hover or selection is a rounded shape inside it: `row-fill`, or rows inset with `PanelRows`.
  */
 const Panel = ({
   className,
@@ -101,7 +101,7 @@ const PanelHeadingTrigger = ({
     render,
     props: {
       className:
-        "outline-none after:absolute after:inset-0 after:rounded-t-xl in-[[data-slot=panel-header]:only-child]:after:rounded-b-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+        "outline-none after:absolute after:inset-1 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
       children,
     },
   });
@@ -125,7 +125,8 @@ const PanelHeading = ({
   <PanelHeader
     className={cn(
       "flex-wrap",
-      opens !== undefined && "hover:bg-muted active:bg-muted relative"
+      opens !== undefined &&
+        "row-fill hover:before:bg-muted active:before:bg-muted relative"
     )}
   >
     <div className="flex min-w-min flex-1 items-center gap-2 pl-2">
@@ -212,7 +213,7 @@ const PanelRows = ({
     props: mergeProps<"div">(
       {
         className: cn(
-          "data-active:bg-status-info/10 flex min-w-0 flex-col px-1.5 py-1.5",
+          "row-fill data-active:before:bg-status-info/10 relative flex min-w-0 flex-col px-1.5 py-1.5",
           className
         ),
       },

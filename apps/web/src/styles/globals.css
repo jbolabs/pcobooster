@@ -160,6 +160,49 @@
   }
 }
 
+/*
+ * A row's hover, press and selection color, painted as a rounded shape just inside the row so it
+ * never runs into the card's edge or the lines between rows. Color it with `before:bg-*`; the row
+ * itself is `relative`.
+ */
+@utility row-fill {
+  isolation: isolate;
+
+  &::before {
+    position: absolute;
+    inset: --spacing(1);
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* The same shape across the cells of a table whose pinned columns cover the ones behind them. */
+@utility row-fill-cell {
+  isolation: isolate;
+
+  &::before {
+    position: absolute;
+    inset: --spacing(1) 0;
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+  }
+
+  &:first-child::before {
+    left: --spacing(1);
+    border-start-start-radius: var(--radius-lg);
+    border-end-start-radius: var(--radius-lg);
+  }
+
+  &:last-child::before {
+    right: --spacing(1);
+    border-start-end-radius: var(--radius-lg);
+    border-end-end-radius: var(--radius-lg);
+  }
+}
+
 /* The name of a card, a dialog or a section of a page. */
 @utility type-title {
   font-size: 0.9375rem;

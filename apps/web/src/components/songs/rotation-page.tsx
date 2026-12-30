@@ -26,10 +26,12 @@ import { currentDate } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 
 const cellClassName =
-  "border-hairline group-hover/row:bg-muted h-11 border-t text-sm";
-const dateClassName = `${rotationDateWidth} px-2 text-left max-md:hidden`;
+  "row-fill-cell border-hairline group-hover/row:before:bg-muted h-11 border-t text-sm";
+const dateClassName = `${rotationDateWidth} relative px-2 text-left max-md:hidden`;
 /** Sticks beside the song's name, `rotationSongWidth` in. */
-const playedClassName = `${rotationDateWidth} bg-card z-10 px-2.5 text-right md:sticky md:left-56`;
+const playedClassName = `${rotationDateWidth} bg-card relative z-10 px-2.5 text-right md:sticky md:left-56`;
+/** Phones hide the dates, so the row's fill ends on an earlier cell. */
+const phoneRowEndClassName = "max-md:before:right-1 max-md:before:rounded-r-lg";
 /** Stays in view while its services scroll under the pinned columns. */
 const groupLabelClassName = "sticky left-74 inline-block whitespace-nowrap";
 /** The first service already held, set off from the ones ahead. */
@@ -192,12 +194,23 @@ const RotationTable = ({
                 </span>
               </th>
               <td
-                className={cn(cellClassName, playedClassName, "max-md:px-3.5")}
+                className={cn(
+                  cellClassName,
+                  playedClassName,
+                  "max-md:px-3.5",
+                  addTo === null && phoneRowEndClassName
+                )}
               >
                 {row.playedCount}
               </td>
               {addTo === null ? null : (
-                <td className={cn(cellClassName, "pr-2 md:hidden")}>
+                <td
+                  className={cn(
+                    cellClassName,
+                    phoneRowEndClassName,
+                    "relative pr-2 md:hidden"
+                  )}
+                >
                   <AddSongFromList
                     song={{ id: row.songId, title: row.title, author: "" }}
                     serviceTypes={[addTo]}
