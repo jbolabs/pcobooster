@@ -115,7 +115,7 @@ export const ChartLookSheet = ({
             </Field>
           )}
           {textSize === null ? null : (
-            <div className="flex items-center justify-between">
+            <div className="label-inset-field flex items-center justify-between">
               <FieldTitle>Text size</FieldTitle>
               {textSize}
             </div>

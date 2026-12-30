@@ -101,7 +101,10 @@ const DeclinePopover = ({
             onDecline(reason.trim() || undefined, blocking ?? undefined);
           }}
         >
-          <label htmlFor={reasonId} className="text-sm font-medium">
+          <label
+            htmlFor={reasonId}
+            className="label-inset-field text-sm font-medium"
+          >
             Reason
           </label>
           <Input

@@ -14,6 +14,8 @@
   line-height: 1.4;
   text-align: left;
   color-scheme: light;
+  /* A label over a card starts a third of the card's corner in. */
+  --label-inset-card: calc((var(--radius) + 4px) / 3);
   /* The product's line between rows, and the ring and shadow around its panels. */
   --hairline: color-mix(in oklab, var(--border) 60%, transparent);
   --panel-shadow:
@@ -716,6 +718,7 @@
   display: flex;
   gap: 8px;
   margin: 0;
+  padding-inline-start: var(--label-inset-card);
   font-size: 13px;
   font-weight: 500;
   color: var(--muted-foreground);
@@ -1558,6 +1561,7 @@
   gap: 8px;
 }
 .agenda h3 {
+  padding-inline-start: var(--label-inset-card);
   font-size: 14px;
   font-weight: 500;
 }
@@ -2241,6 +2245,7 @@
   gap: 6px;
 }
 .practice-head > div {
+  padding-inline-start: var(--label-inset-card);
   display: flex;
   flex: 1;
   align-items: baseline;

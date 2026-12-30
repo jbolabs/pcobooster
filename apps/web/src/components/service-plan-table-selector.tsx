@@ -354,7 +354,7 @@ const PlanMonths = ({
     (month, index) => (
       <section key={month.heading} aria-label={month.heading}>
         <div className="bg-background sticky top-[var(--plan-list-sticky-offset,0px)] z-[5] -mx-4 flex items-center justify-between gap-3 px-4 pt-3 pb-2 md:top-0 md:mx-0 md:px-0">
-          <h2 className="text-foreground text-sm font-medium">
+          <h2 className="text-foreground label-inset-card text-sm font-medium">
             {month.heading}
           </h2>
           {index === 0 ? <RequestsToAnswer count={requestsToAnswer} /> : null}

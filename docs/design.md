@@ -33,6 +33,7 @@ Icons come from `@pcobooster/ui/icons`: one set (Hugeicons), one line width at e
 | Between cards | 12px | the page’s `gap-3` |
 | Card edge | The panel’s own faint ring. Lines inside are `hairline` | `ui/panel.tsx` |
 | Corners | 14px cards, alerts and loading blocks; buttons and tabs are pills | `ui/*` |
+| Label over a rounded box | In from the box’s edge by a third of its corner: `label-inset-card` over a card, `label-inset-field` over a field (`Field` does it for you). Page titles stay at the edge | `styles/globals.css`, `Field` |
 | Row hover | `row-fill`: a rounded shape 4px inside the row, never square to the card’s edge. The same for press, selection and focus | `Item`, `styles/globals.css` |
 | Quiet button | 8px beside the words; `-ml-2` or `-mr-2` lines them up with text | `ui/button-variants.ts` |
 | The rest of a long list | `PanelMore`: a full row, “Show all 12 songs”, then “Show less” | `ui/panel.tsx` |

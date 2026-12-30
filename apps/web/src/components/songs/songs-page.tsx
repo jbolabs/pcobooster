@@ -627,7 +627,9 @@ export const SongsPage = ({
 
       {recentShown.length > 0 ? (
         <section className="flex flex-col gap-1.5" aria-label="Recently opened">
-          <h2 className="text-sm font-medium">Recently opened</h2>
+          <h2 className="label-inset-card text-sm font-medium">
+            Recently opened
+          </h2>
           <SongRows
             rows={recentShown.map(recentRow)}
             addTo={addTo}

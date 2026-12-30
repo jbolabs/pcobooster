@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { InlineRetry } from "@/components/inline-retry";
 import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Item,
@@ -14,7 +15,6 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -59,8 +59,8 @@ const TextField = ({
 }) => {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
         autoFocus={autoFocus}
@@ -71,7 +71,7 @@ const TextField = ({
           onChange(event.target.value);
         }}
       />
-    </div>
+    </Field>
   );
 };
 
