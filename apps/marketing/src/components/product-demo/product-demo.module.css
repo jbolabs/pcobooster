@@ -240,8 +240,25 @@
 .roster {
   border-top: 1px solid var(--hairline);
 }
+/* Like the product's `row-fill`: a row's hover and selection, rounded just inside the row. */
+.roster-position,
+.candidate,
+.plan-row {
+  position: relative;
+}
+.roster-position::before,
+.candidate::before,
+.plan-row::before {
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  border-radius: var(--radius);
+}
 /* The position on the left, everyone on it on the right. */
 .roster-position {
+  isolation: isolate;
   display: grid;
   grid-template-columns: 2fr 3fr;
   align-items: start;
@@ -250,7 +267,7 @@
 .roster-position + .roster-position {
   border-top: 1px solid var(--hairline);
 }
-.roster-position[data-active] {
+.roster-position[data-active]::before {
   background: var(--muted);
 }
 .roster-people {
@@ -350,9 +367,6 @@
   border-radius: calc(var(--radius) + 4px);
   background: var(--card);
   box-shadow: var(--panel-shadow);
-}
-.candidate {
-  position: relative;
 }
 .candidate-main {
   display: grid;
@@ -661,8 +675,12 @@
   border-top: 1px solid var(--hairline);
 }
 @media (hover: hover) and (pointer: fine) {
+  /* Raised, so its hover card stays above the rows below. */
   .candidate:hover {
-    background: color-mix(in oklab, var(--muted) 30%, transparent);
+    z-index: 1;
+  }
+  .candidate:hover::before {
+    background: color-mix(in oklab, var(--muted) 60%, transparent);
   }
 }
 .candidate-name {
@@ -1138,7 +1156,6 @@
   box-shadow: var(--panel-shadow);
 }
 .plan-row {
-  position: relative;
   isolation: isolate;
   display: flex;
   align-items: stretch;
@@ -1169,15 +1186,11 @@
   min-height: 36px;
   background: color-mix(in oklab, var(--background) 80%, var(--card));
 }
-.plan-row[data-selected] {
+.plan-row[data-selected]::before {
   background: var(--muted);
 }
 @media (hover: hover) and (pointer: fine) {
-  .plan-row:hover {
-    background: color-mix(in oklab, var(--muted) 60%, transparent);
-  }
-  .plan-row[data-kind="header"]:hover,
-  .plan-row[data-selected]:hover {
+  .plan-row:hover::before {
     background: var(--muted);
   }
 }
