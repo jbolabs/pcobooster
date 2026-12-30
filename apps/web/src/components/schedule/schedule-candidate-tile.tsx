@@ -486,7 +486,7 @@ export const ScheduleCandidateTile = ({
     : [];
 
   return (
-    <article className="group/row hover:bg-muted/30 relative flex flex-wrap items-center px-4 py-2.5 @2xl/people:min-h-15 @2xl/people:flex-nowrap @2xl/people:gap-4 @2xl/people:py-0">
+    <article className="group/row row-fill hover:before:bg-muted/60 relative flex flex-wrap items-center px-4 py-2.5 @2xl/people:min-h-15 @2xl/people:flex-nowrap @2xl/people:gap-4 @2xl/people:py-0">
       <div className="flex min-w-0 flex-1 items-center gap-2.5 max-[19rem]:basis-full @2xl/people:order-1 @2xl/people:gap-3 @2xl/people:py-2">
         <ScheduleCandidateAvatar
           person={person}

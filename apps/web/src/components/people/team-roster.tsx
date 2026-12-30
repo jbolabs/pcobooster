@@ -200,7 +200,7 @@ const WideRow = ({
             {...listRowProps}
             to="/people/$personId"
             params={{ personId: person.id }}
-            className="focus-visible:outline-ring block w-full truncate text-left text-sm font-medium after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="after:ring-ring/50 block w-full truncate text-left text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:inset-1 focus-visible:after:ring-2"
           >
             <ReplayMask>{person.name}</ReplayMask>
           </Link>

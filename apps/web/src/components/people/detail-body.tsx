@@ -89,7 +89,7 @@ const CommitmentList = ({
       {monthDays.map((entry) => (
         <li
           key={`${entry.day}:${entry.kind}:${entry.positionName ?? ""}:${entry.serviceTypeName ?? ""}:${entry.status ?? ""}`}
-          className="has-[a]:active:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 py-2.5"
+          className="row-fill has-[a]:active:before:bg-muted relative flex min-h-11 items-center gap-3 px-3.5 py-2.5"
         >
           <span className="text-muted-foreground w-12 shrink-0 text-xs tabular-nums">
             {formatWeekday(month, entry.day)}{" "}

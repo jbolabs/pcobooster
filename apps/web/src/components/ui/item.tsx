@@ -42,8 +42,8 @@ const itemListVariants = cva(
 );
 
 /**
- * A list of flush rows with the edge of a `Panel`. Rows drop their own radius so the list's
- * clipped corners are the only corners, and hover backgrounds follow its border.
+ * A list of flush rows with the edge of a `Panel`. Each row's fill
+ * and focus ring are a rounded shape just inside the row (`row-fill`).
  */
 const ItemList = ({
   className,
@@ -80,20 +80,20 @@ const ItemSeparator = ({
 );
 
 const itemVariants = cva(
-  "group/item focus-visible:border-ring focus-visible:ring-ring/50 [a]:hover:bg-muted [a]:active:bg-muted [button]:hover:bg-muted/60 [button]:active:bg-muted flex w-full flex-wrap items-center rounded-2xl border text-sm outline-none focus-visible:ring-[3px] in-data-[slot=item-list]:rounded-none [a]:select-none [button]:flex-nowrap [button]:text-left [button]:disabled:opacity-50",
+  "group/item row-fill before:ring-ring/50 focus-visible:border-ring focus-visible:ring-ring/50 [a]:hover:before:bg-muted [a]:active:before:bg-muted [button]:hover:before:bg-muted/60 [button]:active:before:bg-muted relative flex w-full flex-wrap items-center rounded-2xl border text-sm outline-none not-in-data-[slot=item-list]:before:-inset-px not-in-data-[slot=item-list]:before:rounded-[inherit] focus-visible:ring-[3px] in-data-[slot=item-list]:rounded-none in-data-[slot=item-list]:focus-visible:border-transparent in-data-[slot=item-list]:focus-visible:ring-0 in-data-[slot=item-list]:focus-visible:before:ring-2 [a]:select-none [button]:flex-nowrap [button]:text-left [button]:disabled:opacity-50",
   {
     variants: {
       variant: {
         default: "border-transparent",
         /** Rows inside a container that paints the hover and focus ring for the whole row. */
         plain:
-          "border-transparent focus-visible:border-transparent focus-visible:ring-0 [a]:hover:bg-transparent [a]:active:bg-transparent [button]:hover:bg-transparent [button]:active:bg-transparent",
+          "border-transparent before:hidden focus-visible:border-transparent focus-visible:ring-0",
         outline: "border-border dark:border-input dark:bg-card",
         muted:
           "bg-muted/50 dark:border-hairline dark:bg-secondary border-transparent",
         /** The row that's shown or chosen in a list of options, such as the current arrangement. */
         selected:
-          "bg-muted [a]:hover:bg-muted [button]:hover:bg-muted border-transparent font-medium",
+          "before:bg-muted [a]:hover:before:bg-muted [button]:hover:before:bg-muted border-transparent font-medium",
       },
       size: {
         default: "gap-3.5 px-4 py-3.5",
@@ -101,13 +101,21 @@ const itemVariants = cva(
         xs: "gap-2.5 px-3 py-2.5 in-data-[slot=dropdown-menu-content]:p-0 pointer-coarse:min-h-11",
         /** Dense rows inside cards, such as lineup positions and people. */
         row: "min-h-10 gap-2 rounded-lg px-1.75 py-1 pointer-coarse:min-h-11",
-        /** Rows that run edge to edge in a panel, which clips their corners. */
+        /** Rows that run edge to edge in a panel. Their fill and focus ring sit just inside. */
         flush:
-          "min-h-11 gap-3 rounded-none border-0 px-3.5 py-2 focus-visible:ring-inset",
+          "min-h-11 gap-3 rounded-none border-0 px-3.5 py-2 not-in-data-[slot=item-list]:before:inset-1 not-in-data-[slot=item-list]:before:rounded-lg focus-visible:ring-0 focus-visible:before:ring-2",
         /** A compact pill control inside a row, such as a candidate's fit score. Keeps its pill shape in lists. */
         pill: "min-h-10 gap-1 rounded-4xl px-1.5 py-1 in-data-[slot=item-list]:rounded-4xl pointer-coarse:min-h-11",
       },
     },
+    compoundVariants: [
+      {
+        variant: "muted",
+        size: "flush",
+        className:
+          "before:bg-muted/50 dark:before:bg-secondary bg-transparent dark:bg-transparent",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

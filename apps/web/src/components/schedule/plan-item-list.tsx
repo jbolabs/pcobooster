@@ -372,9 +372,11 @@ const rowSurfaceClassName = (
   highlighted: boolean
 ): string => {
   if (highlighted) {
-    return "bg-status-info/10";
+    return "before:bg-status-info/10";
   }
-  return isHeader ? "bg-muted/40 hover:bg-muted" : "hover:bg-muted/50";
+  return isHeader
+    ? "bg-muted/40 hover:before:bg-muted"
+    : "hover:before:bg-muted";
 };
 
 /** A row without controls keeps the space they left at its edges. */
@@ -422,7 +424,7 @@ export const PlanItemRow = ({
       data-plan-item-id={item.id}
       data-selected={selected}
       className={cn(
-        "group/plan-item stale-while-busy has-[[data-slot=item]:focus-visible]:ring-ring/50 @container/plan-item relative flex w-full items-stretch has-[[data-slot=item]:focus-visible]:ring-2 has-[[data-slot=item]:focus-visible]:ring-inset",
+        "group/plan-item stale-while-busy row-fill before:ring-ring/50 @container/plan-item relative flex w-full items-stretch has-[[data-slot=item]:focus-visible]:before:ring-2",
         isHeader ? "min-h-10" : "min-h-12",
         rowSurfaceClassName(isHeader, isDragged || selected)
       )}

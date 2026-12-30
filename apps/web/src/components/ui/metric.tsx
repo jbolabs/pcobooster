@@ -41,7 +41,7 @@ export const MetricButton = ({
   <button
     type="button"
     {...props}
-    className="can-hover:hover:bg-muted/60 active:bg-muted aria-expanded:bg-muted/60 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-start justify-between gap-2 px-3.5 py-3 text-left outline-hidden focus-visible:ring-3 focus-visible:ring-inset"
+    className="row-fill can-hover:hover:before:bg-muted/60 active:before:bg-muted aria-expanded:before:bg-muted/60 before:ring-ring/50 relative flex min-w-0 flex-1 items-start justify-between gap-2 px-3.5 py-3 text-left outline-hidden focus-visible:before:ring-2"
   >
     <span className="min-w-0">
       <span className="text-muted-foreground block text-xs">{label}</span>

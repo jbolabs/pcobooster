@@ -448,7 +448,7 @@ const PeopleMonthMatrix = ({
                   key={person.id}
                   className={cn(
                     matrixGridClassName,
-                    "group/matrix-row hover:bg-muted/50 w-full items-center text-left"
+                    "group/matrix-row row-fill hover:before:bg-muted/60 relative w-full items-center text-left"
                   )}
                 >
                   <div className="min-w-0">

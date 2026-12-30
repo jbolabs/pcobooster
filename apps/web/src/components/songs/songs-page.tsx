@@ -186,12 +186,12 @@ const SongRow = ({
   const never = row.dated && row.lastScheduled === null;
   const dateLabel = never ? "Never scheduled" : row.lastScheduled;
   return (
-    <li className="group/song flex items-center">
+    <li className="group/song row-fill hover:before:bg-muted has-[a:active]:before:bg-muted before:ring-ring/50 relative flex items-center has-[a:focus-visible]:before:ring-2">
       <Link
         {...listRowProps}
         to="/songs/$songId"
         params={{ songId: row.id }}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 active:bg-muted flex min-h-11 min-w-0 flex-1 items-center gap-4 px-3.5 py-2 outline-none"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-4 px-3.5 py-2 outline-none"
         {...getIntentProps(row.id)}
       >
         <span className="min-w-0 flex-1">

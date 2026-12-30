@@ -1100,13 +1100,13 @@ const flushListRowsRule = {
     type: "problem",
     docs: {
       description:
-        "Keep hover backgrounds of flush list rows on the list's border: rounded row lists use ItemList, and rows inside a rounded clip do not add their own radius.",
+        "Keep hover backgrounds of flush list rows just inside the list: rounded row lists use ItemList, and rows inside a rounded clip use row-fill instead of their own radius.",
     },
     messages: {
       useItemList:
-        "Rounded lists of divided rows should be `<ItemList>`. It clips the rows to its corners and squares `<Item>` rows, so hover backgrounds follow the list's border instead of drawing their own rounded shape.",
+        "Rounded lists of divided rows should be `<ItemList>`. It clips the rows to its corners and squares `<Item>` rows, whose hover is a rounded shape just inside the row (`row-fill`).",
       rowRadius:
-        "`<{{row}}>` paints a hover background with its own radius flush inside a rounded container, so the hover shape does not match the container's border. Drop the row's `rounded-*` and let the container clip it (use `<ItemList>` for row lists).",
+        "`<{{row}}>` paints a hover background with its own radius flush inside a rounded container, so the hover shape does not match the container's border. Drop the row's `rounded-*` and paint it with `row-fill` and `before:bg-*` (or use `<ItemList>` for row lists).",
     },
     schema: [],
   },
