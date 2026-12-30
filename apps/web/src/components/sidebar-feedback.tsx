@@ -64,7 +64,9 @@ export const SidebarFeedback = () => {
               void send();
             }}
           >
-            <PopoverTitle>Send feedback</PopoverTitle>
+            <div className="label-inset-field">
+              <PopoverTitle>Send feedback</PopoverTitle>
+            </div>
             <Textarea
               value={draft}
               onChange={(event) => {

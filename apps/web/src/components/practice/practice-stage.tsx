@@ -413,7 +413,7 @@ const StageTitle = ({
   const meta = songMeta(item);
   return (
     <header className="flex min-h-8 shrink-0 items-center gap-2 max-[19rem]:flex-wrap">
-      <div className="min-w-0 flex-1 max-[19rem]:basis-full">
+      <div className="label-inset-card min-w-0 flex-1 max-[19rem]:basis-full">
         <div className="flex items-baseline gap-2">
           <h2 className="truncate text-lg font-semibold tracking-tight">
             {item.title}

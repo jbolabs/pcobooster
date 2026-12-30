@@ -7,8 +7,8 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -141,22 +141,22 @@ export const ChordChartCreateDialog = ({
                 : "Creates an arrangement in Planning Center with this chart, its key, and any formatting you changed."}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <div className="flex flex-col gap-2 max-md:px-4">
-            <Label htmlFor={nameId}>Name</Label>
-            <Input
-              id={nameId}
-              autoFocus
-              placeholder="Acoustic"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-            {copyOf === null ? null : (
-              <p className="text-muted-foreground text-xs">
-                {originalNote(copyOf)}
-              </p>
-            )}
+          <div className="max-md:px-4">
+            <Field>
+              <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+              <Input
+                id={nameId}
+                autoFocus
+                placeholder="Acoustic"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+              {copyOf === null ? null : (
+                <FieldDescription>{originalNote(copyOf)}</FieldDescription>
+              )}
+            </Field>{" "}
           </div>
           <ResponsiveDialogFooter>
             <Button

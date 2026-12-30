@@ -40,7 +40,7 @@ const SectionFrame = ({
   children: ReactNode;
 }) => (
   <section ref={ref} aria-label={name} className="flex flex-col gap-2">
-    <div className="sticky left-0 flex w-fit items-center gap-1 px-1">
+    <div className="label-inset-card sticky left-0 flex w-fit items-center gap-1 pr-1">
       <h2 className="type-title">{name}</h2>
       {more}
     </div>

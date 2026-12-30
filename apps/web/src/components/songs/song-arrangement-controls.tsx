@@ -134,7 +134,7 @@ export const ArrangementPicker = ({
   const name = arrangementDisplayName(arrangement.name);
   if (arrangements.length < 2 && onCreate === undefined) {
     return (
-      <p className="min-w-0 truncate text-sm font-medium">
+      <p className="label-inset-card min-w-0 truncate text-sm font-medium">
         {name}
         {arrangement.archived ? (
           <span className="text-muted-foreground font-normal"> · Archived</span>

@@ -205,7 +205,7 @@ export const PracticeTabSkeleton = () => (
       className="group/panes flex min-w-0 flex-1 flex-col gap-3"
       data-to-edge
     >
-      <div className="flex min-h-8 items-center">
+      <div className="label-inset-card flex min-h-8 items-center">
         <Skeleton variant="text" className="h-5 w-56" />
       </div>
       <ChartPane>
@@ -223,7 +223,9 @@ const planAgendaSkeletonDays = [2, 1, 3, 1, 2, 1];
 
 export const PlanAgendaSkeleton = () => (
   <div data-tour-loading className="flex flex-col">
-    <Skeleton variant="text" className="mt-4 mb-3 h-3.5 w-28" />
+    <div className="label-inset-card mt-4 mb-3">
+      <Skeleton variant="text" className="h-3.5 w-28" />
+    </div>
     <Panel>
       <PanelBody>
         {planAgendaSkeletonDays.map((rowCount, dayIndex) => (

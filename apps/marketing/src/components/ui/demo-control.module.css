@@ -358,6 +358,8 @@
   gap: 6px;
 }
 .text-field > span {
+  /* A third of the field's corner. */
+  padding-inline-start: calc((var(--radius) - 2px) / 3);
   font-size: 12px;
   font-weight: 500;
   color: var(--muted-foreground);

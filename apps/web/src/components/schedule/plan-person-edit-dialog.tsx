@@ -53,6 +53,7 @@ import { saveAssignment } from "@/lib/schedule/save-assignment";
 import type { PickerSeat } from "@/lib/schedule/seat-people";
 import { unscheduleWithUndo } from "@/lib/schedule/unschedule-with-undo";
 import { canReplaceOn } from "@/lib/schedule/upcoming";
+import { cn } from "@/lib/utils";
 
 interface PlanPersonEditDialogProps {
   person: FilledPositionPerson;
@@ -109,7 +110,9 @@ const PlanPersonStatusPicker = ({
   onChange: (value: PlanPersonStatusValue) => void;
 }) => (
   <section className="flex flex-col gap-2.5">
-    <h3 className={selectionPickerSectionTitleClass}>Status</h3>
+    <h3 className={cn(selectionPickerSectionTitleClass, "label-inset-field")}>
+      Status
+    </h3>
     <SelectionPickerShell layout="segment">
       {STATUS_ITEMS.map(({ value: itemValue, label, status }) => {
         const selected = value === itemValue;
@@ -149,7 +152,9 @@ const PlanPersonTimesPicker = ({
 
   return (
     <section className="flex flex-col gap-2.5">
-      <h3 className={selectionPickerSectionTitleClass}>Times</h3>
+      <h3 className={cn(selectionPickerSectionTitleClass, "label-inset-field")}>
+        Times
+      </h3>
       <SelectionPickerShell>
         {planTimes.map((planTime) => {
           const selected = selectedTimeIdSet.has(planTime.id);
@@ -236,7 +241,10 @@ const PlanPersonPositionPicker = ({
   }
   return (
     <section className="flex flex-col gap-2.5">
-      <label htmlFor={id} className={selectionPickerSectionTitleClass}>
+      <label
+        htmlFor={id}
+        className={cn(selectionPickerSectionTitleClass, "label-inset-field")}
+      >
         Position
       </label>
       <NativeSelect
